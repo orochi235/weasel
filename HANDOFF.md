@@ -49,6 +49,15 @@ That is his OK to run fix and triage drains (normally each round needs it).
 - Watch: a run that dies stops the fix drain (its area goes back to the head); restart with `scour fix run` naming the areas still in `fix ls`
   (bare `run` clears the cut). Red landings: read the run's log, fix the failure, `scour drive <n> --land` or `scour fix <area> --land`.
 - Questions a fix run or triage raises that the code or CLAUDE.md settles get ruled (`skulkr-rule` skill); the rest go on the rulings form.
+- **Progress at 07:55Z (session 1, handing off):** 14 areas landed and pushed (prefs.edit.schema, animator.rig, ui.components.Menu,
+  text-dom.session, labkit.canvas.stack + labkit.lab.page, core.core.ops, pdf.text, ui.components.part5_2, ui.components.part9_1,
+  renderer.retain + renderer.paints, labkit.trial.history, kernel3d.lines, renderer.shaders.programs). Live: labkit.loupe.sources,
+  ui.part1_1 + ui.part2_1, renderer.api. Fix drain pid 39269 still running. Triage drain finished all 11 areas (82 rulings, 11 read);
+  its 8 asks were settled: outlines D16/D18-D21 filed under the TODO ribbon-picking entry (73747d9513), drags D15 and groups D10 ruled
+  fix, outlines D12 is rulings-form q89. Repairs so far all succeeded on their own; run 797's red gate was parseInline's timing test,
+  which its reland repair rewrote to count reads (my interleaved-timing fix was reverted to avoid a conflict).
+- **Watching:** `/private/tmp/claude-501/s/086848068518/scratchpad/watch.sh` under Monitor (30 min, re-arm on expiry) prints new
+  starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
 ## In flight: working towards a release (2026-12-18)
 
