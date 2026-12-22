@@ -51,7 +51,7 @@ export function drawLines(lines: Line3[], opts: { cam?: Camera3d; depth?: number
   passes.push(pass);
   const frame = cameraFrame(cam, W / H);
   for (const batch of [lines, ...(opts.draws ?? [])]) {
-    pass.draw(packLines(batch, frame.origin), frame.viewProjection, { width: W, height: H, logDepth: frame.logDepth });
+    pass.draw(packLines(batch, frame.origin), frame.viewProjection, { width: W, height: H }, { logDepth: frame.logDepth });
   }
   const px = new Uint8Array(W * H * 4);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
