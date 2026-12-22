@@ -6,6 +6,8 @@
   "packages/editor/src/useAutosave.ts",
   "packages/editor/src/useDocClipboard.ts",
   "packages/editor/src/useEditorRulers.ts",
+  "packages/editor/src/useHoldContentUnderChrome.ts",
+  "packages/editor/src/useMachineFontOutlines.ts",
   "packages/editor/src/usePageFit.ts",
   "packages/editor/src/usePageGrid.ts",
   "packages/editor/src/usePageSettle.ts",
@@ -24,6 +26,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.45326849999999996,
+   "minutes": 1.4295333333333333,
+   "at": "2026-12-20T04:06:53.145Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5744800999999999,
+   "minutes": 2.2298333333333336,
+   "at": "2026-12-20T04:09:07.823Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
   }
  ],
  "defects": [
@@ -70,6 +94,450 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Toolbar row height change pans the camera too far under a scaled ancestor because the hook divides by camera zoom but not the ancestor's scale",
+   "where": "apps/draw/src/useHoldContentUnderChrome.ts:26",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.replay",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.hooks",
+     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+     "id": "D1",
+     "sightings": []
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Stale font-outline enrollment refusal resets the preference to false, overriding a newer enable",
+   "where": "apps/draw/src/useMachineFontOutlines.ts:19",
+   "severity": "low",
+   "scenario": "Preference turned off and back on while the first enrollment request is pending; the first request's later refusal resets the preference to false, disabling outlines the newer request enabled",
+   "fix": [
+    "apps/draw/src/useMachineFontOutlines.ts"
+   ],
+   "size": "line",
+   "cause": "refusal handler lacks request-ownership check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.replay",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.hooks",
+     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Local autosave can roll back to the value from before another writer's successful save",
+   "where": "packages/editor/src/useAutosave.ts:76 (useAutosave)",
+   "severity": "medium",
+   "scenario": "An autosave writes A to a localStorage key, then the host uses writeSession to save B to the same key. A subsequent autosave to that key whose primary flush fails takes its rollback baseline from its already-open local cache, which can still contain A. The rollback can overwrite B with A when storage accepts the rollback. Serialization through writeSlots orders writes but does not reopen the cache, unlike writeSession.",
+   "size": "function",
+   "cause": "local cache retained across independent writers",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Unmounting the editor leaves machine font outlines enabled",
+   "where": "packages/editor/src/useMachineFontOutlines.ts:38 (useMachineFontOutlines)",
+   "severity": "medium",
+   "scenario": "Enable outlines in WeaselDraw, grant permission, then unmount the editor. The cleanup only suppresses the refusal callback, so the global font registry keeps the outline holds. If permission was granted and the font reads finish after unmount, the success handler still sees enabled and leaves the newly registered holds in place too.",
+   "size": "design",
+   "cause": "cleanup only invalidates refusal reporting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/editor/src/useMachineFontOutlines.ts",
+    "packages/font/src/machineFonts.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "A chrome element removed for a row change leaves the canvas displaced",
+   "where": "packages/editor/src/useHoldContentUnderChrome.ts:27 (useHoldContentUnderChrome)",
+   "severity": "medium",
+   "scenario": "A host passes a stable ref to a strip rendered only while its one row is present. Removing the row clears the ref before the layout effect. The early return leaves the view fixed despite the strip collapsing, and the ResizeObserver stays attached to the old element. A strip first mounted after an empty initial render also never gets observed.",
+   "size": "function",
+   "cause": "null ref ignored and observer keyed by ref identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Document values returned by the snapshot reader share decoded typed arrays",
+   "where": "packages/editor/src/snapshot.ts:77 (docFromSnapshot)",
+   "severity": "medium",
+   "scenario": "A document stores Float32Array samples in a doc value. A caller loads the decoded snapshot with docFromSnapshot and edits the samples in the returned copy. The decoded snapshot changes too, so loading it again reads the edited samples instead of the original ones. This path never goes through core's typed-array-copying detach.",
+   "size": "function",
+   "cause": "copyPlain shares typed arrays",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Registry upgrades run twice when the snapshot reader adopts pages",
+   "where": "packages/editor/src/snapshot.ts:102 (nodeSpecsFromSnapshot)",
+   "severity": "medium",
+   "scenario": "A registry supplies a node upgrade that adds one to a stored numeric field. A snapshot already using page nodes runs the upgrade once. A snapshot with the same node plus legacy page metadata runs it in loadScene during adoption and again after the temporary scene is serialized. The value advances twice and the second pass also sees the newly minted page nodes.",
+   "size": "function",
+   "cause": "upgraded snapshot sent through the upgrade registry again",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/editor/src/snapshot.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Single-page settling resets zoom on a flipped horizontal axis",
+   "where": "packages/editor/src/usePageSettle.ts:92 (usePageSettle)",
+   "severity": "medium",
+   "scenario": "Supply a mirrored view with scale.x = -2 on a page whose fitted horizontal scale is -1, and let a pan settle. The comparison tests -2 > -1.01 and sends the fit, taking away the user's zoom. At a zoomed-out -0.5 it instead returns early and leaves the page unsettled.",
+   "size": "line",
+   "cause": "signed scale compared as a zoom magnitude",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/editor/src/usePageSettle.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A single-page fit can be lost if the workspace shrinks before the idle callback",
+   "where": "packages/editor/src/usePageSettle.ts:78 (usePageSettle)",
+   "severity": "medium",
+   "scenario": "Fit a page using usePageFit or goTo, then shrink the workspace before the first 150 ms settle timer runs, such as while the user is resizing the window. The timer for the original size is canceled and fittedAt remains null. At the smaller size the same view is above the new fit scale, so it is treated as deliberate zoom and remains clipped.",
+   "size": "function",
+   "cause": "fitted view recognized only after the debounce",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/editor/src/usePageSettle.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Going to a zero-area page can forget the requested page immediately",
+   "where": "packages/editor/src/usePages.ts:117 (usePages)",
+   "severity": "medium",
+   "scenario": "With page one visible at HOME_VIEW, call goTo for a later page whose width and height are zero. show visits that page and sends HOME_VIEW because it has no extent. The next render still sees page one and useShown overwrites the visit. shown remains page one and step or add operates relative to it, despite the documented fallback to a visited page with no area.",
+   "size": "function",
+   "cause": "visible page immediately overwrites explicit visit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A scene edit can be missed when the host hides before a new save is scheduled",
+   "where": "packages/editor/src/useSessionPersistence.ts:96 (useSessionPersistence)",
+   "severity": "high",
+   "scenario": "After a successful save, a host synchronously edits the scene and unmounts its editor in the same React update, such as a command that commits a final change and closes the document. No render of the mounted persistence hook observes the new versions. The autosave cleanup finds no pending callback and storage retains the previous scene. The same issue affects a leave event delivered before the effect schedules the new revision.",
+   "fix": [
+    "packages/editor/src/useSessionPersistence.ts",
+    "packages/editor/src/useAutosave.ts"
+   ],
+   "size": "design",
+   "cause": "dirty state inferred only from committed React effects",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Autosave retains a local-storage cache for every key it has ever saved",
+   "where": "packages/editor/src/useAutosave.ts:47 (useAutosave)",
+   "severity": "medium",
+   "scenario": "A long-lived editor saves to a different document key each time it opens a document using default storage. The same SessionSlots keeps all previous keys' caches and cached document values alive until the editor unmounts, so memory grows with the number and size of documents visited. Saving to a new key should release the old caches when their writes are complete.",
+   "fix": [
+    "packages/editor/src/useAutosave.ts"
+   ],
+   "size": "function",
+   "cause": "slot lifetime keyed only by RecordCache identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Chrome compensation keeps observing a detached strip when the ref target changes",
+   "where": "packages/editor/src/useHoldContentUnderChrome.ts:36 (useHoldContentUnderChrome)",
+   "severity": "low",
+   "scenario": "Mount the hook while the toolbar strip is absent, then render the strip with a row and resize the window so the row wraps. The observer effect never runs again because the ref object stayed the same. Changing rows afterward applies the intervening wrap height to the view as well as the row change. The observer should track the mounted strip so a wrap updates the baseline without panning.",
+   "fix": [
+    "packages/editor/src/useHoldContentUnderChrome.ts"
+   ],
+   "size": "function",
+   "cause": "observation keyed by ref identity instead of element identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A guide being dragged remains a snap target at its old position",
+   "where": "packages/editor/src/useEditorRulers.ts:45 (useEditorRulers)",
+   "severity": "low",
+   "scenario": "Start moving an existing guide and leave the drag in progress. The guide layer excludes its original position through rulers.settled, but any concurrent snap query for scene content still sees the original stored guide through the unfiltered snap source and can align content to that invisible position.",
+   "fix": [
+    "packages/editor/src/useEditorRulers.ts"
+   ],
+   "size": "line",
+   "cause": "drawing and snapping read different guide lists",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A view mirrored on both axes repeatedly receives the same settle target",
+   "where": "packages/editor/src/usePageSettle.ts:28 (near)",
+   "severity": "low",
+   "scenario": "In a single-page editor, mirror both axes and pass React's view state setter as the sink. After settling to the fit, the positional tolerance is negative even when the target and the view have identical coordinates. Each later settle effect can send another equivalent view when another dependency changes, and an animated sink receives a needless animation even when the page is already fitted.",
+   "fix": [
+    "packages/editor/src/usePageSettle.ts"
+   ],
+   "size": "line",
+   "cause": "pixel tolerance divides by signed scales",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Step can repeatedly target the same narrow page without advancing to it",
+   "where": "packages/editor/src/usePages.ts:115 (usePages)",
+   "severity": "medium",
+   "scenario": "Place a 500 × 600 page immediately before a 100 × 600 page in the default row and use a 1200 × 600 workspace. Step forward from the first page. The fit centers the narrow page but shows more area of its neighbor than of the narrow page itself, so current and held stay on the first page. The next step targets the same narrow page again, and single-page settle can move the view back to the larger page. An explicit visit should establish the target for subsequent navigation.",
+   "fix": [
+    "packages/editor/src/usePages.ts",
+    "packages/editor/src/usePageSettle.ts"
+   ],
+   "size": "design",
+   "cause": "overlap ranking overrides explicit page navigation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Using one storage key for both session entries silently drops undo history",
+   "where": "packages/editor/src/useSessionPersistence.ts:111 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "Pass the same configured document key as both sceneKey and historyKey. The options accept this. The save writes the scene, then the dependent write requires an absent slot and silently skips the history because the scene now occupies that slot. onSaved reports success and reopening loses undo. Conflicting keys should be rejected before any writes.",
+   "fix": [
+    "packages/editor/src/useSessionPersistence.ts"
+   ],
+   "size": "design",
+   "cause": "primary and dependent keys may alias",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A StrictMode effect replay restores and reports loaded history twice",
+   "where": "packages/editor/src/useSessionPersistence.ts:70 (useSessionPersistence)",
+   "severity": "low",
+   "scenario": "Mount ChartWorkspace under the StrictMode wrapper in apps/chart/src/main.tsx with a valid saved undo stack and a history restore callback. The development effect replay runs the restore setup twice with the same ref, and the setup never checks whether the restore already ran. The callback and the scene's history restore both run twice, although the hook promises one restore on mount.",
+   "fix": [
+    "packages/editor/src/useSessionPersistence.ts"
+   ],
+   "size": "line",
+   "cause": "restored flag gates saving but does not gate restore setup",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Page navigation discards a visit requested before the workspace is measured",
+   "where": "packages/editor/src/usePages.ts:114 (usePages)",
+   "severity": "low",
+   "scenario": "Mount a document with two pages in a hidden tab, then call goTo on the second page from a document or page picker while the workspace still reports zero width. The function returns before retaining the requested page. When the workspace becomes visible, shown and the view still default to the first page. The visit should survive the zero-size interval and fit when measurements arrive.",
+   "fix": [
+    "packages/editor/src/usePages.ts"
+   ],
+   "size": "function",
+   "cause": "zero-size guard discards the requested page",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A rejected custom history load can delete a different stored undo stack",
+   "where": "packages/editor/src/useSessionPersistence.ts:86 (useSessionPersistence)",
+   "severity": "medium",
+   "scenario": "Use loadHistory to try a stack from a separately opened backup while historyKey already holds the valid local stack for the live scene. If the backup stack is paired with different content, restorePairedHistory rejects it and the hook deletes the local history record, even though it never read that record. The rejection should only discard the candidate it actually examined.",
+   "fix": [
+    "packages/editor/src/useSessionPersistence.ts"
+   ],
+   "size": "line",
+   "cause": "deletion assumes the custom loader read the default slot",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -88,8 +556,28 @@
     "at": "2026-11-25T21:17:39.068Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1655
  },
  "lines": 843,
- "firstArea": "editor_2"
+ "firstArea": "editor_2",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 764,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.949,
+   "gained": 2
+  }
+ ]
 }
