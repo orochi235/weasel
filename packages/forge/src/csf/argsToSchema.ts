@@ -140,7 +140,10 @@ function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<
     const field = getOwn(m.value, key);
     return field?.name === 'enum' && field.value.length === 1 ? field.value[0] : undefined;
   };
-  const tag = Object.keys(objects[0]!.value).find((key) => objects.every((m) => pinned(m, key) !== undefined));
+  const tag = Object.keys(objects[0]!.value).find((key) => {
+    const values = new Set(objects.map((member) => pinned(member, key)));
+    return !values.has(undefined) && values.size === objects.length;
+  });
   if (tag === undefined) return null;
   const variants = new Map<string, ObjectShape>();
   for (const member of objects) {
