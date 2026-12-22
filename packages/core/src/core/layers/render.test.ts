@@ -596,3 +596,14 @@ it('warns when the explicit stack omits a group member', () => {
     warn.mockRestore();
   }
 });
+
+it('warns about standalone screen-space tiling without a host', () => {
+  const layer: RenderLayer<null> = { id: 'standalone-art', label: 'Art', space: 'screen', draw: () => [] };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    expect(drawOneLayer({ ...layer, tiles: {} }, null, VIEW, DIMS)).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('screen-space'));
+  } finally {
+    warn.mockRestore();
+  }
+});

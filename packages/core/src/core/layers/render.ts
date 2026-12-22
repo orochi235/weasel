@@ -336,7 +336,7 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
-  if (tiles && tiledHere(layer)) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError);
+  if (tiledHere(layer) && tiles) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError);
   return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false);
 }
 
