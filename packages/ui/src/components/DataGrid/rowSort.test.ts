@@ -69,6 +69,6 @@ it('sorts default properties by their displayed text when they are neither numbe
   const input = [{ id: 'first', active: true, kind: { toString: () => 'Beta' } },
     { id: 'second', active: false, kind: { toString: () => 'Alpha' } }];
   for (const id of ['active', 'kind']) {
-    expect(sortedRows(input, [{ id, header: id }], { columnId: id, direction: 'asc' })).toEqual(input.toReversed());
+    expect(sortedRows(input, [{ id, header: id }], { columnId: id, direction: 'asc' })).toEqual([input[1], input[0]]);
   }
 });
