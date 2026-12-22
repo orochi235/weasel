@@ -1,7 +1,6 @@
 /**
  * The Registry tab: what the canvas has registered, filtered by name, beside
- * the entry picked. Re-read when the registry changes, and on selection and
- * scene changes too, since an action's `enabled` and `active` move with them
+ * the entry picked. Re-read when the registry changes, and on selection, scene, and active tool changes too, since an action's `enabled` and `active` move with them
  * and no notice reports that.
  */
 import { useMemo, useState, type ReactElement } from 'react';
@@ -41,7 +40,7 @@ function categoriesOf(reg: DevtoolsRegistry): RegistryCategory[] {
 
 export function RegistryView({ client, rootId }: DevtoolsViewProps): ReactElement {
   const registry = useRootQuery(
-    client, rootId, ['registry', 'selection', 'scene'], () => client.request(rootId, { type: 'get-registry' }),
+    client, rootId, ['registry', 'selection', 'scene', 'tool'], () => client.request(rootId, { type: 'get-registry' }),
   );
   const [picked, setPicked] = useState<RegistryBrowserPick | null>(null);
   const reg = registry.data;

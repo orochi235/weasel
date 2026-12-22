@@ -41,8 +41,9 @@
 
 .string {
   color: var(--wzl-success);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .fn {

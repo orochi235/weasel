@@ -101,6 +101,7 @@ export function createDevtoolsRoot(source: DevtoolsRootSource): DevtoolsRoot {
   const attach = (): void => {
     const offs = [
       source.trace.subscribe(() => notify('trace')),
+      source.coords.subscribe(() => notify('trace')),
       source.history?.subscribe(() => notify('history')),
       source.subscribe?.(notify),
     ];

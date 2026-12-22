@@ -110,13 +110,17 @@ export interface ValueViewProps {
   label: string;
 }
 
-/** `value` as nested rows, its containers folding; the top level lists its entries directly. */
+/** `value` as nested rows, its containers folding; the top level lists its entries directly under a type summary when applicable. */
 export function ValueView({ value, label }: ValueViewProps): ReactElement {
   const entries = entriesOf(value);
+  const named = Array.isArray(value) || tagOf(value) !== null || (isObj(value) && typeof value.$class === 'string');
   return (
     <div className={s.value} role="group" aria-label={label}>
       {entries && entries.length > 0
-        ? entries.map(([id, k, v]) => <Entry key={id} name={k} value={v} depth={1} />)
+        ? <>
+          {named && <div className={s.muted}>{summaryOf(value)}</div>}
+          {entries.map(([id, k, v]) => <Entry key={id} name={k} value={v} depth={1} />)}
+        </>
         : <Scalar value={value} />}
     </div>
   );

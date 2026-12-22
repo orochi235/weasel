@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DevtoolsNodeSummary } from '../protocol';
 import { useLatest } from '@weasel-js/react';
 import type { DevtoolsClient } from '../client';
+import { coalesced } from './coalesced';
 
 /** The key the top level is held under. */
 const TOP = '';
@@ -20,44 +21,57 @@ export function useSceneTree(client: DevtoolsClient, rootId: string): SceneTree 
   const [levels, setLevels] = useState<ReadonlyMap<string, readonly DevtoolsNodeSummary[]>>(new Map());
   const [expanded, setExpandedState] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [owner, setOwner] = useState({ client, rootId });
+  if (owner.client !== client || owner.rootId !== rootId) {
+    setOwner({ client, rootId });
+    setLevels(new Map());
+    setExpandedState(new Set());
+    setError(null);
+  }
   const expandedRef = useLatest(expanded);
+  const readers = useRef(new Map<string, () => void>());
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
+    const activeReaders = readers.current;
+    return () => { alive.current = false; activeReaders.clear(); };
+  }, [client, rootId]);
 
-  // The newest read of each parent; an older one that settles after it is dropped.
-  const latest = useRef(new Map<string, number>());
   const load = useCallback((parent: string): void => {
+    const pending = readers.current.get(parent);
+    if (pending) return pending();
     const body = parent === TOP ? { type: 'get-children' as const } : { type: 'get-children' as const, nodeId: parent };
-    const ask = (latest.current.get(parent) ?? 0) + 1;
-    latest.current.set(parent, ask);
-    const current = (): boolean => alive.current && latest.current.get(parent) === ask;
-    client.request(rootId, body).then(
-      (rows) => {
-        if (!current()) return;
-        setLevels((prev) => new Map(prev).set(parent, rows));
-        if (parent === TOP) setError(null);
-      },
-      (err: Error) => {
-        if (!current()) return;
-        if (parent === TOP) setError(err.message);
-        else {
-          setExpandedState((prev) => {
-            if (!prev.has(parent)) return prev;
-            const next = new Set(prev);
+    const current = (): boolean => alive.current && readers.current.get(parent) === read;
+    const read = coalesced(async () => {
+      if (!current()) return;
+      await client.request(rootId, body).then(
+        (rows) => {
+          if (!current()) return;
+          setLevels((prev) => new Map(prev).set(parent, rows));
+          if (parent === TOP) setError(null);
+        },
+        (err: Error) => {
+          if (!current()) return;
+          if (parent === TOP) setError(err.message);
+          else {
+            readers.current.delete(parent);
+            setExpandedState((prev) => {
+              if (!prev.has(parent)) return prev;
+              const next = new Set(prev);
+              next.delete(parent);
+              return next;
+            });
+          }
+          setLevels((prev) => {
+            const next = new Map(prev);
             next.delete(parent);
             return next;
           });
-        }
-        setLevels((prev) => {
-          const next = new Map(prev);
-          next.delete(parent);
-          return next;
-        });
-      },
-    );
+        },
+      );
+    });
+    readers.current.set(parent, read);
+    read();
   }, [client, rootId]);
 
   useEffect(() => {
@@ -72,7 +86,9 @@ export function useSceneTree(client: DevtoolsClient, rootId: string): SceneTree 
   }, [client, rootId, load, expandedRef]);
 
   const setExpanded = useCallback((ids: Set<string>): void => {
+    for (const id of expandedRef.current) if (!ids.has(id)) readers.current.delete(id);
     for (const id of ids) if (!expandedRef.current.has(id)) load(id);
+    setLevels((prev) => new Map([...prev].filter(([parent]) => parent === TOP || ids.has(parent))));
     setExpandedState(ids);
   }, [load, expandedRef]);
 

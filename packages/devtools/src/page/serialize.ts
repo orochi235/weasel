@@ -128,7 +128,7 @@ function classOf(obj: object, tag: string): string | null {
 
 /** What a built-in holds outside its own keys, which is what tells one apart from another. */
 function builtinFields(obj: object, tag: string): [string, unknown][] {
-  const at = (key: 'name' | 'message' | 'source' | 'flags' | 'byteLength'): unknown => {
+  const at = (key: 'name' | 'message' | 'source' | 'flags' | 'byteLength' | 'href'): unknown => {
     try {
       return (obj as Partial<Record<typeof key, unknown>>)[key];
     } catch (error) {
@@ -137,6 +137,7 @@ function builtinFields(obj: object, tag: string): [string, unknown][] {
   };
   if (obj instanceof Error || tag === 'Error') return [['name', at('name')], ['message', at('message')]];
   switch (tag) {
+    case 'URL': return [['href', at('href')]];
     case 'RegExp': return [['source', at('source')], ['flags', at('flags')]];
     case 'ArrayBuffer':
     case 'SharedArrayBuffer':
@@ -191,7 +192,12 @@ export function serialize(value: unknown, limits: SerializeLimits = {}): Seriali
           : Set.prototype.values.call(obj as Set<unknown>);
         const entries: SerializedValue[] = [];
         for (let step = iter.next(); !step.done && entries.length < items; step = iter.next()) {
-          entries.push(walk(step.value, level + 1));
+          if (kind === 'Map') {
+            const [key, value] = step.value as [unknown, unknown];
+            entries.push(level + 1 >= depth
+              ? tagged({ $type: 'depth' })
+              : [walk(key, level + 2), walk(value, level + 2)]);
+          } else entries.push(walk(step.value, level + 1));
         }
         if (size > items) entries.push(more(size));
         return tagged({ $type: kind, size, entries });

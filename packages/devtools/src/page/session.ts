@@ -94,11 +94,19 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
 
   const close = (reason?: string): void => {
     if (closed) return;
-    if (reason !== undefined && greeted) fail(null, reason);
     closed = true;
-    offRoots();
-    release();
-    onClose?.();
+    try {
+      try {
+        offRoots();
+      } finally {
+        release();
+      }
+    } finally {
+      onClose?.();
+    }
+    if (reason !== undefined && greeted) {
+      try { fail(null, reason); } catch { /* The transport may already be disconnected. */ }
+    }
   };
 
   // A second `yo` is a new panel instance: whatever the one before laid over the canvas goes with it.
@@ -133,7 +141,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
         return greet();
       }
       if (message.type === 'bye') {
-        if (message.session !== undefined && tag !== undefined && message.session !== tag) return;
+        if (message.session !== tag) return;
         return close();
       }
       if (!greeted) return fail(requestId, 'send yo before any request');
