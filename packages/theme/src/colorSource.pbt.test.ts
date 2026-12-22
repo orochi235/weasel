@@ -4,7 +4,7 @@
  * its custom property exactly when it resolves to a color, and no name, those of `Object.prototype` included,
  * makes either throw anything but the documented error.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { colorAt, colorCount, colorCssAt, rampSteps } from './colorList';
 import { colorSourceCss, colorSourceLiteral } from './colorSource';
@@ -22,8 +22,8 @@ const index = fc.oneof(fc.integer({ min: -50, max: 50 }), fc.double({ min: -1e9,
 const PROTO = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'];
 
 describe('ramp color lists', () => {
-  it('wrap around, reading the resolved theme at the step they land on', () => {
-    fc.assert(fc.property(fc.constantFrom(...RAMPS), index, fc.constantFrom(...MODES), (ramp, i, mode) => {
+  it('wrap around, reading the resolved theme at the step they land on', async () => {
+    await fc.assert(fc.property(fc.constantFrom(...RAMPS), index, fc.constantFrom(...MODES), (ramp, i, mode) => {
       const ctx = ctxFor(mode);
       const steps = rampSteps(weaselTheme, ramp);
       const n = colorCount({ ramp }, ctx)!;
@@ -36,8 +36,8 @@ describe('ramp color lists', () => {
     }), runs(RUNS));
   });
 
-  it('refuses a ramp the theme does not have, whatever it is named, with an error saying so', () => {
-    fc.assert(fc.property(fc.oneof(fc.constantFrom(...PROTO), fc.string({ maxLength: 6 })), fc.integer(), (ramp, i) => {
+  it('refuses a ramp the theme does not have, whatever it is named, with an error saying so', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.constantFrom(...PROTO), fc.string({ maxLength: 6 })), fc.integer(), (ramp, i) => {
       fc.pre(!RAMPS.includes(ramp));
       expect(() => colorCssAt({ ramp }, i)).toThrow(`has no ramp "${ramp}"`);
       expect(() => colorCount({ ramp })).toThrow(`has no ramp "${ramp}"`);
@@ -46,9 +46,9 @@ describe('ramp color lists', () => {
 });
 
 describe('theme color refs', () => {
-  it('a ramp ref by index names the color of that step\'s own token, and nothing past the last step', () => {
+  it('a ramp ref by index names the color of that step\'s own token, and nothing past the last step', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.constantFrom(...RAMPS), fc.integer({ min: 0, max: 15 }), fc.constantFrom(...MODES), (ramp, i, mode) => {
+    await fc.assert(fc.property(fc.constantFrom(...RAMPS), fc.integer({ min: 0, max: 15 }), fc.constantFrom(...MODES), (ramp, i, mode) => {
       const ctx = ctxFor(mode);
       const steps = rampSteps(weaselTheme, ramp);
       const got = colorSourceLiteral({ ref: ramp, index: i }, ctx);
@@ -64,9 +64,9 @@ describe('theme color refs', () => {
     t.atLeast('past', 20);
   });
 
-  it('a token ref is written as its custom property exactly when it resolves to a color', () => {
+  it('a token ref is written as its custom property exactly when it resolves to a color', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...TOKENS) }, fc.constantFrom(...PROTO, 'nope', '--wzl-fg', '--x')), fc.constantFrom(...MODES), (name, mode) => {
+    await fc.assert(fc.property(fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...TOKENS) }, fc.constantFrom(...PROTO, 'nope', '--wzl-fg', '--x')), fc.constantFrom(...MODES), (name, mode) => {
       const ctx = ctxFor(mode);
       const literal = colorSourceLiteral({ ref: name }, ctx);
       const css = colorSourceCss({ ref: name }, ctx);
@@ -81,8 +81,8 @@ describe('theme color refs', () => {
     t.atLeast('not a color', 30);
   });
 
-  it('a ref with any name and index resolves or answers null, never throws', () => {
-    fc.assert(fc.property(fc.oneof(fc.constantFrom(...PROTO, ...RAMPS, 'tint'), fc.string({ maxLength: 6 })), fc.option(index, { nil: undefined }), (ref, i) => {
+  it('a ref with any name and index resolves or answers null, never throws', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.constantFrom(...PROTO, ...RAMPS, 'tint'), fc.string({ maxLength: 6 })), fc.option(index, { nil: undefined }), (ref, i) => {
       const source = i === undefined ? { ref } : { ref, index: i };
       colorSourceLiteral(source);
       colorSourceCss(source);

@@ -8,7 +8,7 @@
  * after.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { isOneChar } from '@weasel-js/registry';
 import { EMPTY_TYPEAHEAD, TYPEAHEAD_RESET_MS, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { spinKey } from '@weasel-js/quantity';
@@ -345,8 +345,8 @@ const KEYS = ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'Arro
 
 
 describe('menu controller, against a model', () => {
-  it('keys, hovers, presses, and the clock move the stack, run items, and close as the model says', () => {
-    fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.boolean(), fc.commands([
+  it('keys, hovers, presses, and the clock move the stack, run items, and close as the model says', async () => {
+    await fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.boolean(), fc.commands([
       fc.tuple(fc.constantFrom(...KEYS), fc.constantFrom<MenuDirection>('ltr', 'ltr', 'rtl')).map(([k, d]) => new Key(k, d)),
       fc.tuple(fc.constantFrom(...KEYS), fc.constantFrom<MenuDirection>('ltr', 'ltr', 'rtl')).map(([k, d]) => new Key(k, d)),
       fc.tuple(fc.constantFrom(...KEYS), fc.constantFrom<MenuDirection>('ltr', 'ltr', 'rtl')).map(([k, d]) => new Key(k, d)),

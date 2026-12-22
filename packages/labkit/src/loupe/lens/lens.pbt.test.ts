@@ -4,7 +4,7 @@
  */
 
 import { patchAt } from '@weasel-js/loupe';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { splitRects } from './compare';
@@ -21,8 +21,8 @@ const close = (a: number, b: number, ...scale: number[]) =>
 describe("a lens's patch", () => {
   it(
     'is the body divided by its factor, centered where it aims',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           fc.record({ x: coord, y: coord, width: extent, height: extent }),
           fc.double({ min: 0.01, max: 64, noNaN: true }),
@@ -45,9 +45,9 @@ describe("a lens's patch", () => {
 describe("a split body's halves", () => {
   it(
     'tile its interior either side of a seam on a whole pixel inside it',
-    () => {
+    async () => {
       const px = fc.integer({ min: -500, max: 500 });
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.record({ x: px, y: px, width: fc.nat(800), height: fc.nat(800) }),
           fc.double({ min: 0, max: 1, noNaN: true }),
@@ -76,8 +76,8 @@ describe("a split body's halves", () => {
 
   it(
     "a selected body's interior is its hit box less the slop on every side",
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           fc.record({ x: coord, y: coord, width: extent, height: extent }),
           fc.boolean(),
@@ -132,9 +132,9 @@ describe('the Difference view', () => {
 
   it(
     'lights exactly the pixels some channel of which differs past the tolerance, and dims the rest',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           pair,
           fc.integer({ min: 0, max: 8 }),
@@ -180,8 +180,8 @@ describe('the Difference view', () => {
 
   it(
     'refuses two captures of different sizes',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           fc.tuple(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 })),
           fc.tuple(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 })),

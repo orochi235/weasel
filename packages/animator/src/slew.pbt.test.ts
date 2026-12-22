@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createSlew, slewToward, type SlewRates } from './slew';
 import { moderate, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -13,9 +13,9 @@ const dt = fc.oneof(fc.double({ min: -1, max: 10, noNaN: true }), fc.constantFro
 const limit = (r: number | undefined): number => r ?? Infinity;
 
 describe('slewToward, property', () => {
-  it('moves toward the target by at most its rate times dt, and never past it', () => {
+  it('moves toward the target by at most its rate times dt, and never past it', async () => {
     const t = tally();
-    fc.assert(fc.property(moderate(), moderate(), dt, rates, (value, target, step, r) => {
+    await fc.assert(fc.property(moderate(), moderate(), dt, rates, (value, target, step, r) => {
       const next = slewToward(value, target, step, r);
       expect(Number.isFinite(next)).toBe(true);
       const lo = Math.min(value, target), hi = Math.max(value, target);
@@ -31,16 +31,16 @@ describe('slewToward, property', () => {
     t.atLeast('short', 10);
   }, timeoutFor(N, 2));
 
-  it('is mirrored by negation with rise and fall swapped', () => {
-    fc.assert(fc.property(moderate(), moderate(), dt, rates, (value, target, step, r) => {
+  it('is mirrored by negation with rise and fall swapped', async () => {
+    await fc.assert(fc.property(moderate(), moderate(), dt, rates, (value, target, step, r) => {
       const a = slewToward(value, target, step, r);
       const b = slewToward(-value, -target, step, { rise: r.fall, fall: r.rise });
       expect(b + 0).toBe(-a + 0);
     }), RUNS);
   }, timeoutFor(N, 2));
 
-  it('commutes with a shift of value and target together', () => {
-    fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }),
+  it('commutes with a shift of value and target together', async () => {
+    await fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }),
       fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 0, max: 8 }), fc.integer({ min: 0, max: 50 }),
       (value, target, shift, step, r) => {
         const at = slewToward(value, target, step / 4, { rise: r, fall: r });
@@ -50,9 +50,9 @@ describe('slewToward, property', () => {
 });
 
 describe('createSlew, property', () => {
-  it('reaches its target in the steps its rate needs, and stays there', () => {
+  it('reaches its target in the steps its rate needs, and stays there', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }),
+    await fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }),
       fc.integer({ min: 1, max: 100 }), fc.integer({ min: 1, max: 100 }), fc.constantFrom(0.25, 0.5, 1),
       (value, target, rise, fall, step) => {
         const slew = createSlew({ value, target, rise, fall });
@@ -71,8 +71,8 @@ describe('createSlew, property', () => {
     t.atLeast('several steps', 10);
   }, timeoutFor(N, 2));
 
-  it('takes one long step as it takes the same time in short ones, short of the target', () => {
-    fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 1, max: 20 }), fc.integer({ min: 1, max: 8 }),
+  it('takes one long step as it takes the same time in short ones, short of the target', async () => {
+    await fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 1, max: 20 }), fc.integer({ min: 1, max: 8 }),
       (value, r, parts) => {
         const one = createSlew({ value, target: value + 1e6, rise: r, fall: r });
         const many = createSlew({ value, target: value + 1e6, rise: r, fall: r });

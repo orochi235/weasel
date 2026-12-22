@@ -175,7 +175,10 @@ export function FrameView(props: FrameViewProps) {
     if (iframeRef.current) iframeRef.current.title = title;
   }, [title]);
 
-  useEffect(() => (copy ? undefined : answers.hold(ctx.config)), [answers, ctx.config, copy]);
+  useEffect(
+    () => (copy ? undefined : answers.hold(ctx.config, trialId ?? undefined)),
+    [answers, ctx.config, copy, trialId],
+  );
 
   const actions = props.actions;
   useEffect(

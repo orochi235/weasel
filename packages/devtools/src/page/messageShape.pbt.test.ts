@@ -2,7 +2,7 @@
  * Anything posted to a page can reach the devtools session, and anything a page posts can reach a panel. Each side
  * refuses what is not a protocol message rather than throwing from the first field it reads.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDevtoolsHook } from './hook';
 import { isPageMessage, isPanelMessage } from './messageShape';
@@ -44,8 +44,8 @@ function connected() {
 }
 
 describe('devtools message shapes', () => {
-  it('judges any value without throwing', () => {
-    fc.assert(fc.property(anyMessage, (m) => {
+  it('judges any value without throwing', async () => {
+    await fc.assert(fc.property(anyMessage, (m) => {
       isPanelMessage(m);
       isPageMessage(m);
     }));
@@ -61,8 +61,8 @@ describe('devtools message shapes', () => {
     },
   );
 
-  it('answers every malformed request with an error, never a throw', () => {
-    fc.assert(fc.property(lookalike, (m) => {
+  it('answers every malformed request with an error, never a throw', async () => {
+    await fc.assert(fc.property(lookalike, (m) => {
       const t = connected();
       const before = t.heard.length;
       t.send(m);

@@ -4,7 +4,7 @@
  * widget and whether it shows its ring, the tab order, and the focus changes each widget and subscriber heard.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { createHud, type Hud } from './hud';
 import { isFocusable, type Widget } from './widget';
@@ -130,11 +130,11 @@ describe('createHud (stateful)', () => {
   beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); });
   afterEach(() => { warn.mockRestore(); });
 
-  it('keeps its widgets and focus as a model does', () => {
+  it('keeps its widgets and focus as a model does', async () => {
     const spec = fc.array(fc.record({
       focusable: fc.oneof(fc.constant(true), fc.constant(true), fc.boolean()), tabOrder: fc.option(fc.integer({ min: -2, max: 3 }), { nil: undefined }),
     }), { minLength: POOL, maxLength: POOL });
-    fc.assert(fc.property(spec, fc.commands([add, add, add, remove, focus, focus, move, move, hide, dispose, bind], { maxCommands: 50, size: 'large' }), (s, cmds) => {
+    await fc.assert(fc.property(spec, fc.commands([add, add, add, remove, focus, focus, move, move, hide, dispose, bind], { maxCommands: 50, size: 'large' }), (s, cmds) => {
       const pool = fakes(s);
       const hud = createHud();
       const emitted: (Widget | null)[] = [];

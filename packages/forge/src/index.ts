@@ -54,6 +54,7 @@ export type {
   LoadedStory,
   MetaSpec,
   PlayContext,
+  StoryAnswers,
   StoryContext,
   StorySpec,
 } from './story/types';

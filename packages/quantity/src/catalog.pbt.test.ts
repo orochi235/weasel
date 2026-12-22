@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { catalogUnit, catalogUnits, registerUnit, unitSpellings, unitSymbol, withUnit, type CatalogUnit, type UnitDefinition } from './catalog';
 import { withSpellings } from './units';
 import { runs, timeoutFor } from './pbt.fixture';
@@ -25,7 +25,7 @@ const BUILTIN_KEYS = ['in', 'ft', '"', 'deg', 'meter', 'm', 'kB', 'KB', 'furlong
 const builtin = new Map(BUILTIN_KEYS.map((k) => [k, catalogUnit(k)]));
 
 describe('the unit catalog, property', () => {
-  it('finds each key under the latest unit registered for it, and takes a unit back out cleanly in any order', () => {
+  it('finds each key under the latest unit registered for it, and takes a unit back out cleanly in any order', async () => {
     // Registrations under one key stack on purpose; @weasel-js/registry tests the clash warning.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
@@ -34,7 +34,7 @@ describe('the unit catalog, property', () => {
       fc.nat().map((n) => ({ kind: 'remove' as const, n })),
     );
     const tally = { shadowed: 0, restored: 0 };
-    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 12 }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 12 }), (ops) => {
       const model: { d: UnitDefinition; off: () => void }[] = [];
       try {
         for (const o of ops) {
@@ -67,10 +67,10 @@ describe('the unit catalog, property', () => {
     expect(tally.restored).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('writes every spelling of a unit as one of its own forms, and finds the unit again from it', () => {
+  it('writes every spelling of a unit as one of its own forms, and finds the unit again from it', async () => {
     const units = catalogUnits();
     const spellings = units.flatMap((u: CatalogUnit) => unitSpellings(u.symbol.text).map((s) => [u, s] as const));
-    fc.assert(fc.property(fc.constantFrom(...spellings), fc.boolean(), fc.boolean(), ([u, s], compact, space) => {
+    await fc.assert(fc.property(fc.constantFrom(...spellings), fc.boolean(), fc.boolean(), ([u, s], compact, space) => {
       expect(catalogUnit(s)?.name, s).toBe(u.name);
       const form = unitSymbol(s, { compact });
       expect([u.symbol.text, u.compact?.text]).toContain(form.text);

@@ -1,5 +1,5 @@
 import { type Context, createContext, type Dispatch, type SetStateAction } from 'react';
-import { getOwn } from '@weasel-js/registry';
+import { createKeyedEmitter, getOwn } from '@weasel-js/registry';
 import { configKey } from '../protocol/messages';
 
 type Args = Record<string, unknown>;
@@ -22,6 +22,45 @@ export const appliedLocal = (local: LocalArgs, config: Args): Args =>
       .filter(([key, entry]) => coverOf(getOwn(config, key)) === entry.over)
       .map(([key, entry]) => [key, entry.value]),
   );
+
+/** Each trial's frame-local args as its story last committed them, for what reads args outside the render. Trial
+ *  `null` is the one render outside a lab, as in a frame. */
+export interface LocalsHolder {
+  current(trialId: string | null): LocalArgs;
+  subscribe(trialId: string | null, listener: () => void): () => void;
+  /** Records what `render` holds for `trialId`; a render gone from the page takes its args with it through `drop`. */
+  report(trialId: string | null, render: object, local: LocalArgs): void;
+  /** Forgets `trialId`'s args, where `render` is the one that last reported them. */
+  drop(trialId: string | null, render: object): void;
+}
+
+const NO_LOCALS: LocalArgs = {};
+
+export function createLocalsHolder(): LocalsHolder {
+  const held = new Map<string | null, { render: object; local: LocalArgs }>();
+  const changed = createKeyedEmitter<string | null>();
+  const current = (trialId: string | null): LocalArgs => held.get(trialId)?.local ?? NO_LOCALS;
+  const replace = (trialId: string | null, render: object, local: LocalArgs) => {
+    const before = current(trialId);
+    if (Object.keys(local).length === 0) held.delete(trialId);
+    else held.set(trialId, { render, local });
+    if (current(trialId) !== before) changed.emit(trialId);
+  };
+  return {
+    current,
+    subscribe: changed.subscribe,
+    report: replace,
+    drop(trialId, render) {
+      if (held.get(trialId)?.render === render) replace(trialId, render, NO_LOCALS);
+    },
+  };
+}
+
+/** The trial a story renders as: what it keeps in its frame answers that trial's panel. `null` outside a lab, and
+ *  `'copy'` for a lens's copy of a trial, which answers for no one. */
+export type StoryRole = { trialId: string | null } | 'copy';
+
+export const StoryRoleContext: Context<StoryRole> = createContext<StoryRole>({ trialId: null });
 
 export interface ArgsScope {
   /** The args the story renders with: its own, then config, then the frame-local ones that still apply. */

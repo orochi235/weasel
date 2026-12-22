@@ -3,7 +3,7 @@
  * however the ports are listed, past a corner point `standoff` clear of both sides, and keeps an end it is given.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { gridCoord, runs, tally, timeoutFor } from './pbt.fixture';
 import { selfLoop } from './selfLoop';
 import type { Port } from './types';
@@ -28,9 +28,9 @@ const portsOf = (b: Box, names: readonly (keyof typeof SIDES)[]): Port[] =>
 const dot = (a: { x: number; y: number }, b: { x: number; y: number }) => a.x * b.x + a.y * b.y;
 
 describe('selfLoop', () => {
-  it('leaves by one side and returns by one across it, past a corner clear of both, however the ports are listed', () => {
+  it('leaves by one side and returns by one across it, past a corner clear of both, however the ports are listed', async () => {
     const seen = tally();
-    fc.assert(fc.property(box, sides, standoff, (b, names, s) => {
+    await fc.assert(fc.property(box, sides, standoff, (b, names, s) => {
       const ports = portsOf(b, names);
       const loop = selfLoop(ports, s);
       const across = names.some((m) => names.some((k) => Math.abs(dot(SIDES[m](b).normal, SIDES[k](b).normal)) < 0.5));
@@ -47,9 +47,9 @@ describe('selfLoop', () => {
     seen.atLeast('looped', RUNS / 2);
   }, timeoutFor(RUNS, 1));
 
-  it('keeps the end it is given and takes the other across it', () => {
+  it('keeps the end it is given and takes the other across it', async () => {
     const seen = tally();
-    fc.assert(fc.property(box, sides, standoff, fc.nat(), fc.boolean(), (b, names, s, pick, asFrom) => {
+    await fc.assert(fc.property(box, sides, standoff, fc.nat(), fc.boolean(), (b, names, s, pick, asFrom) => {
       const ports = portsOf(b, names);
       const fixed = ports[pick % ports.length]!;
       const loop = selfLoop(ports, s, asFrom ? { from: fixed } : { to: fixed });

@@ -55,6 +55,13 @@ describe('effectSourceFor', () => {
     }
   });
 
+  it('answers no items for an effect that draws its source as a whole outline, though the source lays out items', () => {
+    for (const kind of ['roughen', 'zigzag', 'puckerBloat'] as const) {
+      expect(effectSourceFor(sceneWith({ kind, hideSources: true } as PathEffect, ['t']), FX, 'items')).toBeNull();
+    }
+    expect(effectSourceFor(sceneWith({ kind: 'bendAlong', hideSources: true } as PathEffect, ['t', 'p']), FX, 'items')).toBeNull();
+  });
+
   it('answers no path for an effect of one shape', () => {
     for (const kind of ['roughen', 'zigzag', 'puckerBloat'] as const) {
       expect(effectSourceFor(sceneWith({ kind, hideSources: true } as PathEffect, ['q']), FX, 'path')).toBeNull();

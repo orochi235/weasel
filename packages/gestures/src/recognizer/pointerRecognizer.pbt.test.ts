@@ -5,7 +5,7 @@
  * non-finite number.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { EventModifiers, InputEvent } from '../ui/inputEvent';
 import { NO_MODS, fakeClock, modifiers, nonFinite, runs, timeoutFor } from '../pbt.fixture';
 import type { HeldPress } from './longPressHold';
@@ -188,8 +188,8 @@ const config: fc.Arbitrary<Config> = fc.record({
 });
 
 describe('the pointer recognizer against a model', () => {
-  it('dispatches exactly the events the model predicts, step by step', () => {
-    fc.assert(fc.property(config, commands, (cfg, cmds) => {
+  it('dispatches exactly the events the model predicts, step by step', async () => {
+    await fc.assert(fc.property(config, commands, (cfg, cmds) => {
       fc.modelRun(() => ({ model: model.freshModel(cfg), real: makeReal(cfg) }), cmds);
     }), runs(RUNS));
     for (const kind of [
@@ -234,10 +234,10 @@ function replay(ops: readonly Op[], cfg: Config, dx: number, dy: number): InputE
 
 describe('the pointer recognizer under a translation', () => {
   // Any sequence at all: presses of held pointers and releases far from the last move included.
-  it('dispatches the same events, every point moved by the same amount', () => {
+  it('dispatches the same events, every point moved by the same amount', async () => {
     const shift = fc.integer({ min: -500, max: 500 });
     let clicked = 0;
-    fc.assert(fc.property(config, fc.array(op, { maxLength: 40 }), shift, shift, (cfg, ops, dx, dy) => {
+    await fc.assert(fc.property(config, fc.array(op, { maxLength: 40 }), shift, shift, (cfg, ops, dx, dy) => {
       const plain = replay(ops, cfg, 0, 0);
       expect(plain.flatMap((e) => nonFinite(e))).toEqual([]);
       expect(replay(ops, cfg, dx, dy)).toEqual(plain);

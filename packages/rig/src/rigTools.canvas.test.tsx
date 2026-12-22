@@ -25,7 +25,7 @@ function mount() {
   const box = { x: 100, y: 100, width: 200, height: 100 };
   const rig = scene.add({ kind: 'group', layer: 'main', pose: box, data: { skeleton: ARM } });
   const sleeve = scene.add({
-    kind: 'mark', layer: 'main', parent: rig, pose: { x: 110, y: 120, width: 180, height: 20 },
+    kind: 'mark', layer: 'main', parent: rig, pose: { x: 10, y: 20, width: 180, height: 20 },
     data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 190, y: 120 }, { x: 290, y: 120 }, { x: 200, y: 140 }]) },
   });
   scene.setSelection([rig]);

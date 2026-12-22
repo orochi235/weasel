@@ -4,7 +4,7 @@
  * what the chosen family ships, and fall back to Oswald or the theme's own face for a name the table lacks; the
  * toolbar's `shows` agrees with the snapping; and `resolveMode` follows the OS for anything but light or dark.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { weaselTheme } from '@weasel-js/theme';
 import { FONT_GLOBALS, fontRule, fontTheme } from './fonts';
@@ -31,9 +31,9 @@ const globals = fc.record(
 const familyOf = (rule: string, slot: string) => new RegExp(`--wzl-font-${slot}: ([^;]+);`).exec(rule)?.[1];
 
 describe('fontRule and fontTheme', () => {
-  it('never throw, and give each slot a family from the table or leave it to the theme', () => {
+  it('never throw, and give each slot a family from the table or leave it to the theme', async () => {
     const offered = new Set(FONT_GLOBALS.fontFamily!.options.map((o) => o.value));
-    fc.assert(
+    await fc.assert(
       fc.property(globals, (g) => {
         const rule = fontRule(g);
         const theme = fontTheme(weaselTheme, g);
@@ -50,8 +50,8 @@ describe('fontRule and fontTheme', () => {
     );
   });
 
-  it('snaps weight and width to ones the toolbar offers for the family, and shows the snapped ones', () => {
-    fc.assert(
+  it('snaps weight and width to ones the toolbar offers for the family, and shows the snapped ones', async () => {
+    await fc.assert(
       fc.property(globals, (g) => {
         const rule = fontRule(g);
         const weight = /font-weight: ([^;]+);/.exec(rule)![1]!;
@@ -67,8 +67,8 @@ describe('fontRule and fontTheme', () => {
 });
 
 describe('resolveMode', () => {
-  it('keeps light and dark and follows the OS for anything else', () => {
-    fc.assert(
+  it('keeps light and dark and follows the OS for anything else', async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.constantFrom('light', 'dark', 'auto', ...PROTO), fc.anything()), fc.constantFrom('light', 'dark' as const), (picked, system) => {
         expect(resolveMode(picked, system)).toBe(picked === 'light' || picked === 'dark' ? picked : system);
       }),

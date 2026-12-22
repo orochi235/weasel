@@ -4,7 +4,7 @@
  * read only items that are there, and step from such a highlight as from none.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { rovingGridTarget, tileRows } from './grid';
 import { rovingKey, rowKey, stepStop, type ListShape } from './list';
 import { items, runs, tally, timeoutFor, type Item } from './pbt.fixture';
@@ -37,9 +37,9 @@ const strict = (wrap: boolean): ListShape<Item> & { label(item: Item): string } 
 const inList = (list: readonly Item[], at: number | null): boolean => at === null || (Number.isInteger(at) && list[at]?.stop === true);
 
 describe('a highlight the list no longer holds', () => {
-  it('stepStop and rovingKey step from it as from no highlight, onto a stop that is there', () => {
+  it('stepStop and rovingKey step from it as from no highlight, onto a stop that is there', async () => {
     const t = tally();
-    fc.assert(fc.property(items.chain((list) => fc.tuple(fc.constant(list), stale(list.length))), fc.constantFrom(1, -1 as const), fc.boolean(), ([list, from], dir, wrap) => {
+    await fc.assert(fc.property(items.chain((list) => fc.tuple(fc.constant(list), stale(list.length))), fc.constantFrom(1, -1 as const), fc.boolean(), ([list, from], dir, wrap) => {
       const shape = strict(wrap);
       const got = stepStop(list, from, dir as 1 | -1, shape);
       expect(inList(list, got)).toBe(true);
@@ -53,8 +53,8 @@ describe('a highlight the list no longer holds', () => {
     t.atLeast('landed', RUNS / 3);
   }, timeoutFor(RUNS, 1));
 
-  it('typeahead searches from it as from no highlight', () => {
-    fc.assert(fc.property(items.chain((list) => fc.tuple(fc.constant(list), stale(list.length))), fc.constantFrom('a', 'b', 'ap', 'é', 'İ'), ([list, from], query) => {
+  it('typeahead searches from it as from no highlight', async () => {
+    await fc.assert(fc.property(items.chain((list) => fc.tuple(fc.constant(list), stale(list.length))), fc.constantFrom('a', 'b', 'ap', 'é', 'İ'), ([list, from], query) => {
       const shape = strict(true);
       const got = typeaheadMatch(list, from, query, shape);
       expect(inList(list, got)).toBe(true);
@@ -62,16 +62,16 @@ describe('a highlight the list no longer holds', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('rowKey moves from it only onto rows that are there', () => {
-    fc.assert(fc.property(items.chain((list) => fc.tuple(fc.constant(list), stale(list.length))), fc.constantFrom(...KEYS), fc.boolean(), ([list, at], key, shift) => {
+  it('rowKey moves from it only onto rows that are there', async () => {
+    await fc.assert(fc.property(items.chain((list) => fc.tuple(fc.constant(list), stale(list.length))), fc.constantFrom(...KEYS), fc.boolean(), ([list, at], key, shift) => {
       const shape = { ...strict(true), orientation: 'vertical' as const, typeahead: true, activate: true, selectAll: true };
       const got = rowKey(list, at, { key, shiftKey: shift }, shape);
       if (got?.kind === 'move') expect(inList(list, got.at)).toBe(true);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('a grid key from an item that is not there lands on an enabled one or nowhere', () => {
-    fc.assert(fc.property(
+  it('a grid key from an item that is not there lands on an enabled one or nowhere', async () => {
+    await fc.assert(fc.property(
       fc.array(fc.boolean(), { maxLength: 12 }).chain((enabled) => fc.tuple(fc.constant(enabled), stale(enabled.length), fc.integer({ min: 1, max: 5 }))),
       fc.constantFrom(...KEYS),
       ([enabled, current, columns], key) => {

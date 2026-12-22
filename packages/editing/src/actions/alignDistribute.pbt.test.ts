@@ -3,7 +3,7 @@
  * `planDistribute`).
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Bounds } from '@weasel-js/core';
 import { pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor } from '@weasel-js/core/test-seams';
 import { planDistribute } from './distribute/plan';
@@ -25,8 +25,8 @@ const horizontal = (e: AlignEdge) => e === 'left' || e === 'right' || e === 'cen
 const close = (a: number, b: number, scale: number) => Math.abs(a - b) <= 2e-9 * Math.max(1, Math.abs(scale));
 
 describe('alignDeltaFor', () => {
-  it('lands the edge on the target, moves along one axis only, and finds nothing left to do after', () => {
-    fc.assert(fc.property(box(), box(), edge, (b, u, e) => {
+  it('lands the edge on the target, moves along one axis only, and finds nothing left to do after', async () => {
+    await fc.assert(fc.property(box(), box(), edge, (b, u, e) => {
       const { dx, dy } = alignDeltaFor(b, u, e);
       expect(Number.isFinite(dx) && Number.isFinite(dy)).toBe(true);
       expect(horizontal(e) ? dy : dx).toBe(0);
@@ -37,8 +37,8 @@ describe('alignDeltaFor', () => {
     }), runs(N));
   }, timeoutFor(N, 1));
 
-  it('moving the box and the target together changes nothing', () => {
-    fc.assert(fc.property(box(), box(), edge, coord(1e4), coord(1e4), (b, u, e, tx, ty) => {
+  it('moving the box and the target together changes nothing', async () => {
+    await fc.assert(fc.property(box(), box(), edge, coord(1e4), coord(1e4), (b, u, e, tx, ty) => {
       const a = alignDeltaFor(b, u, e);
       const t = alignDeltaFor(shift(b, tx, ty), shift(u, tx, ty), e);
       expect(close(a.dx, t.dx, 4e4) && close(a.dy, t.dy, 4e4), `${JSON.stringify([a, t])}`).toBe(true);
@@ -47,8 +47,8 @@ describe('alignDeltaFor', () => {
 });
 
 describe('alignTargetBounds', () => {
-  it('aligns to the union under the default reference, which needs two boxes and holds them all', () => {
-    fc.assert(fc.property(fc.array(box(), { maxLength: 6 }), fc.constantFrom(undefined, 'union' as const), (bs, to) => {
+  it('aligns to the union under the default reference, which needs two boxes and holds them all', async () => {
+    await fc.assert(fc.property(fc.array(box(), { maxLength: 6 }), fc.constantFrom(undefined, 'union' as const), (bs, to) => {
       const u = alignTargetBounds(bs, to, { pointer: () => null, nodeBounds: () => null });
       if (bs.length < 2) { expect(u).toBeNull(); return; }
       expect(u).not.toBeNull();
@@ -93,8 +93,8 @@ describe('planDistribute', () => {
   const placed = (bs: Bounds[], ax: 'x' | 'y', targets: number[]): Bounds[] =>
     bs.map((b, i) => (ax === 'x' ? { ...b, x: targets[i]! } : { ...b, y: targets[i]! }));
 
-  it('centers: finite, evenly spaced between the outermost two centers, and planned no further once spaced', () => {
-    fc.assert(fc.property(boxes, axis, (bs, ax) => {
+  it('centers: finite, evenly spaced between the outermost two centers, and planned no further once spaced', async () => {
+    await fc.assert(fc.property(boxes, axis, (bs, ax) => {
       const lo = (b: Bounds) => (ax === 'x' ? b.x : b.y);
       const size = (b: Bounds) => (ax === 'x' ? b.width : b.height);
       const center = (b: Bounds) => lo(b) + size(b) / 2;
@@ -113,8 +113,8 @@ describe('planDistribute', () => {
     expect(seen.get('centers'), seen.dump()).toBeGreaterThan(runs(N).numRuns / 4);
   }, timeoutFor(N, 1));
 
-  it('gaps: the first and last boxes stay, and boxes that fit between them are left equal gaps, then planned no further', () => {
-    fc.assert(fc.property(boxes, axis, (bs, ax) => {
+  it('gaps: the first and last boxes stay, and boxes that fit between them are left equal gaps, then planned no further', async () => {
+    await fc.assert(fc.property(boxes, axis, (bs, ax) => {
       const lo = (b: Bounds) => (ax === 'x' ? b.x : b.y);
       const size = (b: Bounds) => (ax === 'x' ? b.width : b.height);
       const targets = planDistribute(bs, ax, 'gaps');
@@ -135,8 +135,8 @@ describe('planDistribute', () => {
     expect(seen.get('gaps fit'), seen.dump()).toBeGreaterThan(runs(N).numRuns / 20);
   }, timeoutFor(N, 1));
 
-  it('moving every box along the axis moves every target with it', () => {
-    fc.assert(fc.property(gridBoxes, axis, fc.constantFrom('centers' as const, 'gaps' as const), fc.integer({ min: -1000, max: 1000 }), (bs, ax, mode, t) => {
+  it('moving every box along the axis moves every target with it', async () => {
+    await fc.assert(fc.property(gridBoxes, axis, fc.constantFrom('centers' as const, 'gaps' as const), fc.integer({ min: -1000, max: 1000 }), (bs, ax, mode, t) => {
       const moved = bs.map((b) => (ax === 'x' ? shift(b, t, 0) : shift(b, 0, t)));
       const a = planDistribute(bs, ax, mode);
       const b = planDistribute(moved, ax, mode);

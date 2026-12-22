@@ -3,7 +3,7 @@
  * holds the center of the box it is painted in, faces a unit direction, agrees with `portsOnOutline`, and moves and turns with its node.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { polygonContainsPoint } from '@weasel-js/geom';
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
 import { outlineRings, paintedBoundsOf, portsOnOutline } from './onOutline';
@@ -53,9 +53,9 @@ function distTo(poly: readonly number[], p: Vec2): number {
 }
 
 describe('portsOf', () => {
-  it('sits each port on its outline wherever the outline holds the center, facing a unit direction', () => {
+  it('sits each port on its outline wherever the outline holds the center, facing a unit direction', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.constantFrom(...OUTLINES), bounds, fc.array(anchor, { minLength: 1, maxLength: 4 }), (outline, b, anchors) => {
+    await fc.assert(fc.property(fc.constantFrom(...OUTLINES), bounds, fc.array(anchor, { minLength: 1, maxLength: 4 }), (outline, b, anchors) => {
       const ports = portsOf(nodeOf(outline, anchors), b);
       expect(ports).toHaveLength(anchors.length);
       expect(nonFinite(ports)).toEqual([]);
@@ -80,9 +80,9 @@ describe('portsOf', () => {
     seen.atLeast('on', RUNS);
   }, timeoutFor(RUNS, 3));
 
-  it('moves and turns its ports with the node', () => {
+  it('moves and turns its ports with the node', async () => {
     const turn = fc.oneof(fc.constantFrom(0, Math.PI / 2, Math.PI, -Math.PI / 2), fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }));
-    fc.assert(fc.property(fc.constantFrom(...OUTLINES), bounds, fc.array(anchor, { minLength: 1, maxLength: 4 }), turn, gridCoord, gridCoord,
+    await fc.assert(fc.property(fc.constantFrom(...OUTLINES), bounds, fc.array(anchor, { minLength: 1, maxLength: 4 }), turn, gridCoord, gridCoord,
       (outline, b, anchors, rotation, dx, dy) => {
         const node = nodeOf(outline, anchors);
         const flat = portsOf(node, b);

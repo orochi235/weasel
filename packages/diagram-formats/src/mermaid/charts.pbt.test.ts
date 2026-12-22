@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { PieData, PlotData, SankeyData, TimelineData } from '@weasel-js/plot';
 import { oddText, runs, timeoutFor } from '../pbt.fixture';
 import type { DiagramDocument, ImportResult, PlotPage } from '../document';
@@ -34,8 +34,8 @@ const timeline: fc.Arbitrary<TimelineData> = fc.record({
 }).map(({ title: t, sections }) => ({ kind: 'timeline', ...(t !== undefined ? { title: t } : {}), sections }));
 
 describe('Mermaid charts, property', () => {
-  it('reads back a pie: its title, its slices, and whether it shows its data', () => {
-    fc.assert(fc.property(pie, (data) => {
+  it('reads back a pie: its title, its slices, and whether it shows its data', async () => {
+    await fc.assert(fc.property(pie, (data) => {
       const p = back(data) as PieData;
       expect([p.title, p.showData === true, p.slices.map((s) => [s.label, s.value])]).toEqual(
         [trimmed(data.title), data.showData === true, data.slices.map((s) => [s.label, s.value])],
@@ -43,16 +43,16 @@ describe('Mermaid charts, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a sankey\'s title and links', () => {
-    fc.assert(fc.property(sankey, (data) => {
+  it('reads back a sankey\'s title and links', async () => {
+    await fc.assert(fc.property(sankey, (data) => {
       const p = back(data) as SankeyData;
       expect([p.title, p.links]).toEqual([data.title, data.links]);
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back a timeline\'s title, sections, periods, and events, a period with no label as "(untitled)"', () => {
+  it('reads back a timeline\'s title, sections, periods, and events, a period with no label as "(untitled)"', async () => {
     const tally = { untitled: 0 };
-    fc.assert(fc.property(timeline, (data) => {
+    await fc.assert(fc.property(timeline, (data) => {
       tally.untitled += data.sections.flatMap((s) => s.periods).filter((q) => q.label.trim() === '').length;
       const p = back(data) as TimelineData;
       expect([p.title, p.sections.map((s) => [s.name, s.periods.map((q) => [q.label, q.events])])]).toEqual([
@@ -63,8 +63,8 @@ describe('Mermaid charts, property', () => {
     expect(tally.untitled).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('writes what it read as it was written, for every chart', () => {
-    fc.assert(fc.property(fc.oneof(pie, sankey, timeline), (data) => {
+  it('writes what it read as it was written, for every chart', async () => {
+    await fc.assert(fc.property(fc.oneof(pie, sankey, timeline), (data) => {
       const once = write((DIAGRAM_MERMAID.read!(write(docOf(data))) as ImportResult).document);
       expect(write((DIAGRAM_MERMAID.read!(once) as ImportResult).document)).toBe(once);
     }), RUNS);

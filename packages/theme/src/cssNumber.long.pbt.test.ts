@@ -1,6 +1,6 @@
 /** The theme's readers of CSS numbers on very long text answer in time linear in the text, never throwing. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixture';
 import { readCssNumber } from './cssNumber';
 import { runs, timeoutFor } from './pbt.fixture';
@@ -20,16 +20,16 @@ function resolved(text: string): string | null {
 }
 
 describe('theme number readers on very long text, property', () => {
-  it('readCssNumber answers in bounded time', () => {
-    fc.assert(fc.property(longText(), (text) => {
+  it('readCssNumber answers in bounded time', async () => {
+    await fc.assert(fc.property(longText(), (text) => {
       quick(() => readCssNumber(text));
     }), { numRuns: RUNS });
   }, TIMEOUT);
 
-  it('resolveCurrentColor answers in bounded time', () => {
+  it('resolveCurrentColor answers in bounded time', async () => {
     const wrapped = longText().chain((run) =>
       fc.constantFrom(`rgb(from currentcolor r g b / ${run})`, `color-mix(in srgb, currentcolor ${run}, transparent)`));
-    fc.assert(fc.property(wrapped, (text) => {
+    await fc.assert(fc.property(wrapped, (text) => {
       quick(() => resolved(text));
     }), { numRuns: RUNS });
   }, TIMEOUT);

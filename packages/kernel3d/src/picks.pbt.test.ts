@@ -6,7 +6,7 @@
  * whose screen box the point lies, and a marquee over the whole pane selects every node whose screen box meets it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, type NodeId } from '@weasel-js/core';
 import { add, aabbAround, intersectRayAabb, len, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { rectsOverlap } from '@weasel-js/geom';
@@ -82,9 +82,9 @@ function apply(world: W, vp: { current: Viewport3d }, c: Cmd): void {
 const boxOf = (node: { pose: Pose3; data: Data }): Aabb => aabbAround(node.pose.position, node.data.r);
 
 describe('picks through view changes, stateful', () => {
-  it('pick a node no further than the center drawn under the pointer, in its screen box, and marquee every one in the pane', () => {
+  it('pick a node no further than the center drawn under the pointer, in its screen box, and marquee every one in the pane', async () => {
     const seen = tally();
-    fc.assert(fc.property(camera, fc.array(cmd, { minLength: 5, maxLength: 60 }), (c0, cmds) => {
+    await fc.assert(fc.property(camera, fc.array(cmd, { minLength: 5, maxLength: 60 }), (c0, cmds) => {
       const scene = createScene<Data, 'solids', Pose3>({ composition: POSE3_COMPOSITION, systemLayers: [{ id: 'solids' }] });
       const vp = { current: { camera: c0, width: 800, height: 600 } as Viewport3d };
       const world: W = { scene, viewport: () => vp.current, bounds: (n) => boxOf(n) };

@@ -4,7 +4,7 @@
  * against walking the order, from a target in it or one that left it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tabSort, tabStep } from './tabOrder';
 import { arrowMove } from '@weasel-js/quantity';
 import { COARSE_STEPS, arrowSteps, rangeKey } from './keySteps';
@@ -15,8 +15,8 @@ const RUNS = 400;
 const KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', 'Enter', 'Escape', 'a', ' ', 'Tab', 'Process', 'Dead'];
 
 describe('key steps', () => {
-  it('arrows step one or ten, toward Up and the inline end, Page by ten, Home and End to the ends', () => {
-    fc.assert(fc.property(fc.constantFrom(...KEYS), fc.boolean(), fc.constantFrom('ltr', 'rtl' as const), (key, shift, dir) => {
+  it('arrows step one or ten, toward Up and the inline end, Page by ten, Home and End to the ends', async () => {
+    await fc.assert(fc.property(fc.constantFrom(...KEYS), fc.boolean(), fc.constantFrom('ltr', 'rtl' as const), (key, shift, dir) => {
       const n = shift ? COARSE_STEPS : 1;
       const inlineEnd = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
       const inlineStart = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
@@ -34,8 +34,8 @@ describe('key steps', () => {
 });
 
 describe('text commit', () => {
-  it('Enter and blur commit, Shift+Enter is a line break in a multiline field, Escape does what the field says', () => {
-    fc.assert(fc.property(
+  it('Enter and blur commit, Shift+Enter is a line break in a multiline field, Escape does what the field says', async () => {
+    await fc.assert(fc.property(
       fc.oneof(fc.constant('blur' as const), fc.record({ key: fc.constantFrom(...KEYS), shift: fc.option(fc.boolean(), { nil: undefined }) })),
       fc.record({ escape: fc.option(fc.constantFrom('commit', 'cancel' as const), { nil: undefined }), multiline: fc.option(fc.boolean(), { nil: undefined }) }),
       (cause, shape) => {
@@ -47,8 +47,8 @@ describe('text commit', () => {
     ), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('an input method owns a composing key, keyCode 229, Process, and Dead, and nothing else', () => {
-    fc.assert(fc.property(
+  it('an input method owns a composing key, keyCode 229, Process, and Dead, and nothing else', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(...KEYS), fc.option(fc.boolean(), { nil: undefined }), fc.option(fc.constantFrom(13, 27, 229, 65), { nil: undefined }),
       (key, isComposing, keyCode) => {
         expect(imeKey({ key, isComposing, keyCode })).toBe(isComposing === true || keyCode === 229 || key === 'Process' || key === 'Dead');
@@ -60,8 +60,8 @@ describe('text commit', () => {
 describe('tab order', () => {
   const declared = fc.array(fc.option(fc.integer({ min: 1, max: 4 }), { nil: undefined }), { maxLength: 10 });
 
-  it('tabSort puts declared places first, ascending and stable, then the rest as given', () => {
-    fc.assert(fc.property(declared, (places) => {
+  it('tabSort puts declared places first, ascending and stable, then the rest as given', async () => {
+    await fc.assert(fc.property(declared, (places) => {
       const targets = places.map((place, i) => ({ i, place }));
       const got = tabSort(targets, (x) => x.place).map((x) => x.i);
       const placed = targets.filter((x) => x.place !== undefined);
@@ -73,9 +73,9 @@ describe('tab order', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('tabStep walks the order, blurs past either end, and steps from where a target that left it sat', () => {
+  it('tabStep walks the order, blurs past either end, and steps from where a target that left it sat', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.integer({ min: 0, max: 10 }).chain((n) => fc.tuple(
         fc.constant(n), fc.subarray(Array.from({ length: n }, (_, i) => i)),
         fc.option(fc.integer({ min: 0, max: Math.max(0, n - 1) }), { nil: null }),

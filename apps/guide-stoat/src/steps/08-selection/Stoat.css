@@ -15,6 +15,8 @@
   flex-shrink: 0;
   align-self: flex-start;
   width: fit-content;
+  /* The room the canvas leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
+  margin-inline-end: auto;
   overflow: hidden;
 }
 
@@ -65,14 +67,6 @@
 }
 
 /* The list of boxes and groups: a row is indented a step for each ancestor it has. */
-.stoat-list [data-depth='1'] {
-  padding-inline-start: calc(var(--wzl-space-4) + var(--wzl-space-7));
-}
-
-.stoat-list [data-depth='2'] {
-  padding-inline-start: calc(var(--wzl-space-4) + 2 * var(--wzl-space-7));
-}
-
-.stoat-list [data-depth='3'] {
-  padding-inline-start: calc(var(--wzl-space-4) + 3 * var(--wzl-space-7));
+.stoat-list [data-depth]:not([data-depth='0']) {
+  padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
 }

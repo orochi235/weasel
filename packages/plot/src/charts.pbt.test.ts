@@ -3,7 +3,7 @@
  * two marks share a key.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compilePlot } from './plotData';
 import { compileRadar } from './radar/compile';
 import { compileXyChart } from './xychart/compile';
@@ -13,9 +13,9 @@ import { PLOT_THEME } from './theme';
 const RUNS = 400;
 
 describe('compilePlot, any chart', () => {
-  it('draws only finite geometry, under keys unique within the plot', () => {
+  it('draws only finite geometry, under keys unique within the plot', async () => {
     const seen = tally();
-    fc.assert(fc.property(plotData, size, (data, box) => {
+    await fc.assert(fc.property(plotData, size, (data, box) => {
       const marks = compilePlot(data, box, PLOT_THEME, measure);
       seen.count(data.kind);
       if (marks.length > 0) seen.count('marks');
@@ -28,9 +28,9 @@ describe('compilePlot, any chart', () => {
     seen.atLeast('marks', RUNS / 2);
   }, timeoutFor(RUNS, 5));
 
-  const cutToPlot = (box: fc.Arbitrary<{ width: number; height: number }>) => () => {
+  const cutToPlot = (box: fc.Arbitrary<{ width: number; height: number }>) => async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.oneof(xyData, radarData), box, (data, b) => {
+    await fc.assert(fc.property(fc.oneof(xyData, radarData), box, (data, b) => {
       // Within a sliver of the area, for the float32 a path stores.
       const eps = 1e-3;
       if (data.kind === 'xychart') {

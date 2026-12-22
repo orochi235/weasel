@@ -3,7 +3,7 @@
  * union, specificity's modifier count, and the key sugar's round trips through the route grammar.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ALL_MODIFIER_STATES, runs, timeoutFor } from '../pbt.fixture';
 import type { PhaseAtom } from '../grammar/routeGrammar';
 import type { EventModifiers } from './inputEvent';
@@ -29,24 +29,24 @@ const accepted = (mods: ModSpec | undefined, apple: boolean): number[] =>
 const FIELDS = ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const;
 
 describe('matchModifiers', () => {
-  it('a spec naming exactly the held keys accepts that state alone', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 15 }), fc.boolean(), (i, apple) => {
+  it('a spec naming exactly the held keys accepts that state alone', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 15 }), fc.boolean(), (i, apple) => {
       const e = ALL_MODIFIER_STATES[i]!;
       const exact: ModSpec = { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
       expect(accepted(exact, apple)).toEqual([i]);
     }), runs(RUNS));
   });
 
-  it('loosening any one key to optional accepts a superset', () => {
-    fc.assert(fc.property(modSpec, fc.constantFrom(...MOD_KEYS), fc.boolean(), (mods, k, apple) => {
+  it('loosening any one key to optional accepts a superset', async () => {
+    await fc.assert(fc.property(modSpec, fc.constantFrom(...MOD_KEYS), fc.boolean(), (mods, k, apple) => {
       const before = accepted(mods, apple);
       const after = new Set(accepted({ ...mods, [k]: 'optional' }, apple));
       for (const i of before) expect(after.has(i)).toBe(true);
     }), runs(RUNS));
   });
 
-  it('accepts at least one state, and its own keys are independent: each is required, forbidden, or free', () => {
-    fc.assert(fc.property(modSpec, fc.boolean(), (mods, apple) => {
+  it('accepts at least one state, and its own keys are independent: each is required, forbidden, or free', async () => {
+    await fc.assert(fc.property(modSpec, fc.boolean(), (mods, apple) => {
       const ok = accepted(mods, apple).map((i) => ALL_MODIFIER_STATES[i]!);
       expect(ok.length).toBeGreaterThan(0);
       const free = FIELDS.filter((f) => ok.some((e) => e[f]) && ok.some((e) => !e[f])).length;
@@ -54,8 +54,8 @@ describe('matchModifiers', () => {
     }), runs(RUNS));
   });
 
-  it('reads mod as meta on a Mac and as ctrl elsewhere', () => {
-    fc.assert(fc.property(modSpec, fc.boolean(), (mods, apple) => {
+  it('reads mod as meta on a Mac and as ctrl elsewhere', async () => {
+    await fc.assert(fc.property(modSpec, fc.boolean(), (mods, apple) => {
       const { mod, ...rest } = mods;
       const own = apple ? 'meta' : 'ctrl';
       const strongest = [rest[own], mod].includes(true) ? true : [rest[own], mod].includes('optional') ? 'optional' : undefined;
@@ -65,8 +65,8 @@ describe('matchModifiers', () => {
 });
 
 describe('specificity', () => {
-  it('counts the keys every state its modifiers accept holds', () => {
-    fc.assert(fc.property(modSpec, fc.boolean(), (mods, apple) => {
+  it('counts the keys every state its modifiers accept holds', async () => {
+    await fc.assert(fc.property(modSpec, fc.boolean(), (mods, apple) => {
       const ok = accepted(mods, apple).map((i) => ALL_MODIFIER_STATES[i]!);
       const always = FIELDS.filter((f) => ok.every((e: EventModifiers) => e[f])).length;
       expect(specificity({ kind: 'click', mods }, apple)[1]).toBe(always);
@@ -82,18 +82,18 @@ describe('matchPhase', () => {
     engagedChannels: fc.subarray(['rect', 'pen', 'hand']).map((ids) => new Set(ids)),
   });
 
-  it('matches a list when any one of its atoms matches', () => {
-    fc.assert(fc.property(fc.array(atom, { minLength: 1, maxLength: 4 }), ctx, (atoms, c) => {
+  it('matches a list when any one of its atoms matches', async () => {
+    await fc.assert(fc.property(fc.array(atom, { minLength: 1, maxLength: 4 }), ctx, (atoms, c) => {
       expect(matchPhase(atoms, c)).toBe(atoms.some((a) => matchPhase([a], c)));
     }), runs(RUNS));
   });
 
   // A named channel at any phase also matches every context, and ranks 1: open in docs/unruled.md.
-  it('ranks an atom 0 exactly when it matches every context, and a list as its broadest atom', () => {
-    const contexts = fc.sample(ctx, { numRuns: 64, seed: 1 });
+  it('ranks an atom 0 exactly when it matches every context, and a list as its broadest atom', async () => {
+    const contexts = await fc.sample(ctx, { numRuns: 64, seed: 1 });
     const unruled = (a: PhaseAtom): boolean => a.channel !== '&' && a.channel !== '*' && a.phase === '*';
     const rank = (atoms: PhaseAtom[]): number => specificity({ kind: 'click', phase: atoms })[2];
-    fc.assert(fc.property(fc.array(atom, { minLength: 1, maxLength: 3 }), (atoms) => {
+    await fc.assert(fc.property(fc.array(atom, { minLength: 1, maxLength: 3 }), (atoms) => {
       for (const a of atoms.filter((x) => !unruled(x))) {
         expect(rank([a]) === 0, JSON.stringify(a)).toBe(contexts.every((c) => matchPhase([a], c)));
       }
@@ -123,10 +123,10 @@ describe('key sugar', () => {
   const atomsOf = (p: KeySpec['phase']): readonly PhaseAtom[] =>
     p === undefined ? [{ channel: '*', phase: '*' }] : typeof p === 'string' ? [{ channel: '&', phase: p }] : p;
 
-  it('writes a key spec as a route that reads back to a spec matching the same keystrokes, or as null', () => {
+  it('writes a key spec as a route that reads back to a spec matching the same keystrokes, or as null', async () => {
     let spelled = 0;
     let refused = 0;
-    fc.assert(fc.property(keySpec, fc.boolean(), (spec, apple) => {
+    await fc.assert(fc.property(keySpec, fc.boolean(), (spec, apple) => {
       const route = keySpecRoute(spec);
       const one = [spec.key].flat().length === 1;
       if (spec.code !== undefined || !one || (Array.isArray(spec.phase) && spec.phase.length === 0)) {
@@ -147,13 +147,13 @@ describe('key sugar', () => {
     expect(refused).toBeGreaterThan(0);
   }, timeoutFor(RUNS, 2));
 
-  it('reads a shortcut with modifiers in any spelling, order, and case', () => {
+  it('reads a shortcut with modifiers in any spelling, order, and case', async () => {
     const alias = fc.constantFrom(
       ['Meta', 'meta'], ['cmd', 'meta'], ['COMMAND', 'meta'], ['Ctrl', 'ctrl'], ['control', 'ctrl'], ['Alt', 'alt'],
       ['option', 'alt'], ['Shift', 'shift'], ['MOD', 'mod'],
     );
     const k = fc.constantFrom('a', 'K', '+', '?', 'Space', 'esc', 'ArrowUp', '1');
-    fc.assert(fc.property(fc.array(alias, { maxLength: 4 }), k, fc.boolean(), (names, last, isHeld) => {
+    await fc.assert(fc.property(fc.array(alias, { maxLength: 4 }), k, fc.boolean(), (names, last, isHeld) => {
       const shortcut = [...names.map(([n]) => n), last].join('+');
       const spec = isHeld ? held(shortcut) : key(shortcut);
       const want = Object.fromEntries(names.map(([, m]) => [m, true]));

@@ -5,7 +5,7 @@
  * `Object.prototype` members included.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { deepEqual } from './deepEqual';
 import { objectOf, rebuild, runs, tally, timeoutFor, value, type Realm } from './pbt.fixture';
 
@@ -34,9 +34,9 @@ const pair = fc.oneof(
 );
 
 describe('deepEqual', () => {
-  it('agrees with the canonical spelling, with and without undefinedAsAbsent', () => {
+  it('agrees with the canonical spelling, with and without undefinedAsAbsent', async () => {
     const t = tally();
-    fc.assert(fc.property(pair, fc.boolean(), ([a, b], absent) => {
+    await fc.assert(fc.property(pair, fc.boolean(), ([a, b], absent) => {
       const want = canon(a, absent) === canon(b, absent);
       expect(deepEqual(a, b, { undefinedAsAbsent: absent })).toBe(want);
       t.count(want ? 'equal' : 'unequal');
@@ -47,25 +47,25 @@ describe('deepEqual', () => {
     t.atLeast('unequal', RUNS / 5);
   }, timeoutFor(RUNS, 2));
 
-  it('is reflexive, on a value and on any rebuilt copy of it', () => {
-    fc.assert(fc.property(value, realms, fc.boolean(), (v, rs, absent) => {
+  it('is reflexive, on a value and on any rebuilt copy of it', async () => {
+    await fc.assert(fc.property(value, realms, fc.boolean(), (v, rs, absent) => {
       expect(deepEqual(v, v, { undefinedAsAbsent: absent })).toBe(true);
       expect(deepEqual(v, rebuild(v, picker(rs)), { undefinedAsAbsent: absent })).toBe(true);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('is symmetric', () => {
-    fc.assert(fc.property(pair, fc.boolean(), ([a, b], absent) => {
+  it('is symmetric', async () => {
+    await fc.assert(fc.property(pair, fc.boolean(), ([a, b], absent) => {
       expect(deepEqual(a, b, { undefinedAsAbsent: absent })).toBe(deepEqual(b, a, { undefinedAsAbsent: absent }));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('compares JSON values as their JSON text does once keys are sorted', () => {
+  it('compares JSON values as their JSON text does once keys are sorted', async () => {
     const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted)
       : typeof v === 'object' && v !== null ? objectOf(Object.keys(v).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])]), 'here') : v);
     const json = fc.jsonValue({ maxDepth: 3 }).map((v) => JSON.parse(JSON.stringify(v)) as unknown);
     const t = tally();
-    fc.assert(fc.property(fc.oneof(fc.tuple(json, json), json.map((v) => [v, JSON.parse(JSON.stringify(v))] as const)), ([a, b]) => {
+    await fc.assert(fc.property(fc.oneof(fc.tuple(json, json), json.map((v) => [v, JSON.parse(JSON.stringify(v))] as const)), ([a, b]) => {
       const want = JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
       expect(deepEqual(a, b)).toBe(want);
       t.count(want ? 'equal' : 'unequal');

@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { TrialIdContext } from '@weasel-js/labkit';
 import { useContext, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { type CaptureTrials, createRevision, LoupeCaptureContext } from './captureContext';
+import { type CaptureTrials, createRevision, LoupeCaptureContext, LoupeTrialsContext } from './captureContext';
 import { CaptureInputs, LoupeProvider } from './CaptureInputs';
 import type { LabConditions } from './conditions';
 import { NO_STORY } from './capturePayload';
@@ -95,4 +95,44 @@ it('builds the Pixels source from the capture context as it is now, not as it fi
   expect(got.source).toBe(first);
   rerender(tree('/other/'));
   expect(got.source).not.toBe(first);
+});
+
+it('keeps a trial published through a change of capture base or revision', () => {
+  const got: { trials: CaptureTrials | null } = { trials: null };
+  const entry = { id: 'ui-a--b' };
+  const config = { label: 'Go' };
+  const tree = (captureBase: string, revision = createRevision()) => (
+    <LoupeProvider captureBase={captureBase} revision={revision}>
+      <Probe onSource={() => {}} onTrials={(t) => (got.trials = t)} />
+      <TrialIdContext.Provider value="trial-a">
+        <CaptureInputs entry={entry} layout="padded" config={config} state={null} />
+      </TrialIdContext.Provider>
+    </LoupeProvider>
+  );
+  const { rerender } = render(tree('/'));
+  const trials = got.trials!;
+  const gaps: boolean[] = [];
+  trials.subscribe(() => gaps.push(trials.get('trial-a') === null));
+  rerender(tree('/other/'));
+  rerender(tree('/other/', createRevision()));
+  expect(gaps).not.toContain(true);
+  expect(trials.get('trial-a')).not.toBeNull();
+});
+
+function TrialsProbe({ onTrials }: { onTrials: (t: CaptureTrials | null) => void }) {
+  onTrials(useContext(LoupeTrialsContext));
+  return null;
+}
+
+it("publishes a trial and the globals its story declares with no capture base, for the lenses' compare menu", () => {
+  const got: { trials: CaptureTrials | null } = { trials: null };
+  render(
+    <LoupeProvider>
+      <TrialsProbe onTrials={(t) => (got.trials = t)} />
+      <TrialIdContext.Provider value="trial-a">
+        <CaptureInputs entry={{ id: 'ui-a--b' }} layout="padded" config={{}} state={null} storyGlobals={{ mode: 'dark' }} />
+      </TrialIdContext.Provider>
+    </LoupeProvider>,
+  );
+  expect(got.trials?.get('trial-a')?.storyGlobals).toEqual({ mode: 'dark' });
 });

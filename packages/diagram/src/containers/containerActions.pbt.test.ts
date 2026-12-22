@@ -6,7 +6,7 @@
  * nothing locked; a click adds a lane in one entry on the add-lane button and passes on a boundary.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   commitOps, createScene, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker,
   type RectPose,
@@ -58,9 +58,9 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 );
 
 describe('the container actions, among locks', () => {
-  it('record an entry exactly when enabled, and take a boundary drag exactly where it is offered', () => {
+  it('record an entry exactly when enabled, and take a boundary drag exactly where it is offered', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 12 }), (list) => {
+    await fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 12 }), (list) => {
       const h = pool();
       const ids = () => [...h.scene.renderOrderNodes()].map((node) => node.id as string);
       for (const o of list) {

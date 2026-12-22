@@ -11,7 +11,7 @@ import { createFirstScene } from '../36-large/document';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../36-large/theme';
 import { STOAT_TOOLS } from '../36-large/tools';
-import { Minimap } from './Minimap';
+import { useMinimap } from './minimap';
 import { Pane } from './Pane';
 import './Views.css';
 
@@ -42,25 +42,23 @@ function ViewsEditor() {
   const selection = useSelection({ scene, mode: 'multiple' });
   // Both views join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  // Each canvas's handle, kept for the minimap, which reads and moves the canvas's camera through it.
-  const [left, setLeft] = useState<SceneCanvasApi | null>(null);
+  // The right canvas's handle, kept for the left one's minimap, which reads and moves its camera through it.
   const [right, setRight] = useState<SceneCanvasApi | null>(null);
   const [split, setSplit] = useState(SPLIT.value);
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
+  const minimap = useMinimap(pages, right);
   const shared = { scene, selection, paper, yoke };
   return (
     <>
       {/* The palette reaches the yoke, and so the tool of whichever view was used last. */}
       <Yoke value={yoke}><ToolPalette include={STOAT_TOOLS} orientation="horizontal" /></Yoke>
       <div className="views-split" style={{ '--views-split': `${split}px` } as CSSProperties}>
-        <Pane name="Left" side="left" {...shared} defaultView={LEFT_START} canvasRef={setLeft} claimKeys />
+        <Pane name="Left" side="left" {...shared} defaultView={LEFT_START} ambient={minimap} claimKeys />
         <ResizeHandle {...SPLIT} value={split} onInput={setSplit} onChange={setSplit} aria-label="Resize views" />
         <Pane name="Right" side="right" {...shared} defaultView={RIGHT_START} canvasRef={setRight} />
       </div>
-      {/* Mounted once both views are, so each outline has a canvas to read from the start. */}
-      {left && right && <Minimap scene={scene} pages={pages} paper={paper} left={left} right={right} />}
     </>
   );
 }

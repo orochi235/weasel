@@ -5,7 +5,7 @@
  * detach takes away every listener its attach added, and only those.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { attachMenuDismiss, type MenuDismissTarget } from './dismiss';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -106,8 +106,8 @@ class Detach implements fc.Command<Model, Real> {
 }
 
 describe('attachMenuDismiss, against a model', () => {
-  it('closes each attached menu on what should close it, and a detach removes exactly its listeners', () => {
-    fc.assert(fc.property(fc.commands([
+  it('closes each attached menu on what should close it, and a detach removes exactly its listeners', async () => {
+    await fc.assert(fc.property(fc.commands([
       fc.tuple(fc.option(fc.boolean(), { nil: undefined }), fc.boolean()).map(([p, g]) => new Attach(p, g)),
       fc.tuple(fc.constantFrom('pointerdown', 'wheel', 'blur', 'resize') as fc.Arbitrary<'pointerdown' | 'wheel' | 'blur' | 'resize'>, fc.boolean()).map(([ty, i]) => new Fire(ty, i)),
       fc.tuple(fc.nat(), fc.boolean()).map(([i, k]) => new Keep(i, k)),

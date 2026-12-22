@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathExclude, pathIntersect, pathSubtract, pathUnion } from './ops';
 import { forEachSegment, pathCommandCoordCount, PATH_C, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import { DEFAULT_FLATTEN_TOLERANCE } from '../flatten';
@@ -48,9 +48,9 @@ function slack(a: Path, b: Path): number {
 }
 
 describe('path booleans, area laws (property)', () => {
-  it('obey inclusion and exclusion, and every result is well formed', () => {
+  it('obey inclusion and exclusion, and every result is well formed', async () => {
     const tally = { overlapping: 0 };
-    fc.assert(fc.property(shape, shape, (a, b) => {
+    await fc.assert(fc.property(shape, shape, (a, b) => {
       const u = pathUnion(a, b), i = pathIntersect(a, b), s = pathSubtract(a, b), x = pathExclude(a, b);
       for (const r of [u, i, s, x]) expectWellFormed(r);
       const tol = slack(a, b);
@@ -64,8 +64,8 @@ describe('path booleans, area laws (property)', () => {
     expect(tally.overlapping).toBeGreaterThan(RUNS.numRuns / 5);
   }, TIMEOUT);
 
-  it('a shape with itself: union and intersection are the shape, subtraction and exclusion are empty', () => {
-    fc.assert(fc.property(shape, (a) => {
+  it('a shape with itself: union and intersection are the shape, subtraction and exclusion are empty', async () => {
+    await fc.assert(fc.property(shape, (a) => {
       const tol = slack(a, a);
       expect(Math.abs(area(pathUnion(a, a)) - area(a))).toBeLessThan(tol);
       expect(Math.abs(area(pathIntersect(a, a)) - area(a))).toBeLessThan(tol);
@@ -74,8 +74,8 @@ describe('path booleans, area laws (property)', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('commute in area, the subtraction excepted, which takes what the other order leaves', () => {
-    fc.assert(fc.property(shape, shape, (a, b) => {
+  it('commute in area, the subtraction excepted, which takes what the other order leaves', async () => {
+    await fc.assert(fc.property(shape, shape, (a, b) => {
       const tol = slack(a, b);
       expect(Math.abs(area(pathUnion(a, b)) - area(pathUnion(b, a)))).toBeLessThan(tol);
       expect(Math.abs(area(pathIntersect(a, b)) - area(pathIntersect(b, a)))).toBeLessThan(tol);
@@ -95,9 +95,9 @@ type Cells = { x: number; y: number; width: number; height: number };
 const covers = (r: Cells, i: number, j: number): boolean => i >= r.x && i < r.x + r.width && j >= r.y && j < r.y + r.height;
 
 describe('path booleans, degenerate contact (property)', () => {
-  it('rects sharing edges and corners combine to the cells each logic names', () => {
+  it('rects sharing edges and corners combine to the cells each logic names', async () => {
     const tally = { touching: 0 };
-    fc.assert(fc.property(cell, cell, fc.constantFrom(1, 0.1, 7.5), (ca, cb, unit) => {
+    await fc.assert(fc.property(cell, cell, fc.constantFrom(1, 0.1, 7.5), (ca, cb, unit) => {
       const toPath = (r: Cells): Path => ({ kind: 'rect', x: r.x * unit, y: r.y * unit, width: r.width * unit, height: r.height * unit });
       const a = toPath(ca), b = toPath(cb);
       const count = (keep: (inA: boolean, inB: boolean) => boolean): number => {
@@ -119,12 +119,12 @@ describe('path booleans, degenerate contact (property)', () => {
     expect(tally.touching).toBeGreaterThan(RUNS.numRuns / 20);
   }, TIMEOUT);
 
-  it('a contour drawn over itself, the other way round or from another start, combines as one', () => {
+  it('a contour drawn over itself, the other way round or from another start, combines as one', async () => {
     const turned = fc.record({
       cx: coord(40), cy: coord(40), radii: fc.array(fc.double({ min: 5, max: 60, noNaN: true }), { minLength: 3, maxLength: 9 }),
       turn: fc.double({ min: 0, max: Math.PI, noNaN: true }), roll: fc.nat(), reverse: fc.boolean(),
     });
-    fc.assert(fc.property(turned, ({ cx, cy, radii, turn, roll, reverse }) => {
+    await fc.assert(fc.property(turned, ({ cx, cy, radii, turn, roll, reverse }) => {
       const a = starAt(cx, cy, radii, turn);
       const k = roll % radii.length;
       // The same vertices from vertex k, in either order: the same outline, coincident throughout.
@@ -147,13 +147,13 @@ describe('path booleans, degenerate contact (property)', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('circles nearly tangent, inside or out, combine without a throw and by inclusion and exclusion', () => {
+  it('circles nearly tangent, inside or out, combine without a throw and by inclusion and exclusion', async () => {
     const pair = fc.record({
       r1: fc.double({ min: 5, max: 60, noNaN: true }), r2: fc.double({ min: 5, max: 60, noNaN: true }),
       dir: fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }), inner: fc.boolean(),
       gap: fc.oneof(fc.constant(0), fc.double({ min: -1e-3, max: 1e-3, noNaN: true })),
     });
-    fc.assert(fc.property(pair, ({ r1, r2, dir, inner, gap }) => {
+    await fc.assert(fc.property(pair, ({ r1, r2, dir, inner, gap }) => {
       const d = (inner ? Math.abs(r1 - r2) : r1 + r2) + gap;
       fc.pre(d > 1e-3);
       const a = circleAt(0, 0, r1), b = circleAt(d * Math.cos(dir), d * Math.sin(dir), r2);

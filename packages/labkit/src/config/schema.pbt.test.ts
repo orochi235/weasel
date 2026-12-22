@@ -5,7 +5,7 @@
  * as often as ordinary ones.
  */
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   FLAGS,
@@ -44,9 +44,9 @@ const sectionsByAt = (resolved: ResolvedConfig) => {
 describe('a schema built with f', () => {
   it(
     'holds each leaf’s default at its path, and resolves each node there',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(shapeSpec, (spec) => {
           const schema = schemaOf(spec);
           const defaults = schema.defaults();
@@ -82,9 +82,9 @@ describe('a schema built with f', () => {
 
   it(
     'reads back through prefsFromConfig and f.prefs as the schema it came from',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(shapeSpec, (spec) => {
           const schema = schemaOf(spec);
           const resolved = resolveConfigSchema(schema);
@@ -108,10 +108,10 @@ describe('a schema built with f', () => {
 
   it(
     'shows and enables a node exactly when every condition on it and on each group above it holds',
-    () => {
+    async () => {
       const t = tally();
       const flags = fc.tuple(...FLAGS.map(() => fc.boolean()));
-      fc.assert(
+      await fc.assert(
         fc.property(shapeSpec, flags, fc.boolean(), (spec, set, showHidden) => {
           const resolved = resolveConfigSchema(schemaOf(spec));
           const config = own<unknown>([
@@ -120,10 +120,17 @@ describe('a schema built with f', () => {
           ]);
           for (const { path, leaf, above } of leavesOf(spec)) {
             const chain = [...above, leaf];
-            const shown =
-              (showHidden || !leaf.hidden) &&
-              chain.every((n) => n.show === undefined || holds(n.show, config));
-            const enabled = chain.every((n) => n.enable === undefined || holds(n.enable, config));
+            const drawn = (nodes: typeof chain) =>
+              nodes.every((n) => n.show === undefined || holds(n.show, config));
+            const shown = (showHidden || !leaf.hidden) && drawn(chain);
+            // An `enableIf` function at or under a node its `showIf` hides is never asked: it may read config only a
+            // shown node has.
+            const enabled = chain.every(
+              (n, i) =>
+                n.enable === undefined ||
+                holds(n.enable, config) ||
+                (n.enable.form === 'fn' && !drawn(chain.slice(0, i + 1))),
+            );
             t.count(shown ? 'shown' : 'not shown');
             t.count(enabled ? 'enabled' : 'disabled');
             if (above.some((g) => g.show && !holds(g.show, config))) t.count('hidden by a group');

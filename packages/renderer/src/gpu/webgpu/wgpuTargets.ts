@@ -27,6 +27,9 @@ export interface PassAttachments {
   idsView(): GPUTextureView | undefined;
   depthView(): GPUTextureView | undefined;
   markUsed(serial: number): void;
+  /** Sample level 0 alone of the textures a write to its color, its ids, or both leaves with stale mipmaps; absent
+   *  where nothing drawn into is sampled. */
+  dropMips?(color: boolean, ids: boolean): void;
   /** Encode what has to follow every pass over it. */
   finish?(encoder: GPUCommandEncoder): void;
 }
@@ -104,13 +107,21 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
       if (color) color.usedIn = serial;
       if (ids) ids.usedIn = serial;
     },
+    dropMips(writesColor, writesIds) {
+      if (writesColor && color) dropMips(color);
+      if (writesIds && ids) dropMips(ids);
+    },
   };
   return target;
 }
 
 export function deleteTarget(host: ResourceHost, target: WgpuTarget): void {
-  for (const t of [target.color, target.ids]) if (t) t.deleted = true;
-  for (const t of [target.color?.gpu, target.ids?.gpu, target.msaa, target.depth, target.resolved]) if (t) host.retire(t);
+  for (const t of [target.color, target.ids]) {
+    if (!t) continue;
+    t.deleted = true;
+    host.retire(t.gpu, t.usedIn);
+  }
+  for (const t of [target.msaa, target.depth, target.resolved]) if (t) host.retire(t, target.usedIn);
 }
 
 /** The canvas: drawn into a color buffer of its own with a stencil, 4×
@@ -162,8 +173,14 @@ export class CanvasTarget implements PassAttachments {
     return this.views;
   }
 
-  /** What the last frame drew, single-sampled; null before the first. */
-  frameTexture(): GPUTexture | null { return this.resolved ?? this.color; }
+  /** What the last frame drew, single-sampled; null before the first, and once the canvas is resized after it, as
+   *  resizing a WebGL canvas clears its buffer. */
+  frameTexture(): GPUTexture | null {
+    const drawn = this.drawn();
+    return drawn && drawn.width === this.width && drawn.height === this.height ? drawn : null;
+  }
+
+  private drawn(): GPUTexture | null { return this.resolved ?? this.color; }
 
   colorView(): GPUTextureView { return this.ensure().color; }
   resolveView(): GPUTextureView | undefined { return this.ensure().resolved; }
@@ -172,7 +189,7 @@ export class CanvasTarget implements PassAttachments {
   markUsed(): void {}
 
   finish(encoder: GPUCommandEncoder): void {
-    const frame = this.frameTexture();
+    const frame = this.drawn();
     // A canvas with no area has no valid current texture, and copying into one voids the submit.
     if (!frame || this.width === 0 || this.height === 0) return;
     const into = this.context.getCurrentTexture();
@@ -185,6 +202,12 @@ export class CanvasTarget implements PassAttachments {
     for (const t of [this.color, this.resolved, this.depth]) if (t) this.host.retire(t);
     this.color = this.resolved = this.depth = null;
     this.views = null;
+  }
+
+  /** Free the buffers and give up the context's configuration, its presentation textures with it, for good. */
+  release(): void {
+    this.dispose();
+    this.context.unconfigure();
   }
 }
 

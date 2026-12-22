@@ -33,6 +33,17 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "024e8ad90a8ccacac043993f5f762b56c97d94fd",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3933597,
+   "minutes": 0.95755,
+   "at": "2026-12-20T03:24:42.661Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -124,6 +135,108 @@
    "sources": {
     "codex": [
      2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Replacing the API leaves the workbench using the previous API's save base",
+   "where": "apps/theme-editor/src/ThemeEditor.tsx:120 (ThemeEditor)",
+   "severity": "medium",
+   "scenario": "Render with one API, then pass a second API listing the same theme name with a different file revision → the workbench key stays the same and its draft, saved baseline and base hash stay initialized from the first API. Save now goes to the second API using the first API's base instead of opening the second API's version.",
+   "size": "design",
+   "cause": "workbench identity omits the API source",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Theme preferences layout squeezes out the form on phone-width screens",
+   "where": "apps/theme-editor/src/ThemePrefs.module.css:3 (.layout)",
+   "severity": "medium",
+   "scenario": "Open Theme prefs at a 320px viewport with the default 16px root font → the preview reserves at least 288px and the horizontal padding and gap leave essentially no room for the preferences form. The form and preview need usable widths at the same viewport.",
+   "size": "function",
+   "cause": "fixed preview minimum with no narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Copied built-in preset entries still behave like deletable user presets",
+   "where": "apps/theme-editor/src/PresetBar.tsx:72 (PresetBar)",
+   "severity": "low",
+   "scenario": "Save a preset, use “Copy as a built-in entry,” and paste the resulting literal into BUILTIN_PRESETS → the literal omits builtin: true, so the shipped preset gets a Delete button that cannot remove it from the built-in list.",
+   "fix": [
+    "apps/theme-editor/src/presets.ts"
+   ],
+   "size": "line",
+   "cause": "source export omits the built-in flag",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A named swatch and its displayed hex can both be pinned, so the same color occupies two pin slots",
+   "where": "apps/theme-editor/src/SwatchPanel.tsx:125 (SwatchPanel)",
+   "severity": "low",
+   "scenario": "Pin the named yellow swatch, then enter the hex shown in its readout and press Pin → the same displayed color consumes a second slot. The named anchor has no explicit chroma and exact hue/lightness, while the hex creates an anchor with explicit chroma and quantized coordinates. The Pin button should recognize the already pinned displayed color.",
+   "size": "function",
+   "cause": "pin deduplication compares source coordinates instead of the displayed color",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Following a token reference can silently fail while a filter is active",
+   "where": "apps/theme-editor/src/ThemePrefs.tsx:61 (ThemePrefs)",
+   "severity": "low",
+   "scenario": "Filter the form to an alias row while excluding its referenced token, then click the reference → the callback updates selection, but PrefsForm looks for the target in the filtered tree and cannot open or scroll to it. The reference action should reveal its target.",
+   "fix": [
+    "packages/ui/src/components/Prefs/PrefsForm.tsx"
+   ],
+   "size": "design",
+   "cause": "reference navigation only updates selection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
     ]
    }
   }
@@ -275,8 +388,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 5879
  },
  "lines": 968,
- "firstArea": "apps.theme-editor.src_2"
+ "firstArea": "apps.theme-editor.src_2",
+ "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "fixMoves": [
+  {
+   "run": 452,
+   "after": 2,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "2d4120344667e75b8b4b8446a2a14e30db00ce35",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 0.983
+  }
+ ]
 }

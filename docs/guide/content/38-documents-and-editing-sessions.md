@@ -133,19 +133,30 @@ has the full rules, and [Selection](reference/03-the-scene/16-selection.md) the 
 
 ## Viewers
 
-A viewer is a canvas that shows a document and changes nothing. The engine has no kind of session that refuses to
-write: a session is a scene, and whatever is handed it can edit through it. A viewer is made from what its canvas
-leaves out:
+A viewer is a canvas that shows a document and changes nothing. There are two, by whether it takes input:
 
-| | `<SceneViewCanvas>` (Chapter 37) | `<SceneCanvas>` with only `presets.view` |
+| | `<SceneViewCanvas>` (Chapter 37) | `<SceneCanvas>` over a read-only session |
 |---|---|---|
-| Input | None: no listeners, dispatcher, or keys | Pan, zoom, and the hand tool |
-| Selection | None | `viewerSelection`, which reads its session's store and ignores every write |
-| Can it write? | No | Yes: every `<SceneCanvas>` registers undo and redo, with Mod+Z and Shift+Mod+Z, whatever its presets |
+| Input | None: no listeners, dispatcher, or keys | Whatever its presets bind: `presets.view` for pan, zoom, and the hand tool |
+| Selection | None | The session's own, when a preset builds one |
+| Can it write? | No | No: the session refuses |
 
-So only the first is read-only. Either takes a session as it takes a scene. Handed an editor's session, a viewer
-paints that editor's drags as they run, since previews are the session's; handed a session of its own, it shows
-only what has landed. The example has no viewer. Chapter 51 builds one, as a player shipped apart from the editor.
+A read-only session is opened by asking for one:
+
+```tsx
+const session = useEditingSession(scene, { readOnly: true });
+<SceneCanvas scene={session} features={[presets.view]} />
+```
+
+Leaving out the editing presets is not enough by itself. Every `<SceneCanvas>` registers undo and redo, with Mod+Z and
+Shift+Mod+Z, whatever its presets, so a viewer handed the scene would undo the editor's work. A read-only session has
+nothing to undo or redo, refuses every edit, and still selects, previews, and scrolls apart from the editor. Its
+`readOnly` option can change while the canvas is up: the session is the same one, with its selection kept. Leave the
+editing presets out all the same, since a drag that cannot commit still shows its preview until it is let go.
+
+Either kind takes a session as it takes a scene. Handed an editor's session, a `<SceneViewCanvas>` paints that editor's
+drags as they run, since previews are the session's; a viewer with a session of its own shows only what has landed. The
+example has no viewer. Chapter 51 builds one, as a player shipped apart from the editor.
 
 ## What saving a session means
 

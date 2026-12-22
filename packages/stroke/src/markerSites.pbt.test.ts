@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { extractPolylines } from '@weasel-js/geom/tessellate';
 import { markerSites, type MarkerSite } from './markerSites';
 import { pathOf, polyline, runs, tally, timeoutFor, type Pt } from './pbt.fixture';
@@ -17,8 +17,8 @@ const sameAngle = (a: number, b: number): boolean => Math.abs(Math.atan2(Math.si
 const at = (s: MarkerSite, p: Pt): boolean => Math.hypot(s.x - p.x, s.y - p.y) < 1e-9 * (1 + Math.abs(p.x) + Math.abs(p.y));
 
 describe('markerSites, property', () => {
-  it('seats a head on each end pointing out, and a mid marker on each inner anchor along its bisector', () => {
-    fc.assert(fc.property(shape, ({ pts, closed: c }) => {
+  it('seats a head on each end pointing out, and a mid marker on each inner anchor along its bisector', async () => {
+    await fc.assert(fc.property(shape, ({ pts, closed: c }) => {
       const [pl] = extractPolylines(pathOf(pts, c));
       const sites = markerSites(pl!, ALL);
       const n = pts.length;
@@ -46,8 +46,8 @@ describe('markerSites, property', () => {
     }), RUNS);
   }, timeoutFor(300, 2));
 
-  it('turns its sites with the line, a quarter turn adding a quarter to every angle', () => {
-    fc.assert(fc.property(shape, ({ pts, closed: c }) => {
+  it('turns its sites with the line, a quarter turn adding a quarter to every angle', async () => {
+    await fc.assert(fc.property(shape, ({ pts, closed: c }) => {
       const turned = pts.map((p) => ({ x: -p.y, y: p.x }));
       const a = markerSites(extractPolylines(pathOf(pts, c))[0]!, ALL);
       const b = markerSites(extractPolylines(pathOf(turned, c))[0]!, ALL);
@@ -59,9 +59,9 @@ describe('markerSites, property', () => {
     }), RUNS);
   }, timeoutFor(300, 2));
 
-  it('keeps a head on the line end when the end segment is longer than its inset, and when the inset eats the line', () => {
+  it('keeps a head on the line end when the end segment is longer than its inset, and when the inset eats the line', async () => {
     const seated = tally();
-    fc.assert(fc.property(polyline({ minGap: 0.5 }), fc.double({ min: 0, max: 1.5, noNaN: true }), fc.boolean(), (pts, f, fromStart) => {
+    await fc.assert(fc.property(polyline({ minGap: 0.5 }), fc.double({ min: 0, max: 1.5, noNaN: true }), fc.boolean(), (pts, f, fromStart) => {
       const pl = extractPolylines(pathOf(pts))[0]!;
       const n = pts.length;
       const [a, b] = fromStart ? [pts[0]!, pts[1]!] : [pts[n - 1]!, pts[n - 2]!];

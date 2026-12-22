@@ -103,7 +103,7 @@ the change has to be a value first:
 |---|---|
 | Made by code that does not own the scene | An action (Chapter 9) builds ops and hands them to whoever commits them. |
 | Committed somewhere you choose | A consumer can route every action's ops through its own `applyOps`. |
-| Read before it lands | `writtenBy(scene, ops)` answers each node's pose and data after the ops, without applying them. |
+| Read before it lands | `writtenBy(scene, ops)` answers each node's pose, data, and parent after the ops, without applying them. |
 | Kept by name | An op's `name` and `args` rebuild it from a saved history. |
 
 Stoat uses both. "Add box" calls `add` twice: the label's spec needs the box's id, and `add` returns it. "Recolor"

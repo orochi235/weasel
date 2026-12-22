@@ -3,7 +3,7 @@
  * calls `same` past the shorter list, and reads a list as the same as itself and any copy.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { sameList } from './sameList';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -13,9 +13,9 @@ const list = fc.array(item, { maxLength: 5 });
 const pair = fc.oneof(fc.tuple(list, list), list.map((a) => [a, [...a]] as const), list.chain((a) => fc.tuple(fc.constant(a), fc.array(item, { minLength: a.length, maxLength: a.length }))));
 
 describe('sameList', () => {
-  it('agrees with an index-by-index comparison, under Object.is and under ===', () => {
+  it('agrees with an index-by-index comparison, under Object.is and under ===', async () => {
     const t = tally();
-    fc.assert(fc.property(pair, ([a, b]) => {
+    await fc.assert(fc.property(pair, ([a, b]) => {
       const strict = a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
       expect(sameList(a, b)).toBe(strict);
       const asked: number[] = [];
@@ -28,8 +28,8 @@ describe('sameList', () => {
     t.atLeast('differ', RUNS / 6);
   }, timeoutFor(RUNS, 1));
 
-  it('reads a list as the same as itself without asking `same`', () => {
-    fc.assert(fc.property(list, (a) => {
+  it('reads a list as the same as itself without asking `same`', async () => {
+    await fc.assert(fc.property(list, (a) => {
       expect(sameList(a, a, () => false)).toBe(true);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));

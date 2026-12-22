@@ -40,10 +40,10 @@ import { checkPixelRenderRect, pixelRenderSize } from './pixelRenderRect';
 
 export { warmRender, type WarmRenderOptions } from './warmRender';
 export type {
-  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RasterSessionOptions, RenderSceneToPixelsArgs,
+  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RasterSessionOptions, RasterWindow, RenderSceneToPixelsArgs,
 } from './renderSceneToPixelsTypes';
 import type {
-  PixelRenderPlan, RasterImage, RasterSessionOptions, RenderSceneToPixelsArgs,
+  PixelRenderPlan, RasterImage, RasterSessionOptions, RasterWindow, RenderSceneToPixelsArgs,
 } from './renderSceneToPixelsTypes';
 
 /** Pure planning half of `renderSceneToPixels`: output dimensions, the
@@ -161,12 +161,15 @@ export interface RasterSession {
    * such as a stack of layers sampled at one point. `screen` is where
    * `'screen'`-unit paint is measured, as on `render`, and `view` (world →
    * raster pixels) where `'world'`-unit paint is; without it that paint is
-   * measured in screen space. Throws once disposed.
+   * measured in screen space. Given `window`, the raster is that part of a
+   * larger frame instead, pixel for pixel: the commands and `view` are in the
+   * frame's CSS pixels, and a custom shader or an effect draws as it does in
+   * the whole. Throws once disposed.
    */
   renderCommands(
     commands: DrawCommand[],
     size: { width: number; height: number },
-    options?: { screen?: GlMat3; view?: GlMat3; flattenTolerancePx?: number },
+    options?: { screen?: GlMat3; view?: GlMat3; flattenTolerancePx?: number; window?: RasterWindow },
   ): RasterImage;
   /** Free every GL resource the session created — programs, geometry, and
    *  the texture and mesh caches — and drop its own canvas. A caller-owned
@@ -214,6 +217,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
         textOutlineMinScreenSize: 0,
       });
     } else {
+      renderer.setTarget(null);
       renderer.resize({ width, height, dpr: 1 });
       renderer.setFlattenTolerance(flattenTolerance);
     }
@@ -254,6 +258,12 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
     },
     renderCommands(commands, { width, height }, options = {}) {
       const { ctx, renderer: r } = sized('renderCommands', width, height, options.flattenTolerancePx);
+      if (options.window) {
+        const { x, y, dims } = options.window;
+        r.resize(dims);
+        // The frame hangs off the buffer's edges, its window over the bottom-left corner the read takes.
+        r.setTarget({ origin: { x: -x / dims.dpr, y: (ctx.drawingBufferHeight - height - y) / dims.dpr } });
+      }
       return drawAndRead('renderCommands', ctx, () => r.render(commands, options.view, { screen: options.screen }), width, height);
     },
     renderIds(args, options) {

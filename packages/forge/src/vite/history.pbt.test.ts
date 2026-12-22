@@ -4,7 +4,7 @@
  * lineage, renames followed back, and the last commit that touched it, a rename included; a dead or never-made path
  * has none. `versionOf` reads a release back out of every spelling `git name-rev` gives one.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { fileDates, versionOf } from './history';
@@ -109,8 +109,8 @@ const pair = fc.tuple(fc.nat(), fc.nat()).map(([i, j]): Cmd => ({
 }));
 
 describe('fileDates', () => {
-  it('dates every live file by its lineage after every commit, as the model does', () => {
-    fc.assert(
+  it('dates every live file by its lineage after every commit, as the model does', async () => {
+    await fc.assert(
       fc.property(fc.commands([add, add, change, change, rename, rename, remove, pair], { maxCommands: 120, size: '+1' }), (cmds) => {
         fc.modelRun(() => ({ model: { live: new Map() }, real: { commits: [] } }), cmds);
       }),
@@ -123,12 +123,12 @@ describe('fileDates', () => {
 });
 
 describe('versionOf', () => {
-  it('reads a release back from a tag, past any distance, and nothing from a name that is not one', () => {
+  it('reads a release back from a tag, past any distance, and nothing from a name that is not one', async () => {
     const version = fc
       .tuple(fc.nat(99), fc.nat(99), fc.nat(99), fc.constantFrom('', '-rc.1', '-beta', '+build.5'))
       .map(([a, b, c, pre]) => `${a}.${b}.${c}${pre}`);
     const distance = fc.array(fc.tuple(fc.constantFrom('~', '^'), fc.nat(9)).map(([s, n]) => `${s}${n || ''}`), { maxLength: 3 }).map((d) => d.join(''));
-    fc.assert(
+    await fc.assert(
       fc.property(version, fc.constantFrom('', 'v', '@weasel-js/ui@', 'pkg@'), distance, fc.constantFrom('', '\n'), (v, prefix, d, end) => {
         expect(versionOf(`${prefix}${v}${d}${end}`)).toBe(v);
       }),

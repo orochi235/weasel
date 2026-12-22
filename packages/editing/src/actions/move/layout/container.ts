@@ -5,7 +5,7 @@ import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy 
 import { paintsLayer, planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
 import { dropIn, type DraggedChild } from './dragged';
-import { containerView, contentBoxOf, poseHoldsPoint } from './view';
+import { clipShows, containerView, contentBoxOf, poseHoldsPoint } from './view';
 
 type Layout = LayoutStrategy<unknown>;
 export interface Candidate {
@@ -39,34 +39,28 @@ function regionContains(
     : pathContainsPoint(region, local.x, local.y);
 }
 
-function chooseContainer(
+function rankContainers(
   scene: Scene<unknown, string, unknown>,
   mode: LayoutDropTargetMode,
   candidates: readonly Candidate[],
-): Candidate | null {
+): Candidate[] {
   // Painted last wins ties, in the scene's own render order — which crosses
   // subtrees and layers, where a sibling-index path cannot.
   const z = renderOrderCompare(scene);
-  const above = (c: Candidate, d: Candidate) => z(c.id, d.id) > 0;
-  let dest: Candidate | null = null;
-  for (const c of candidates) {
-    if (dest === null) { dest = c; continue; }
-    // Innermost: deepest wins, then the one painted over the other.
-    if (mode !== 'topmost' && c.depth !== dest.depth) { if (c.depth > dest.depth) dest = c; continue; }
-    if (above(c, dest)) dest = c;
-  }
-  return dest;
+  // Innermost: deepest first, then the one painted over the other.
+  return [...candidates].sort((c, d) => (mode !== 'topmost' && c.depth !== d.depth ? d.depth - c.depth : z(d.id, c.id)));
 }
 
-/** The layout container that takes the drop at `center`, or null. */
-export function pickContainer(
+/** The layout containers under the drop at `center`, the one that takes it first: each is tried in turn, and
+ *  one with no place for the drop gives way to the next. */
+export function rankedContainers(
   session: MoveSession,
   dragged: readonly DraggedChild[],
   center: { x: number; y: number },
   probeOffset: { x: number; y: number },
-): Candidate | null {
+): Candidate[] {
   const layoutDep = session.layout;
-  if (!layoutDep) return null;
+  if (!layoutDep) return [];
   const scene = session.scene;
   const pc = session.pc;
   const poseAdapter = sceneViewPoseAdapter(scene);
@@ -126,10 +120,13 @@ export function pickContainer(
       if (draggedIds.has(childIds[i])) continue;
       const childPath = [...parentPath, i];
       consider(childIds[i], childPath);
-      walk(childIds[i], childPath);
+      // What a clip hides at the drop is not there to take it.
+      const node = scene.get(childIds[i]);
+      const plane = node ? planeOf(session.view, node.layer) : null;
+      if (clipShows(scene, poseAdapter, childIds[i], plane ? toPlane(plane, center) : center)) walk(childIds[i], childPath);
     }
   };
   walk(null, []);
 
-  return chooseContainer(scene, mode, candidates);
+  return rankContainers(scene, mode, candidates);
 }

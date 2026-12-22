@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   dashForStrokeStyle, dashPattern, dashPhase, MAX_DASH_RUNS, resolveScreenLength, scaledDash, strokeDashStyleOf,
 } from './paint';
@@ -10,10 +10,10 @@ const len = fc.oneof(fc.constant(0), fc.double({ min: 1e-3, max: 100, noNaN: tru
 const pattern = fc.array(len, { minLength: 1, maxLength: 5 }).filter((d) => d.some((v) => v > 0));
 
 describe('dashPattern, property', () => {
-  it('draws solid, non-finite, or the array itself, by SVG\'s rules', () => {
+  it('draws solid, non-finite, or the array itself, by SVG\'s rules', async () => {
     const t = tally();
     const entry = fc.oneof(len, fc.double({ min: -10, max: 0, noNaN: true }), fc.constantFrom(Number.NaN, Infinity, -Infinity, 0));
-    fc.assert(fc.property(fc.option(fc.array(entry, { maxLength: 5 }), { nil: undefined }), (dash) => {
+    await fc.assert(fc.property(fc.option(fc.array(entry, { maxLength: 5 }), { nil: undefined }), (dash) => {
       const got = dashPattern(dash);
       t.count(typeof got === 'string' ? got : 'pattern');
       const want = dash === undefined || dash.length === 0 ? 'solid'
@@ -25,8 +25,8 @@ describe('dashPattern, property', () => {
     for (const k of ['solid', 'non-finite', 'pattern']) t.atLeast(k, 1);
   });
 
-  it('draws a pattern that would cut its line into too many runs as solid', () => {
-    fc.assert(fc.property(pattern, fc.double({ min: 0, max: 1e9, noNaN: true }), (dash, length) => {
+  it('draws a pattern that would cut its line into too many runs as solid', async () => {
+    await fc.assert(fc.property(pattern, fc.double({ min: 0, max: 1e9, noNaN: true }), (dash, length) => {
       const period = dash.reduce((a, b) => a + b, 0);
       const cuts = (length / period) * dash.length;
       expect(dashPattern(dash, length)).toBe(cuts > MAX_DASH_RUNS ? 'solid' : dash);
@@ -35,8 +35,8 @@ describe('dashPattern, property', () => {
 });
 
 describe('dashPhase, property', () => {
-  it('wraps a phase into [0, cycle), a whole number of cycles from where it was', () => {
-    fc.assert(fc.property(pattern, fc.double({ min: -1e4, max: 1e4, noNaN: true }), (dash, phase) => {
+  it('wraps a phase into [0, cycle), a whole number of cycles from where it was', async () => {
+    await fc.assert(fc.property(pattern, fc.double({ min: -1e4, max: 1e4, noNaN: true }), (dash, phase) => {
       const cycle = dash.reduce((a, b) => a + b, 0) * (dash.length % 2 + 1);
       const got = dashPhase(dash, phase);
       expect(got).toBeGreaterThanOrEqual(0);
@@ -60,14 +60,14 @@ describe('dash styles, property', () => {
   );
   const style = fc.constantFrom('solid', 'dashed', 'dotted') as fc.Arbitrary<'solid' | 'dashed' | 'dotted'>;
 
-  it('reads back the style a dash was made for, at the width it was made at', () => {
-    fc.assert(fc.property(style, width, (s, w) => {
+  it('reads back the style a dash was made for, at the width it was made at', async () => {
+    await fc.assert(fc.property(style, width, (s, w) => {
       expect(strokeDashStyleOf(dashForStrokeStyle(s, w), w)).toBe(s);
     }), RUNS);
   });
 
-  it('scales a stroke\'s dash and offset together, and undoes with the inverse', () => {
-    fc.assert(fc.property(
+  it('scales a stroke\'s dash and offset together, and undoes with the inverse', async () => {
+    await fc.assert(fc.property(
       fc.option(pattern, { nil: undefined }), fc.option(fc.double({ min: -50, max: 50, noNaN: true }), { nil: undefined }),
       fc.double({ min: 0.01, max: 100, noNaN: true }),
       (dash, dashOffset, k) => {
@@ -85,9 +85,9 @@ describe('dash styles, property', () => {
 });
 
 describe('resolveScreenLength, property', () => {
-  it('passes world units through and divides pixels by a usable scale, never to a non-finite length', () => {
+  it('passes world units through and divides pixels by a usable scale, never to a non-finite length', async () => {
     const scale = fc.oneof(fc.double({ min: -1e3, max: 1e3, noNaN: true }), fc.constantFrom(0, Number.NaN, Infinity, -Infinity));
-    fc.assert(fc.property(fc.double({ min: -1e3, max: 1e3, noNaN: true }), scale, (v, k) => {
+    await fc.assert(fc.property(fc.double({ min: -1e3, max: 1e3, noNaN: true }), scale, (v, k) => {
       expect(resolveScreenLength(v, k)).toBe(v);
       const px = resolveScreenLength({ px: v }, k);
       expect(Number.isFinite(px) || Math.abs(k) < 1e-300).toBe(true);

@@ -113,6 +113,8 @@ export class UtilityDraws {
   generateMipmaps(host: ResourceHost, encoder: GPUCommandEncoder, texture: WgpuTexture): void {
     const { width, height } = texture;
     const levels = fullMipLevels(width, height);
+    // The copy below reads the old texture, so retiring it waits for the open encoder.
+    texture.usedIn = host.serial;
     if (texture.mipLevels < levels) {
       const old = texture.gpu;
       const grown = gpuTexture(this.device, texture.format, width, height, levels);

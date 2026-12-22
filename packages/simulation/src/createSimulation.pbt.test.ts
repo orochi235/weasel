@@ -1,6 +1,6 @@
 /** The integrator from any finite start: finite, deterministic, pinned nodes held, and settling where it says. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createSimulation } from './createSimulation';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import type { SimulationForce, SimulationNode } from './types';
@@ -37,9 +37,9 @@ const kickForce = (nodes: () => SimulationNode[], kx: number, ky: number): Simul
 const clone = (nodes: SimulationNode[]): SimulationNode[] => nodes.map((n) => ({ ...n }));
 
 describe('createSimulation', () => {
-  it('stays finite from any finite start, and holds pinned nodes on their pins', () => {
+  it('stays finite from any finite start, and holds pinned nodes on their pins', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(nodeArb, { maxLength: 6 }), options, anyFinite, anyFinite, fc.integer({ min: 0, max: 40 }),
+    await fc.assert(fc.property(fc.array(nodeArb, { maxLength: 6 }), options, anyFinite, anyFinite, fc.integer({ min: 0, max: 40 }),
       (nodes, opts, kx, ky, ticks) => {
         const list = clone(nodes);
         const sim = createSimulation({ nodes: list, ...opts, forces: [kickForce(() => list, kx, ky)] });
@@ -58,8 +58,8 @@ describe('createSimulation', () => {
     seen.atLeast('wild decay', 10);
   }, timeoutFor(300, 3));
 
-  it('moves alpha toward its target without passing it', () => {
-    fc.assert(fc.property(options, fc.integer({ min: 1, max: 30 }), (opts, ticks) => {
+  it('moves alpha toward its target without passing it', async () => {
+    await fc.assert(fc.property(options, fc.integer({ min: 1, max: 30 }), (opts, ticks) => {
       const sim = createSimulation({ nodes: [], ...opts });
       const target = sim.alphaTarget();
       let gap = Math.abs(sim.alpha() - target);
@@ -74,8 +74,8 @@ describe('createSimulation', () => {
     }), runs(300));
   }, timeoutFor(300, 1));
 
-  it('ticks the same in one call as in several', () => {
-    fc.assert(fc.property(fc.array(nodeArb, { maxLength: 4 }), options, anyFinite, fc.integer({ min: 0, max: 20 }), fc.integer({ min: 0, max: 20 }),
+  it('ticks the same in one call as in several', async () => {
+    await fc.assert(fc.property(fc.array(nodeArb, { maxLength: 4 }), options, anyFinite, fc.integer({ min: 0, max: 20 }), fc.integer({ min: 0, max: 20 }),
       (nodes, opts, k, a, b) => {
         const one = clone(nodes);
         const two = clone(nodes);

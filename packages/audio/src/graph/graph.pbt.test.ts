@@ -7,7 +7,7 @@
  * graph plays.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createAudioGraph } from './createAudioGraph';
 import type { AudioGraph, GraphNodeDef, GraphPatch, GraphTarget } from './types';
 import { writeParam } from '../param';
@@ -312,8 +312,8 @@ function setup(): { model: Model; real: Real } {
 }
 
 describe('the audio graph against a model', () => {
-  it('keeps its nodes, edges, and transport through any sequence of edits, and wires what the model says', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('keeps its nodes, edges, and transport through any sequence of edits, and wires what the model says', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       const { model, real } = setup();
       fc.modelRun(() => ({ model, real }), cmds);
       settle(real);

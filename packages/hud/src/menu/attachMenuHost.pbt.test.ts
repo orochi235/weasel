@@ -5,7 +5,7 @@
  * and a menu closed any way but by focus leaving it gives focus back to the widget that held it when it opened.
  */
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pref } from '@weasel-js/prefs';
 import { createMenuHost, type MenuHost } from '@weasel-js/routing';
 import { createHud } from '../hud';
@@ -58,9 +58,9 @@ const cmd: fc.Arbitrary<Cmd> = fc.oneof(
 const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(() => 40) };
 
 describe('attachMenuHost', () => {
-  it('holds one focused menu widget exactly while the host has a menu open, and gives focus back on a close', () => {
+  it('holds one focused menu widget exactly while the host has a menu open, and gives focus back on a close', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(cmd, { maxLength: 40 }), (cmds) => {
+    await fc.assert(fc.property(fc.array(cmd, { maxLength: 40 }), (cmds) => {
       const hud = createHud();
       const host = makeHost();
       const pool = Array.from({ length: POOL }, (_, i) => plain(i));
@@ -118,8 +118,8 @@ describe('attachMenuHost', () => {
     seen.atLeast('opened mid-report', 5);
   }, timeoutFor(RUNS, 30));
 
-  it('closes the menu when focus moves to anything else, and leaves focus there', () => {
-    fc.assert(fc.property(fc.nat({ max: POOL - 1 }), fc.boolean(), (i, viaTab) => {
+  it('closes the menu when focus moves to anything else, and leaves focus there', async () => {
+    await fc.assert(fc.property(fc.nat({ max: POOL - 1 }), fc.boolean(), (i, viaTab) => {
       const hud = createHud();
       const host = makeHost();
       const pool = Array.from({ length: POOL }, (_, k) => plain(k));

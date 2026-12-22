@@ -125,13 +125,30 @@ function sliderBounds(p: PropertyNumberFieldProps): {
   const openMin = p.min === undefined && track.min === lo;
   const openMax = p.max === undefined && track.max === hi;
   const within = (a: number, b: number) => (v: number) => Math.min(b, Math.max(a, track.toTrack(v)));
+  const toTrack = within(track.min, track.max);
+  const range = p.valueRange;
+  if (range !== undefined) {
+    // The track only places the thumb: a typed value past it is kept, held to `valueRange` instead.
+    const floor = range.min ?? -Infinity;
+    const ceiling = range.max ?? Infinity;
+    const hold = (v: number) => (Number.isFinite(v) ? Math.min(ceiling, Math.max(floor, v)) : v);
+    return {
+      min: track.min,
+      max: track.max,
+      step,
+      settle: (v) => hold(v < track.min || v > track.max ? v : track.fromTrack(v)),
+      toTrack,
+      held: (v) => hold(track.toTrack(v)),
+      reach: { min: range.min, max: range.max },
+    };
+  }
   const settle = (v: number) => ((openMax && v > hi) || (openMin && v < lo) ? v : track.fromTrack(v));
   return {
     min: track.min,
     max: track.max,
     step,
     settle,
-    toTrack: within(track.min, track.max),
+    toTrack,
     held: within(openMin ? -Infinity : track.min, openMax ? Infinity : track.max),
     reach: { min: openMin ? undefined : track.min, max: openMax ? undefined : track.max },
   };

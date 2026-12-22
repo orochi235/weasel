@@ -43,6 +43,7 @@ export function storyInstrument(options: StoryInstrumentOptions): Instrument<unk
     name: entry.id,
     ...crumbTitle(entry),
     config,
+    answers,
     initialState: () => null,
     render: (ctx) => (
       <>
@@ -57,7 +58,7 @@ export function storyInstrument(options: StoryInstrumentOptions): Instrument<unk
           generation={generation}
           {...(setup ? { setup } : {})}
         />
-        <CaptureInputs entry={entry} layout={ready?.layout ?? DEFAULT_LAYOUT} config={ctx.config} state={ctx.state} />
+        <CaptureInputs entry={entry} layout={ready?.layout ?? DEFAULT_LAYOUT} config={ctx.config} state={ctx.state} storyGlobals={ready?.globals} />
       </>
     ),
     // Taken from the index until the frame reports, so the trial does not move the frame into a stage and reload it.

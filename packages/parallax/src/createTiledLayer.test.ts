@@ -169,6 +169,18 @@ describe('createTiledLayer', () => {
     expect(out[0]!.children.map(offsetOf)).toEqual([[0, 0], [200, 0], [400, 0]]);
   });
 
+  it('reads a source\'s effects function once a frame, with the view the lattice is drawn under', () => {
+    const effects = [{ program: 'fx', uniforms: {} }] as never;
+    const seen: unknown[] = [];
+    const layer: RenderLayer<unknown> = { id: 'src', label: 'src', effects: (v, d) => { seen.push([v, d.dpr]); return effects; }, draw: () => [unit] };
+    const l = createTiledLayer({ id: 't', label: 'T', source: [layer], period: 200 });
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const out = l.draw(undefined, view, dims) as Array<{ effects?: unknown; children: DrawCommand[] }>;
+    expect(out[0]!.effects).toBe(effects);
+    expect(out[0]!.children).toHaveLength(3);
+    expect(seen).toEqual([[view, dims.dpr]]);
+  });
+
   it('keeps a screen-space source\'s effects', () => {
     const effects = [{ program: 'fx', uniforms: {} }] as unknown as RenderLayer<unknown>['effects'];
     const layer: RenderLayer<unknown> = { id: 'src', label: 'src', space: 'screen', effects, draw: () => [unit] };

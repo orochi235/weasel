@@ -4,7 +4,7 @@
  * by 0; damaged anywhere in the table, the face is refused or kerns every pair by a finite number.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { interBytes, mutate, mutations, runs, tablesOf, tally, timeoutFor, withTable } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 
@@ -44,7 +44,7 @@ describe('the kern table, read back', () => {
   it('kerns each pair it holds by its value over the em, and every other pair by 0', async () => {
     const t = tally();
     const plain = (await parse(NO_GPOS)).embedding!();
-    await fc.assert(fc.asyncProperty(pairs, fc.array(fc.tuple(letter, letter), { maxLength: 8 }), async (list, others) => {
+    await fc.assert(fc.property(pairs, fc.array(fc.tuple(letter, letter), { maxLength: 8 }), async (list, others) => {
       const byGlyph = list.map(([l, r, value]) => [plain.glyphIndexOf(l), plain.glyphIndexOf(r), value] as const)
         .filter((p): p is readonly [number, number, number] => p[0] !== null && p[1] !== null);
       const face = await parse(withTable(NO_GPOS, 'kern', kernTable(byGlyph.map(([l, r, v]) => [l, r, v]))));
@@ -62,7 +62,7 @@ describe('the kern table, read back', () => {
 
   it('refuses a face whose kern table is damaged, or kerns every pair by a finite number', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(pairs, mutations(4), fc.array(fc.tuple(letter, letter), { minLength: 1, maxLength: 8 }), async (list, edits, asked) => {
+    await fc.assert(fc.property(pairs, mutations(4), fc.array(fc.tuple(letter, letter), { minLength: 1, maxLength: 8 }), async (list, edits, asked) => {
       const bytes = withTable(NO_GPOS, 'kern', kernTable(list.map(([l, r, v]) => [l - 0x20, r - 0x20, v])));
       const kern = tablesOf(bytes).find((r) => r.tag === 'kern')!;
       let face;

@@ -4,7 +4,7 @@
  * between `suspended` and `resumed` is charged to nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { AnimationHandle } from '../types';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
 
@@ -32,9 +32,9 @@ function start(h: ReturnType<typeof clocked>, k: Kind, from: number, to: number,
 }
 
 describe('animator frames, property', () => {
-  it('reaches the same value in one frame as in many frames to the same time', () => {
+  it('reaches the same value in one frame as in many frames to the same time', async () => {
     const t = tally();
-    fc.assert(fc.property(kind, value, value, duration, fc.integer({ min: 1, max: 1500 }).chain((T) => fc.tuple(fc.constant(T), cuts(T))),
+    await fc.assert(fc.property(kind, value, value, duration, fc.integer({ min: 1, max: 1500 }).chain((T) => fc.tuple(fc.constant(T), cuts(T))),
       (k, from, to, ms, [T, times]) => {
         const one = clocked(), many = clocked();
         one.at(0); many.at(0);
@@ -53,8 +53,8 @@ describe('animator frames, property', () => {
     for (const k of ['tween', 'spring', 'decay']) t.atLeast(`${k} midway`, 10);
   }, timeoutFor(RUNS, 5));
 
-  it('turned backward and forward again with no frame between, plays on as if never turned', () => {
-    fc.assert(fc.property(kind, value, value, duration, fc.integer({ min: 1, max: 400 }), fc.integer({ min: 1, max: 400 }), fc.boolean(),
+  it('turned backward and forward again with no frame between, plays on as if never turned', async () => {
+    await fc.assert(fc.property(kind, value, value, duration, fc.integer({ min: 1, max: 400 }), fc.integer({ min: 1, max: 400 }), fc.boolean(),
       (k, from, to, ms, first, rest, own) => {
         const plain = clocked(), turned = clocked();
         plain.at(0); turned.at(0);
@@ -68,9 +68,9 @@ describe('animator frames, property', () => {
       }), runs(RUNS));
   }, timeoutFor(RUNS, 5));
 
-  it('played forward a while and back as long, stands where it started the back', () => {
+  it('played forward a while and back as long, stands where it started the back', async () => {
     const t = tally();
-    fc.assert(fc.property(value, value, fc.integer({ min: 100, max: 800 }), fc.integer({ min: 1, max: 99 }), fc.integer({ min: 1, max: 99 }), cuts(50),
+    await fc.assert(fc.property(value, value, fc.integer({ min: 100, max: 800 }), fc.integer({ min: 1, max: 99 }), fc.integer({ min: 1, max: 99 }), cuts(50),
       (from, to, ms, at, back, steps) => {
         const fwd = clocked();
         const seen = { last: Number.NaN };
@@ -90,8 +90,8 @@ describe('animator frames, property', () => {
     t.atLeast('retraced', 50);
   }, timeoutFor(RUNS, 5));
 
-  it('charges nothing for the time between `suspended` and `resumed`', () => {
-    fc.assert(fc.property(kind, value, value, duration, fc.integer({ min: 0, max: 500 }), fc.oneof(fc.integer({ min: 1, max: 3_600_000 }), fc.constantFrom(1e12, 1e300)),
+  it('charges nothing for the time between `suspended` and `resumed`', async () => {
+    await fc.assert(fc.property(kind, value, value, duration, fc.integer({ min: 0, max: 500 }), fc.oneof(fc.integer({ min: 1, max: 3_600_000 }), fc.constantFrom(1e12, 1e300)),
       fc.integer({ min: 1, max: 400 }),
       (k, from, to, ms, before, gap, after) => {
         const plain = clocked(), hidden = clocked();

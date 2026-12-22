@@ -5,7 +5,7 @@
  * nothing; and an image with no pixels answers at once however long its other side, as does its protect mask.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ditherPixels } from './ditherPixels';
 import { protectMask } from './protectMask';
 import { toGray } from './gray';
@@ -25,7 +25,7 @@ function spliced(img: RgbaImage, other: Uint8ClampedArray, from: number): RgbaIm
 }
 
 describe('ditherPixels, metamorphic', () => {
-  it('inks each pixel by what comes before it alone, in raster order, for every method', () => {
+  it('inks each pixel by what comes before it alone, in raster order, for every method', async () => {
     const t = tally();
     const input = image().filter((i) => i.width * i.height > 0).chain((img) => fc.record({
       img: fc.constant(img),
@@ -33,7 +33,7 @@ describe('ditherPixels, metamorphic', () => {
       from: fc.integer({ min: 0, max: img.width * img.height - 1 }),
       protect: protect(img.width * img.height),
     }));
-    fc.assert(fc.property(input, fc.constantFrom(...METHODS), threshold, ({ img, other, from, protect: p }, method, th) => {
+    await fc.assert(fc.property(input, fc.constantFrom(...METHODS), threshold, ({ img, other, from, protect: p }, method, th) => {
       const opts = { method, threshold: th, ...(p ? { protect: p } : {}) };
       const a = ditherPixels(img, opts);
       const b = ditherPixels(spliced(img, other, from), opts);
@@ -43,11 +43,11 @@ describe('ditherPixels, metamorphic', () => {
     for (const m of METHODS) t.atLeast(m, 20);
   }, timeoutFor(RUNS, 3));
 
-  it('dithers the first rows of an image as it dithers those rows alone, 1×N columns included', () => {
+  it('dithers the first rows of an image as it dithers those rows alone, 1×N columns included', async () => {
     const input = image(10).filter((i) => i.height > 0).chain((img) => fc.record({
       img: fc.constant(img), rows: fc.integer({ min: 0, max: img.height }), protect: protect(img.width * img.height),
     }));
-    fc.assert(fc.property(input, fc.constantFrom(...METHODS), threshold, ({ img, rows, protect: p }, method, th) => {
+    await fc.assert(fc.property(input, fc.constantFrom(...METHODS), threshold, ({ img, rows, protect: p }, method, th) => {
       const n = img.width * rows;
       const top = { width: img.width, height: rows, data: img.data.slice(0, n * 4) };
       const whole = ditherPixels(img, { method, threshold: th, ...(p ? { protect: p } : {}) });
@@ -56,12 +56,12 @@ describe('ditherPixels, metamorphic', () => {
     }), runs(RUNS));
   });
 
-  it('never inks a pixel more for being lighter, nor less for a higher threshold, under threshold and Bayer', () => {
+  it('never inks a pixel more for being lighter, nor less for a higher threshold, under threshold and Bayer', async () => {
     const t = tally();
     const input = image().filter((i) => i.width * i.height > 0).chain((img) => fc.record({
       img: fc.constant(img), lift: fc.array(fc.integer({ min: 0, max: 255 }), { minLength: img.width * img.height, maxLength: img.width * img.height }),
     }));
-    fc.assert(fc.property(input, fc.constantFrom(...ORDERED), threshold, fc.double({ min: 0, max: 100, noNaN: true }), ({ img, lift }, method, th, up) => {
+    await fc.assert(fc.property(input, fc.constantFrom(...ORDERED), threshold, fc.double({ min: 0, max: 100, noNaN: true }), ({ img, lift }, method, th, up) => {
       const data = Uint8ClampedArray.from(img.data);
       for (let i = 0; i < lift.length; i++) for (let ch = 0; ch < 3; ch++) data[i * 4 + ch] = Math.min(255, data[i * 4 + ch]! + lift[i]!);
       const lighter = ditherPixels({ ...img, data }, { method, threshold: th });
@@ -76,14 +76,14 @@ describe('ditherPixels, metamorphic', () => {
     t.atLeast('lighter lifted ink', 20);
   });
 
-  it('repeats the ordered matrix every four dots: a tiled image dithers to the same tile', () => {
+  it('repeats the ordered matrix every four dots: a tiled image dithers to the same tile', async () => {
     const input = fc.record({
       tile: fc.array(byte, { minLength: 16, maxLength: 16 }),
       prot: fc.array(fc.constantFrom(0, 0, 1), { minLength: 16, maxLength: 16 }),
       across: fc.integer({ min: 1, max: 4 }),
       down: fc.integer({ min: 1, max: 4 }),
     });
-    fc.assert(fc.property(input, threshold, ({ tile, prot, across, down }, th) => {
+    await fc.assert(fc.property(input, threshold, ({ tile, prot, across, down }, th) => {
       const w = 4 * across, h = 4 * down;
       const data = new Uint8ClampedArray(w * h * 4);
       const p = new Uint8Array(w * h);
@@ -99,9 +99,9 @@ describe('ditherPixels, metamorphic', () => {
     }), runs(RUNS));
   });
 
-  it('dithers a clear pixel as its background, whatever color it holds', () => {
+  it('dithers a clear pixel as its background, whatever color it holds', async () => {
     const input = image().chain((img) => fc.record({ img: fc.constant(img), bg: fc.tuple(byte, byte, byte) }));
-    fc.assert(fc.property(input, fc.constantFrom(...METHODS), threshold, ({ img, bg }, method, th) => {
+    await fc.assert(fc.property(input, fc.constantFrom(...METHODS), threshold, ({ img, bg }, method, th) => {
       const clear = Uint8ClampedArray.from(img.data);
       const solid = new Uint8ClampedArray(img.data.length);
       for (let i = 0; i < img.width * img.height; i++) {
@@ -113,17 +113,17 @@ describe('ditherPixels, metamorphic', () => {
     }), runs(RUNS));
   });
 
-  it('inks everything under an infinite threshold and nothing under minus infinity, for every method', () => {
-    fc.assert(fc.property(image(), fc.constantFrom(...METHODS), (img, method) => {
+  it('inks everything under an infinite threshold and nothing under minus infinity, for every method', async () => {
+    await fc.assert(fc.property(image(), fc.constantFrom(...METHODS), (img, method) => {
       expect([...ditherPixels(img, { method, threshold: Infinity })].every((v) => v === 1)).toBe(true);
       expect([...ditherPixels(img, { method, threshold: -Infinity })].every((v) => v === 0)).toBe(true);
       expect(toGray(img).every(Number.isFinite)).toBe(true);
     }), runs(RUNS));
   });
 
-  it('answers at once for an image with no pixels, however long its other side, and so does its protect mask', () => {
+  it('answers at once for an image with no pixels, however long its other side, and so does its protect mask', async () => {
     const side = fc.oneof(fc.integer({ min: 0, max: 100 }), fc.constantFrom(2 ** 31, 2 ** 40, Number.MAX_SAFE_INTEGER));
-    fc.assert(fc.property(side, fc.boolean(), fc.constantFrom(...METHODS), (long, tall, method) => {
+    await fc.assert(fc.property(side, fc.boolean(), fc.constantFrom(...METHODS), (long, tall, method) => {
       const [width, height] = tall ? [0, long] : [long, 0];
       const started = performance.now();
       expect(ditherPixels({ width, height, data: new Uint8ClampedArray(0) }, { method })).toHaveLength(0);

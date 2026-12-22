@@ -93,10 +93,11 @@ function plainRootOps(
     if (drops !== null) return pageDropOps(session, drops, delta, roots);
   }
   const mode = session.reparentOnDrop();
-  if (mode === 'off') return undefined;
-  const drop = resolveDrop(session, at);
+  const landing = roots.filter((id) => session.landing.includes(id));
+  if (mode === 'off' || landing.length === 0) return undefined;
+  const drop = resolveDrop(session, at, landing);
   if (drop === null) return undefined;
-  return 'refused' in drop ? null : reparentOps(session, drop, mode, delta, roots);
+  return 'refused' in drop ? null : reparentOps(session, drop, mode, delta, landing);
 }
 
 /** What the source layouts and the exits decide for a drop no container took.
@@ -121,7 +122,7 @@ export function layoutReleaseOps(
     const pc = session.pc;
     const commitAdapter = sceneViewPoseAdapter(session.scene);
     const sources = groupBySourceContainer(
-      session.outer.map((id) => ({
+      session.landing.map((id) => ({
         id,
         sourceContainerId: (session.scene.get(id)?.parent ?? null) as string | null,
       })),
@@ -135,7 +136,7 @@ export function layoutReleaseOps(
     }
     // A child its container let go of outside that container leaves it,
     // keeping the world pose it was dropped at.
-    const resolved = resolveLayoutExits(session, dropCenter, session.outer.filter((id) => !released.has(id)), delta);
+    const resolved = resolveLayoutExits(session, dropCenter, session.landing.filter((id) => !released.has(id)), delta);
     if ('refused' in resolved) return null;
     exits = resolved;
     const below = belowRoots(session, new Set(exits.keys()));

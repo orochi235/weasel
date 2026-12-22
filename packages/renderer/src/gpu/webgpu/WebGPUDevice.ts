@@ -19,6 +19,7 @@ import {
 } from './wgpuTargets';
 import { UtilityDraws } from './wgpuUtility';
 import { deviceIsLost, watchDeviceLoss } from './deviceLoss';
+import { releaseCanvasContext } from './canvasClaims';
 
 const RING_BYTES = 4 << 20;
 
@@ -41,7 +42,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   constructor(
     readonly device: GPUDevice,
     private readonly surface: HTMLCanvasElement | OffscreenCanvas,
-    context: GPUCanvasContext,
+    private readonly context: GPUCanvasContext,
     format: GPUTextureFormat,
     antialias: boolean,
   ) {
@@ -105,7 +106,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   deleteBuffer(buffer: GpuBuffer): void {
-    this.frame.retire((buffer as res.WgpuBuffer).gpu);
+    const b = buffer as res.WgpuBuffer;
+    this.frame.retire(b.gpu, b.usedIn);
   }
 
   createGeometry(desc: GpuGeometryDesc): GpuGeometry {
@@ -141,7 +143,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   deleteTexture(texture: GpuTexture): void {
     const t = texture as res.WgpuTexture;
     t.deleted = true;
-    this.frame.retire(t.gpu);
+    this.frame.retire(t.gpu, t.usedIn);
   }
 
   createTarget(desc: GpuTargetDesc): GpuTarget {
@@ -153,9 +155,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   beginPass(desc: GpuPassDesc): void {
-    const target = desc.target as WgpuTarget | null;
-    if (target?.color) res.dropMips(target.color);
-    this.frame.begin(desc, target ?? this.canvas);
+    this.frame.begin(desc, (desc.target as WgpuTarget | null) ?? this.canvas);
   }
 
   endPass(): void {
@@ -186,7 +186,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     const program = state.program as WgpuProgram;
     if (program.refused) return;
     const geom = geometry as res.WgpuGeometry;
-    program.set1i('u_targetHeight', frame.pass.target.height);
+    program.setTargetHeight(frame.pass.target.height);
     this.uploadUniforms(program);
     const pipeline = ensurePipeline(this.device, program, geom, frame.pass.target, state);
     if (!pipeline) return;
@@ -195,6 +195,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     if (unsettled) frame.flush();
     const pass = frame.pass;
     const { target, encoder } = pass;
+    target.dropMips?.(state.colorWrite, state.ids);
     if (pass.pipeline !== pipeline) {
       encoder.setPipeline(pipeline);
       pass.pipeline = pipeline;
@@ -263,7 +264,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     let read: () => Promise<Uint8Array> = () => Promise.resolve(new Uint8Array(rect.width * rect.height * 4));
     const texture = this.canvas.frameTexture();
     this.frame.outsidePass((encoder) => {
-      read = encodeReadTexture(this.device, encoder, texture, texture?.height ?? this.surface.height, rect);
+      read = encodeReadTexture(this.device, encoder, texture, this.surface.height, rect);
     });
     this.frame.flush();
     return read();
@@ -271,7 +272,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   dispose(): void {
     this.frame.end();
-    this.canvas.dispose();
+    this.canvas.release();
+    releaseCanvasContext(this.context);
     for (const object of [this.ringBuffer, this.defaultAttribute, this.dummyTexture.gpu]) this.frame.retire(object);
     this.frame.flush();
   }

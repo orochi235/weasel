@@ -4,6 +4,8 @@ import {
   contentHandlerRegistry,
   getContentHandlers,
   runIngest,
+  couldClaim,
+  admitHandlerMimes,
   _resetContentHandlersForTests,
   type IngestCtx,
 } from './contentHandlers';
@@ -16,6 +18,11 @@ const csv: IngestItem = { kind: 'file', mime: 'text/csv', file: new File(['x'], 
 const txt: IngestItem = { kind: 'string', mime: 'text/plain', text: 'hi' };
 
 const ctx = { point: null } as unknown as IngestCtx;
+
+function Registers() {
+  useEffect(() => registerContentHandler({ id: 'app:csv', match: 'text/csv', handle: () => {} }), []);
+  return null;
+}
 
 beforeEach(() => _resetContentHandlersForTests());
 afterEach(() => vi.restoreAllMocks());
@@ -58,10 +65,6 @@ describe('registerContentHandler', () => {
 
   it('a component registering in an effect under StrictMode mounts without a clash', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    function Registers() {
-      useEffect(() => registerContentHandler({ id: 'app:csv', match: 'text/csv', handle: () => {} }), []);
-      return null;
-    }
     const { unmount } = render(createElement(StrictMode, null, createElement(Registers)));
     expect(contentHandlerRegistry.entries().map((e) => [e.key, e.shadowed.length])).toEqual([['app:csv', 0]]);
     expect(warn).not.toHaveBeenCalled();
@@ -216,11 +219,45 @@ describe('a registered handler\'s own MIME', () => {
     expect(itemTypesFromDataTransfer(dragOf('text/csv'))).toEqual([]);
   });
 
+  it('is released when a replacement under the same id takes the handler\'s place', () => {
+    registerContentHandler({ id: 'app:clip', match: 'application/x-app-old', handle: () => {} });
+    const off = registerContentHandler({ id: 'app:clip', match: 'application/x-app-new', handle: () => {} }, { replace: true });
+    expect(itemTypesFromDataTransfer(dragOf('application/x-app-old'))).toEqual([]);
+    expect(itemTypesFromDataTransfer(dragOf('application/x-app-new'))).toEqual([{ pending: 'string', mime: 'application/x-app-new' }]);
+    off();
+    expect(itemTypesFromDataTransfer(dragOf('application/x-app-new'))).toEqual([]);
+  });
+
   it('admits no glob and no application/octet-stream', () => {
     const off = registerContentHandler({
       id: 'app:any', match: () => true, types: ['image/*', 'application/octet-stream', '*/*'], handle: () => {},
     });
     expect(itemTypesFromDataTransfer(dragOf('image/png', 'application/octet-stream'))).toEqual([]);
     off();
+  });
+});
+
+describe('a handler naming a MIME with parameters', () => {
+  it('is refused at registration, since items are matched on the bare type', () => {
+    const entry = { id: 'app:csv', match: 'text/csv;charset=utf-8', handle: () => {} };
+    expect(() => registerContentHandler(entry)).toThrow(/predicate `match`/);
+    expect(() => admitHandlerMimes([{ ...entry, match: () => true, types: ['text/csv; header=present'] }])).toThrow(/parameters/);
+    expect(getContentHandlers()).toEqual([]);
+  });
+
+  it('matches an item still carrying parameters by its bare type', async () => {
+    const handle = vi.fn();
+    registerContentHandler({ id: 'app:csv', match: 'text/csv', handle });
+    const typed: IngestItem = { kind: 'string', mime: 'text/csv;charset=utf-8', text: 'a,b' };
+    await runIngest([typed], ctx);
+    expect(handle).toHaveBeenCalledWith([typed], ctx);
+  });
+});
+
+describe('couldClaim', () => {
+  it('refuses a drag of unknown MIME when no handler is there to take it', () => {
+    const hovering = [{ mime: '*/*' } as IngestItem];
+    expect(couldClaim(hovering, [])).toBe(false);
+    expect(couldClaim(hovering, [{ id: 'app:csv', match: 'text/csv', handle: () => {} }])).toBe(true);
   });
 });

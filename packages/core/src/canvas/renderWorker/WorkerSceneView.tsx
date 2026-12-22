@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { relayRef, useLatest } from '@weasel-js/react';
+import { opaqueHexOfBytes } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { normalizeView, type View } from '../../core/viewport/view';
 import type { Scene } from '../../core/scene/types';
@@ -30,6 +31,10 @@ export interface WorkerCanvasHandle {
   /** What the canvas shows now: the canvas itself is the worker's, so `toBlob` on it throws.
    *  `null` when it shows nothing yet, or the worker gave no answer. */
   snapshot(): Promise<ImageBitmap | null>;
+  /** The document's color at `point`, CSS pixels from the canvas's top-left, as `#rrggbb`: the scene drawn again there
+   *  by the worker module's `drawOne`, without annotation layers, `extraCommands` or anything the page paints. A node
+   *  a gesture is moving is sampled where the scene holds it. `null` where nothing is drawn, or with no answer. */
+  colorAt(point: { x: number; y: number }): Promise<string | null>;
   /** Which nodes the workers' last frames drew at a rung that skips their children, for a pick on the page to agree
    *  with: `null` until each has drawn one. */
   lodSkips?(): LodSkips | null;
@@ -161,6 +166,10 @@ export function WorkerSceneView<TData, TLayer extends string, TPose>(
   useImperativeHandle(workerRef, () => ({
     get animator() { return held.ref.current?.animator ?? IDLE_ANIMATOR; },
     snapshot: () => held.ref.current?.snapshot() ?? Promise.resolve(null),
+    colorAt: async (point) => {
+      const rgba = await held.ref.current?.sampleColor(point);
+      return rgba ? opaqueHexOfBytes(rgba) : null;
+    },
     lodSkips: () => held.ref.current?.lodSkips?.() ?? null,
     get status() { return held.relay.status(); },
     subscribeStatus: held.relay.subscribe,

@@ -3,7 +3,7 @@
  * throws only for a reference cycle or a dangling reference, leaves its input alone, and answers the same twice; and
  * a token's value never changes along an axis its dependencies leave out.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices, type AxisChoice } from '../axes';
 import { resolveTokens } from '../dtcg/resolve';
@@ -16,9 +16,9 @@ const RUNS = 300;
 const SELECTIONS = enumerateAxisChoices(AXES);
 
 describe('derive', () => {
-  it('derives any definition or throws for a cycle or a dangling reference, alike every time, writing nothing', () => {
+  it('derives any definition or throws for a cycle or a dangling reference, alike every time, writing nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(definition(), fc.constantFrom(...SELECTIONS), (def, sel) => {
+    await fc.assert(fc.property(definition(), fc.constantFrom(...SELECTIONS), (def, sel) => {
       const frozen = deepFreeze(structuredClone(def));
       const first = outcome(() => derive(frozen, sel));
       expect(outcome(() => derive(frozen, sel))).toEqual(first);
@@ -52,9 +52,9 @@ function resolvedAt(def: Parameters<typeof derive>[0], sel: AxisChoice): Record<
 }
 
 describe('axisDependencies', () => {
-  it('a token is the same at two selections that differ only on an axis it does not depend on', () => {
+  it('a token is the same at two selections that differ only on an axis it does not depend on', async () => {
     const t = tally();
-    fc.assert(fc.property(definition(), (def) => {
+    await fc.assert(fc.property(definition(), (def) => {
       const deps = axisDependencies(def);
       const at = new Map(SELECTIONS.map((sel) => [JSON.stringify(sel), resolvedAt(def, sel)]));
       for (const sel of SELECTIONS) {

@@ -5,7 +5,7 @@
  * tessellator lays down, and the painter's own commands cover no more than that.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { DEFAULT_FLATTEN_TOLERANCE_PX } from '@weasel-js/renderer';
@@ -65,9 +65,9 @@ function expectWithin(inner: Bounds, outer: Bounds, what: string, slack = 0): vo
 }
 
 describe('the shape painter’s boxes hold its ink', () => {
-  it('paint box and drawn box each contain the fill and the tessellated ribbon', () => {
+  it('paint box and drawn box each contain the fill and the tessellated ribbon', async () => {
     const tally = { stroked: 0, px: 0, spiky: 0, drawn: 0, capped: 0 };
-    fc.assert(fc.property(shape, pose, fc.option(stroke, { nil: null }), scale, (d, p, s, k) => {
+    await fc.assert(fc.property(shape, pose, fc.option(stroke, { nil: null }), scale, (d, p, s, k) => {
       const node = { id: 'n', kind: 'mark', layer: 'main', pose: p, data: { ...d, fill: { paint: INK }, stroke: s } } as never;
       const path: Path = pathForShape(d, p);
       const ink = union(boundsOfPath(path), s ? strokedBounds(path, s, k) : null)!;

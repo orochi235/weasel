@@ -4,7 +4,7 @@
  * group resized to nothing on one axis or from a box of next to no size.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, extentScale, poseFrameOf } from '@weasel-js/geom';
 import { coord, positive, runs, tally, timeoutFor } from '../pbt.fixture';
 import { unionAabb, unionBounds, axisAlignedBounds } from './unionBounds';
@@ -22,8 +22,8 @@ const angle = fc.oneof(fc.integer({ min: -1e6, max: 1e6 }).map((n) => (n / 1e6) 
 const allFinite = (b: { x: number; y: number; width: number; height: number }) => [b.x, b.y, b.width, b.height].every(Number.isFinite);
 
 describe('unions are a join', () => {
-  it('any order, any split into two unions, and a repeated box give the same union', () => {
-    fc.assert(fc.property(fc.array(box, { minLength: 1, maxLength: 8 }), fc.nat(), fc.nat(), (boxes, cut, seed) => {
+  it('any order, any split into two unions, and a repeated box give the same union', async () => {
+    await fc.assert(fc.property(fc.array(box, { minLength: 1, maxLength: 8 }), fc.nat(), fc.nat(), (boxes, cut, seed) => {
       const u = unionBounds(boxes)!;
       const shuffled = [...boxes].sort((a, b) => ((a.x * 31 + seed) % 7) - ((b.x * 31 + seed) % 7));
       expect(unionBounds(shuffled)).toEqual(u);
@@ -39,9 +39,9 @@ describe('unions are a join', () => {
     }), runs(N));
   }, T);
 
-  it('a union over boxes at the edges of the range is null, or finite with no negative size, and holds every finite box', () => {
+  it('a union over boxes at the edges of the range is null, or finite with no negative size, and holds every finite box', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(wildBox, { maxLength: 5 }), (boxes) => {
+    await fc.assert(fc.property(fc.array(wildBox, { maxLength: 5 }), (boxes) => {
       for (const u of [unionBounds(boxes), unionAabb(boxes)]) {
         const real = boxes.filter((b) => allFinite(b) && Number.isFinite(b.x + b.width) && Number.isFinite(b.y + b.height));
         if (u === null) {
@@ -66,9 +66,9 @@ describe('unions are a join', () => {
 describe('remaps between boxes of next to no size', () => {
   const tiny = fc.oneof(fc.constantFrom(0, Number.MIN_VALUE, 1e-310, 1e-300), positive(1, 500));
 
-  it('remapBounds from a box of any size onto a finite one is finite', () => {
+  it('remapBounds from a box of any size onto a finite one is finite', async () => {
     const t = tally();
-    fc.assert(fc.property(box, fc.record({ x: coord(500), y: coord(500), width: tiny, height: tiny }), fc.record({ x: coord(500), y: coord(500), width: positive(0, 500), height: positive(0, 500) }),
+    await fc.assert(fc.property(box, fc.record({ x: coord(500), y: coord(500), width: tiny, height: tiny }), fc.record({ x: coord(500), y: coord(500), width: positive(0, 500), height: positive(0, 500) }),
       (p, src, dst) => {
         const out = RECT_POSE_DESCRIPTOR.remapBounds(p, src, dst);
         // A finite factor can still carry a point off the source box past the double range: the map's own image.
@@ -81,12 +81,12 @@ describe('remaps between boxes of next to no size', () => {
     t.atLeast('subnormal', N / 10);
   }, T);
 
-  it('a turned leaf in a group resized to nothing, or from next to nothing, stays finite and drawn where the group map puts it', () => {
+  it('a turned leaf in a group resized to nothing, or from next to nothing, stays finite and drawn where the group map puts it', async () => {
     const t = tally();
     const leaf = fc.record({ x: coord(500), y: coord(500), width: positive(0.1, 200), height: positive(0.1, 200), rotation: angle });
     const src = fc.record({ x: coord(500), y: coord(500), width: tiny, height: tiny });
     const dst = fc.record({ x: coord(500), y: coord(500), width: fc.oneof(fc.constant(0), positive(1, 500)), height: fc.oneof(fc.constant(0), positive(1, 500)) });
-    fc.assert(fc.property(leaf, src, dst, (p: RotatedPose, s: Bounds, d: Bounds) => {
+    await fc.assert(fc.property(leaf, src, dst, (p: RotatedPose, s: Bounds, d: Bounds) => {
       const next = remapRotatedLeaf(p, s, d);
       const flat = [next.x, next.y, next.width, next.height, next.rotation, ...((next as { transform?: number[] }).transform ?? [])];
       expect(flat.every(Number.isFinite), JSON.stringify({ p, s, d, next })).toBe(true);

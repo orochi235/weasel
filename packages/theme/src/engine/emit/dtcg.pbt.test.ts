@@ -2,7 +2,7 @@
  * Property tests of the DTCG interchange path: a theme written by `toDtcg`, through JSON, and read back by
  * `fromDtcg` over the same parent resolves as the original does at every selection, failures included.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices } from '../../axes';
 import { fromDtcg, type DtcgDocument } from '../../fromDtcg';
@@ -13,9 +13,9 @@ import { toDtcg } from './dtcg';
 const RUNS = 300;
 
 describe('toDtcg and fromDtcg', () => {
-  it('a theme read back resolves as it did, at every selection', () => {
+  it('a theme read back resolves as it did, at every selection', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(chainTheme, (theme) => {
         const doc = JSON.parse(JSON.stringify(toDtcg(theme))) as DtcgDocument;
         const back = fromDtcg({ ...doc, extends: theme.extends });
@@ -39,9 +39,9 @@ describe('toDtcg and fromDtcg', () => {
   }, timeoutFor(RUNS, 20));
 
   // Not the first document: a `by` naming none of its axis' values writes an empty override layer, which reads back as nothing.
-  it('a document read back and written again is unchanged from then on', () => {
+  it('a document read back and written again is unchanged from then on', async () => {
     const write = (doc: DtcgDocument, parent: DtcgDocument['extends']) => JSON.parse(JSON.stringify(toDtcg(fromDtcg({ ...doc, extends: parent })))) as DtcgDocument;
-    fc.assert(
+    await fc.assert(
       fc.property(chainTheme, (theme) => {
         const once = write(JSON.parse(JSON.stringify(toDtcg(theme))) as DtcgDocument, theme.extends);
         expect(write(once, theme.extends)).toEqual(once);

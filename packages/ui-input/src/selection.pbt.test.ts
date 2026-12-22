@@ -5,7 +5,7 @@
  * model, and that a change reports exactly once and a no-op reports nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import {
   createSelectionModel, selectionKeys, createEachSelectionModel, sweepFrom, type SelectState, type SelectionModel,
@@ -175,8 +175,8 @@ const config: fc.Arbitrary<Config> = fc.record({
 });
 
 describe('selection — stateful model', () => {
-  it('shows, presses, sweeps, reverts, and keys as the model says, reporting each change once', () => {
-    fc.assert(fc.property(config, fc.subarray([...VALUES]), commands, (cfg, init, cmds) => {
+  it('shows, presses, sweeps, reverts, and keys as the model says, reporting each change once', async () => {
+    await fc.assert(fc.property(config, fc.subarray([...VALUES]), commands, (cfg, init, cmds) => {
       const start: Model = {
         single: cfg.mode === 'single' ? (init[0] ?? null) : null,
         multiple: cfg.mode === 'multiple' ? init : [],

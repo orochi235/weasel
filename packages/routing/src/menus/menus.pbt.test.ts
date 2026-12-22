@@ -3,7 +3,7 @@
  * keeping every child of every live contribution once and in order, and `pickMenu` taking the first match.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { MenuEntry } from '@weasel-js/menu';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -26,9 +26,9 @@ const entry: fc.Arbitrary<MenuEntry> = fc.letrec<{ entry: MenuEntry }>((tie) => 
 })).entry;
 
 describe('tidy', () => {
-  it('keeps every row in order, with no separator leading, trailing, or doubled, and is idempotent', () => {
+  it('keeps every row in order, with no separator leading, trailing, or doubled, and is idempotent', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(entry, { maxLength: 10 }), (es) => {
+    await fc.assert(fc.property(fc.array(entry, { maxLength: 10 }), (es) => {
       const out = tidy(es);
       expect(out.filter((e) => e.kind !== 'separator')).toEqual(es.filter((e) => e.kind !== 'separator'));
       expect(out[0]?.kind).not.toBe('separator');
@@ -47,7 +47,7 @@ describe('tidy', () => {
 });
 
 describe('withReason', () => {
-  it('gives the reason to every disabled row lacking one, at any depth, and changes nothing else', () => {
+  it('gives the reason to every disabled row lacking one, at any depth, and changes nothing else', async () => {
     const t = tally();
     const check = (before: readonly MenuEntry[], after: readonly MenuEntry[]): void => {
       expect(after.length).toBe(before.length);
@@ -63,7 +63,7 @@ describe('withReason', () => {
         if (eb) check(eb, ea!);
       });
     };
-    fc.assert(fc.property(fc.array(entry, { maxLength: 6 }), (es) => {
+    await fc.assert(fc.property(fc.array(entry, { maxLength: 6 }), (es) => {
       expect(withReason(es, undefined)).toBe(es);
       check(es, withReason(es, 'why'));
     }), runs(300));
@@ -94,9 +94,9 @@ const ownedDef: fc.Arbitrary<OwnedMenuDef> = fc.record({
 });
 
 describe('mergeMenuDefs', () => {
-  it('keeps every child of every live contribution once, in order, under its own key, and separates contributions', () => {
+  it('keeps every child of every live contribution once, in order, under its own key, and separates contributions', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(ownedDef, { maxLength: 5 }), fc.constantFrom<string | null>(null, 'pen', 'select'), (defs, tool) => {
+    await fc.assert(fc.property(fc.array(ownedDef, { maxLength: 5 }), fc.constantFrom<string | null>(null, 'pen', 'select'), (defs, tool) => {
       const frozen = JSON.stringify(defs, (_k, v) => v);
       const live = [...defs.filter((d) => d.owner === null), ...defs.filter((d) => d.owner !== null && d.owner === tool)];
       const clash = [...new Set(live.map((d) => d.def.id))].some((id) => {
@@ -133,9 +133,9 @@ describe('pickMenu', () => {
   const hit: fc.Arbitrary<MenuHit> = fc.record({ bodyTarget: fc.constantFrom(...BODY), bodyKind: fc.constantFrom('rect', 'path') }, { requiredKeys: [] });
   const oneOf = (want: unknown, got: unknown) => want === undefined || (Array.isArray(want) ? want.includes(got) : want === got);
 
-  it('picks the first def whose when matches every field it names', () => {
+  it('picks the first def whose when matches every field it names', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(ownedDef, { maxLength: 5 }), hit, (defs, h) => {
+    await fc.assert(fc.property(fc.array(ownedDef, { maxLength: 5 }), hit, (defs, h) => {
       const ds = defs.map((d) => d.def);
       const want = ds.find((d) => d.when !== undefined && oneOf(d.when.bodyTarget, h.bodyTarget) && oneOf(d.when.bodyKind, h.bodyKind));
       expect(pickMenu(ds, h)).toBe(want);

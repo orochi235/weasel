@@ -5,7 +5,7 @@
  * does notifies once.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createPaintedCursorState, type PaintedCursor } from './paintedCursorState';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -44,9 +44,9 @@ const hasNaN = (v: unknown): boolean =>
   Number.isNaN(v) || (typeof v === 'object' && v !== null && Object.values(v).some(hasNaN));
 
 describe('createPaintedCursorState, at its edges', () => {
-  it('notifies once for a change to what it draws and never for a write of the same numbers, NaN included', () => {
+  it('notifies once for a change to what it draws and never for a write of the same numbers, NaN included', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(op, { minLength: 20, maxLength: 80 }), (ops) => {
+    await fc.assert(fc.property(fc.array(op, { minLength: 20, maxLength: 80 }), (ops) => {
       const state = createPaintedCursorState();
       let notes = 0;
       state.subscribe(() => { notes++; });

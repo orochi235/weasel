@@ -2,7 +2,7 @@
  * fast-check helpers shared by ui-input's property tests: run counts, tally guards, and a scheduler whose clock
  * moves only when told. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Scheduler } from './scheduler';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */

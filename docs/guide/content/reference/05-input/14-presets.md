@@ -42,6 +42,7 @@ Every role is optional but `id`.
 | `tools` | `readonly (ToolEntry<string> | Tool)[]` | Tools it mounts: a built-in by id, a tool set, or a `Tool` of its own. |
 | `ambient` | `(options: FeatureBindingOptions) => Contribution` | Its ambient bindings: an always-live entry routing a gesture to its actions under any tool that does not claim the gesture itself. `FeatureBindingOptions` is `{ move?, rotate? }`, the `selectTool` options that configure them. |
 | `moveBehaviors` | `readonly MoveBehavior<unknown>[]` | Behaviors folded into every move the presets' ambient bindings run, after the select tool's own ([§5.8](08-behaviors.md)). |
+| `resizeBehaviors` | `readonly BoundsConstraint<Bounds>[]` | Constraints folded into every resize, after `selectTool.resize`'s own, through the `resizePolicy` dep the `resize` preset publishes ([§5.8](08-behaviors.md)). |
 | `snapSources` | `readonly SnapSource[]` | Asked by every snap session on the canvas, after `<SceneCanvas snap.sources>` and the presets before it. |
 | `layers` | `Readonly<Record<string, CustomLayerEntry>>` | Layers by slot, as `<SceneCanvas layers>` takes them: `grid` fills the grid slot, any other key adds a layer ([§4.5](../04-drawing/05-render-layers-and-slots.md)). |
 | `chrome` | `readonly ChromeId[]` | Selection chrome drawn, and grabbable, only while it is on. |
@@ -67,7 +68,7 @@ A canvas runs its presets in one order ("Order", below), and each role combines 
 
 | Role | Across presets |
 |---|---|
-| `actions`, `snapSources`, `pathEdit`, `contentHandlers`, `contributions` | Concatenated in preset order. |
+| `actions`, `resizeBehaviors`, `snapSources`, `pathEdit`, `contentHandlers`, `contributions` | Concatenated in preset order. |
 | `toolActions`, `components`, `build` | Each value once, in preset order. |
 | `insertKinds` | Their union. |
 | `ambient` | One entry per preset, in preset order. Every preset's `moveBehaviors` are appended to the `move` options each one is handed. |

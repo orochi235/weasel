@@ -4,7 +4,7 @@
  * decay's envelope; the same call makes the same buffer, and the channels differ.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { impulseResponse } from './impulse';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
 import { anyFinite, runs, tally, timeoutFor } from './pbt.fixture';
@@ -28,8 +28,8 @@ const channels = fc.oneof(
 const sampleRate = fc.constantFrom(3000, 8000, 22050, 44100, 48000, 96000, 768000);
 
 describe('impulseResponse', () => {
-  it('refuses with a RangeError or makes a finite buffer inside its decay envelope', () => {
-    fc.assert(fc.property(seconds, decayDb, channels, fc.oneof(fc.integer(), anyFinite), sampleRate, (s, db, ch, seed, rate) => {
+  it('refuses with a RangeError or makes a finite buffer inside its decay envelope', async () => {
+    await fc.assert(fc.property(seconds, decayDb, channels, fc.oneof(fc.integer(), anyFinite), sampleRate, (s, db, ch, seed, rate) => {
       const ctx = createFakeAudioContext();
       ctx.sampleRate = rate;
       const opts = { ...(db !== undefined ? { decayDb: db } : {}), ...(ch !== undefined ? { channels: ch } : {}), seed };
@@ -63,8 +63,8 @@ describe('impulseResponse', () => {
     seen.atLeast('refused', 20);
   }, timeoutFor(400, 3));
 
-  it('makes the same buffer from the same call, with channels that differ', () => {
-    fc.assert(fc.property(fc.double({ min: 0.001, max: 0.01, noNaN: true }), fc.integer(), (s, seed) => {
+  it('makes the same buffer from the same call, with channels that differ', async () => {
+    await fc.assert(fc.property(fc.double({ min: 0.001, max: 0.01, noNaN: true }), fc.integer(), (s, seed) => {
       const ctx = createFakeAudioContext();
       const a = impulseResponse(ctx as never, s, { seed, channels: 2 });
       const b = impulseResponse(ctx as never, s, { seed, channels: 2 });

@@ -74,6 +74,14 @@ export interface LodWalkRecord {
   end(): void;
 }
 
+/** `state` for a walk that draws the view's last frame again: it takes the rungs `state` holds, and leaves no mark. */
+export function readingLodState(state: LodState): LodState {
+  return {
+    ...state,
+    begin: (key) => ({ prev: state.begin(key).prev, record() {}, end() {} }),
+  };
+}
+
 /** A view's record of the rung each node showed in its last walk, per walk key, for hysteresis. */
 export function createLodState(): LodState {
   return lodStateWith(createEmitter());

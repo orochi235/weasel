@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { faceMetricsFromTables, parseFaceMetrics, verticalMetricsFromTables, type FaceMetricTables, type FaceMetrics } from './faceMetrics';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -37,9 +37,9 @@ function near(a: FaceMetrics | undefined, b: FaceMetrics | undefined): boolean {
 }
 
 describe('faceMetricsFromTables, property', () => {
-  it('states only finite numbers, positive weights and sizes, and a line box with height, which an atlas reads back as stated', () => {
+  it('states only finite numbers, positive weights and sizes, and a line box with height, which an atlas reads back as stated', async () => {
     const t = tally();
-    fc.assert(fc.property(tables, (tb) => {
+    await fc.assert(fc.property(tables, (tb) => {
       const m = faceMetricsFromTables(tb);
       if (!m) { t.count('none'); return; }
       t.count('some');
@@ -53,15 +53,15 @@ describe('faceMetricsFromTables, property', () => {
     t.atLeast('none', 5);
   }, timeoutFor(RUNS, 1));
 
-  it('says the same in ems when every table field and the em scale together', () => {
-    fc.assert(fc.property(tables, fc.integer({ min: 2, max: 8 }), (tb, k) => {
+  it('says the same in ems when every table field and the em scale together', async () => {
+    await fc.assert(fc.property(tables, fc.integer({ min: 2, max: 8 }), (tb, k) => {
       expect(near(faceMetricsFromTables(scaled(tb, k)), faceMetricsFromTables(tb))).toBe(true);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('sets a face by its typo metrics when it asks to and they hold, else hhea, else typo, else win', () => {
+  it('sets a face by its typo metrics when it asks to and they hold, else hhea, else typo, else win', async () => {
     const t = tally();
-    fc.assert(fc.property(tables, (tb) => {
+    await fc.assert(fc.property(tables, (tb) => {
       const v = verticalMetricsFromTables(tb);
       const o = tb.os2, h = tb.hhea, u = tb.unitsPerEm;
       const typo = o?.sTypoAscender !== undefined && o.sTypoDescender !== undefined && o.sTypoAscender - o.sTypoDescender > 0
@@ -108,9 +108,9 @@ const wide: fc.Arbitrary<FaceMetricTables> = fc.record({
 });
 
 describe('faceMetricsFromTables, at any magnitude', () => {
-  it('states only finite numbers, positive weights and sizes, and a line box with height', () => {
+  it('states only finite numbers, positive weights and sizes, and a line box with height', async () => {
     const t = tally();
-    fc.assert(fc.property(wide, (tb) => {
+    await fc.assert(fc.property(wide, (tb) => {
       const m = faceMetricsFromTables(tb);
       if (!m) return t.count('none');
       t.count('some');
@@ -127,9 +127,9 @@ describe('faceMetricsFromTables, at any magnitude', () => {
 });
 
 describe('parseFaceMetrics, fuzzed', () => {
-  it('refuses a malformed block by name, or reads one it reads back the same', () => {
+  it('refuses a malformed block by name, or reads one it reads back the same', async () => {
     const t = tally();
-    fc.assert(fc.property(raw, (r) => {
+    await fc.assert(fc.property(raw, (r) => {
       let m: FaceMetrics | undefined;
       try {
         m = parseFaceMetrics(r);

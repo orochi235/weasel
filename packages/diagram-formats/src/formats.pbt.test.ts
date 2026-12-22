@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { docOf, graphData, oddText, outcome, runs, timeoutFor } from './pbt.fixture';
 import type { DiagramDocument } from './document';
 import { DIAGRAM_FORMATS, detectFormat } from './formats';
@@ -18,14 +18,14 @@ const doc: fc.Arbitrary<DiagramDocument> = fc.tuple(
 });
 
 describe('formats, property', () => {
-  it('reads back the native JSON document it writes, whole', () => {
-    fc.assert(fc.property(doc, (d) => {
+  it('reads back the native JSON document it writes, whole', async () => {
+    await fc.assert(fc.property(doc, (d) => {
       expect((DIAGRAM_JSON.read!(DIAGRAM_JSON.write!(d).text) as { document: DiagramDocument }).document).toEqual(d);
     }), RUNS);
   }, TIMEOUT);
 
   it('recognizes what each format writes as that format alone, and reads it with that format', async () => {
-    await fc.assert(fc.asyncProperty(doc, async (d) => {
+    await fc.assert(fc.property(doc, async (d) => {
       for (const format of DIAGRAM_FORMATS) {
         const { text } = format.write!(d);
         expect(DIAGRAM_FORMATS.filter((f) => f.detect(text)).map((f) => f.id)).toEqual([format.id]);
@@ -34,7 +34,7 @@ describe('formats, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads any JSON claiming to be a document to a document, or throws an error', () => {
+  it('reads any JSON claiming to be a document to a document, or throws an error', async () => {
     const tally = { read: 0, refused: 0 };
     const claim = fc.record({
       format: fc.constantFrom('weasel-diagram', 'weasel-diagram', 'other'),
@@ -50,7 +50,7 @@ describe('formats, property', () => {
       claim.map((c) => JSON.stringify(c)), readable.map((c) => JSON.stringify(c)),
       fc.string({ maxLength: 40 }), fc.jsonValue().map((v) => JSON.stringify(v)),
     );
-    fc.assert(fc.property(text, (t) => {
+    await fc.assert(fc.property(text, (t) => {
       const r = outcome(() => DIAGRAM_JSON.read!(t) as { document: DiagramDocument });
       if ('error' in r) {
         tally.refused++;

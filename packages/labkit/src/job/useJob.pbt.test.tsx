@@ -4,7 +4,7 @@
  * in flight reaches the progress and the state; every run it superseded or a cancel ended is aborted.
  */
 import { act, renderHook } from '@testing-library/react';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -176,37 +176,34 @@ describe('a job against a model', () => {
     async () => {
       const t = tally();
       await fc.assert(
-        fc.asyncProperty(
-          fc.commands(commands(t), { maxCommands: 25, size: '+1' }),
-          async (cmds) => {
-            const real = { runs: [] as Channel[] } as Real;
-            const capability: JobCapability<number[], null, number> = {
-              run: ({ signal }) => {
-                const channel = new Channel(signal);
-                real.runs.push(channel);
-                return channel.events();
-              },
-              onItem: (item, state) => [...state, item],
-            };
-            const hook = renderHook(() => useHarness(capability));
-            real.result = hook.result;
-            const model: Model = {
-              status: 'idle',
-              done: 0,
-              total: null,
-              failures: [],
-              error: null,
-              items: [],
-              current: null,
-            };
-            try {
-              await fc.asyncModelRun(() => ({ model, real }), cmds);
-            } finally {
-              hook.unmount();
-            }
-            for (const r of real.runs) expect(r.signal.aborted).toBe(true);
-          },
-        ),
+        fc.property(fc.commands(commands(t), { maxCommands: 25, size: '+1' }), async (cmds) => {
+          const real = { runs: [] as Channel[] } as Real;
+          const capability: JobCapability<number[], null, number> = {
+            run: ({ signal }) => {
+              const channel = new Channel(signal);
+              real.runs.push(channel);
+              return channel.events();
+            },
+            onItem: (item, state) => [...state, item],
+          };
+          const hook = renderHook(() => useHarness(capability));
+          real.result = hook.result;
+          const model: Model = {
+            status: 'idle',
+            done: 0,
+            total: null,
+            failures: [],
+            error: null,
+            items: [],
+            current: null,
+          };
+          try {
+            await fc.asyncModelRun(() => ({ model, real }), cmds);
+          } finally {
+            hook.unmount();
+          }
+          for (const r of real.runs) expect(r.signal.aborted).toBe(true);
+        }),
         runs(RUNS),
       );
       for (const what of [

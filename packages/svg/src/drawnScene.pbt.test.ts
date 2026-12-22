@@ -3,7 +3,7 @@
  * `canvas/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { boundsOfPath, multiply, type Affine, type Rect } from '@weasel-js/geom';
 import {
   buildDrawnSceneForTests as buildDrawnScene, carriedForTests as carried, drawnSpecFromForTests as drawnSpecFrom, itemsOfForTests as itemsOf,
@@ -44,9 +44,9 @@ const lines = (items: readonly Pick<Written, 'i' | 'box' | 'clips'>[]) =>
   items.map((t) => `n${t.i} ${rounded(t.box)} [${t.clips.map((c) => rounded(c)).join(' | ')}]`).sort();
 
 describe('a document export', () => {
-  it('writes each node at each box the painter draws it, hidden ones marked', () => {
+  it('writes each node at each box the painter draws it, hidden ones marked', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (spec) => {
+    await fc.assert(fc.property(drawnSpec, (spec) => {
       const painted = (s: DrawnSpec) => itemsOf(buildDrawnScene(s), s, { camera: null }).filter((t) => t.part === 'self');
       const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
       const items = painted(doc);
@@ -70,9 +70,9 @@ describe('a document export', () => {
 });
 
 describe('the box of a document export', () => {
-  it('is the crop of everything in it, where every group paints its box', () => {
+  it('is the crop of everything in it, where every group paints its box', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (full) => {
+    await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'bare');
       const scene = buildDrawnScene(spec);
       const nodes = sceneSvgNodes(scene as never, { roots: scene.roots });
@@ -87,11 +87,11 @@ describe('the box of a document export', () => {
 });
 
 describe('a region export', () => {
-  it('writes everything painted in the region, and nothing the painter does not draw', () => {
+  it('writes everything painted in the region, and nothing the painter does not draw', async () => {
     const seen = tally();
     const q = fc.integer({ min: -150, max: 300 }).map((n) => n + 0.4);
     const side = fc.integer({ min: 1, max: 120 }).map((n) => n + 0.2);
-    fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
+    await fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
       const region = { x, y, width, height };
       const inside = (b: Rect) => b.x < x + width && x < b.x + b.width && b.y < y + height && y < b.y + b.height;
       const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');

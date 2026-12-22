@@ -100,7 +100,7 @@ export function captureResize(
   place: ResizePlace;
   ruleOrigin: Bounds;
   policy: ActionDeps['resizePolicy'];
-  constraints: BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint<Bounds>[];
 } | null {
   const geometry = poseDescriptorOf(deps.poseDescriptor);
   const policy = deps.resizePolicy;

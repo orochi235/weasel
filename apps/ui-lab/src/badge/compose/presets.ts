@@ -1,4 +1,4 @@
-import type { BadgeBase, BadgeEffect } from '@weasel-js/ui/components/Badge';
+import { type BadgeBase, type BadgeEffect, type BadgeShape, badgeShapeComposition } from '@weasel-js/ui/components/Badge';
 import { freshEffect } from '../effects';
 import type { Params } from '../params';
 import { type ComposeShape, composeConfig } from './composeConfig';
@@ -8,6 +8,18 @@ export interface LabPreset {
   base: BadgeBase;
   baseParams: Params;
   effects: { type: BadgeEffect; params: Params }[];
+}
+
+/** The preset named for a composed Badge shape: the base and effects that shape composes, at its defaults. */
+function shapePreset(shape: BadgeShape): LabPreset {
+  const composed = badgeShapeComposition(shape);
+  if (!composed) throw new Error(`The badge shape "${shape}" is not composed from a base, so no preset can mirror it`);
+  return {
+    name: shape,
+    base: composed.base,
+    baseParams: composed.baseParams,
+    effects: composed.effects.map((effect) => ({ type: effect.type, params: { ...effect.params } })),
+  };
 }
 
 export const LAB_PRESETS: LabPreset[] = [
@@ -29,24 +41,14 @@ export const LAB_PRESETS: LabPreset[] = [
     baseParams: { erosion: 0.35 },
     effects: [{ type: 'spikes', params: { count: 36, length: 10, baseWidth: 3, vertScale: 1, horzScale: 1, diagonalScale: 1, irregularity: 0, cornerCompensation: 1 } }],
   },
-  {
-    name: 'cloud',
-    base: 'rounded-rect',
-    baseParams: { erosion: 0.2 },
-    effects: [{ type: 'puffs', params: { bumpWidth: 24, puffiness: 14, irregularity: 0 } }],
-  },
+  shapePreset('cloud'),
   {
     name: 'bitten',
     base: 'rounded-rect',
     baseParams: { erosion: 0.5 },
     effects: [{ type: 'bites', params: { biteRadius: 3, biteSpacing: 8, irregularity: 0 } }],
   },
-  {
-    name: 'scalloped',
-    base: 'rounded-rect',
-    baseParams: { erosion: 0.16 },
-    effects: [{ type: 'scallops', params: { scallopRadius: 4, scallopSpacing: 10, irregularity: 0 } }],
-  },
+  shapePreset('scalloped'),
   {
     name: 'sun',
     base: 'rounded-rect',
@@ -62,36 +64,10 @@ export const LAB_PRESETS: LabPreset[] = [
       { type: 'spikes', params: { count: 22, length: 4, baseWidth: 2, vertScale: 1, horzScale: 1, diagonalScale: 1, irregularity: 0.5, cornerCompensation: 1 } },
     ],
   },
-  // The next eight mirror the bases and effects the shapes of the same names compose.
-  {
-    name: 'plaque',
-    base: 'chamfered-rect',
-    baseParams: { chamfer: 6 },
-    effects: [
-      { type: 'bevel',  params: { bevelWidth: 6, lightFrom: 'tl' } },
-      { type: 'rivets', params: { radius: 2.4, inset: 7, lightFrom: 'tl' } },
-    ],
-  },
-  {
-    name: 'postage',
-    base: 'rounded-rect',
-    baseParams: { erosion: 0.05 },
-    effects: [
-      { type: 'perforations', params: { holeRadius: 3, holeSpacing: 11 } },
-    ],
-  },
-  {
-    name: 'hexagon',
-    base: 'polygon',
-    baseParams: { vertices: [[50,0],[100,25],[100,75],[50,100],[0,75],[0,25]] },
-    effects: [],
-  },
-  {
-    name: 'house',
-    base: 'polygon',
-    baseParams: { vertices: [[50,0],[100,32],[100,100],[0,100],[0,32]] },
-    effects: [],
-  },
+  shapePreset('plaque'),
+  shapePreset('postage'),
+  shapePreset('hexagon'),
+  shapePreset('house'),
   {
     name: 'sunlit',
     base: 'rounded-rect',
@@ -130,12 +106,7 @@ export const LAB_PRESETS: LabPreset[] = [
     baseParams: { vertices: [[0, 0], [85, 0], [100, 50], [85, 100], [0, 100], [15, 50]] },
     effects: [],
   },
-  {
-    name: 'quatrefoil',
-    base: 'quatrefoil',
-    baseParams: { spikeR: 50, lobeR: 42, valleyR: 25, valleyAt: 0.5, spikeCurvature: 1, spikeBend: 0, spikeTipErosion: 0, lobeCurvature: 1, lobeBend: 0, lobeTipErosion: 0, valleySmooth: 3, rotation: 0, samples: 192 },
-    effects: [],
-  },
+  shapePreset('quatrefoil'),
   {
     name: 'embossed',
     base: 'rounded-rect',

@@ -15,6 +15,8 @@
   flex-shrink: 0;
   align-self: flex-start;
   width: fit-content;
+  /* The room the canvas leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
+  margin-inline-end: auto;
   overflow: hidden;
 }
 

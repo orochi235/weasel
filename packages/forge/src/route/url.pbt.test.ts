@@ -4,7 +4,7 @@
  * however malformed, makes a reader throw.
  */
 import { type ConfigEntry, type ConfigSchema, f, isConfigBranch } from '@weasel-js/labkit/config';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { anyFinite, json, jsonObject, key, runs, tally, text, timeoutFor } from '../pbt.fixture';
 import { isForgePath, withGlobals } from '../shell/globals';
@@ -116,9 +116,9 @@ const paramRecord = fc.array(fc.tuple(text, text), { maxLength: 5 }).map((entrie
 });
 
 describe('parseRoute / formatRoute', () => {
-  it('reads back the route it wrote', () => {
+  it('reads back the route it wrote', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.option(text.filter((s) => s !== ''), { nil: null }), paramRecord, (story, params) => {
         const route = { story, params };
         const back = parseRoute(formatRoute(route));
@@ -133,12 +133,12 @@ describe('parseRoute / formatRoute', () => {
     seen.atLeast('escaped story', 5);
   }, timeoutFor(RUNS, 2));
 
-  it('reads any hash without throwing, naming no story unless it starts `#/`', () => {
+  it('reads any hash without throwing, naming no story unless it starts `#/`', async () => {
     const hash = fc.oneof(
       fc.string({ unit: 'binary', maxLength: 20 }),
       fc.tuple(fc.constantFrom('#/', '/', '#', ''), fc.string({ unit: fc.constantFrom('%', 'E', '0', 'A', '?', '=', '&', 'a', '#', '\uD800'), maxLength: 12 })).map(([a, b]) => a + b),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(hash, (h) => {
         const route = parseRoute(h);
         const body = h.startsWith('#') ? h.slice(1) : h;
@@ -149,10 +149,10 @@ describe('parseRoute / formatRoute', () => {
     );
   }, timeoutFor(RUNS, 1));
 
-  it('writes any story id and params without throwing, a lone surrogate written as U+FFFD', () => {
+  it('writes any story id and params without throwing, a lone surrogate written as U+FFFD', async () => {
     const seen = tally();
     const illFormed = fc.string({ unit: fc.constantFrom('a', '\uD800', '\uDC00', '\uD83D', '%', '/', '?', ' '), maxLength: 6 });
-    fc.assert(
+    await fc.assert(
       fc.property(illFormed.filter((s) => s !== ''), fc.dictionary(illFormed, illFormed), (story, params) => {
         const back = parseRoute(formatRoute({ story, params }));
         expect(back.story).toBe(wellFormed(story));
@@ -166,8 +166,8 @@ describe('parseRoute / formatRoute', () => {
 });
 
 describe('knob and reserved params', () => {
-  it('partition every param', () => {
-    fc.assert(
+  it('partition every param', async () => {
+    await fc.assert(
       fc.property(paramRecord, fc.constantFrom('t', '$globals.mode', '$x', ''), text, (params, extra, value) => {
         const all = { ...params };
         own(all, extra, value);
@@ -184,9 +184,9 @@ describe('knob and reserved params', () => {
 });
 
 describe('knob values', () => {
-  it('decode back from what they encode as, for every leaf kind', () => {
+  it('decode back from what they encode as, for every leaf kind', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(spec.chain((s) => fc.tuple(fc.constant(s), s.value)), ([s, value]) => {
         const raw = encodeKnob(value);
         expect(raw).toBeDefined();
@@ -200,8 +200,8 @@ describe('knob values', () => {
     for (const kind of ['string', 'number', 'boolean', 'enum', 'color', 'list', 'null']) seen.atLeast(kind, 5);
   }, timeoutFor(RUNS, 1));
 
-  it('decode any text as their leaf or refuse it, never throwing', () => {
-    fc.assert(
+  it('decode any text as their leaf or refuse it, never throwing', async () => {
+    await fc.assert(
       fc.property(spec, fc.oneof(text, json.map((v) => JSON.stringify(v)), fc.constantFrom('NaN', 'Infinity', '1e999', ' 1 ', '0x10', 'true', '1', '[1]', '{}')), (s, raw) => {
         const back = decodeKnob(raw, s.node as KnobLeaf);
         if (back === undefined) return;
@@ -214,9 +214,9 @@ describe('knob values', () => {
     );
   }, timeoutFor(RUNS, 1));
 
-  it('round-trip a whole trial through the hash: only the leaves off their defaults, each read back as it was', () => {
+  it('round-trip a whole trial through the hash: only the leaves off their defaults, each read back as it was', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(schemaAndConfig, ({ schema, config }) => {
         const params = knobsToParams(schema, config);
         const back = paramsToKnobs(schema, parseRoute(formatRoute({ story: 'a--b', params })).params);
@@ -245,8 +245,8 @@ describe('knob values', () => {
 });
 
 describe('storyHref', () => {
-  it('names the story and keeps the workshop params, writing only knob params beside them', () => {
-    fc.assert(
+  it('names the story and keeps the workshop params, writing only knob params beside them', async () => {
+    await fc.assert(
       fc.property(text.filter((s) => s !== ''), fc.dictionary(key, fc.oneof(text, anyFinite, fc.boolean(), jsonObject)), paramRecord, (story, knobs, params) => {
         const route = parseRoute(storyHref(story, knobs, params));
         expect(route.story).toBe(story);
@@ -262,7 +262,7 @@ describe('storyHref', () => {
 });
 
 describe('pins', () => {
-  it('read back as written for every offered value, and withoutPins removes exactly them', () => {
+  it('read back as written for every offered value, and withoutPins removes exactly them', async () => {
     const declarations = fc
       .uniqueArray(fc.tuple(key, options), { selector: ([k]) => k, minLength: 1, maxLength: 3 })
       .map((rows) => {
@@ -271,7 +271,7 @@ describe('pins', () => {
           Object.defineProperty(out, k, { value: { label: k, options: o.map((value) => ({ value, label: value })), default: o[0]! }, enumerable: true });
         return out;
       });
-    fc.assert(
+    await fc.assert(
       fc.property(
         declarations.chain((d) =>
           fc.tuple(fc.constant(d), fc.tuple(...Object.values(d).map((decl) => fc.constantFrom(...decl.options.map((o) => o.value))))),

@@ -4,7 +4,7 @@
  * quoted name back as the name, and a generic keyword stays a bare keyword.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cssFamilyName } from './cssFamily';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -48,9 +48,9 @@ const unit = fc.oneof(
 const name = fc.string({ unit, minLength: 1, maxLength: 10 }).filter((s) => !/[,\0]/.test(s) && !/^\s*["']/.test(s));
 
 describe('cssFamilyName, property', () => {
-  it('quotes a named family so CSS reads back the name, and leaves a generic keyword bare', () => {
+  it('quotes a named family so CSS reads back the name, and leaves a generic keyword bare', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(name, fc.constantFrom('serif', ' Sans-Serif ', 'ui-monospace')), (family) => {
+    await fc.assert(fc.property(fc.oneof(name, fc.constantFrom('serif', ' Sans-Serif ', 'ui-monospace')), (family) => {
       const css = cssFamilyName(family);
       if (css[0] !== '"') {
         expect(css).toBe(family.trim());

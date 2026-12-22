@@ -30,7 +30,30 @@ function Probe(): ReactElement {
   );
 }
 
+function GapProbe(): ReactElement {
+  const root = useRef<HTMLDivElement>(null);
+  const { gap } = useSwatchMetrics(root);
+  return (
+    <div ref={root}>
+      <div role="group"><div className="probe-ring"><button data-swatch="" /></div></div>
+      <output>{gap}</output>
+    </div>
+  );
+}
+
 describe('useSwatchMetrics', () => {
+  it('reads the gap again when an ancestor restyles it, with no commit', async () => {
+    render(
+      <>
+        <style>{'.probe-ring { column-gap: 4px; } .roomy .probe-ring { column-gap: 9px; }'}</style>
+        <div data-testid="theme"><GapProbe /></div>
+      </>,
+    );
+    expect(screen.getByRole('status').textContent).toBe('4');
+    await act(async () => { screen.getByTestId('theme').className = 'roomy'; });
+    expect(screen.getByRole('status').textContent).toBe('9');
+  });
+
   it('reads a lead again when it resizes on its own, with no commit', () => {
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     render(<Probe />);

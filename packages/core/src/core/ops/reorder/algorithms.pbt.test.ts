@@ -3,7 +3,7 @@
  * changes the list exactly when its `can*` predicate says it would.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import {
   bringForward, bringToFront, canBringForward, canSendBackward, moveToIndex, sendBackward, sendToBack,
@@ -25,8 +25,8 @@ const sameMembers = (a: readonly string[], b: readonly string[]) => expect([...a
 const reverse = (xs: readonly string[]) => [...xs].reverse();
 
 describe('reorder primitives', () => {
-  it('every primitive is a permutation that keeps the moved ids, and the rest, in their own order', () => {
-    fc.assert(fc.property(setup, fc.integer({ min: -3, max: 15 }), ({ list, ids }, index) => {
+  it('every primitive is a permutation that keeps the moved ids, and the rest, in their own order', async () => {
+    await fc.assert(fc.property(setup, fc.integer({ min: -3, max: 15 }), ({ list, ids }, index) => {
       const moving = new Set(ids);
       const order = (xs: readonly string[], keep: (id: string) => boolean) => xs.filter(keep);
       for (const out of [bringForward(list, ids), sendBackward(list, ids), bringToFront(list, ids), sendToBack(list, ids), moveToIndex(list, ids, index)]) {
@@ -37,9 +37,9 @@ describe('reorder primitives', () => {
     }), runs(N));
   }, T);
 
-  it('bringForward and sendBackward change the list exactly when canBringForward and canSendBackward say so', () => {
+  it('bringForward and sendBackward change the list exactly when canBringForward and canSendBackward say so', async () => {
     const t = tally();
-    fc.assert(fc.property(setup, ({ list, ids }) => {
+    await fc.assert(fc.property(setup, ({ list, ids }) => {
       const fwd = bringForward(list, ids);
       const back = sendBackward(list, ids);
       expect(fwd.some((id, i) => id !== list[i])).toBe(canBringForward(list, ids));
@@ -50,8 +50,8 @@ describe('reorder primitives', () => {
     t.atLeast('cannot', N / 20);
   }, T);
 
-  it('each moved id goes up (down) at most one place past a still neighbor, never down (up), and the two are mirrors', () => {
-    fc.assert(fc.property(setup, ({ list, ids }) => {
+  it('each moved id goes up (down) at most one place past a still neighbor, never down (up), and the two are mirrors', async () => {
+    await fc.assert(fc.property(setup, ({ list, ids }) => {
       const moving = new Set(ids);
       const fwd = bringForward(list, ids);
       const back = sendBackward(list, ids);
@@ -69,8 +69,8 @@ describe('reorder primitives', () => {
     }), runs(N));
   }, T);
 
-  it('front and back are idempotent, and moveToIndex puts the moved block at the clamped index of what stays', () => {
-    fc.assert(fc.property(setup, fc.integer({ min: -3, max: 15 }), ({ list, ids }, index) => {
+  it('front and back are idempotent, and moveToIndex puts the moved block at the clamped index of what stays', async () => {
+    await fc.assert(fc.property(setup, fc.integer({ min: -3, max: 15 }), ({ list, ids }, index) => {
       const front = bringToFront(list, ids);
       expect(bringToFront(front, ids)).toEqual(front);
       expect(canBringForward(front, ids)).toBe(false);

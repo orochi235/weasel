@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider } from '@weasel-js/routing/react';
 import { relayRef } from '@weasel-js/react';
@@ -10,6 +10,7 @@ import type { SurfaceSizeProps, ZoomClampOptions } from '@weasel-js/core';
 import { SceneViewCanvas } from '@weasel-js/core';
 import { computeIndicatorCommand } from './minimapMath';
 import { useFitView } from './useFitView';
+import { detachedMarkerCommands, type DetachedMinimapMarker } from './markers';
 import type { IndicatorStyle, MinimapFit } from './minimapMath';
 import type { SceneViewDrawOne, SceneViewLayers } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core';
@@ -18,7 +19,7 @@ import type { Scene } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
 import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core';
-import { accentColorOf, FALLBACK_ACCENT, watchThemeOf } from '@weasel-js/core';
+import { CHROME_COLORS, chromeColorOf, resolveChromeColor, accentColorOf, FALLBACK_ACCENT, watchThemeOf } from '@weasel-js/core';
 
 /** Props for `<MinimapCanvas>`. */
 export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends SurfaceSizeProps {
@@ -67,6 +68,9 @@ export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends
   animator?: Animator;
   /** Visual tuning of the indicator stroke. */
   indicatorStyle?: IndicatorStyle;
+  /** Other views to outline, each dragged by its own outline, as `createMinimapContribution`'s `markers`. The
+   *  indicator already shows `mainView`. */
+  markers?: readonly DetachedMinimapMarker[];
   /** CSS class for the canvas. Its size is `width` × `height` unless a rule
    *  on this class sizes it. Given neither, the minimap fills its parent and
    *  fits the scene to the box it measures, again on every resize. */
@@ -86,6 +90,7 @@ export interface MinimapCanvasProps<TData, TLayer extends string, TPose> extends
 }
 
 const NO_ELEMENT: RefObject<HTMLElement | null> = { current: null };
+const NO_MARKERS: readonly DetachedMinimapMarker[] = [];
 const BEFORE_PAINT = { beforePaint: true };
 
 function MinimapCanvasInner<TData, TLayer extends string, TPose>(
@@ -109,6 +114,7 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
     id = 'minimap',
     onResize,
     zoom = true,
+    markers = NO_MARKERS,
   } = props;
   const localCanvasRef = useRef<HTMLCanvasElement | null>(null);
   // Measured as `<SceneViewCanvas>` measures it, in the resize callback, so the frame that paints a new size
@@ -123,8 +129,13 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
   const fitView = useFitView(scene, width, height, fit, descriptor, { layerVisibility, layerOrder });
 
   const [accent, setAccent] = useState(FALLBACK_ACCENT);
+  const [markerColor, setMarkerColor] = useState<string>(CHROME_COLORS.viewMarker.fallback);
   useLayoutEffect(() => {
-    const read = () => setAccent(accentColorOf(localCanvasRef.current));
+    const read = () => {
+      const el = localCanvasRef.current;
+      setAccent(accentColorOf(el));
+      setMarkerColor(resolveChromeColor(CHROME_COLORS.viewMarker, undefined, (token) => chromeColorOf(el, token, '')));
+    };
     read();
     return watchThemeOf(() => localCanvasRef.current, read);
   }, []);
@@ -134,7 +145,7 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
   }, [mainView, mainViewDims, indicatorStyle, fitView, accent]);
 
   const clientToWorld = useMinimapInput({
-    canvasRef: localCanvasRef, mainView, mainViewDims, onMainViewChange, fitView, size: { width, height }, zoom,
+    canvasRef: localCanvasRef, mainView, mainViewDims, onMainViewChange, fitView, size: { width, height }, zoom, markers,
   });
 
   usePublishPointer(localCanvasRef, (_pointer, cx, cy) => ({ world: clientToWorld(cx, cy), viewId: id }));
@@ -147,10 +158,20 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
     color: () => accent,
   }), [id, pointer, accent]);
 
-  const extraCommands = useMemo<DrawCommand[]>(() => [
+  // An aim is read live, so a source's notice only asks for another render. Read in the render itself, unmemoized: a
+  // source with no `subscribe` is then right whenever anything else renders.
+  const [, markersMoved] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const off = markers.map((m) => m.source.subscribe?.(markersMoved));
+    return () => { for (const u of off) u?.(); };
+  }, [markers]);
+  const markerCommands = detachedMarkerCommands(markers, fitView, { width, height, dpr }, markerColor);
+
+  const chrome = useMemo<DrawCommand[]>(() => [
     indicatorCmd,
     ...cursorLayer.draw({ viewId: id }, fitView, { width, height, dpr }),
   ], [indicatorCmd, cursorLayer, id, fitView, width, height, dpr]);
+  const extraCommands = markerCommands.length > 0 ? [...chrome, ...markerCommands] : chrome;
 
   // `<SceneViewCanvas>` doesn't expose its element except via `canvasRef`, so
   // we route both our internal ref and the consumer's ref through one setter.

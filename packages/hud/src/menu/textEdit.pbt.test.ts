@@ -5,7 +5,7 @@
  * draft, the caret, the selection, the composition, and what `shownEdit` draws.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import { grapheme, draftText, runs, tally, timeoutFor } from '../pbt.fixture';
 import { createTextEditor, editMods, shownEdit, type EditMods } from './textEdit';
@@ -191,8 +191,8 @@ const start = fc.constant(cmd('start', false, (m, r) => {
 }));
 
 describe('createTextEditor (stateful)', () => {
-  it('edits like a plain model of code points and clusters', () => {
-    fc.assert(fc.property(
+  it('edits like a plain model of code points and clusters', async () => {
+    await fc.assert(fc.property(
       draftText,
       fc.commands([typeKey, typeKey, del, del, del, del, moveKey, moveKey, moveKey, moveKey, moveKey, place, selectAll, modOther, ignored, compose, insert, place, end, start], { maxCommands: 60, size: "large" }),
       (initial, cmds) => {
@@ -213,8 +213,8 @@ describe('createTextEditor (stateful)', () => {
     hits.atLeast('collapse', 2);
   }, timeoutFor(RUNS, 20));
 
-  it('finds the cluster stops Intl.Segmenter finds', () => {
-    fc.assert(fc.property(fc.array(grapheme, { maxLength: 8 }), (gs) => {
+  it('finds the cluster stops Intl.Segmenter finds', async () => {
+    await fc.assert(fc.property(fc.array(grapheme, { maxLength: 8 }), (gs) => {
       const s = gs.join('');
       expect(clusterStops(s)).toEqual(stopsOf(cps(s)));
     }), runs(RUNS));
@@ -222,8 +222,8 @@ describe('createTextEditor (stateful)', () => {
 });
 
 describe('editMods', () => {
-  it('reads the platform conventions: Cmd by the line, Option by the word and Ctrl by the Emacs keys on Apple, Ctrl by the word elsewhere, Ctrl+Alt as AltGr', () => {
-    fc.assert(fc.property(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (shiftKey, ctrlKey, metaKey, altKey, apple) => {
+  it('reads the platform conventions: Cmd by the line, Option by the word and Ctrl by the Emacs keys on Apple, Ctrl by the word elsewhere, Ctrl+Alt as AltGr', async () => {
+    await fc.assert(fc.property(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (shiftKey, ctrlKey, metaKey, altKey, apple) => {
       const m = editMods({ shiftKey, ctrlKey, metaKey, altKey }, apple);
       expect(m.shift).toBe(shiftKey);
       expect(!!m.ctrl).toBe(apple && ctrlKey && !metaKey);

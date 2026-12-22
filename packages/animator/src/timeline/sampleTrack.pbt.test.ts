@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { sampleTrack } from './sampleTrack';
 import type { Keyframe, SampledTrack } from './types';
 import { runs, tally } from '../pbt.fixture';
@@ -23,9 +23,9 @@ const track = <T>(ks: Keyframe<T>[]): SampledTrack<T> => ({ kind: 'sampled', key
 const at = fc.oneof(grid, fc.integer({ min: -2000, max: 12_000 }).map((n) => n / 10 + 0.05));
 
 describe('sampleTrack, property', () => {
-  it('answers each key time with the last key there, and the end keys outside them', () => {
+  it('answers each key time with the last key there, and the end keys outside them', async () => {
     const t = tally();
-    fc.assert(fc.property(keys, (ks) => {
+    await fc.assert(fc.property(keys, (ks) => {
       const tr = track(ks);
       for (const k of ks) {
         const last = ks.filter((o) => o.t === k.t).at(-1)!;
@@ -40,9 +40,9 @@ describe('sampleTrack, property', () => {
     t.atLeast('span', 20);
   });
 
-  it('stays between the two keys around t, under an easing that does', () => {
+  it('stays between the two keys around t, under an easing that does', async () => {
     const t = tally();
-    fc.assert(fc.property(keys, at, (ks, time) => {
+    await fc.assert(fc.property(keys, at, (ks, time) => {
       const v = sampleTrack(track(ks), time)!;
       expect(Number.isFinite(v)).toBe(true);
       const after = ks.findIndex((k) => k.t > time);
@@ -56,8 +56,8 @@ describe('sampleTrack, property', () => {
     t.atLeast('between', 50);
   });
 
-  it('is linear between keys with no easing', () => {
-    fc.assert(fc.property(keys, at, (ks, time) => {
+  it('is linear between keys with no easing', async () => {
+    await fc.assert(fc.property(keys, at, (ks, time) => {
       const plain = ks.map(({ t, value: v }) => ({ t, value: v }));
       const after = plain.findIndex((k) => k.t > time);
       if (after <= 0 || plain[after - 1]!.t === time) return;
@@ -67,16 +67,16 @@ describe('sampleTrack, property', () => {
     }), RUNS);
   });
 
-  it('samples alike with a cache in any order and with none', () => {
-    fc.assert(fc.property(keys, fc.array(at, { minLength: 1, maxLength: 20 }), (ks, times) => {
+  it('samples alike with a cache in any order and with none', async () => {
+    await fc.assert(fc.property(keys, fc.array(at, { minLength: 1, maxLength: 20 }), (ks, times) => {
       const tr = track(ks);
       const cache = new Map<number, (u: number) => number>();
       for (const time of times) expect(sampleTrack(tr, time, cache)).toBe(sampleTrack(tr, time));
     }), RUNS);
   });
 
-  it('samples a number, a one-number array, and a one-field object alike', () => {
-    fc.assert(fc.property(keys, at, (ks, time) => {
+  it('samples a number, a one-number array, and a one-field object alike', async () => {
+    await fc.assert(fc.property(keys, at, (ks, time) => {
       const n = sampleTrack(track(ks), time);
       const arr = sampleTrack(track(ks.map((k) => ({ ...k, value: [k.value] }))), time);
       const obj = sampleTrack(track(ks.map((k) => ({ ...k, value: { x: k.value } }))), time);
@@ -85,8 +85,8 @@ describe('sampleTrack, property', () => {
     }), RUNS);
   });
 
-  it('samples keys moved later by c at t + c as the keys at t', () => {
-    fc.assert(fc.property(keys, at, fc.integer({ min: -4, max: 4 }).map((n) => n * 256), (ks, time, c) => {
+  it('samples keys moved later by c at t + c as the keys at t', async () => {
+    await fc.assert(fc.property(keys, at, fc.integer({ min: -4, max: 4 }).map((n) => n * 256), (ks, time, c) => {
       const moved = ks.map((k) => ({ ...k, t: k.t + c }));
       const want = sampleTrack(track(ks), time)!;
       expect(sampleTrack(track(moved), time + c)).toBeCloseTo(want, 4);

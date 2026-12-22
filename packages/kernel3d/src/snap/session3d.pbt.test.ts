@@ -4,7 +4,7 @@
  * suspended; a move keeps some probe of what it drags within reach of where the pointer put it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
 import { add, intersectRayPlane, pointOnRay, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createSnap3dDep } from '../deps';
@@ -61,9 +61,9 @@ const reachPx = fc.double({ min: 1, max: 40, noNaN: true });
 const step = fc.constantFrom(0.25, 0.5, 1, 2.5, 10);
 
 describe('a 3D point gesture, property', () => {
-  it('lands on a ground grid point beside the pointer\'s cast, and stays there asked again', () => {
+  it('lands on a ground grid point beside the pointer\'s cast, and stays there asked again', async () => {
     const seen = tally();
-    fc.assert(fc.property(groundView, paneFractions(), step, (vp, f, s) => {
+    await fc.assert(fc.property(groundView, paneFractions(), step, (vp, f, s) => {
       const { world } = worldOf([], vp);
       const snap = createSnap3dDep(world, { sources: [groundGridSource({ world, step: s })] });
       const p = paneAt(vp, f);
@@ -90,10 +90,10 @@ describe('a 3D point gesture, property', () => {
     seen.atLeast('snapped', 50);
   }, T);
 
-  it('never moves the pointer past its reach to a box, and passes it through suspended', () => {
+  it('never moves the pointer past its reach to a box, and passes it through suspended', async () => {
     const seen = tally();
     const aim = fc.record({ corner: fc.integer({ min: 0, max: 8 }), jitter: fc.tuple(fc.double({ min: -2, max: 2, noNaN: true }), fc.double({ min: -2, max: 2, noNaN: true })) });
-    fc.assert(fc.property(sceneOf(0.5, 1), paneFractions(), reachPx, aim, ({ vp, poses }, f, reach, { corner, jitter }) => {
+    await fc.assert(fc.property(sceneOf(0.5, 1), paneFractions(), reachPx, aim, ({ vp, poses }, f, reach, { corner, jitter }) => {
       const { world } = worldOf(poses, vp);
       const snap = createSnap3dDep(world, { sources: [boxSnapSource(world), alignPlaneSource(world)], reachPx: reach });
       const near = poses.length > 0 ? projectPoint(boxProbes(aabbOfPose(poses[0]!))[corner]!.at, vp) : null;
@@ -113,10 +113,10 @@ describe('a 3D point gesture, property', () => {
 });
 
 describe('a 3D move, property', () => {
-  it('keeps some probe of what it drags within reach of where the pointer put it, on its own plane', () => {
+  it('keeps some probe of what it drags within reach of where the pointer put it, on its own plane', async () => {
     const seen = tally();
     const jitter = fc.oneof(v3(0.3), v3(3));
-    fc.assert(fc.property(sceneOf(4, 2), fc.integer({ min: 0, max: 4 }), jitter, reachPx, ({ vp, poses }, pick, off, reach) => {
+    await fc.assert(fc.property(sceneOf(4, 2), fc.integer({ min: 0, max: 4 }), jitter, reachPx, ({ vp, poses }, pick, off, reach) => {
       const { world, ids } = worldOf(poses, vp);
       const i = pick % ids.length;
       const id = ids[i]!;

@@ -5,7 +5,7 @@
  * answer, a failed load is not kept, and every handle names its own buffer.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createSoundCache, type SoundCache, type SoundHandle } from './soundCache';
 import { createFakeAudioContext } from './testing/fakeAudioContext';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -107,7 +107,7 @@ const commands = fc.commands([
 
 describe('createSoundCache', () => {
   it('fetches a url until one load of it succeeds, sharing each fetch with the loads made while it is out', async () => {
-    await fc.assert(fc.asyncProperty(commands, async (cmds) => {
+    await fc.assert(fc.property(commands, async (cmds) => {
       const ctx = createFakeAudioContext();
       const decode = ctx.decodeAudioData.bind(ctx);
       ctx.decodeAudioData = async (bytes: ArrayBuffer) => {

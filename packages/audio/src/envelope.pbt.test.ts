@@ -3,7 +3,7 @@
  * after it, and `envelopePoints` tracing `envelopeLevel` exactly between its breakpoints, with or without a gate.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { envelopeLevel, envelopePoints, resolveEnvelope, type Envelope, type EnvelopePoint, type ResolvedEnvelope } from './envelope';
 import { anyFinite, ms, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -33,8 +33,8 @@ function traced(points: readonly EnvelopePoint[], t: number): number[] {
 }
 
 describe('resolveEnvelope', () => {
-  it('keeps times at zero or more and the sustain inside 0..1, fills defaults, and is idempotent', () => {
-    fc.assert(fc.property(fc.record({ attack: anyFinite, decay: anyFinite, sustain: anyFinite, release: anyFinite }, { requiredKeys: [] }), (env) => {
+  it('keeps times at zero or more and the sustain inside 0..1, fills defaults, and is idempotent', async () => {
+    await fc.assert(fc.property(fc.record({ attack: anyFinite, decay: anyFinite, sustain: anyFinite, release: anyFinite }, { requiredKeys: [] }), (env) => {
       const r = resolveEnvelope(env);
       for (const t of [r.attack, r.decay, r.release]) expect(t).toBeGreaterThanOrEqual(0);
       expect(r.sustain).toBeGreaterThanOrEqual(0);
@@ -47,9 +47,9 @@ describe('resolveEnvelope', () => {
 });
 
 describe('envelopeLevel', () => {
-  it('is finite and inside 0..1, rises through the attack, and never rises after it', () => {
+  it('is finite and inside 0..1, rises through the attack, and never rises after it', async () => {
     const seen = tally();
-    fc.assert(fc.property(resolved, fc.option(ms, { nil: undefined }), fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: 2, maxLength: 8 }), (e, gate, us) => {
+    await fc.assert(fc.property(resolved, fc.option(ms, { nil: undefined }), fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: 2, maxLength: 8 }), (e, gate, us) => {
       const ts = us.map((u) => sample(e, gate, u)).sort((a, b) => a - b);
       const levels = ts.map((t) => envelopeLevel(e, t, gate));
       for (const v of levels) {
@@ -73,9 +73,9 @@ describe('envelopeLevel', () => {
 });
 
 describe('envelopePoints', () => {
-  it('starts at zero time, runs forward, ends where the envelope settles, and traces envelopeLevel between', () => {
+  it('starts at zero time, runs forward, ends where the envelope settles, and traces envelopeLevel between', async () => {
     const seen = tally();
-    fc.assert(fc.property(resolved, fc.option(ms, { nil: undefined }), fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 8 }), (e, gate, us) => {
+    await fc.assert(fc.property(resolved, fc.option(ms, { nil: undefined }), fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 8 }), (e, gate, us) => {
       const points = envelopePoints(e, gate);
       expect(points[0]!.at).toBe(0);
       for (let i = 1; i < points.length; i += 1) expect(points[i]!.at).toBeGreaterThanOrEqual(points[i - 1]!.at);

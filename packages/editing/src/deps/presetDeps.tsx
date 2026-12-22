@@ -1,10 +1,11 @@
-import type { PresetComponentProps, ResizeOptions } from '@weasel-js/core';
+import type { PresetComponentProps } from '@weasel-js/core';
 import { useLiveOperands } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import { useAreaSelectDepSource } from './areaSelect';
 import { useBooleansAdapterDepSource } from './booleans';
 import { useInsertDepSource } from './insert';
 import { useLassoSelectDepSource } from './lassoSelect';
-import { resizePolicyOptions, useResizePolicyDepSource } from './resizePolicy';
+import { resizePolicyOf, resizePolicyOptions } from './resizePolicy';
 
 /** Publishes the `areaSelect` and `lassoSelect` deps over the canvas's scene, selection and pickers. */
 export function RegionSelectDeps({ canvas }: PresetComponentProps) {
@@ -21,14 +22,18 @@ export function InsertDeps({ canvas }: PresetComponentProps) {
   return null;
 }
 
-/** Publishes the `resizePolicy` dep from `<SceneCanvas selectTool.resize>`, when it is given. */
+/** Publishes the `resizePolicy` dep: `<SceneCanvas selectTool.resize>`, or where it is not given the source this one
+ *  covers, with the presets' `resizeBehaviors` after its constraints. */
 export function ResizePolicyDeps({ canvas }: PresetComponentProps) {
-  const resize = canvas.selectTool().resize;
-  return resize ? <ResizePolicy options={resize as ResizeOptions<unknown>} /> : null;
-}
-
-function ResizePolicy({ options }: { options: ResizeOptions<unknown> }) {
-  useResizePolicyDepSource<unknown>(resizePolicyOptions(options));
+  // Read as a resize asks, not in this render, which would see the canvas's last committed props.
+  useDepSource('resizePolicy', (below) => {
+    const { resize } = canvas.selectTool();
+    const own = resize ? resizePolicyOf(resizePolicyOptions(resize)) : below();
+    const added = canvas.resizeBehaviors();
+    if (added.length === 0) return own;
+    const policy = own ?? resizePolicyOf({});
+    return { ...policy, constraints: [...policy.constraints, ...added] };
+  });
   return null;
 }
 

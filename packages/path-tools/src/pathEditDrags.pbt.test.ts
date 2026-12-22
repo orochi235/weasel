@@ -5,7 +5,7 @@
  * the paths before and after; and the last-operation panel's replay with the same params lands where the drag did.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { openPathEnds, pathEndAnchorIndex, pathToAnchors, type AnchorSet } from '@weasel-js/geom';
 import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { poiseHandlesAction, editFilletAction, equalizeHandlesAction, tugPathAction, sandAction } from './index';
@@ -118,8 +118,8 @@ function checkGesture(h: EditHarness, given: G): void {
 }
 
 describe('path-edit drags on a real scene, property', () => {
-  it('leave a well-formed path, record a step exactly when they change it, and undo, redo, and replay exactly', () => {
-    fc.assert(fc.property(fc.oneof(penPath, densePath), fc.array(gesture, { minLength: 1, maxLength: 4 }), (p, gs) => {
+  it('leave a well-formed path, record a step exactly when they change it, and undo, redo, and replay exactly', async () => {
+    await fc.assert(fc.property(fc.oneof(penPath, densePath), fc.array(gesture, { minLength: 1, maxLength: 4 }), (p, gs) => {
       const h = editHarness(p);
       try {
         for (const g of gs) checkGesture(h, g);
@@ -133,8 +133,8 @@ describe('path-edit drags on a real scene, property', () => {
     for (const k of ['sand:replay', 'tugPath:replay', 'editFillet:replay']) expect(t.get(k), `${k} ${t}`).toBeGreaterThan(4);
   }, timeoutFor(250, 120));
 
-  it('equalizing a grip changes the path exactly when it records a step, and undoes exactly', () => {
-    fc.assert(fc.property(penPath, fc.nat({ max: 12 }), (p, k) => {
+  it('equalizing a grip changes the path exactly when it records a step, and undoes exactly', async () => {
+    await fc.assert(fc.property(penPath, fc.nat({ max: 12 }), (p, k) => {
       const h = editHarness(p);
       try {
         const kind = `poise:${k % Math.max(1, anchorCount(h))}`;

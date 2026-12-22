@@ -84,6 +84,34 @@ describe('useEffectRunner', () => {
     expect(clock.rate).toBe(0);
   });
 
+  it('resets its clock with it, and keeps a step taken while a rate change waits for a frame', async () => {
+    const handle = createClock({});
+    const { clock } = handle;
+    const { result } = renderHook(() => useEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, clock: handle }));
+    const sync = async (t: number) => {
+      await act(async () => { clock.sync(t); await new Promise((r) => setTimeout(r, 0)); });
+    };
+
+    act(() => result.current.runner.play());
+    await sync(1000);
+    await sync(3000);
+    expect(result.current.time).toBeCloseTo(2);
+    act(() => result.current.runner.reset());
+    expect(clock.elapsed).toBe(0);
+    await sync(3100);
+    expect(result.current.time).toBe(0);
+    expect(result.current.run).toBeUndefined();
+
+    act(() => result.current.runner.play());
+    await sync(4000);
+    await sync(4500);
+    act(() => result.current.runner.pause());
+    await act(() => result.current.runner.step());
+    expect(result.current.run?.at).toBe('t');
+    await sync(4600);
+    expect(result.current.run?.at).toBe('t');
+  });
+
   it('lets go of an option the caller stops passing', async () => {
     const seen: unknown[] = [];
     const given: EffectEvaluators = { clock: ({ sources }) => { seen.push(sources.n); return { outputs: { out: 0 } }; } };

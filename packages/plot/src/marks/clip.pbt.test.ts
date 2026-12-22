@@ -4,7 +4,7 @@
  * round. Areas are rects of any size and circles' polygons; points reach far past them and to infinity.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { circleArea, clipPolygon, clipPolyline, insideArea, rectArea, type ConvexArea } from './clip';
 import type { PlotPoint } from './types';
@@ -51,9 +51,9 @@ const inArea = (a: ConvexArea) => fc.tuple(fc.double({ min: 0, max: 1, noNaN: tr
   });
 
 describe('clipPolyline', () => {
-  it('keeps only points inside the area, finite, and a polyline wholly inside whole', () => {
+  it('keeps only points inside the area, finite, and a polyline wholly inside whole', async () => {
     const seen = tally();
-    fc.assert(fc.property(area, fc.array(point, { maxLength: 8 }), (a, pts) => {
+    await fc.assert(fc.property(area, fc.array(point, { maxLength: 8 }), (a, pts) => {
       const out = clipPolyline(a, pts);
       for (const run of out) {
         expect(run.length).toBeGreaterThan(0);
@@ -72,8 +72,8 @@ describe('clipPolyline', () => {
     seen.atLeast('inside', 5);
   }, timeoutFor(RUNS, 1));
 
-  it('keeps a polyline inside whole, and clipping a run again keeps it as it is', () => {
-    fc.assert(fc.property(area.chain((a) => fc.tuple(fc.constant(a), fc.array(inArea(a), { minLength: 1, maxLength: 6 }), fc.array(point, { maxLength: 6 }))),
+  it('keeps a polyline inside whole, and clipping a run again keeps it as it is', async () => {
+    await fc.assert(fc.property(area.chain((a) => fc.tuple(fc.constant(a), fc.array(inArea(a), { minLength: 1, maxLength: 6 }), fc.array(point, { maxLength: 6 }))),
       ([a, inner, outer]) => {
         // A point the fan places on an edge can round just past it.
         fc.pre(inner.every((p) => insideArea(a, p)));
@@ -92,9 +92,9 @@ describe('clipPolyline', () => {
 });
 
 describe('clipPolygon', () => {
-  it('keeps a polygon\'s points inside the area, finite, and one wholly inside as it is', () => {
+  it('keeps a polygon\'s points inside the area, finite, and one wholly inside as it is', async () => {
     const seen = tally();
-    fc.assert(fc.property(area, fc.array(point, { maxLength: 8 }), (a, pts) => {
+    await fc.assert(fc.property(area, fc.array(point, { maxLength: 8 }), (a, pts) => {
       const out = clipPolygon(a, pts);
       for (const p of out) {
         expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
@@ -106,9 +106,9 @@ describe('clipPolygon', () => {
     seen.atLeast('kept', RUNS / 10);
   }, timeoutFor(RUNS, 1));
 
-  it('cuts two convex areas to the same overlap either way round, no larger than either, and an area to itself whole', () => {
+  it('cuts two convex areas to the same overlap either way round, no larger than either, and an area to itself whole', async () => {
     const seen = tally();
-    fc.assert(fc.property(area, area, (a, b) => {
+    await fc.assert(fc.property(area, area, (a, b) => {
       const ab = shoelace(clipPolygon(a, b));
       const ba = shoelace(clipPolygon(b, a));
       expect(Math.abs(ab - ba)).toBeLessThanOrEqual(1e-6 * Math.max(1, shoelace(a), shoelace(b)));
@@ -127,9 +127,9 @@ describe('an area with no inside', () => {
     rect.map((r) => rectArea({ ...r, width: 0, height: 0 })),
     fc.tuple(fc.integer({ min: -100, max: 100 }), fc.integer({ min: -100, max: 100 })).map(([x, y]) => circleArea({ x, y }, 0, 8)),
   );
-  it('keeps only what lies on the segment or point it is', () => {
+  it('keeps only what lies on the segment or point it is', async () => {
     const seen = tally();
-    fc.assert(fc.property(flat, fc.array(point, { maxLength: 6 }), (a, pts) => {
+    await fc.assert(fc.property(flat, fc.array(point, { maxLength: 6 }), (a, pts) => {
       const [x0, x1] = [Math.min(...a.map((p) => p.x)), Math.max(...a.map((p) => p.x))];
       const [y0, y1] = [Math.min(...a.map((p) => p.y)), Math.max(...a.map((p) => p.y))];
       const on = (p: PlotPoint) => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9 && p.y >= y0 - 1e-9 && p.y <= y1 + 1e-9;

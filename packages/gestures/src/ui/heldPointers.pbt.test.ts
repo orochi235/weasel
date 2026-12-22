@@ -4,7 +4,7 @@
  * going. After every step each live reader counts what a model of its element holds.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, timeoutFor } from '../pbt.fixture';
 import { heldPointers, type HeldPointers } from './heldPointers';
 
@@ -134,9 +134,9 @@ afterEach(() => {
 });
 
 describe('heldPointers against a model', () => {
-  it('counts what the model holds for every live reader, step by step', () => {
+  it('counts what the model holds for every live reader, step by step', async () => {
     let counted = 0;
-    fc.assert(fc.property(commands, (cmds) => {
+    await fc.assert(fc.property(commands, (cmds) => {
       for (const { reader } of live?.readers ?? []) reader.release();
       document.body.replaceChildren();
       const elements = Array.from({ length: ELEMENTS }, () => document.body.appendChild(document.createElement('div')));

@@ -4,7 +4,7 @@
  * built-ins, and objects whose prototype is anything else, a bare null-prototype object included.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runInNewContext } from 'node:vm';
 import { isPlainObject, isPlainPrototype } from './isPlainObject';
 import { objectKey, objectOf, runs, tally, timeoutFor } from './pbt.fixture';
@@ -38,9 +38,9 @@ const made: fc.Arbitrary<readonly [string, () => unknown, boolean]> = fc.constan
 );
 
 describe('isPlainObject', () => {
-  it('is true exactly for a literal or a null-prototype object, from any realm, whatever keys it holds', () => {
+  it('is true exactly for a literal or a null-prototype object, from any realm, whatever keys it holds', async () => {
     const t = tally();
-    fc.assert(fc.property(made, fc.array(objectKey, { maxLength: 3 }), ([what, make, plain], keys) => {
+    await fc.assert(fc.property(made, fc.array(objectKey, { maxLength: 3 }), ([what, make, plain], keys) => {
       const v = make();
       if (typeof v === 'object' && v !== null) for (const k of keys) Object.defineProperty(v, k, { value: 0, enumerable: true, configurable: true, writable: true });
       expect(isPlainObject(v), what).toBe(plain);
@@ -50,8 +50,8 @@ describe('isPlainObject', () => {
     t.atLeast('not', RUNS / 4);
   }, timeoutFor(RUNS, 2));
 
-  it('reads every realm\'s Object.prototype, and null, as a plain prototype', () => {
-    fc.assert(fc.property(fc.constantFrom('here', 'vm', 'null'), (where) => {
+  it('reads every realm\'s Object.prototype, and null, as a plain prototype', async () => {
+    await fc.assert(fc.property(fc.constantFrom('here', 'vm', 'null'), (where) => {
       const proto = where === 'here' ? Object.prototype : where === 'vm' ? runInNewContext('Object.prototype') as object : null;
       expect(isPlainPrototype(proto)).toBe(true);
       expect(isPlainObject(objectOf([['a', 1]], where === 'null' ? 'null' : where === 'vm' ? 'vm' : 'here'))).toBe(true);

@@ -3,6 +3,7 @@ import { useCallback, useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Dispatcher, RuleCtx } from '@weasel-js/routing';
 import type { NodeId } from 'core/scene/types';
+import type { SceneChanges } from 'core/scene/sceneChanges';
 import type { View } from 'core/viewport/view';
 import { mergeVisibilityRules, never, useHoverTracking, type HoverTracking, type VisibilityRules } from 'domains/chrome-caps';
 import {
@@ -32,10 +33,20 @@ export function useSceneHover(args: {
   viewRef: { readonly current: View };
   nodeAtPointRef: { readonly current: BestHitPicker | undefined };
   onChange?: (id: NodeId | null) => void;
+  /** The scene, whose changes can move a node under a still pointer. */
+  scene: Pick<SceneChanges, 'subscribe'>;
+  /** The surface camera's change notice, which moves the world under a still pointer. */
+  subscribeView: (fn: () => void) => () => void;
 }): HoverTracking {
-  const { canvasApiRef, viewRef, nodeAtPointRef, onChange } = args;
+  const { canvasApiRef, viewRef, nodeAtPointRef, onChange, scene, subscribeView } = args;
   const surfaceViewRegistry = useOptionalViewRegistry();
+  const subscribeChanges = useCallback((changed: () => void) => {
+    const offScene = scene.subscribe(changed);
+    const offView = subscribeView(changed);
+    return () => { offScene(); offView(); };
+  }, [scene, subscribeView]);
   return useHoverTracking({
+    subscribeChanges,
     nodeAtClientPoint: (clientX, clientY) => {
       const api = canvasApiRef.current;
       if (!api) return null;

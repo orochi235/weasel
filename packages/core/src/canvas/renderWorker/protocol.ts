@@ -99,7 +99,10 @@ export type ToWorker =
   /** The answer to the worker's `image` request of the same `id`. */
   | { type: 'image'; id: number; src: string; bitmap?: ImageBitmap; error?: string }
   /** The ids the last frame painted over `rect`, CSS pixels from the canvas's top-left. */
-  | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] };
+  | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] }
+  /** The document's color at `point`, CSS pixels from the canvas's top-left, as of the last frame. `alpha` is laid
+   *  over the alphas the worker holds: what a node the page is ghosting has as committed. */
+  | { type: 'sample'; id: number; point: { x: number; y: number }; alpha?: [string, number][] };
 
 /** Which nodes the worker's view draws at a rung that skips their children, against its last frame: each that
  *  entered one, or moved between two, with its rung, and each that left. */
@@ -123,5 +126,7 @@ export type FromWorker =
   | { type: 'snapshot'; id: number; bitmap: ImageBitmap | null }
   /** `null` when the worker has no frame to read. */
   | { type: 'ids'; id: number; ids: IdBuffer | null }
+  /** Straight RGBA bytes; `null` when the worker has no frame to sample. */
+  | { type: 'color'; id: number; rgba: Uint8ClampedArray | null }
   /** `fatal`: the worker cannot paint at all, as when it could not open a context on the canvas. */
   | { type: 'error'; message: string; fatal?: true };

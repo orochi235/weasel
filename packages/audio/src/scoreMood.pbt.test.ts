@@ -3,7 +3,7 @@
  * nearest end, and each score parameter follows its one axis, monotonically.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readScoreCue, SCORE_CUES, resolveScoreMood, type ScoreMood } from './scoreMood';
 import { anyFinite, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -30,9 +30,9 @@ const BRIGHTNESS = ['phrygian', 'aeolian', 'dorian', 'ionian', 'lydian'];
 const HARMONY = ['triadic', 'quartal', 'cluster'];
 
 describe('readScoreCue', () => {
-  it('weighs every cue in 0..1, summing to 1, names the heaviest, and reads a mood out of range as its nearest end', () => {
+  it('weighs every cue in 0..1, summing to 1, names the heaviest, and reads a mood out of range as its nearest end', async () => {
     const seen = tally();
-    fc.assert(fc.property(anyMood, (mood) => {
+    await fc.assert(fc.property(anyMood, (mood) => {
       const r = readScoreCue(mood);
       const ws = Object.values(r.weights);
       expect(ws).toHaveLength(SCORE_CUES.length);
@@ -56,8 +56,8 @@ describe('readScoreCue', () => {
 });
 
 describe('resolveScoreMood', () => {
-  it('takes each parameter from its one axis, monotonically, and reads a mood out of range as its nearest end', () => {
-    fc.assert(fc.property(inRangeMood, inRangeMood, fc.constantFrom('valence', 'tension', 'urgency'), (a, b, axis) => {
+  it('takes each parameter from its one axis, monotonically, and reads a mood out of range as its nearest end', async () => {
+    await fc.assert(fc.property(inRangeMood, inRangeMood, fc.constantFrom('valence', 'tension', 'urgency'), (a, b, axis) => {
       // `b` differs from `a` on `axis` alone, and lies above it there.
       const lo = { ...a, [axis]: Math.min(a[axis], b[axis]) };
       const hi = { ...a, [axis]: Math.max(a[axis], b[axis]) };
@@ -83,6 +83,6 @@ describe('resolveScoreMood', () => {
       expect(p.spread).toBeLessThanOrEqual(3);
       expect(p.tempo).toBeGreaterThan(0);
     }), runs(RUNS));
-    fc.assert(fc.property(anyMood, (m) => { expect(resolveScoreMood(m)).toEqual(resolveScoreMood(clamped(m))); }), runs(RUNS));
+    await fc.assert(fc.property(anyMood, (m) => { expect(resolveScoreMood(m)).toEqual(resolveScoreMood(clamped(m))); }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 });

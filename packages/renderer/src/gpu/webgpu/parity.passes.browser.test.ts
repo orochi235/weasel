@@ -102,6 +102,13 @@ describe('WebGL and WebGPU draw the same passes', () => {
       { kind: 'group', pickId: 1, children: [rect(0, 0, 40, 30, '#ff0000')] },
       { kind: 'group', pickId: 2, children: [{ kind: 'path', path: pathFromD('M30 4 A16 16 0 1 1 29.99 4 Z'), fill: { paint: { color: '#00ff00' } } }] },
       { kind: 'group', pickId: 3, alpha: 0.5, effects: blur({ radius: 2 }), children: [rect(8, 30, 20, 12, '#0000ff')] },
+      {
+        kind: 'group', isolate: true, colorMatrix: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0.5, 0, 0, 1, -0.4],
+        children: [
+          { kind: 'group', pickId: 4, children: [rect(0, 44, 10, 4, '#ff000066')] },
+          { kind: 'group', pickId: 5, children: [rect(12, 44, 10, 4, '#00ff0066')] },
+        ],
+      },
     ];
     const [gl, gpu] = [await b.gl.renderIdsAsync(commands), await b.gpu.renderIdsAsync(commands)];
     expect(gpu.width).toBe(gl.width);
@@ -115,6 +122,7 @@ describe('WebGL and WebGPU draw the same passes', () => {
     const ids = new Set(gl.data);
     const line = report('renderIdsAsync ids', { max: over > 0 ? 1 : 0, over, first });
     expect(ids.has(1) && ids.has(2) && ids.has(3), line).toBe(true);
+    expect([ids.has(4), ids.has(5)], line).toEqual([true, false]);
     expect(over, line).toBe(0);
     expect(() => b.gpu.renderIds(commands)).toThrow(/renderIdsAsync/);
   });

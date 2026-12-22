@@ -5,7 +5,7 @@
  * render plan lands one pixel on each printer dot.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { decodeBmp32, parseLbx, type ImageObject } from 'bil-lbx';
 import { PathBuilder } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -18,7 +18,7 @@ import { lbxConfig, writeLbx } from './writeLbx';
 describe('writeLbx read back', () => {
   it('reads back every object, the paper, and the cuts it wrote', async () => {
     const seen = new Map<string, number>();
-    await fc.assert(fc.asyncProperty(
+    await fc.assert(fc.property(
       tape, fc.double({ min: 10, max: 2000, noNaN: true }), fc.boolean(), fc.array(fc.double({ min: -50, max: 2100, noNaN: true }), { maxLength: 4 }),
       fc.array(objectCommand, { maxLength: 6 }),
       async (t, length, autoLength, cuts, commands) => {
@@ -50,7 +50,7 @@ describe('writeLbx read back', () => {
       kind: 'path', path: new PathBuilder().moveTo(cx, cy).curveTo(cx + 3, cy, cx + 3, cy + 2, cx, cy + 2).close().build(),
       fill: { paint: { color: '#000' } },
     }));
-    await fc.assert(fc.asyncProperty(tape, fc.array(fc.oneof(objectCommand, ellipse), { minLength: 1, maxLength: 5 }), async (t, commands) => {
+    await fc.assert(fc.property(tape, fc.array(fc.oneof(objectCommand, ellipse), { minLength: 1, maxLength: 5 }), async (t, commands) => {
       const page = { length: 72, tape: t, commands };
       const { bytes, config } = await writeLbx(page, { rasterize, rasterDpi: 72 });
       const back = await parseLbx(bytes);
@@ -66,7 +66,7 @@ describe('writeLbx read back', () => {
   }, timeoutFor(80, 40));
 
   it('writes the same label config it reports from lbxConfig', async () => {
-    await fc.assert(fc.asyncProperty(tape, fc.array(objectCommand, { maxLength: 4 }), async (t, commands) => {
+    await fc.assert(fc.property(tape, fc.array(objectCommand, { maxLength: 4 }), async (t, commands) => {
       const page = { length: 144, tape: t, commands };
       expect((await writeLbx(page)).config).toEqual((await lbxConfig(page)).config);
     }), runs(60));
@@ -85,8 +85,8 @@ describe('tapes and the printable band', () => {
     }
   });
 
-  it('keeps the band inside the tape, and renders one pixel a dot', () => {
-    fc.assert(fc.property(tape, fc.double({ min: 0.01, max: 5000, noNaN: true }), coord, coord, (t, length, x, y) => {
+  it('keeps the band inside the tape, and renders one pixel a dot', async () => {
+    await fc.assert(fc.property(tape, fc.double({ min: 0.01, max: 5000, noNaN: true }), coord, coord, (t, length, x, y) => {
       const media = Printers.ptP710bt.media(t.widthMm);
       const band = printableBand(t, media);
       expect(band.y).toBeGreaterThanOrEqual(0);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { interpolateSrgb } from './colorSpaces';
 import { hslToSrgb, srgbToHsl } from './hsl';
 import { hueDeg, maxDiff, rgb, runs, unit } from './pbt.fixture';
@@ -8,8 +8,8 @@ const RUNS = runs(300);
 const inRange = (c: readonly number[]): boolean => c.every((v) => v >= 0 && v <= 1);
 
 describe('HSL, property', () => {
-  it('srgbToHsl undoes hslToSrgb', () => {
-    fc.assert(fc.property(rgb, ([r, g, b]) => {
+  it('srgbToHsl undoes hslToSrgb', async () => {
+    await fc.assert(fc.property(rgb, ([r, g, b]) => {
       const [h, s, l] = srgbToHsl(r, g, b);
       expect(h >= 0 && h < 360).toBe(true);
       expect(s >= 0 && s <= 1, `s ${s}`).toBe(true);
@@ -17,8 +17,8 @@ describe('HSL, property', () => {
     }), RUNS);
   });
 
-  it('reads a hue a turn either way as the same hue, and answers channels in 0..1', () => {
-    fc.assert(fc.property(hueDeg, unit, unit, fc.integer({ min: -3, max: 3 }), (h, s, l, turns) => {
+  it('reads a hue a turn either way as the same hue, and answers channels in 0..1', async () => {
+    await fc.assert(fc.property(hueDeg, unit, unit, fc.integer({ min: -3, max: 3 }), (h, s, l, turns) => {
       const c = hslToSrgb(h, s, l);
       expect(inRange(c), `${h} → ${c}`).toBe(true);
       expect(maxDiff(hslToSrgb(h + 360 * turns, s, l), c)).toBeLessThan(1e-9);

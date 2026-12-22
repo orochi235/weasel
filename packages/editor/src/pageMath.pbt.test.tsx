@@ -4,7 +4,7 @@
  * and answers the world origin without a page; the grid's snap lines run through the page's corner at its spacing.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cleanup, renderHook } from '@testing-library/react';
 import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, HOME_VIEW, type View } from '@weasel-js/core';
 import { usePageFit } from './usePageFit';
@@ -19,9 +19,9 @@ const size = fc.double({ min: 1, max: 4000, noNaN: true });
 const coord = fc.double({ min: -1e5, max: 1e5, noNaN: true });
 
 describe('usePageFit', () => {
-  it('centers the page in the padded workspace, as large as fits, once per fit key', () => {
+  it('centers the page in the padded workspace, as large as fits, once per fit key', async () => {
     const seen = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.record({ width: fc.oneof({ weight: 4, arbitrary: fc.integer({ min: 1, max: 3000 }) }, fc.constant(0)), height: fc.oneof({ weight: 4, arbitrary: fc.integer({ min: 1, max: 3000 }) }, fc.constant(0)) }),
       fc.option(fc.record({ x: coord, y: coord, width: size, height: size }), { freq: 6 }),
       fc.integer({ min: 0, max: 200 }), fc.record({ width: fc.integer({ min: 1, max: 3000 }), height: fc.integer({ min: 1, max: 3000 }) }),
@@ -69,9 +69,9 @@ describe('usePageFit', () => {
 });
 
 describe('usePageGrid', () => {
-  it('snaps to lines through the page corner at its spacing', () => {
+  it('snaps to lines through the page corner at its spacing', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 1, max: 100 }),
+    await fc.assert(fc.property(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 1, max: 100 }),
       fc.integer({ min: -2000, max: 2000 }), fc.integer({ min: -2000, max: 2000 }),
       (x, y, spacing, px, py) => {
         const { result, unmount } = renderHook(() => usePageGrid({

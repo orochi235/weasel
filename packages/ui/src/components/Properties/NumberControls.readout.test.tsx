@@ -110,3 +110,14 @@ it('clears a clearable value when its readout is emptied and left', async () => 
   expect(onClear).toHaveBeenCalledTimes(1);
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it('keeps a typed value past the track inside valueRange, and holds it to valueRange', async () => {
+  const onChange = vi.fn();
+  render(<PropertyField kind="number" control="slider" label="Gap" value={20} min={0} max={100} valueRange={{ min: -50 }} onChange={onChange} />);
+  const readout = screen.getByRole('spinbutton', { name: 'Gap' });
+  await userEvent.click(readout);
+  await userEvent.keyboard('250{Enter}');
+  await userEvent.click(readout);
+  await userEvent.keyboard('-80{Enter}');
+  expect(onChange.mock.calls).toEqual([[250], [-50]]);
+});

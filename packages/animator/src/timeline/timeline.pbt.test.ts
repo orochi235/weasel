@@ -4,7 +4,7 @@
  * wherever playback had been before it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
 import { sampleTrack } from './sampleTrack';
 import { build, plan, reachable } from './timeline.fixture';
@@ -25,9 +25,9 @@ function play(h: ReturnType<typeof clocked>, from: number, ws: number[], most: n
 }
 
 describe('timeline, property', () => {
-  it('fires each reachable event once a lap, however the frames fall', () => {
+  it('fires each reachable event once a lap, however the frames fall', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.integer({ min: 0, max: 3 }), steps, (p, loops, ws) => {
+    await fc.assert(fc.property(plan, fc.integer({ min: 0, max: 3 }), steps, (p, loops, ws) => {
       const b = build(p);
       const h = clocked();
       let done = 0;
@@ -47,19 +47,19 @@ describe('timeline, property', () => {
       }
       if (b.fired.length > 0 && loops > 0) t.count('looped events');
       if (p.nested && b.fired.some((f) => f.id.startsWith('n'))) t.count('nested events');
-    }), { ...runs(RUNS), timeout: timeoutFor(RUNS, 40) });
+    }), runs(RUNS));
     t.atLeast('looped events', 10);
     t.atLeast('nested events', 10);
   }, timeoutFor(RUNS, 40));
 
-  it('samples its track where the playhead stands, after any frames, seeks, and rates', () => {
+  it('samples its track where the playhead stands, after any frames, seeks, and rates', async () => {
     const t = tally();
     const op = fc.oneof(
       fc.record({ seek: fc.integer({ min: -50, max: 1600 }) }),
       fc.record({ dt: fc.integer({ min: 0, max: 300 }) }),
       fc.record({ rate: fc.constantFrom(-2, -1, 0, 0.5, 1, 2) }),
     );
-    fc.assert(fc.property(plan, fc.constantFrom<boolean | number>(false, true, 2), fc.array(op, { minLength: 1, maxLength: 25 }), (p, loop, ops) => {
+    await fc.assert(fc.property(plan, fc.constantFrom<boolean | number>(false, true, 2), fc.array(op, { minLength: 1, maxLength: 25 }), (p, loop, ops) => {
       const b = build(p);
       const h = clocked();
       const tl = h.animator.timeline({ tracks: b.tracks, duration: p.duration, loop });
@@ -90,9 +90,9 @@ describe('timeline, property', () => {
     t.atLeast('sampled', 50);
   });
 
-  it('advances its playhead at the product of its own and the animator time scale', () => {
+  it('advances its playhead at the product of its own and the animator time scale', async () => {
     const scale = fc.constantFrom(0.25, 0.5, 1, 2, 4);
-    fc.assert(fc.property(plan, scale, scale, fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 20 }), (p, own, global, ds) => {
+    await fc.assert(fc.property(plan, scale, scale, fc.array(fc.integer({ min: 1, max: 100 }), { minLength: 1, maxLength: 20 }), (p, own, global, ds) => {
       const b = build(p);
       const h = clocked();
       const tl = h.animator.timeline({ tracks: b.tracks, duration: p.duration });
@@ -108,9 +108,9 @@ describe('timeline, property', () => {
     }), runs(RUNS));
   });
 
-  it('plays backward under a negative time scale, sampling where it stands, firing nothing, and ends at 0', () => {
+  it('plays backward under a negative time scale, sampling where it stands, firing nothing, and ends at 0', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.integer({ min: 0, max: 1500 }), fc.constantFrom(-0.5, -1, -2, -3), steps, (p, from, rate, ws) => {
+    await fc.assert(fc.property(plan, fc.integer({ min: 0, max: 1500 }), fc.constantFrom(-0.5, -1, -2, -3), steps, (p, from, rate, ws) => {
       const b = build(p);
       const h = clocked();
       let done = 0;
@@ -130,9 +130,9 @@ describe('timeline, property', () => {
     t.atLeast('ran back', 30);
   });
 
-  it('plays on from a seek as a fresh timeline sought there does', () => {
+  it('plays on from a seek as a fresh timeline sought there does', async () => {
     const t = tally();
-    fc.assert(fc.property(plan, fc.boolean(), steps, fc.integer({ min: 0, max: 1500 }), steps, fc.integer({ min: 0, max: 1500 }),
+    await fc.assert(fc.property(plan, fc.boolean(), steps, fc.integer({ min: 0, max: 1500 }), steps, fc.integer({ min: 0, max: 1500 }),
       (p, endless, before, to, after, run) => {
         const a = build(p), b = build(p);
         const ha = clocked(), hb = clocked();

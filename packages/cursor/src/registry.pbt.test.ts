@@ -4,7 +4,7 @@
  * and with marks the set lacks, prototype names included; and a baked hotspot follows the size it is baked at.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { bakeCursor } from './bake';
 import { GLYPHS, MARKS, type CursorGlyphName, type CursorMarkName } from './glyphs';
 import { cursorFor, cursorGlyph } from './registry';
@@ -38,9 +38,9 @@ const outcome = (f: () => string): Outcome => {
 };
 
 describe('cursorFor, through any sequence of calls', () => {
-  it('answers or throws as a fresh bake does, whatever it cached before', () => {
+  it('answers or throws as a fresh bake does, whatever it cached before', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(call, { minLength: 1, maxLength: 40 }), (calls) => {
+    await fc.assert(fc.property(fc.array(call, { minLength: 1, maxLength: 40 }), (calls) => {
       for (const c of calls) {
         const opts = {
           ...(c.mark !== undefined ? { mark: c.mark as CursorMarkName } : {}),
@@ -65,9 +65,9 @@ const hotspotOf = (css: string): [number, number] => {
 };
 
 describe('a baked hotspot', () => {
-  it('lands within a pixel of where the glyph puts it at every size, and scales with the size', () => {
+  it('lands within a pixel of where the glyph puts it at every size, and scales with the size', async () => {
     const glyphs = NAMES.filter((n) => turns({ glyph: n })).map((n) => [n, GLYPHS[n] as CursorGlyph] as const);
-    fc.assert(fc.property(fc.constantFrom(...glyphs), fc.integer({ min: 1, max: CURSOR_MAX_CSS_PX / 2 }), fc.integer({ min: 0, max: 15 }), ([name, g], size, step) => {
+    await fc.assert(fc.property(fc.constantFrom(...glyphs), fc.integer({ min: 1, max: CURSOR_MAX_CSS_PX / 2 }), fc.integer({ min: 0, max: 15 }), ([name, g], size, step) => {
       const angle = (step / 16) * Math.PI * 2;
       const [hx, hy] = hotspotOf(cursorFor(name, { size, angle }));
       const [dx, dy] = hotspotOf(cursorFor(name, { size: size * 2, angle }));

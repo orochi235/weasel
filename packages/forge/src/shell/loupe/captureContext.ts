@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import { createContext } from 'react';
-import type { StoryLayout } from '../../protocol/messages';
+import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import type { IndexEntry } from '../../story/types';
 import type { CssOverrides } from '../cssVars/overrides';
 
@@ -30,6 +30,9 @@ export interface TrialInputs {
   /** The trial's whole config, forge's `$` keys included. */
   config: unknown;
   state: unknown;
+  /** The globals the story declares for itself, which win over the lab's and any lens's; absent where it declares
+   *  none, or before an isolated story's frame reports them. */
+  storyGlobals?: StoryGlobals;
   overrides: CssOverrides;
   /** Where the story's playhead stands while paused, read when a capture is taken; null while it plays, or with no
    *  timeline. */
@@ -45,19 +48,21 @@ export interface CaptureTrials {
 }
 
 export function createCaptureTrials(): CaptureTrials {
-  const trials = new Map<string, TrialInputs>();
+  // Each publish is its own entry, so withdrawing one leaves a later publish of the same inputs standing.
+  const trials = new Map<string, { inputs: TrialInputs }>();
   const changed = createEmitter<[]>();
   return {
     publish(trialId, inputs) {
-      trials.set(trialId, inputs);
+      const published = { inputs };
+      trials.set(trialId, published);
       changed.emit();
       return () => {
-        if (trials.get(trialId) !== inputs) return;
+        if (trials.get(trialId) !== published) return;
         trials.delete(trialId);
         changed.emit();
       };
     },
-    get: (trialId) => trials.get(trialId) ?? null,
+    get: (trialId) => trials.get(trialId)?.inputs ?? null,
     subscribe: changed.subscribe,
   };
 }
@@ -71,3 +76,7 @@ export interface LoupeCapture {
 }
 
 export const LoupeCaptureContext = createContext<LoupeCapture | null>(null);
+
+/** Each story trial's inputs, which the lenses read with or without a dev server taking captures; null outside a
+ *  workshop. */
+export const LoupeTrialsContext = createContext<CaptureTrials | null>(null);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HOME_VIEW, SceneCanvas, WeaselProvider, type FeaturePreset } from '@weasel-js/core';
+import { HOME_VIEW, SceneCanvas, WeaselProvider, useEditingSession, type FeaturePreset } from '@weasel-js/core';
 import * as presets from '@weasel-js/core/presets';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
@@ -35,6 +35,8 @@ interface ViewerAppProps {
 // --8<-- [start:viewer-app]
 /** The note naming the viewer, the tools its canvas mounts, and the canvas. Exported for the test. */
 export function ViewerApp({ scene }: ViewerAppProps) {
+  // The canvas's own session over the document, which refuses every edit, undo and redo included.
+  const session = useEditingSession(scene, { readOnly: true });
   return (
     <>
       <div className="viewer-head">
@@ -49,7 +51,7 @@ export function ViewerApp({ scene }: ViewerAppProps) {
         <SceneCanvas
           className="viewer-workspace"
           height={CANVAS_HEIGHT}
-          scene={scene}
+          scene={session}
           features={FEATURES}
           defaultView={HOME_VIEW}
           defaultActiveTool="hand"

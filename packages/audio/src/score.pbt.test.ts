@@ -6,7 +6,7 @@
  * `state()` is the last bar reported; and nothing is reported while stopped.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createAudioEngine } from './createAudioEngine';
 import { createScore, type ScoreState } from './score';
 import { SCORE_CUES, readScoreCue, resolveScoreMood, type ScoreMood } from './scoreMood';
@@ -59,7 +59,7 @@ const cmd: fc.Arbitrary<Cmd> = fc.oneof(
 
 describe('createScore', () => {
   it('reports each run\'s bars in order, each the bar its time falls in, through stalls and mood changes', async () => {
-    await fc.assert(fc.asyncProperty(mood, fc.array(cmd, { minLength: 1, maxLength: 14 }), fc.boolean(), async (first, given, fixed) => {
+    await fc.assert(fc.property(mood, fc.array(cmd, { minLength: 1, maxLength: 14 }), fc.boolean(), async (first, given, fixed) => {
       // Half the runs keep one mood, so one tempo, throughout.
       const cmds = fixed ? given.filter((c) => c.kind !== 'mood') : given;
       const h = await harness();

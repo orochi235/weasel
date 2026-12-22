@@ -1,9 +1,9 @@
 import { TrialIdContext, useTrialClockHandle } from '@weasel-js/labkit';
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { StoryLayout } from '../../protocol/messages';
+import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import { shownTime } from '../../timeline/shown';
 import { useCssOverrides } from '../cssVars/overrides';
-import { createCaptureTrials, type LoupeCapture, LoupeCaptureContext, type Revision, type TrialInputs } from './captureContext';
+import { createCaptureTrials, type LoupeCapture, LoupeCaptureContext, LoupeTrialsContext, type Revision, type TrialInputs } from './captureContext';
 import { createLiveLenses, LiveLensesContext } from './liveLenses';
 
 /** Props for `CaptureInputs`. */
@@ -12,33 +12,36 @@ export interface CaptureInputsProps {
   layout: StoryLayout;
   config: unknown;
   state: unknown;
+  /** The globals the story declares for itself, which win over the lab's. */
+  storyGlobals?: StoryGlobals | undefined;
   /** Whether the story declares a timeline, so the trial's clock is its playhead. A story in a frame has none here. */
   timed?: boolean;
 }
 
 /**
- * Publishes the trial it renders in to the workshop's Pixels lenses: what a capture of its story is made from. A
+ * Publishes the trial it renders in to the workshop's lenses: what its story renders from, as a capture needs it. A
  * change republishes over the last; only unmounting, or moving to another trial, withdraws it, so a lens never sees
  * the trial gone between the two.
  */
-export function CaptureInputs({ entry, layout, config, state, timed = false }: CaptureInputsProps) {
-  const capture = useContext(LoupeCaptureContext);
+export function CaptureInputs({ entry, layout, config, state, storyGlobals, timed = false }: CaptureInputsProps) {
+  const trials = useContext(LoupeTrialsContext);
   const trialId = useContext(TrialIdContext);
   const [overrides] = useCssOverrides();
   const withdraw = useRef<(() => void) | null>(null);
   const handle = useTrialClockHandle();
   const clock = timed ? (handle?.clock ?? null) : null;
   useEffect(() => {
-    if (!capture || !trialId) return;
+    if (!trials || !trialId) return;
     const playhead = () => (clock && clock.rate === 0 ? shownTime(clock) : null);
-    withdraw.current = capture.trials.publish(trialId, { entry, layout, config, state, overrides, playhead });
-  }, [capture, trialId, entry, layout, config, state, overrides, clock]);
+    withdraw.current = trials.publish(trialId, { entry, layout, config, state, overrides, playhead, ...(storyGlobals ? { storyGlobals } : {}) });
+  }, [trials, trialId, entry, layout, config, state, storyGlobals, overrides, clock]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the registry and trial id are when to withdraw, not values it reads
   useEffect(
     () => () => {
       withdraw.current?.();
       withdraw.current = null;
     },
-    [capture, trialId],
+    [trials, trialId],
   );
   return null;
 }
@@ -64,7 +67,9 @@ export function LoupeProvider({ captureBase, revision = STILL, children }: Loupe
   );
   return (
     <LiveLensesContext.Provider value={lenses}>
-      <LoupeCaptureContext.Provider value={capture}>{children}</LoupeCaptureContext.Provider>
+      <LoupeTrialsContext.Provider value={trials}>
+        <LoupeCaptureContext.Provider value={capture}>{children}</LoupeCaptureContext.Provider>
+      </LoupeTrialsContext.Provider>
     </LiveLensesContext.Provider>
   );
 }

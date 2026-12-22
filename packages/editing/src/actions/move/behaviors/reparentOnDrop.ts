@@ -17,7 +17,7 @@ import { swapArmed } from '../sessionOf';
 export function reparentOnDrop(move: MoveGesture, claimed: () => boolean = () => false): MoveBehavior<unknown> {
   const dropAt = (at: { x: number; y: number }) => {
     const session = move.session();
-    return session.reparentOnDrop() === 'off' ? null : resolveDrop(session, at);
+    return session.reparentOnDrop() === 'off' || session.landing.length === 0 ? null : resolveDrop(session, at);
   };
   return {
     onMove(ctx) {
@@ -30,9 +30,9 @@ export function reparentOnDrop(move: MoveGesture, claimed: () => boolean = () =>
     onEnd(_ctx, end) {
       if (end.answered) return;
       const session = move.session();
-      const { delta } = move.frame();
-      // No-op if no movement (sub-threshold drag or zero delta).
-      if (delta.dx === 0 && delta.dy === 0) return;
+      const { delta, dragged } = move.frame();
+      // A pointer that never left the press drops nothing; a behavior holding the pose still lets it drop.
+      if (!dragged) return;
       // Resolves the drop target via the `nodeAtPoint` dep (sourced by
       // `<SceneCanvas>`) and reparents each moved root under it, then
       // writes the translated pose in the new parent's frame so the

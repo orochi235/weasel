@@ -4,7 +4,7 @@
  * timer pending.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMenuController, type MenuController, type MenuNumberEntry } from '@weasel-js/menu';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createChipHold, type ChipHold, type MenuChip } from './chipRepeat';
@@ -106,8 +106,8 @@ const rowArb = fc.record({
 });
 
 describe('createChipHold (stateful)', () => {
-  it('steps once on a press, then once a tick until released, slid off, or spent', () => {
-    fc.assert(fc.property(fc.tuple(rowArb, rowArb, rowArb), fc.commands([press, press, follow, followHeld, stop, tick, tick, tick, tick], { maxCommands: 50, size: 'large' }), (specs, cmds) => {
+  it('steps once on a press, then once a tick until released, slid off, or spent', async () => {
+    await fc.assert(fc.property(fc.tuple(rowArb, rowArb, rowArb), fc.commands([press, press, follow, followHeld, stop, tick, tick, tick, tick], { maxCommands: 50, size: 'large' }), (specs, cmds) => {
       const rows = specs.map((s, i) => {
         const e: Record<string, unknown> = { kind: 'number', key: `n${i}`, label: `N${i}`, value: s.value, disabled: s.disabled, set: () => {} };
         if (s.min !== undefined) e.min = s.min;

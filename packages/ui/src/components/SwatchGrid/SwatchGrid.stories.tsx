@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { SwatchGrid, type SwatchGridOption } from '@weasel-js/ui/components/SwatchGrid';
+import { SwatchGrid, swatchId, type SwatchGridOption } from '@weasel-js/ui/components/SwatchGrid';
 
 const meta: Meta<typeof SwatchGrid> = {
   title: 'ui/SwatchGrid',
@@ -72,11 +72,11 @@ const PINS = 3;
 export const Pinned: Story = {
   args: { options: PALETTE.slice(1, 13), columns: 6, 'aria-label': 'Pinned colors' },
   render: (args) => {
-    const [pinned, setPinned] = useState<readonly string[]>(['#c64a3aff', '#3aa0c6ff']);
+    const [pinned, setPinned] = useState<readonly (string | null)[]>(['#c64a3aff', '#3aa0c6ff']);
     const [hovered, setHovered] = useState<SwatchGridOption | null>(null);
     const full = pinned.length >= PINS;
     const options = (args.options ?? PALETTE).map((o) => {
-      const off = full && o.value !== null && !pinned.includes(o.value);
+      const off = full && !pinned.includes(swatchId(o));
       return off ? { ...o, disabled: true, disabledReason: `Only ${PINS} colors can be pinned` } : o;
     });
     return (
@@ -86,12 +86,11 @@ export const Pinned: Story = {
           options={options}
           value={pinned}
           onSelect={(id) => {
-            if (id === null) return;
             setPinned((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
           }}
           onHoverChange={setHovered}
         />
-        <p>pinned {pinned.join(', ') || 'none'} · {hovered?.value ?? 'nothing hovered'}</p>
+        <p>pinned {pinned.map((id) => id ?? 'no paint').join(', ') || 'none'} · {hovered ? hovered.label ?? hovered.value ?? 'no paint' : 'nothing hovered'}</p>
       </div>
     );
   },

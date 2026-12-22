@@ -193,6 +193,25 @@ describe('createEffectRunner', () => {
     expect(Object.keys(runner.state.run!.stages)).toEqual(['u']);
   });
 
+  it('ends a step under way for good when it is reset or disposed, rather than starting it over', async () => {
+    let finish!: () => void;
+    const slow: EffectEvaluators = { ...EVAL, inc: async (ctx) => { await new Promise<void>((r) => { finish = r; }); return EVAL.inc!(ctx); } };
+    const clock = vi.fn(EVAL.clock!);
+    const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: { ...slow, clock } });
+    await runner.step();
+    const heard = vi.fn();
+    runner.subscribe(heard);
+    const stepping = runner.step();
+    await settled();
+    runner.dispose();
+    heard.mockClear();
+    finish();
+    await stepping;
+    expect(clock).toHaveBeenCalledTimes(1);
+    expect(heard).not.toHaveBeenCalled();
+    expect(runner.state.run).toBeUndefined();
+  });
+
   it('starts a step under way over when an option changes, and a key set to undefined goes back to its default', async () => {
     const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, previews: false, kinds: PREVIEWED });
     await runner.step();

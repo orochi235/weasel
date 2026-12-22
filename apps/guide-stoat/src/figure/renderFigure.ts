@@ -1,13 +1,18 @@
 import { createScene, placedPagesOf, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, rendererMeasure, withDiagramRegistry, type DiagramTheme } from '@weasel-js/diagram';
 import { addDocumentScene, documentSpecs, exportPageSvg, readDocument } from '@weasel-js/diagram-formats';
+import { getAtlasFont } from '@weasel-js/font';
 import { getOwn } from '@weasel-js/registry';
+import { assertGlyphsCovered } from './figureGlyphs';
 
 /** A figure as an SVG file, and what the reader or the export had to say about it. */
 export interface RenderedFigure {
   svg: string;
   warnings: string[];
 }
+
+/** The one face the figure page registers, and so the only one a figure's SVG embeds. */
+export const FIGURE_FACE = { family: 'sans-serif', weight: 400, style: 'normal' } as const;
 
 const { paper, night } = DIAGRAM_THEMES as Record<'paper' | 'night', DiagramTheme>;
 
@@ -46,5 +51,8 @@ export async function renderFigure(source: string, scheme?: keyof typeof FIGURE_
     text: 'embed',
     onDiagnostic: (d) => out.push(d.message),
   });
+  const atlas = getAtlasFont(FIGURE_FACE.family, FIGURE_FACE.weight, FIGURE_FACE.style);
+  if (atlas === null) throw new Error(`the figure face ${FIGURE_FACE.family} has not landed`);
+  assertGlyphsCovered(svg, (cp) => atlas.font.charMap.has(cp));
   return { svg, warnings: out };
 }

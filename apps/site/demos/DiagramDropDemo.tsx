@@ -4,7 +4,7 @@ import {
   type CanConnect, type CanDropItem, type CanReparent, type DataEdge, type DataNode, type DiagramData, type DropVerdict, type ItemDrop,
   type NodeMove,
 } from '@weasel-js/diagram';
-import { FONT, connected } from './diagram/shared';
+import { FONT, connected, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 import s from './DiagramDropDemo.module.css';
 
@@ -64,8 +64,9 @@ const canDropItem: CanDropItem = (item, t) => canPlace([item as Kind], t.contain
 let made = 0;
 
 export function DiagramDropDemo() {
+  const theme = useDiagramTheme();
   const [st, setSt] = useState<State>(START);
-  const specs = useMemo(() => diagramScene(dataOf(st), { font: FONT, layout: 'none' }), [st]);
+  const specs = useMemo(() => diagramScene(dataOf(st), { font: FONT, layout: 'none', ...theme }), [st, theme]);
   const onDropItem = ({ item, container, index, at }: ItemDrop) => {
     const id = `${item as Kind}-${++made}`;
     setSt((was) => {

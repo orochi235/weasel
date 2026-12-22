@@ -5,7 +5,7 @@
  * changing nothing hands back the state itself. Then `intentOf` against its policy, and `rangeOf` read both ways.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { intentOf, rangeOf, select, type SelectContext, type SelectIntent, type Selection, type SelectionExtendKey } from './select';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -82,8 +82,8 @@ const press = fc.tuple(fc.oneof({ weight: 6, arbitrary: fc.constantFrom(...IDS) 
   fc.constantFrom<SelectIntent>('replace', 'toggle', 'toggle', 'range', 'range', 'alone'));
 
 describe('select, against a model', () => {
-  it('presses of every intent leave the ids, their order, and the anchor the model says', () => {
-    fc.assert(fc.property(world, fc.array(press, { minLength: 1, maxLength: 25 }), (w, presses) => {
+  it('presses of every intent leave the ids, their order, and the anchor the model says', async () => {
+    await fc.assert(fc.property(world, fc.array(press, { minLength: 1, maxLength: 25 }), (w, presses) => {
       const ctx = contextOf(w);
       let s: Selection<string> = { ids: [], anchor: null };
       for (const [id, intent] of presses) {
@@ -112,9 +112,9 @@ describe('select, against a model', () => {
 const KEYS: readonly SelectionExtendKey[] = ['shift', 'meta', 'ctrl'];
 
 describe('intentOf', () => {
-  it('ranges on the range key, then toggles on any toggle key, else replaces; single mode always replaces', () => {
+  it('ranges on the range key, then toggles on any toggle key, else replaces; single mode always replaces', async () => {
     const t2 = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.record({ shift: fc.boolean(), meta: fc.boolean(), ctrl: fc.boolean() }),
       fc.constantFrom<'single' | 'multiple'>('single', 'multiple', 'multiple'),
       fc.option(fc.oneof(fc.constantFrom(...KEYS), fc.subarray([...KEYS])), { nil: undefined }),
@@ -132,8 +132,8 @@ describe('intentOf', () => {
 });
 
 describe('rangeOf', () => {
-  it('covers the same ids from either end, ends included, in order, less what is forced', () => {
-    fc.assert(fc.property(world, fc.constantFrom(...IDS, OUTSIDE), fc.constantFrom(...IDS, OUTSIDE), (w, a, b) => {
+  it('covers the same ids from either end, ends included, in order, less what is forced', async () => {
+    await fc.assert(fc.property(world, fc.constantFrom(...IDS, OUTSIDE), fc.constantFrom(...IDS, OUTSIDE), (w, a, b) => {
       const forced = (id: string) => w.forced.has(id);
       const ab = rangeOf(w.order, a, b, forced);
       expect(rangeOf(w.order, b, a, forced)).toEqual(ab);

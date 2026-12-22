@@ -5,7 +5,7 @@
  */
 import { isPlainObject } from '@weasel-js/core';
 import { f } from '@weasel-js/labkit/config';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { json, key, runs, tally } from '../../pbt.fixture';
 import { MAX_ENUM_OPTIONS, MAX_ROWS, mergeConfig, variantRows, withValueAt } from './variants';
@@ -38,8 +38,8 @@ const keysDeep = (v: unknown): unknown =>
   isPlainObject(v) ? Object.entries(v).map(([k, x]) => [k, keysDeep(x)]) : v;
 
 describe('mergeConfig', () => {
-  it('merges nested plain objects as the model does, own keys of every name kept, and changes neither input', () => {
-    fc.assert(
+  it('merges nested plain objects as the model does, own keys of every name kept, and changes neither input', async () => {
+    await fc.assert(
       fc.property(nested, nested, (base, over) => {
         const before = JSON.stringify([keysDeep(base), keysDeep(over)]);
         const got = mergeConfig(base, over);
@@ -53,9 +53,9 @@ describe('mergeConfig', () => {
 });
 
 describe('withValueAt', () => {
-  it('writes the value at its dotted path, copies the objects along it, and leaves the rest alone', () => {
+  it('writes the value at its dotted path, copies the objects along it, and leaves the rest alone', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(nested, fc.array(key.filter((k) => !k.includes('.')), { minLength: 1, maxLength: 3 }), json, fc.boolean(), (drawn, segments, value, along) => {
         // Half the time the path already runs through objects holding other keys.
         const config = along ? segments.slice(0, -1).reduceRight<unknown>((inner, k) => setOwn({ zz: 1 }, k, inner), drawn) : drawn;
@@ -124,9 +124,9 @@ function expectedRows(s: Shape, at = ''): string[] {
 }
 
 describe('variantRows', () => {
-  it('names the boolean and enum leaves of a random schema in schema order, at most MAX_ROWS', () => {
+  it('names the boolean and enum leaves of a random schema in schema order, at most MAX_ROWS', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(shape, (s) => {
         const rows = variantRows(f.schema(build(s) as never));
         expect(rows.map((r) => r.path)).toEqual(expectedRows(s).slice(0, MAX_ROWS));
@@ -134,7 +134,7 @@ describe('variantRows', () => {
         if (rows.some((r) => r.path.includes('.'))) seen.count('nested');
         if (expectedRows(s).length > MAX_ROWS) seen.count('capped');
       }),
-      runs(RUNS),
+      runs(4 * RUNS),
     );
     seen.atLeast('nested', 20);
     seen.atLeast('capped', 3);

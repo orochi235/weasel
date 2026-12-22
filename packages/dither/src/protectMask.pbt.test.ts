@@ -3,7 +3,7 @@
  * past the double range read at their limit; and `protectRects` mapping document rects into dot space and back.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { protectMask } from './protectMask';
 import { protectRects } from './protectRects';
@@ -37,9 +37,9 @@ function covers(r: Rect, px: number, py: number): boolean {
 }
 
 describe('protectMask', () => {
-  it('protects exactly the pixels some rect covers once rounded outward, and none outside the image', () => {
+  it('protects exactly the pixels some rect covers once rounded outward, and none outside the image', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(rect, { maxLength: 4 }), fc.integer({ min: 0, max: 14 }), fc.integer({ min: 0, max: 14 }), (rects, w, h) => {
+    await fc.assert(fc.property(fc.array(rect, { maxLength: 4 }), fc.integer({ min: 0, max: 14 }), fc.integer({ min: 0, max: 14 }), (rects, w, h) => {
       const mask = protectMask(rects, w, h);
       expect(mask).toHaveLength(w * h);
       for (let y = 0; y < h; y++) {
@@ -57,10 +57,10 @@ describe('protectMask', () => {
 });
 
 describe('protectRects', () => {
-  it("maps each item's rect into dot space, one unit a dot from the grid's origin, and skips an item it leaves out", () => {
+  it("maps each item's rect into dot space, one unit a dot from the grid's origin, and skips an item it leaves out", async () => {
     const doc = fc.record({ x: fc.double({ min: -1e4, max: 1e4, noNaN: true }), y: fc.double({ min: -1e4, max: 1e4, noNaN: true }), width: fc.double({ min: 0, max: 1e4, noNaN: true }), height: fc.double({ min: 0, max: 1e4, noNaN: true }) });
     const grid = fc.record({ pitch: fc.double({ min: 1e-3, max: 100, noNaN: true }), origin: fc.record({ x: fc.double({ min: -1e3, max: 1e3, noNaN: true }), y: fc.double({ min: -1e3, max: 1e3, noNaN: true }) }) });
-    fc.assert(fc.property(fc.array(fc.oneof(doc, fc.constantFrom(false as const, null)), { maxLength: 6 }), grid, (items, g) => {
+    await fc.assert(fc.property(fc.array(fc.oneof(doc, fc.constantFrom(false as const, null)), { maxLength: 6 }), grid, (items, g) => {
       const out = protectRects(items, (r) => r, g);
       const kept = items.filter((r): r is Rect => !!r);
       expect(out).toHaveLength(kept.length);

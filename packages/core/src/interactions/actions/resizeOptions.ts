@@ -8,10 +8,10 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
  *  history and lifecycle. `<SceneCanvas>` publishes them as the
  *  `resizePolicy` dep (`resizePolicyOptions`). */
 export interface ResizeOptions<TPose> {
-  /** Behaviors are rect-typed: they read/write `{x,y,width,height}`. For a
-   *  non-rect `TPose`, constraints are typed `never`; the pose descriptor
-   *  comes from `<SceneCanvas poseDescriptor>`. */
-  behaviors?: TPose extends Bounds ? BoundsConstraint<TPose>[] : never;
+  /** Constraints on the box the drag shapes: each reads and rewrites
+   *  `{x,y,width,height}`, whatever the pose. The pose descriptor comes from
+   *  `<SceneCanvas poseDescriptor>`. */
+  behaviors?: readonly BoundsConstraint<TPose extends Bounds ? TPose : Bounds>[];
   /** History label for the committed resize. Default `'Resize'`. */
   resizeLabel?: string;
   /** Commit without an undo entry (`scene.untracked`), bypassing the

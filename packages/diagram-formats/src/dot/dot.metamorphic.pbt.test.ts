@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DiagramData } from '@weasel-js/diagram';
 import { asGraph } from '../testing/asGraph';
 import { brokenText, docOf, graphData, idText, outcome, runs, timeoutFor } from '../pbt.fixture';
@@ -30,22 +30,22 @@ function dressed(text: string, between: readonly string[], trailing: boolean, in
 const sortedEdges = (data: DiagramData) => data.edges.map(({ id: _id, ...e }) => JSON.stringify(e)).sort();
 
 describe('DOT, metamorphic', () => {
-  it('reads the same document with comments, blank lines, and other indents between its statements', () => {
-    fc.assert(fc.property(anyGraph, fc.array(filler, { maxLength: 8 }), fc.boolean(), fc.constantFrom('', ' ', '\t', '    '), (data, between, trailing, indent) => {
+  it('reads the same document with comments, blank lines, and other indents between its statements', async () => {
+    await fc.assert(fc.property(anyGraph, fc.array(filler, { maxLength: 8 }), fc.boolean(), fc.constantFrom('', ' ', '\t', '    '), (data, between, trailing, indent) => {
       const text = written(data);
       expect(read(dressed(text, between, trailing, indent))).toEqual(read(text));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads the same document with its lines ended by "\\r\\n" or run onto one line', () => {
-    fc.assert(fc.property(anyGraph, fc.constantFrom('\r\n', ' ', ''), (data, end) => {
+  it('reads the same document with its lines ended by "\\r\\n" or run onto one line', async () => {
+    await fc.assert(fc.property(anyGraph, fc.constantFrom('\r\n', ' ', ''), (data, end) => {
       const text = written(data);
       expect(read(text.replace(/\n/g, end))).toEqual(read(text));
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads the same nodes and edges with the top-level statements in any order', () => {
-    fc.assert(fc.property(fc.boolean().chain((placed) => graphData({ placed, ports: true, endLabels: true })), fc.nat(), (data, seed) => {
+  it('reads the same nodes and edges with the top-level statements in any order', async () => {
+    await fc.assert(fc.property(fc.boolean().chain((placed) => graphData({ placed, ports: true, endLabels: true })), fc.nat(), (data, seed) => {
       const lines = written(data).trimEnd().split('\n');
       const first = lines.findIndex((l) => l.startsWith('  edge')) + 1;
       const shuffled = lines.slice(first, -1).sort((a, b) => hash(a, seed) - hash(b, seed) || (a < b ? -1 : 1));
@@ -56,8 +56,8 @@ describe('DOT, metamorphic', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads a node statement given twice as given once', () => {
-    fc.assert(fc.property(anyGraph, fc.nat(), (data, pick) => {
+  it('reads a node statement given twice as given once', async () => {
+    await fc.assert(fc.property(anyGraph, fc.nat(), (data, pick) => {
       const lines = written(data).trimEnd().split('\n');
       const nodeLines = lines.map((l, i) => [l, i] as const).filter(([l]) => /^\s*("(?:[^"\\]|\\.)*"|[^\s"]+) \[label=/.test(l) && !l.includes(' -> '));
       if (nodeLines.length === 0) return;
@@ -66,13 +66,13 @@ describe('DOT, metamorphic', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads back ids and labels holding line breaks and any code unit', () => {
+  it('reads back ids and labels holding line breaks and any code unit', async () => {
     const anyText = fc.oneof(brokenText, fc.string({ unit: 'binary', maxLength: 6 }), idText);
     const data = fc.uniqueArray(anyText.filter((t) => t !== ''), { minLength: 1, maxLength: 5 }).chain((ids) => fc.record({
       lines: fc.array(fc.array(anyText, { maxLength: 2 }), { minLength: ids.length, maxLength: ids.length }),
       edges: fc.array(fc.record({ from: fc.constantFrom(...ids), to: fc.constantFrom(...ids), label: anyText.filter((t) => t !== '') }), { maxLength: 4 }),
     }).map(({ lines, edges }): DiagramData => ({ nodes: ids.map((id, i) => ({ id, lines: lines[i]! })), edges })));
-    fc.assert(fc.property(data, (d) => {
+    await fc.assert(fc.property(data, (d) => {
       const p = asGraph(read(written(d)).pages[0]!).data;
       // A line's own line break comes back as a break between lines, as Graphviz draws it, and an edge's lines too.
       const split = (lines: readonly string[]) => lines.flatMap((l) => l.split(/\r?\n/));
@@ -81,8 +81,8 @@ describe('DOT, metamorphic', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads subgraphs nested to any depth, or throws an error naming the line', () => {
-    fc.assert(fc.property(fc.constantFrom(1, 10, 200, 1_000, 1_001, 30_000), fc.boolean(), fc.boolean(), (depth, named, cluster) => {
+  it('reads subgraphs nested to any depth, or throws an error naming the line', async () => {
+    await fc.assert(fc.property(fc.constantFrom(1, 10, 200, 1_000, 1_001, 30_000), fc.boolean(), fc.boolean(), (depth, named, cluster) => {
       const open = named ? `subgraph ${cluster ? 'cluster_' : ''}s {` : '{';
       const text = `digraph {\n${open.repeat(depth)} a ${'}'.repeat(depth)}\n}\n`;
       const r = outcome(() => read(text));

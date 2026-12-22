@@ -5,16 +5,16 @@
  * (integer-like keys first, as on any object).
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { setOwn } from './setOwn';
 import { objectKey, objectOf, runs, timeoutFor, type Realm } from './pbt.fixture';
 
 const RUNS = 300;
 
 describe('setOwn', () => {
-  it('writes own keys in order, prototype and other keys untouched, whatever the key is named', () => {
+  it('writes own keys in order, prototype and other keys untouched, whatever the key is named', async () => {
     const writes = fc.array(fc.tuple(objectKey, fc.oneof(fc.integer(), fc.constant(undefined), fc.constant(null), fc.constant({}))), { maxLength: 12 });
-    fc.assert(fc.property(writes, fc.constantFrom<Realm>('here', 'vm', 'null'), (ws, realm) => {
+    await fc.assert(fc.property(writes, fc.constantFrom<Realm>('here', 'vm', 'null'), (ws, realm) => {
       const o = objectOf([], realm);
       const proto = Object.getPrototypeOf(o) as object | null;
       const model = new Map<string, unknown>();

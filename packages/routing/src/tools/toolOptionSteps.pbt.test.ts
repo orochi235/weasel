@@ -4,7 +4,7 @@
  * starts a new burst, a delta that is no number moves nothing, and a delta of any size returns.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { PrefNumber } from '@weasel-js/prefs-schema';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
 import { runs, tally } from '../pbt.fixture';
@@ -26,9 +26,9 @@ const delta = fc.oneof(
   fc.constantFrom(NaN, Infinity, -Infinity, 1e300, -1e300, 0.5),
 );
 
-it('steps once a burst and once per wheel step of travel after, whatever the deltas', () => {
+it('steps once a burst and once per wheel step of travel after, whatever the deltas', async () => {
   const t = tally();
-  fc.assert(fc.property(fc.array(fc.tuple(delta, fc.integer({ min: 0, max: 300 })), { maxLength: 40 }), (events) => {
+  await fc.assert(fc.property(fc.array(fc.tuple(delta, fc.integer({ min: 0, max: 300 })), { maxLength: 40 }), (events) => {
     vi.setSystemTime(1_000_000);
     const values = createToolOptionValues();
     const wheel = toolOptionSteps('b', 'Brush', OPTIONS).actions.find((a) => a.id === 'b.wheelSize')!;

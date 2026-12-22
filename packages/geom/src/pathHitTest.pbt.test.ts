@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pathContainsPoint, strokeHitTest } from './pathHitTest';
 import { transformPath } from './paths/transformPath';
 import { PathBuilder } from './paths/builder';
@@ -56,9 +56,9 @@ function shrink(m: Affine): number {
 }
 
 describe('hit-testing under a transform, property', () => {
-  it('hit-testing a transformed shape is hit-testing the point under the inverse', () => {
+  it('hit-testing a transformed shape is hit-testing the point under the inverse', async () => {
     const shape = fc.oneof(polyline, ellipses);
-    fc.assert(fc.property(shape, affine, coord(150), coord(150), (path, m, x, y) => {
+    await fc.assert(fc.property(shape, affine, coord(150), coord(150), (path, m, x, y) => {
       // Flattening and float32 coords move the outline a little; only points clear of it have to agree.
       fc.pre(!strokeHitTest(path, x, y, 0.05, FINE));
       const [u, v] = transformPoint(m, x, y);
@@ -68,8 +68,8 @@ describe('hit-testing under a transform, property', () => {
     }), RUNS);
   });
 
-  it('a rect stays a rect under an axis-aligned map and hits as one', () => {
-    fc.assert(fc.property(rectPath, axisAligned, coord(150), coord(150), (path, m, x, y) => {
+  it('a rect stays a rect under an axis-aligned map and hits as one', async () => {
+    await fc.assert(fc.property(rectPath, axisAligned, coord(150), coord(150), (path, m, x, y) => {
       const moved = transformPath(path, m);
       expect(moved.kind).toBe('rect');
       fc.pre(!strokeHitTest(path, x, y, 1e-6 * 1000));
@@ -78,10 +78,10 @@ describe('hit-testing under a transform, property', () => {
     }), RUNS);
   });
 
-  it('a stroke band scales with a similarity', () => {
+  it('a stroke band scales with a similarity', async () => {
     const similarity = fc.tuple(angle, fc.double({ min: 0.1, max: 10, noNaN: true }), fc.boolean(), coord(), coord())
       .map(([t, k, flip, tx, ty]) => ({ k, m: multiply(translate(tx, ty), multiply(rotate(t), scale(flip ? -k : k, k))) }));
-    fc.assert(fc.property(polyline, similarity, coord(150), coord(150), fc.double({ min: 0.5, max: 30, noNaN: true }),
+    await fc.assert(fc.property(polyline, similarity, coord(150), coord(150), fc.double({ min: 0.5, max: 30, noNaN: true }),
       (path, { k, m }, x, y, r) => {
         const hit = strokeHitTest(path, x, y, r);
         // Off the band's edge, where rounding could put the point either side.
@@ -91,8 +91,8 @@ describe('hit-testing under a transform, property', () => {
       }), RUNS);
   });
 
-  it('slop in pixels is the screen distance the transform carries the outline to', () => {
-    fc.assert(fc.property(polyline, affine, coord(150), coord(150), fc.double({ min: 0.5, max: 30, noNaN: true }),
+  it('slop in pixels is the screen distance the transform carries the outline to', async () => {
+    await fc.assert(fc.property(polyline, affine, coord(150), coord(150), fc.double({ min: 0.5, max: 30, noNaN: true }),
       (path, m, x, y, px) => {
         const lin: Affine = [m[0], m[1], m[2], m[3], 0, 0];
         const screen = transformPath(path, lin);

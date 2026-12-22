@@ -4,7 +4,7 @@
  * `Object.prototype`'s member names among them, read and write their own slots.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { PrefNumber } from '@weasel-js/prefs-schema';
 import { runs, tally } from '../pbt.fixture';
 import {
@@ -38,9 +38,9 @@ const stepCase: fc.Arbitrary<Case> = fc.record({
 });
 
 describe('steppedOption', () => {
-  it('moves a value one way, short of the bound it heads for, and never out of bounds or to an infinity', () => {
+  it('moves a value one way, short of the bound it heads for, and never out of bounds or to an infinity', async () => {
     const t = tally();
-    fc.assert(fc.property(stepCase, ({ leaf, value, step, dir }) => {
+    await fc.assert(fc.property(stepCase, ({ leaf, value, step, dir }) => {
       const next = steppedOption(leaf, value, step, dir);
       expect(Number.isFinite(next), `${value} → ${next}`).toBe(true);
       if (leaf.min !== undefined) expect(next).toBeGreaterThanOrEqual(leaf.min);
@@ -57,8 +57,8 @@ describe('steppedOption', () => {
     t.expectHit('at its end', 'unrepresentable', 'tiny', 'huge', 'plain');
   });
 
-  it('comes back from a step on a grid it did not clamp on', () => {
-    fc.assert(fc.property(
+  it('comes back from a step on a grid it did not clamp on', async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: -6, max: 6 }), fc.integer({ min: 1, max: 9 }), fc.integer({ min: -10_000, max: 10_000 }),
       fc.integer({ min: 1, max: 5 }), fc.constantFrom<1 | -1>(1, -1),
       (exp, mant, index, k, dir) => {
@@ -91,9 +91,9 @@ function optionsOf(keys: readonly string[], shared: ReadonlySet<string>): ToolOp
 }
 
 describe('tool option values', () => {
-  it('read each option from its own slot, over its default, whatever it is named', () => {
+  it('read each option from its own slot, over its default, whatever it is named', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.uniqueArray(optionKey, { minLength: 1, maxLength: 6 }).chain((keys) => fc.tuple(
         fc.constant(keys), fc.subarray(keys),
         fc.array(fc.tuple(fc.constantFrom(...keys), fc.integer({ min: -100, max: 100 })), { maxLength: 12 }),

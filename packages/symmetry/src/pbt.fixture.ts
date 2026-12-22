@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries and helpers shared by symmetry's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, multiply, type Affine, type Point } from '@weasel-js/geom';
 import { DEFAULT_SYMMETRY, type SymmetryKind, type SymmetrySpec, type WallpaperCell } from './kinds';
 

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
@@ -70,10 +70,10 @@ function expected(c: Case): Map<string, { value: string; at: number }> | null {
 }
 
 describe('runPrefsMigrations, properties', () => {
-  it('brings every record to the current version from its own stamp, or writes nothing', () => {
+  it('brings every record to the current version from its own stamp, or writes nothing', async () => {
     const t = tally();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    fc.assert(
+    await fc.assert(
       fc.property(aCase, (c) => {
         const initial: [string, unknown][] = c.records.map((r) => [r.name, r.at === undefined ? r.value : { $at: r.at, value: r.value }]);
         if (c.version !== undefined) initial.push([VERSION_RECORD, c.version]);

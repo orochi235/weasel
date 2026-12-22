@@ -4,7 +4,7 @@
  * one starting, and copied across enough passes of a loop that every tail rings into a later one.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveEnvelope } from './envelope';
 import { patternLength, type PatternEvent } from './patternPlayer';
 import { patternVoicePeaks, type PatternVoicePeaksOptions } from './patternLoad';
@@ -60,9 +60,9 @@ function bruteForce(events: readonly PatternEvent[], o: PatternVoicePeaksOptions
 }
 
 describe('patternVoicePeaks', () => {
-  it('counts the most voices a bus holds at once, as a brute-force count does', () => {
+  it('counts the most voices a bus holds at once, as a brute-force count does', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(event, { maxLength: 10 }), options, (events, o) => {
+    await fc.assert(fc.property(fc.array(event, { maxLength: 10 }), options, (events, o) => {
       const opts: PatternVoicePeaksOptions = {
         tempo: o.tempo, stepsPerBeat: o.stepsPerBeat, loop: o.loop, lookahead: o.lookahead,
         ...(o.length !== undefined ? { length: o.length } : {}),
@@ -81,8 +81,8 @@ describe('patternVoicePeaks', () => {
     seen.atLeast('tails wrap', RUNS / 20);
   }, timeoutFor(RUNS, 5));
 
-  it('never counts fewer voices for a pattern with an event added', () => {
-    fc.assert(fc.property(fc.array(event, { maxLength: 8 }), event, options, (events, extra, o) => {
+  it('never counts fewer voices for a pattern with an event added', async () => {
+    await fc.assert(fc.property(fc.array(event, { maxLength: 8 }), event, options, (events, extra, o) => {
       // A fixed length, so the added event cannot stretch the pass and spread the rest out.
       const opts: PatternVoicePeaksOptions = { tempo: o.tempo, stepsPerBeat: o.stepsPerBeat, loop: o.loop, lookahead: o.lookahead, length: 64 };
       const before = patternVoicePeaks(events, opts);

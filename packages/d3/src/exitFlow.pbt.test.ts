@@ -6,7 +6,7 @@
  * pending for a node removed from outside never takes the node entered under its key after.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId } from '@weasel-js/core';
 import { d3Bind } from './bind';
 import { makeAnimator, makeScene, runs, tally, timeoutFor, type Pose, type TestScene } from './pbt.fixture';
@@ -91,8 +91,8 @@ const commands = [
 ];
 
 describe('d3Bind exits that take their time', () => {
-  it('remove each exiting node once its exit has run, and only the node it began with', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 50, size: 'large' }), (cmds) => {
+  it('remove each exiting node once its exit has run, and only the node it began with', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 50, size: 'large' }), (cmds) => {
       fc.modelRun(() => {
         const clock = makeAnimator();
         return { model: { keys: new Map(), now: 0 }, real: { scene: makeScene(), clock } };

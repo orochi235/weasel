@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PathBuilder, pathLengthTable, pointAtLength, type Path } from '@weasel-js/geom';
 import { trimmedPath } from './trimmedPath';
 import { trimPathEnds } from './trimPathEnds';
@@ -39,8 +39,8 @@ const firstPoint = (p: Path): [number, number] => {
 };
 
 describe('trimmedPath, property', () => {
-  it('keeps the share of the length its window names, starting where that share starts', () => {
-    fc.assert(fc.property(shape, window(), (path, [a, b]) => {
+  it('keeps the share of the length its window names, starting where that share starts', async () => {
+    await fc.assert(fc.property(shape, window(), (path, [a, b]) => {
       const T = total(path);
       const cut = trimmedPath(path, { start: a, end: b });
       expect(cut).not.toBeNull();
@@ -54,8 +54,8 @@ describe('trimmedPath, property', () => {
     }), RUNS);
   }, timeoutFor(200, 10));
 
-  it('draws the whole path, closed subpaths closed, under the window [0, 1]', () => {
-    fc.assert(fc.property(shape, (path) => {
+  it('draws the whole path, closed subpaths closed, under the window [0, 1]', async () => {
+    await fc.assert(fc.property(shape, (path) => {
       const cut = trimmedPath(path, { start: 0, end: 1 })!;
       expect(Math.abs(total(cut.path) - total(path))).toBeLessThanOrEqual(1e-6 * total(path));
       const t = pathLengthTable(path);
@@ -66,9 +66,9 @@ describe('trimmedPath, property', () => {
     }), RUNS);
   }, timeoutFor(200, 10));
 
-  it('composes: a window of a window is the window of the path it maps to', () => {
+  it('composes: a window of a window is the window of the path it maps to', async () => {
     const checked = tally();
-    fc.assert(fc.property(shape, window(0.05), window(0.05), (path, [a, b], [c, d]) => {
+    await fc.assert(fc.property(shape, window(0.05), window(0.05), (path, [a, b], [c, d]) => {
       const T = total(path);
       const outer = trimmedPath(path, { start: a, end: b })!;
       const twice = trimmedPath(outer.path, { start: c, end: d });
@@ -85,7 +85,7 @@ describe('trimmedPath, property', () => {
 });
 
 describe('trimPathEnds, property', () => {
-  it('cuts an open line back by its two insets, or answers null once they meet', () => {
+  it('cuts an open line back by its two insets, or answers null once they meet', async () => {
     const open = fc.record({ from: point(100), to: fc.array(point(100), { minLength: 1, maxLength: 4 }), curve: fc.boolean() }).map(({ from, to, curve }) => {
       const b = new PathBuilder().moveTo(from.x, from.y);
       for (let i = 0; i < to.length; i++) {
@@ -99,7 +99,7 @@ describe('trimPathEnds, property', () => {
     // Half the cases ask for insets that together reach past the line.
     const insets = fc.tuple(share, share, fc.boolean()).map(([s, e, past]) => (past ? [s, 1 - s + e * 0.5] : [s * 0.7, e * 0.3]));
     const met = tally();
-    fc.assert(fc.property(open, insets, (path, [s, e]) => {
+    await fc.assert(fc.property(open, insets, (path, [s, e]) => {
       const T = total(path);
       const cut = trimPathEnds(path, s * T, e * T);
       if (s + e >= 1) {

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { WeaselProvider } from '@weasel-js/core';
 import { DiagramView, sequenceSpecs, useSequenceTools, type SequenceData, type SequenceEdit } from '@weasel-js/diagram';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
+import { useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const DATA: SequenceData = {
@@ -30,8 +31,9 @@ const DATA: SequenceData = {
 };
 
 export function SequenceDiagramDemo() {
+  const theme = useDiagramTheme();
   const [data, setData] = useState(DATA);
-  const specs = useMemo(() => sequenceSpecs(data, { id: 'checkout' }), [data]);
+  const specs = useMemo(() => sequenceSpecs(data, { id: 'checkout', ...theme }), [data, theme]);
   const onEditSequence = (edit: SequenceEdit) => setData(edit.data);
   // The data is the demo's, so the tools report their edits here too; with one sequence, a click off it starts nothing.
   const tools = useSequenceTools({ commit: onEditSequence, start: null });

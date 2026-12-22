@@ -113,7 +113,7 @@ export {
   BOOLEAN_OF_CHILDREN, booleanOfChildren, booleanOpOf, booleanGroupFields, RestoredOpError, SceneMembershipError,
 } from '../core/scene';
 export { renderOrderCompare } from '../core/scene/renderRank';
-export type { BooleanShapeOp, EditingSession, PlacedSpec, PoseSource, PosedNode, ScopedScene, ShownDataSource, ShownOverridesSource } from '../core/scene';
+export type { BooleanShapeOp, EditingSession, EditingSessionOptions, PlacedSpec, PoseSource, PosedNode, ScopedScene, ShownDataSource, ShownOverridesSource } from '../core/scene';
 export type {
   AddLayerSpec,
   AddNodeSpec,

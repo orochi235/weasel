@@ -4,7 +4,7 @@
  * lists in order of first hold, and a repeated release changes nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createHolds } from './holds';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -19,8 +19,8 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 );
 
 describe('createHolds, against a model', () => {
-  it('begins and ends each key strictly in turn, held exactly between', () => {
-    fc.assert(fc.property(fc.array(op, { maxLength: 40 }), (ops) => {
+  it('begins and ends each key strictly in turn, held exactly between', async () => {
+    await fc.assert(fc.property(fc.array(op, { maxLength: 40 }), (ops) => {
       const open = new Set<string>();
       const holds = createHolds<string>((key) => {
         expect(open.has(key)).toBe(false);

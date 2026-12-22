@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by p-touch's property tests: labels of commands the `.lbx` writer states as
  * objects. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, PathBuilder } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { ResolvedRun } from '@weasel-js/text';

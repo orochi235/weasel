@@ -1,7 +1,7 @@
 /**
  * fast-check helpers shared by routing's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect } from 'vitest';
 import type { ModSpec } from '@weasel-js/gestures';
 

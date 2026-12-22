@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseColor } from './color';
 import { linearSrgbToOklab, oklabToOklch, srgbToLinear } from './colorSpaces';
 import { hslToSrgb } from './hsl';
@@ -13,8 +13,8 @@ const RUNS = runs(300);
 const BYTE = 0.5 / 255 + 1e-9;
 
 describe('palette literals, property', () => {
-  it('writes back the hex hexToColorLiteral reads, dropping an opaque alpha', () => {
-    fc.assert(fc.property(hexColor, ({ text, bytes }) => {
+  it('writes back the hex hexToColorLiteral reads, dropping an opaque alpha', async () => {
+    await fc.assert(fc.property(hexColor, ({ text, bytes }) => {
       const lit = hexToColorLiteral(text)!;
       const want = text.toLowerCase().slice(0, bytes[3] === 255 ? 7 : 9);
       expect(colorLiteralToHex(lit)).toBe(want);
@@ -22,13 +22,13 @@ describe('palette literals, property', () => {
     }), RUNS);
   });
 
-  it('carries any color parseColor reads through a literal and back to CSS, to the byte', () => {
+  it('carries any color parseColor reads through a literal and back to CSS, to the byte', async () => {
     const css = fc.oneof(
       hexColor.map((h) => h.text),
       fc.tuple(rgb, unit).map(([[r, g, b], a]) => `color(srgb ${r} ${g} ${b} / ${a})`),
       fc.tuple(fc.double({ min: 0, max: 360, noNaN: true }), unit, unit).map(([h, s, l]) => `hsl(${h} ${s * 100}% ${l * 100}%)`),
     );
-    fc.assert(fc.property(css, (text) => {
+    await fc.assert(fc.property(css, (text) => {
       const back = colorLiteralToCss(cssColorLiteral(text))!;
       const [a, b] = [parseColor(text), parseColor(back)];
       expect(maxDiff(a.slice(0, 3), b.slice(0, 3)), `${text} → ${back}`).toBeLessThanOrEqual(BYTE);
@@ -36,9 +36,9 @@ describe('palette literals, property', () => {
     }), RUNS);
   });
 
-  it('writes notation parseColor reads as the color the coordinates name', () => {
+  it('writes notation parseColor reads as the color the coordinates name', async () => {
     const t = tally();
-    fc.assert(fc.property(rgb, fc.constantFrom('srgb', 'srgb-linear', 'hsl', 'oklab', 'oklch'), fc.option(unit, { nil: undefined }), ([r, g, b], space, alpha) => {
+    await fc.assert(fc.property(rgb, fc.constantFrom('srgb', 'srgb-linear', 'hsl', 'oklab', 'oklch'), fc.option(unit, { nil: undefined }), ([r, g, b], space, alpha) => {
       let coords: number[];
       if (space === 'srgb') coords = [r, g, b];
       else if (space === 'srgb-linear') coords = [r, g, b].map(srgbToLinear);
@@ -114,9 +114,9 @@ function model(entries: readonly Entry[], s: Src, visiting: ReadonlySet<string>)
 describe('resolvePaletteColor, property', () => {
   const external = (r: { ref: string; index?: number }) => (r.ref === 'x' && (r.index ?? 0) === 0 ? externalLit : null);
 
-  it('resolves refs, sequences, functions, and cycles as the plain model does, and always ends', () => {
+  it('resolves refs, sequences, functions, and cycles as the plain model does, and always ends', async () => {
     const t = tally();
-    fc.assert(fc.property(paletteEntries, src, (entries, s) => {
+    await fc.assert(fc.property(paletteEntries, src, (entries, s) => {
       const want = model(entries, s, new Set());
       t.count(want === null ? 'null' : 'color');
       expect(resolvePaletteColor(toPalette(entries), toSource(s), external)).toBe(want);
@@ -125,8 +125,8 @@ describe('resolvePaletteColor, property', () => {
     t.atLeast('color', 1);
   }, timeoutFor(300, 0.3));
 
-  it('lists an entry\'s colors as resolving each ref to it would', () => {
-    fc.assert(fc.property(paletteEntries, fc.constantFrom(...NAMES), (entries, name) => {
+  it('lists an entry\'s colors as resolving each ref to it would', async () => {
+    await fc.assert(fc.property(paletteEntries, fc.constantFrom(...NAMES), (entries, name) => {
       const palette = toPalette(entries);
       const listed = [...resolvePaletteColors(palette, name, external)];
       listed.forEach((c, index) => expect(c).toBe(resolvePaletteColor(palette, { ref: name, index }, external)));

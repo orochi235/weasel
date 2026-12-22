@@ -5,7 +5,7 @@
  * gives is well formed.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { EMPTY_TYPEAHEAD, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { entriesAt, isRow } from './entries';
 import { keyStep, type MenuStack } from './keys';
@@ -18,9 +18,9 @@ const KEYS = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End', 
 const same = (a: MenuStack, b: MenuStack) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 describe('planKey', () => {
-  it('hands back the same stack when nothing moved, and a well-formed new one when something did', () => {
+  it('hands back the same stack when nothing moved, and a well-formed new one when something did', async () => {
     const t = tally();
-    fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.array(fc.tuple(fc.constantFrom(...KEYS), fc.constantFrom<MenuDirection>('ltr', 'rtl')), { minLength: 1, maxLength: 25 }),
+    await fc.assert(fc.property(entries.filter((xs) => xs.length > 0), fc.array(fc.tuple(fc.constantFrom(...KEYS), fc.constantFrom<MenuDirection>('ltr', 'rtl')), { minLength: 1, maxLength: 25 }),
       (root, keys) => {
         let stack: MenuStack = [null];
         let typed: TypeaheadBuffer = EMPTY_TYPEAHEAD;

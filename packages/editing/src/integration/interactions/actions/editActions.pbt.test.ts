@@ -6,7 +6,7 @@
  * states the model holds.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Action, ImmediateInvoker } from '@weasel-js/routing';
 import type { NodeId, Bounds } from '@weasel-js/core';
 import type { RectPose } from '@weasel-js/core/engine';
@@ -281,8 +281,8 @@ const commands = fc.commands([
 ], { maxCommands: 60, size: 'max' });
 
 describe('immediate edit actions on a real scene, stateful property', () => {
-  it('each runs exactly when enabled, never throws, never moves a locked node, and undoes exactly', () => {
-    fc.assert(fc.property(fc.array(pose, { minLength: 3, maxLength: 6 }), commands, (start, cmds) => {
+  it('each runs exactly when enabled, never throws, never moves a locked node, and undoes exactly', async () => {
+    await fc.assert(fc.property(fc.array(pose, { minLength: 3, maxLength: 6 }), commands, (start, cmds) => {
       const real: Real = { scene: makeScene() };
       // A few marks to start from, so most runs reach the actions that need three.
       real.scene.untracked(() => {

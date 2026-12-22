@@ -3,7 +3,7 @@
  * huge coordinates among good ones, tolerances that are not lengths, coincident boxes, and the order boxes come in.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Bounds } from '@weasel-js/core';
 import { box, eighth, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { alignmentSnapSource } from '../../sources/alignment';
@@ -24,8 +24,8 @@ const boxes = fc.array(box(60, 30, 1), { minLength: 1, maxLength: 6 });
 const offsets = (gs: ReturnType<typeof deriveAlignmentGuides>, axis: 'x' | 'y') => gs.filter((g) => g.axis === axis).map((g) => g.offset).sort((a, b) => a - b);
 
 describe('alignment and spacing at the edges, property', () => {
-  it('a box with a coordinate that is not finite offers no line, and leaves every other box\'s lines as they were', () => {
-    fc.assert(fc.property(boxes, fc.array(badBox, { minLength: 1, maxLength: 3 }), fc.nat(), (good, worse, at) => {
+  it('a box with a coordinate that is not finite offers no line, and leaves every other box\'s lines as they were', async () => {
+    await fc.assert(fc.property(boxes, fc.array(badBox, { minLength: 1, maxLength: 3 }), fc.nat(), (good, worse, at) => {
       const mixed = [...good];
       for (const b of worse) mixed.splice(at % (mixed.length + 1), 0, b);
       const want = deriveAlignmentGuides(good);
@@ -36,9 +36,9 @@ describe('alignment and spacing at the edges, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('a moved box snaps among siblings alike with a sibling at a coordinate that is not finite among them', () => {
+  it('a moved box snaps among siblings alike with a sibling at a coordinate that is not finite among them', async () => {
     const t = tally();
-    fc.assert(fc.property(box(30, 30, 1), boxes, badBox, eighth(30), eighth(30), (moving, others, worse, dx, dy) => {
+    await fc.assert(fc.property(box(30, 30, 1), boxes, badBox, eighth(30), eighth(30), (moving, others, worse, dx, dy) => {
       const run = (sibs: readonly Bounds[]) => {
         const { scene, ids } = sceneOf([moving, ...sibs]);
         return moveBy({ sources: [alignmentSnapSource(), spacingSnapSource()], scene, ids: [ids[0]!], reachPx: 8 }).by(dx, dy).point;
@@ -51,11 +51,11 @@ describe('alignment and spacing at the edges, property', () => {
     t.atLeast('snapped', 40);
   }, TIMEOUT);
 
-  it('the lines derived, and the gaps measured, do not depend on the order boxes come in', () => {
-    fc.assert(fc.property(boxes, fc.infiniteStream(fc.nat()), (bs, picks) => {
+  it('the lines derived, and the gaps measured, do not depend on the order boxes come in', async () => {
+    await fc.assert(fc.property(boxes, fc.iterator(fc.nat(), { minLength: Infinity }), (bs, picks) => {
       const shuffled = [...bs];
       for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = picks.next().value % (i + 1);
+        const j = picks.next().value! % (i + 1);
         [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
       }
       for (const axis of ['x', 'y'] as const) {
@@ -68,16 +68,16 @@ describe('alignment and spacing at the edges, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('matchSpacing snaps nowhere under a tolerance that is not a length', () => {
-    fc.assert(fc.property(box(60, 20, 1), boxes, fc.constantFrom(NaN, -1, -Infinity), (b, targets, tol) => {
+  it('matchSpacing snaps nowhere under a tolerance that is not a length', async () => {
+    await fc.assert(fc.property(box(60, 20, 1), boxes, fc.constantFrom(NaN, -1, -Infinity), (b, targets, tol) => {
       const out = matchSpacing(b, targets, { x: tol, y: tol });
       expect([out.dx, out.dy]).toEqual([0, 0]);
       expect([...out.gapsX, ...out.gapsY]).toEqual([]);
     }), RUNS);
   }, TIMEOUT);
 
-  it('coincident boxes measure the gaps one of them does', () => {
-    fc.assert(fc.property(boxes, fc.nat(), (bs, pick) => {
+  it('coincident boxes measure the gaps one of them does', async () => {
+    await fc.assert(fc.property(boxes, fc.nat(), (bs, pick) => {
       const twin = bs[pick % bs.length]!;
       for (const axis of ['x', 'y'] as const) {
         const one = new Set(measureGaps(bs, axis).map((g) => `${g.min},${g.max},${g.at}`));

@@ -122,10 +122,23 @@ export const twoExits = (stage: EffectStage): boolean => (stage.outputs ?? []).l
 export const bandExits = (exits: readonly EffectPort[]): PortSpec[] =>
   exits.map((p, i) => ({ id: p.id, type: p.type, at: { u: 1, v: 1 - (i + 0.5) / exits.length } }));
 
-/** A banded symbol's cut values, at the left edge beside each cut. */
-export const cutLabels = (cuts: readonly number[], n: number): DataMark[] => cuts.map((cut, k) => ({
-  text: String(cut), at: { u: 0, v: 1 - (k + 1) / n }, self: { u: 1, v: 0.5 }, offset: { x: -10, y: 0 },
-}));
+/** How tall a cut label stands, its line box, in px. */
+const CUT_LABEL = 17;
+/** Between a cut label moved off its cut and the cut. */
+const CUT_LIFT = 2;
+
+/** A banded symbol `height` px tall's cut values, at the left edge beside each cut: across it, or
+ *  above or below it where that would cover a signal inlet among `ports`, whose wire meets the edge there. */
+export const cutLabels = (cuts: readonly number[], n: number, height: number, ports: readonly PortSpec[]): DataMark[] => {
+  const inlets = ports.filter((p) => p.at.u === 0).map((p) => p.at.v * height);
+  const clear = (top: number) => inlets.every((y) => y < top || y > top + CUT_LABEL);
+  return cuts.map((cut, k) => {
+    const v = 1 - (k + 1) / n;
+    const y = v * height;
+    const [self, dy] = clear(y - CUT_LABEL / 2) ? [0.5, 0] : clear(y - CUT_LIFT - CUT_LABEL) ? [1, -CUT_LIFT] : [0, CUT_LIFT];
+    return { text: String(cut), at: { u: 0, v }, self: { u: 1, v: self }, offset: { x: -10, y: dy } };
+  });
+};
 
 /** A filled dot of radius `r` at (`cx`, `cy`), in the unit square. */
 export const dot = (cx: number, cy: number, r: number): string =>

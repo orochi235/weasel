@@ -63,6 +63,11 @@ function renderEditing(start: ThemeDefinition) {
 describe('<SemanticsLayer>', () => {
   afterEach(cleanup);
 
+  it('calls a measured ratio that clears its minimum a pass beside a check it could not measure', () => {
+    renderSemantics(setSemantic(weasel, 'fg-muted', { ref: 'gray-300', type: 'color', check: { contrast: 1, against: ['surface', 'shadow'] } }));
+    expect(screen.getByText(/^\d+\.\d\d of 1 pass, \d+ unmeasured$/)).toBeInTheDocument();
+  });
+
   it('shows the step each mode ends on', () => {
     renderSemantics(weasel);
     const row = screen.getByRole('button', { name: 'surface' }).closest('tr')!;

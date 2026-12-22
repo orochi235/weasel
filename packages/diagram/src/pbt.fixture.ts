@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by diagram's property tests: points, ports, and polylines, mostly on a coarse grid so
  * coincidences happen, with a share of arbitrary doubles. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Port } from './types';
 

@@ -9,7 +9,9 @@ export interface UseEffectRunnerOptions extends EffectRunnerOptions, Pick<Visibl
   /** A clock to play on instead of a frame loop of its own: the play time is
    *  its `elapsed`, so its rate, seeks and visibility gate move the runner,
    *  and its host's `useClockLoop` syncs it. The runner plays while the clock
-   *  does, and `play` and `pause` set the clock's rate. `target`,
+   *  does, `play` and `pause` set the clock's rate, and `reset` and `seek`
+   *  move the clock to their time (a clock that is not seekable only back to
+   *  its start). `target`,
    *  `requestFrame` and `cancelFrame` then go unused. */
   clock?: ClockHandle;
 }
@@ -17,6 +19,43 @@ export interface UseEffectRunnerOptions extends EffectRunnerOptions, Pick<Visibl
 /** What `useEffectRunner` returns: the runner's state, and the runner to drive. */
 export interface EffectRunnerHandle extends EffectRunnerState {
   runner: EffectRunner;
+}
+
+/** Keeps `runner` and `clock` together both ways, and returns what undoes that. The clock's play state
+ *  and time move the runner, but only a time the clock has moved to since the bridge last applied one:
+ *  a frame that changed only the rate leaves a step's run alone. A play state, or a time the runner
+ *  moves to by itself (a `reset`, a `seek`), moves the clock; one that is not seekable can only go
+ *  back to its start, and otherwise moves the runner back to the clock. */
+function bridgeClock(runner: EffectRunner, clock: ClockHandle): () => void {
+  const c = clock.clock;
+  let applied = c.elapsed / 1000;
+  const follow = () => {
+    if (c.rate !== 0) runner.play();
+    else runner.pause();
+  };
+  const toRunner = (seconds: number) => {
+    applied = seconds;
+    runner.seek(seconds);
+  };
+  const toClock = (seconds: number) => {
+    if (c.seekable) c.seek(seconds * 1000);
+    else if (seconds === 0) clock.reset();
+    if (c.rate !== 0 && !runner.state.playing) c.rate = 0;
+    if (c.elapsed / 1000 === seconds) applied = seconds;
+    else toRunner(c.elapsed / 1000);
+  };
+  follow();
+  if (runner.state.time !== applied) runner.seek(applied);
+  const offClock = c.subscribe(follow);
+  const offFrame = clock.onFrame((elapsed) => {
+    if (elapsed / 1000 !== applied) toRunner(elapsed / 1000);
+  });
+  const offRunner = runner.subscribe(() => {
+    const { playing, time } = runner.state;
+    if (playing !== (c.rate !== 0)) c.rate = playing ? c.speed : 0;
+    if (time !== applied) toClock(time);
+  });
+  return () => { offClock(); offFrame(); offRunner(); };
 }
 
 /**
@@ -52,23 +91,7 @@ export function useEffectRunner(opts: UseEffectRunnerOptions): EffectRunnerHandl
     else loop.cancel();
   }, [state.playing, loop, clock]);
 
-  useEffect(() => {
-    if (clock === undefined) return;
-    const c = clock.clock;
-    const follow = () => {
-      if (c.rate !== 0) runner.play();
-      else runner.pause();
-    };
-    follow();
-    if (runner.state.time !== c.elapsed / 1000) runner.seek(c.elapsed / 1000);
-    const offClock = c.subscribe(follow);
-    const offFrame = clock.onFrame((elapsed) => runner.seek(elapsed / 1000));
-    const offRunner = runner.subscribe(() => {
-      const { playing } = runner.state;
-      if (playing !== (c.rate !== 0)) c.rate = playing ? c.speed : 0;
-    });
-    return () => { offClock(); offFrame(); offRunner(); };
-  }, [runner, clock]);
+  useEffect(() => (clock === undefined ? undefined : bridgeClock(runner, clock)), [runner, clock]);
 
   useEffect(() => { runner.drawn(state.run); }, [runner, state.run]);
   useEffect(() => () => runner.dispose(), [runner]);

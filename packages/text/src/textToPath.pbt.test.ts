@@ -3,7 +3,7 @@
  * whole, and a `{ px }` size at view scale `k` draws what its world size does.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { PolygonPath } from '@weasel-js/geom';
@@ -60,9 +60,9 @@ function pointsOf(p: PolygonPath, dx: number, dy: number): [number, number][] {
 }
 
 describe('textToPath, property', () => {
-  it('draws finite outlines that move with the pose alone, and split by paint into the whole', () => {
+  it('draws finite outlines that move with the pose alone, and split by paint into the whole', async () => {
     const t = tally();
-    fc.assert(fc.property(source, fc.integer({ min: -2000, max: 2000 }), fc.integer({ min: -2000, max: 2000 }), (data, dx, dy) => {
+    await fc.assert(fc.property(source, fc.integer({ min: -2000, max: 2000 }), fc.integer({ min: -2000, max: 2000 }), (data, dx, dy) => {
       const pose = { x: 10, y: 20, width: 800, height: 300 };
       const at = textToPath(data, pose);
       for (const v of at.coords) expect(Number.isFinite(v)).toBe(true);
@@ -81,8 +81,8 @@ describe('textToPath, property', () => {
     t.atLeast('two paints', 30);
   }, timeoutFor(RUNS, 20));
 
-  it('draws a size in screen pixels at view scale k as the same size in world units over k', () => {
-    fc.assert(fc.property(mixedText(8).map(noEmoji), fc.constantFrom(0.5, 2, 4), (text, k) => {
+  it('draws a size in screen pixels at view scale k as the same size in world units over k', async () => {
+    await fc.assert(fc.property(mixedText(8).map(noEmoji), fc.constantFrom(0.5, 2, 4), (text, k) => {
       const pose = { x: 0, y: 0, width: 800, height: 300 };
       const px = textToPath({ text, style: { fontFamily: 'bars', fontSize: { px: 40 } }, fill: INK }, pose, { scale: k });
       const world = textToPath({ text, style: { fontFamily: 'bars', fontSize: 40 / k }, fill: INK }, pose);

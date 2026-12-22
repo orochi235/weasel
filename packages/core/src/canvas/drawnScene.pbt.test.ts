@@ -8,7 +8,7 @@
  * expected failure with the defect's number.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR as descriptor } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
@@ -94,9 +94,9 @@ function pointIn(items: readonly DrawnItem[], at: number, u: number, v: number):
 const unit = fc.double({ min: 0, max: 1, noNaN: true });
 
 describe('the painter', () => {
-  it('draws what the rules say, in order, each where its copies and clips put it', () => {
+  it('draws what the rules say, in order, each where its copies and clips put it', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (s) => {
+    await fc.assert(fc.property(drawnSpec, (s) => {
       const model = modelItems(s).map((t) => lineOf(t));
       expect(itemsOf(buildDrawnScene(s), s).map((t) => lineOf(t))).toEqual(model);
       for (const f of FEATURES) if (JSON.stringify(modelItems(without(s, f)).map((t) => lineOf(t))) !== JSON.stringify(model)) seen.count(f);
@@ -104,8 +104,8 @@ describe('the painter', () => {
     expectCounted(seen, ...FEATURES);
   }, timeoutFor(RUNS, 60));
 
-  it('is what a node’s gates say of it, ancestors counted', () => {
-    fc.assert(fc.property(drawnSpec, (full) => {
+  it('is what a node’s gates say of it, ancestors counted', async () => {
+    await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'lod');
       const scene = buildDrawnScene(spec);
       const gates = nodeGates(scene);
@@ -118,9 +118,9 @@ describe('the painter', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 40));
 
-  it('cut to a view, and pruned by the visibility index, draws what meets it', () => {
+  it('cut to a view, and pruned by the visibility index, draws what meets it', async () => {
     let cut = 0, kept = 0;
-    fc.assert(fc.property(drawnSpec, (spec) => {
+    await fc.assert(fc.property(drawnSpec, (spec) => {
       const scene = buildDrawnScene(spec);
       // Enough nodes for the index to answer, none of them near the view.
       const pad = { ...spec.nodes[0]!, badge: false, bare: false, copies: [] };
@@ -153,9 +153,9 @@ describe('the painter', () => {
     expect(kept).toBeGreaterThan(20);
   }, timeoutFor(100, 200));
 
-  it('in a worker draws the same commands from its copy of the scene', () => {
+  it('in a worker draws the same commands from its copy of the scene', async () => {
     let drew = 0;
-    fc.assert(fc.property(drawnSpec, (spec) => {
+    await fc.assert(fc.property(drawnSpec, (spec) => {
       const page = buildDrawnScene(spec);
       const mirror = createSceneMirror({ ...drawnSceneOptions, composition: page.composition } as never);
       mirror.apply(structuredClone(createSceneDiff().next(page as unknown as AnyScene)!));
@@ -170,9 +170,9 @@ describe('the painter', () => {
 });
 
 describe('a point pick', () => {
-  it('answers with what is drawn under the point', () => {
+  it('answers with what is drawn under the point', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (spec, at, u, v) => {
+    await fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (spec, at, u, v) => {
       const scene = buildDrawnScene(spec);
       const state = createLodState();
       const items = itemsOf(scene, spec, { lod: { state } });
@@ -189,9 +189,9 @@ describe('a point pick', () => {
     expectCounted(seen, 'hit', 'stacked', 'locked', 'unpickable', 'annotation', 'operand');
   }, timeoutFor(RUNS, 60));
 
-  it('puts what is painted last on top', () => {
+  it('puts what is painted last on top', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (spec, at, u, v) => {
+    await fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (spec, at, u, v) => {
       const scene = buildDrawnScene(spec);
       const state = createLodState();
       const items = itemsOf(scene, spec, { lod: { state } });
@@ -212,11 +212,11 @@ describe('a point pick', () => {
 });
 
 describe('a marquee', () => {
-  it('takes what is drawn in it, in the order it is painted', () => {
+  it('takes what is drawn in it, in the order it is painted', async () => {
     const seen = tally();
     const q = fc.integer({ min: -100, max: 300 }).map((n) => n + 0.4);
     const side = fc.integer({ min: 1, max: 200 }).map((n) => n + 0.2);
-    fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
+    await fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
       const scene = buildDrawnScene(spec);
       const area = { x, y, width, height };
       const state = createLodState();
@@ -272,9 +272,9 @@ describe('bounds', () => {
   const boxesOf = (scene: DrawnScene, layers?: DrawnBoundsScene['layers']) =>
     contentBoxes({ ...drawnBoundsScene(scene), ...(layers ? { layers } : {}) }, worldPoses(scene), { paints });
 
-  it('of the content are the union of everything drawn, in every copy, cut to the clips above it', () => {
+  it('of the content are the union of everything drawn, in every copy, cut to the clips above it', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (full) => {
+    await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'lod');
       const scene = buildDrawnScene(spec);
       const { world, boxOf } = boxer(scene);
@@ -297,9 +297,9 @@ describe('bounds', () => {
     expectCounted(seen, 'drawn off the stored pose', 'faded counts', 'an unpainted group box counts', 'clips', 'a clipping group that paints no box', 'copies between clips', 'detail ignored', 'copies', 'nothing');
   }, timeoutFor(RUNS, 60));
 
-  it('of some nodes are the union of what is drawn at and under them, in every copy, cut to the clips above them, on the layers asked for', () => {
+  it('of some nodes are the union of what is drawn at and under them, in every copy, cut to the clips above them, on the layers asked for', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { maxLength: 3 }), (full, at) => {
+    await fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { maxLength: 3 }), (full, at) => {
       const spec = without(full, 'lod');
       const scene = buildDrawnScene(spec);
       // A layer is left out by what the reader is told, as an export leaves out annotations.
@@ -324,9 +324,9 @@ describe('bounds', () => {
     expectCounted(seen, 'copies', 'clips', 'nothing', 'a layer left out');
   }, timeoutFor(RUNS, 60));
 
-  it('of a node are the union of what is drawn at and under it, its copies left out', () => {
+  it('of a node are the union of what is drawn at and under it, its copies left out', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (full) => {
+    await fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'lod');
       const scene = buildDrawnScene(spec);
       const { boxOf } = boxer(scene);

@@ -3,7 +3,7 @@
  * minimum where the bounds allow and keeps the anchor's place unless a bound pushes it, and a pan keeps the length.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor, uniform } from './pbt.fixture';
 import { spanPan, spanFraction, spanZoom, type Span } from './span';
 
@@ -30,9 +30,9 @@ const within = (s: Span, b: Span) => {
 };
 
 describe('spanZoom and spanPan', () => {
-  it("zoom stays in bounds, no shorter than its minimum where the bounds are, and keeps the anchor's place", () => {
+  it("zoom stays in bounds, no shorter than its minimum where the bounds are, and keeps the anchor's place", async () => {
     const t = tally();
-    fc.assert(fc.property(case_, factor, uniform(0, 1), fc.constantFrom(0, 1), ([b, s], f, place, minLength) => {
+    await fc.assert(fc.property(case_, factor, uniform(0, 1), fc.constantFrom(0, 1), ([b, s], f, place, minLength) => {
       const at = s.from + (s.to - s.from) * place;
       const z = spanZoom(s, at, f, b, minLength);
       within(z, b);
@@ -53,9 +53,9 @@ describe('spanZoom and spanPan', () => {
     t.atLeast('out', 50);
   }, timeoutFor(RUNS, 1));
 
-  it('pan keeps the length and stays in bounds, and a pan of nothing changes nothing', () => {
+  it('pan keeps the length and stays in bounds, and a pan of nothing changes nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(case_, value, ([b, s], by) => {
+    await fc.assert(fc.property(case_, value, ([b, s], by) => {
       const p = spanPan(s, by, b);
       within(p, b);
       expect(p.to - p.from).toBeCloseTo(s.to - s.from, Math.max(0, 6 - Math.log10(1 + Math.abs(b.from) + Math.abs(b.to))));

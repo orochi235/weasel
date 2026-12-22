@@ -52,7 +52,8 @@ export interface StartFrameOptions {
 /** Sends `ready`, then renders the story on `init` and keeps it in step. Returns a stop function. */
 export function startFrame({ story, channel, container, setup = {} }: StartFrameOptions): () => void {
   const { send } = channel;
-  send({ type: 'ready', schema: describeSchema(story.config), layout: story.layout, viewport: story.viewport });
+  const declared = story.globals && Object.keys(story.globals).length > 0 ? { globals: story.globals } : {};
+  send({ type: 'ready', schema: describeSchema(story.config), layout: story.layout, viewport: story.viewport, ...declared });
 
   const wrapper = document.createElement('div');
   wrapper.className = `fg-frame fg-frame--${story.layout}`;

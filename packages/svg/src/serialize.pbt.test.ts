@@ -4,7 +4,7 @@
  * `serialize.text.pbt.test.ts`.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import { runs, timeoutFor, tree } from './pbt.fixture';
@@ -29,9 +29,9 @@ function idsAndRefs(xml: string): { ids: string[]; refs: string[]; errors: numbe
 }
 
 describe('serializeSvg, property', () => {
-  it('writes a well-formed document whose ids are unique and whose every reference resolves', () => {
+  it('writes a well-formed document whose ids are unique and whose every reference resolves', async () => {
     let refs = 0;
-    fc.assert(fc.property(tree(), (nodes) => {
+    await fc.assert(fc.property(tree(), (nodes) => {
       const xml = serializeSvg(nodes);
       const got = idsAndRefs(xml);
       expect(got.errors).toBe(0);
@@ -43,8 +43,8 @@ describe('serializeSvg, property', () => {
     expect(refs).toBeGreaterThan(runs(N).numRuns);
   }, timeoutFor(N, 30));
 
-  it('writes nothing its reader warns about', () => {
-    fc.assert(fc.property(tree(), (nodes) => {
+  it('writes nothing its reader warns about', async () => {
+    await fc.assert(fc.property(tree(), (nodes) => {
       const said: string[] = [];
       const xml = serializeSvg(nodes, { onWarn: (w) => said.push(w) });
       expect(said).toEqual([]);

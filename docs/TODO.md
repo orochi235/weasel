@@ -335,35 +335,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) [design] A preset has no role for resize behavior, and the `resizePolicy` dep can't be written without a
-  cast** (2026-12-13, seen in the guide's Chapter 48 example). `FeaturePreset` folds `moveBehaviors` into every move
-  (`SceneCanvas/features.ts`), but a resize reads its constraints only from the `resizePolicy` dep, so a packaged
-  feature publishes it from a preset component calling `useResizePolicyDepSource`; and that dep is typed
-  `ResizePolicy<unknown>` (`engineDeps.ts`), whose `constraints` resolve to `never[]`, so a contribution's `deps`
-  can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
-  `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
-
-- **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
-  Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,
-  `packages/core/src/canvas/SceneCanvas/presets/baseline.ts`), and an editing session has no read-only form, so a
-  canvas meant only to show a document can still undo it; only `<SceneViewCanvas>` never writes. Chapter 51's
-  skeleton plans a viewer as a canvas with `presets.view`, which would undo. Closes when a canvas or a session can
-  be made read-only (undo and redo included) and Chapter 38's viewer section uses it.
-
-- **(P3) The minimap marks and moves one view only** (2026-12-13, read from source; the guide's Chapter 37).
-  `createMinimapContribution` draws its outline from `rootView` and every action in `packages/minimap/src/actions.ts`
-  moves `rootView`; `<MinimapCanvas>` takes one `mainView`. A `<ViewMarker>` added inside the contribution's view
-  cannot be dragged, since its view-scoped bindings outrank `view-marker.drag`. So Chapter 37's split view builds its
-  minimap from a third `SceneCanvas` and a `ViewMarker` per pane. Closes when both forms take more marker sources
-  (`AimSource[]`) and a grab on a marker outranks `minimap.center` and `minimap.pan`, and the chapter's example
-  uses the package.
-
-- **(P3) `usePageFit` cannot fit below 10%** (2026-12-13, read from source; the guide's step 36).
-  `fitViewToBounds` takes `minScale` (default 0.1, `packages/core/src/core/viewport/fitViewToBounds.ts`), but
-  `usePageFit` (`packages/editor/src/usePageFit.ts`) passes none through, so a page wider than ten views is
-  never fitted whole; step 36 splits its 50,000 boxes over ten pages for it. Closes when `usePageFit` takes
-  `minScale` and passes it on.
-
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence
@@ -557,7 +528,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
   it lands.
 
-
 ## forge
 
 `@weasel-js/forge` is the component workshop built on labkit: each story renders
@@ -599,6 +569,18 @@ only story runner in the repo.
   Closes when the icons are on the package pages.
 
 ## Demos & visual regression
+
+- **(P2) [agent] [scour] Give Stoat's guide steps one source for the code they share** (2026-12-20). Scour
+  apps.guide-stoat.src.steps.17-presets D1 D2 D3 D4 D5 D6 D7 D9 D11 and 18-picking D1 D2 D3 D5 D6 D7 D8 D9 D10 D13,
+  ruled filed. `docs/guide/CHAPTER-BRIEF.md` has each step start as a copy of the one before, so a bug in `edits.ts`,
+  `commands.ts`, `file.ts`, `TreePanel.tsx`, or `Stoat.css` sits in every later step, and a fix to one step leaves the
+  rest: two versions of `edits.ts` account for 24 steps. Keep each step readable as a whole app, with its snippet
+  includes working, but write a file that does not change between steps once, from the step that introduces it, and
+  have later steps import it or be generated from it. Then fix the defects there: Add box's slot count, the failed
+  Open that has already replaced the scene, the list indent, the gradient Start color, and one undo step per Alt-click;
+  and put the lock test in one place every control reads, where seven of the nineteen are a control that forgot it.
+  Closes when no two steps hold identical copies of a source file, a check fails on a new one, and the nineteen
+  scenarios pass in every step that has the feature.
 
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
@@ -711,40 +693,25 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
-- **(P3) A layer's `effects` cannot depend on the view** (2026-12-13, read from source; the guide's Chapter 39).
-  `RenderLayer.effects` is a fixed list (`packages/core/src/core/layers/render.ts`), while `LayerGroup.effects` also
-  takes `(view, dims) => Effect[]` (`layerGroup.ts`), so an effect sized in CSS pixels on one layer needs `dims.dpr`
-  and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
-  same function form and the example uses it.
-
 - **(P3) [waiting] Gradient ramp resolution at print scale** — 1×256 LINEAR ramps verified adequate for 8-bit
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
   on 2027-01-01 with none, delete it.
 
-- **(P3) [design] `colorAt` under `<SceneCanvas worker>` samples the default draw, not the worker's** (scour
-  core.canvas.SceneCanvas.part2_2 D1). `useSceneColorAt` paints the kit's `defaultDrawOne` on the main thread, so a
-  custom `drawOne` in the worker, and the page ghosts, sample wrong. A true answer comes from the worker, which makes
-  `colorAt` asynchronous. Closes when worker-mode `colorAt` returns the worker's pixels, proven by a browser test with a
-  custom `drawOne`.
+- **(P2) [agent] [scour] Read a WGSL module's declarations with one parser instead of regexes** (2026-12-20). Scour
+  renderer.gpu.webgpu.wgsl D6 D7 D8 D9 D10 D12 D13 D14 D15 D16 and renderer.gpu.webgpu.device D11, ruled filed: eleven
+  defects, each another valid spelling `wgslReflect.ts`, `wgslEntries.ts`, and `wgslLexical.ts` miss (a type alias, a
+  constant expression, `var <uniform>`, a Unicode name, a CR line ending, a comment holding a semicolon, one name in two
+  scopes). Tokenize the source once, parse its module-scope declarations and entry signatures into a small tree that
+  resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
+  entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
+  reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
 
-- **(P3) [design] An isolated group tests its children's pick ids before its alpha and color matrix map them**
-  (scour renderer.draw_2 D9 D13). Inside the buffer, `idDrawn` (`idFrame.ts`) holds each child to `minAlpha` under
-  the identity `pushIsolated` puts on the stack, so a child that qualifies only after the group's mapping loses its id
-  to the group's, or to none when the group has none (`idComposite.ts`). Lowering the inner threshold would let a faint
-  child over an opaque sibling take the pick. Closes when an isolated child picks as it would un-isolated, proven by
-  `idComposite` tests with a mapping that raises alpha.
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
 ---
 
 ## Release-gate & build hygiene
-
-- **(P3) [agent] Move the property tests to fast-check 5** (2026-12-17). 610 files import fast-check, held at 4.11 by the
-  dependency update because in 5 `assert` always returns a promise: an unawaited one lets its test pass before the property
-  has run, and neither the typecheck nor the suite reliably says so. `sample` is async too, the default export is gone,
-  `infiniteStream` is renamed, and `timeout` is no longer an `assert` parameter. Wants a codemod that awaits every `assert` and
-  `sample`, and a check that fails on an unawaited one. Closes when fast-check is on 5 with that check in the gate.
 
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
@@ -791,22 +758,6 @@ these entries are what is left of them.
   a design for what a release's notes are (grouping, rollups of fixes by area, what gets its own entry,
   what the per-package files hold) and the maintainer's ruling on it. Closes when the ruled design ships
   in `scripts/release/` and the next release's notes are written that way.
-
-- **(P3) A CSF argType's `if` reads the trial's config, not the frame-local args the story renders with**
-  (2026-11-21, `packages/forge/src/csf/argsToSchema.ts` `conditionOf`). An `updateArgs({ mode: undefined })`, or a
-  `mode` set to a function, stays in the story's `Scoped` state (`csf/shims/preview-api.ts`), so a control gated on
-  `mode` still answers by the config's or the story's own `mode`, where Storybook answers by the args the story
-  renders with. Two things are missing underneath: which render's local args count, since a trial and each of its
-  Live lens copies hold their own, and a way to have the in-page panel's predicates rerun on a change that is not
-  the config's (the frame path can resend its answers for the same config key). Closes when a control gated by `if`
-  shows and hides by a frame-local value, in page and isolated.
-
-- **(P3) A story test mounts no icon registry, though the workshop does** (2026-12-13, the guide's step 35). The
-  workshop's root wraps every story in `kitIcons` plus the frame config's tables (`kitIcons.tsx`), but `runStory`
-  renders into a plain React root (`test/runStory.tsx`), so a story drawing a glyph logs "no icon … is registered"
-  under `forge-stories` unless its meta brings a registry decorator, as `Inspector.stories.tsx` in step 35 does. Read
-  from source, not run without the decorator. Closes when `runStory` mounts the same registry the workshop does and
-  that decorator goes.
 
 - **(P3) forge's axe sweep skips `ClockFrames.stories.tsx`, and knows `Field`'s unnamed slider thumbs** (2026-11-20,
   `apps/forge/a11y.known.ts`). Both failed every full run from 2026-11-19 on. ClockFrames throws "usePlayhead: this
@@ -882,9 +833,235 @@ these entries are what is left of them.
   new package") can only be read on npmjs.com.
   Closes when the maintainer has read both packages' settings on npmjs.com and registered any that was
   missing.
-- **(P3) [design] Shapes dragged together with a connector cannot drop into a container** (scour
-  diagram.containers D9). `moveSources` keeps a selected connector among the drag's ids (it derives a path, not a
-  pose), and `diagramCanDropInto` (`containers/canDropInto.ts`) refuses the whole selection when one id is attached;
-  core's drop verdict is all-or-nothing, and loosening it alone would reparent the connector too. Needs a move that
-  reparents only the ids a container accepts and leaves connectors in place. Closes when such a drag drops its shapes
-  in and leaves its connectors where they were.
+
+## Scour filings (2026-12-20)
+
+Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
+
+- **(P3) [agent] PropertyField's `format` changes only what the slider readout shows, while text typed into the readout
+  is read as the raw value, so a `format` that derives another value shows one number and takes another (found beside
+  scour apps.theme-editor.src.layers D8, whose hue gap stopped using `format`).** Give the readout a matching `parse`, or
+  a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
+  field whose `format` scales its value writes the unscaled value.
+
+- **(P2) [agent] WebGL keeps stale mipmaps where WebGPU now drops them: `WebGLDevice.beginPass` drops only
+  `target.color`'s mips, never the id texture's, and misses draws made after `generateMipmaps` (found beside scour
+  renderer.gpu.webgpu.device fix 775, which settled the rule on WebGPU).** Apply WebGPU's rule: a pass that clears or
+  draws drops every mip it touches. Closes when the WebGPU mip browser tests (`passMips`, `mipmaps`) run on WebGL too and
+  pass.
+- **(P3) [agent] A `WeaselRenderer` constructor that throws after `openWebGPU` returns leaves the canvas claimed until
+  the page reloads (found beside scour fix 775).** Release the claim (`releaseCanvasContext`) on that path. Closes when a
+  test that makes the constructor throw can open the same canvas again.
+- **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
+  for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
+  test sees an idle renderer draw after a replacement.
+
+- **(P3) [agent] A spring interrupting another spring carries the row move's whole velocity (carried.ts
+  `velocityFor`), including the part a hold keeps from showing: the same fault scour animator.engine.offsets D44 fixed
+  for the switch to coast, on the interrupt path.** Read it through `SpringVoices.velocityShowing` as the coast switch
+  now does. Closes when a test interrupting a held row move's spring starts the new one from the shown velocity.
+- **(P3) [agent] A compositor-run target tween or spring whose setter rounds its destination ends its run at the
+  requested value, then commits the rounded one, so the last frame jumps (found beside scour animator.engine.offsets
+  D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
+  rounding setter sees no jump between the run's last frame and the commit.
+
+- **(P2) [agent] Target offsets on quaternion axes recompose their move and rest in the wrong order: retargeting a
+  spring (offsetPhysics setTarget's shift), canceling a split spring under a hold (offsets.ts commitOffset/keep), and
+  switching a spring to a coast (setTarget(null)) each treat rotation factors as commuting, so the visible orientation
+  jumps (scour animator.engine.offsets D35, D37, D40).** State which end of a target's offset the move sits on, apply
+  it in commitOffset, keep, stoppedAt, setTarget and the coast switch, and test each with noncommuting X and Y
+  rotations. Closes when those three scenarios keep the shown orientation continuous in a test.
+- **(P3) [agent] A target tween's preflight path (offsetTween.ts startOffsetTween, `early`) is built from the
+  predicted standing value, but after the interrupt the path is rebuilt from the committed value a normalizing setter
+  rounded, so a path that throws only at the rounded start still stops the animation it was replacing (scour
+  animator.engine.offsets D39, recurring D13).** Use the preflight path once built, carrying the standing-to-committed
+  difference in the offset, or otherwise make the start never throw after the interrupt. Closes when the
+  rounding-setter scenario from interpolatorThrow.test.ts leaves the previous tween running in a test.
+- **(P3) [agent] Stoat's box label is a child mark with its own fixed 120x80 pose, so resizing a box (kit resize from
+  chapter 15, Box-tool boxes in 16, presets in 17 and on) leaves the text centered in the old rectangle.** Make the
+  label follow its box, either a label that paints in its parent's bounds or a resize behavior that carries a filling
+  child, in every step from 15 on. Closes when resizing a box in each of those steps recenters its label. Also filed
+  from apps.guide-stoat.src.steps.16-tools D8; apps.guide-stoat.src.steps.17-presets D10.
+- **(P3) [agent] ui-lab's badge sliders use static ranges while Badge geometry clamps params against each other
+  (puzzle tab size against adjacent sockets, quatrefoil valley against spike and lobe radii, hexagon truncation, house
+  peak, perforation pitch, puffs width, bites/scallops/perforations spacing floors), so the panel shows and exports
+  values the drawing ignores and the octants sweeps change the valley unannounced.** Have Badge geometry export each
+  param's effective bounds given the others, let labkit number fields take bounds that depend on other values, and
+  derive the lab's ranges and sweeps from them. Closes when no badge slider in ui-lab offers a value its renderer
+  clamps. Also filed from apps.ui-lab.src.badge_2 D12, D14, D15, D16.
+- **(P3) [agent] Lanes contracts a cluster into one block of whole columns before placing, so a cluster whose members
+  the flow separates (Source -> Blur -> Out with Source and Out clustered) creates a false cycle and draws a wire
+  backward.** Lay a cluster's inner columns out with the path lengths through outsiders, and let a block claim only
+  its members' lanes in its columns so an outsider can sit there on another lane. Closes when that pipeline lays out
+  with every wire running forward.
+- **(P3) [agent] An xychart's row count is not stored: xyRows derives it from series lengths and band labels, so a
+  chart with no series cannot hold a row (Add row does nothing) and switching labeled categories to a range drops
+  trailing rows no series reaches.** Store the row count in XyChartData, or keep the band labels as the row record
+  across a kind switch, and read it in xyRows and the structure edits. Closes when Add row works on a chart with no
+  series and a band to range to band switch keeps every row.
+- **(P3) [agent] Sankey draws a link that closes a cycle as an ordinary ribbon from the source's right edge to the
+  target's left edge, so a self-link vanishes under its own node and a back link runs backward through the columns.**
+  Route cycle-closing links as loops around the nodes (out the right, over or under, in the left). Closes when a
+  self-link and a back link each draw a visible loop ribbon.
+- **(P3) [agent] A framed component index shows a different library badge and no Dependencies or History from the same
+  index in the workshop: `mountFrame`/`startIndex` build its `IndexEnv` with `graph: null` and the title-derived
+  library, because the shell config's library table and the component graph never cross the frame protocol.** Send the
+  index's workshop-side context (its graph entry, library label and tint) in the index frame's `init` and again when
+  the graph arrives, and have `indexEnvOf` and `LibraryBadge` read it there. Closes when an index opened in a frame
+  and in the workshop renders the same library badge, Dependencies and History.
+- **(P3) [agent] An annotated capture of a WebGL canvas made without `preserveDrawingBuffer` exports blank:
+  `keepCanvas` (`packages/forge/src/shell/captureLive.ts`) reads `toDataURL` after the buffer was composited and
+  cleared.** Give capture a redraw hook a story's canvas can register (keyed by the canvas element, called
+  synchronously right before `toDataURL`), and have `@weasel-js/loupe`'s `CanvasSource` redraw path register it.
+  Closes when exporting an annotated capture of `LensOverlay.stories.tsx`'s on-demand WebGL story shows its drawn
+  frame.
+- **(P2) [agent] The loupe's Token chain (`packages/forge/src/shell/loupe/tokenChain.ts`) reimplements the cascade and
+  gets it wrong wherever it leaves a rule out: it links both tokens of `var(--a, var(--b))`, ends on `inherit`,
+  credits an inactive `@container` rule and a layered rule over an unlayered one, and its cache key misses
+  `:hover`-style state.** Rebuild it so each step is checked against computed values: a custom property's winning
+  declaration is one whose substituted value matches `getComputedStyle(el).getPropertyValue(name)` (ranking only
+  breaks ties, layers and container conditions included), a `var()` follows only the branch that supplies the value,
+  CSS-wide keywords follow to the parent, and the cache key includes which of the dynamic pseudo-classes match along
+  the element's ancestry. Closes when the token-chain tests cover fallback branches, `inherit`, `@container`, `@layer`
+  and a hover state, all passing.
+- **(P3) [agent] prefs `afterTaken` (`packages/prefs/src/edit/sent.ts`) maps a submitted code origin to the first
+  source slot it finds, so when a copy and its original share one origin at submission and the host gives them
+  separate slots, reopening the moved original restores the copy's callback.** Give each submitted node its own
+  identity in the packed draft, beside the origin it points into, and pair `originsTaken` per node rather than per
+  origin text. Closes when a test of the copy-before-original submission restores each node's own callback.
+- **(P3) [agent] A custom pref kind never reaches a bar menu: `resolveSchemaMenu` draws an app-defined leaf through
+  `MenuSources.customRows`, but `BarMenu` takes no `customRows` and `LeafRenderer` has no menu form, so the kind
+  bench's Menu card, and any `as: 'menu'` group holding a custom kind, leaves it out.** Give a leaf renderer an
+  optional menu-rows form, have `BarMenu` and PrefsBar's menu cells pass the renderer map's through as `customRows`,
+  and pass `renderers` in KindEditor's Menu surface. Closes when the bench's Menu card shows rows for a custom kind
+  whose renderer declares them.
+- **(P2) [agent] hud loupe: an interactive pixel-mode loupe routes presses through the vector lens view
+  (createVectorLens, vectorLens.ts) while it shows a framebuffer crop, so a press can select an object the picture
+  does not show.** Route pixel-mode input by mapping the lens point back through the displayed crop's placement to the
+  canvas point it shows, and dispatch there to the view under it. Closes when a test aims an interactive pixel loupe
+  over a CanvasView panel next to another view and a press selects exactly the object drawn under it in the lens.
+- **(P3) [agent] kernel3d lines: a segment that projects to zero length (both ends on one camera ray) breaks the join
+  between the segments either side of it, since `shaftVertex` and `joinVertex` read only the immediate packed neighbor
+  (`a_adj`).** Have the per-frame screen pass (`lines/screen.ts`) hand each segment end the direction of its nearest
+  neighbor with nonzero screen length, and miter or bevel against that. Closes when a headless line through a
+  depth-only segment draws the same right-angle join as one without it, in a browser test.
+- **(P3) [agent] WebGPU: a custom WGSL `@vertex` stage draws a tile that lies partly off its target at the wrong
+  scale, because `Frame.applyViewport` clamps the viewport and only the kit's own vertex stage reads the group-2 fold
+  that makes up for it.** Set the viewport unclamped where the browser's WebGPU accepts out-of-bounds viewports and
+  drop the fold, or apply the fold for programs that do not bind it. Closes when a custom vertex stage drawing a tile
+  20 px off the canvas's left edge matches the WebGL output in a parity case.
+- **(P2) [agent] Point picking models a stroke as a uniform distance envelope around its outline (inkReach/inkCovers
+  in core's nodeShapes), so it disagrees with what the renderer paints: a pose that stretches a node stretches its
+  drawn stroke but not the pick reach (path and derived painters), a miter tip past the round envelope is unpickable,
+  and a large arrowhead's reach is applied along the whole line.** Pick a stroked outline against the ribbon
+  strokeToPath builds in the renderer's stroke spaces, cached per framed path as derivedPainter's FRAMED is, with
+  heads at their placements, keeping the envelope only as a broad phase. Closes when a stretched stroke, a miter tip
+  and the side of a thin line far from its arrowhead each pick exactly as painted.
+- **(P3) [agent] Path snap targets on a parallax layer other than the gesture's are compared in the wrong plane:
+  sceneSnapIndex indexes each node in its own layer's coordinates and pathSnapSource queries it with probes in the
+  gesture's plane (SnapCollect.plane covers only the probes).** Give the snap query a per-layer plane reader, query
+  each layer's paths with the probe carried into that layer's plane, and map hits back. Closes when a base-layer
+  corner snaps at its drawn location while drawing on an offset parallax layer.
+- **(P2) [agent] The hotkey stack records which entries are held but not which key engaged each, so scopeBindings
+  (routing contributions/assemble.ts) infers the held modifier from the entry's current trigger or override
+  (heldModifierFor) and treats the hotkey tier as proof of a physical hold: a multi-key override, a programmatic
+  engageHotkey, an open keymap sharing the entry's id, two simultaneous modifier holds, and two callers holding one
+  tool on different keys each relax the wrong modifier or none.** Record the engaging key on each hold (none for
+  engageHotkey and keymaps) and relax a held entry's bindings by the modifiers of the holds currently down, the newest
+  hold winning a tie. Closes when each of those five cases matches the held tool's plain drag exactly when its
+  engaging modifier is down.
+- **(P2) [agent] A move behavior places nodes two ways, the group translation and an explicit per-root poses map, and
+  each reader takes one: the Alt-drag clone preview (startCloneBehaviors.shape) reads only the translation and snap,
+  snapBackOrDelete measures only the translated pose, and clampMove clamps only the translation while the frame lets
+  explicit poses win.** Resolve one shown pose per root from both channels in the move frame and have the clone
+  preview, clamp, snap-back and commit all read it. Closes when a snapped slot past a clamp edge is held inside it, a
+  pinned node inside the snap-back radius is kept, and Alt-dragged clones preview their per-root slots.
+- **(P2) [agent] A drop carries a moved root's descendants through two passes that each assume something false:
+  landedCascadeOps (editing move/commit/reparent.ts) converts riders as if they shared the root's source plane and the
+  destination layer even when the subtree keeps its layers, and landedDescendantOps (move/landedDescendants.ts)
+  applies a stored-frame shift to world poses and drops a rider's own caught glide offset.** Replace both with one
+  rider pass that reads each descendant's shown world pose in its own plane before the drop and writes its stored pose
+  through the destination frame and its resulting layer's plane after. Closes when a same-layer reparent with a
+  higher-layer member, a cross-layer drop of a frame with a child on a third layer, a layout drop into a rotated
+  frame, and a drop of an envelope with a gliding member all land their riders where they were shown.
+- **(P2) [agent] The drop preview simulates the source layout's departure on its own (sourceReflow in editing
+  move/layout/dropPass.ts): it keeps only child poses whose bounds or rotation changed, drops the departure's new
+  container bounds, and writes sibling poses that the commit's departure pass then carries descendants by zero.** Have
+  the preview and the commit share one departure result: every returned child pose compared by pose equality, the
+  container's new bounds, and the descendants each change carries. Closes when a sibling mirrored in place, a
+  shrinking tileGrid outline, and a reflowed sibling's descendants each show in the preview and land the same on
+  commit.
+- **(P3) [agent] catchGliding (editing move/layout/glide.ts) records only the x/y offset of a mark caught mid-glide,
+  so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
+  shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
+  caught mid-resize and dragged commits at the size it was held at.
+- **(P3) [agent] A length table numbers a closed run's closing edge end as last + 1 (anchorBreakpoints in geom
+  along/lengthTable.ts), the id the next subpath's first authored anchor takes when a drawing command follows Z, so
+  for M0 0 L10 0 Z L20 0 that run contributes no segments and lengthAtSegmentFraction jumps over its drawn length.**
+  Decide how anchor positions address a closing edge apart from the following subpath (for example, segment fractions
+  counted on segment indices rather than anchor ids). Closes when lengthAtSegmentFraction over that path is continuous
+  and reaches the final segment.
+- **(P2) [agent] Booleans scale their tolerances to the whole input's extent (contours.ts extentOf and probeDistance,
+  curveFaces' tol and minArea, cutEdges' 100 x snap loop cutoff), so a feature small relative to the operands' spread
+  is dropped silently: a thin component of a cut compound path, a small closed curve loop in union and in divide, and
+  a small intact face far from a large one.** Give each test a local scale (the component's own extent or the edge's
+  local thickness) and never discard a closed component without a fallback or a reported failure. Closes when each of
+  those four scenarios keeps its small component.
+- **(P3) [agent] pinWarpMesh's ringsOf (geom warp) passes a self-crossing contour straight to nesting once it exceeds
+  the crossing resolver's work cap, so a large even-odd bow tie's lobes cancel and the pin warp degenerates to a
+  translation.** Resolve crossings with a resolver whose cost scales (sweep based) instead of falling back to
+  unresolved contours. Closes when a bow tie with each side split into 300 segments meshes both lobes.
+- **(P3) [agent] Off the mesh, meshLocator (geom warp/meshMap.ts) extends whichever triangle is nearest, so between
+  disjoint pieces that move apart the pin map jumps at the equidistant line and a stroke crossing the gap gets a
+  step.** Blend the pieces' extrapolants continuously outside the fill, for example by inverse distance to each piece.
+  Closes when the map across the gap between two independently moved squares is continuous.
+- **(P3) [agent] @weasel-js/geom/warp statically imports earcut through pinWarpMesh, so a consumer without the
+  optional earcut peer cannot import even bilinearQuad under native ESM.** Put pin warps (pinWarpMesh, pinWarpSolve
+  and pinWarpMap, and applyPathWarp's pin branch) behind their own subpath or a registered triangulator so the entry
+  loads without earcut. Closes when importing bilinearQuad from the warp entry with earcut absent succeeds in a test
+  that resolves modules natively.
+- **(P2) [agent] A path effect's foundHidden records which sources were hidden before the effect by dependency index,
+  so every dependsOn change must remap it: Set Path leaves the replaced path's entry when it hides a visible
+  replacement, and undoing Set Path or Set Spine restores the positional marker before the inverse dependency remap
+  drops it.** Key foundHidden by source node id (reading the old index form on load) and drop the positional
+  remapping. Closes when retargeting onto a visible path then releasing shows it, and undoing a retarget between two
+  already-hidden guides leaves the original guide hidden on release.
+- **(P2) [agent] `cssFontFamily` and `cssFontFamilyLoading` (`packages/font/src/domFace.ts`) install private outline
+  faces only in the script's own `document.fonts`, so a text-dom overlay mounted in a same-origin iframe draws
+  `registerFontOutlines` runs in the fallback face, with wrapping and caret geometry that differ from the canvas.**
+  Key the face cache by FontFaceSet and take the target document (`cssFontFamily(family, weight, style, doc)`), with
+  text-dom passing the container's ownerDocument from `writeFace`, `applyOverlayStyle` and `holdForFaces`. Closes when
+  a browser test beside `ownDocument.test.ts` shows an iframe overlay drawing a registered outline face.
+- **(P3) [agent] Shifted-punctuation shortcuts match a US layout only: text-dom's `toggleForKey`
+  (`packages/text-dom/src/styleShortcuts.ts`) maps `+`/`_` back through a fixed US table, so on French AZERTY
+  Ctrl+Shift on the `-` key reports `6` and subscript never fires, against the documented matching on the unshifted
+  character.** Give `@weasel-js/gestures` a layout reader (`navigator.keyboard.getLayoutMap()`, cached, refreshed on
+  `layoutchange`, the US table as fallback) that `matchKeyEvent` uses to read a key's unshifted character by its
+  `code`, and drop text-dom's UNSHIFT table. Closes when a test with an AZERTY layout map matches Ctrl+Shift+Digit6 to
+  subscript.
+- **(P2) [agent] The PDF raster fallback for canvas-only glyphs hands `rasterize` the whole text command and isolates
+  its glyphs by clipping to their advance slots (`writeText`, `packages/pdf/src/textOps.ts`), so overhang past a slot
+  is cut off, neighboring embedded ink inside a slot is painted twice, and the whole-command path paints an emoji the
+  writer reported as omitted.** Hand the hook a command in which only the glyphs assigned to the raster carry ink (the
+  rest kept for layout with no paint, without changing shaping) and draw it unclipped. Closes when tests show an
+  italic canvas glyph's overhang kept, no neighboring ink repeated, and a skipped emoji absent from the raster.
+- **(P2) [agent] `writeSegment` (`packages/pdf/src/textSegment.ts`) picks outline painting from fill, stroke, bold and
+  dash checks without asking whether the face supplies outlines, so with an embeddable face whose outline callback
+  returns null a gradient fill drops a stroke the embedded font can draw, translucent synthetic bold turns the text
+  invisible, and `dashLength` reads missing contours as length 0 and lets a dash past the renderer's cap through.**
+  Decide the painting mode once per segment with outline availability as an input, painting from the embedded font
+  where outlines are missing, and settle what the dash cap measures then. Closes when tests cover all three cases with
+  a null outline callback.
+- **(P3) [agent] The mesh swatch from `paintPreviewCss` (`meshPreview` in `packages/paint/src/paintPreview.ts`, shown
+  by `MeshEditor`'s `previewOf`) fades each of its five layers by the paint's opacity, so they stack past it, and
+  blends in sRGB whatever `interpolate` says.** Interpolate its gradients in the paint's space (`in oklab` / `in
+  oklch`), and draw the layers at full alpha with the opacity applied once to the composite, which means the preview
+  returns the opacity apart from the background (or a mask) instead of one background string. Closes when a 50% solid
+  mesh's swatch reads 50% alpha at its center in a browser test, and switching `MeshEditor`'s blend space changes the
+  swatch.
+- **(P3) [agent] Every component that lays itself along a curved `Along` (`PageTabs`, `TabList`, `RadioGroup`, `Jog`,
+  `SwatchGrid`, `SwatchStrip`, `Bar`, the segmented row) returns a different element tree for a curved shape than for
+  a line, so an enclosing run switching between them remounts the items and drops keyboard focus out of the
+  component.** Keep one tree across the switch (the curved wrapper present in both, inert for a line), or restore
+  focus to the same item after the swap, shared by all of them. Closes when a test switches each one's run between
+  line and arc with an item focused and focus stays on that item.

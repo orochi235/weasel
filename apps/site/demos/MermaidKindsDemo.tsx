@@ -11,6 +11,7 @@ import mindmapText from './mermaidKinds/mindmap.mmd?raw';
 import requirementText from './mermaidKinds/requirement.mmd?raw';
 import stateText from './mermaidKinds/state.mmd?raw';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import { useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const SAMPLES = {
@@ -21,6 +22,7 @@ type Kind = keyof typeof SAMPLES;
 const KINDS = (Object.keys(SAMPLES) as Kind[]).map((value) => ({ value, label: value }));
 
 export function MermaidKindsDemo() {
+  const theme = useDiagramTheme();
   const [kind, setKind] = useState<Kind>('class');
   const [specs, setSpecs] = useState<DiagramSpec[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function MermaidKindsDemo() {
     let live = true;
     void Promise.resolve()
       .then(() => DIAGRAM_MERMAID.read!(SAMPLES[kind]))
-      .then(({ document }) => documentSpecs(document).specs)
+      .then(({ document }) => documentSpecs(document, theme).specs)
       .then((next) => {
         if (!live) return;
         setSpecs(next);
@@ -41,7 +43,7 @@ export function MermaidKindsDemo() {
       },
     );
     return () => { live = false; };
-  }, [kind]);
+  }, [kind, theme]);
   // The last kind's diagram or error is cleared at once, not left under the new selection until its read settles.
   const pick = (next: Kind | null) => {
     if (!next) return;

@@ -302,6 +302,10 @@ a:hover { text-decoration: underline; }
   cursor: crosshair;
 }
 
+/* A demo that fills no ground of its own is drawn on white in light mode, which is what the theme's light
+ * canvas colors are made for. */
+:where([data-wzl-mode='light']) .ckd-canvas { background: #fff; }
+
 /* DOM a diagram holds against a node (DiagramOverlaysDemo). */
 .ckd-overlay-card {
   padding: var(--wzl-space-2) var(--wzl-space-3);

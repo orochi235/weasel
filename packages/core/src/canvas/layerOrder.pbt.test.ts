@@ -7,7 +7,7 @@
  * its cycle or the key its chain ends on.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { RenderLayer } from '../core/layers/render';
 import { composeOrderedLayers, placeToolOverlays } from './layerOrder';
 import { STANDARD_SLOTS } from './layerSlots';
@@ -85,9 +85,9 @@ beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 afterEach(() => { warn.mockRestore(); });
 
 describe('composeOrderedLayers against the anchor graph', () => {
-  it('places every layer once, each custom beside its anchor, the unplaceable last with one warning each', () => {
+  it('places every layer once, each custom beside its anchor, the unplaceable last with one warning each', async () => {
     const tally = { placed: 0, chained: 0, cycle: 0, dangling: 0, chainedDangling: 0, offCycle: 0 };
-    fc.assert(fc.property(caseArb, (c) => {
+    await fc.assert(fc.property(caseArb, (c) => {
       warn.mockClear();
       const standardLayers = Object.fromEntries(STANDARD_SLOTS.filter((s) => c.standard[s]).map((s) => [s, L(`std:${s}`)]));
       const sceneLayers = c.sceneKeys?.map((key) => ({ key, layer: L(key) }));
@@ -175,9 +175,9 @@ describe('composeOrderedLayers against the anchor graph', () => {
 });
 
 describe('placeToolOverlays', () => {
-  it('splices before- and after-selection overlays around the selection overlay, top ones last', () => {
+  it('splices before- and after-selection overlays around the selection overlay, top ones last', async () => {
     let anchored = 0;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.integer({ min: 0, max: 5 }), fc.option(fc.nat(), { nil: null }),
       fc.nat(3), fc.nat(3), fc.nat(3),
       (n, selAt, nb, na, nt) => {

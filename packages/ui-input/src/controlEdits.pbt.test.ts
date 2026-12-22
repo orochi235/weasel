@@ -3,7 +3,7 @@
  * what they are sent, with holds, changes of owner, lost targets, and outside writes in between.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { deepEqual } from '@weasel-js/registry';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { createControlEdits, type Edit, type EditPart } from './controlEdits';
@@ -63,9 +63,9 @@ function ownerOf(owner: Owner, previews: boolean) {
 }
 
 describe('createControlEdits — model', () => {
-  it('ends each edit once, puts back its exact start, keeps the owner\'s other changes, and runs one at a time', () => {
+  it('ends each edit once, puts back its exact start, keeps the owner\'s other changes, and runs one at a time', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.constantFrom<Owner>('echoes', 'rounds', 'ignores', 'declines'), fc.boolean(), fc.array(command, { minLength: 15, maxLength: 40 }),
       (kind, previews, commands) => {
         const { state, log, edits } = ownerOf(kind, previews);

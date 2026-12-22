@@ -4,7 +4,7 @@
  * that order from either end and then lets focus go, and focus never lands outside the scope.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { createDomFocusScope } from './createDomFocusScope';
 
@@ -132,9 +132,9 @@ function mount(nodes: readonly Node_[]) {
 afterEach(() => { document.body.replaceChildren(); });
 
 describe('createDomFocusScope', () => {
-  it('orders Tab as the model does', () => {
+  it('orders Tab as the model does', async () => {
     const t = tally();
-    fc.assert(fc.property(roomy, (nodes) => {
+    await fc.assert(fc.property(roomy, (nodes) => {
       document.body.replaceChildren();
       const { root, built } = mount(nodes);
       const want = modelOrder(built);
@@ -147,9 +147,9 @@ describe('createDomFocusScope', () => {
     for (const k of ['several', 'radio', 'skipped', 'declared']) t.atLeast(k, 25);
   }, timeoutFor(RUNS, 10));
 
-  it('walks the order from either end, then lets focus go, never outside the scope', () => {
+  it('walks the order from either end, then lets focus go, never outside the scope', async () => {
     const t = tally();
-    fc.assert(fc.property(roomy, fc.constantFrom<'next' | 'prev'>('next', 'prev'), (nodes, dir) => {
+    await fc.assert(fc.property(roomy, fc.constantFrom<'next' | 'prev'>('next', 'prev'), (nodes, dir) => {
       document.body.replaceChildren();
       const { root, outside } = mount(nodes);
       const scope = createDomFocusScope(root);
@@ -174,9 +174,9 @@ describe('createDomFocusScope', () => {
     t.atLeast('walked', 50);
   }, timeoutFor(RUNS, 10));
 
-  it('steps from where a focused element sat once it stops being tabbable', () => {
+  it('steps from where a focused element sat once it stops being tabbable', async () => {
     const t = tally();
-    fc.assert(fc.property(roomy, fc.nat(), fc.constantFrom<'next' | 'prev'>('next', 'prev'), (nodes, pick, dir) => {
+    await fc.assert(fc.property(roomy, fc.nat(), fc.constantFrom<'next' | 'prev'>('next', 'prev'), (nodes, pick, dir) => {
       document.body.replaceChildren();
       const { root } = mount(nodes);
       for (const el of root.querySelectorAll<HTMLElement>('[tabindex]')) if (el.tabIndex > 0) el.tabIndex = 0;

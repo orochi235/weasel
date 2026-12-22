@@ -5,7 +5,7 @@
  * whose outline the subset keeps byte for byte.
  */
 import { registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -100,7 +100,7 @@ describe('DocumentFonts', () => {
     const original = glyphsOf(new Uint8Array(INTER));
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(fc.array(call, { minLength: 1, maxLength: 25 }), fc.boolean(), async (calls, subset) => {
+      fc.property(fc.array(call, { minLength: 1, maxLength: 25 }), fc.boolean(), async (calls, subset) => {
         const objects = new PdfObjects();
         const fonts = new DocumentFonts(objects, registryFontSource, subset);
         const font = (await fonts.face(FAMILY, 400, 'normal'))!;

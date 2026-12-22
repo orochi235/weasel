@@ -5,7 +5,7 @@
  * clears every shape, and committing the scene again answers nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createAvoidRouter, type AvoidRouter, type AvoidRoutes } from './router';
 import { build, checkRoutes, sceneSpec, stored, type EdgeSpec, type SceneSpec } from './scenes.fixture';
@@ -111,8 +111,8 @@ const commands = fc.commands([
 ], { maxCommands: 8 });
 
 describe('createAvoidRouter through an editing session', () => {
-  it('holds routes that fit and clear every shape after each commit, and answers nothing again', () => {
-    fc.assert(fc.property(sceneSpec, commands, (spec, cmds) => {
+  it('holds routes that fit and clear every shape after each commit, and answers nothing again', async () => {
+    await fc.assert(fc.property(sceneSpec, commands, (spec, cmds) => {
       const router = createAvoidRouter();
       const input = build(spec);
       const m: Model = { spec, held: stored(input, router.update(input)) };

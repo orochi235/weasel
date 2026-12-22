@@ -32,7 +32,7 @@ export const HOST = [
   'useActionSet', 'useStandardDeps', 'StandardDeps',
   'createPoseFeed', 'FeedDelta', 'createEnteredGroupScope', 'useEnteredGroup',
   'documentOf', 'scenePoseFrame', 'GesturePreviewSource',
-  'createEditingSession', 'isEditingSession', 'useEditingSession', 'EditingSession',
+  'createEditingSession', 'isEditingSession', 'useEditingSession', 'EditingSession', 'EditingSessionOptions',
   'WeaselProvider', 'CANVAS_CONTEXT_ATTRIBUTES', 'watchDevicePixelRatio',
 ];
 

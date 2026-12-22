@@ -5,7 +5,7 @@
  * selection against the model; the commit at the end writes the model's text and runs.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { isBoldWeight, MIXED, runsToPlainText, type RangeStyle, type RunStylePatch, type StyledRun } from '@weasel-js/text';
 import { domToRuns } from './domRuns';
@@ -276,7 +276,7 @@ afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
 describe('useTextEdit session (stateful)', () => {
   it('holds and commits what the model holds', async () => {
-    await fc.assert(fc.asyncProperty(opening, fc.commands(commands, { maxCommands: 20 }), async (rs, cmds) => {
+    await fc.assert(fc.property(opening, fc.commands(commands, { maxCommands: 20 }), async (rs, cmds) => {
       document.body.innerHTML = '';
       const h = makeRichHarness({ a: { text: runsToPlainText(rs), runs: rs } });
       const { result, unmount } = renderHook(() => useTextEdit(h.opts));

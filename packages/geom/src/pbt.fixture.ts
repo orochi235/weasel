@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by geom's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { multiply, rotate, scale, translate, type Affine } from './affine';
 import type { Box } from './box';
 import type { Path, RectPath } from './path';

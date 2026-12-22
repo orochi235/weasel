@@ -2,7 +2,7 @@
  * Random draw-command trees for the culling property tests, and the oracle they check a cull against: every command
  * painting a point inside the view stays, and nothing is reordered or changed. Test-only.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect } from 'vitest';
 import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import { getMesh } from './cache/cache';

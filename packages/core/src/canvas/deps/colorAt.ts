@@ -22,6 +22,8 @@ export interface ColorAtSource {
   dims: () => { width: number; height: number; dpr: number } | null;
   /** What the canvas hands its layers as `data`. */
   data?: () => unknown;
+  /** Who paints the layers in the page's place, a render worker: it answers instead, later. Null while the page does. */
+  painter?: () => { colorAt: (point: { x: number; y: number }) => Promise<string | null> } | null;
 }
 
 export function useColorAtDepSource(source: ColorAtSource): void {
@@ -30,6 +32,8 @@ export function useColorAtDepSource(source: ColorAtSource): void {
   const latest = useLatest(source);
   useDepSource('colorAt', (): ColorAtDep => (point) => {
     const s = latest.current;
+    const painter = s.painter?.();
+    if (painter) return painter.colorAt(point);
     const dims = s.dims();
     if (!dims) return null;
     return sampler.sample({ layers: s.layers(), data: s.data?.(), view: s.view(), dims, point });

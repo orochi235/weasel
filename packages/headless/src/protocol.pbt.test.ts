@@ -5,7 +5,7 @@
  * all is read or refused, never thrown on as a `TypeError`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readPageRequest, sceneFromWire, sceneToWire, type PageRequest } from './protocol';
 
 function runs(n: number): { numRuns: number } {
@@ -55,10 +55,10 @@ const plain = (v: unknown): unknown => {
 };
 
 describe('scene snapshots on the wire', () => {
-  it('come back through JSON as they went, typed arrays of every kind and non-finite floats included', () => {
+  it('come back through JSON as they went, typed arrays of every kind and non-finite floats included', async () => {
     let arrays = 0;
     let nonFinite = 0;
-    fc.assert(fc.property(fc.array(fc.tuple(key, tree), { maxLength: 4 }).map(own), fc.boolean(), (snapshot, live) => {
+    await fc.assert(fc.property(fc.array(fc.tuple(key, tree), { maxLength: 4 }).map(own), fc.boolean(), (snapshot, live) => {
       const scene = live ? { toJSON: () => snapshot } : snapshot;
       const json = JSON.stringify(sceneToWire(scene));
       const back = sceneFromWire(JSON.parse(json) as object);
@@ -105,20 +105,20 @@ const broken = fc.tuple(request, fc.constantFrom(
 });
 
 describe('render requests', () => {
-  it('read back as themselves through JSON', () => {
-    fc.assert(fc.property(request, (req) => {
+  it('read back as themselves through JSON', async () => {
+    await fc.assert(fc.property(request, (req) => {
       const sent = JSON.parse(JSON.stringify(req)) as unknown;
       expect(readPageRequest(sent)).toEqual(JSON.parse(JSON.stringify(req)));
     }), runs(300));
   }, timeoutFor(300, 1));
 
-  it('refuse one with a field broken, naming the field', () => {
-    fc.assert(fc.property(broken, ({ req, field }) => {
+  it('refuse one with a field broken, naming the field', async () => {
+    await fc.assert(fc.property(broken, ({ req, field }) => {
       expect(() => readPageRequest(req)).toThrow(new RegExp(`headless render request: ${field}\\b`));
     }), runs(300));
   }, timeoutFor(300, 1));
 
-  it('read or refuse any JSON with a documented error, never a TypeError', () => {
+  it('read or refuse any JSON with a documented error, never a TypeError', async () => {
     let read = 0;
     let refused = 0;
     const anyRequest = fc.oneof(
@@ -129,7 +129,7 @@ describe('render requests', () => {
       }, { requiredKeys: [] }),
       request.map((r) => JSON.parse(JSON.stringify(r)) as unknown),
     );
-    fc.assert(fc.property(anyRequest, (value) => {
+    await fc.assert(fc.property(anyRequest, (value) => {
       try {
         readPageRequest(value);
         read++;

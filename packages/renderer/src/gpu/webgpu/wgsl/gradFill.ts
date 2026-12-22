@@ -32,7 +32,7 @@ fn shadePaint(world: vec2f) -> vec4f {
 export const GRAD_FILL_WGSL = /* wgsl */ `${uniformsWgsl([...PAINT_VERTEX_MEMBERS, ...GRAD_PAINT_WGSL.members])}
 ${PAINT_VERTEX_WGSL}${GRAD_PAINT_WGSL.code}
 @fragment fn fs(in: VOut) -> WeaselOut {
-  return weasel_out(shadePaint(in.v_world), u.u_weaselId);
+  return weasel_out(shadePaint(in.v_world), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 

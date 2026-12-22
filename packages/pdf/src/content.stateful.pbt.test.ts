@@ -4,7 +4,7 @@
  * unit through the matrices in force where it was written, every matrix entry within four decimals of
  * its axis, and after any rollback the stream is what the operators kept write afresh.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ContentStream } from './content';
 import { latin1 } from './latin1';
@@ -122,9 +122,9 @@ const commands = [
 ];
 
 describe('a content stream, op by op', () => {
-  it('writes every number finely enough for the matrices in force, through any run of saves, restores, and rollbacks', () => {
+  it('writes every number finely enough for the matrices in force, through any run of saves, restores, and rollbacks', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.commands(commands, { maxCommands: 200, size: 'large' }), (cmds) => {
         const m: Model = { kept: [], scales: [], marks: [] };
         fc.modelRun(() => ({ model: m, real: { out: new ContentStream() } }), cmds);

@@ -5,7 +5,7 @@
  * and settled in any order against a model of their states.
  */
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createIconRegistry, IconNamespaceClaimedError, type IconRegistry } from './registry';
 import type { IconRef } from './names';
 import type { IconGlyph, IconTable } from './table';
@@ -187,12 +187,12 @@ const commands = fc.commands([
 ], { maxCommands: 30 });
 
 describe('icon registry against a model', () => {
-  it('resolves every ref, owner, and entry as the model does after every step', () => {
+  it('resolves every ref, owner, and entry as the model does after every step', async () => {
     // Registrations under one key stack on purpose; @weasel-js/registry tests the clash warning.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
     tally.clear();
-    fc.assert(fc.property(fc.array(tableArb, { maxLength: 2 }), commands, (seed, cmds) => {
+    await fc.assert(fc.property(fc.array(tableArb, { maxLength: 2 }), commands, (seed, cmds) => {
       const m: Model = { tables: [], overrides: [] };
       const claims = new Map<string, string>();
       const initial = seed.filter((t) => {
@@ -231,7 +231,7 @@ describe('icon variants against a model', () => {
         }),
       },
     );
-    await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 8, maxLength: 30 }), async (steps) => {
+    await fc.assert(fc.property(fc.array(step, { minLength: 8, maxLength: 30 }), async (steps) => {
       const r = createIconRegistry([table('core', '@a', [['undo', glyph('u')]])]);
       const errors = console.error;
       console.error = () => {};

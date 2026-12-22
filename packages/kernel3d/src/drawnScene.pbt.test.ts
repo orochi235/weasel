@@ -3,7 +3,7 @@
  * paints with a loop of its own, so the rules stand in for it. See core's `canvas/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, DRAWS_SELF, IDENTITY_POSE_COMPOSITION, nodeGates } from '@weasel-js/core';
 import {
   drawnSpecFromForTests as drawnSpecFrom, isOperandForTests as isOperand, modelLockedForTests as modelLocked, modelPartsForTests as modelParts,
@@ -53,10 +53,10 @@ function drawsSelf(spec: DrawnSpec, i: number): boolean {
 }
 
 describe('a ray pick', () => {
-  it('meets every box that draws itself and is in reach, the nearest last', () => {
+  it('meets every box that draws itself and is in reach, the nearest last', async () => {
     const seen = tally();
     const half = fc.integer({ min: 0, max: 250 }).map((n) => n + 0.4);
-    fc.assert(fc.property(drawnSpec, fc.nat(), half, half, (spec, at, fx, fy) => {
+    await fc.assert(fc.property(drawnSpec, fc.nat(), half, half, (spec, at, fx, fy) => {
       // Through one of the boxes most of the time.
       const aim = spec.nodes[at % spec.nodes.length]!.pose;
       const [x, y] = at % 5 === 0 ? [fx, fy] : [aim.x + (fx % aim.width), aim.y + (fy % aim.height)];

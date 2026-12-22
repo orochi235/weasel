@@ -4,7 +4,7 @@
  * point less its start.
  */
 import { expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs } from '../../pbt.fixture';
 import { createGestureFacts } from './gestureFacts';
 import { buildInvocationCtx } from './invocationCtx';
@@ -26,8 +26,8 @@ function contexts(press: { x: number; y: number }, moves: { x: number; y: number
   });
 }
 
-it('reads a drag\'s deltas alike wherever the world, the page, and the host sit', () => {
-  fc.assert(fc.property(pt, fc.array(pt, { minLength: 1, maxLength: 8 }), pt, pt, pt, pt, (press, moves, world, rect, shift, worldShift) => {
+it('reads a drag\'s deltas alike wherever the world, the page, and the host sit', async () => {
+  await fc.assert(fc.property(pt, fc.array(pt, { minLength: 1, maxLength: 8 }), pt, pt, pt, pt, (press, moves, world, rect, shift, worldShift) => {
     const here = contexts(press, moves, world, rect);
     const there = contexts(
       { x: press.x + shift.x, y: press.y + shift.y },

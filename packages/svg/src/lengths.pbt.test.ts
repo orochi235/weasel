@@ -4,7 +4,7 @@
  * `height` written by `serializeSvg` read back as given, at any magnitude.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import type { SvgPathNode } from './types';
@@ -37,9 +37,9 @@ const widthOf = (xml: string): number => {
 };
 
 describe('lengths, property', () => {
-  it('reads an absolute unit at 96 per inch, an em of the font size, in any case and number spelling', () => {
+  it('reads an absolute unit at 96 per inch, an em of the font size, in any case and number spelling', async () => {
     let ems = 0;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       spelled.filter(({ n }) => n > 0 && n < 1e30), fc.constantFrom(...Object.keys(PX), 'em'), fc.boolean(),
       fc.integer({ min: 1, max: 100 }),
       ({ text, n }, unit, upper, fontSize) => {
@@ -53,8 +53,8 @@ describe('lengths, property', () => {
     expect(ems).toBeGreaterThan(runs(N).numRuns / 30);
   }, timeoutFor(N, 10));
 
-  it('reads a percentage of the root viewBox: width on x, height on y, the normalized diagonal for a radius', () => {
-    fc.assert(fc.property(
+  it('reads a percentage of the root viewBox: width on x, height on y, the normalized diagonal for a radius', async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: 1, max: 4000 }), fc.integer({ min: 1, max: 4000 }), fc.integer({ min: 1, max: 300 }),
       (vw, vh, pct) => {
         const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${vw * 3}mm">`
@@ -73,14 +73,14 @@ describe('lengths, property', () => {
     ), runs(N));
   }, timeoutFor(N, 10));
 
-  it('never reads a non-finite length, whatever the attribute says', () => {
+  it('never reads a non-finite length, whatever the attribute says', async () => {
     const unit = fc.constantFrom('', 'px', 'mm', 'in', 'em', 'ex', '%', 'vw', 'Q', 'deg');
     const raw = fc.oneof(
       fc.tuple(fc.double(), unit).map(([d, u]) => `${d}${u}`),
       fc.tuple(spelled, unit).map(([s, u]) => `${s.text}${u}`),
       fc.constantFrom('1e309', '-1e309px', '1e308in', '1e400%', 'Infinity', 'NaN', '', '  5  mm', '5 mm', '1e-400em'),
     );
-    fc.assert(fc.property(raw, raw, fc.oneof(raw, fc.constant('16')), (w, x, fontSize) => {
+    await fc.assert(fc.property(raw, raw, fc.oneof(raw, fc.constant('16')), (w, x, fontSize) => {
       const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 10" width="${w}" height="${x}">`
         + `<rect font-size="${fontSize}" x="${x}" width="${w}" height="1"/></svg>`;
       const out = parseSvg(xml);
@@ -101,9 +101,9 @@ describe('the root viewport through serializeSvg, property', () => {
     fc.constantFrom(1e21, -1e21, 1e-7, 5e-324, 1e303, -Number.MAX_VALUE, Number.MAX_VALUE),
   );
 
-  it('writes viewBox, width, and height that read back as given, to six decimals', () => {
+  it('writes viewBox, width, and height that read back as given, to six decimals', async () => {
     let huge = 0;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.record({ x: magnitude, y: magnitude, width: magnitude.map(Math.abs), height: magnitude.map(Math.abs) }),
       magnitude.map(Math.abs), magnitude.map(Math.abs),
       (viewBox, width, height) => {

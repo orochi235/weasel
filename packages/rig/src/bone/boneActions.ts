@@ -3,7 +3,7 @@ import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/history';
 import type { Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core';
-import { rigMembersOf, unplaceSkeleton, type RigNodeData } from '@weasel-js/core';
+import { rigMembersOf, unplaceSkeleton, worldPoseOf, type RigNodeData } from '@weasel-js/core';
 import { addJoint, dropSkinJoints, jointPositions, moveJoint, removeJoint } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 import { screenJointAt, viewScaleFor, type PlacedRig } from './placedRig';
@@ -43,7 +43,7 @@ function commitSkeleton(
   const scene = env.scene();
   const node = scene.get(id);
   if (!node) return;
-  const skeleton = unplaceSkeleton(next, node.pose, descriptor);
+  const skeleton = unplaceSkeleton(next, worldPoseOf(scene, id, 'document'), descriptor);
   const ops: Op[] = [coreOps.setData({
     id, from: node.data, to: { ...(node.data as object), skeleton }, label,
   })];

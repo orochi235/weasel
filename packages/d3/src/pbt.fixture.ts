@@ -2,7 +2,7 @@
  * fast-check arbitraries and a headless scene and animator shared by d3's property tests. Test-only: nothing in
  * the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, type Scene } from '@weasel-js/core';
 import { createHostedAnimator, type Animator } from '@weasel-js/animator';
 

@@ -4,7 +4,7 @@
  * helpers, and the ordinal and band scales' edges: duplicate keys, empty and degenerate ranges, padding at its ends.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { anyFinite, anyNumber, runs, tally, timeoutFor } from './pbt.fixture';
 import { bandScale } from './band';
 import { formatNumber, linearScale } from './linear';
@@ -28,9 +28,9 @@ const positive = fc.oneof(fc.double({ min: 1e-6, max: 1e9, noNaN: true }), fc.co
 const near = (a: number, b: number, tol = 1e-9): boolean => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
 
 describe('a scale turned round', () => {
-  it('maps a value alike with its domain and range both reversed, and ticks the same values backward', () => {
+  it('maps a value alike with its domain and range both reversed, and ticks the same values backward', async () => {
     const seen = tally();
-    fc.assert(fc.property(end, end, range, anyFinite, count, (d0, d1, [r0, r1], v, n) => {
+    await fc.assert(fc.property(end, end, range, anyFinite, count, (d0, d1, [r0, r1], v, n) => {
       fc.pre(d0 !== d1 && Number.isFinite(d1 - d0));
       const a = linearScale({ domain: [d0, d1], range: [r0, r1] });
       const b = linearScale({ domain: [d1, d0], range: [r1, r0] });
@@ -38,7 +38,7 @@ describe('a scale turned round', () => {
       expect(b.ticks(n)).toEqual([...a.ticks(n)].reverse());
       seen.count('linear');
     }), runs(RUNS));
-    fc.assert(fc.property(positive, positive, range, count, (d0, d1, [r0, r1], n) => {
+    await fc.assert(fc.property(positive, positive, range, count, (d0, d1, [r0, r1], n) => {
       fc.pre(d0 !== d1);
       const a = logScale({ domain: [d0, d1], range: [r0, r1] });
       const b = logScale({ domain: [d1, d0], range: [r1, r0] });
@@ -48,7 +48,7 @@ describe('a scale turned round', () => {
       seen.count('log');
     }), runs(RUNS));
     const instant = fc.integer({ min: -8.64e15, max: 8.64e15 });
-    fc.assert(fc.property(instant, instant, range, count, (d0, d1, [r0, r1], n) => {
+    await fc.assert(fc.property(instant, instant, range, count, (d0, d1, [r0, r1], n) => {
       fc.pre(d0 !== d1);
       const a = timeScale({ domain: [d0, d1], range: [r0, r1] });
       const b = timeScale({ domain: [d1, d0], range: [r1, r0] });
@@ -59,8 +59,8 @@ describe('a scale turned round', () => {
     seen.atLeast('log', RUNS / 2);
   }, timeoutFor(RUNS, 6));
 
-  it('labels through a replaced format, whatever the count', () => {
-    fc.assert(fc.property(count, anyFinite, (n, v) => {
+  it('labels through a replaced format, whatever the count', async () => {
+    await fc.assert(fc.property(count, anyFinite, (n, v) => {
       const own = (x: number) => `<${x}>`;
       for (const s of [
         linearScale({ domain: [0, 10], range: [0, 1] }), logScale({ domain: [1, 1000], range: [0, 1] }),
@@ -73,9 +73,9 @@ describe('a scale turned round', () => {
 });
 
 describe('linearScale.spacedTicks', () => {
-  it('lays ticks ascending inside the inset domain, on one even step, at least the spacing apart, labeled apart', () => {
+  it('lays ticks ascending inside the inset domain, on one even step, at least the spacing apart, labeled apart', async () => {
     const seen = tally();
-    fc.assert(fc.property(end, end, range, fc.double({ min: 1, max: 400, noNaN: true }), fc.integer({ min: 0, max: 60 }),
+    await fc.assert(fc.property(end, end, range, fc.double({ min: 1, max: 400, noNaN: true }), fc.integer({ min: 0, max: 60 }),
       (d0, d1, [r0, r1], minSpacing, inset) => {
         fc.pre(d0 !== d1 && Number.isFinite(d1 - d0) && r0 !== r1);
         const s = linearScale({ domain: [d0, d1], range: [r0, r1] });
@@ -102,8 +102,8 @@ describe('linearScale.spacedTicks', () => {
 });
 
 describe('tick labels', () => {
-  it('writes a value to its places without an exponent or a negative zero, and reads back to them', () => {
-    fc.assert(fc.property(anyFinite, fc.oneof(fc.integer({ min: 0, max: 20 }), fc.integer({ min: -5, max: 130 })), (v, d) => {
+  it('writes a value to its places without an exponent or a negative zero, and reads back to them', async () => {
+    await fc.assert(fc.property(anyFinite, fc.oneof(fc.integer({ min: 0, max: 20 }), fc.integer({ min: -5, max: 130 })), (v, d) => {
       const text = toFixedPlain(v, d);
       expect(text).not.toMatch(/e/i);
       const places = Math.min(100, Math.max(0, d));
@@ -114,8 +114,8 @@ describe('tick labels', () => {
     }), runs(RUNS));
   });
 
-  it('counts the places a column needs, so every value written to them reads back', () => {
-    fc.assert(fc.property(fc.array(fc.oneof(fc.integer({ min: -1e6, max: 1e6 }).map((k) => k / 1000), anyNumber), { maxLength: 6 }), (values) => {
+  it('counts the places a column needs, so every value written to them reads back', async () => {
+    await fc.assert(fc.property(fc.array(fc.oneof(fc.integer({ min: -1e6, max: 1e6 }).map((k) => k / 1000), anyNumber), { maxLength: 6 }), (values) => {
       const d = tickDecimals(values);
       expect(d).toBeGreaterThanOrEqual(0);
       expect(d).toBeLessThanOrEqual(100);
@@ -125,8 +125,8 @@ describe('tick labels', () => {
     }), runs(RUNS));
   });
 
-  it('reads a value on a tick grid back from its label', () => {
-    fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), fc.integer({ min: -12, max: 12 }), fc.constantFrom(1, 2, 5), (i, p, m) => {
+  it('reads a value on a tick grid back from its label', async () => {
+    await fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), fc.integer({ min: -12, max: 12 }), fc.constantFrom(1, 2, 5), (i, p, m) => {
       const step = m * 10 ** p;
       const v = Number((i * step).toPrecision(15));
       expect(near(Number(formatNumber(v, step)), v, 1e-12)).toBe(true);
@@ -136,8 +136,8 @@ describe('tick labels', () => {
 
 describe('ordinalScale', () => {
   const key = fc.constantFrom('a', 'b', 'c', 'd', '', '__proto__', 'constructor');
-  it('gives each key one value for good, in domain order, wrapping the range, new keys joining after', () => {
-    fc.assert(fc.property(fc.array(key, { maxLength: 6 }), fc.array(fc.integer(), { minLength: 1, maxLength: 4 }), fc.array(key, { maxLength: 10 }),
+  it('gives each key one value for good, in domain order, wrapping the range, new keys joining after', async () => {
+    await fc.assert(fc.property(fc.array(key, { maxLength: 6 }), fc.array(fc.integer(), { minLength: 1, maxLength: 4 }), fc.array(key, { maxLength: 10 }),
       (domain, range, asks) => {
         const s = ordinalScale({ domain, range });
         const firsts = new Map<string, number>();
@@ -156,9 +156,9 @@ describe('ordinalScale', () => {
 
 describe('bandScale', () => {
   const pad = fc.oneof(fc.double({ min: 0, max: 1, noNaN: true }), fc.constantFrom(0, 1), anyNumber);
-  it('lays one band per distinct key inside the range, apart, mirrored when the range turns round', () => {
+  it('lays one band per distinct key inside the range, apart, mirrored when the range turns round', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.uniqueArray(fc.constantFrom('a', 'b', 'c', 'd', 'e', 'f'), { maxLength: 6 }), range,
+    await fc.assert(fc.property(fc.uniqueArray(fc.constantFrom('a', 'b', 'c', 'd', 'e', 'f'), { maxLength: 6 }), range,
       fc.option(pad, { nil: undefined }), fc.option(pad, { nil: undefined }), (domain, [r0, r1], paddingInner, paddingOuter) => {
         const s = bandScale({ domain, range: [r0, r1], paddingInner, paddingOuter });
         const t = bandScale({ domain, range: [r1, r0], paddingInner, paddingOuter });

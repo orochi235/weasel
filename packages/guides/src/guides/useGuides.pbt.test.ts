@@ -4,7 +4,7 @@
  * `guides`, `getGuides`, and that `subscribe` heard a change exactly when the list changed.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, renderHook } from '@testing-library/react';
 import type { Op } from '@weasel-js/core';
 import { eighth, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -79,8 +79,8 @@ function setup(): Real {
 
 
 describe('useGuides, stateful', () => {
-  it('holds the list a plain model holds through any adds, removes, and clears', () => {
-    fc.assert(fc.property(fc.commands([
+  it('holds the list a plain model holds through any adds, removes, and clears', async () => {
+    await fc.assert(fc.property(fc.commands([
       guide.map((g) => new Add(g)),
       guide.map((g) => new Add(g)),
       guide.map((g) => new Add(g)),
@@ -93,7 +93,7 @@ describe('useGuides, stateful', () => {
     for (const what of ['add', 'replace', 'remove', 'remove missing', 'clear']) seen.atLeast(what, 15);
   }, TIMEOUT);
 
-  it('undoing guide ops in reverse returns each earlier list, in order, and redoing them returns each later one', () => {
+  it('undoing guide ops in reverse returns each earlier list, in order, and redoing them returns each later one', async () => {
     const t = tally();
     // Each step: add a new guide or one over an id there is, move or remove one there is, or undo / redo.
     const action = fc.oneof(
@@ -103,7 +103,7 @@ describe('useGuides, stateful', () => {
       { arbitrary: fc.constant({ kind: 'undo' as const }), weight: 2 },
       { arbitrary: fc.constant({ kind: 'redo' as const }), weight: 2 },
     );
-    fc.assert(fc.property(fc.array(action, { minLength: 5, maxLength: 30 }), (actions) => {
+    await fc.assert(fc.property(fc.array(action, { minLength: 5, maxLength: 30 }), (actions) => {
       const r = setup();
       // A few guides before any op, so removals come from the middle of the list too.
       const seeded: Guide[] = [0, 1, 2, 3].map((i) => ({ id: `s${i}`, axis: i % 2 ? 'y' : 'x', offset: i * 10 }));

@@ -5,7 +5,7 @@
  * ancestors', and a listener heard a notice exactly when some leaf it reads through changed.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createKitSettingsStore, type WritableKitSettingsStore } from './kitSettings';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -37,7 +37,7 @@ const copy = (t: Tree): Tree => own(Object.entries(t).map(([k, v]) => [k, v !== 
 const counts = tally();
 
 describe('kit settings stores against a model', () => {
-  it('read through to their ancestors and notify exactly when a leaf read through changed', () => {
+  it('read through to their ancestors and notify exactly when a leaf read through changed', async () => {
     const step = fc.oneof(
       fc.record({ op: fc.constant('set' as const), at: fc.nat({ max: 2 }), tree: treeArb }),
       // The store's own tree again, rebuilt: a set that changes nothing, `NaN` and `-0` leaves included.
@@ -45,7 +45,7 @@ describe('kit settings stores against a model', () => {
       fc.record({ op: fc.constant('listen' as const), at: fc.nat({ max: 2 }) }),
       fc.record({ op: fc.constant('unlisten' as const), at: fc.nat({ max: 2 }) }),
     );
-    fc.assert(fc.property(fc.array(step, { minLength: 5, maxLength: 60 }), (steps) => {
+    await fc.assert(fc.property(fc.array(step, { minLength: 5, maxLength: 60 }), (steps) => {
       const trees: Tree[] = [{}, {}, {}];
       // Typed loosely: the paths are prototype names no declared settings tree holds.
       type Loose = Record<string, never>;

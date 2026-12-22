@@ -6,7 +6,7 @@
  * listener that retries a failed variant from inside the failure's notice, against a count of loader failures.
  */
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createIconRegistry, IconNamespaceClaimedError, type IconRegistry } from './registry';
 import type { IconRef } from './names';
 import type { IconGlyph, IconTable } from './table';
@@ -197,7 +197,7 @@ function actArb(glyphs: Map<string, IconGlyph>): fc.Arbitrary<Act> {
 }
 
 describe('icon registry with listeners acting mid-notice', () => {
-  it('resolves every ref, owner, and entry as the model does, through nested changes', () => {
+  it('resolves every ref, owner, and entry as the model does, through nested changes', async () => {
     // Registrations under one key stack on purpose; @weasel-js/registry tests the clash warning.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     onTestFinished(() => warn.mockRestore());
@@ -210,7 +210,7 @@ describe('icon registry with listeners acting mid-notice', () => {
     const errors = console.error;
     console.error = () => {};
     try {
-      fc.assert(fc.property(cmds, (steps) => {
+      await fc.assert(fc.property(cmds, (steps) => {
         const r = createIconRegistry();
         const real: Real = { r, adds: [], overs: [], armed: undefined, heard: 0, skip: 0, thrown: undefined };
         r.subscribe(() => { real.heard++; });
@@ -244,7 +244,7 @@ describe('a variant retried from its failure notice', () => {
     const errors = console.error;
     console.error = () => {};
     try {
-      await fc.assert(fc.asyncProperty(fc.nat({ max: 4 }), fc.nat({ max: 4 }), fc.constantFrom('v', '__proto__', 'toString'),
+      await fc.assert(fc.property(fc.nat({ max: 4 }), fc.nat({ max: 4 }), fc.constantFrom('v', '__proto__', 'toString'),
         async (failures, retries, name) => {
           const r = createIconRegistry();
           let calls = 0;

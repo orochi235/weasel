@@ -103,6 +103,12 @@ export interface StorySpec<C = Record<string, never>, S = undefined> {
   timeline?: TimelineSpec | ((config: C) => TimelineSpec);
 }
 
+/** labkit's `AnswerSource`, which answers for trial `null` too: a story rendered outside a lab. */
+export interface StoryAnswers {
+  subscribe(trialId: string | null, listener: () => void): () => void;
+  version(trialId: string | null): unknown;
+}
+
 /** One story, normalized — what both the native and CSF loaders produce. */
 export interface LoadedStory {
   id: string;
@@ -120,11 +126,12 @@ export interface LoadedStory {
   /** Globals the story sets for itself, over whatever the toolbar sets: a CSF story's and its meta's `globals`. */
   globals?: StoryGlobals;
   play: ((ctx: PlayContext) => void | Promise<void>) | null;
-  /** The timeline the story declares, for a config; null when it declares none. */
-  timeline: ((config: unknown) => TimelineSpec | null) | null;
-  /** Subscribes to the story's schema answering differently under the same config, as a CSF story's `showIf` does
-   *  once `updateArgs` keeps an arg in its frame; the frame answers again. Returns the unsubscribe. */
-  onAnswersStale?: (listener: () => void) => () => void;
+  /** The timeline the story declares, for a config and the trial asking, which is `null` or absent outside a lab;
+   *  null when it declares none. */
+  timeline: ((config: unknown, trialId?: string | null) => TimelineSpec | null) | null;
+  /** Says when the story's schema answers differently for a trial under the same config, as a CSF story's `showIf`
+   *  does once `updateArgs` keeps an arg in its frame. An isolated story's frame asks it for trial `null`. */
+  answers?: StoryAnswers;
 }
 
 /** One story as the index knows it, before its module is loaded. */

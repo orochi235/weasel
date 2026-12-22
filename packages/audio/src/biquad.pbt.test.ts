@@ -5,7 +5,7 @@
  * peaking filter lifts its center by its gain.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { biquadCoefficients, biquadResponseDb, type BiquadCoefficients } from './biquad';
 import { anyFinite, runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -23,8 +23,8 @@ const stable = (c: BiquadCoefficients): boolean => Math.abs(c.a2) < 1 && Math.ab
 const finite = (c: BiquadCoefficients): boolean => Object.values(c).every(Number.isFinite);
 
 describe('biquadCoefficients', () => {
-  it('is finite for any finite cutoff, Q, and gain, and writes into `into` what it returns fresh', () => {
-    fc.assert(fc.property(type, anyFinite, rate, fc.oneof(q, anyFinite), fc.oneof(gain, anyFinite), (t, f, sr, Q, g) => {
+  it('is finite for any finite cutoff, Q, and gain, and writes into `into` what it returns fresh', async () => {
+    await fc.assert(fc.property(type, anyFinite, rate, fc.oneof(q, anyFinite), fc.oneof(gain, anyFinite), (t, f, sr, Q, g) => {
       const c = biquadCoefficients(t, f, sr, Q, g);
       expect(finite(c), JSON.stringify(c)).toBe(true);
       const into: BiquadCoefficients = { b0: 9, b1: 9, b2: 9, a1: 9, a2: 9 };
@@ -34,9 +34,9 @@ describe('biquadCoefficients', () => {
   }, timeoutFor(RUNS, 2));
 
   // Past ±120 dB a shelf's pole sits within rounding of z = 1 at a low cutoff.
-  it('is stable for a cutoff inside the band', () => {
+  it('is stable for a cutoff inside the band', async () => {
     const seen = tally();
-    fc.assert(fc.property(type, fc.double({ min: 0, max: 1, noNaN: true }), rate, q, fc.double({ min: -120, max: 120, noNaN: true }), (t, u, sr, Q, g) => {
+    await fc.assert(fc.property(type, fc.double({ min: 0, max: 1, noNaN: true }), rate, q, fc.double({ min: -120, max: 120, noNaN: true }), (t, u, sr, Q, g) => {
       const f = 10 + u * (sr * 0.49 - 10);
       const c = biquadCoefficients(t, f, sr, Q, g);
       expect(stable(c), `${t} ${f} Hz at ${sr}, Q ${Q}, gain ${g}: ${JSON.stringify(c)}`).toBe(true);
@@ -45,8 +45,8 @@ describe('biquadCoefficients', () => {
     for (const t of TYPES) seen.atLeast(t, RUNS / 20);
   }, timeoutFor(RUNS, 2));
 
-  it('flat through an allpass, whole at DC through a lowpass, and lifted by its gain at a peaking center', () => {
-    fc.assert(fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), rate, fc.double({ min: 0.1, max: 30, noNaN: true }), fc.double({ min: -24, max: 24, noNaN: true }), (u, v, sr, Q, g) => {
+  it('flat through an allpass, whole at DC through a lowpass, and lifted by its gain at a peaking center', async () => {
+    await fc.assert(fc.property(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), rate, fc.double({ min: 0.1, max: 30, noNaN: true }), fc.double({ min: -24, max: 24, noNaN: true }), (u, v, sr, Q, g) => {
       const f = 20 + u * (sr * 0.45 - 20);
       const probe = 20 + v * (sr * 0.45 - 20);
       expect(biquadResponseDb(biquadCoefficients('allpass', f, sr, Q), probe, sr)).toBeCloseTo(0, 6);

@@ -10,6 +10,7 @@
   "packages/editing/src/actions/move/gestureAdapter.ts",
   "packages/editing/src/actions/move/index.ts",
   "packages/editing/src/actions/move/landedDescendants.ts",
+  "packages/editing/src/actions/move/landing.ts",
   "packages/editing/src/actions/move/layout/container.ts",
   "packages/editing/src/actions/move/layout/dragged.ts"
  ],
@@ -25,6 +26,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5063754,
+   "minutes": 2.126983333333333,
+   "at": "2026-12-20T03:56:48.621Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4733679,
+   "minutes": 1.5775166666666667,
+   "at": "2026-12-20T03:58:24.076Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -269,6 +292,156 @@
      12
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Drop placement starts from a different pose than the drag preview",
+   "where": "packages/editing/src/actions/move/delta.ts:137 (draggedWorldPose)",
+   "severity": "medium",
+   "scenario": "A pickable mark has a temporary pose override, as supported by scene.overrides.hold and exercised by scenePickReads.test.ts. Start dragging it at that shown position and release over a group. captureStartPoses captures the effective pose and the drag preview translates it, but ordinary reparenting and layout gathering compose the document pose unless the override came from a caught layout reflow. The mark lands offset from the drag preview and a layout can pick a different container from the one under the shown center.",
+   "size": "function",
+   "cause": "grabbed adapter substitutes captured poses only for caught reflows",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/move/layout/dragged.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Same-layer reparent converts a higher-layer descendant into the wrong plane",
+   "where": "packages/editing/src/actions/move/commit/reparent.ts:202 (reparentOps)",
+   "severity": "medium",
+   "scenario": "Drag an envelope on the main layer under another main-layer group. The envelope has a member on a higher layer with a different parallax map, which the scene permits. landingOps leaves both layer assignments as they are because the root already has the destination layer. landedCascadeOps nevertheless converts the member's pose into the main layer's plane and stores it on the higher layer, so the member jumps at release.",
+   "size": "function",
+   "cause": "destination layer applied to riders even when the subtree keeps its existing layers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A layout drop loses an envelope member's caught glide offset",
+   "where": "packages/editing/src/actions/move/landedDescendants.ts:57 (landedDescendantOps)",
+   "severity": "low",
+   "scenario": "Grab an envelope whose member is still gliding 20 pixels short of its document pose, then drop it in a layout whose commitDrop places only the envelope. The member previews from its caught location. When the envelope lands, the descendant pass applies the envelope's shift to the member's document pose and drops the member's own caught offset. The member lands 20 pixels beyond where it would end up if it continued from the caught position.",
+   "size": "function",
+   "cause": "descendant shifts omit the descendant's own caught offset",
+   "confidence": "likely",
+   "recurs": "D4",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A cross-layer drop displaces children carried by a moving frame",
+   "where": "packages/editing/src/actions/move/commit/reparent.ts:120 (landedCascadeOps)",
+   "severity": "medium",
+   "scenario": "Drag a frame with a child on a higher layer onto a container on a third layer, with different plane maps for the original frame and child layers. The frame is converted from its original plane and setLayer collapses the whole subtree onto the destination layer. The carried child's local pose is kept, so its displayed position is converted as if it had originally been drawn in the frame's layer. It should retain the position shown in the child's own original plane.",
+   "size": "design",
+   "cause": "subtree relayer assumes a single source plane",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A partial reparent asks permission for roots that already have a destination",
+   "where": "packages/editing/src/actions/move/commit/reparent.ts:49 (resolveDrop)",
+   "severity": "medium",
+   "scenario": "Select a child whose source layout snaps it back on release and a free mark. Release over a non-layout group whose canDropInto admits one mark but refuses two. layoutReleaseOps claims the child before calling plainRootOps for the free mark. resolveDrop still asks the group's policy about both roots via the session's press-time verdict closure, so the free mark cannot enter the group even though it is the only one being dropped there.",
+   "fix": [
+    "packages/editing/src/actions/move/session.ts",
+    "packages/editing/src/actions/move/commit/layoutRelease.ts"
+   ],
+   "size": "function",
+   "cause": "verdict uses the full selection during a partial drop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Unframed descendants on other layers move by the edited plane's raw delta instead of one converted to their own plane",
+   "where": "packages/editing/src/actions/move/delta.ts:106 (planeDelta)",
+   "severity": "medium",
+   "scenario": "Drag a non-framing envelope on the edited layer with an unselected child on a zoomed higher layer. capturePlaneRefs only visits selected move IDs, so the child's layer has no entry. A 20-unit drag on a plane at 2× scale needs a 10-unit translation in that child's plane. It instead receives 20 units, so the preview and translate commit pull it away from the envelope.",
+   "fix": [
+    "packages/editing/src/actions/move/capture.ts"
+   ],
+   "size": "function",
+   "cause": "plane references omit independently translated descendants",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Envelope descendants jump when a layout drop changes their storage frame",
+   "where": "packages/editing/src/actions/move/landedDescendants.ts:55 (landedDescendantOps)",
+   "severity": "medium",
+   "scenario": "Drop a non-framing envelope from the scene root into a layout frame rotated 90 degrees. The layout supplies a placement that keeps the envelope upright. A member originally 5 units to the envelope's right should remain to its right. The descendant pass computes a shift from the old world position to the new local position and applies it to the member's old world pose. After the reparent, the destination interprets that pose as local, so the member's offset and orientation rotate with the destination while the envelope stays upright.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutDrop.ts"
+   ],
+   "size": "design",
+   "cause": "descendant adjustment treats a cross-frame change as a single-frame translation",
+   "confidence": "likely",
+   "recurs": "D8",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -448,8 +621,28 @@
     "at": "2026-11-26T17:32:45.207Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3108
  },
  "lines": 823,
- "firstArea": "editing.actions.move_3"
+ "firstArea": "editing.actions.move_3",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 635,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.948,
+   "gained": 1
+  }
+ ]
 }

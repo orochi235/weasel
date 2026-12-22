@@ -5,7 +5,7 @@
  * bounds and hosts with no size.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { viewWorldToScreen, ZOOM_FLOOR, type View } from '@weasel-js/geom';
 import { close, coord, decades, positive, runs, tally, timeoutFor } from '../pbt.fixture';
 import { normalizeView, sameView } from './view';
@@ -31,9 +31,9 @@ const finite = (v: View) => [v.x, v.y, v.scale.x, v.scale.y].every(Number.isFini
 const AXES = ['x', 'y'] as const;
 
 describe('zoomAt laws', () => {
-  it('a zoom by f and then by 1/f about one anchor returns the view, while neither clamps', () => {
+  it('a zoom by f and then by 1/f about one anchor returns the view, while neither clamps', async () => {
     const t = tally();
-    fc.assert(fc.property(view(), point(2000), decades(-0.9, 0.9), fc.boolean(), (v, anchor, f, perAxis) => {
+    await fc.assert(fc.property(view(), point(2000), decades(-0.9, 0.9), fc.boolean(), (v, anchor, f, perAxis) => {
       const factor = perAxis ? { x: f, y: 1 / f } : f;
       const inverse = perAxis ? { x: 1 / f, y: f } : 1 / f;
       const mid = zoomAt(v, anchor, factor);
@@ -54,8 +54,8 @@ describe('zoomAt laws', () => {
     t.atLeast('per axis', N / 10);
   }, T);
 
-  it('a factor of 1 is the view itself, and zooms on the two axes commute and equal one zoom by both', () => {
-    fc.assert(fc.property(view(), point(4000), decades(-1.5, 1.5), decades(-1.5, 1.5), (v, anchor, fx, fy) => {
+  it('a factor of 1 is the view itself, and zooms on the two axes commute and equal one zoom by both', async () => {
+    await fc.assert(fc.property(view(), point(4000), decades(-1.5, 1.5), decades(-1.5, 1.5), (v, anchor, fx, fy) => {
       expect(sameView(zoomAt(v, anchor, 1), v)).toBe(true);
       const both = zoomAt(v, anchor, { x: fx, y: fy });
       const xThenY = zoomAt(zoomAt(v, anchor, { x: fx, y: 1 }), anchor, { x: 1, y: fy });
@@ -65,10 +65,10 @@ describe('zoomAt laws', () => {
     }), runs(N));
   }, T);
 
-  it('any factor, anchor, and view give a finite view, each axis inside the clamp and turned the way it was', () => {
+  it('any factor, anchor, and view give a finite view, each axis inside the clamp and turned the way it was', async () => {
     const t = tally();
     const factor = fc.oneof(decades(-3, 3), fc.constantFrom(...EDGES, -2, -0.5));
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.record({ x: edgy(1e5), y: edgy(1e5), scale: fc.record({ x: edgy(10), y: edgy(10) }) }),
       fc.record({ x: edgy(4000), y: edgy(4000) }),
       fc.oneof(factor, fc.record({ x: factor, y: factor })),
@@ -96,8 +96,8 @@ describe('zoomAt laws', () => {
 });
 
 describe('wheel', () => {
-  it('a wheel zoom and the same distance back return to the view; a pan and its opposite too', () => {
-    fc.assert(fc.property(view(-0.5, 0.5), point(2000), fc.double({ min: -60, max: 60, noNaN: true }), point(500), (v, at, dy, pan) => {
+  it('a wheel zoom and the same distance back return to the view; a pan and its opposite too', async () => {
+    await fc.assert(fc.property(view(-0.5, 0.5), point(2000), fc.double({ min: -60, max: 60, noNaN: true }), point(500), (v, at, dy, pan) => {
       const there = wheelZoom(v, at, dy);
       const free = AXES.every((a) => Math.abs(v.scale[a]) * 1.1 ** (Math.abs(dy) / 100) < DEFAULT_MAX_ZOOM && Math.abs(v.scale[a]) / 1.1 ** (Math.abs(dy) / 100) > DEFAULT_MIN_ZOOM);
       if (free) {
@@ -112,9 +112,9 @@ describe('wheel', () => {
     }), runs(N));
   }, T);
 
-  it('any wheel sample leaves a finite view inside the invariant', () => {
+  it('any wheel sample leaves a finite view inside the invariant', async () => {
     const t = tally();
-    fc.assert(fc.property(view(), fc.record({ deltaX: edgy(500), deltaY: edgy(500), x: edgy(2000), y: edgy(2000), shiftKey: fc.boolean(), ctrlKey: fc.boolean() }),
+    await fc.assert(fc.property(view(), fc.record({ deltaX: edgy(500), deltaY: edgy(500), x: edgy(2000), y: edgy(2000), shiftKey: fc.boolean(), ctrlKey: fc.boolean() }),
       fc.constantFrom('both', 'x', 'y'), (v, input, axis) => {
         const next = viewAfterWheel(v, input, undefined, { axis: axis as 'both' | 'x' | 'y' });
         expect(finite(next), JSON.stringify({ v, input, next })).toBe(true);
@@ -130,8 +130,8 @@ describe('clamp and fit commute with a shift of the world', () => {
   const bounds = fc.record({ x: coord(1e4), y: coord(1e4), width: fc.oneof(positive(1, 1e5), fc.constant(0)), height: fc.oneof(positive(1, 1e5), fc.constant(0)) });
   const canvas = fc.record({ width: positive(1, 4000), height: positive(1, 4000) });
 
-  it('clampView of a view and bounds shifted by d is the clamped view shifted by d', () => {
-    fc.assert(fc.property(view(), bounds, canvas, point(1e4), (v, b, c, d) => {
+  it('clampView of a view and bounds shifted by d is the clamped view shifted by d', async () => {
+    await fc.assert(fc.property(view(), bounds, canvas, point(1e4), (v, b, c, d) => {
       const out = clampView(v, b, c);
       const shifted = clampView({ ...v, x: v.x + d.x, y: v.y + d.y }, { ...b, x: b.x + d.x, y: b.y + d.y }, c);
       for (const a of AXES) {
@@ -141,8 +141,8 @@ describe('clamp and fit commute with a shift of the world', () => {
     }), runs(N));
   }, T);
 
-  it('fitViewToBounds of bounds shifted by d is the fitted view shifted by d, at the same scale', () => {
-    fc.assert(fc.property(bounds, canvas, view(), point(1e4), fc.constantFrom('contain', 'fill', 'stretch'), fc.constantFrom('center', 'start'),
+  it('fitViewToBounds of bounds shifted by d is the fitted view shifted by d, at the same scale', async () => {
+    await fc.assert(fc.property(bounds, canvas, view(), point(1e4), fc.constantFrom('contain', 'fill', 'stretch'), fc.constantFrom('center', 'start'),
       (b, c, cur, d, mode, anchor) => {
         const opts = { mode: mode as 'contain', anchor: anchor as 'center' };
         const out = fitViewToBounds(b, c, cur, opts);
@@ -156,9 +156,9 @@ describe('clamp and fit commute with a shift of the world', () => {
       }), runs(N));
   }, T);
 
-  it('stretch fills the padded viewport on each axis, and fill covers it on both, while the scale is free', () => {
+  it('stretch fills the padded viewport on each axis, and fill covers it on both, while the scale is free', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.record({ x: coord(1e4), y: coord(1e4), width: positive(20, 2000), height: positive(20, 2000) }), canvas, view(), fc.integer({ min: 0, max: 20 }),
+    await fc.assert(fc.property(fc.record({ x: coord(1e4), y: coord(1e4), width: positive(20, 2000), height: positive(20, 2000) }), canvas, view(), fc.integer({ min: 0, max: 20 }),
       (b, c, cur, padding) => {
         const availW = Math.max(1, c.width - 2 * padding);
         const availH = Math.max(1, c.height - 2 * padding);
@@ -181,10 +181,10 @@ describe('clamp and fit commute with a shift of the world', () => {
     t.atLeast('overflow', N / 4);
   }, T);
 
-  it('bounds and hosts at the edges of the range fit to a finite view inside the clamp, or to nothing', () => {
+  it('bounds and hosts at the edges of the range fit to a finite view inside the clamp, or to nothing', async () => {
     const t = tally();
     const wild = fc.record({ x: edgy(1e4), y: edgy(1e4), width: edgy(1e4), height: edgy(1e4) });
-    fc.assert(fc.property(wild, fc.record({ width: fc.oneof(positive(50, 4000), fc.constantFrom(1e-310, 1e6)), height: positive(50, 4000) }), view(),
+    await fc.assert(fc.property(wild, fc.record({ width: fc.oneof(positive(50, 4000), fc.constantFrom(1e-310, 1e6)), height: positive(50, 4000) }), view(),
       fc.constantFrom('contain', 'fill', 'stretch'), (b, c, cur, mode) => {
         const out = fitViewToBounds(b, c, cur, { mode: mode as 'contain' });
         if (out === null) return void t.count('nothing');
@@ -203,8 +203,8 @@ describe('clamp and fit commute with a shift of the world', () => {
 });
 
 describe('interpolateView run backward', () => {
-  it('the curve from b to a at 1 - t is the curve from a to b at t, and a curve between equal views stands still', () => {
-    fc.assert(fc.property(view(-2, 1, 1e4), view(-2, 1, 1e4), fc.double({ min: 0, max: 1, noNaN: true }), (a, b, k) => {
+  it('the curve from b to a at 1 - t is the curve from a to b at t, and a curve between equal views stands still', async () => {
+    await fc.assert(fc.property(view(-2, 1, 1e4), view(-2, 1, 1e4), fc.double({ min: 0, max: 1, noNaN: true }), (a, b, k) => {
       const ab = interpolateView(a, b)(k);
       const ba = interpolateView(b, a)(1 - k);
       for (const axis of AXES) {
@@ -219,8 +219,8 @@ describe('interpolateView run backward', () => {
 });
 
 describe('normalizeView at the bottom of the range', () => {
-  it('a subnormal or signed-zero scale lands on the floor, a negative one keeps its sign', () => {
-    fc.assert(fc.property(fc.constantFrom(Number.MIN_VALUE, -Number.MIN_VALUE, 1e-310, -1e-310, 0, -0, ZOOM_FLOOR / 2, -ZOOM_FLOOR / 2), (s) => {
+  it('a subnormal or signed-zero scale lands on the floor, a negative one keeps its sign', async () => {
+    await fc.assert(fc.property(fc.constantFrom(Number.MIN_VALUE, -Number.MIN_VALUE, 1e-310, -1e-310, 0, -0, ZOOM_FLOOR / 2, -ZOOM_FLOOR / 2), (s) => {
       const n = normalizeView({ x: 0, y: 0, scale: { x: s, y: 1 } });
       expect(Math.abs(n.scale.x)).toBe(ZOOM_FLOOR);
       expect(n.scale.x < 0).toBe(s < 0);

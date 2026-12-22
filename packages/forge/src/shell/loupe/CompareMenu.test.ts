@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { type ActionsRegistry, ActionsProvider, type MenuHost, useActionsRegistry, useMenuHost } from '@weasel-js/core';
 import { f } from '@weasel-js/labkit/config';
-import { createLensScene, settingsOf } from '@weasel-js/labkit/loupe';
+import { createLensScene, type LensSource, settingsOf } from '@weasel-js/labkit/loupe';
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { FOLLOW_APP, type GlobalDeclarations, GLOBALS_KEY } from '../globals';
@@ -13,7 +13,9 @@ import {
   compareChoices,
   compareMenuDef,
   type CompareMenuRequest,
+  OPTION_DISABLED,
   PIXELS_ONLY,
+  showsPixels,
 } from './CompareMenu';
 import type { ForgeComparison } from './conditions';
 import { createLensApi } from '@weasel-js/labkit/loupe';
@@ -135,6 +137,56 @@ describe('the compare menu', () => {
     expect(onPixels?.enabled?.({})).toBe(true);
   });
 
+  it('counts a Difference lens as showing Pixels only where the workshop has a Pixels source', () => {
+    const { api, lensId } = createSettledLensApi();
+    const difference = { ...settingsOf(api.scene, lensId)!, view: 'difference' as const };
+    expect(showsPixels(difference, {})).toBe(false);
+    expect(showsPixels(difference, { pixels: {} as LensSource<ForgeComparison> })).toBe(true);
+    expect(showsPixels(null, { pixels: {} as LensSource<ForgeComparison> })).toBe(false);
+  });
+
+  it('disables a row whose global or arg option is disabled, with its reason, and never applies it', () => {
+    const { api, lensId } = createSettledLensApi();
+    const declarations: GlobalDeclarations = {
+      light: {
+        label: 'Light',
+        default: 'soft',
+        options: [
+          { value: 'soft', label: 'Soft' },
+          { value: 'glare', label: 'Glare', disabled: true, disabledReason: 'Needs dark mode' },
+        ],
+      },
+    };
+    const args = f.schema({ size: f.enum('m', ['m', 'xl']).labels([{ value: 'm', label: 'M' }, { value: 'xl', label: 'XL', disabled: true }]) });
+    const [withAction] = compareActions(api, requestFor(lensId, true, compareChoices(declarations, args)));
+    const enabledOf = (key: string) => withAction?.enabled?.({}, undefined, undefined, withAction.variants?.find((v) => v.key === key)?.params);
+    expect(enabledOf('global.light.0')).toBe(true);
+    expect(enabledOf('global.light.1')).toBe('Needs dark mode');
+    expect(enabledOf('arg.size.1')).toBe(OPTION_DISABLED);
+    const glare = withAction?.variants?.find((v) => v.key === 'global.light.1');
+    if (withAction?.invoker?.timing !== 'immediate' || !glare) throw new Error('an immediate action with a glare row');
+    withAction.invoker.run({}, glare.params);
+    expect(settingsOf(api.scene, lensId)?.compare).toBeNull();
+  });
+
+  it('disables every row of a global the story declares, naming the story’s value, and leaves the rest', () => {
+    const { api, lensId } = createSettledLensApi();
+    const declarations: GlobalDeclarations = {
+      ...DECLARATIONS,
+      mode: { label: 'Mode', default: 'light', options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark', disabled: true }] },
+    };
+    const choices = compareChoices(declarations, null, { mode: 'dark' });
+    const [withAction] = compareActions(api, requestFor(lensId, true, choices));
+    const enabledOf = (key: string) => withAction?.enabled?.({}, undefined, undefined, withAction.variants?.find((v) => v.key === key)?.params);
+    expect(enabledOf('global.mode.0')).toBe('The story declares mode=dark');
+    expect(enabledOf('global.mode.1')).toBe('The story declares mode=dark');
+    expect(enabledOf('global.theme.1')).toBe(true);
+    const light = withAction?.variants?.find((v) => v.key === 'global.mode.0');
+    if (withAction?.invoker?.timing !== 'immediate' || !light) throw new Error('an immediate action with a light row');
+    withAction.invoker.run({}, light.params);
+    expect(settingsOf(api.scene, lensId)?.compare).toBeNull();
+  });
+
   it('sets the comparison on the lens the menu opened on, even after another lens takes the focus', () => {
     const { api, lensId } = createSettledLensApi();
     const other = api.add() as string;
@@ -157,20 +209,60 @@ describe('the compare menu', () => {
   });
 });
 
+/** Hands its render the actions registry and menu host in scope, before any effect below it in the tree runs. */
+function Probe({ onRender }: { onRender: (registry: ActionsRegistry | null, host: MenuHost | null) => void }) {
+  onRender(useActionsRegistry(), useMenuHost());
+  return null;
+}
+
 describe('CompareMenu', () => {
   it('registers its actions while its menu is open, and drops them once the menu closes', async () => {
     const { api, lensId } = createSettledLensApi();
     const got: { registry: ActionsRegistry | null; host: MenuHost | null } = { registry: null, host: null };
-    const Probe = () => {
-      got.registry = useActionsRegistry();
-      got.host = useMenuHost();
-      return null;
-    };
-    render(createElement(ActionsProvider, null, createElement(CompareMenu, { api, request: requestFor(lensId, true) }), createElement(Probe)));
+    const onRender = (registry: ActionsRegistry | null, host: MenuHost | null) => Object.assign(got, { registry, host });
+    render(
+      createElement(
+        ActionsProvider,
+        null,
+        createElement(CompareMenu, { api, request: requestFor(lensId, true) }),
+        createElement(Probe, { onRender }),
+      ),
+    );
     const ids = () => (got.registry?.list() ?? []).map((a) => a.id).filter((id) => id.startsWith('loupe.compare'));
     expect(ids()).toEqual([COMPARE_WITH_ID, COMPARE_DPR_ID]);
     expect(got.host?.current()).not.toBeNull();
     await act(async () => got.host?.close());
     expect(ids()).toEqual([]);
+  });
+
+  it('stops listening to the menu host once its menu closes', async () => {
+    const { api, lensId } = createSettledLensApi();
+    let listening = 0;
+    const seen: { host: MenuHost | null } = { host: null };
+    // Rendered before CompareMenu's effect runs, so every subscription it makes is counted.
+    const onRender = (_registry: ActionsRegistry | null, host: MenuHost | null) => {
+      if (!host || host === seen.host) return;
+      seen.host = host;
+      const subscribe = host.subscribe.bind(host);
+      host.subscribe = (fn) => {
+        listening += 1;
+        const off = subscribe(fn);
+        return () => {
+          listening -= 1;
+          off();
+        };
+      };
+    };
+    render(
+      createElement(
+        ActionsProvider,
+        null,
+        createElement(Probe, { onRender }),
+        createElement(CompareMenu, { api, request: requestFor(lensId, true) }),
+      ),
+    );
+    expect(listening).toBe(1);
+    await act(async () => seen.host?.close());
+    expect(listening).toBe(0);
   });
 });

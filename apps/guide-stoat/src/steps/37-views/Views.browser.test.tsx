@@ -5,7 +5,8 @@ import { page } from 'vitest/browser';
 import { placedPagesOf, viewWorldToScreen, type View } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { createFirstScene } from '../36-large/document';
-import { minimapViewFor } from './Minimap';
+import { minimapRectIn, minimapViewFor } from './minimap';
+import { PANE_HEIGHT } from './Pane';
 import { LEFT_START, RIGHT_START, Views } from './Views';
 
 type At = { x: number; y: number };
@@ -53,11 +54,9 @@ async function mount() {
   const canvasIn = (box: HTMLElement) => box.querySelector('canvas')!;
   const left = canvasIn(app.getByRole('region', { name: 'Left view' }));
   const right = canvasIn(app.getByRole('region', { name: 'Right view' }));
-  // The minimap mounts once both views have.
-  const minimap = canvasIn(await app.findByRole('group', { name: 'Minimap' }));
   await expect.poll(() => colorAt(left, viewWorldToScreen(LEFT_START, IN_START))).toBe(START);
   await expect.poll(() => colorAt(right, viewWorldToScreen(RIGHT_START, IN_WORK))).toBe(WORK);
-  return { left, right, minimap };
+  return { left, right };
 }
 
 it('shows an edit made in one view in the other', async () => {
@@ -89,17 +88,26 @@ it('pans one view and leaves the other as it was', async () => {
 });
 
 it('moves the right view when its outline is dragged in the minimap', async () => {
-  const { right, minimap } = await mount();
+  const { left, right } = await mount();
   const fit = minimapViewFor(placedPagesOf(createFirstScene()));
-  await expect.poll(() => colorAt(minimap, viewWorldToScreen(fit, IN_START))).toBe(START);
+  const corner = minimapRectIn({ width: left.getBoundingClientRect().width, height: PANE_HEIGHT });
+  /** A world point, where the left view's minimap draws it. */
+  const inMinimap = (world: At): At => {
+    const p = viewWorldToScreen(fit, world);
+    return { x: corner.x + p.x, y: corner.y + p.y };
+  };
+  // The minimap mounts once both views have.
+  await expect.poll(() => colorAt(left, inMinimap(IN_START))).toBe(START);
 
   // Inside the right view's outline and clear of the left's, which ends at x = 380.
-  const grab = viewWorldToScreen(fit, { x: 450, y: 150 });
-  const dx = -31;
+  const grab = inMinimap({ x: 450, y: 150 });
+  const dx = -13;
   // The outline moves with the pointer, so the view moves by the drag over the minimap's scale.
   const moved: View = { ...RIGHT_START, x: RIGHT_START.x + dx / fit.scale.x };
   const spot = viewWorldToScreen(moved, { x: 150, y: 55 });
   expect(colorAt(right, spot)).toBe(WORK);
-  drag(minimap, grab, { x: grab.x + dx, y: grab.y });
+  drag(left, grab, { x: grab.x + dx, y: grab.y });
   await expect.poll(() => colorAt(right, spot)).toBe(START);
+  // The left view, whose canvas took the drag, stays where it was.
+  expect(colorAt(left, viewWorldToScreen(LEFT_START, IN_START))).toBe(START);
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { strokeTrimKey, type StrokeTrim, type TrimAt } from './strokeTrim';
 import { runs, tally } from './pbt.fixture';
 
@@ -20,9 +20,9 @@ const trim: fc.Arbitrary<StrokeTrim | undefined> = fc.option(fc.record({
 const filled = (t: StrokeTrim | undefined) => (t === undefined ? 'none' : JSON.stringify([t.start ?? 0, t.end ?? 1, t.pace ?? 'length']));
 
 describe('strokeTrimKey, property', () => {
-  it('keys two trims alike exactly when they name the same edges and pace', () => {
+  it('keys two trims alike exactly when they name the same edges and pace', async () => {
     const t = tally();
-    fc.assert(fc.property(trim, trim, (a, b) => {
+    await fc.assert(fc.property(trim, trim, (a, b) => {
       const same = strokeTrimKey(a) === strokeTrimKey(b);
       t.count(same ? 'alike' : 'apart');
       expect(same).toBe(filled(a) === filled(b));

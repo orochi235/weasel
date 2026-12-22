@@ -127,7 +127,7 @@ export function requiresAnchorSelection(deps?: ActionDeps): true | ActionDisable
  * `{ click, target: 'empty', mods: {} }` at active scope, which outranks
  * this ambient binding. In path-edit mode that action is filtered out by
  * capability, so anchor clicks win. In a consumer with no mode registry
- * there's no filtering, so clicking an anchor that happens to sit over
+ * every capability is allowed, so nothing filters it, and clicking an anchor that happens to sit over
  * empty canvas clears the node selection instead of selecting the anchor.
  * Anchors over the path body are unaffected.
  */

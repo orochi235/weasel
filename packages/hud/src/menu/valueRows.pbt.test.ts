@@ -5,7 +5,7 @@
  * cluster boundary nearest a point, in order along the row.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { tryNormalizeHex } from '@weasel-js/paint';
 import type { MenuColorEntry, MenuEntry, MenuTextEntry } from '@weasel-js/menu';
 import { draftText, runs, tally } from '../pbt.fixture';
@@ -26,9 +26,9 @@ const typed = fc.oneof(
 );
 
 describe('hexColor', () => {
-  it('writes six digits, or eight with alpha, exactly when paint reads hex, and writes its own output back unchanged', () => {
+  it('writes six digits, or eight with alpha, exactly when paint reads hex, and writes its own output back unchanged', async () => {
     const seen = tally();
-    fc.assert(fc.property(typed, fc.boolean(), fc.option(typed, { nil: undefined }), (text, alpha, keep) => {
+    await fc.assert(fc.property(typed, fc.boolean(), fc.option(typed, { nil: undefined }), (text, alpha, keep) => {
       const out = hexColor(text, alpha, keep);
       const read = tryNormalizeHex(text);
       expect(out === undefined).toBe(read === null);
@@ -59,9 +59,9 @@ describe('withColorPickers', () => {
     fc.record({ t: fc.constant('write' as const), value: fc.option(typed, { nil: undefined }) }),
   );
 
-  it('reads a swatch checked exactly when choosing it would write the color held', () => {
+  it('reads a swatch checked exactly when choosing it would write the color held', async () => {
     const seen = tally();
-    fc.assert(fc.property(palette, fc.boolean(), fc.option(typed, { nil: undefined }), fc.array(act, { maxLength: 12 }), (pal, alpha, start, acts) => {
+    await fc.assert(fc.property(palette, fc.boolean(), fc.option(typed, { nil: undefined }), fc.array(act, { maxLength: 12 }), (pal, alpha, start, acts) => {
       let held = start;
       const c = { colorValue: () => held, setColor: (_e: MenuColorEntry, v: string) => { held = v; } };
       const row: MenuColorEntry = { kind: 'color', key: 'c', label: 'C', value: start, alpha, set: () => {} };
@@ -90,8 +90,8 @@ describe('withColorPickers', () => {
 });
 
 describe('number row chips', () => {
-  it('step down over the minus chip, up over the plus chip, and neither elsewhere, alike at any panel width', () => {
-    fc.assert(fc.property(menuTheme.map((t) => t.m), fc.integer({ min: 0, max: 600 }), fc.integer({ min: -50, max: 650 }), fc.integer({ min: -300, max: 300 }), (m, w, x, d) => {
+  it('step down over the minus chip, up over the plus chip, and neither elsewhere, alike at any panel width', async () => {
+    await fc.assert(fc.property(menuTheme.map((t) => t.m), fc.integer({ min: 0, max: 600 }), fc.integer({ min: -50, max: 650 }), fc.integer({ min: -300, max: 300 }), (m, w, x, d) => {
       const { minus, value, plus, width } = numberChips(w, m);
       expect(minus.x + minus.width).toBeLessThanOrEqual(value.x);
       expect(value.x + value.width).toBeLessThanOrEqual(plus.x);
@@ -105,9 +105,9 @@ describe('number row chips', () => {
 });
 
 describe('caretAt', () => {
-  it('lands on the cluster boundary nearest the point, left to right in order, and nowhere left of the text', () => {
+  it('lands on the cluster boundary nearest the point, left to right in order, and nowhere left of the text', async () => {
     const seen = tally();
-    fc.assert(fc.property(draftText, menuTheme.map((t) => t.m), fc.integer({ min: 60, max: 400 }), fc.double({ min: 2, max: 12, noNaN: true }),
+    await fc.assert(fc.property(draftText, menuTheme.map((t) => t.m), fc.integer({ min: 60, max: 400 }), fc.double({ min: 2, max: 12, noNaN: true }),
       fc.array(fc.integer({ min: -100, max: 450 }), { minLength: 2, maxLength: 8 }), (draft, m, w, perChar, xs) => {
         const measure = (t: string) => Array.from(t).length * perChar;
         const right = w - m.padX - 3;

@@ -27,11 +27,11 @@ fn weasel_clip(p: vec4f) -> vec4f {
 /**
  * `struct Uniforms` at `@group(0) @binding(0)` as `u`, holding `members`
  * (`name: type` each, the GLSL uniform names) and, where `ids` is on,
- * `u_weaselId`, beside `NDC_WGSL`. A member named twice is declared once.
+ * `u_weaselId` and `u_weaselIdMap`, beside `NDC_WGSL`. A member named twice is declared once.
  */
 export function uniformsWgsl(members: readonly string[], ids = true): string {
   const seen = new Map<string, string>();
-  for (const m of [...members, ...(ids ? ['u_weaselId: vec4f'] : [])]) {
+  for (const m of [...members, ...(ids ? ['u_weaselId: vec4f', 'u_weaselIdMap: vec4f'] : [])]) {
     const name = m.slice(0, m.indexOf(':')).trim();
     if (!seen.has(name)) seen.set(name, m.trim());
   }

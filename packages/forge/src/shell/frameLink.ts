@@ -176,7 +176,7 @@ function receive(deps: LinkDeps, current: Link, msg: FromFrame): void {
       live.setState(msg.state);
       break;
     case 'answers':
-      if (!copy) answers.record(msg.answers);
+      if (!copy) answers.record(msg.answers, trialId ?? undefined);
       break;
     case 'vars':
       if (trialId) frames?.report(trialId, msg.vars);

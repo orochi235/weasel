@@ -5,7 +5,7 @@
  * means an offset, a `/Length`, an escape, or a number that does not read back as itself.
  */
 import { deflateSync } from 'node:zlib';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
 import { registerTexture, unregisterTexture } from '@weasel-js/renderer';
 import { latin1, latin1Bytes } from './latin1';
@@ -67,8 +67,8 @@ function value(): fc.Arbitrary<PdfValue> {
 }
 
 describe('values, written twice', () => {
-  it('reads back as itself, and writes the same bytes from the second write on', () => {
-    fc.assert(
+  it('reads back as itself, and writes the same bytes from the second write on', async () => {
+    await fc.assert(
       fc.property(fc.dictionary(key, value(), { maxKeys: 6 }), (d) => {
         const once = writeDict(d);
         const read = new Lexer(latin1Bytes(once));
@@ -102,7 +102,7 @@ function rebuild(file: Uint8Array): Uint8Array {
   return o.serialize(new PdfRef(root.id), info && new PdfRef(info.id));
 }
 
-const texture = registerTexture(fc.sample(fakeImage, { numRuns: 1, seed: 11 })[0] as unknown as ImageBitmap);
+const texture = registerTexture((await fc.sample(fakeImage, { numRuns: 1, seed: 11 }))[0] as unknown as ImageBitmap);
 afterAll(() => unregisterTexture(texture));
 const zlib = async (d: Uint8Array) => new Uint8Array(deflateSync(d));
 
@@ -115,7 +115,7 @@ describe('whole files, written twice', () => {
       commands: commands(coord, 2, texturePaint(texture.id)),
     });
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(page, { minLength: 1, maxLength: 3 }),
         fc.boolean(),
         fc.option(fc.string({ unit: 'binary', maxLength: 12 }), { nil: undefined }),

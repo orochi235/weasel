@@ -4,7 +4,7 @@
  * or throws the package's own error.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { midiToFrequency, noteToMidi, toFrequency } from './pitch';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -15,8 +15,8 @@ const accidentals = fc.array(fc.constantFrom('#', 'b'), { maxLength: 4 }).map((a
 const octave = fc.integer({ min: -2, max: 10 });
 
 describe('noteToMidi', () => {
-  it('counts a semitone per accidental and twelve per octave, in either case and around spaces', () => {
-    fc.assert(fc.property(letter, accidentals, octave, fc.boolean(), (l, acc, oct, lower) => {
+  it('counts a semitone per accidental and twelve per octave, in either case and around spaces', async () => {
+    await fc.assert(fc.property(letter, accidentals, octave, fc.boolean(), (l, acc, oct, lower) => {
       const shift = [...acc].reduce((n, a) => n + (a === '#' ? 1 : -1), 0);
       const name = `${lower ? l.toLowerCase() : l}${acc}${oct}`;
       expect(noteToMidi(name)).toBe((oct + 1) * 12 + SEMITONE[l]! + shift);
@@ -24,8 +24,8 @@ describe('noteToMidi', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('agrees across enharmonic spellings', () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 127 }), (midi) => {
+  it('agrees across enharmonic spellings', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 127 }), (midi) => {
       const names = Object.entries(SEMITONE).flatMap(([l, s]) => {
         for (let oct = -2; oct <= 10; oct += 1) {
           const d = midi - ((oct + 1) * 12 + s);
@@ -40,8 +40,8 @@ describe('noteToMidi', () => {
 });
 
 describe('midiToFrequency', () => {
-  it('rises with the note, doubles an octave up, and reads back as the note it came from', () => {
-    fc.assert(fc.property(fc.double({ min: -200, max: 300, noNaN: true }), fc.double({ min: 0, max: 50, noNaN: true }), (midi, up) => {
+  it('rises with the note, doubles an octave up, and reads back as the note it came from', async () => {
+    await fc.assert(fc.property(fc.double({ min: -200, max: 300, noNaN: true }), fc.double({ min: 0, max: 50, noNaN: true }), (midi, up) => {
       const hz = midiToFrequency(midi);
       expect(hz).toBeGreaterThan(0);
       expect(midiToFrequency(midi + up)).toBeGreaterThanOrEqual(hz);
@@ -53,14 +53,14 @@ describe('midiToFrequency', () => {
 });
 
 describe('toFrequency', () => {
-  it('reads any text as a positive finite frequency or throws the package error', () => {
+  it('reads any text as a positive finite frequency or throws the package error', async () => {
     const seen = tally();
     const text = fc.oneof(
       fc.string({ maxLength: 8 }),
       fc.tuple(letter, accidentals, fc.oneof(octave, fc.integer(), fc.constantFrom(-0, 1e21, -1e21))).map(([l, a, o]) => `${l}${a}${o}`),
       fc.array(fc.constantFrom('A', 'b', '#', '-', '4', '0', ' ', 'x', '9'), { maxLength: 6 }).map((a) => a.join('')),
     );
-    fc.assert(fc.property(text, (s) => {
+    await fc.assert(fc.property(text, (s) => {
       let hz: number;
       try {
         hz = toFrequency(s);

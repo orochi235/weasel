@@ -4,7 +4,7 @@
  * still to snap to; the plane source offers each plane a box has a side or center on once per probe, within reach.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { IDENTITY_POSE_COMPOSITION, createScene, type SnapCollect } from '@weasel-js/core';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -40,9 +40,9 @@ function collectOf(probes: { id: string; at: Vec3; role: 'pointer' }[], reach = 
 }
 
 describe('groundGridSource, property', () => {
-  it('offers finite lines on the lattice bracketing a ground probe, at any pitch and any distance out', () => {
+  it('offers finite lines on the lattice bracketing a ground probe, at any pitch and any distance out', async () => {
     const seen = tally();
-    fc.assert(fc.property(magnitude, signed, signed, (step, a, b) => {
+    await fc.assert(fc.property(magnitude, signed, signed, (step, a, b) => {
       const src = groundGridSource({ world: GROUND, step });
       const out = [...src.collect(collectOf([{ id: 'p', at: { x: a, y: 0, z: b }, role: 'pointer' }]))];
       for (const c of out) expect(isFinite3(c.locus.at as Vec3)).toBe(true);
@@ -71,10 +71,10 @@ describe('groundGridSource, property', () => {
     seen.atLeast('none', 5);
   }, T);
 
-  it('leaves a box edge in reach to snap to, however fine the grid beside it', () => {
+  it('leaves a box edge in reach to snap to, however fine the grid beside it', async () => {
     const seen = tally();
     const fine = fc.constantFrom(1e-300, 1e-200, 5e-324, 1e-20);
-    fc.assert(fc.property(fine, fc.double({ min: 1e6, max: 1e13, noNaN: true }), fc.integer({ min: 0, max: 7 }), (step, far, corner) => {
+    await fc.assert(fc.property(fine, fc.double({ min: 1e6, max: 1e13, noNaN: true }), fc.integer({ min: 0, max: 7 }), (step, far, corner) => {
       // Where one of the box's upright edges crosses the ground, which a point gesture on the ground can reach.
       const at = { x: far, y: 0, z: 0 };
       const p: Pose3 = { position: at, rotation: [0, 0, 0, 1], scale: { x: 1, y: 1, z: 1 } };
@@ -98,11 +98,11 @@ describe('groundGridSource, property', () => {
 });
 
 describe('alignPlaneSource, property', () => {
-  it('offers each plane a box has a side or center on once per probe, and only those within reach', () => {
+  it('offers each plane a box has a side or center on once per probe, and only those within reach', async () => {
     const seen = tally();
     const grid = fc.integer({ min: -4, max: 4 }).map((k) => k / 2);
     const snapped = fc.record({ position: fc.tuple(grid, grid, grid).map(([x, y, z]) => ({ x, y, z })), rotation: fc.constant([0, 0, 0, 1] as const), scale: fc.constant({ x: 1, y: 1, z: 1 }) });
-    fc.assert(fc.property(fc.array(fc.oneof(pose(undefined, 3), snapped), { maxLength: 6 }), fc.array(v3(3), { minLength: 1, maxLength: 3 }), fc.double({ min: 0, max: 2, noNaN: true }),
+    await fc.assert(fc.property(fc.array(fc.oneof(pose(undefined, 3), snapped), { maxLength: 6 }), fc.array(v3(3), { minLength: 1, maxLength: 3 }), fc.double({ min: 0, max: 2, noNaN: true }),
       (poses, ats, r) => {
         const scene: Scene3d<object, 'solids'> = createScene<object, 'solids', Pose3>({
           composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }],

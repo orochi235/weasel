@@ -7,7 +7,8 @@ export function testCard(size: number | { width: number; height: number }): Imag
   const { width, height } = typeof size === 'number' ? { width: size, height: size } : size;
   const canvas = new OffscreenCanvas(width, height);
   const g = canvas.getContext('2d')!;
-  const barHeight = height * 0.7;
+  // A whole row, so the bars and the ramp meet with no half-covered row between them.
+  const barHeight = Math.round(height * 0.7);
   BARS.forEach((color, i) => {
     g.fillStyle = color;
     const x = Math.floor((i * width) / BARS.length);

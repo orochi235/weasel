@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Bounds } from '@weasel-js/core';
 import { box, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { deriveAlignmentGuides } from './derive';
@@ -29,9 +29,9 @@ function offered(b: Bounds, edges: boolean, centers: boolean): { axis: 'x' | 'y'
 }
 
 describe('deriveAlignmentGuides, property', () => {
-  it('every edge and center a box offers lies on a guide within a thousandth, whose span covers the box', () => {
+  it('every edge and center a box offers lies on a guide within a thousandth, whose span covers the box', async () => {
     const t = tally();
-    fc.assert(fc.property(boxes, fc.option(box(100, 300, 1), { nil: undefined }), fc.boolean(), fc.boolean(), (bs, page, edges, centers) => {
+    await fc.assert(fc.property(boxes, fc.option(box(100, 300, 1), { nil: undefined }), fc.boolean(), fc.boolean(), (bs, page, edges, centers) => {
       const guides = deriveAlignmentGuides(bs, { edges, centers, ...(page ? { page } : {}) });
       const all = [...bs, ...(page ? [page] : [])];
       for (const o of all.flatMap((b) => offered(b, edges, centers))) {
@@ -51,8 +51,8 @@ describe('deriveAlignmentGuides, property', () => {
     t.atLeast('merged', 100);
   }, TIMEOUT);
 
-  it('translating every box moves every guide by the same amount', () => {
-    fc.assert(fc.property(boxes, fc.integer({ min: -400, max: 400 }), fc.integer({ min: -400, max: 400 }), (bs, dx, dy) => {
+  it('translating every box moves every guide by the same amount', async () => {
+    await fc.assert(fc.property(boxes, fc.integer({ min: -400, max: 400 }), fc.integer({ min: -400, max: 400 }), (bs, dx, dy) => {
       const a = deriveAlignmentGuides(bs);
       const b = deriveAlignmentGuides(bs.map((r) => ({ ...r, x: r.x + dx, y: r.y + dy })));
       expect(b.map((g) => g.axis)).toEqual(a.map((g) => g.axis));

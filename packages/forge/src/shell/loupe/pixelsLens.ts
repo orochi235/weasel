@@ -25,8 +25,11 @@ export interface PixelsShared {
   revision(): number;
   /** By `sideOf`. Read only: every write goes through `keep`, which closes what it lets go of. */
   shots: Map<string, Shot>;
-  /** Makes `shot` the side's last image, closing the one it replaces and any it evicts. */
-  keep(side: string, shot: Shot): void;
+  /** Numbers a capture request for `side` as its newest, for `keep` to check when it finishes. */
+  ask(side: string): number;
+  /** Makes `shot` the side's last image, closing the one it replaces and any it evicts, if request `asked` is still
+   *  the side's newest and nothing has let go of the side since. Otherwise leaves the side alone and returns false. */
+  keep(side: string, shot: Shot, asked: number): boolean;
 }
 
 /** One lens side: its lens, its DPR, and whether it shows the comparison or the story as it is. */
@@ -112,6 +115,8 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     const token = {};
     pending = token;
     const at = shared.revision();
+    const side = sideOf(request);
+    const asked = shared.ask(side);
     const current = () => !gone && pending === token && wanted?.key === target.key && shared.revision() === at;
     try {
       const bitmap = await shared.take(target.payload);
@@ -119,7 +124,8 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
       // A capture nothing will show is let go of now rather than left to the collector.
       if (!current()) return bitmap.close();
       pending = null;
-      shared.keep(sideOf(request), { key: target.key, revision: at, bitmap, payload: target.payload });
+      // Kept or superseded by a newer request for the side, the lens looks again at what the side holds now.
+      shared.keep(side, { key: target.key, revision: at, bitmap, payload: target.payload }, asked);
       measure();
     } catch (err) {
       if (current()) say(`Capture failed: ${messageOf(err)}`);

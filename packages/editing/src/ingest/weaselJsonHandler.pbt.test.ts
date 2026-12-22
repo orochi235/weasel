@@ -4,7 +4,7 @@
  * it never throws, never pollutes `Object.prototype`, and leaves a scene that saves and loads again.
  */
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asPolygonPath, rectPath } from '@weasel-js/geom';
 import { createScene, loadScene } from '@weasel-js/core/engine';
 import { sceneToAdapter, type IngestCtx, type NodeId } from '@weasel-js/core';
@@ -65,23 +65,23 @@ describe('the weasel clipboard paste as a fuzz target', () => {
     expect(pastes(JSON.stringify(VALID))).toBe('pasted');
   });
 
-  it('declines or pastes junk items, never throwing', () => {
-    fc.assert(fc.property(fc.array(junk, { maxLength: 4 }), (items) => {
+  it('declines or pastes junk items, never throwing', async () => {
+    await fc.assert(fc.property(fc.array(junk, { maxLength: 4 }), (items) => {
       pastes(JSON.stringify({ weaselClipboard: 1, nodes: items }));
     }), { numRuns: RUNS });
   }, TIMEOUT);
 
-  it('declines or pastes a real copy with one field dropped, duplicated or retyped', () => {
+  it('declines or pastes a real copy with one field dropped, duplicated or retyped', async () => {
     const seen = new Map<string, number>();
-    fc.assert(fc.property(mutated(fc.constant(VALID)), ({ value }) => {
+    await fc.assert(fc.property(mutated(fc.constant(VALID)), ({ value }) => {
       const got = pastes(JSON.stringify(value) ?? '');
       seen.set(got, (seen.get(got) ?? 0) + 1);
     }), { numRuns: RUNS * 3 });
     expect(seen.get('pasted') ?? 0).toBeGreaterThan(RUNS / 4);
   }, TIMEOUT * 3);
 
-  it('reads any text as items or null', () => {
-    fc.assert(fc.property(fc.oneof(fc.string(), fc.json(), fc.json().map((j) => `{"weaselClipboard":1,"nodes":[${j}]}`)), (text) => {
+  it('reads any text as items or null', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.string(), fc.json(), fc.json().map((j) => `{"weaselClipboard":1,"nodes":[${j}]}`)), (text) => {
       const got = parseWeaselClipboardText(text);
       expect(got === null || Array.isArray(got)).toBe(true);
     }), { numRuns: RUNS });

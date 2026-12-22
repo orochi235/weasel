@@ -116,7 +116,9 @@ export {
 export type {
   ViewMarkerProps, ViewMarkerStyle, ViewMarkerHost, AimSource, ViewMarkerGrab,
 } from '../domains/viewports/viewMarker';
-export { VIEW_MARKER_DRAG, createViewMarkerDragAction, createViewMarkerContribution } from '../domains/viewports/viewMarkerDrag';
+export {
+  VIEW_MARKER_DRAG, createViewMarkerDragAction, createViewMarkerContribution, isViewMarkerHit, viewMarkerAffordance,
+} from '../domains/viewports/viewMarkerDrag';
 
 // ─── Detached scene-view: a read-only canvas with its own GL ────────────────
 // `<SceneViewCanvas>` is a pointer-inert read-only render of a scene at a

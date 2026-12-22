@@ -5,7 +5,7 @@
  * the rate of a run that cannot start over as it was; a seek lands
  * the playhead at its time held to the current pass, and leaves the pass where it was.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { playedOut, transportControl } from './transportControl';
@@ -171,8 +171,8 @@ const commands = [
 describe('a transport over a trial clock', () => {
   it(
     'plays at the speed and direction it holds, and seeks within the current pass',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(spec, fc.commands(commands, { maxCommands: 30, size: '+1' }), (s, cmds) => {
           const { clock } = createTrialClock(s);
           const now = 1000;

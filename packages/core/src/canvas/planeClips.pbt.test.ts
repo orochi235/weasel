@@ -4,7 +4,7 @@
  * `pathFromPlane` the same out to the camera's; `planeTransform` there and back as the identity.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type Path } from '@weasel-js/geom';
 import { fromPlane, planeMap, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
@@ -51,9 +51,9 @@ function expectRectNear(got: Path, want: { x: number; y: number }[]): void {
 }
 
 describe('clipCarrier', () => {
-  it('maps each corner out of the clip’s plane and into the target’s, whatever it carried before', () => {
+  it('maps each corner out of the clip’s plane and into the target’s, whatever it carried before', async () => {
     let moved = 0, shared = 0;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       camera, fc.tuple(parallax, parallax, parallax), fc.array(rect, { minLength: 1, maxLength: 3 }),
       fc.array(fc.record({ clip: fc.nat(), from: fc.constantFrom(...LAYERS), to: fc.constantFrom(...LAYERS) }), { minLength: 1, maxLength: 12 }),
       (cam, [a, b, c], clips, asks) => {
@@ -80,24 +80,24 @@ describe('clipCarrier', () => {
     expect(shared).toBeGreaterThan(RUNS / 4);
   }, timeoutFor(RUNS, 2));
 
-  it('passes every clip through untouched with no planes', () => {
-    fc.assert(fc.property(rect, fc.constantFrom(...LAYERS, undefined), fc.constantFrom(...LAYERS, undefined), (clip, from, to) => {
+  it('passes every clip through untouched with no planes', async () => {
+    await fc.assert(fc.property(rect, fc.constantFrom(...LAYERS, undefined), fc.constantFrom(...LAYERS, undefined), (clip, from, to) => {
       expect(clipCarrier(null)(clip, from, to)).toBe(clip);
     }), runs(RUNS));
   });
 });
 
 describe('pathFromPlane and planeTransform', () => {
-  it('pathFromPlane maps a rect out to the camera’s world', () => {
-    fc.assert(fc.property(camera, parallax, rect, (cam, opts, r) => {
+  it('pathFromPlane maps a rect out to the camera’s world', async () => {
+    await fc.assert(fc.property(camera, parallax, rect, (cam, opts, r) => {
       const m = planeMap(cam, opts);
       expectRectNear(pathFromPlane(r, m), corners(r).map((p) => fromPlane(m, p)));
       expect(pathFromPlane(r, null)).toBe(r);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('a plane transform there and back is the identity, and none between a plane and itself', () => {
-    fc.assert(fc.property(camera, parallax, fc.option(parallax, { nil: null }), (cam, a, b) => {
+  it('a plane transform there and back is the identity, and none between a plane and itself', async () => {
+    await fc.assert(fc.property(camera, parallax, fc.option(parallax, { nil: null }), (cam, a, b) => {
       const from = planeMap(cam, a);
       const to = b === null ? null : planeMap(cam, b);
       expect(planeTransform(from, from)).toBeUndefined();

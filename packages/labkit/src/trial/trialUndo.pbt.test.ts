@@ -7,7 +7,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { Op } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { AnnotationsApi } from '../annotations/types';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -163,8 +163,8 @@ const commands = [
 describe('a trial’s Undo and Redo over its marks and its snapshots', () => {
   it(
     'step the two as one history, ordered by when each step was made',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(fc.commands(commands, { maxCommands: 40, size: '+1' }), (cmds) => {
           const marks = fakeMarks();
           const history = trialUndoHistory(50);

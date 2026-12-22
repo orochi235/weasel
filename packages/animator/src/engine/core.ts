@@ -67,8 +67,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   const afterTicks: (() => void)[] = [];
   const subscribers = createEmitter();
   const ids = createIds();
-  let atEnd = false;
-  let ahead = 0;
+  const begins = createBegins();
   const pacing = createPacing(clock, host.wall ?? defaultWall, host.now, () => !frame.framing() && !table.awake && handoffs.any());
   const { seedClock, frameOnto } = frameOrigin(clock, host, pacing.seeded);
 
@@ -88,7 +87,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     hub,
     elapsed: () => pacing.host.elapsed(),
     direction: () => (clock.timeScale * clock.drive < 0 ? -1 : 1),
-    ahead: () => ahead,
+    ahead: begins.ahead,
     seedClock,
     showNow: (target) => targets.showNow(target),
     resting: () => targets.resting,
@@ -114,15 +113,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     targets,
     nextId: ids.next,
     issued: ids.issued,
-    atEnd: () => atEnd,
-    ahead: () => ahead,
-    starting: (end, start, late = 0) => {
-      const wasEnd = atEnd;
-      const wasAhead = ahead;
-      atEnd = end;
-      ahead = end ? 0 : late;
-      try { return start(); } finally { atEnd = wasEnd; ahead = wasAhead; }
-    },
+    ...begins,
     seedClock,
     ...createClaims(table, codec, unshown.add),
     has: (id) => table.animations.has(id),
@@ -133,10 +124,11 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
       if (frame.framing() && !at) { touched.add(target); return; }
       touched.delete(target);
       refold(target);
-      if (!frame.framing()) host.requestFrame();
+      ctx.wake();
     },
     wake: () => { if (!frame.framing()) host.requestFrame(); },
-    afterFrame: (cb) => { afterTicks.push(cb); if (!frame.framing()) host.requestFrame(); },
+    afterFrame: (cb) => queueAfter(afterTicks, cb, ctx.wake),
+    paused: (id) => clock.paused || stands(table, id),
     tripwire: host.tripwire,
     fail,
   };
@@ -172,10 +164,58 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   };
 }
 
+/** Where an animation starting now starts: at its end, to play backward, or some ms into itself. */
+function createBegins(): Pick<AnimationContext, 'atEnd' | 'ahead' | 'starting'> {
+  let atEnd = false;
+  let ahead = 0;
+  return {
+    atEnd: () => atEnd,
+    ahead: () => ahead,
+    starting: (end, start, late = 0) => {
+      const wasEnd = atEnd;
+      const wasAhead = ahead;
+      atEnd = end;
+      ahead = end ? 0 : late;
+      try { return start(); } finally { atEnd = wasEnd; ahead = wasAhead; }
+    },
+  };
+}
+
+/** Whether animation `id`'s own clock runs at a rate of 0: it is paused, or gone. */
+function stands(table: Pick<Table, 'animations' | 'rateOf'>, id: number): boolean {
+  const a = table.animations.get(id);
+  return a === undefined || table.rateOf(a) === 0;
+}
+
+/** Queues `cb` on the frame's after-tick list, asking for a frame by `wake`, and answers what
+ *  takes it off again. */
+function queueAfter(afterTicks: (() => void)[], cb: () => void, wake: () => void): () => void {
+  afterTicks.push(cb);
+  wake();
+  return () => {
+    const at = afterTicks.indexOf(cb);
+    if (at >= 0) afterTicks.splice(at, 1);
+  };
+}
+
 /** How a start registers and interrupts its key: the voices the interrupt stops play on until
  *  the start registers, having cued its own, which may take them over. */
 function createClaims(table: Pick<Table, 'register' | 'cancelByKey' | 'under'>, codec: Pick<Codec, 'park' | 'flush'>, registered: (id: number) => void) {
+  /** The interrupts the innermost `claim` running has made; null outside one. */
+  let opened: number[] | null = null;
   return {
+    claim<R>(start: () => R): R {
+      const outer = opened;
+      const mine: number[] = [];
+      opened = mine;
+      try {
+        return start();
+      } finally {
+        opened = outer;
+        // A start that threw between its interrupt and its registration leaves nothing parked.
+        for (const id of mine) codec.flush(id);
+      }
+    },
     register(seed: AnimationSeed): AnimationHandle {
       let handle: AnimationHandle;
       try { handle = table.register(seed); } finally { codec.flush(seed.id); }
@@ -184,6 +224,7 @@ function createClaims(table: Pick<Table, 'register' | 'cancelByKey' | 'under'>, 
     },
     interrupt(key: string, by: AnimationSeed): void {
       codec.park(by.id);
+      opened?.push(by.id);
       try {
         table.cancelByKey(key, by as ActiveAnimation);
       } catch (error) {

@@ -5,7 +5,7 @@
  * every shown root's box and every corner of each copy of a shown container.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, multiply, rotateAboutPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
@@ -66,9 +66,9 @@ function modelCopies(levels: readonly Level[], upTo: number): Affine[] {
 const near = (a: readonly number[], b: readonly number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, 6));
 
 describe('copiesWithin', () => {
-  it('is every choice of copy at every level above, composed outermost first', () => {
+  it('is every choice of copy at every level above, composed outermost first', async () => {
     let many = 0;
-    fc.assert(fc.property(chain, (levels) => {
+    await fc.assert(fc.property(chain, (levels) => {
       const scene = build(levels);
       for (let i = 0; i < levels.length; i++) {
         const got = copiesWithin(scene, groupId(i), (n) => n.pose);
@@ -84,9 +84,9 @@ describe('copiesWithin', () => {
 });
 
 describe('sceneContentBounds', () => {
-  it('holds every shown leaf in every copy it is drawn in, and is null when nothing is', () => {
+  it('holds every shown leaf in every copy it is drawn in, and is null when nothing is', async () => {
     let empty = 0, copied = 0;
-    fc.assert(fc.property(chain, (levels) => {
+    await fc.assert(fc.property(chain, (levels) => {
       const scene = build(levels);
       // A group's box is the union of its shown leaves; nothing nested draws copies of itself here.
       const below = (i: number): Rect[] => levels.slice(i).flatMap((lv, k) => (lv.hidden ? [] : [{ lv, k: k + i }]))

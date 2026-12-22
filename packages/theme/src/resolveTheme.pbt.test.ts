@@ -3,7 +3,7 @@
  * walk of the tree, and `resolveTheme` over an `extends` chain — an empty child changes nothing, a child's own
  * literal wins, and a resolved theme resolved again is itself.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices, fullAxisChoice, isByAxis, mergeAxes, pick, axisChoiceKey, type AxisDefs, type AxisChoice } from './axes';
 import { serializeTokenValue } from './dtcg/value';
@@ -21,8 +21,8 @@ const selection: fc.Arbitrary<AxisChoice> = fc.dictionary(
 );
 
 describe('axes', () => {
-  it('a full selection names every axis at a value it declares, and is its own full selection', () => {
-    fc.assert(fc.property(axisDefs, selection, (axes, sel) => {
+  it('a full selection names every axis at a value it declares, and is its own full selection', async () => {
+    await fc.assert(fc.property(axisDefs, selection, (axes, sel) => {
       const full = fullAxisChoice(axes, sel);
       expect(Object.keys(full)).toEqual(Object.keys(axes));
       for (const [a, v] of Object.entries(full)) {
@@ -34,8 +34,8 @@ describe('axes', () => {
     }), runs(RUNS));
   });
 
-  it('enumerates each full selection once, as many as the product of the axes\' sizes', () => {
-    fc.assert(fc.property(axisDefs, (axes) => {
+  it('enumerates each full selection once, as many as the product of the axes\' sizes', async () => {
+    await fc.assert(fc.property(axisDefs, (axes) => {
       const all = enumerateAxisChoices(axes);
       const size = Object.values(axes).reduce((n, d) => n * Object.keys(d.values).length, 1);
       expect(all).toHaveLength(size);
@@ -44,8 +44,8 @@ describe('axes', () => {
     }), runs(RUNS));
   });
 
-  it('mergeAxes composes: merging three in either grouping gives the same axes in the same order', () => {
-    fc.assert(fc.property(axisDefs, axisDefs, axisDefs, (a, b, c) => {
+  it('mergeAxes composes: merging three in either grouping gives the same axes in the same order', async () => {
+    await fc.assert(fc.property(axisDefs, axisDefs, axisDefs, (a, b, c) => {
       const left = mergeAxes(mergeAxes(a, b), c);
       const right = mergeAxes(a, mergeAxes(b, c));
       expect(left).toEqual(right);
@@ -56,11 +56,11 @@ describe('axes', () => {
     }), runs(RUNS));
   });
 
-  it('pick follows the branch the selection names, and reports the axis it stopped at', () => {
+  it('pick follows the branch the selection names, and reports the axis it stopped at', async () => {
     const t = tally();
     const fixed: AxisDefs = { mode: { default: 'dark', values: { dark: {}, light: {} } }, density: { default: 'compact', values: { compact: {}, roomy: {} } } };
     const sel2 = fc.record({ mode: fc.constantFrom('dark', 'light', 'by'), density: fc.constantFrom('compact', 'roomy', 'nope') }, { requiredKeys: ['density'] });
-    fc.assert(fc.property(varying(fc.integer(), fixed, 2), sel2, (v, sel: AxisChoice) => {
+    await fc.assert(fc.property(varying(fc.integer(), fixed, 2), sel2, (v, sel: AxisChoice) => {
       let cur: unknown = v;
       while (isByAxis(cur) && Object.hasOwn(sel, cur.by) && sel[cur.by] !== 'by' && Object.hasOwn(cur, sel[cur.by]!)) cur = (cur as Record<string, unknown>)[sel[cur.by]!];
       const got = pick(v, sel);
@@ -81,17 +81,17 @@ describe('axes', () => {
 const selectionsOf = (theme: Theme): AxisChoice[] => [...enumerateAxisChoices(themeAxes(theme)), { mode: 'nope', density: 'nope' }];
 
 describe('resolveTheme', () => {
-  it('a child that adds nothing resolves as the theme it extends', () => {
-    fc.assert(fc.property(chainTheme, (theme) => {
+  it('a child that adds nothing resolves as the theme it extends', async () => {
+    await fc.assert(fc.property(chainTheme, (theme) => {
       const child: Theme = { name: 'empty', extends: theme, axes: {}, tokens: {} };
       for (const sel of selectionsOf(theme)) expect(outcome(() => resolveTheme(child, sel))).toEqual(outcome(() => resolveTheme(theme, sel)));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 10));
 
-  it('a child\'s own literal token is what the token resolves to, at every selection', () => {
+  it('a child\'s own literal token is what the token resolves to, at every selection', async () => {
     const t = tally();
     const literal = rawToken.filter((r) => typeof r.value !== 'string' || !r.value.startsWith('{'));
-    fc.assert(fc.property(chainTheme, tokenName, literal, (theme, name, raw) => {
+    await fc.assert(fc.property(chainTheme, tokenName, literal, (theme, name, raw) => {
       const token = { ...raw, alpha: undefined };
       const child: Theme = { name: 'kid', extends: theme, axes: {}, tokens: { [name]: token } };
       for (const sel of selectionsOf(theme)) {
@@ -104,9 +104,9 @@ describe('resolveTheme', () => {
     t.atLeast('resolved', 200);
   }, timeoutFor(RUNS, 10));
 
-  it('a resolved theme, written back as literals, resolves to itself', () => {
+  it('a resolved theme, written back as literals, resolves to itself', async () => {
     const t = tally();
-    fc.assert(fc.property(chainTheme, (theme) => {
+    await fc.assert(fc.property(chainTheme, (theme) => {
       for (const sel of selectionsOf(theme)) {
         const once = outcome(() => resolveTheme(theme, sel));
         if (typeof once === 'string') continue;
@@ -118,8 +118,8 @@ describe('resolveTheme', () => {
     t.atLeast('resolved', 150);
   }, timeoutFor(RUNS, 10));
 
-  it('a selection value no axis declares resolves as the axis default', () => {
-    fc.assert(fc.property(chainTheme, selection, (theme, sel) => {
+  it('a selection value no axis declares resolves as the axis default', async () => {
+    await fc.assert(fc.property(chainTheme, selection, (theme, sel) => {
       expect(outcome(() => resolveTheme(theme, sel))).toEqual(outcome(() => resolveTheme(theme, fullAxisChoice(themeAxes(theme), sel))));
     }), runs(RUNS));
   }, timeoutFor(RUNS, 5));

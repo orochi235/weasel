@@ -4,18 +4,30 @@
  */
 
 import { ActionDisabledReason, defineAction, type ActionDeps } from '@weasel-js/routing';
+import { createWarnOnce } from '@weasel-js/registry';
 import { ANCHOR_FIELDS, writeAnchorField, type AnchorField, type AnchorSet, type NumberEntry } from '@weasel-js/geom';
 import { pathOperationTags, type EditAnchorsDep, type PathSymmetryDep, type SetAnchorFieldParams } from '@weasel-js/core';
 import { anchorEditWouldChange, commitAnchorEdit, openPathEditOf, requiresAnchorSelection } from './anchorEditing';
 import { editedPathSymmetries } from './editAnchors/symmetry';
 import type {} from '../actionParamSchema';
 
-function entryOf(params: Readonly<Partial<SetAnchorFieldParams>> | undefined): { field: AnchorField; entry: NumberEntry } | null {
-  const field = params?.field;
+/** Params as a trigger hands them over: untyped at run time. */
+type RawParams = Readonly<Partial<Record<keyof SetAnchorFieldParams, unknown>>>;
+
+const warnOnce = createWarnOnce();
+
+/** The edit `params` asks for, or null when they name no field, or neither or both of `to` and `by`; `warn`
+ *  says so in the console, for a run rather than an `enabled` probe. */
+function entryOf(params: RawParams | undefined, warn = false): { field: AnchorField; entry: NumberEntry } | null {
+  const field = params?.field as AnchorField | undefined;
   if (!field || !ANCHOR_FIELDS.includes(field)) return null;
-  if (typeof params?.to === 'number') return { field, entry: { to: params.to } };
-  if (typeof params?.by === 'number') return { field, entry: { by: params.by } };
-  return null;
+  const to = typeof params?.to === 'number', by = typeof params?.by === 'number';
+  if (to === by) {
+    if (warn) warnOnce('weasel: setAnchorField takes exactly one of `to` and `by`; it was given '
+      + `${to ? 'both' : 'neither'}, so it changed nothing.`);
+    return null;
+  }
+  return { field, entry: to ? { to: params!.to as number } : { by: params!.by as number } };
 }
 
 /** The edit `params` asks of the selected anchors, their images under `pathSymmetry` with them, or null when it
@@ -23,9 +35,10 @@ function entryOf(params: Readonly<Partial<SetAnchorFieldParams>> | undefined): {
 function fieldEdit(
   deps: ActionDeps | undefined,
   dep: EditAnchorsDep,
-  params: Readonly<Partial<SetAnchorFieldParams>> | undefined,
+  params: RawParams | undefined,
+  warn = false,
 ): ((set: AnchorSet) => boolean) | null {
-  const asked = entryOf(params);
+  const asked = entryOf(params, warn);
   if (!asked || dep.selectedAnchors.size === 0) return null;
   const flats = [...dep.selectedAnchors];
   const symmetry = (deps as { pathSymmetry?: PathSymmetryDep } | undefined)?.pathSymmetry;
@@ -48,7 +61,7 @@ export const setAnchorFieldAction = defineAction({
     timing: 'immediate',
     run: (deps, params) => {
       const dep = openPathEditOf(deps);
-      const edit = dep ? fieldEdit(deps, dep, params) : null;
+      const edit = dep ? fieldEdit(deps, dep, params, true) : null;
       if (dep && edit) commitAnchorEdit(dep, 'Set anchor position', edit);
     },
   },

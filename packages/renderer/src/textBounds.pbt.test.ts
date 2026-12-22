@@ -1,6 +1,6 @@
 /** `textBox` against what the renderer places: every glyph quad's corners and every decoration rule, under any transform. */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import { registerFont, FIXTURE_FONT } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
@@ -62,9 +62,9 @@ function placed(cmd: TextDrawCommand, m: GlMat3): number[][] {
 }
 
 describe('textBox, property', () => {
-  it('holds every glyph quad and decoration rule the renderer places, under any transform', () => {
+  it('holds every glyph quad and decoration rule the renderer places, under any transform', async () => {
     const t = tally();
-    fc.assert(fc.property(command, fc.oneof(fc.constant(mat3.identity()), affine), (cmd, m) => {
+    await fc.assert(fc.property(command, fc.oneof(fc.constant(mat3.identity()), affine), (cmd, m) => {
       const pts = placed(cmd, m);
       const box = textBox(cmd, m);
       if (pts.length === 0) { t.count('nothing placed'); return; }
@@ -78,8 +78,8 @@ describe('textBox, property', () => {
     t.atLeast('stroked', 30);
   }, timeoutFor(200, 20));
 
-  it('moves with the command', () => {
-    fc.assert(fc.property(command, affine, spread(-500, 500), spread(-500, 500), (cmd, m, dx, dy) => {
+  it('moves with the command', async () => {
+    await fc.assert(fc.property(command, affine, spread(-500, 500), spread(-500, 500), (cmd, m, dx, dy) => {
       const a = textBox(cmd, m), b = textBox({ ...cmd, x: cmd.x + dx, y: cmd.y + dy }, m);
       if (a === null) { expect(b).toBeNull(); return; }
       const [ex, ey] = [m[0]! * dx + m[3]! * dy, m[1]! * dx + m[4]! * dy];

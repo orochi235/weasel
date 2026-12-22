@@ -6,7 +6,7 @@
  * fallback, never a throw. Also the file-warning toast text.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { openRecordsSync, type SyncStorageAdapter } from '@weasel-js/storage';
 import { readStored, writeSession, type SessionEntry } from './sessionStore';
 import { describeFileWarnings, type FileDeed } from './fileWarnings';
@@ -64,7 +64,7 @@ describe('writeSession', () => {
   it('holds what a model of the store holds through saves that fail anywhere', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const seen = tally();
-    await fc.assert(fc.asyncProperty(fc.array(save, { minLength: 1, maxLength: 8 }), async (saves) => {
+    await fc.assert(fc.property(fc.array(save, { minLength: 1, maxLength: 8 }), async (saves) => {
       const store = new Map<string, unknown>();
       let want = new Map<string, unknown>();
       for (const s of saves) {
@@ -86,10 +86,10 @@ describe('writeSession', () => {
 
 describe('readStored', () => {
   afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
-  it('answers the stored value, or the fallback when there is none or storage is unreachable', () => {
+  it('answers the stored value, or the fallback when there is none or storage is unreachable', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const seen = tally();
-    fc.assert(fc.property(key, fc.option(fc.oneof(json, fc.string({ maxLength: 6 }))), fc.boolean(), (k, raw, unreachable) => {
+    await fc.assert(fc.property(key, fc.option(fc.oneof(json, fc.string({ maxLength: 6 }))), fc.boolean(), (k, raw, unreachable) => {
       vi.spyOn(window, 'localStorage', 'get').mockRestore();
       localStorage.clear();
       if (raw !== null) localStorage.setItem(k, raw);
@@ -107,9 +107,9 @@ describe('readStored', () => {
 });
 
 describe('describeFileWarnings', () => {
-  it('counts the distinct warnings in the title and quotes the first three in order', () => {
+  it('counts the distinct warnings in the title and quotes the first three in order', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.constantFrom<FileDeed>('Opened', 'Imported', 'Saved', 'Exported'),
+    await fc.assert(fc.property(fc.constantFrom<FileDeed>('Opened', 'Imported', 'Saved', 'Exported'),
       fc.array(fc.oneof(fc.constantFrom('a', 'b', 'c', 'd', 'e', '__proto__'), fc.string({ minLength: 1, maxLength: 5 })), { maxLength: 10 }),
       (did, warnings) => {
         const distinct = [...new Set(warnings)];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { axesOf } from './axes';
 import { runs, tally } from '../pbt.fixture';
 
@@ -16,9 +16,9 @@ const sample = fc.oneof(
 );
 
 describe('axesOf, property', () => {
-  it('reads a value back through its axes, and adds and writes as `to` does', () => {
+  it('reads a value back through its axes, and adds and writes as `to` does', async () => {
     const t = tally();
-    fc.assert(fc.property(sample, fc.array(n, { minLength: 8, maxLength: 8 }), fc.integer({ min: 0, max: 3 }), (v, d, at) => {
+    await fc.assert(fc.property(sample, fc.array(n, { minLength: 8, maxLength: 8 }), fc.integer({ min: 0, max: 3 }), (v, d, at) => {
       const axes = axesOf(v);
       expect(axes).not.toBeNull();
       const a = axes!.to(v);
@@ -36,9 +36,9 @@ describe('axesOf, property', () => {
     t.atLeast('wide object', 10);
   });
 
-  it('gives two objects one shape exactly when they have the same fields', () => {
+  it('gives two objects one shape exactly when they have the same fields', async () => {
     const obj = fc.uniqueArray(fc.constantFrom('a', 'b', 'c', 'd', 'e'), { minLength: 1 }).map((ks) => Object.fromEntries(ks.map((k) => [k, 1])));
-    fc.assert(fc.property(obj, obj, (p, q) => {
+    await fc.assert(fc.property(obj, obj, (p, q) => {
       const same = Object.keys(p).sort().join() === Object.keys(q).sort().join();
       expect(axesOf(p)!.shape === axesOf(q)!.shape).toBe(same);
     }), RUNS);

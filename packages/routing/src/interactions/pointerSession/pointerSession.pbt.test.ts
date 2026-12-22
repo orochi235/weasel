@@ -5,7 +5,7 @@
  * the sessions still open inside a surface.
  */
 import { afterEach, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally } from '../../pbt.fixture';
 import { heldWithin, openPointerSession, type PointerSession } from './pointerSession';
 
@@ -80,8 +80,8 @@ const commands = [
   })),
 ];
 
-it('ends each session exactly once, by its own pointer\'s events, through long runs over several pointers', () => {
-  fc.assert(fc.property(fc.commands(commands, { maxCommands: 150 }), (cmds) => {
+it('ends each session exactly once, by its own pointer\'s events, through long runs over several pointers', async () => {
+  await fc.assert(fc.property(fc.commands(commands, { maxCommands: 150 }), (cmds) => {
     fc.modelRun(() => {
       for (const s of live?.sessions ?? []) s.cancel();
       live?.surface.remove();

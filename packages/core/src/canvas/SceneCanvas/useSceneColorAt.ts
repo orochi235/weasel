@@ -36,6 +36,8 @@ export function useSceneColorAt(args: {
   const { sampleLayers, sceneSlot, scene, layerVisibility, layerOrder, viewRef, apiRef, dpr } = args;
   useColorAtDepSource({
     layers: () => sampleLayers ?? documentLayersOf(sceneSlot, scene, layerVisibility, layerOrder),
+    // Layers the caller names are the page's to draw; the scene's own are the worker's, where one paints them.
+    painter: () => (sampleLayers ? null : apiRef.current?.worker ?? null),
     view: () => viewRef.current,
     dims: () => {
       const api = apiRef.current;

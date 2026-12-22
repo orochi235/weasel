@@ -1,6 +1,6 @@
 import { poseFrameInverseOf, poseFrameOf, poseLinearOf, transformPoint, type Affine, type FramedRect } from '@weasel-js/geom';
 import type { GestureContext, GroupTransform, PoseDescriptor, MoveBehavior } from '@weasel-js/core/engine';
-import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
+import { AUTO_POSE_DESCRIPTOR, fromPlane, type PlaneMap } from '@weasel-js/core/engine';
 
 /** What {@link clampMove} takes. */
 export interface ClampMoveOptions<TPose> {
@@ -13,6 +13,7 @@ export interface ClampMoveOptions<TPose> {
 /** The shift along one axis that keeps `[lo, hi]` moved by `d` inside `[min, max]`; a span wider
  *  than the range is held to its start. */
 function clampAxis(d: number, lo: number, hi: number, min: number, max: number): number {
+  if (hi - lo > max - min) return 0;
   if (hi + d > max) d = max - hi;
   if (lo + d < min) d = min - lo;
   return d;
@@ -26,13 +27,20 @@ function drawnCorners<TPose>(d: PoseDescriptor<TPose>, pose: TPose): [number, nu
   return frame ? corners.map(([x, y]) => transformPoint(frame, x, y)) : corners;
 }
 
+/** How the plane the drag is measured in maps into the one `id`'s layer stores it in; null when they are one. */
+function layerPlane<TPose>(ctx: GestureContext<TPose>, id: string): PlaneMap | null {
+  if (!ctx.frames) return null;
+  const layer = (ctx.adapter.getNode(id) as { layer?: unknown } | undefined)?.layer;
+  return typeof layer === 'string' ? ctx.frames.planeOf(layer) : null;
+}
+
 /** `(dx, dy)` through `m`'s linear part. */
 const linearOf = (m: Affine | null, dx: number, dy: number): [number, number] =>
   (m ? [m[0] * dx + m[2] * dy, m[1] * dx + m[3] * dy] : [dx, dy]);
 
 /**
  * Move behavior that keeps the dragged nodes inside `bounds`: the drag's translation is
- * clamped so every dragged node's start box in world, as drawn and moved by it, stays in the
+ * clamped so every dragged node's start box in world, in the plane the drag is measured in, as drawn and moved by it, stays in the
  * rect as drawn, turned by its `rotation` and `transform`. A `bounds` whose `transform` is
  * singular holds the nodes where they started. The clamp applies to the preview and the commit
  * alike, so a node let go past an edge lands on it, and to an Alt-drag clone's copies. Put it after behaviors that reshape the
@@ -52,7 +60,9 @@ export function clampMove<TPose>(opts: ClampMoveOptions<TPose>): MoveBehavior<TP
     for (const id of ctx.draggedIds) {
       const pose = ctx.origin.get(id);
       if (pose === undefined) continue;
-      for (const [wx, wy] of drawnCorners(d, ctx.frames && !originInWorld ? ctx.frames.toWorld(id, pose) : pose)) {
+      const plane = originInWorld ? null : layerPlane(ctx, id);
+      for (const [lx, ly] of drawnCorners(d, ctx.frames && !originInWorld ? ctx.frames.toWorld(id, pose) : pose)) {
+        const { x: wx, y: wy } = plane ? fromPlane(plane, { x: lx, y: ly }) : { x: lx, y: ly };
         const [x, y] = back ? transformPoint(back, wx, wy) : [wx, wy];
         x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
       }

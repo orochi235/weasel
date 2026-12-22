@@ -4,7 +4,7 @@
  * read back at any point. After every command the store lists what the model holds, in its order, and can undo and
  * redo exactly when the model can. Target ids include keys every object inherits and a `/`.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { own, runs, tally, timeoutFor } from '../pbt.fixture';
 import { fracToWorld, roundFrac } from './frac';
@@ -246,9 +246,9 @@ type Cmd = fc.Arbitrary<fc.Command<Model, Real>>;
 describe('the annotation store against a model', () => {
   it(
     'holds what the model holds, in its order, through edits, undo, redo, and reloads on every target',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(fc.commands(makeCommands(t), { maxCommands: 40, size: '+1' }), (cmds) => {
           const model: Model = { now: new Map(), past: [], future: [] };
           const real: Real = { store: createMarkStore({ targets }) };
@@ -282,9 +282,9 @@ describe('a mark set saved before vertices followed the bounds', () => {
 
   it(
     'reads back with every vertex where it was, on any target, and keeps it there through a save in the new format',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(fc.array(legacyMark, { minLength: 1, maxLength: 6 }), (marks) => {
           const byTarget = new Map<string, unknown[]>();
           marks.forEach((m, i) => {

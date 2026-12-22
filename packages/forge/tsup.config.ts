@@ -17,6 +17,8 @@ export default defineConfig([
       },
       external,
     }),
+    // Declarations come from `tsc -p tsconfig.build.json` after this build, which says why.
+    dts: false,
     // Both configs build concurrently; a full clean here can delete the CLI config's output.
     clean: ['**/*', '!cli.js'],
   },

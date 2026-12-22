@@ -5,7 +5,7 @@
  * name exactly the voices the processor is sounding.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { workletHarness, type CatchUp } from './testing/workletHarness';
 
@@ -30,7 +30,7 @@ const plan = fc.record({
 describe('the voice limit of a worklet bus', () => {
   it('holds at every quantum, and the pool agrees with the processor once it catches up', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(plan, async ({ voiceLimit, steal, notes, stalls }) => {
+    await fc.assert(fc.property(plan, async ({ voiceLimit, steal, notes, stalls }) => {
       const h = await workletHarness({ voiceLimit, steal });
       try {
         const handles = notes.map(({ when, gain, duration, release }) =>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { arcShape, lineShape, trackRun } from '@weasel-js/geom';
-import { fittedRingPlan, inwardSign, ringDepths, ringPlan, ringsOf, ringThicknesses, shareFoldedRings, viableRings } from './ringPlan';
+import { fittedRingPlan, inwardSign, layRings, ringDepths, ringPlan, ringsOf, ringThicknesses, shareFoldedRings, viableRings } from './ringPlan';
 
 const center = { x: 0, y: 0 };
 
@@ -73,6 +73,19 @@ describe('ringsOf', () => {
   });
 });
 
+describe('layRings', () => {
+  test.each([30, 50])('on a %d px arc lays a palette past the clearance on the last ring that keeps it', (radius) => {
+    const arc = arcShape({ center, radius, start: 270, end: 90 });
+    const { plan, rings } = layRings(arc, [1, 1], [0, 0], 20, 4, 'ltr');
+    expect(plan).toEqual([1, 1]);
+    expect(rings[1]).toBe(rings[0]);
+  });
+  test('gives each palette a ring of its own where there is room', () => {
+    const { rings } = layRings(arcShape({ center, radius: 100, start: 270, end: 90 }), [1, 1], [0, 0], 20, 4, 'ltr');
+    expect(rings[1]).not.toBe(rings[0]);
+  });
+});
+
 describe('shareFoldedRings', () => {
   const arc = arcShape({ center, radius: 30, start: 270, end: 90 });
   const folded = () => {
@@ -104,6 +117,28 @@ describe('shareFoldedRings', () => {
     const [a, b] = shareFoldedRings(rings, [room, room * 3], 'center', 0);
     expect(a!.run.length).toBeCloseTo(room / 4);
     expect(b!.run.length).toBeCloseTo((room * 3) / 4);
+  });
+
+  test('narrows the space between palettes before either has less than a swatch', () => {
+    const rings = ringsOf(arcShape({ center, radius: 15, start: 270, end: 90 }), [0, 20]);
+    const room = rings[0]!.run.length;
+    const short = shareFoldedRings(rings, [20, 20], 'center', 28, 20);
+    expect(short.map((r) => r.run.length)).toEqual([expect.closeTo(20), expect.closeTo(20)]);
+    // Too short for two whole swatches: all of it is theirs.
+    const tight = shareFoldedRings(rings, [40, 40], 'center', 28, 40);
+    expect(tight.map((r) => r.run.length)).toEqual([expect.closeTo(room / 2), expect.closeTo(room / 2)]);
+  });
+
+  test('leaves a short palette a swatch beside a long one', () => {
+    const [a, b] = shareFoldedRings(folded(), [20, 400], 'center', 28, 20);
+    expect(a!.run.length).toBeCloseTo(20);
+    expect(b!.run.length).toBeGreaterThan(20);
+  });
+
+  test('lays a palette whose length is not yet measured too', () => {
+    const rings = folded();
+    expect(shareFoldedRings(rings, [20], 'center', 10)).toHaveLength(2);
+    expect(shareFoldedRings(rings, [], 'center', 10)).toHaveLength(2);
   });
 
   test('leaves rings that are not shared as they are', () => {

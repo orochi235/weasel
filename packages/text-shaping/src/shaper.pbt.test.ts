@@ -5,7 +5,7 @@
  * data an SVG tokenizer reads, wherever they are moved to.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { loadShaper, type TextShaper } from './index';
 import { scriptPieces } from './scripts';
 import { ARABIC, DEVANAGARI, LATIN } from './__fixtures__/fonts';
@@ -26,9 +26,9 @@ const isHigh = (u: number): boolean => u >= 0xd800 && u <= 0xdbff;
 const isLow = (u: number): boolean => u >= 0xdc00 && u <= 0xdfff;
 
 describe('loadShaper, property', () => {
-  it('maps clusters back onto the text in order, every piece keeping its own in its own direction', () => {
+  it('maps clusters back onto the text in order, every piece keeping its own in its own direction', async () => {
     const t = tally();
-    fc.assert(fc.property(face, mixedText, features, language, ([name, bytes], text, feats, lang) => {
+    await fc.assert(fc.property(face, mixedText, features, language, ([name, bytes], text, feats, lang) => {
       const glyphs = shaper.shape(bytes, text, feats, lang);
       if (text.length === 0) { expect(glyphs).toEqual([]); return; }
       expect(glyphs.length).toBeGreaterThan(0);
@@ -58,13 +58,13 @@ describe('loadShaper, property', () => {
     t.atLeast('merged', 8);
   }, timeoutFor(RUNS, 10));
 
-  it('draws every glyph a shaping produced as finite path data, moved anywhere finite', () => {
+  it('draws every glyph a shaping produced as finite path data, moved anywhere finite', async () => {
     const t = tally();
     const offset = fc.oneof(
       fc.double({ min: -10, max: 10, noNaN: true }),
       fc.double({ noNaN: true, noDefaultInfinity: true }),
     );
-    fc.assert(fc.property(face, mixedText, offset, offset, ([, bytes], text, dx, dy) => {
+    await fc.assert(fc.property(face, mixedText, offset, offset, ([, bytes], text, dx, dy) => {
       for (const g of shaper.shape(bytes, text)) {
         const d = shaper.glyphD(bytes, g.gid, dx, dy);
         if (d === null) { t.count('empty'); continue; }
@@ -84,7 +84,7 @@ describe('loadShaper, property', () => {
     expect(d.startsWith('M-1000000000000000000000 ')).toBe(true);
   });
 
-  it('answers a request the same whatever was asked of the face before', () => {
+  it('answers a request the same whatever was asked of the face before', async () => {
     const t = tally();
     type Request = { text: string; feats: string[]; lang?: string };
     const request: fc.Arbitrary<Request> = fc.record({
@@ -106,7 +106,7 @@ describe('loadShaper, property', () => {
         : { ...first, lang: (first.lang ?? '').replace(/\u0000$/, ''), text: `\u0000${first.text}` }),
     )));
     // Each run loads a face into HarfBuzz twice, so a deep run stops at 1,000.
-    fc.assert(fc.property(face, pair, ([, bytes], [first, then]) => {
+    await fc.assert(fc.property(face, pair, ([, bytes], [first, then]) => {
       const fresh = outcome(bytes.slice(0), then);
       const warmed = bytes.slice(0);
       outcome(warmed, first);
@@ -128,9 +128,9 @@ describe('loadShaper, property', () => {
     expect(() => shaper.shape(latin, 'b', ['smcp,liga'])).toThrow(/is not an OpenType feature setting/);
   });
 
-  it('refuses a feature setting it cannot read with its own error', () => {
+  it('refuses a feature setting it cannot read with its own error', async () => {
     const t = tally();
-    fc.assert(fc.property(face, fc.array(fc.string({ maxLength: 8 }), { maxLength: 3 }), ([, bytes], feats) => {
+    await fc.assert(fc.property(face, fc.array(fc.string({ maxLength: 8 }), { maxLength: 3 }), ([, bytes], feats) => {
       try {
         shaper.shape(bytes, 'abc', feats);
         t.count('read');

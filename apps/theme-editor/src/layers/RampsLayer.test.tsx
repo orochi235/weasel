@@ -81,7 +81,8 @@ describe('<RampsLayer>', () => {
     const lookup = lookupOf();
     renderWithIcons(<RampsLayer draft={draft} derived={deriveDraft(weasel, lookup, {})} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={vi.fn()} />);
     await userEvent.click(within(screen.getByRole('region', { name: 'swatch ramp' })).getByRole('button', { name: 'Edit gates' }));
-    expect(screen.getByRole('slider', { name: 'Min hue gap' })).toHaveValue('0.6');
+    // The swatch ramp's ten colors space evenly at 36°, so a share of 0.6 is a 21.6° gap.
+    expect(screen.getByRole('slider', { name: 'Min hue gap' })).toHaveValue('21.6');
   });
 
   it("shows a ramp's own issues inside its section, and does not call authored values generated", () => {

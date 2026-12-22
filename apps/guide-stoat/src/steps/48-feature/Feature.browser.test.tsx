@@ -112,6 +112,23 @@ it('snaps a dragged box\'s center onto another box\'s, from within the source\'s
   await expect.poll(() => app.color(inside)).toBe(done.fill);
 });
 
+it('holds a resized box to the feature\'s smallest size', async () => {
+  const app = mount();
+  const { pose, fill } = boxOf(ID.start);
+  const handle = app.screen({ x: pose.x + pose.width, y: pose.y + pose.height });
+  const unselected = app.color(handle);
+  const center = app.screen(centerOf(pose));
+  app.drag(center, center);
+  // The handles are drawn on a later frame than the click, and a press lands on a handle only once it is there.
+  await expect.poll(() => app.color(handle)).not.toBe(unselected);
+
+  // Unheld, this drag would leave Start a quarter of its size. Held, it is 60 by 40, its top-left corner fixed.
+  app.drag(handle, app.screen({ x: pose.x + pose.width / 4, y: pose.y + pose.height / 4 }));
+  await expect.poll(app.entries).toEqual(['Start of history', 'Resize']);
+  await expect.poll(() => app.color(center)).not.toBe(fill);
+  expect(app.color(app.screen({ x: pose.x + 50, y: pose.y + 30 }))).toBe(fill);
+});
+
 it('draws the boxes with the runtime half alone, and offers no Box tool', async () => {
   const app = mount();
   const start = boxOf(ID.start);

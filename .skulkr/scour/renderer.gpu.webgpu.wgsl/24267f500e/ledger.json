@@ -1,0 +1,588 @@
+{
+ "area": "renderer.gpu.webgpu.wgsl",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/glyphPaint.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/hullCoverage.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/idOut.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/kitPrograms.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/ownDrawPaint.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/paintPrelude.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/paintVertex.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/pathFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/patternFill.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/testNdc.ts",
+  "packages/renderer/src/gpu/webgpu/wgsl/trimmedRibbon.ts",
+  "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+  "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+  "packages/renderer/src/gpu/webgpu/wgslReflect.ts",
+  "packages/renderer/src/gpu/webgpu/wgslUniforms.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1410898,
+   "minutes": 0.08061666666666667,
+   "at": "2026-12-20T04:58:27.988Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.44318720000000006,
+   "minutes": 2.1354166666666665,
+   "at": "2026-12-20T05:00:38.002Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35436619999999996,
+   "minutes": 1.4383,
+   "at": "2026-12-20T05:02:05.648Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3645007,
+   "minutes": 1.3717166666666667,
+   "at": "2026-12-20T05:03:29.218Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4072924,
+   "minutes": 1.7821666666666667,
+   "at": "2026-12-20T05:05:18.325Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.27213010000000004,
+   "minutes": 0.8513666666666667,
+   "at": "2026-12-20T05:06:10.117Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "the a_-prefixed alias of an unprefixed vertex input can override a real a_-named input, so its location depends on declaration order",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:70",
+   "severity": "low",
+   "scenario": "a shader declares both position and a_position at different locations; reversing their declaration order changes the location reported for a_position, and quad binding feeds position data to the wrong input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.gpu.webgpu",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A synthesized a_-prefixed alias of an unprefixed WGSL vertex input can replace an explicitly declared a_-named input, so its location depends on declaration order",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:68",
+   "severity": "",
+   "scenario": "A shader declares both a_position and position at different locations; the explicit a_position entry is replaced by the synthesized alias, so the position stream binds to a different slot depending on declaration order",
+   "cause": "declared names and synthesized aliases share one map filled in declaration order",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Non-batched patterns enlarge explicitly small tiles",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/patternFill.ts:10 (shadePaint)",
+   "severity": "low",
+   "scenario": "A TexturePaint in object-bounding-box units specifies a width of 0.00005, which tileExtent preserves and patternBatchPaint uses as-is. On a large zoomed shape, switching from the batched fill to the standalone path or glyph paint doubles the tile width to 0.0001. The same paint should repeat at its specified interval on both paths.",
+   "fix": [
+    "packages/renderer/src/shaders/patternFill.ts"
+   ],
+   "size": "line",
+   "cause": "shader minimum applied after tile extent validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A partial destination-out can leave a pick ID on a pixel below minAlpha",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts:32 (fs)",
+   "severity": "medium",
+   "scenario": "Render an identified 60%-opaque shape with minAlpha 0.5, then cover it with a 50%-opaque destination-out group. The color blend reduces the shape to alpha 0.3, but the ID shader compares the remaining fraction 0.5 to the threshold and keeps the ID. The erase decision needs the parent's actual remaining alpha.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "destination coverage treated as fully opaque",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Source-in group picking can claim pixels the group never paints",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts:35 (fs)",
+   "severity": "medium",
+   "scenario": "Place a source-in group with a picked opaque child partly over a transparent parent. The color blend multiplies the source by the destination alpha and paints nothing in the transparent part. The ID composite sees the opaque child in scratch and installs its ID across the transparent part too, because only zero-source blend modes take a special path.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "claim uses source alpha before destination-dependent blend",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A semicolon in a directive comment breaks paint and custom shader assembly",
+   "where": "packages/renderer/src/gpu/webgpu/wgslLexical.ts:112 (liftDirectives)",
+   "severity": "medium",
+   "scenario": "Start a registered shader or paint body with `diagnostic(off, derivative_uniformity /* tuning; revisit */);`. The directive matcher stops at the semicolon in the comment and inserts the kit prelude inside the comment, breaking compilation of an otherwise valid body. The directive should move intact.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+   ],
+   "size": "function",
+   "cause": "directive terminator search ignores comment boundaries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Whitespace after var hides a uniform binding from reflection",
+   "where": "packages/renderer/src/gpu/webgpu/wgslReflect.ts:217 (reflectWgsl)",
+   "severity": "medium",
+   "scenario": "In the renderer README's registered tint shader, write the same declaration with `var <uniform> params: Params;`. WGSL accepts the whitespace, but reflection skips the binding and builds a pipeline layout without the uniform that the fragment reads. The shader should bind the same tint with either formatting.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ],
+   "size": "line",
+   "cause": "address-space template required to touch var",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A type alias makes a registered shader's uniform block unbindable",
+   "where": "packages/renderer/src/gpu/webgpu/wgslReflect.ts:119 (parseType)",
+   "severity": "medium",
+   "scenario": "Give the README's tint vector a semantic name with `alias Tint = vec4f;` and declare `struct Params { u_tint: Tint }`. The same registered program and uniform value now fail on reflection with unsupported type Tint, although the WGSL type and buffer layout are identical.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ],
+   "size": "design",
+   "cause": "type lookup never resolves aliases",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A vertex input struct alias hides its attribute locations",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:56 (inputsOf)",
+   "severity": "medium",
+   "scenario": "Register a full WGSL module with `alias VertexInput = Vertex;`, where Vertex has the position and UV locations, and use VertexInput in the vertex entry signature. Reflection looks for a struct named VertexInput and reports no inputs. The pipeline cannot provide the locations the shader actually reads.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ],
+   "size": "design",
+   "cause": "entry reflection resolves literal struct names only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A fragment output struct alias hides its attachment locations",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:80 (reflectEntries)",
+   "severity": "medium",
+   "scenario": "A full registered WGSL module returns `ColorOutput`, an alias for the struct that writes color at location 0. Reflection reports an empty output set instead of location 0, so pipeline setup treats the fragment as having no color output.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ],
+   "size": "design",
+   "cause": "result reflection resolves literal struct names only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A copy group leaves stale IDs where it clears the parent",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts:35 (fs)",
+   "severity": "medium",
+   "scenario": "Draw an identified opaque backdrop and then a copy group containing a smaller opaque rectangle. The color composite replaces the backdrop even outside the group's rectangle with transparent pixels. There the ID shader emits transparent zero under source-over blending, leaving the backdrop's ID in the cleared area. It should erase the ID where copy removed the backdrop.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts"
+   ],
+   "size": "function",
+   "cause": "erase branch requires a zero source factor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Named arithmetic array lengths fail uniform reflection",
+   "where": "packages/renderer/src/gpu/webgpu/wgslReflect.ts:119 (parseType)",
+   "severity": "low",
+   "scenario": "A registered shader stores two vec4f entries per item in a parameter block and sizes it with `const COUNT = 8 * 2;` and `array<vec4f, COUNT>`. The array has a valid 16-byte stride and the same layout as `array<vec4f, 16>`, but reflection throws unknown array size COUNT because moduleConsts only collects literal initializers.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+   ],
+   "size": "design",
+   "cause": "constant table omits evaluated integer declarations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Unicode texture names silently drop the binding from the pipeline layout",
+   "where": "packages/renderer/src/gpu/webgpu/wgslReflect.ts:217 (reflectWgsl)",
+   "severity": "low",
+   "scenario": "In a registered WGSL shader, name the texture `色` and its sampler `色_sampler`, following the documented sampler naming rule, and give it a texture value under the key 色. WGSL allows those identifiers, but the reflection regex skips both declarations, so the pipeline lacks the bindings its fragment samples.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+   ],
+   "size": "function",
+   "cause": "ASCII-only identifier matching",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Carriage-return line endings hide shader declarations after a comment",
+   "where": "packages/renderer/src/gpu/webgpu/wgslLexical.ts:12 (stripWgslComments)",
+   "severity": "low",
+   "scenario": "Register a whole module whose source comes from an editor preserving CR line endings, with a header comment followed by the two entry points. WGSL ends the line comment at the CR, but reflection treats it as extending to the end of the string and throws that the module has no vertex entry. Directive lifting likewise skips directives behind a CR-terminated comment.",
+   "size": "function",
+   "cause": "both line comment scans recognize only LF",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Constant expressions in shader attributes fail program creation",
+   "where": "packages/renderer/src/gpu/webgpu/wgslLexical.ts:65 (attributeInt)",
+   "severity": "medium",
+   "scenario": "A registered WGSL module assigns consecutive resource bindings using `const BASE = 0;` and `@binding(BASE + 1)` → the shader's constant expression is valid, but the kit throws during reflection before drawing. The same failure occurs with a named constant initialized to an expression.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ],
+   "size": "design",
+   "cause": "attribute evaluation only handles literals and literal-valued constants",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Entry reflection loses an attribute when two input scopes reuse its name",
+   "where": "packages/renderer/src/gpu/webgpu/wgslEntries.ts:69 (reflectEntries)",
+   "severity": "low",
+   "scenario": "A registered whole-module vertex stage takes a direct `@location(0) position: vec2f` parameter and a second struct parameter whose member is `@location(1) position: vec2f` → both locations are recorded, but the struct member overwrites the direct parameter in the name map. A geometry binding by `a_position` feeds location 1 while location 0 falls back to the missing-attribute value. Reflection should detect the ambiguous name or give both inputs distinct bindable names.",
+   "size": "design",
+   "cause": "distinct WGSL declaration scopes flattened into one name map",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Fully erased pixels retain their pick IDs when the alpha threshold is zero",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts:32 (fs)",
+   "severity": "medium",
+   "scenario": "Run the opaque destination-out case in renderIds.browser.test.ts with the documented `{ minAlpha: 0 }` option. An opaque eraser leaves a destination multiplier of zero, but the shader tests `0 < 0` and writes a transparent ID fragment. The old ID survives on a fully transparent pixel, where renderIds promises no claim.",
+   "fix": [
+    "packages/renderer/src/draw/idComposite.ts"
+   ],
+   "size": "line",
+   "cause": "erase comparison has no zero-alpha case",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A transparent source pixel makes the ID composite evaluate a zero denominator",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts:20 (fs)",
+   "severity": "medium",
+   "scenario": "Pick through an isolated group whose texture has transparent pixels around its contents. WGSL evaluates the division in select on those pixels, so transparent black produces 0/0 before the alpha test. The ID pass relies on finite-math behavior after creating a NaN where the GLSL counterpart branches before dividing. Transparent pixels should reach the ID logic with a finite zero RGB and zero alpha.",
+   "size": "line",
+   "cause": "eager select operands",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "renderer.gpu.webgpu",
+ "carried": {
+  "area": "renderer.gpu.webgpu",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17057340000000001,
+    "minutes": 0.15273333333333333,
+    "at": "2026-11-26T05:21:43.597Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3304
+ },
+ "firstArea": "renderer.gpu.webgpu_3",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 714,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.981
+  }
+ ],
+ "lines": 1145,
+ "spotFixes": [
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "changed": false
+  }
+ ]
+}

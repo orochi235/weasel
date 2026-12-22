@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
 import type { GridSpacing } from './axes';
 import { pointToGridCell } from './pointToGridCell';
@@ -17,9 +17,9 @@ const pitchOf = (s: GridSpacing, axis: 'x' | 'y'): number | undefined =>
   typeof s === 'number' ? s : (s as { x?: number; y?: number })[axis];
 
 describe('pointToGridCell, property', () => {
-  it('answers the cell holding the point, a pitch wide on each axis with lines, without end on one without', () => {
+  it('answers the cell holding the point, a pitch wide on each axis with lines, without end on one without', async () => {
     const t = tally();
-    fc.assert(fc.property(spacing, eighth(500), eighth(500), eighth(50), eighth(50), (s, x, y, ox, oy) => {
+    await fc.assert(fc.property(spacing, eighth(500), eighth(500), eighth(50), eighth(50), (s, x, y, ox, oy) => {
       const cell = pointToGridCell({ x, y }, s, undefined, { x: ox, y: oy })!;
       expect(cell).not.toBeNull();
       const { box } = cell;
@@ -41,8 +41,8 @@ describe('pointToGridCell, property', () => {
     t.atLeast('no lines', 30);
   }, TIMEOUT);
 
-  it('moving the origin a whole cell renumbers the cell and keeps its box', () => {
-    fc.assert(fc.property(spacing.filter((s) => pitchOf(s, 'y') !== undefined), eighth(500), eighth(500), fc.integer({ min: -20, max: 20 }), fc.integer({ min: -20, max: 20 }), (s, x, y, i, j) => {
+  it('moving the origin a whole cell renumbers the cell and keeps its box', async () => {
+    await fc.assert(fc.property(spacing.filter((s) => pitchOf(s, 'y') !== undefined), eighth(500), eighth(500), fc.integer({ min: -20, max: 20 }), fc.integer({ min: -20, max: 20 }), (s, x, y, i, j) => {
       const px = pitchOf(s, 'x')!;
       const py = pitchOf(s, 'y')!;
       const a = pointToGridCell({ x, y }, s)!;

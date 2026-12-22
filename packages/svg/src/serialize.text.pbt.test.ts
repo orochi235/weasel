@@ -1,6 +1,6 @@
 /** The exporter on text runs: every character and the style it takes through `serializeSvg` and `parseSvg`. */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { breaksIn } from './hardBreaks';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -38,9 +38,9 @@ function styledChars(t: SvgTextNode, text: (s: string) => string = (s) => s): un
 }
 
 describe('serializeSvg on text runs, property', () => {
-  it('keeps every character and the style each takes, writing U+FFFD for any XML cannot hold, and warning', () => {
+  it('keeps every character and the style each takes, writing U+FFFD for any XML cannot hold, and warning', async () => {
     let replaced = 0;
-    fc.assert(fc.property(textNode, (t) => {
+    await fc.assert(fc.property(textNode, (t) => {
       const said: string[] = [];
       const xml = serializeSvg([t], { onWarn: (w) => said.push(w) });
       const out = parseSvg(xml);

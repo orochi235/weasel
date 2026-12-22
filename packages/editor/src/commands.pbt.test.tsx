@@ -4,7 +4,7 @@
  * keeps the label, group, and tags it was handed.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ActionsProvider, actionBindings, useActionsRegistry, type BoundGesture } from '@weasel-js/core';
@@ -36,9 +36,9 @@ const extras = fc.record({ group: fc.constantFrom('File', 'Edit', 'View'), tags:
 const want = (k: unknown, fallback: BoundGesture) => (k === null ? [] : k === undefined ? [fallback] : Array.isArray(k) ? k : [k]);
 
 describe('file and editor commands', () => {
-  it('bind their default keys, none, or the ones given, and keep what they were handed', () => {
+  it('bind their default keys, none, or the ones given, and keep what they were handed', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.constantFrom('new', 'open', 'save', 'preferences'), keys, extras, fc.option(fc.constantFrom('Do it', 'Prefs…'), { nil: undefined }),
+    await fc.assert(fc.property(fc.constantFrom('new', 'open', 'save', 'preferences'), keys, extras, fc.option(fc.constantFrom('Do it', 'Prefs…'), { nil: undefined }),
       (which, k, rest, label) => {
         seen.count(k === undefined ? 'default' : k === null ? 'none' : 'given');
         if (which === 'preferences') {

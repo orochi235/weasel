@@ -100,6 +100,13 @@ describe('startFrame', () => {
     const { received } = start(counter);
     await flush();
     expect(received[0]).toMatchObject({ type: 'ready', schema: describeSchema(counter.config) });
+    expect(received[0]).not.toHaveProperty('globals');
+  });
+
+  it('names the globals the story declares in ready, for the workshop to read', async () => {
+    const { received } = start({ ...counter, globals: { mode: 'dark' } });
+    await flush();
+    expect(received[0]).toMatchObject({ type: 'ready', globals: { mode: 'dark' } });
   });
 
   it('opens a story whose schema holds an action, and runs it on an action message with its own config and writer', async () => {
@@ -183,9 +190,12 @@ describe('startFrame', () => {
     const moving: LoadedStory = {
       ...counter,
       config: f.schema({ label: f.string('clicks').showIf(() => !hidden) }),
-      onAnswersStale: (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
+      answers: {
+        subscribe: (_trialId, listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        version: () => hidden,
       },
     };
     const { shell, of } = start(moving);

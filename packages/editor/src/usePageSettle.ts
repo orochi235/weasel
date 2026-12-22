@@ -53,6 +53,8 @@ export interface PageSettleOptions {
   paging: Paging;
   /** What the fit leaves around the page, in screen pixels. Default 24. */
   padding?: number;
+  /** The smallest scale the fit may zoom out to, `fitViewToBounds`' default (0.1) if unset. */
+  minScale?: number;
 }
 
 /**
@@ -67,7 +69,7 @@ export function usePageSettle(
   view: View,
   dims: { width: number; height: number },
   setView: ViewSink,
-  { paging, padding = 24 }: PageSettleOptions,
+  { paging, padding = 24, minScale }: PageSettleOptions,
 ): void {
   const single = paging === 'single';
   const down = usePointerDown(single);
@@ -81,10 +83,10 @@ export function usePageSettle(
       const { placed, view: v, dims: d, setView: sink } = latest.current;
       const page = pageInView(placed, v, d) ?? pageHolding(placed, viewportWorldRect(v, d));
       if (!page) return;
-      const to = fitViewToPage(page, d, v, { padding });
+      const to = fitViewToPage(page, d, v, { padding, minScale });
       if (!to) return;
       const was = fittedAt.current;
-      const wasFit = was === null ? null : fitViewToPage(page, was, v, { padding });
+      const wasFit = was === null ? null : fitViewToPage(page, was, v, { padding, minScale });
       const resized = was !== null && (was.width !== d.width || was.height !== d.height)
         && wasFit !== null && near(wasFit, v);
       if (!resized && v.scale.x > to.scale.x * (1 + ZOOM_TOLERANCE)) {
@@ -95,5 +97,5 @@ export function usePageSettle(
       if (!near(to, v)) sendView(sink, to);
     }, PAGE_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [ready, view.x, view.y, view.scale.x, view.scale.y, dims.width, dims.height, pages.placed, latest, padding]);
+  }, [ready, view.x, view.y, view.scale.x, view.scale.y, dims.width, dims.height, pages.placed, latest, padding, minScale]);
 }

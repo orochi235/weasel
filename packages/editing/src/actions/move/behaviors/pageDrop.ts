@@ -40,8 +40,8 @@ export function pageDrop(move: MoveGesture, claimed: () => boolean = () => false
     onEnd(_ctx, end) {
       if (end.answered) return;
       const session = move.session();
-      const { delta } = move.frame();
-      if (delta.dx === 0 && delta.dy === 0) return;
+      const { delta, dragged } = move.frame();
+      if (!dragged) return;
       const drops = pageDrops(session, end.pointer, delta);
       if (drops === null) return;
       if ('refused' in drops) return null;

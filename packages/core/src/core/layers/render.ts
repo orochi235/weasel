@@ -1,7 +1,6 @@
 import { viewToMat3, type DrawCommand } from '@weasel-js/renderer';
-import type { Effect } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
-import { groupMembership, wrapGroup, type LayerGroup } from './layerGroup';
+import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';
 import type { RedrawSource } from './redrawSource';
@@ -10,7 +9,7 @@ import type { TileHost } from './tileHost';
 import type { DrawDims, LayerTiles, TileOptions } from './tiles';
 import { sameList } from '@weasel-js/registry';
 
-export type { Dims, DrawDims, LayerDims, LayerTiles, LayerGroup, LayerRetainPolicy };
+export type { Dims, DrawDims, LayerDims, LayerTiles, LayerEffects, LayerGroup, LayerRetainPolicy };
 export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
@@ -107,9 +106,11 @@ export interface RenderLayer<TData> {
   /**
    * Full-screen passes run over this layer's own pixels before it joins the
    * frame. See `GroupDrawCommand.effects` for what a pass may read, and
-   * {@link LayerGroup} to run one chain over several layers at once.
+   * {@link LayerGroup} to run one chain over several layers at once. A function is read on every
+   * frame, outside `deps`, with the view and size the layer draws under. One that throws is
+   * reported under the layer's id, and the layer draws without effects.
    */
-  effects?: readonly Effect[];
+  effects?: LayerEffects;
   /**
    * Whether the renderer may keep this layer's pixels between frames and
    * composite them as one quad instead of drawing its commands again — see
@@ -297,7 +298,10 @@ function drawTiledLayer<TData>(
   try {
     const plane = layer.tiles!.plane;
     const inner = plane ? plane(view) : view;
-    if ((layer.effects && layer.effects.length > 0) || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
+    // A function that throws gives no effects here, and the live draw reports it.
+    let threw = false;
+    const effects = effectsFor(layer.effects, view, dims, () => { threw = true; });
+    if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
       return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
     }
     const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
@@ -354,8 +358,8 @@ function drawLayerOnce<TData>(
     return [];
   }
   if (cmds.length === 0) return [];
-  const effects = layer.effects && layer.effects.length > 0 ? layer.effects : undefined;
-  const kept = retain && cache ? retainedId(layer, cache, view, retain) : undefined;
+  const effects = effectsFor(layer.effects, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
+  const kept = retain && cache ? retainedId(layer, cache, view, retain, effects !== undefined) : undefined;
   const marked = kept ? { retain: kept } : {};
   if ((layer.space ?? 'world') === 'screen') {
     if (effects) return [{ kind: 'group', effects, ...marked, children: cmds }];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DiagramData } from '@weasel-js/diagram';
 import { asGraph } from '../../testing/asGraph';
 import { docOf, graphData, outcome, runs, timeoutFor, tokenSoup } from '../../pbt.fixture';
@@ -26,9 +26,9 @@ const label = (text: string | undefined) => (text === undefined || trim(text) ==
 const byId = <T extends { id: string }>(xs: readonly T[] | undefined) => [...(xs ?? [])].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 describe('Mermaid flowchart, property', () => {
-  it('reads back what it writes, under the ids it renames: lines, outlines, containers, edges, and labels', () => {
+  it('reads back what it writes, under the ids it renames: lines, outlines, containers, edges, and labels', async () => {
     const tally = { renamed: 0, containers: 0 };
-    fc.assert(fc.property(graphData({ containers: true }), (data) => {
+    await fc.assert(fc.property(graphData({ containers: true }), (data) => {
       const ids = mermaidIds([...data.nodes.map((n) => n.id), ...(data.containers ?? []).map((c) => c.id)], { unicode: true, id: FLOW_ID });
       const id = (x: string) => ids.get(x)!;
       tally.renamed += [...ids].filter(([k, v]) => k !== v).length;
@@ -48,22 +48,22 @@ describe('Mermaid flowchart, property', () => {
     expect(tally.containers).toBeGreaterThan(0);
   }, TIMEOUT);
 
-  it('keeps a page name and a direction', () => {
+  it('keeps a page name and a direction', async () => {
     const direction = fc.constantFrom('down', 'up', 'left', 'right') as fc.Arbitrary<'down' | 'up' | 'left' | 'right'>;
-    fc.assert(fc.property(graphData(), fc.string({ minLength: 1, maxLength: 8 }), direction, (data, name, dir) => {
+    await fc.assert(fc.property(graphData(), fc.string({ minLength: 1, maxLength: 8 }), direction, (data, name, dir) => {
       const p = asGraph(readFlowchart(writeFlowchart(docOf(data, { name, direction: dir })).text).document.pages[0]!);
       expect([p.name, p.direction]).toEqual([name, dir]);
     }), RUNS);
   }, TIMEOUT);
 
-  it('writes what it read as it was written: writing is a fixed point after one read', () => {
-    fc.assert(fc.property(graphData({ containers: true, endLabels: true, ports: true }), (data) => {
+  it('writes what it read as it was written: writing is a fixed point after one read', async () => {
+    await fc.assert(fc.property(graphData({ containers: true, endLabels: true, ports: true }), (data) => {
       const once = writeFlowchart(readFlowchart(writeFlowchart(docOf(data)).text).document).text;
       expect(writeFlowchart(readFlowchart(once).document).text).toBe(once);
     }), RUNS);
   }, TIMEOUT);
 
-  it('reads any text to a diagram, or throws an error naming the line', () => {
+  it('reads any text to a diagram, or throws an error naming the line', async () => {
     const tally = { read: 0, refused: 0 };
     const tokens = ['flowchart', 'graph', 'TD', 'LR', 'subgraph', 'end', 'direction', 'classDef', 'class', 'style', 'linkStyle',
       'click', '-->', '---', '-.->', '==>', '<-->', '--o', '--x', '~~~', '|', '[', ']', '(', ')', '{', '}', '((', '))', '[/', '/]',
@@ -73,7 +73,7 @@ describe('Mermaid flowchart, property', () => {
       tokenSoup(tokens),
       tokenSoup(tokens).map((body) => `flowchart TD\n${body}`),
     );
-    fc.assert(fc.property(text, (t) => {
+    await fc.assert(fc.property(text, (t) => {
       const r = outcome(() => readFlowchart(t));
       if ('error' in r) {
         tally.refused++;

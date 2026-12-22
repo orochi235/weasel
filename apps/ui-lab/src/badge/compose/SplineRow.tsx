@@ -31,7 +31,7 @@ function SplineRow({ path, value, values, setValue, drafts, disabled }: RowConte
   const countFrom = useRef<Params | null>(null);
   const counted = (count: number): Params => {
     const from = countFrom.current ?? bag;
-    return count === anchorCount(from) ? from : withAnchorCount(from, count);
+    return count === anchorCount(from) ? from : withAnchorCount(from, count, base);
   };
   return (
     <>

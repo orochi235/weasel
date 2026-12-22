@@ -16,6 +16,18 @@ describe('stageFromType', () => {
     expect(s.inputs).not.toBe(blur.inputs);
     expect(s.params![0]!.control).not.toBe(blur.params![0]!.control);
   });
+
+  it('copies a decision\'s split, so its cuts and its threshold symbol come with it', () => {
+    const loudness: EffectStageType = {
+      type: 'loudness', title: 'Loudness', kind: 'decision',
+      inputs: [{ id: 'level', type: 'number' }],
+      outputs: [{ id: 'quiet', type: 'audio' }, { id: 'loud', type: 'audio' }],
+      split: { input: 'level', at: [-18] },
+    };
+    const s = stageFromType(loudness, 'loud-2');
+    expect(s.split).toEqual({ input: 'level', at: [-18] });
+    expect(s.split!.at).not.toBe(loudness.split!.at);
+  });
 });
 
 describe('formatParam', () => {

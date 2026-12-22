@@ -1,10 +1,31 @@
+/* The layout's width, which decides whether the preview fits beside the form. */
+.frame {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 30rem);
   gap: var(--wzl-space-6);
   flex: 1;
+  min-inline-size: 0;
   min-height: 0;
   padding: var(--wzl-space-4);
+}
+
+/* Too narrow for the preview's 18rem beside a usable form: the preview goes under the form, and the two scroll as one. */
+@container (width < 38rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+
+  .preview {
+    overflow: visible;
+  }
 }
 
 .form {

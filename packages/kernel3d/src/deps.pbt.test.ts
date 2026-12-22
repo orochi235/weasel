@@ -5,7 +5,7 @@
  * outline to be.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
 import { dot, intersectRayPlane, len, normalize, pointOnRay, sub, add, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraBasis, cameraEye, createCamera } from './camera';
@@ -53,9 +53,9 @@ const posed = fc.tuple(viewport, pose(), v3(5)).map(([vp, p, off]) => ({ vp, p: 
 const d = fc.double({ min: -300, max: 300, noNaN: true });
 
 describe('createPoseDescriptor, property', () => {
-  it('drags the point under the anchor with the pointer on the node\'s level as far as it is drawn, keeping its height', () => {
+  it('drags the point under the anchor with the pointer on the node\'s level as far as it is drawn, keeping its height', async () => {
     const seen = tally();
-    fc.assert(fc.property(posed, d, d, ({ vp, p }, dx, dy) => {
+    await fc.assert(fc.property(posed, d, d, ({ vp, p }, dx, dy) => {
       const desc = createPoseDescriptor(worldOf(vp));
       const out = desc.translate!(p, dx, dy);
       expect(isFinite3(out.position)).toBe(true);
@@ -92,9 +92,9 @@ describe('createPoseDescriptor, property', () => {
     expect(createPoseDescriptor(worldOf(vp)).remapBounds!(p, box, box).position).toEqual(p.position);
   });
 
-  it('changes nothing under an identity remap, and keeps the depth under any', () => {
+  it('changes nothing under an identity remap, and keeps the depth under any', async () => {
     const rect = fc.record({ x: d, y: d, width: fc.double({ min: 0, max: 500, noNaN: true }), height: fc.double({ min: 0, max: 500, noNaN: true }) });
-    fc.assert(fc.property(posed, rect, rect, ({ vp, p }, src, dst) => {
+    await fc.assert(fc.property(posed, rect, rect, ({ vp, p }, src, dst) => {
       const desc = createPoseDescriptor(worldOf(vp));
       const same = desc.remapBounds!(p, src, src);
       expect(maxDiff3(same.position, p.position)).toBe(0);
@@ -109,10 +109,10 @@ describe('createPoseDescriptor, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('reads a screen box as a pose at its template\'s depth whose outline there is the box, or fits in one no outline can be', () => {
+  it('reads a screen box as a pose at its template\'s depth whose outline there is the box, or fits in one no outline can be', async () => {
     const seen = tally();
     const frac = fc.double({ min: 0.05, max: 0.95, noNaN: true });
-    fc.assert(fc.property(posed, frac, frac, frac, frac, ({ vp, p }, a, b, c, e) => {
+    await fc.assert(fc.property(posed, frac, frac, frac, frac, ({ vp, p }, a, b, c, e) => {
       const ox = vp.originX ?? 0;
       const oy = vp.originY ?? 0;
       const bounds = {

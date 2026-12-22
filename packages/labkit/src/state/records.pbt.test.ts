@@ -3,7 +3,7 @@
  * order storage hands the records back in; a record's name reads back as what it names; trials serialized and read
  * back are the trials; and edit stamps only rise.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { editStamp, lastEditStamp, seedEditStamp } from '../undo/editStamp';
@@ -68,31 +68,27 @@ const doc: fc.Arbitrary<LabDocument> = fc
 describe('a lab stored as records', () => {
   it(
     'joins back to the document it was split from, in any order storage returns the records',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
-        fc.property(
-          doc,
-          fc.infiniteStream(fc.nat()).map((s) => s),
-          (d, noise) => {
-            const records = recordsOfDocument(d);
-            const shuffled = [...records]
-              .map((r) => [noise.next().value as number, r] as const)
-              .sort(([a], [b]) => a - b)
-              .map(([, r]) => r);
-            const joined = documentOfRecords(shuffled);
-            expect(joined).not.toBeNull();
-            expect(joined?.doc).toEqual({
-              ...d,
-              saves: [...d.saves].sort((a, b) => a.savedAt - b.savedAt),
-            });
-            d.trials.forEach((tr, i) => {
-              expect(joined?.orders.get(tr.id)).toBe(i);
-            });
-            if (d.trials.length > 1) t.count('several trials');
-            if (d.trials.some((tr) => tr.id.includes(':'))) t.count('an id holding a colon');
-          },
-        ),
+      await fc.assert(
+        fc.property(doc, fc.iterator(fc.nat(), { minLength: Infinity }), (d, noise) => {
+          const records = recordsOfDocument(d);
+          const shuffled = [...records]
+            .map((r) => [noise.next().value as number, r] as const)
+            .sort(([a], [b]) => a - b)
+            .map(([, r]) => r);
+          const joined = documentOfRecords(shuffled);
+          expect(joined).not.toBeNull();
+          expect(joined?.doc).toEqual({
+            ...d,
+            saves: [...d.saves].sort((a, b) => a.savedAt - b.savedAt),
+          });
+          d.trials.forEach((tr, i) => {
+            expect(joined?.orders.get(tr.id)).toBe(i);
+          });
+          if (d.trials.length > 1) t.count('several trials');
+          if (d.trials.some((tr) => tr.id.includes(':'))) t.count('an id holding a colon');
+        }),
         runs(RUNS),
       );
       t.atLeast('several trials', 50);
@@ -103,8 +99,8 @@ describe('a lab stored as records', () => {
 
   it(
     'names each record so it reads back as what it names',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(id, (i) => {
           expect(parseRecordName(trialRecord(i))).toEqual({ kind: 'trial', id: i });
           expect(parseRecordName(saveRecord(i))).toEqual({ kind: 'save', id: i });
@@ -119,14 +115,14 @@ describe('a lab stored as records', () => {
 describe('serializeTrials and deserializeTrials', () => {
   it(
     'read back the trials they wrote, through each instrument’s own serializer',
-    () => {
+    async () => {
       const serializers = {
         A: {
           serialize: (s: unknown) => ({ wrapped: s }),
           deserialize: (raw: unknown) => (raw as { wrapped: unknown }).wrapped,
         },
       };
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.uniqueArray(id, { maxLength: 4 }).chain((ids) => fc.tuple(...ids.map(trial))),
           (trials) => {
@@ -148,14 +144,14 @@ describe('serializeTrials and deserializeTrials', () => {
 describe('editStamp', () => {
   it(
     'hands out stamps that only rise, past any it was seeded with',
-    () => {
+    async () => {
       const step = fc.oneof(
         fc.constant({ seed: undefined }),
         fc.record({
           seed: fc.oneof(fc.double({ max: 1e300 }), fc.integer({ min: 0, max: 4e12 })),
         }),
       );
-      fc.assert(
+      await fc.assert(
         fc.property(fc.array(step, { maxLength: 20 }), (steps) => {
           let last = lastEditStamp();
           for (const { seed } of steps) {

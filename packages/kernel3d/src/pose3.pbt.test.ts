@@ -3,7 +3,7 @@
  * `decompose` undoing `compose` under any frame that inverts and refusing one with a collapsed axis, and the world box a pose occupies.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { multiply, quatRotate, transformPoint, type Aabb, type Mat4, type Quat, type Vec3 } from '@weasel-js/geom/3d';
 import { POSE3_COMPOSITION } from './composePose3';
 import { aabbOfPose, poseMatrix, UNIT_CUBE, type Pose3 } from './pose3';
@@ -35,38 +35,38 @@ function matGap(a: Mat4, b: Mat4): number {
 }
 
 describe('POSE3_COMPOSITION, property', () => {
-  it('has the identity pose on both sides', () => {
-    fc.assert(fc.property(pose(), (p) => {
+  it('has the identity pose on both sides', async () => {
+    await fc.assert(fc.property(pose(), (p) => {
       expect(poseGap(compose(IDENTITY, p), p)).toBeLessThanOrEqual(1e-12 * size(p));
       expect(poseGap(compose(p, IDENTITY), p)).toBeLessThanOrEqual(1e-12 * size(p));
     }), runs(RUNS));
   }, T);
 
-  it('associates when the outer frames are uniformly scaled', () => {
-    fc.assert(fc.property(pose(uniformScale3), pose(uniformScale3), pose(), (a, b, c) => {
+  it('associates when the outer frames are uniformly scaled', async () => {
+    await fc.assert(fc.property(pose(uniformScale3), pose(uniformScale3), pose(), (a, b, c) => {
       const left = compose(compose(a, b), c);
       const right = compose(a, compose(b, c));
       expect(poseGap(left, right)).toBeLessThanOrEqual(1e-11 * size(a) * size(b) * size(c));
     }), runs(RUNS));
   }, T);
 
-  it('is the matrix product under a uniformly scaled frame', () => {
-    fc.assert(fc.property(pose(uniformScale3), pose(), (p, c) => {
+  it('is the matrix product under a uniformly scaled frame', async () => {
+    await fc.assert(fc.property(pose(uniformScale3), pose(), (p, c) => {
       const want = multiply(poseMatrix(p), poseMatrix(c));
       expect(matGap(poseMatrix(compose(p, c)), want)).toBeLessThanOrEqual(1e-11 * size(p) * size(c));
     }), runs(RUNS));
   }, T);
 
-  it('places a child where the frame matrix carries it, under any frame, when the child is unrotated', () => {
-    fc.assert(fc.property(pose(), v3(50), (p, at) => {
+  it('places a child where the frame matrix carries it, under any frame, when the child is unrotated', async () => {
+    await fc.assert(fc.property(pose(), v3(50), (p, at) => {
       const child: Pose3 = { position: at, rotation: [0, 0, 0, 1], scale: { x: 1, y: 1, z: 1 } };
       const want = transformPoint(poseMatrix(p), at);
       expect(maxDiff3(compose(p, child).position, want)).toBeLessThanOrEqual(1e-11 * size(p) * Math.max(1, size(child)));
     }), runs(RUNS));
   }, T);
 
-  it('undoes compose with decompose, and compose with decompose, under any frame', () => {
-    fc.assert(fc.property(pose(scale3), pose(), (p, c) => {
+  it('undoes compose with decompose, and compose with decompose, under any frame', async () => {
+    await fc.assert(fc.property(pose(scale3), pose(), (p, c) => {
       const world = compose(p, c);
       const back = decompose(p, world)!;
       expect(poseGap(back, c)).toBeLessThanOrEqual(1e-10 * size(p) ** 2 * size(c));
@@ -74,11 +74,11 @@ describe('POSE3_COMPOSITION, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('reads no world pose into a frame with a collapsed axis, which has no inverse', () => {
+  it('reads no world pose into a frame with a collapsed axis, which has no inverse', async () => {
     const seen = tally();
     const collapsed = fc.tuple(factor, factor, factor, fc.integer({ min: 1, max: 7 }))
       .map(([x, y, z, zeros]) => ({ x: zeros & 1 ? 0 : x, y: zeros & 2 ? 0 : y, z: zeros & 4 ? 0 : z }));
-    fc.assert(fc.property(pose(collapsed), pose(), pose(), (p, c, w) => {
+    await fc.assert(fc.property(pose(collapsed), pose(), pose(), (p, c, w) => {
       expect(decompose(p, compose(p, c))).toBeNull();
       expect(decompose(p, w)).toBeNull();
       expect(isFinite3(compose(p, c).position)).toBe(true);
@@ -100,8 +100,8 @@ const localBox: fc.Arbitrary<Aabb> = fc.tuple(v3(5), v3(5)).map(([a, b]) => ({
 }));
 
 describe('aabbOfPose, property', () => {
-  it('is the tightest box holding every corner of the posed local box', () => {
-    fc.assert(fc.property(pose(), fc.oneof(fc.constant(UNIT_CUBE), localBox), (p, local) => {
+  it('is the tightest box holding every corner of the posed local box', async () => {
+    await fc.assert(fc.property(pose(), fc.oneof(fc.constant(UNIT_CUBE), localBox), (p, local) => {
       const box = aabbOfPose(p, local);
       const corners = cornersOf(local).map((c) => transformPoint(poseMatrix(p), c));
       const tol = 1e-11 * size(p) * 10;
@@ -114,8 +114,8 @@ describe('aabbOfPose, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('moves with the pose: translating the pose translates the box', () => {
-    fc.assert(fc.property(pose(), v3(50), (p, by) => {
+  it('moves with the pose: translating the pose translates the box', async () => {
+    await fc.assert(fc.property(pose(), v3(50), (p, by) => {
       const a = aabbOfPose(p);
       const b = aabbOfPose({ ...p, position: { x: p.position.x + by.x, y: p.position.y + by.y, z: p.position.z + by.z } });
       const tol = 1e-12 * (size(p) + 100) * 10;

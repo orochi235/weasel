@@ -4,7 +4,7 @@
  * or writes as `null`, an array's undefined among it, it writes as a tag instead.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { stableStringify } from './stableStringify';
 
@@ -51,13 +51,13 @@ const exotic: fc.Arbitrary<unknown> = fc.letrec((tie) => ({
 })).value;
 
 describe('stableStringify', () => {
-  it('writes what JSON.stringify writes, with every object\'s keys sorted', () => {
-    fc.assert(fc.property(exotic, (v) => {
+  it('writes what JSON.stringify writes, with every object\'s keys sorted', async () => {
+    await fc.assert(fc.property(exotic, (v) => {
       expect(stableStringify(v)).toBe(oracle(v));
     }), runs(N));
   }, T);
 
-  it('key order never changes the string, and a prototype-named key is a plain one', () => {
+  it('key order never changes the string, and a prototype-named key is a plain one', async () => {
     const t = tally();
     const data = fc.letrec((tie) => ({
       value: fc.oneof(
@@ -75,7 +75,7 @@ describe('stableStringify', () => {
       }
       return v.map((x) => build(x, flip));
     };
-    fc.assert(fc.property(data, (raw) => {
+    await fc.assert(fc.property(data, (raw) => {
       const a = build(raw, false);
       const b = build(raw, true);
       const text = stableStringify(a);
@@ -86,8 +86,8 @@ describe('stableStringify', () => {
     t.atLeast('prototype key', N / 10);
   }, T);
 
-  it('never throws on a bigint or a cycle, and tells different bigints apart', () => {
-    fc.assert(fc.property(fc.bigInt(), fc.bigInt(), fc.array(fc.nat({ max: 3 }), { minLength: 1, maxLength: 4 }), (a, b, path) => {
+  it('never throws on a bigint or a cycle, and tells different bigints apart', async () => {
+    await fc.assert(fc.property(fc.bigInt(), fc.bigInt(), fc.array(fc.nat({ max: 3 }), { minLength: 1, maxLength: 4 }), (a, b, path) => {
       expect(stableStringify({ n: a }) === stableStringify({ n: b })).toBe(a === b);
       const root: Record<string, unknown> = { n: a };
       let at = root;

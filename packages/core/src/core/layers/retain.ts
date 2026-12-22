@@ -51,6 +51,8 @@ export function retainedId<TData>(
   cache: LayerCommandCache,
   view: View,
   policy: LayerRetainPolicy,
+  /** Whether the layer runs effects of its own this frame. */
+  hasEffects: boolean,
 ): string | undefined {
   const entry = cache.get(layer.id);
   if (!entry || !layer.deps) return undefined;
@@ -58,7 +60,7 @@ export function retainedId<TData>(
   entry.view = { x: view.x, y: view.y, scale: { x: view.scale.x, y: view.scale.y } };
   if (layer.retain === false || !entry.reused || !viewHeld) return undefined;
   if (layer.retain === true) return layer.id;
-  const effects = (layer.effects?.length ?? 0) > 0 || holdsEffects(entry.cmds);
+  const effects = hasEffects || holdsEffects(entry.cmds);
   const min = effects
     ? policy.minCommandsWithEffects ?? Math.min(policy.minCommands, DEFAULT_LAYER_RETAIN.minCommandsWithEffects)
     : policy.minCommands;

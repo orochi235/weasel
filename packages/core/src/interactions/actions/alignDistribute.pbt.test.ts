@@ -3,7 +3,7 @@
  * parent with no pages.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId } from 'core/scene/types';
 import { settleWithinRounding } from './settleWithinRounding';
 import { childVerdict } from './admitsChild';
@@ -13,8 +13,8 @@ const N = 200;
 const coord = (limit: number) => fc.double({ min: -limit, max: limit, noNaN: true, noDefaultInfinity: true });
 
 describe('settleWithinRounding', () => {
-  it('answers the target or, within rounding at the scale, the current value', () => {
-    fc.assert(fc.property(coord(1e6), coord(1e6), coord(1e6), (current, target, scale) => {
+  it('answers the target or, within rounding at the scale, the current value', async () => {
+    await fc.assert(fc.property(coord(1e6), coord(1e6), coord(1e6), (current, target, scale) => {
       const got = settleWithinRounding(current, target, scale);
       expect(got === current || got === target).toBe(true);
       if (got !== target) expect(Math.abs(target - current)).toBeLessThanOrEqual(Math.max(1, Math.abs(scale)) * 1e-9);
@@ -24,9 +24,9 @@ describe('settleWithinRounding', () => {
 });
 
 describe('childVerdict without pages', () => {
-  it('a locked parent takes nothing; otherwise canDropInto decides when given, else a group does and a mark does not', () => {
+  it('a locked parent takes nothing; otherwise canDropInto decides when given, else a group does and a mark does not', async () => {
     const kinds = fc.constantFrom('group', 'mark', 'text', 'path');
-    fc.assert(fc.property(kinds, fc.boolean(), fc.option(fc.boolean(), { nil: undefined }), fc.array(fc.string({ maxLength: 4 }), { maxLength: 3 }),
+    await fc.assert(fc.property(kinds, fc.boolean(), fc.option(fc.boolean(), { nil: undefined }), fc.array(fc.string({ maxLength: 4 }), { maxLength: 3 }),
       (kind, locked, drop, ids) => {
         const parent = asNodeId('p');
         const scene = {

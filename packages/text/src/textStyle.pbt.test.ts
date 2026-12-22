@@ -4,7 +4,7 @@
  * mirrors `start` and `end` under right to left.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Fill, Stroke } from '@weasel-js/paint';
 import {
   DEFAULT_TEXT_STYLE, resolveAlign, resolveTextStyle, resolveTextStyleInto, type TextPaint, type TextStyle,
@@ -51,9 +51,9 @@ const paint: fc.Arbitrary<TextPaint | undefined> = fc.option(fc.record({ fill, s
 const scale = fc.constantFrom(1, 0.5, 2, 3.75);
 
 describe('text style resolution, property', () => {
-  it('reads the same into a reused object as into a fresh one, whatever it resolved before', () => {
+  it('reads the same into a reused object as into a fresh one, whatever it resolved before', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.tuple(fc.option(style, { nil: undefined }), paint, scale), { minLength: 1, maxLength: 6 }), (steps) => {
+    await fc.assert(fc.property(fc.array(fc.tuple(fc.option(style, { nil: undefined }), paint, scale), { minLength: 1, maxLength: 6 }), (steps) => {
       const out = { ...DEFAULT_TEXT_STYLE };
       for (const [s, p, k] of steps) {
         const reused = resolveTextStyleInto(out, s, p, k);
@@ -70,9 +70,9 @@ describe('text style resolution, property', () => {
     t.atLeast('cleared', 20);
   });
 
-  it('takes every field the style names and the default for every one it leaves out', () => {
+  it('takes every field the style names and the default for every one it leaves out', async () => {
     const t = tally();
-    fc.assert(fc.property(style, paint, scale, (s, p, k) => {
+    await fc.assert(fc.property(style, paint, scale, (s, p, k) => {
       const r = resolveTextStyle(s, p, k);
       for (const key of ['fontFamily', 'fontWeight', 'fontStyle', 'align', 'direction', 'lineHeight', 'tabSize', 'wrap',
         'underline', 'strikethrough', 'overline', 'textTransform', 'fontVariantCaps', 'script'] as const) {
@@ -93,8 +93,8 @@ describe('text style resolution, property', () => {
     t.atLeast('px', 40);
   });
 
-  it('changes nothing when resolved again from what it resolved', () => {
-    fc.assert(fc.property(style, paint, scale, (s, p, k) => {
+  it('changes nothing when resolved again from what it resolved', async () => {
+    await fc.assert(fc.property(style, paint, scale, (s, p, k) => {
       const once = resolveTextStyle(s, p, k);
       const { fill: f, stroke: st, ...typo } = once;
       const back: TextStyle = { ...typo, selectionBackground: typo.selectionBackground ?? 'none', selectionColor: typo.selectionColor ?? undefined };
@@ -103,9 +103,9 @@ describe('text style resolution, property', () => {
     }), runs(RUNS));
   });
 
-  it('mirrors start and end under right to left, and leaves an absolute edge alone', () => {
+  it('mirrors start and end under right to left, and leaves an absolute edge alone', async () => {
     const mirror = { left: 'right', right: 'left', center: 'center' } as const;
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.constantFrom('left' as const, 'center' as const, 'right' as const, 'start' as const, 'end' as const, 'justify' as const),
       (align) => {
         const ltr = resolveAlign(align, 'ltr');

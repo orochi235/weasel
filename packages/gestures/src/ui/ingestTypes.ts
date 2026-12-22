@@ -1,15 +1,21 @@
 /** Which external content a `drop` or `paste` spec's MIME globs let through. */
 
-/** MIME-glob match: `'image/*'` prefix-matches the major type; anything
- *  else is an exact (case-insensitive) match, of the whole type or of the type
- *  without its parameters (`text/plain;charset=utf-8` matches `text/plain`);
- *  bare `'*'` or `'*\/*'` matches all. */
+/** MIME-glob match, on the essence of each side (case-insensitive, parameters
+ *  dropped), since an arriving item's parameters are dropped before matching:
+ *  `'image/*'` prefix-matches the major type; anything else is an exact match,
+ *  so `text/plain;charset=utf-8` and `text/plain` match each other; bare `'*'`
+ *  or `'*\/*'` matches all. */
 export function mimeMatchesGlob(mime: string, glob: string): boolean {
-  const m = mime.toLowerCase();
-  const g = glob.toLowerCase();
+  const m = mimeEssence(mime);
+  const g = mimeEssence(glob);
   if (g === '*' || g === '*/*') return true;
   if (g.endsWith('/*')) return m.startsWith(g.slice(0, -1));
-  return m === g || m.split(';', 1)[0]!.trim() === g;
+  return m === g;
+}
+
+/** `mime` lowercased, without its parameters: `Text/CSV; charset=utf-8` is `text/csv`. */
+export function mimeEssence(mime: string): string {
+  return mime.split(';', 1)[0]!.trim().toLowerCase();
 }
 
 /** The MIME of an item whose type is not known yet: a file hovering in an OS

@@ -2,14 +2,15 @@ import { type Action, ActionDisabledReason, ANY_MODS, defineAction, type Immedia
 import { OCTANT_SPLINE_MAX_ANCHORS, OCTANT_SPLINE_MIN_ANCHORS } from '@weasel-js/ui/components/Badge/geometry';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import {
-  dotRadius, DOT_STROKE, dragEnd, dragInterior, insertionAt, normalAxisAt, polarPoint, projectOntoAxis, wheelWeight, type Point,
+  dotRadius, DOT_STROKE, dragEnd, dragInterior, insertionAt, normalAxisAt, polarPoint, projectOntoAxis, sToTheta, wheelWeight,
+  type Point,
 } from './splineGeometry';
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {
     'badge-spline.insert': Pick<ImmediateParams, 'world'>;
     'badge-spline.remove': Pick<ImmediateParams, 'world'>;
-    'badge-spline.weigh': Pick<ImmediateParams, 'world' | 'deltaY'>;
+    'badge-spline.weigh': Pick<ImmediateParams, 'world' | 'deltaY' | 'deltaMode'>;
   }
 }
 
@@ -38,19 +39,31 @@ export interface SplineEditorInput {
   setActive(idx: number | null): void;
 }
 
-/** The dot under `at`, nearest first, or -1. */
+/** How close two dots' distances from a press are to count as a tie, as for dots drawn at one point. */
+const TIE = 1e-9;
+
+/**
+ * The dot under `at`, nearest first, or -1. Dots as near as each other, as several at the center are, go to the one
+ * whose curve angle is nearest the press's angle about the center, so a press on its side reaches each; the later
+ * index where those tie too.
+ */
 export function anchorAt(input: Pick<SplineEditorInput, 'mode' | 'anchors'>, at: WorldPoint | undefined): number {
   if (!at) return -1;
+  const pressAngle = Math.atan2(-at.y, at.x);
   let best = -1;
   let bestD = Infinity;
+  let bestTurn = Infinity;
   input.anchors.forEach((anchor, idx) => {
     const p = polarPoint(input.mode, anchor.s, anchor.r);
     const d = Math.hypot(p.x - at.x, p.y - at.y);
     // A heavy dot is drawn wider than the hit radius, and its whole drawn ring takes the press.
     const reach = Math.max(HIT_RADIUS, dotRadius(anchor.w) + DOT_STROKE / 2);
-    if (d <= reach && d <= bestD) {
+    if (d > reach || d > bestD + TIE) return;
+    const turn = Math.abs(sToTheta(input.mode, anchor.s) - pressAngle);
+    if (d < bestD - TIE || turn <= bestTurn) {
       best = idx;
       bestD = d;
+      bestTurn = turn;
     }
   });
   return best;
@@ -83,30 +96,37 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
       timing: 'ongoing',
       start(ctx) {
         const now = input.current;
-        const idx = editableAt(now, ctx.drag?.start ?? ctx.world);
+        const press = ctx.drag?.start ?? ctx.world;
+        const idx = editableAt(now, press);
         if (idx < 0) return {};
         const original = now.anchors[idx]!;
         const end = pinned(now, idx) ? (idx === 0 ? 'first' : 'last') : null;
-        const axis = ctx.modifiers.shift && !end
-          ? normalAxisAt(now.samples, polarPoint(now.mode, original.s, original.r))
-          : null;
-        /** Where the anchor lands with the pointer at `world`. */
+        const center = polarPoint(now.mode, original.s, original.r);
+        const axis = ctx.modifiers.shift && !end ? normalAxisAt(now.samples, center, sToTheta(now.mode, original.s)) : null;
+        /** Where the anchor lands with the pointer at `world`: moved by the drag's travel from the press. */
         const placed = (world: WorldPoint) => {
           const live = input.current;
+          const to = { x: center.x + world.x - press.x, y: center.y + world.y - press.y };
           return end
-            ? dragEnd(live.mode, end, world, original.w)
-            : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, world) : world);
+            ? dragEnd(live.mode, end, to, original.w)
+            : dragInterior(live.mode, live.anchors, idx, axis ? projectOntoAxis(axis, to) : to);
         };
+        // A count change mid-drag (the slider, under another pointer) replaces the anchor this drag holds by index.
+        const count = now.anchors.length;
+        const gone = () => input.current.anchors.length !== count;
         now.setActive(idx);
         return {
           kind: 'anchor-move',
           onMove(step) {
+            // Passing the drag on, with nothing else to take it, ends it as a cancel.
+            if (gone()) return 'pass';
             input.current.draft(idx, placed(step.world));
+            return undefined;
           },
           onEnd(release, how) {
             const live = input.current;
             live.setActive(null);
-            live.commit(idx, how === 'commit' ? placed(release.world) : original);
+            if (!gone()) live.commit(idx, how === 'commit' ? placed(release.world) : original);
           },
         };
       },
@@ -151,7 +171,7 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
   });
 
   // The turn short of a notch, kept for the next event of the same scroll over the same dot.
-  let wheel = { idx: -1, s: Number.NaN, at: 0, carry: 0 };
+  let wheel = { idx: -1, s: Number.NaN, mode: 0, at: 0, carry: 0 };
   const weigh: Action = defineAction({
     id: 'badge-spline.weigh',
     label: 'Change anchor weight',
@@ -163,16 +183,16 @@ export function splineEditorActions(input: { readonly current: SplineEditorInput
     invoker: {
       timing: 'immediate',
       run(_deps, params) {
-        const { world, deltaY = 0 } = params ?? {};
+        const { world, deltaY = 0, deltaMode = 0 } = params ?? {};
         const now = input.current;
         const idx = editableAt(now, world);
         // A sideways scroll has no weight change to make, so it passes on rather than writing an empty step.
         if (idx < 0 || deltaY === 0 || !weighable(now, idx)) return 'pass';
         const anchor = now.anchors[idx]!;
         const at = Date.now();
-        const same = wheel.idx === idx && wheel.s === anchor.s && at - wheel.at <= WHEEL_PAUSE_MS;
-        const next = wheelWeight(anchor.w, deltaY, same ? wheel.carry : 0);
-        wheel = { idx, s: anchor.s, at, carry: next.carry };
+        const same = wheel.idx === idx && wheel.s === anchor.s && wheel.mode === deltaMode && at - wheel.at <= WHEEL_PAUSE_MS;
+        const next = wheelWeight(anchor.w, deltaY, same ? wheel.carry : 0, deltaMode);
+        wheel = { idx, s: anchor.s, mode: deltaMode, at, carry: next.carry };
         if (next.w !== anchor.w) now.commit(idx, { ...anchor, w: next.w });
         return undefined;
       },

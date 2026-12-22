@@ -3,7 +3,7 @@
  * same name, different ones different names across ExtGStates and soft masks alike, and `/Resources`
  * holds exactly the names handed out, each naming what it was asked for.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PdfRef } from './objects';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -34,9 +34,9 @@ function request(r: PageResources, a: Ask): string {
 const category = (a: Ask) => (a.kind === 'gstate' || a.kind === 'mask' ? 'ExtGState' : a.kind);
 
 describe('PageResources', () => {
-  it('names each request once and lists exactly what it named', () => {
+  it('names each request once and lists exactly what it named', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(ask, { maxLength: 120, size: 'large' }), (asks) => {
         const r = new PageResources();
         const named = new Map<string, { name: string; ask: Ask }>();

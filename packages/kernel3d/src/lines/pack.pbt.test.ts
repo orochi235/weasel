@@ -5,7 +5,7 @@
  * the shaft its head.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { nearestPointOnSegment, compose, type Vec3 } from '@weasel-js/geom/3d';
 import { quat, runs, tally, timeoutFor } from '../pbt.fixture';
 import { HEAD, HEAD_OVERDRAW, headFor, layoutLine, type HeadShape } from './head';
@@ -64,9 +64,9 @@ function runLength(points: readonly Vec3[], closed: boolean): number {
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
 
 describe('visibleRuns, property', () => {
-  it('keeps the length the trim names, every point on the line, a head on each open run of an open subpath', () => {
+  it('keeps the length the trim names, every point on the line, a head on each open run of an open subpath', async () => {
     const seen = tally();
-    fc.assert(fc.property(line, (l) => {
+    await fc.assert(fc.property(line, (l) => {
       const drawn = l.runs.filter((r) => r.points.length >= 2);
       const total = drawn.reduce((s, r) => s + runLength(r.points, !!r.closed), 0);
       const from = clamp01(l.trim?.start as number ?? 0) * total;
@@ -103,9 +103,9 @@ function offRun(p: Vec3, r: LineRun3): number {
 }
 
 describe('packLines, property', () => {
-  it('packs six vertices a segment, three more on each of a headed run’s, and three a joint, finite, marking where each segment and run starts', () => {
+  it('packs six vertices a segment, three more on each of a headed run’s, and three a joint, finite, marking where each segment and run starts', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(line, { maxLength: 3 }), (lines) => {
+    await fc.assert(fc.property(fc.array(line, { maxLength: 3 }), (lines) => {
       const packed = packLines(lines);
       const visible = lines.flatMap((l) => visibleRuns(l).map((r, i) => ({ r, head: l.head === undefined ? HEAD : l.head, first: i === 0 })));
       const want = visible.reduce((s, { r }) => {
@@ -142,8 +142,8 @@ const shape: fc.Arbitrary<HeadShape> = fc.record({
 const nonNeg = fc.oneof(fc.double({ min: 0, max: 1e6, noNaN: true }), fc.constantFrom(0, 1e-300, 1e300));
 
 describe('headFor and layoutLine, property', () => {
-  it('cap the head at its share of the line, keep its shape, and never let the shaft outgrow it', () => {
-    fc.assert(fc.property(nonNeg, fc.oneof(nonNeg, fc.constant(Infinity)), shape, nonNeg, (half, linePx, head, more) => {
+  it('cap the head at its share of the line, keep its shape, and never let the shaft outgrow it', async () => {
+    await fc.assert(fc.property(nonNeg, fc.oneof(nonNeg, fc.constant(Infinity)), shape, nonNeg, (half, linePx, head, more) => {
       const size = headFor(half, linePx, head);
       expect([size.headLen, size.headHalf, size.shaftHalf].every(Number.isFinite)).toBe(true);
       expect(size.headLen).toBeGreaterThanOrEqual(0);
@@ -167,10 +167,10 @@ describe('headFor and layoutLine, property', () => {
     expect(size.shaftHalf).toBeLessThanOrEqual(1e300);
   });
 
-  it('stop the shaft inside the line, under the head by all but its overdraw', () => {
+  it('stop the shaft inside the line, under the head by all but its overdraw', async () => {
     const seen = tally();
     const onScreen = fc.oneof(nonNeg, fc.double({ min: 1, max: 1e4, noNaN: true }));
-    fc.assert(fc.property(onScreen, onScreen, fc.option(shape, { nil: null }), (half, runPx, head) => {
+    await fc.assert(fc.property(onScreen, onScreen, fc.option(shape, { nil: null }), (half, runPx, head) => {
       const out = layoutLine(half, runPx, head);
       expect([out.headLen, out.headHalf, out.shaftHalf, out.cutPx].every(Number.isFinite)).toBe(true);
       expect(out.cutPx).toBeGreaterThanOrEqual(0);

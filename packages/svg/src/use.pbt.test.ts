@@ -5,7 +5,7 @@
  * it does; and no graph hangs or overflows, however it nests or multiplies.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseSvg, NESTING_LIMIT } from './parse';
 import { USE_ELEMENT_BUDGET } from './use';
 import type { SvgNode } from './types';
@@ -33,9 +33,9 @@ function leaves(nodes: readonly SvgNode[]): number {
 }
 
 describe('<use> expansion, property', () => {
-  it('draws each target once per path to it, refusing cycles and missing ids with their warnings', () => {
+  it('draws each target once per path to it, refusing cycles and missing ids with their warnings', async () => {
     let cycles = 0, missing = 0, deep = 0;
-    fc.assert(fc.property(graph, fc.boolean(), ({ defs, body }, xlink) => {
+    await fc.assert(fc.property(graph, fc.boolean(), ({ defs, body }, xlink) => {
       let sawCycle = false, sawMissing = false;
       // A <use> is one element: where it sits (a def's index, or -1 for the body) and its place there.
       const draw = (items: readonly Item[], at: number, stack: string[]): number => items.reduce((sum, it, i) => {

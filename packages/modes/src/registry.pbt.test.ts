@@ -6,7 +6,7 @@
  * the painted decorations, and that `createActiveModeReader` hands back the same object until the mode changes.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createModeDecorations, type ModeDecorations } from './decorations';
 import { isContributionEligible, isToolEligible } from './eligibility';
 import type { ModeDefinition } from './modeDefinition';
@@ -247,8 +247,8 @@ const commands = [
 ];
 
 describe('mode registry, against a model', () => {
-  it('switches modes, notifies, versions, gates, scopes, and paints as the model says', () => {
-    fc.assert(fc.property(modes, fc.nat(), dimAlpha, fc.commands(commands, { size: '+1', maxCommands: 40 }), (ms, pick, alpha, cmds) => {
+  it('switches modes, notifies, versions, gates, scopes, and paints as the model says', async () => {
+    await fc.assert(fc.property(modes, fc.nat(), dimAlpha, fc.commands(commands, { size: '+1', maxCommands: 40 }), (ms, pick, alpha, cmds) => {
       fc.modelRun(() => setup(ms, ms[pick % ms.length]!.id, alpha), cmds);
     }), runs(RUNS));
     t.atLeast('switch', RUNS / 2);

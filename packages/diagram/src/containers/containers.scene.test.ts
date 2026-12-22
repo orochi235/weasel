@@ -84,6 +84,46 @@ describe('containers in a scene', () => {
     expect(parentOf(scene, 's')).toBe(null);
   });
 
+  it('takes the shapes of a drag that holds their connectors too, which stay in their parent', () => {
+    const scene = makeScene();
+    build(scene, 'container', { x: 100, y: 100, width: 240, height: 160 });
+    shape(scene, 'a', { x: 0, y: 0, width: 40, height: 20 });
+    shape(scene, 'b', { x: 80, y: 40, width: 40, height: 20 });
+    edge(scene, 'ab', 'a', 'b', [{ x: 60, y: 10 }]);
+    const entries = scene.historyIndex();
+    const before = JSON.stringify(scene.toJSON());
+    drag(scene, ['a', 'ab', 'b'], { x: 20, y: 10 }, { x: 180, y: 180 });
+    expect([parentOf(scene, 'a'), parentOf(scene, 'b'), parentOf(scene, 'ab')]).toEqual(['container', 'container', null]);
+    expect(pose(scene, 'a')).toMatchObject({ x: 160, y: 170 });
+    expect(pose(scene, 'b')).toMatchObject({ x: 240, y: 210 });
+    expect(scene.get('ab' as NodeId)!.data).toMatchObject({ diagram: { waypoints: [{ x: 220, y: 180 }] } });
+    expect(scene.historyIndex()).toBe(entries + 1);
+    scene.undo();
+    expect(JSON.stringify(scene.toJSON())).toBe(before);
+  });
+
+  it('carries the bends of a connector whose ends are dragged into it without it', () => {
+    const scene = makeScene();
+    build(scene, 'container', { x: 100, y: 100, width: 240, height: 160 });
+    shape(scene, 'a', { x: 0, y: 0, width: 40, height: 20 });
+    shape(scene, 'b', { x: 80, y: 40, width: 40, height: 20 });
+    edge(scene, 'ab', 'a', 'b', [{ x: 60, y: 10 }]);
+    drag(scene, ['a', 'b'], { x: 20, y: 10 }, { x: 180, y: 180 });
+    expect(parentOf(scene, 'a')).toBe('container');
+    expect(scene.get('ab' as NodeId)!.data).toMatchObject({ diagram: { waypoints: [{ x: 220, y: 180 }] } });
+  });
+
+  it('lets the shapes out of a drag that holds their connector too', () => {
+    const scene = makeScene();
+    build(scene, 'container', { x: 100, y: 100, width: 240, height: 160 });
+    shape(scene, 'a', { x: 120, y: 150, width: 40, height: 20 }, 'container');
+    shape(scene, 'b', { x: 260, y: 200, width: 40, height: 20 }, 'container');
+    edge(scene, 'ab', 'a', 'b', []);
+    drag(scene, ['a', 'b', 'ab'], { x: 140, y: 160 }, { x: 640, y: 660 });
+    expect([parentOf(scene, 'a'), parentOf(scene, 'b'), parentOf(scene, 'ab')]).toEqual([null, null, null]);
+    expect(pose(scene, 'a')).toMatchObject({ x: 620, y: 650 });
+  });
+
   it('does not take a shape dropped on its header', () => {
     const scene = makeScene();
     build(scene, 'container', { x: 100, y: 100, width: 240, height: 160 });

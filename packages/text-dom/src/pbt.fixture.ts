@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by text-dom's property tests, and a per-unit model of styled text to check runs
  * against. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Fill } from '@weasel-js/paint';
 import { deepEqual } from '@weasel-js/registry';
 import type { RunStylePatch, StyledRun } from '@weasel-js/text';

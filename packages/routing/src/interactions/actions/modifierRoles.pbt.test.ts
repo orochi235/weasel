@@ -3,7 +3,7 @@
  * every role an action declares is resolved, rebound, and made optional by its own keys, and nothing else.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { isApplePlatform, matchModifiers, type ModifierKey } from '@weasel-js/gestures';
 import { runs, tally } from '../../pbt.fixture';
 import {
@@ -30,9 +30,9 @@ const rebinds = (ids: string[]) => fc.subarray(ids).chain((picked) =>
 const modifiers = fc.record({ alt: fc.boolean(), ctrl: fc.boolean(), meta: fc.boolean(), shift: fc.boolean() });
 
 describe('modifier roles', () => {
-  it('resolves, rebinds, and lists exactly the roles declared, each by its own keys', () => {
+  it('resolves, rebinds, and lists exactly the roles declared, each by its own keys', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       roles.chain((r) => fc.tuple(fc.constant(r), rebinds(Object.keys(r)))), modifiers, fc.boolean(),
       ([declared, given], mods, apple) => {
         const ids = Object.keys(declared);
@@ -62,8 +62,8 @@ describe('modifier roles', () => {
     t.expectHit('prototype id');
   });
 
-  it('lets every key a role names be held or not from the press', () => {
-    fc.assert(fc.property(roles, modifiers, fc.boolean(), (declared, mods, apple) => {
+  it('lets every key a role names be held or not from the press', async () => {
+    await fc.assert(fc.property(roles, modifiers, fc.boolean(), (declared, mods, apple) => {
       const spec = roleMods(declared);
       const named = new Set(Object.values(declared).flatMap((r) => r.keys)
         .flatMap((k) => (k === 'mod' ? ['meta', 'ctrl'] : [k])));

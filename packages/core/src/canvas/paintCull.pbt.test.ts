@@ -5,7 +5,7 @@
  * renderer would have drawn in view.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cullDrawCommands } from '@weasel-js/renderer';
 import { viewToMat3 } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
@@ -56,9 +56,9 @@ const rect = fc.record({
 });
 
 describe('paintMissesView', () => {
-  it('drops only a node whose wrapped commands the renderer’s cull drops as well', () => {
+  it('drops only a node whose wrapped commands the renderer’s cull drops as well', async () => {
     let culled = 0, kept = 0;
-    fc.assert(fc.property(shape, pose, fc.option(stroke, { nil: null }), view, rect, (d, p, s, v, r) => {
+    await fc.assert(fc.property(shape, pose, fc.option(stroke, { nil: null }), view, rect, (d, p, s, v, r) => {
       const node = { id: 'n', kind: 'mark', layer: 'main', pose: p, data: { ...d, fill: { paint: INK }, stroke: s } } as never;
       const misses = paintMissesView(defaultPaintBounds, v, r)(node, p);
       const cmds = wrapWithPoseRotation(defaultDrawOne(node, p, v), p);

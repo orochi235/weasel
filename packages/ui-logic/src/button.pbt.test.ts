@@ -4,7 +4,7 @@
  * label giving up width first.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { buttonParts, measureButton, type ButtonFace } from './button';
 import { envPx, type MeasureEnv } from './measure';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -17,9 +17,9 @@ const envOf = (tokens: Record<string, string>, perChar = 6): MeasureEnv => ({
 });
 
 describe('envPx', () => {
-  it('reads a px length written as JavaScript writes the number, and in any spelling CSS takes', () => {
+  it('reads a px length written as JavaScript writes the number, and in any spelling CSS takes', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.oneof(fc.double({ noNaN: true, noDefaultInfinity: true }), fc.integer(), fc.constantFrom(1e21, 1e-7, 5e-324, -0, 0.5)),
       fc.constantFrom('js', 'plus', 'upper', 'exp'),
       (n, spelling) => {
@@ -35,8 +35,8 @@ describe('envPx', () => {
     t.atLeast('exponent', RUNS / 4);
   }, timeoutFor(RUNS, 1));
 
-  it('takes the fallback for anything that is not a px length', () => {
-    fc.assert(fc.property(
+  it('takes the fallback for anything that is not a px length', async () => {
+    await fc.assert(fc.property(
       fc.oneof(fc.constantFrom('1em', '12', 'px', '', '1e', '1epx', '--', 'calc(1px)', '1 px', '.px', '1.px', 'e5px', 'NaNpx', 'Infinitypx', '12px 4px'), fc.string({ maxLength: 4 }).map((s) => `${s}rem`)),
       (text) => {
         expect(envPx(envOf({ '--a': text }), '--a', 7)).toBe(7);
@@ -66,9 +66,9 @@ const constraints = fc.tuple(bound, bound, bound, bound).map(([a, b, c, d]) => (
 })).filter((c) => Number.isFinite(c.minWidth) && Number.isFinite(c.minHeight));
 
 describe('measureButton', () => {
-  it('holds its box to the constraints, lays parts out in order a gap apart and centered, the label giving up width first', () => {
+  it('holds its box to the constraints, lays parts out in order a gap apart and centered, the label giving up width first', async () => {
     const t = tally();
-    fc.assert(fc.property(face, tokens, constraints, fc.constantFrom(0, 3, 6, 11), (f, tk, c, perChar) => {
+    await fc.assert(fc.property(face, tokens, constraints, fc.constantFrom(0, 3, 6, 11), (f, tk, c, perChar) => {
       const env = envOf(tk, perChar);
       const m = measureButton(f, c, env);
       const metrics = m.layout.metrics;

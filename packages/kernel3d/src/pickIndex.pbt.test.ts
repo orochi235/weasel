@@ -5,7 +5,7 @@
  * offers every document box a query reaches, in render order, leaving out what a move carries.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, type NodeId } from '@weasel-js/core';
 import { aabbAround, intersectRayAabb, type Aabb } from '@weasel-js/geom/3d';
 import { rectsOverlap } from '@weasel-js/geom';
@@ -142,9 +142,9 @@ const query = fc.record({
 });
 
 describe('the pick and snap indexes through scene edits, stateful', () => {
-  it('answer what a scan answers after every step', () => {
+  it('answer what a scan answers after every step', async () => {
     const seen = tally();
-    fc.assert(fc.property(viewport, fc.array(fc.tuple(op, query), { minLength: 1, maxLength: 40 }), (vp, steps) => {
+    await fc.assert(fc.property(viewport, fc.array(fc.tuple(op, query), { minLength: 1, maxLength: 40 }), (vp, steps) => {
       const scene = createScene<Data, L, Pose3>({ composition: POSE3_COMPOSITION, systemLayers: [{ id: 'solids' }] });
       const world: W = { scene, viewport: () => vp };
       for (const [o, q] of steps) {

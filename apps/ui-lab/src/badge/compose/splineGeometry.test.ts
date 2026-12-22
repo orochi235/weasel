@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dragEnd, dragInterior, insertionAt, maxAngle, normalAxisAt, polarPoint, projectOntoAxis, sampleCurve, sToTheta,
+  dragEnd, dragInterior, heldS, insertionAt, maxAngle, normalAxisAt, pointToPolar, polarPoint, projectOntoAxis, sampleCurve,
+  sToTheta,
   thetaToS, wheelWeight,
 } from './splineGeometry';
 
@@ -70,9 +71,26 @@ describe('dragInterior', () => {
     expect(dragInterior('quadrant', anchors, 1, { x: 30, y: -30 })).toEqual({ s: 0.5, r: 42.5, w: 1.5 });
   });
 
+  it('snaps inside the gap from each neighbor, never past it', () => {
+    const thirds = [{ s: 0, r: 30, w: 1 }, { s: 1 / 3, r: 30, w: 1 }, { s: 2 / 3, r: 30, w: 1 }, { s: 1, r: 30, w: 1 }];
+    expect(dragInterior('quadrant', thirds, 2, { x: 40, y: 0 }).s).toBe(0.339);
+    expect(heldS(thirds, 1, 0.9)).toBe(0.661);
+  });
+
   it('stops short of each neighbor', () => {
     expect(dragInterior('quadrant', anchors, 1, { x: 40, y: 0 })).toEqual({ s: 0.005, r: 40, w: 1.5 });
     expect(dragInterior('quadrant', anchors, 1, { x: 0, y: -40 })).toEqual({ s: 0.995, r: 40, w: 1.5 });
+  });
+});
+
+describe('pointToPolar', () => {
+  it('takes a point outside the sector to the nearest point of it, never farther out than the point', () => {
+    expect(pointToPolar('octant', { x: 0, y: 8 })).toEqual({ s: 0, r: 0 });
+    expect(pointToPolar('octant', { x: 10, y: 3 })).toEqual({ s: 0, r: 10 });
+    const past = pointToPolar('octant', { x: -5, y: -10 });
+    expect(past.s).toBeCloseTo(1, 12);
+    expect(past.r).toBeCloseTo(5 * Math.SQRT1_2, 12);
+    expect(pointToPolar('quadrant', { x: -6, y: 2 })).toEqual({ s: 0, r: 0 });
   });
 });
 
@@ -88,19 +106,29 @@ describe('normalAxisAt and projectOntoAxis', () => {
   const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
 
   it('takes the normal at the nearest sample, through the anchor and pointing away from the curve', () => {
-    const above = normalAxisAt(line, { x: 1, y: -3 });
+    const above = normalAxisAt(line, { x: 1, y: -3 }, 0);
     expect(above.nx).toBeCloseTo(0, 12);
     expect(above.ny).toBeCloseTo(-1, 12);
     expect(above.ox).toBe(1);
     expect(above.oy).toBe(-3);
-    expect(normalAxisAt(line, { x: 1.9, y: 3 }).ny).toBeCloseTo(1, 12);
+    expect(normalAxisAt(line, { x: 1.9, y: 3 }, 0).ny).toBeCloseTo(1, 12);
   });
 
   it('leaves an anchor off the curve where it is, as a B-spline draws one', () => {
     const anchor = { x: 1.9, y: 3 };
-    const p = projectOntoAxis(normalAxisAt(line, anchor), { x: 1.92, y: 3.01 });
+    const p = projectOntoAxis(normalAxisAt(line, anchor, 0), { x: 1.92, y: 3.01 });
     expect(p.x).toBeCloseTo(1.9, 12);
     expect(p.y).toBeCloseTo(3.01, 12);
+  });
+
+  it('finds a direction where the curve near the anchor collapses to a point', () => {
+    const collapsed = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: -4 }];
+    const axis = normalAxisAt(collapsed, { x: 0, y: 0 }, Math.PI / 4);
+    expect(Math.hypot(axis.nx, axis.ny)).toBeCloseTo(1, 12);
+    expect(axis.ny).toBeCloseTo(0, 12);
+    const point = normalAxisAt([{ x: 0, y: 0 }, { x: 0, y: 0 }], { x: 0, y: 0 }, Math.PI / 4);
+    expect(point.nx).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(point.ny).toBeCloseTo(-Math.SQRT1_2, 12);
   });
 
   it('drops a point onto the axis', () => {
@@ -124,9 +152,13 @@ describe('wheelWeight', () => {
     expect(wheelWeight(1, -30, -60)).toEqual({ w: 1, carry: -90 });
   });
 
-  it('takes one event of a Firefox notch, 48 px, as a whole notch', () => {
-    expect(wheelWeight(1, -48)).toEqual({ w: 1.1, carry: 0 });
-    expect(wheelWeight(1, 48, 20)).toEqual({ w: 0.9, carry: 0 });
+  it('counts a line-mode wheel by its notches of three lines, two of them in one event as two', () => {
+    expect(wheelWeight(1, -48, 0, 1)).toEqual({ w: 1.1, carry: 0 });
+    expect(wheelWeight(1, 96, 0, 1)).toEqual({ w: 0.8, carry: 0 });
+  });
+
+  it('takes back with a reversal what a pixel scroll carried, rather than stepping', () => {
+    expect(wheelWeight(1, -48, 85)).toEqual({ w: 1, carry: 37 });
   });
 
   it('leaves the weight alone for a wheel event with no vertical part', () => {

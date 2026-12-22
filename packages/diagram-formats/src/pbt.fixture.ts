@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by diagram-formats' property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DataContainer, DataEdge, DataNode, DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument, GraphPage } from './document';
 

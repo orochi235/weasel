@@ -6,7 +6,7 @@
  * once. A number row never holds NaN, nor a value outside its bounds that it did not open with.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { clampToBounds, spinKey, type Endless } from '@weasel-js/quantity';
 import type { MenuColorEntry, MenuNumberEntry, MenuTextEntry } from './entries';
 import { createHeldValues } from './heldValues';
@@ -151,8 +151,8 @@ const KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'x'];
 const typed = fc.oneof(fc.integer({ min: -40, max: 40 }), fc.double({ min: -40, max: 40, noNaN: true }), fc.constantFrom(NaN, Infinity, -Infinity, -0));
 
 describe('menu value rows, against a model', () => {
-  it('hold what was written within bounds, write each change once, and nothing once closed', () => {
-    fc.assert(fc.property(
+  it('hold what was written within bounds, write each change once, and nothing once closed', async () => {
+    await fc.assert(fc.property(
       fc.array(numRow, { minLength: 1, maxLength: 3 }), fc.array(textRow, { minLength: 1, maxLength: 2 }), fc.array(textRow, { minLength: 1, maxLength: 2 }),
       fc.commands([
         fc.tuple(fc.nat(), typed).map(([i, v]) => new SetNumber(i, v)),

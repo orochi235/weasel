@@ -6,6 +6,7 @@
 import { setOwn } from '@weasel-js/registry';
 import type { History, Journal } from '@weasel-js/history';
 import { isDocument } from './documentOf';
+import { readOnlyGate } from './readOnlyGate';
 import { sessionHostOf, type SessionHost, type SessionState } from './sessionHost';
 import type { NodeId, Scene } from './types';
 
@@ -27,6 +28,24 @@ import type { NodeId, Scene } from './types';
 export interface EditingSession<TData, TLayer extends string, TPose> extends Scene<TData, TLayer, TPose> {
   /** The scene this session edits. */
   readonly document: Scene<TData, TLayer, TPose>;
+  /**
+   * Whether this session refuses to change the document. While it does, an edit by name (`setPose`, `add`,
+   * `history.apply`) throws as it does on a locked node, `applyBatch` answers `false`, there is nothing to undo or
+   * redo, every node answers `isLocked`, and an edit pass added through it does not run. Selection, previews and
+   * scroll are the session's own and still change, as does the document under it when another session edits it.
+   *
+   * It keeps a viewer from editing; it is not a security boundary, since `document` is still the scene.
+   */
+  readonly readOnly: boolean;
+  /** Turn {@link EditingSession.readOnly} on or off, telling this session's subscribers. Turned on partway through a
+   *  gesture, it refuses the gesture's commit. */
+  setReadOnly(readOnly: boolean): void;
+}
+
+/** How {@link createEditingSession} opens a session. */
+export interface EditingSessionOptions {
+  /** Open it {@link EditingSession.readOnly}. Absent, a session opened from a read-only session is read-only too. */
+  readOnly?: boolean;
 }
 
 /** Whether `scene` is an {@link EditingSession} rather than the scene it edits. */
@@ -117,6 +136,34 @@ function sessionMembers(scene: Scene<unknown, string, unknown>, state: SessionSt
   };
 }
 
+/** `session` with the read-only switch over it, and its own subscribers hearing the switch turn. */
+function gated(session: Scene<unknown, string, unknown>, initial: boolean): object {
+  let readOnly = initial;
+  let turns = 0;
+  const heard = new Set<{ listener: () => void }>();
+  return Object.create(session, {
+    ...readOnlyGate(session, () => readOnly),
+    readOnly: { get: () => readOnly },
+    setReadOnly: {
+      value(next: boolean) {
+        if (next === readOnly) return;
+        readOnly = next;
+        turns += 1;
+        for (const entry of [...heard]) if (heard.has(entry)) entry.listener();
+      },
+    },
+    subscribe: {
+      value(listener: () => void) {
+        const entry = { listener };
+        heard.add(entry);
+        const off = session.subscribe(listener);
+        return () => { heard.delete(entry); off(); };
+      },
+    },
+    getVersion: { value: () => session.getVersion() + turns },
+  }) as object;
+}
+
 /**
  * A new {@link EditingSession} over `scene`, with nothing selected, previewed
  * or scrolled. Given a session, it opens another over that session's scene.
@@ -128,6 +175,7 @@ function sessionMembers(scene: Scene<unknown, string, unknown>, state: SessionSt
  */
 export function createEditingSession<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
+  options: EditingSessionOptions = {},
 ): EditingSession<TData, TLayer, TPose> {
   const document = isEditingSession(scene) ? scene.document : scene;
   if (isDocument(document)) throw new Error('createEditingSession: a documentOf reading holds no session state');
@@ -137,11 +185,12 @@ export function createEditingSession<TData, TLayer extends string, TPose>(
   const run = <R>(fn: () => R): R => host.actingAs(state, fn);
   const doc = document as Scene<unknown, string, unknown>;
   const history = actingHistory(doc.history, run);
-  const session = wrapped(doc, run, {
+  const acting = wrapped(doc, run, {
     ...sessionMembers(doc, state),
     history: { value: history },
     document: { value: document },
-  }) as EditingSession<TData, TLayer, TPose>;
+  });
+  const session = gated(acting, options.readOnly ?? (isEditingSession(scene) && scene.readOnly)) as EditingSession<TData, TLayer, TPose>;
   sessions.add(session);
   return session;
 }

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { boxForContent, contentBox } from '../outline';
+import { outlinePolyline } from '../onOutline';
+import { turnedOutline } from '../outlines/table';
 import { BRANCH_SYMBOLS, branchNode, symbolNameFor, thrownToSecond } from './symbols';
 import type { EffectPipeline, EffectStage } from './types';
 
@@ -81,7 +84,17 @@ describe('branch symbols', () => {
     const along = branchNode(bands, P, 'bar');
     expect([bar.width, bar.height]).toEqual([along.height, along.width]);
     expect(branchNode(yesNo, P, 'diamond', { direction: 'down' }).outline).toBe('diamond');
-    expect(typeof branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe('object');
+    expect(branchNode(yesNo, P, 'demux', { direction: 'down' }).outline).toBe(turnedOutline('trapezoid'));
+  });
+
+  it('turns a hexagon\'s content box and its sizing for content with its silhouette', () => {
+    const turned = branchNode(yesNo, P, 'hexagon', { direction: 'down' }).outline!;
+    const bounds = { x: 10, y: 20, width: 40, height: 100 };
+    expect(contentBox(turned, bounds)).toEqual({ x: 10, y: expect.closeTo(40), width: 40, height: expect.closeTo(60) });
+    expect(boxForContent(turned, { width: 40, height: 60 })).toEqual({ width: 40, height: expect.closeTo(100) });
+    const flat = outlinePolyline(turned, bounds);
+    const points = flat.flatMap((x, i) => (i % 2 === 0 ? [`${x},${flat[i + 1]}`] : []));
+    expect(points).toEqual(expect.arrayContaining(['30,20', '30,120', '10,40', '50,100']));
   });
 
   it('sets a turned step\'s title out past its cut labels, which share its side, and leaves the row form alone', () => {
@@ -101,6 +114,16 @@ describe('branch symbols', () => {
   it('throws a switch turned down a column to its second exit, as it does along a row', () => {
     const marks = branchNode(yesNo, P, 'switch', { direction: 'down' }).marks!.flatMap((m) => ('d' in m ? [m.d] : []));
     expect(marks.filter((d) => thrownToSecond(d) !== undefined)).toHaveLength(3);
+  });
+
+  it('leads every signal inlet of a switch to its lever, wherever the inlets land', () => {
+    const wetDry: EffectStage = { ...yesNo, inputs: [{ id: 'wet', type: 'image' }, { id: 'dry', type: 'image' }, { id: 'when', type: 'bool' }] };
+    const node = branchNode(wetDry, P, 'switch');
+    const lines = node.marks!.flatMap((m) => ('d' in m && m.fill === undefined && m.strokeWidth === undefined ? [m.d] : []));
+    for (const id of ['wet', 'dry']) {
+      const { v } = node.ports!.find((p) => p.id === id)!.at;
+      expect(lines.join(' ')).toContain(`M0 ${v} L0.2 0.5`);
+    }
   });
 
   it('keeps a diamond\'s second exit on the bottom vertex when control comes from below', () => {
@@ -143,6 +166,23 @@ describe('branch symbols', () => {
     expect(heights[0]).toBeCloseTo(2 / 3, 6);
     expect(heights[1]).toBeCloseTo(1 / 3, 6);
     expect(node.marks!.filter((m) => 'text' in m).map((m) => 'text' in m && m.text)).toEqual(['0.2', '0.8', 'Band']);
+  });
+
+  it('sets a banded symbol\'s cut value on its cut, clear of a signal wire entering at its height', () => {
+    const level: EffectStage = {
+      id: 'l', title: 'Level', kind: 'decision', split: { input: 'in', at: [0.5] },
+      inputs: [{ id: 'in', type: 'number' }], outputs: [{ id: 'lo', type: 'number' }, { id: 'hi', type: 'number' }],
+    };
+    for (const choice of ['bar', 'crossover'] as const) {
+      const node = branchNode(level, P, choice);
+      const inlet = node.ports!.find((p) => p.id === 'in')!.at;
+      const cut = node.marks!.find((m) => 'text' in m && m.text === '0.5')!;
+      if (!('at' in cut)) throw new Error('no cut label');
+      expect(cut.at, choice).toEqual(inlet);
+      // Its bottom on the cut and lifted off it: the wire passes beneath.
+      expect(cut.self!.v, choice).toBe(1);
+      expect(cut.offset!.y, choice).toBeLessThan(0);
+    }
   });
 
   it('draws a demux as a trapezoid with its exits down the wide side', () => {

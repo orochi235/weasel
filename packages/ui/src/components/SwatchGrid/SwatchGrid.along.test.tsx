@@ -75,6 +75,31 @@ describe('SwatchGrid along a curve', () => {
     }
   });
 
+  test.each(['ltr', 'rtl'] as const)('in %s, the arrow pointing on along a ring reaches a swatch clipped past its end', (dir) => {
+    render(<div dir={dir}><Along shape={arc({ radius: 40 })}><SwatchGrid options={options(10)} columns={10} onSelect={() => {}} aria-label="Colors" /></Along></div>);
+    const past = ring(0).findIndex((el) => el.getAttribute('data-clipped') === 'past');
+    expect(past).toBeGreaterThan(0);
+    const from = ring(0)[past - 1] as HTMLElement;
+    from.focus();
+    // The ring ends at the arc's horizontal end, where it runs down the screen.
+    fireEvent.keyDown(from, { key: 'ArrowUp' });
+    expect(from).toHaveFocus();
+    fireEvent.keyDown(from, { key: 'ArrowDown' });
+    expect(ring(0)[past]).toHaveFocus();
+  });
+
+  test('right to left by a class of its own, the rings start at their right end', () => {
+    render(
+      <>
+        <style>{'.rtl { direction: rtl; }'}</style>
+        <Along shape={ARCS['top, clockwise'][0]}><SwatchGrid className="rtl" options={options(3)} columns={3} onSelect={() => {}} aria-label="Colors" /></Along>
+      </>,
+    );
+    const xs = ring(0).map((el) => at(el).x);
+    expect(xs[0]!).toBeGreaterThan(xs[1]!);
+    expect(xs[1]!).toBeGreaterThan(xs[2]!);
+  });
+
   test('outside a curve it is the grid it always was', () => {
     render(<Along shape={lineShape({ x: 0, y: 0 }, { x: 100, y: 0 })}><SwatchGrid options={options(6)} columns={3} onSelect={() => {}} aria-label="Colors" /></Along>);
     expect(document.querySelector('[data-ring]')).toBeNull();
@@ -208,6 +233,25 @@ describe('SwatchStrip along a curve', () => {
     const moved = within(screen.getByRole('group', { name: 'Recent colors' })).getByRole('button', { name: '#333333' });
     expect(moved.closest('[data-ring]')).toHaveAttribute('data-ring', '0');
     expect(document.activeElement).toBe(moved);
+  });
+
+  test('a focused recent applied on a ring that scrolls is brought into view as it moves to the head', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }));
+    try {
+      const store = createRecentColorsStore({ storage: null });
+      store.record(options(10).map((o) => o.value!));
+      render(<Along shape={arc({ radius: 40 })}><SwatchStrip store={store} palettes={[]} columns={10} onSelect={() => {}} /></Along>);
+      const last = ring(0).at(-1) as HTMLElement;
+      act(() => last.focus());
+      expect(last).toHaveAttribute('data-clipped', 'none');
+      expect(ring(0)[0]).not.toHaveAttribute('data-clipped', 'none');
+      fireEvent.click(last);
+      expect(ring(0)[0]).toBe(last);
+      expect(last).toHaveFocus();
+      expect(last).toHaveAttribute('data-clipped', 'none');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test('switching palettes keeps the palette picker leading the ring mounted', () => {

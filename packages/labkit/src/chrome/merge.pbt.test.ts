@@ -3,7 +3,7 @@
  * refused, ids suppressed with a typo refused, and a region's contributions bucketed into runs by group, each run
  * told apart from every other.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { KEYS, runs, tally, timeoutFor } from '../pbt.fixture';
 import { mergeContributions, suppressContributions } from './merge';
@@ -27,9 +27,9 @@ const bundles = fc.array(fc.array(entry, { maxLength: 4 }), { maxLength: 4 });
 describe('merging contributions', () => {
   it(
     "keeps every bundle's entries in order, the ones marked start first, and refuses an id named twice",
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(bundles, (bs) => {
           const all = bs.flat();
           const ids = all.map((c) => c.id);
@@ -54,9 +54,9 @@ describe('merging contributions', () => {
 
   it(
     'suppresses exactly the ids named, in place, and refuses one that is absent unless it is transient',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.uniqueArray(entry, { selector: (c) => c.id, maxLength: 6 }),
           fc.array(id, { maxLength: 3 }),
@@ -85,9 +85,9 @@ describe('merging contributions', () => {
 describe("a region's runs", () => {
   it(
     'hold each group together where it first appears, keep each ungrouped entry in place, put start runs first and end runs last, and are each told apart',
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(fc.uniqueArray(entry, { selector: (c) => c.id, maxLength: 7 }), (list) => {
           const runs = groupsOf(list as ContributionBase[]);
           // Model: walk the list, opening a run at an ungrouped entry or a group's first entry, then move the runs

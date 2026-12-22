@@ -6,7 +6,7 @@
  * changes nothing.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import type { FontStyle } from '../fontStyle';
 import type { OutlineFace } from './OutlineFace';
@@ -155,7 +155,7 @@ afterEach(() => {
 describe('outline registry, stateful', () => {
   it('holds each face as the model does, and lets no late load reach a registration that replaced its own', async () => {
     const t = tally();
-    await fc.assert(fc.asyncProperty(commands, async (cmds) => {
+    await fc.assert(fc.property(commands, async (cmds) => {
       _resetFontOutlinesForTests();
       held = [];
       chasing = new Set();

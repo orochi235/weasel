@@ -6,7 +6,7 @@
  * cull against the paint it skips.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { buildSceneTree } from './buildSceneTree';
@@ -63,9 +63,9 @@ const clipsOf = (spec: SceneSpec, i: number) => ancestorsOf(spec, i).reverse()
 const indexOf = (id: string) => Number(id.slice(1));
 
 describe('buildSceneTree', () => {
-  it('paints the shown nodes in the scene render order, each inside its ancestors’ clips', () => {
+  it('paints the shown nodes in the scene render order, each inside its ancestors’ clips', async () => {
     let clipped = 0, nested = 0, skipped = 0;
-    fc.assert(fc.property(sceneSpec, (spec) => {
+    await fc.assert(fc.property(sceneSpec, (spec) => {
       const scene = buildScene(spec);
       const painted = flatten(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW));
       const ids = painted.map((p) => p.id);
@@ -85,9 +85,9 @@ describe('buildSceneTree', () => {
     expect(skipped).toBeGreaterThan(30);
   }, timeoutFor(RUNS, 10));
 
-  it('a build for one layer is the full build’s group for it', () => {
+  it('a build for one layer is the full build’s group for it', async () => {
     let some = 0;
-    fc.assert(fc.property(sceneSpec, fc.constantFrom(...LAYERS), (spec, layer) => {
+    await fc.assert(fc.property(sceneSpec, fc.constantFrom(...LAYERS), (spec, layer) => {
       const adapter = sceneToAdapter(buildScene(spec)) as never;
       const full = buildSceneTree(adapter, draw as never, VIEW);
       const one = buildSceneTree(adapter, draw as never, VIEW, { forLayer: layer });
@@ -98,9 +98,9 @@ describe('buildSceneTree', () => {
     expect(some).toBeGreaterThan(50);
   }, timeoutFor(RUNS, 10));
 
-  it('a culled node paints nothing and changes nothing else', () => {
+  it('a culled node paints nothing and changes nothing else', async () => {
     let culledSome = 0;
-    fc.assert(fc.property(sceneSpec, fc.func(fc.boolean()), (spec, cullOf) => {
+    await fc.assert(fc.property(sceneSpec, fc.func(fc.boolean()), (spec, cullOf) => {
       const adapter = sceneToAdapter(buildScene(spec)) as never;
       const culled = (node: { id: string }) => cullOf(node.id);
       const calls: string[] = [];

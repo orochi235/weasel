@@ -3,7 +3,7 @@
  * `childKeysAt` finds the group at a path and nothing else, its keys including `Object.prototype`'s names.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { moveItems } from '@weasel-js/ui-input';
 import { key, prefGroup, runs, segment as seg, tally, timeoutFor } from '../../pbt.fixture';
@@ -22,9 +22,9 @@ function groupPaths(g: PrefGroup, at = ''): string[] {
 }
 
 describe('childKeysAt', () => {
-  it('answers a group’s own keys at its path, and undefined at any other', () => {
+  it('answers a group’s own keys at its path, and undefined at any other', async () => {
     const t = tally();
-    fc.assert(fc.property(group, fc.array(seg, { maxLength: 3 }), (g, segs) => {
+    await fc.assert(fc.property(group, fc.array(seg, { maxLength: 3 }), (g, segs) => {
       const real = groupPaths(g);
       for (const p of real) {
         let at: PrefGroup = g;
@@ -44,9 +44,9 @@ describe('childKeysAt', () => {
 });
 
 describe('movedOrder', () => {
-  it('sets the container’s list to the move, or hands back the order for an index out of range', () => {
+  it('sets the container’s list to the move, or hands back the order for an index out of range', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.uniqueArray(key, { maxLength: 6 }), key, fc.oneof({ arbitrary: fc.nat(5), weight: 4 }, fc.integer({ min: -2, max: 8 })), fc.oneof({ arbitrary: fc.nat(6), weight: 4 }, fc.integer({ min: -2, max: 8 })), fc.oneof({ arbitrary: fc.constant(0), weight: 5 }, fc.constant(0.5)), (keys, container, from, to, frac) => {
+    await fc.assert(fc.property(fc.uniqueArray(key, { maxLength: 6 }), key, fc.oneof({ arbitrary: fc.nat(5), weight: 4 }, fc.integer({ min: -2, max: 8 })), fc.oneof({ arbitrary: fc.nat(6), weight: 4 }, fc.integer({ min: -2, max: 8 })), fc.oneof({ arbitrary: fc.constant(0), weight: 5 }, fc.constant(0.5)), (keys, container, from, to, frac) => {
       const order = { other: ['x'] };
       const f = from + (frac === 0.5 ? 0.5 : 0);
       const out = movedOrder(order, container, keys, f, to);

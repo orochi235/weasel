@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compose, identity, invert, lookAt, multiply, perspective, transformPoint, type Mat4 } from './mat4';
 import {
   add, cross, distance, dot, len, normalize, quatConjugate, quatFromAxisAngle, quatMultiply, quatRotate, sub, vec3, type Quat, type Vec3,
@@ -37,8 +37,8 @@ function norm1(m: Mat4): number {
 const linear = (m: Mat4): Mat4 => [...m.slice(0, 12), 0, 0, 0, 1];
 
 describe('invert (3D), property', () => {
-  it('composes with its matrix to the identity, within the error its conditioning allows', () => {
-    fc.assert(fc.property(conditioned(decades(-11, 0)), (m) => {
+  it('composes with its matrix to the identity, within the error its conditioning allows', async () => {
+    await fc.assert(fc.property(conditioned(decades(-11, 0)), (m) => {
       const inv = invert(m);
       expect(inv).not.toBeNull();
       const limit = norm1(linear(m)) * norm1(linear(inv!)) * 1e-14;
@@ -46,20 +46,20 @@ describe('invert (3D), property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('refuses a matrix whose condition number is past the shared limit', () => {
-    fc.assert(fc.property(conditioned(decades(-18, -13)), (m) => {
+  it('refuses a matrix whose condition number is past the shared limit', async () => {
+    await fc.assert(fc.property(conditioned(decades(-18, -13)), (m) => {
       expect(invert(m)).toBeNull();
     }), RUNS);
   }, TIMEOUT);
 
-  it('carries a point back through a perspective projection', () => {
+  it('carries a point back through a perspective projection', async () => {
     const proj = fc.record({
       fov: fc.double({ min: 0.1, max: 3, noNaN: true }),
       aspect: fc.double({ min: 0.2, max: 5, noNaN: true }),
       near: fc.double({ min: 0.01, max: 10, noNaN: true }),
       depth: fc.double({ min: 1.5, max: 1000, noNaN: true }),
     });
-    fc.assert(fc.property(proj, v3(1), fc.double({ min: 0, max: 1, noNaN: true }), ({ fov, aspect, near, depth }, p, t) => {
+    await fc.assert(fc.property(proj, v3(1), fc.double({ min: 0, max: 1, noNaN: true }), ({ fov, aspect, near, depth }, p, t) => {
       const far = near * depth;
       const m = perspective(fov, aspect, near, far);
       const inv = invert(m)!;
@@ -70,9 +70,9 @@ describe('invert (3D), property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('refuses a matrix holding NaN or Infinity anywhere', () => {
+  it('refuses a matrix holding NaN or Infinity anywhere', async () => {
     const bad = fc.constantFrom(Number.NaN, Infinity, -Infinity);
-    fc.assert(fc.property(conditioned(decades(-2, 0)), fc.integer({ min: 0, max: 15 }), bad, (m, i, v) => {
+    await fc.assert(fc.property(conditioned(decades(-2, 0)), fc.integer({ min: 0, max: 15 }), bad, (m, i, v) => {
       const broken = [...m];
       broken[i] = v;
       expect(invert(broken)).toBeNull();
@@ -92,16 +92,16 @@ describe('invert (3D), an affine inverse (shrunk counterexample)', () => {
 
 describe('matrices, property', () => {
   const v1 = v3(1);
-  it('multiply composes: the product applies the right matrix first', () => {
-    fc.assert(fc.property(conditioned(decades(-2, 0)), conditioned(decades(-2, 0)), v3(), (a, b, v) => {
+  it('multiply composes: the product applies the right matrix first', async () => {
+    await fc.assert(fc.property(conditioned(decades(-2, 0)), conditioned(decades(-2, 0)), v3(), (a, b, v) => {
       const once = transformPoint(multiply(a, b), v);
       const twice = transformPoint(a, transformPoint(b, v));
       expect(distance(once, twice)).toBeLessThan((len(twice) + norm1(a) * (norm1(b) + len(v))) * 1e-12);
     }), RUNS);
   }, TIMEOUT);
 
-  it('invert undoes its matrix on a point, and inverting twice comes back', () => {
-    fc.assert(fc.property(conditioned(decades(-3, 0)), v3(), (m, v) => {
+  it('invert undoes its matrix on a point, and inverting twice comes back', async () => {
+    await fc.assert(fc.property(conditioned(decades(-3, 0)), v3(), (m, v) => {
       const inv = invert(m)!;
       const back = transformPoint(inv, transformPoint(m, v));
       const k = norm1(linear(m)) * norm1(linear(inv));
@@ -111,16 +111,16 @@ describe('matrices, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('compose scales, then rotates, then moves', () => {
-    fc.assert(fc.property(v3(1e4), quat, v3(100), v3(), (at, q, s, v) => {
+  it('compose scales, then rotates, then moves', async () => {
+    await fc.assert(fc.property(v3(1e4), quat, v3(100), v3(), (at, q, s, v) => {
       const want = add(at, quatRotate(q, vec3(s.x * v.x, s.y * v.y, s.z * v.z)));
       const got = transformPoint(compose(at, q, s), v);
       expect(distance(got, want)).toBeLessThan((len(at) + (Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.z)) * len(v)) * 1e-13 + 1e-300);
     }), RUNS);
   }, TIMEOUT);
 
-  it('lookAt puts the eye at the origin and the target down -z, through a rotation', () => {
-    fc.assert(fc.property(v3(1e3), v3(1e3), v1, (eye, target, up) => {
+  it('lookAt puts the eye at the origin and the target down -z, through a rotation', async () => {
+    await fc.assert(fc.property(v3(1e3), v3(1e3), v1, (eye, target, up) => {
       const view = sub(eye, target);
       fc.pre(len(view) > 1e-3 && len(up) > 1e-3 && len(cross(normalize(up), normalize(view))) > 1e-3);
       const m = lookAt(eye, target, up);
@@ -139,14 +139,14 @@ describe('matrices, property', () => {
 });
 
 describe('quaternions, property', () => {
-  it('rotate without changing a vector\'s length', () => {
-    fc.assert(fc.property(quat, v3(), (q, v) => {
+  it('rotate without changing a vector\'s length', async () => {
+    await fc.assert(fc.property(quat, v3(), (q, v) => {
       expect(Math.abs(len(quatRotate(q, v)) - len(v))).toBeLessThan((len(v) + 1) * 1e-12);
     }), RUNS);
   }, TIMEOUT);
 
-  it('compose: rotating by a·b is rotating by b, then a', () => {
-    fc.assert(fc.property(quat, quat, v3(), (a, b, v) => {
+  it('compose: rotating by a·b is rotating by b, then a', async () => {
+    await fc.assert(fc.property(quat, quat, v3(), (a, b, v) => {
       const once = quatRotate(quatMultiply(a, b), v);
       const twice = quatRotate(a, quatRotate(b, v));
       expect(distance(once, twice)).toBeLessThan((len(v) + 1) * 1e-12);
@@ -155,8 +155,8 @@ describe('quaternions, property', () => {
 });
 
 describe('quaternions and normalize, property', () => {
-  it('a conjugate undoes its rotation, and the axis stays where it is', () => {
-    fc.assert(fc.property(unit, fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }), v3(), (axis, a, v) => {
+  it('a conjugate undoes its rotation, and the axis stays where it is', async () => {
+    await fc.assert(fc.property(unit, fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }), v3(), (axis, a, v) => {
       const q = quatFromAxisAngle(axis, a);
       expect(distance(quatRotate(quatConjugate(q), quatRotate(q, v)), v)).toBeLessThan((len(v) + 1) * 1e-12);
       const k = normalize(axis);
@@ -173,17 +173,17 @@ describe('quaternions and normalize, property', () => {
     expect(normalize(vec3(0, 0, 0.0010000000000000002 * 2.4299586463497805e-152))).toEqual(vec3(0, 0, 1));
   });
 
-  it('compose associatively', () => {
-    fc.assert(fc.property(quat, quat, quat, v3(), (a, b, c, v) => {
+  it('compose associatively', async () => {
+    await fc.assert(fc.property(quat, quat, quat, v3(), (a, b, c, v) => {
       const left = quatRotate(quatMultiply(quatMultiply(a, b), c), v);
       const right = quatRotate(quatMultiply(a, quatMultiply(b, c)), v);
       expect(distance(left, right)).toBeLessThan((len(v) + 1) * 1e-12);
     }), RUNS);
   }, TIMEOUT);
 
-  it('normalize gives a unit vector along any finite nonzero one, at any magnitude', () => {
+  it('normalize gives a unit vector along any finite nonzero one, at any magnitude', async () => {
     const magnitude = fc.double({ min: -320, max: 307, noNaN: true }).map((k) => 10 ** k);
-    fc.assert(fc.property(unit, magnitude, (d, m) => {
+    await fc.assert(fc.property(unit, magnitude, (d, m) => {
       const v = vec3(d.x * m, d.y * m, d.z * m);
       fc.pre(len(vec3(v.x / m, v.y / m, v.z / m)) > 0 && (v.x !== 0 || v.y !== 0 || v.z !== 0));
       const n = normalize(v);
@@ -212,15 +212,15 @@ const pointIn = (b: Aabb, f: readonly [number, number, number]): Vec3 => vec3(
   across(b.min.x, b.max.x, f[0]), across(b.min.y, b.max.y, f[1]), across(b.min.z, b.max.z, f[2]));
 
 describe('rays and boxes, property', () => {
-  it('transformAabb holds the image of every point of the box', () => {
-    fc.assert(fc.property(conditioned(decades(-2, 0)), aabb, fc.tuple(fraction, fraction, fraction), (m, b, f) => {
+  it('transformAabb holds the image of every point of the box', async () => {
+    await fc.assert(fc.property(conditioned(decades(-2, 0)), aabb, fc.tuple(fraction, fraction, fraction), (m, b, f) => {
       const p = transformPoint(m, pointIn(b, f));
       expect(inside(transformAabb(m, b), p, (len(p) + 1) * 1e-9)).toBe(true);
     }), RUNS);
   }, TIMEOUT);
 
-  it('a ray aimed through a point of the box hits it no later than that point, and lands on the box', () => {
-    fc.assert(fc.property(aabb, fc.tuple(fraction, fraction, fraction), v3(5000), (b, f, origin) => {
+  it('a ray aimed through a point of the box hits it no later than that point, and lands on the box', async () => {
+    await fc.assert(fc.property(aabb, fc.tuple(fraction, fraction, fraction), v3(5000), (b, f, origin) => {
       const target = pointIn(b, f);
       const direction = vec3(target.x - origin.x, target.y - origin.y, target.z - origin.z);
       fc.pre(len(direction) > 1e-6);
@@ -231,8 +231,8 @@ describe('rays and boxes, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('moving the ray and the box together leaves the hit distance alone', () => {
-    fc.assert(fc.property(aabb, v3(), v3(), v3(), (b, origin, direction, by) => {
+  it('moving the ray and the box together leaves the hit distance alone', async () => {
+    await fc.assert(fc.property(aabb, v3(), v3(), v3(), (b, origin, direction, by) => {
       fc.pre(len(direction) > 1e-3);
       const t = intersectRayAabb({ origin, direction }, b);
       const move = (p: Vec3): Vec3 => vec3(p.x + by.x, p.y + by.y, p.z + by.z);

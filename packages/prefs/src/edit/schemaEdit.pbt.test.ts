@@ -5,7 +5,7 @@
  * changes nothing hands back the schema itself. Keys include `Object.prototype`'s names.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
 import { addNode, childrenOf, moveNodes, nodeAt, outermost, removeNodes, renameKey, type SchemaNode } from './schemaEdit';
@@ -165,7 +165,7 @@ class Move implements fc.Command<Model, Real> {
 }
 
 describe('schema edits', () => {
-  it('match a model of the tree', () => {
+  it('match a model of the tree', async () => {
     const pickArb = fc.nat(40);
     const add = fc.tuple(pickArb, fc.constantFrom(...KEYS), fc.boolean(), fc.option(fc.integer({ min: -1, max: 5 }), { nil: undefined })).map(([p, k, g, i]) => new Add(p, k, g, i));
     const commands = fc.commands([
@@ -175,7 +175,7 @@ describe('schema edits', () => {
       fc.tuple(pickArb, fc.constantFrom(...KEYS)).map(([p, k]) => new Rename(p, k)),
       fc.tuple(fc.array(pickArb, { minLength: 1, maxLength: 3 }), pickArb, fc.integer({ min: -1, max: 6 })).map(([ps, t, i]) => new Move(ps, t, i)),
     ], { maxCommands: 60, size: 'medium' });
-    fc.assert(fc.property(commands, (cmds) => {
+    await fc.assert(fc.property(commands, (cmds) => {
       fc.modelRun(() => ({ model: { kids: [], made: 0 }, real: { root: { name: 'Root', children: {} } as PrefGroup } }), cmds);
     }), runs(RUNS));
     for (const k of ['add', 'remove', 'rename', 'move', 'move renamed', 'move in place', 'refused', 'rename to itself']) tl.atLeast(k, 10);

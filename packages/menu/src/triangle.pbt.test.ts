@@ -5,7 +5,7 @@
  * do not matter.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Point } from './placement';
 import { inTriangle } from './triangle';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -38,9 +38,9 @@ const flat = fc.tuple(pointIn(3), pointIn(2), fc.integer({ min: -3, max: 3 }), f
   });
 
 describe('inTriangle', () => {
-  it('agrees with the exact brute force, degenerate triangles included, in any corner order', () => {
+  it('agrees with the exact brute force, degenerate triangles included, in any corner order', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(fc.tuple(point, point, point, point), flat), ([p, a, b, c]) => {
+    await fc.assert(fc.property(fc.oneof(fc.tuple(point, point, point, point), flat), ([p, a, b, c]) => {
       const want = brute(p, a, b, c);
       for (const [x, y, z] of [[a, b, c], [b, c, a], [c, b, a]] as const) expect(inTriangle(p, x, y, z)).toBe(want);
       const flat = area2(a, b, c) === 0;

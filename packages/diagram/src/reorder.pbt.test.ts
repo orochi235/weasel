@@ -4,7 +4,7 @@
  * beside it.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { nonFinite, runs, timeoutFor } from './pbt.fixture';
 import { slotsAlong, type ReorderItem } from './reorder';
 
@@ -16,8 +16,8 @@ const run = fc.tuple(
 );
 
 describe('slotsAlong', () => {
-  it.each(['x', 'y'] as const)('lays a gap before each item and after the last, in order, along %s', (axis) => {
-    fc.assert(fc.property(run, ([start, specs]) => {
+  it.each(['x', 'y'] as const)('lays a gap before each item and after the last, in order, along %s', async (axis) => {
+    await fc.assert(fc.property(run, ([start, specs]) => {
       let at = start;
       const items: ReorderItem[] = specs.map(({ gap, size, across, depth }, k) => {
         at += gap;

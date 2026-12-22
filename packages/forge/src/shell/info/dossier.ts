@@ -1,6 +1,7 @@
 import type { Instrument } from '@weasel-js/labkit';
 import { isPlainObject } from '@weasel-js/core';
 import {
+  type ConfigAsker,
   type ConfigEntry,
   type ConfigNode,
   type ConfigSchema,
@@ -64,9 +65,9 @@ function leaves(shape: ConfigShape, shown: (entry: ConfigEntry, path: string) =>
 }
 
 /** Whether the trial's controls draw an entry of `schema` at `config`, by its own `showIf`. */
-function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown): (entry: ConfigEntry, path: string) => boolean {
+function shownAt(schema: ConfigSchema<unknown>, group: ResolvedConfig['group'], config: unknown, asker: ConfigAsker | undefined): (entry: ConfigEntry, path: string) => boolean {
   const record = isPlainObject(config) ? config : {};
-  return (entry, path) => isConfigNodeShown(entry, record, group, schema.over, path);
+  return (entry, path) => isConfigNodeShown(entry, record, group, schema.over, path, asker);
 }
 
 /**
@@ -81,16 +82,19 @@ export function storyDossier(input: {
   libraries?: Libraries;
   instrument?: Instrument<unknown, unknown> | undefined;
   config?: unknown;
+  /** The trial asked about, whose own answers decide which args show. */
+  trialId?: string | undefined;
   /** The trial's unpinned paths, which the story receives resolved rather than as `config` holds them. */
   auto?: readonly string[] | undefined;
   ready?: boolean;
 }): Dossier {
-  const { entry, libraries = TITLE_LIBRARIES, instrument, config: stored, auto = [], ready = true } = input;
+  const { entry, libraries = TITLE_LIBRARIES, instrument, config: stored, trialId, auto = [], ready = true } = input;
   const schema = ready ? instrument?.config : undefined;
   const resolved = schema && resolveConfigSchema(schema, [], schema.over);
-  const config = resolved && auto.length > 0 ? resolveAutoConfig(resolved, stored, new Set(auto)) : stored;
+  const asker = trialId === undefined ? undefined : { trialId };
+  const config = resolved && auto.length > 0 ? resolveAutoConfig(asker ? { ...resolved, asker } : resolved, stored, new Set(auto)) : stored;
   const args = schema && resolved
-    ? leaves(schema.nodes, shownAt(schema, resolved.group, stored)).map(({ path, node }): DossierArg => {
+    ? leaves(schema.nodes, shownAt(schema, resolved.group, stored, asker)).map(({ path, node }): DossierArg => {
         return {
           path,
           label: node.annotations.name ?? path.split('.').pop() ?? path,

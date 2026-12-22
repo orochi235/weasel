@@ -5,7 +5,7 @@
  * is the same array and emits nothing, and what storage holds.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { createRecentColorsStore, normalizeRecentColor, type RecentColorsStore } from './recentColors';
 
@@ -123,7 +123,7 @@ class Reopen implements fc.Command<Model, Real> {
 }
 
 describe('recent colors store', () => {
-  it('matches a model of its list and its storage', () => {
+  it('matches a model of its list and its storage', async () => {
     const commands = fc.commands([
       color.map((c) => new Record(c)),
       fc.array(color, { maxLength: 5 }).map((cs) => new Record(cs)),
@@ -131,7 +131,7 @@ describe('recent colors store', () => {
       fc.boolean().map((on) => new Refuse(on)),
       fc.integer({ min: 1, max: 6 }).map((n) => new Reopen(n)),
     ], { maxCommands: 40 });
-    fc.assert(fc.property(fc.integer({ min: 1, max: 6 }), commands, (limit, cmds) => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 6 }), commands, (limit, cmds) => {
       const storage = fake();
       const real = open(storage, limit);
       fc.modelRun(() => ({ model: { list: [], stored: null, limit, refuse: false }, real }), cmds);
@@ -140,15 +140,15 @@ describe('recent colors store', () => {
     for (const k of ['write', 'refused write', 'unchanged', 'reopen', 'full', 'run']) tl.atLeast(k, 30);
   }, timeoutFor(RUNS, 10));
 
-  it('spells a color the way the model does', () => {
-    fc.assert(fc.property(color, (c) => { expect(normalizeRecentColor(c)).toBe(spelling(c)); }), runs(300));
+  it('spells a color the way the model does', async () => {
+    await fc.assert(fc.property(color, (c) => { expect(normalizeRecentColor(c)).toBe(spelling(c)); }), runs(300));
   }, timeoutFor(300, 1));
 });
 
 describe('recent colors store over foreign storage', () => {
-  it('reads whatever storage holds without throwing, keeping its strings', () => {
+  it('reads whatever storage holds without throwing, keeping its strings', async () => {
     const anything = fc.oneof(fc.json(), fc.string(), fc.array(fc.oneof(color, fc.integer(), fc.constant(null))).map((a) => JSON.stringify(a)));
-    fc.assert(fc.property(anything, fc.integer({ min: 1, max: 6 }), (text, limit) => {
+    await fc.assert(fc.property(anything, fc.integer({ min: 1, max: 6 }), (text, limit) => {
       const storage = fake();
       storage.text = text;
       const store = createRecentColorsStore({ storage, key: KEY, limit });

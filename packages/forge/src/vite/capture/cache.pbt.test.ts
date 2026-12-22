@@ -3,7 +3,7 @@
  * `fc.commands` runs of up to 150 reads, writes, rewrites of a key, oversized and empty images, and clears, checked
  * after every step: what it holds, in which order it would evict, its size, and its byte total.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PROTO_KEYS, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { type CaptureCache, createCaptureCache } from './cache';
@@ -88,8 +88,8 @@ const clear = fc.constant<Cmd>({
 });
 
 describe('createCaptureCache', () => {
-  it('holds, reads, and evicts as a bounded least-recently-used list does', () => {
-    fc.assert(
+  it('holds, reads, and evicts as a bounded least-recently-used list does', async () => {
+    await fc.assert(
       fc.property(
         fc.record({ entries: fc.oneof({ weight: 1, arbitrary: fc.constant(0) }, { weight: 6, arbitrary: fc.integer({ min: 2, max: 6 }) }), bytes: fc.oneof({ weight: 1, arbitrary: fc.constant(0) }, { weight: 6, arbitrary: fc.integer({ min: 40, max: 150 }) }) }),
         fc.commands([set, set, set, get, get, sweep, clear], { maxCommands: 150, size: '+1' }),

@@ -3,7 +3,7 @@
  * `var()` expansion against an oracle, `currentColor` flattened, and the attribute selectors `applyTheme`
  * writes matching exactly the element they were written for.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseColor } from '@weasel-js/paint';
 import { wzlAttr, wzlValue } from './axes';
@@ -22,23 +22,23 @@ const finite = fc.oneof(
 ).map((n) => n + 0);
 
 describe('readCssNumber', () => {
-  it('reads back any finite number printed with any unit, the unit in lower case', () => {
-    fc.assert(fc.property(finite, fc.stringMatching(/^(?:[a-zA-Z]{0,4}|%)$/), fc.constantFrom('', ' ', '  '), (n, unit, pad) => {
+  it('reads back any finite number printed with any unit, the unit in lower case', async () => {
+    await fc.assert(fc.property(finite, fc.stringMatching(/^(?:[a-zA-Z]{0,4}|%)$/), fc.constantFrom('', ' ', '  '), (n, unit, pad) => {
       expect(readCssNumber(`${pad}${n}${unit}${pad}`)).toEqual({ value: n, unit: unit.toLowerCase() });
     }), runs(RUNS));
   });
 
-  it('reads nothing from a list, a function, or a word', () => {
-    fc.assert(fc.property(finite, fc.constantFrom('4px 2px', 'calc(1px)', 'var(--a)', 'px', '', '1px,', '--1px', '1..2'), (n, text) => {
+  it('reads nothing from a list, a function, or a word', async () => {
+    await fc.assert(fc.property(finite, fc.constantFrom('4px 2px', 'calc(1px)', 'var(--a)', 'px', '', '1px,', '--1px', '1..2'), (n, text) => {
       expect(readCssNumber(text.replace('1', String(Math.abs(n))))).toBeUndefined();
     }), runs(RUNS));
   });
 });
 
 describe('tokenPx', () => {
-  it('reads a px length or a bare zero, and throws for any other value', () => {
+  it('reads a px length or a bare zero, and throws for any other value', async () => {
     const name = '--wzl-space-md' as keyof ResolvedTheme;
-    fc.assert(fc.property(finite, fc.constantFrom('px', 'PX', '', 'rem', '%'), (n, unit) => {
+    await fc.assert(fc.property(finite, fc.constantFrom('px', 'PX', '', 'rem', '%'), (n, unit) => {
       const resolved = { [name]: `${n}${unit}` } as unknown as ResolvedTheme;
       if (unit.toLowerCase() === 'px' || (unit === '' && n === 0)) expect(tokenPx(name, resolved)).toBe(n);
       else expect(() => tokenPx(name, resolved)).toThrow('is not a px length');
@@ -63,8 +63,8 @@ const layer: fc.Arbitrary<BoxShadow & { lengths: number; colorFirst: boolean; na
 });
 
 describe('parseBoxShadow', () => {
-  it('reads back every layer printed, in order', () => {
-    fc.assert(fc.property(fc.array(layer, { minLength: 1, maxLength: 4 }), (layers) => {
+  it('reads back every layer printed, in order', async () => {
+    await fc.assert(fc.property(fc.array(layer, { minLength: 1, maxLength: 4 }), (layers) => {
       const css = layers.map((l) => {
         const lengths = [l.x, l.y, l.blur, l.spread].slice(0, l.lengths).map(px(l.bare)).join(' ');
         const color = l.named ? l.color : '';
@@ -83,8 +83,8 @@ describe('parseBoxShadow', () => {
     }), runs(RUNS));
   });
 
-  it('reads any text or refuses it with an error', () => {
-    fc.assert(fc.property(fc.string({ unit: fc.constantFrom('1', 'p', 'x', ' ', ',', '(', ')', 'i', 'n', 's', 'e', 't', '-', '.', '#') , maxLength: 30 }), (css) => {
+  it('reads any text or refuses it with an error', async () => {
+    await fc.assert(fc.property(fc.string({ unit: fc.constantFrom('1', 'p', 'x', ' ', ',', '(', ')', 'i', 'n', 's', 'e', 't', '-', '.', '#') , maxLength: 30 }), (css) => {
       try {
         for (const l of parseBoxShadow(css)) for (const n of [l.x, l.y, l.blur, l.spread]) expect(Number.isFinite(n)).toBe(true);
       } catch (e) {
@@ -121,9 +121,9 @@ function expand(ps: readonly Part[], tokens: Readonly<Record<string, Part[]>>, s
 }
 
 describe('expandVars', () => {
-  it('substitutes as a browser does, and throws for a loop or a name with no value', () => {
+  it('substitutes as a browser does, and throws for a loop or a name with no value', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.dictionary(fc.constantFrom(...NAMES), parts, { maxKeys: 4 }), parts, (tokens, value) => {
+    await fc.assert(fc.property(fc.dictionary(fc.constantFrom(...NAMES), parts, { maxKeys: 4 }), parts, (tokens, value) => {
       const printed = Object.fromEntries(Object.entries(tokens).map(([k, v]) => [k, print(v)]));
       let want: string;
       try {
@@ -144,9 +144,9 @@ describe('expandVars', () => {
 });
 
 describe('expandVars fuzzed', () => {
-  it('expands any text or refuses it with an error', () => {
+  it('expands any text or refuses it with an error', async () => {
     const text = fc.array(fc.constantFrom('var(', ')', ',', ' ', '--a', '--b', 'constructor', '__proto__', '1px', '('), { maxLength: 10 }).map((ws) => ws.join(''));
-    fc.assert(fc.property(text, fc.dictionary(fc.constantFrom('--a', '--b'), text, { maxKeys: 2 }), (value, tokens) => {
+    await fc.assert(fc.property(text, fc.dictionary(fc.constantFrom('--a', '--b'), text, { maxKeys: 2 }), (value, tokens) => {
       try {
         expect(typeof expandVars(value, tokens)).toBe('string');
       } catch (e) {
@@ -163,8 +163,8 @@ describe('resolveCurrentColor', () => {
   const pct = fc.integer({ min: 0, max: 100 });
   const hex = (n: number) => n.toString(16).padStart(2, '0');
 
-  it('flattens each form it knows to the current color at that alpha', () => {
-    fc.assert(fc.property(byte, byte, byte, pct, fc.constantFrom('rel', 'relPct', 'mix', 'bare'), (r, g, b, p, form) => {
+  it('flattens each form it knows to the current color at that alpha', async () => {
+    await fc.assert(fc.property(byte, byte, byte, pct, fc.constantFrom('rel', 'relPct', 'mix', 'bare'), (r, g, b, p, form) => {
       const current = `#${hex(r)}${hex(g)}${hex(b)}`;
       const css = form === 'rel' ? `rgb(from currentColor r g b / ${p / 100})`
         : form === 'relPct' ? `rgb(from currentcolor r g b / ${p}%)`
@@ -175,8 +175,8 @@ describe('resolveCurrentColor', () => {
     }), runs(RUNS));
   });
 
-  it('leaves anything without currentColor alone, and refuses any other use of it with an error', () => {
-    fc.assert(fc.property(fc.string({ maxLength: 20 }), fc.boolean(), (text, mention) => {
+  it('leaves anything without currentColor alone, and refuses any other use of it with an error', async () => {
+    await fc.assert(fc.property(fc.string({ maxLength: 20 }), fc.boolean(), (text, mention) => {
       const css = mention ? `${text}currentColor${text}` : text;
       if (!/currentcolor/i.test(css)) {
         expect(resolveCurrentColor(css, '#000')).toBe(css);
@@ -196,8 +196,8 @@ describe('wzlAttr', () => {
   const char = fc.string({ unit: 'binary', minLength: 1, maxLength: 1 }).filter((c) => c.length === 1);
   const text = fc.string({ unit: fc.oneof(fc.constantFrom("'", '"', '\\', '\n', '\r', '\f', '\t', ' ', ']', '[', 'a', '-', '0', 'é', '\0', '\uFFFD'), char), maxLength: 8 });
 
-  it('selects the element whose attribute holds the value, and no other', () => {
-    fc.assert(fc.property(text, text, (value, other) => {
+  it('selects the element whose attribute holds the value, and no other', async () => {
+    await fc.assert(fc.property(text, text, (value, other) => {
       fc.pre(wzlValue(value) !== wzlValue(other));
       const root = document.createElement('div');
       const el = document.createElement('div');

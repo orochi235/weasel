@@ -3,6 +3,24 @@ import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { warnLayersOnce } from './unknownOrderIds';
 
+/** Full-screen passes over a layer's or a layer group's pixels, in order. A function is read on every frame with the
+ *  view and size being drawn, for passes sized in CSS pixels (`dims.dpr`) or world units, or an animated one. */
+export type LayerEffects = readonly Effect[] | ((view: View, dims: LayerDims) => readonly Effect[]);
+
+/** `effects` as a frame draws them: `undefined` when there are none. A function that throws is told to `onError`, and
+ *  gives none. */
+export function effectsFor(
+  effects: LayerEffects | undefined, view: View, dims: LayerDims, onError: (error: unknown) => void,
+): readonly Effect[] | undefined {
+  let list: readonly Effect[] | undefined;
+  try {
+    list = typeof effects === 'function' ? effects(view, dims) : effects;
+  } catch (error) {
+    onError(error);
+  }
+  return list && list.length > 0 ? list : undefined;
+}
+
 /**
  * Several consecutive layers composited as one.
  *
@@ -32,9 +50,9 @@ export interface LayerGroup {
    * A name matching no layer being drawn is warned about.
    */
   layers: readonly string[];
-  /** Passes over the group's combined pixels, in order. A thunk is re-read on
+  /** Passes over the group's combined pixels, in order. A function is re-read on
    *  every frame, so an animating radius costs no React render. */
-  effects?: readonly Effect[] | ((view: View, dims: LayerDims) => readonly Effect[]);
+  effects?: LayerEffects;
   /** Opacity applied to the group's composited result, not to each member. */
   alpha?: number;
   /** 4×5 color matrix (row-major, 20 numbers) applied to the composited
@@ -107,13 +125,7 @@ export function wrapGroup(
   /** Told when the `effects` thunk throws; the run then composites without effects. */
   onEffectsError: (error: unknown) => void,
 ): DrawCommand[] {
-  let declared: readonly Effect[] | undefined;
-  try {
-    declared = typeof group.effects === 'function' ? group.effects(view, dims) : group.effects;
-  } catch (error) {
-    onEffectsError(error);
-  }
-  const effects = declared && declared.length > 0 ? declared : undefined;
+  const effects = effectsFor(group.effects, view, dims, onEffectsError);
   if (!effects && group.alpha === undefined && group.colorMatrix === undefined
       && group.composite === undefined) return children;
   const fades = group.alpha !== undefined && group.alpha < 1;

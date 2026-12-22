@@ -3,7 +3,7 @@
  * painted by the commands it was.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId } from 'core/scene/types';
 import { LAYERS, intBox, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
 import { buildDrawnScene, dataOf, drawnSpecFrom, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
@@ -42,9 +42,9 @@ function apply(scene: DrawnScene, spec: DrawnSpec, e: { kind: (typeof EDITS)[num
 }
 
 describe('a kept scene layer', () => {
-  it('is painted afresh whenever its commands would change', () => {
+  it('is painted afresh whenever its commands would change', async () => {
     let kept = 0, moved = 0;
-    fc.assert(fc.property(drawnSpec, fc.array(anEdit, { minLength: 1, maxLength: 10 }), (spec, edits) => {
+    await fc.assert(fc.property(drawnSpec, fc.array(anEdit, { minLength: 1, maxLength: 10 }), (spec, edits) => {
       const scene = buildDrawnScene(spec);
       const stampOf = createSceneLayerStamps(scene);
       const shown = () => {

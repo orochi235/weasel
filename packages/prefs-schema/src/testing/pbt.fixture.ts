@@ -3,7 +3,7 @@
  * each admits, what a stored value may be, and a check that a value is one the leaf admits. Test-only: nothing
  * in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { isPaint, tryParseColor } from '@weasel-js/paint';
 import { isPlainObject } from '@weasel-js/registry';
 import type { PrefGroup } from '../groups';

@@ -40,10 +40,13 @@ Selection is [§3.16](16-selection.md), previews are overrides
 ```ts
 function createEditingSession<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
+  options?: { readOnly?: boolean },
 ): EditingSession<TData, TLayer, TPose>;
 
 interface EditingSession<TData, TLayer extends string, TPose> extends Scene<TData, TLayer, TPose> {
   readonly document: Scene<TData, TLayer, TPose>;
+  readonly readOnly: boolean;
+  setReadOnly(readOnly: boolean): void;
 }
 ```
 
@@ -63,12 +66,34 @@ interface EditingSession<TData, TLayer extends string, TPose> extends Scene<TDat
 ```ts
 function useEditingSession<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
+  options?: { readOnly?: boolean },
 ): EditingSession<TData, TLayer, TPose>;
 ```
 
 One session per component and per document. Handed a different document, it opens a new session; handed a
 session, it opens one over that session's document. Unlike `useScene`, it does not re-render the component
-when the scene changes. The canvas it is handed subscribes itself.
+when the scene changes. The canvas it is handed subscribes itself. A change to `readOnly` turns the same session,
+which keeps its selection, previews, and scroll.
+
+## Read-only sessions
+
+`createEditingSession(scene, { readOnly: true })` opens a session that selects, previews, and scrolls, and refuses to
+change the document:
+
+| Asked of the session | Answer |
+|---|---|
+| An edit by name: `add`, `setPose`, `doc.set`, `loadState`, `history.apply`, and the rest | Throws, as an edit to a locked node does. |
+| `applyBatch`, which actions commit through | `false`, its answer for a refused batch. |
+| `canUndo`, `canRedo`, `undo`, `redo`, `jumpToHistoryIndex` | `false`. The entries can still be listed. |
+| `isLocked` | `true` for every node, which is what an action asks before it writes. A layer's own `locked` is unchanged. |
+| `addEditPass` | The pass is added, and does not run while the session is read-only. |
+| `setArrivalHandler`, `setHistoryAdapter`, `setActiveJournalAccessor` | Install nothing, so the document keeps what its editor installed. |
+
+- **The document still changes under it** when another session edits, and its subscribers hear that.
+- **`setReadOnly` turns a session either way** and tells its subscribers. Turned on partway through a drag, it
+  refuses the drag's commit. A journal already open is left to finish.
+- **A session opened from a read-only session is read-only too,** unless its options say otherwise.
+- **It is not a security boundary.** `session.document` is the scene, and code that reaches for it can write.
 
 ## Canvases hold sessions
 
@@ -112,6 +137,6 @@ Previews and scroll have their own subscriptions on `overrides` and `scroll`; ne
 
 ## Read from
 
-`packages/core/src/core/scene/editingSession.ts`, `useEditingSession.ts`, `sessionHost.ts`,
+`packages/core/src/core/scene/editingSession.ts`, `readOnlyGate.ts`, `useEditingSession.ts`, `sessionHost.ts`,
 `scrollOffsets.ts` (the `SceneScroll` doc comment), `sceneChanges.ts`, and `scene.ts` (`loadState`); and
 `packages/core/src/barrel/scene.ts` and `import-shims/engine.ts` for the exports (2026-12-12).

@@ -3,7 +3,7 @@
  * it, the slots tiling the line from its start, with a right-to-left paragraph's closing spaces hung before it, and every outline and rule finite and inside its slot's frame.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { registerFontOutlines, loadFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { analyze, bidi, paragraphLevel } from '@weasel-js/bidi';
@@ -44,9 +44,9 @@ const source = fc.record({
 });
 
 describe('textClusters, property', () => {
-  it('gives one cluster per grapheme of the first line, tiling it from its start, all finite', () => {
+  it('gives one cluster per grapheme of the first line, tiling it from its start, all finite', async () => {
     const t = tally();
-    fc.assert(fc.property(source, ({ text, fontSize, letterSpacing, underline, withBidi }) => {
+    await fc.assert(fc.property(source, ({ text, fontSize, letterSpacing, underline, withBidi }) => {
       registerBidi(withBidi ? bidi : null);
       const style = { fontFamily: 'bars', fontSize, letterSpacing, underline };
       const data = { text, style, fill: INK };
@@ -83,8 +83,8 @@ describe('textClusters, property', () => {
     t.atLeast('ruled', 30);
   }, timeoutFor(RUNS, 20));
 
-  it('hands back the same clusters for the same data, and new ones for another width', () => {
-    fc.assert(fc.property(source, ({ text, fontSize }) => {
+  it('hands back the same clusters for the same data, and new ones for another width', async () => {
+    await fc.assert(fc.property(source, ({ text, fontSize }) => {
       const data = { text, style: { fontFamily: 'bars', fontSize, wrap: true }, fill: INK };
       const a = textClusters(data, { width: 1e6 });
       expect(textClusters(data, { width: 1e6 })).toBe(a);

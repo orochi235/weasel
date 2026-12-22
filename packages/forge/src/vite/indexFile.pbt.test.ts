@@ -3,7 +3,7 @@
  * module gives once run, or refuses it with an error naming the file; any text at all is indexed or refused with
  * that error, never a crash inside the indexer; and a file's auto title walks its path under the glob's directory.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadCsfModule } from '../csf/loadCsfModule';
 import { runs, tally, text, timeoutFor } from '../pbt.fixture';
@@ -67,9 +67,9 @@ function render(m: { title: string; metaVia: string; stories: Story[]; include: 
 }
 
 describe('indexFile', () => {
-  it('lists the stories, ids, and names the module gives once run, or refuses it naming the file', () => {
+  it('lists the stories, ids, and names the module gives once run, or refuses it naming the file', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(module, (m) => {
         const { code, mod } = render(m);
         let loaded: { id: string; name: string; exportName: string }[];
@@ -94,12 +94,12 @@ describe('indexFile', () => {
     seen.atLeast('several', 4);
   }, timeoutFor(RUNS, 10));
 
-  it('indexes any text or refuses it with an error naming the file, never crashing inside', () => {
+  it('indexes any text or refuses it with an error naming the file, never crashing inside', async () => {
     const seen = tally();
     const valid = module.map((m) => render(m).code);
     const mangled = fc.tuple(valid, fc.array(fc.tuple(fc.nat(), fc.nat({ max: 4 }), fc.constantFrom('', '{', '}', '(', ')', ',', ';', '"', '`', '=', 'export ', 'default ', '.', '[', ']', '/', '*', 'x')), { maxLength: 4 }))
       .map(([code, edits]) => edits.reduce((c, [at, cut, put]) => { const i = at % (c.length + 1); return c.slice(0, i) + put + c.slice(i + cut); }, code));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(mangled, fc.string({ maxLength: 40 }), text), (code) => {
         try {
           const entries = indexFile(code, FILE, 'auto');
@@ -121,9 +121,9 @@ describe('indexFile', () => {
 });
 
 describe('autoTitle', () => {
-  it("titles a file by its path under the glob's directory, collapsing a repeated last segment and an index file", () => {
+  it("titles a file by its path under the glob's directory, collapsing a repeated last segment and an index file", async () => {
     const seg = fc.constantFrom('ui', 'kit', 'Button', 'Bar', 'a b');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(seg, { maxLength: 3 }), fc.constantFrom('Button', 'Bar', 'index', 'stories', 'Card'), fc.constantFrom('.stories.tsx', '.story.ts', '.tsx', '.stories.mdx'), fc.constantFrom('src', 'packages/x'), (dirs, base, ext, root) => {
         const file = `/r/${root}/${[...dirs, base].join('/')}${ext}`;
         const title = autoTitle(file, '/r', [`./${root}/**/*${ext}`]);

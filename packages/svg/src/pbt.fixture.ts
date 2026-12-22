@@ -1,7 +1,7 @@
 /**
  * fast-check arbitraries shared by svg's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { PATH_Z, PathBuilder, multiply, rotate, scale, translate, type Affine, type Path } from '@weasel-js/geom';
 import type { Paint } from '@weasel-js/core';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode, SvgStroke } from './types';

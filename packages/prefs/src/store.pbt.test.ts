@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
@@ -23,10 +23,10 @@ const throughJson = (cache: ReturnType<typeof open>['cache']): [string, unknown]
 const leafAndValue = leaf().chain((l) => fc.tuple(fc.constant(l), valueOf(l)));
 
 describe('a store, properties', () => {
-  it('reads a value set as itself, and again after storage keeps it as JSON', () => {
+  it('reads a value set as itself, and again after storage keeps it as JSON', async () => {
     const t = tally();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    fc.assert(
+    await fc.assert(
       fc.property(leafAndValue, leafAndValue, ([l, v], [m, w]) => {
         const schema = schemaOf(l, m);
         const { cache, store } = open(schema);
@@ -50,9 +50,9 @@ describe('a store, properties', () => {
     t.atLeast('infinity', 3);
   }, timeoutFor(300, 20));
 
-  it('reads any stored record as a value the leaf admits, the same through JSON, and its default once reset', () => {
+  it('reads any stored record as a value the leaf admits, the same through JSON, and its default once reset', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(leaf(), stored, (l, s) => {
         // A bare record shaped like a stamp is read as one: a build from before stamps wrote no such value.
         if (isStampedRecord(s)) return;

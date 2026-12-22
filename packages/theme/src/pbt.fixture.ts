@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by theme's property tests: themes over small pools of token names, axis
  * values, and literal values, so references hit, miss, and loop. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mergeAxes, type AxisDef, type AxisDefs, type Varying } from './axes';
 import type { RawToken } from './dtcg/types';
 import { themeAxes } from './resolveTheme';
@@ -32,7 +32,7 @@ export function tally(): { count(what: string): void; atLeast(what: string, n: n
 
 /** Token names, a few named like `Object.prototype` members. */
 export const TOKEN_NAMES = ['fg', 'bg', 'gap', 'accent', 'edge', 'x-1', 'constructor', 'toString'] as const;
-export const tokenName = fc.constantFrom(...TOKEN_NAMES);
+export const tokenName = fc.constantFrom<string>(...TOKEN_NAMES);
 
 /** Literal values of each type, none of which reads as a reference. */
 const LITERALS: Readonly<Record<string, readonly (string | number | readonly string[])[]>> = {

@@ -59,11 +59,17 @@ async function openBrowser() {
   }
 }
 
-/** The Stoat figure page, served for as long as the script runs, on any free port unless `server` names one. */
+/**
+ * The Stoat figure page, served for as long as the script runs, on any free port unless `server` names one. A server
+ * on a free port can run beside `dev:stoat`, so it optimizes deps into a cache of its own; one on the dev port stands
+ * in for `dev:stoat` and shares its cache.
+ */
 async function openFigureServer(serverOptions = { port: 0, strictPort: false, host: '127.0.0.1' }) {
   const { createServer } = await import('vite');
+  const besideDev = serverOptions.port === 0;
   const server = await createServer({
     configFile: join(ROOT, 'apps/guide-stoat/vite.config.ts'),
+    ...(besideDev ? { cacheDir: join(ROOT, 'node_modules/.vite-stoat-figures') } : {}),
     server: serverOptions,
     logLevel: 'warn',
   });

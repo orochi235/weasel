@@ -1,7 +1,7 @@
 /**
  * The theme and metrics hud's menu tests measure in. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { glyphOutline, registerFontOutlines, type FaceEmbedding } from '@weasel-js/font';
 import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
 import { menuPanelMetrics, type MeasureEnv, type MenuPanelMetrics } from '@weasel-js/ui-logic';

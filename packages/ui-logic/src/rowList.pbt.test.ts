@@ -3,7 +3,7 @@
  * order, and `rowAtY` finds the row under a point and none between rows.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { collapseLabelWhitespace, type MeasureEnv } from './measure';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { ROW_GAP, listMode, measureRowList, rowAtY } from './rowList';
@@ -23,9 +23,9 @@ const constraints = fc.tuple(fc.integer({ min: 0, max: 300 }), fc.option(fc.inte
   .map(([w, W, h, H]) => ({ minWidth: Math.min(w, W), maxWidth: Math.max(w, W), minHeight: Math.min(h, H), maxHeight: Math.max(h, H) }));
 
 describe('measureRowList', () => {
-  it('stacks rows a gap apart inside the box, each row\'s parts in order inside it', () => {
+  it('stacks rows a gap apart inside the box, each row\'s parts in order inside it', async () => {
     const t = tally();
-    fc.assert(fc.property(face, constraints, (f, c) => {
+    await fc.assert(fc.property(face, constraints, (f, c) => {
       const m = measureRowList(f, c, env);
       expect(m.width).toBeGreaterThanOrEqual(c.minWidth);
       expect(m.width).toBeLessThanOrEqual(c.maxWidth);
@@ -61,8 +61,8 @@ describe('measureRowList', () => {
     t.atLeast('fits', RUNS / 4);
   }, timeoutFor(RUNS, 3));
 
-  it('listMode is a grid for controls, activation alone, or split selectable rows, a listbox for selection, else a list', () => {
-    fc.assert(fc.property(fc.record({ selectionMode: fc.option(fc.constantFrom('single', 'multiple' as const), { nil: undefined }), activatable: fc.boolean(), controls: fc.boolean(), split: fc.boolean() }), (o) => {
+  it('listMode is a grid for controls, activation alone, or split selectable rows, a listbox for selection, else a list', async () => {
+    await fc.assert(fc.property(fc.record({ selectionMode: fc.option(fc.constantFrom('single', 'multiple' as const), { nil: undefined }), activatable: fc.boolean(), controls: fc.boolean(), split: fc.boolean() }), (o) => {
       expect(listMode(o)).toBe(o.controls || (o.activatable && !o.selectionMode) || (o.split && o.selectionMode) ? 'grid' : o.selectionMode ? 'listbox' : 'list');
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));

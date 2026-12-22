@@ -1,0 +1,119 @@
+{
+ "area": "apps.guide-stoat.src",
+ "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "files": [
+  "apps/guide-stoat/src/figure/main.ts",
+  "apps/guide-stoat/src/figure/renderFigure.ts",
+  "apps/guide-stoat/src/icons.gen.ts",
+  "apps/guide-stoat/src/icons.table.ts",
+  "apps/guide-stoat/src/main.tsx",
+  "apps/guide-stoat/src/page.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2014977,
+   "minutes": 1.0223666666666666,
+   "at": "2026-12-20T06:27:11.921Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4278029,
+   "minutes": 1.1240166666666664,
+   "at": "2026-12-20T06:28:19.911Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35461940000000003,
+   "minutes": 0.7838499999999999,
+   "at": "2026-12-20T06:29:07.523Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A failed chapter import leaves the Stoat page blank",
+   "where": "apps/guide-stoat/src/main.tsx:32 (StepPicker)",
+   "severity": "medium",
+   "scenario": "Open a chapter while its lazy-loaded chunk fails to download. React.lazy propagates the rejection to the root because Suspense only handles the pending promise. The chapter picker disappears with the failed chapter, so the reader gets neither a failure message nor a way to select another chapter from the page.",
+   "size": "design",
+   "cause": "missing error boundary around the lazy chapter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The chapter picker is clipped in a narrow viewport",
+   "where": "apps/guide-stoat/src/page.css:18 (.stoat-steps)",
+   "severity": "low",
+   "scenario": "View the standalone chapter picker at a CSS viewport width of 280 px, such as a zoomed browser or narrow split-view pane. The 280 px width plus horizontal padding exceeds the viewport, cutting off the right edge of the full-width select. The outer overflow rule prevents scrolling the picker into view. The picker should fit the available width.",
+   "size": "line",
+   "cause": "fixed content width inside a clipped root",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Figures with common non-Latin labels depend on the viewer's fonts",
+   "where": "apps/guide-stoat/src/figure/main.ts:15 (figure font setup)",
+   "severity": "medium",
+   "scenario": "Put a label such as 保存 in a Mermaid flowchart figure. The figure page registers only the bundled Inter subset, whose coverage ends at U+00FF. The selectable SVG can embed that file but it contains neither character, so the viewer must supply the glyphs. A viewer without a CJK fallback shows missing-glyph boxes even though the figure exports with an embedded font.",
+   "fix": [
+    "apps/guide-stoat/src/figure/renderFigure.ts",
+    "assets/fonts"
+   ],
+   "size": "design",
+   "cause": "sole embedded font covers Latin-1 only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "lines": 186
+}

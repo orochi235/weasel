@@ -48,7 +48,7 @@ ${GLYPH_COVERAGE_WGSL}
 @fragment fn fs(in: VOut) -> WeaselOut {
   let texel = textureSample(u_atlas, u_atlas_sampler, in.v_uv);
   let coverage = glyphCoverage(texel, in.v_glyphMode, u.u_synthBold, in.v_uv, u.u_fieldScale, in.v_cell);
-  return weasel_out(shadePaint(in.v_world) * coverage, u.u_weaselId);
+  return weasel_out(shadePaint(in.v_world) * coverage, u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 

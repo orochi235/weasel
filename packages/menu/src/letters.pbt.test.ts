@@ -4,7 +4,7 @@
  * the same label composed. Keys are what a keyboard sends: one composed character, in either case.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { accessMatch } from './access';
 import type { MenuEntry } from './entries';
 import { typeaheadMatch } from './typeahead';
@@ -19,10 +19,10 @@ const form = fc.constantFrom<'NFC' | 'NFD'>('NFC', 'NFD');
 const flip = (s: string, up: boolean) => (up ? s.toUpperCase() : s.toLowerCase());
 
 describe('accessMatch, composed or decomposed', () => {
-  it('chooses the row whose letter the key types, however the letter was declared', () => {
+  it('chooses the row whose letter the key types, however the letter was declared', async () => {
     const t = tally();
     const declared = fc.array(fc.tuple(fc.option(letter, { nil: undefined }), form), { minLength: 1, maxLength: 6 });
-    fc.assert(fc.property(declared, letter, fc.boolean(), (rows, key, up) => {
+    await fc.assert(fc.property(declared, letter, fc.boolean(), (rows, key, up) => {
       const entries: MenuEntry[] = rows.map(([a, f], i) => ({ kind: 'item', key: `i${i}`, label: 'x', run, access: a?.normalize(f) }));
       const typed = flip(key, up).normalize('NFC');
       const want = rows.findIndex(([a]) => a !== undefined && a.toLowerCase() === key.toLowerCase());
@@ -34,11 +34,11 @@ describe('accessMatch, composed or decomposed', () => {
 });
 
 describe('typeaheadMatch, composed or decomposed', () => {
-  it('lands where it would on the labels composed, typed one composed character at a time', () => {
+  it('lands where it would on the labels composed, typed one composed character at a time', async () => {
     const t = tally();
     const label = fc.array(letter, { minLength: 1, maxLength: 3 }).map((cs) => cs.join(''));
     const labels = fc.array(fc.tuple(label, form), { minLength: 1, maxLength: 6 });
-    fc.assert(fc.property(labels, fc.array(letter, { minLength: 1, maxLength: 2 }), fc.option(fc.nat(5), { nil: null }), fc.nat(),
+    await fc.assert(fc.property(labels, fc.array(letter, { minLength: 1, maxLength: 2 }), fc.option(fc.nat(5), { nil: null }), fc.nat(),
       (ls, typed, from, pick) => {
         // Half the time, the query starts a label: its first one or two characters, composed, in another case.
         const own = [...ls[pick % ls.length]![0].normalize('NFC')].slice(0, 1 + (pick % 2)).map((c) => c.toUpperCase());

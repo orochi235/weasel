@@ -2,7 +2,7 @@
  * The path-edit state and its anchor overlay for one canvas surface.
  */
 import { useLatest } from '@weasel-js/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PathEditHost, PathEditOpening } from 'canvas/SceneCanvas/pathEditHost';
 import type { RenderLayer } from 'core/layers/render';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
@@ -30,6 +30,8 @@ export interface UsePathEditStateOptions {
  *  options of the last committed render. */
 export function usePathEditState(options: UsePathEditStateOptions): PathEditState {
   const live = useLatest(options);
+  // A host's state is its owner's: it is opened once this mount commits, never written during a render.
+  const hostOpening = useRef(options.host ? options.opening : undefined);
   const [state] = useState(() => {
     const made = createPathEditState({
       host: () => live.current.host,
@@ -37,15 +39,21 @@ export function usePathEditState(options: UsePathEditStateOptions): PathEditStat
       isSelectedNode: (id) => live.current.isSelectedNode(id),
       extensions: options.extensions,
     });
-    const { opening } = options;
-    if (opening) {
-      made.setEditingId(opening.id);
-      made.setSelectedAnchors(new Set(opening.anchors ?? []));
-    }
+    if (options.opening && !options.host) open(made, options.opening);
     return made;
   });
+  useLayoutEffect(() => {
+    const opening = hostOpening.current;
+    hostOpening.current = undefined;
+    if (opening) open(state, opening);
+  }, [state]);
   useEffect(() => state.setExtensions(options.extensions), [state, options.extensions]);
   return state;
+}
+
+function open(state: PathEditState, opening: PathEditOpening): void {
+  state.setEditingId(opening.id);
+  state.setSelectedAnchors(new Set(opening.anchors ?? []));
 }
 
 export interface PathEditOverlayInputs {
@@ -69,7 +77,11 @@ export function usePathEditOverlayLayer(
   const live = useLatest(inputs);
   return useMemo<RenderLayer<unknown>>(() => ({
     ...createPathEditingOverlayLayer({
-      getEditingId: () => state.getEditingId() || null,
+      // A path in a singular frame takes no edit (`storesEdits`), so it shows no anchors to grab.
+      getEditingId: () => {
+        const id = state.getEditingId();
+        return id && (live.current.frameOf?.(id)?.inverts ?? true) ? id : null;
+      },
       getPose: (id, previews, view) =>
         liveEditablePath(
           id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),

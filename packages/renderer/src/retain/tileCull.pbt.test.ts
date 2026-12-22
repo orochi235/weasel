@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { checkCull, near, tree } from '../cullTree.fixture';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { tilesOf } from './contentBounds';
@@ -11,9 +11,9 @@ const tile = fc.record({
 });
 
 describe('cullToTile, property', () => {
-  it('drops commands without reordering or changing the rest, and keeps every one that paints in the tile', () => {
+  it('drops commands without reordering or changing the rest, and keeps every one that paints in the tile', async () => {
     const t = tally();
-    fc.assert(fc.property(tree, near, tile, fc.constantFrom(1, 2, 0.5), (cmds, m, tl, scale) => {
+    await fc.assert(fc.property(tree, near, tile, fc.constantFrom(1, 2, 0.5), (cmds, m, tl, scale) => {
       const tr = boxTree(cmds, m, scale);
       const out = cullToTile(tr, tl);
       const css = { x: tl.x / scale, y: tl.y / scale, width: tl.width / scale, height: tl.height / scale };
@@ -25,8 +25,8 @@ describe('cullToTile, property', () => {
     t.atLeast('dropped', 200);
   }, timeoutFor(1000, 10));
 
-  it('keeps every command in some tile of a rect cut into tiles, when it paints in the rect', () => {
-    fc.assert(fc.property(tree, near, tile, fc.integer({ min: 1, max: 8 }), (cmds, m, rect, cuts) => {
+  it('keeps every command in some tile of a rect cut into tiles, when it paints in the rect', async () => {
+    await fc.assert(fc.property(tree, near, tile, fc.integer({ min: 1, max: 8 }), (cmds, m, rect, cuts) => {
       const side = Math.ceil(Math.max(rect.width, rect.height) / cuts);
       const tr = boxTree(cmds, m, 1);
       const kept = new Set(tilesOf(rect, side).flatMap((tl) => cullToTile(tr, tl)).map((c) => (c as { pbt?: number }).pbt));
@@ -37,8 +37,8 @@ describe('cullToTile, property', () => {
 });
 
 describe('tilesOf, property', () => {
-  it('cuts a rect into tiles no larger than the side that cover it once', () => {
-    fc.assert(fc.property(tile, fc.integer({ min: 1, max: 12 }), fc.integer({ min: 0, max: 40 }), (rect, cuts, extra) => {
+  it('cuts a rect into tiles no larger than the side that cover it once', async () => {
+    await fc.assert(fc.property(tile, fc.integer({ min: 1, max: 12 }), fc.integer({ min: 0, max: 40 }), (rect, cuts, extra) => {
       const side = Math.ceil(Math.max(rect.width, rect.height) / cuts) + extra;
       const tiles = tilesOf(rect, side);
       let area = 0;

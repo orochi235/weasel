@@ -5,7 +5,7 @@
  * not written, which would cancel a ramp in flight.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createBusGraph, type BusGraph } from './buses';
 import { createFakeAudioContext, type FakeParam } from './testing/fakeAudioContext';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -109,8 +109,8 @@ const commands = fc.commands([
 ], { maxCommands: 40, size: '+1' });
 
 describe('createBusGraph', () => {
-  it('writes each fader its gain when audible and 0 otherwise, ramping the bus asked to, resuming one heard again, and leaving the rest', () => {
-    fc.assert(fc.property(commands, (cmds) => {
+  it('writes each fader its gain when audible and 0 otherwise, ramping the bus asked to, resuming one heard again, and leaving the rest', async () => {
+    await fc.assert(fc.property(commands, (cmds) => {
       const ctx = createFakeAudioContext();
       const graph = createBusGraph(ctx as never, NAMES);
       const model: Model = new Map(NAMES.map((n) => [n, { gain: 1, muted: false, soloed: false, target: 1, rampEnd: 0 }]));
@@ -120,8 +120,8 @@ describe('createBusGraph', () => {
     seen.atLeast('resumed', RUNS / 20);
   }, timeoutFor(RUNS, 10));
 
-  it('refuses a gain or ramp that is not finite and keeps what it had', () => {
-    fc.assert(fc.property(fc.constantFrom(Number.NaN, Infinity, -Infinity), fc.boolean(), (bad, asRamp) => {
+  it('refuses a gain or ramp that is not finite and keeps what it had', async () => {
+    await fc.assert(fc.property(fc.constantFrom(Number.NaN, Infinity, -Infinity), fc.boolean(), (bad, asRamp) => {
       const graph = createBusGraph(createFakeAudioContext() as never, NAMES);
       graph.bus('sfx').setGain(0.5);
       expect(() => graph.bus('sfx').setGain(asRamp ? 0.25 : bad, asRamp ? bad : undefined)).toThrow(RangeError);

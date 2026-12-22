@@ -8,7 +8,6 @@ import {
   LensOverlay,
   type LensSources,
   lensClient,
-  resolveSource,
   settingsOf,
   useFrameSchedule,
   useLabBody,
@@ -20,8 +19,9 @@ import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { useCallback, useContext, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import type { GlobalDeclarations } from '../globals';
 import { StoryGlobalsContext } from '../StoryGlobalsContext';
-import { CompareMenu, type CompareMenuRequest, compareChoices } from './CompareMenu';
+import { CompareMenu, type CompareMenuRequest, compareChoices, showsPixels } from './CompareMenu';
 import { describeLens, type ForgeComparison, type LabConditions, resolveComparison, resolveContextOf } from './conditions';
+import { LoupeTrialsContext } from './captureContext';
 import { LiveLensesContext } from './liveLenses';
 import { createLiveSource } from './liveSource';
 import { renderReadouts } from './readouts';
@@ -45,6 +45,7 @@ const OPPOSITE: ForgeComparison = { kind: 'opposite-mode' };
 export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
   const lenses = useContext(LiveLensesContext);
   const labValues = useContext(StoryGlobalsContext);
+  const published = useContext(LoupeTrialsContext);
   const { mode, trials, instruments } = useLabContext();
   const [scene] = useState(createLensScene<ForgeComparison>);
   const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
@@ -76,12 +77,9 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     const trialId = trialAt(at.reticle)?.trialId;
     const name = trials.find((t) => t.id === trialId)?.instrumentName;
     const schema = instruments.find((i) => i.name === name)?.config ?? null;
-    const settings = settingsOf(scene, lensId);
-    // Difference compares two Pixels captures whatever the lens's source.
-    const pixels =
-      settings !== null &&
-      (settings.view === 'difference' || resolveSource(settings.source, sourcesRef.current).source?.kind === 'pixels');
-    const choices = compareChoices(declarations, schema);
+    const pixels = showsPixels(settingsOf(scene, lensId), sourcesRef.current);
+    const storyGlobals = trialId ? published?.get(trialId)?.storyGlobals : undefined;
+    const choices = compareChoices(declarations, schema, storyGlobals);
     setMenu((last) => ({ seq: (last?.seq ?? 0) + 1, client: at.body, lensId, pixels, choices }));
   });
   const api = useLensApi(scene, { body: bodyRef, frame: frameRef, pointer, focus, sources: sourcesRef, compare, readouts: true });
@@ -90,9 +88,10 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     (c: ForgeComparison, at: LensDescribeContext) => {
       const trialId = trialAt(at.reticle)?.trialId;
       const config = trials.find((t) => t.id === trialId)?.config;
-      return describeLens(c, { labValues, mode, declarations, modeGlobal }, config, at.source === 'pixels');
+      const storyGlobals = trialId ? published?.get(trialId)?.storyGlobals : undefined;
+      return describeLens(c, { labValues, mode, declarations, modeGlobal }, { config, storyGlobals }, at.source === 'pixels');
     },
-    [declarations, labValues, mode, modeGlobal, trials],
+    [declarations, labValues, mode, modeGlobal, trials, published],
   );
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // A Follow reticle moves through the scene's overrides, which bump no version; the lenses re-read it on a render.

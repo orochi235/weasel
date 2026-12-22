@@ -8,7 +8,7 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import { deepEqual } from '@weasel-js/registry';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { configValueAt, withConfigValueAt } from '../config/path';
@@ -189,8 +189,8 @@ afterEach(() => {
 describe('a trial’s config writes and its undo', () => {
   it(
     'step as one entry a gesture, and undo and redo the config and the state together',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(fc.commands(commands, { maxCommands: 40, size: '+1' }), (cmds) => {
           const start = 1_000_000;
           vi.setSystemTime(start);

@@ -4,7 +4,7 @@
  * the handles and their changes moving with the center.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { boxFrameOf, type Point } from '@weasel-js/geom';
 import {
   asNodeId, createScene, type InvocationCtx, type NodeId, type OngoingInvoker, type RectPose, type View, worldPoseOf,
@@ -66,9 +66,9 @@ function rig(host: Point | null, s: SymmetrySpec, center: Point) {
 interface State { spec: SymmetrySpec; center: Point }
 
 describe('the controller, against a model of its history', () => {
-  it('reads what each update wrote, records one step per change and none for a change to nothing, and undoes and redoes exactly', () => {
+  it('reads what each update wrote, records one step per change and none for a change to nothing, and undoes and redoes exactly', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.option(exact(300), { nil: null }), spec(), exact(300), fc.array(op, { maxLength: 14 }), (host, s0, c0, ops) => {
+    await fc.assert(fc.property(fc.option(exact(300), { nil: null }), spec(), exact(300), fc.array(op, { maxLength: 14 }), (host, s0, c0, ops) => {
       const { scene, sym, group, leaf } = rig(host, s0, c0);
       const leafAt = boxFrameOf(worldPoseOf(scene, leaf, 'document'))!;
       const read = (): State => sym.read(group)!;
@@ -175,9 +175,9 @@ describe('a handle drag', () => {
   };
   const pressed = (hs: readonly SymmetryHandle[]) => fc.constantFrom(...hs).chain((handle) => spec({ kinds: KINDS_WITH[handle] }).map((s) => ({ handle, s })));
 
-  it('dragged away and back to where it was pressed leaves the group as it was, and records nothing', () => {
+  it('dragged away and back to where it was pressed leaves the group as it was, and records nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(pressed(handles), point(300), fc.array(point(600), { maxLength: 4 }), ({ handle, s }, c, away) => {
+    await fc.assert(fc.property(pressed(handles), point(300), fc.array(point(600), { maxLength: 4 }), ({ handle, s }, c, away) => {
       const { scene, sym, group } = rig(null, s, c);
       const from = handleAt(s, c, handle);
       if (!from) return;
@@ -191,9 +191,9 @@ describe('a handle drag', () => {
     for (const h of handles) t.atLeast(h, 15);
   }, timeoutFor(RUNS, 10));
 
-  it('dragged back onto its own handle from anywhere along its line draws the same copies', () => {
+  it('dragged back onto its own handle from anywhere along its line draws the same copies', async () => {
     const t = tally();
-    fc.assert(fc.property(pressed(['angle', 'step', 'row']), point(300), fc.double({ min: 1.5, max: 20, noNaN: true }), ({ handle, s }, c, k) => {
+    await fc.assert(fc.property(pressed(['angle', 'step', 'row']), point(300), fc.double({ min: 1.5, max: 20, noNaN: true }), ({ handle, s }, c, k) => {
       const { sym, group } = rig(null, s, c);
       const at = handleAt(s, c, handle);
       if (!at) return;
@@ -211,9 +211,9 @@ describe('a handle drag', () => {
     for (const h of ['angle', 'step', 'row']) t.atLeast(h, 15);
   }, timeoutFor(RUNS, 10));
 
-  it('moves with the center: the same drag about a moved center makes the same change, moved', () => {
+  it('moves with the center: the same drag about a moved center makes the same change, moved', async () => {
     const identity = { point: (p: Point) => p, angle: (a: number) => a };
-    fc.assert(fc.property(spec(), exact(), fc.constantFrom(...handles), exact(), exact(), exact(), (s, c, handle, from, to, v) => {
+    await fc.assert(fc.property(spec(), exact(), fc.constantFrom(...handles), exact(), exact(), exact(), (s, c, handle, from, to, v) => {
       const plus = (p: Point) => ({ x: p.x + v.x, y: p.y + v.y });
       const a = symmetryHandleChange({ handle, group: 'g' }, { center: c, spec: s }, from, to, identity);
       const b = symmetryHandleChange({ handle, group: 'g' }, { center: plus(c), spec: s }, plus(from), plus(to), identity);
@@ -232,8 +232,8 @@ describe('the guide', () => {
     k: fc.double({ min: 0.1, max: 8, noNaN: true }), flipY: fc.boolean(),
   }).map(({ x, y, k, flipY }) => ({ x, y, scale: { x: k, y: flipY ? -k : k } }) as View);
 
-  it('moves its handles with the center, by the move on screen', () => {
-    fc.assert(fc.property(spec(), point(), point(), view, fc.double({ min: 0, max: 400, noNaN: true }), (s, c, v, vw, reach) => {
+  it('moves its handles with the center, by the move on screen', async () => {
+    await fc.assert(fc.property(spec(), point(), point(), view, fc.double({ min: 0, max: 400, noNaN: true }), (s, c, v, vw, reach) => {
       const a = guideHandles(s, c, vw, KNOB, reach, 9);
       const b = guideHandles(s, { x: c.x + v.x, y: c.y + v.y }, vw, KNOB, reach, 9);
       expect(b.map((h) => h.handle)).toEqual(a.map((h) => h.handle));
@@ -244,9 +244,9 @@ describe('the guide', () => {
     }), runs(RUNS));
   });
 
-  it('takes a press on each handle as a handle within its hit radius, and draws nothing that is not finite', () => {
+  it('takes a press on each handle as a handle within its hit radius, and draws nothing that is not finite', async () => {
     const t = tally();
-    fc.assert(fc.property(spec(), point(), view, (s, c, vw) => {
+    await fc.assert(fc.property(spec(), point(), view, (s, c, vw) => {
       const layer = createSymmetryGuideLayer({ current: () => ({ group: 'g', spec: s, center: c }), subscribe: () => () => {} });
       for (const h of guideHandles(s, c, vw, KNOB, 0, 9)) {
         const wx = h.at.x / vw.scale.x + vw.x;

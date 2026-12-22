@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { FIXTURE_FONT } from './FontAtlas';
 import { __setGlyphRasterizerForTests, registerCanvasFont, _resetDynamicFontsForTests } from './dynamic/dynamicAtlas';
 import { setFontFallbackPolicy, _resetFallbackForTests, type FontFallbackPolicy } from './fallback';
@@ -33,9 +33,9 @@ const policy = fc.constantFrom<FontFallbackPolicy>('substitute', 'canvas', 'none
 const family = fc.constantFrom('inter', 'Nowhere Sans', 'Canvas Serif');
 
 describe('resolveGlyph, property', () => {
-  it('measures a glyph by the metrics of the tier serving it, the same with or without a record to fill', () => {
+  it('measures a glyph by the metrics of the tier serving it, the same with or without a record to fill', async () => {
     const t = tally();
-    fc.assert(fc.property(policy, family, fc.array(cp, { minLength: 1, maxLength: 10 }), (p, f, cps) => {
+    await fc.assert(fc.property(policy, family, fc.array(cp, { minLength: 1, maxLength: 10 }), (p, f, cps) => {
       setFontFallbackPolicy(p);
       if (f === 'Canvas Serif') registerCanvasFont(f);
       const resolved = resolveFontVariant(f, 400, 'normal');

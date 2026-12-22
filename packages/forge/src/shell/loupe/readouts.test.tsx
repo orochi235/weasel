@@ -55,6 +55,16 @@ describe('contrastAt over a Live source', () => {
     expect('ratio' in got && got.ratio).toBeCloseTo(21, 5);
   });
 
+  it('reads the text against every translucent background laid over the opaque one beneath', () => {
+    const aim = el(
+      '<div style="background-color: rgb(255, 255, 255)"><div style="background-color: rgba(0, 0, 0, 0.9)"><p data-aim style="color: rgb(0, 0, 0)">Hi</p></div></div>',
+    );
+    const got = contrastAt('live', at(aim));
+    // Black at 90% over white paints rgb(26, 26, 26), against which black text is barely 1.2:1.
+    expect('ratio' in got && got.ratio).toBeCloseTo(1.2, 1);
+    expect(got).toMatchObject({ aa: false, aaa: false });
+  });
+
   it('reports Contrast unavailable over an element with no text', () => {
     const aim = el('<div style="background-color: white"><div data-aim></div></div>');
     expect(contrastAt('live', at(aim))).toEqual({ unavailable: 'No text under the aim' });

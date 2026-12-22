@@ -15,6 +15,7 @@ import type { FromWorker, ToWorker } from './protocol';
 import { createFrameWriter } from './frameWriter';
 import { createFrameSync } from './frameSync';
 import { createRequests } from './requests';
+import { createWorkerReads } from './workerReads';
 import {
   DEFAULT_WORKER_TIMEOUT, watchWorkerHealth, type RenderWorkerOptions, type RenderWorkerStatus,
 } from './workerHealth';
@@ -83,6 +84,11 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   /** What the canvas shows now. `null` when it shows nothing yet, or there is no answer, as for
    *  `readIds`. */
   snapshot(): Promise<ImageBitmap | null>;
+  /** The document's color at `point`, CSS pixels from the canvas's top-left, as straight RGBA bytes: the scene drawn
+   *  again by the worker module's `drawOne`, as the last frame had it, annotation layers and `extraCommands` left
+   *  out. `alpha` replaces the alpha it has for a node, such as one the page hid to paint its ghost. `null` when
+   *  there is no answer, as for `readIds`, or the point is off the canvas. */
+  sampleColor(point: { x: number; y: number }, alpha?: readonly (readonly [string, number])[]): Promise<Uint8ClampedArray | null>;
   /** Which nodes the worker's last frame drew at a rung that skips their children, or `null` before its first. */
   lodSkips?(): LodSkips | null;
   /** How the worker stands. A failed worker is terminated already, and paints nothing more. */
@@ -174,8 +180,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
   const overdue = () => health.overdue();
   const frameAcks = createRequests<boolean>({ missing: () => false, timeout, onTimeout: overdue });
-  const snapshots = createRequests<ImageBitmap | null>({ missing: () => null, timeout, onTimeout: overdue, discard: (b) => b?.close() });
-  const idReads = createRequests<IdBuffer | null>({ missing: () => null, timeout, onTimeout: overdue });
+  const reads = createWorkerReads({ post, timeout, onTimeout: overdue, stopped: () => stopped });
   /** Each image request still waiting on the page's cache hears this to stop. */
   const disposing = createEmitter();
   let unwatch = () => {};
@@ -184,9 +189,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     unwatch = watchInputs(inputs, due.emit, frames.overridesChanged);
   };
   const lost = () => {
-    try { frameAcks.drain(); } finally {
-      try { snapshots.drain(); } finally { idReads.drain(); }
-    }
+    try { frameAcks.drain(); } finally { reads.drain(); }
   };
   const release = () => {
     stopped = true;
@@ -205,8 +208,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
 
   worker.addEventListener('message', (event: MessageEvent<FromWorker>) => {
     const msg = event.data;
-    // A snapshot settles even after the stop, which drained its request, so its bitmap is closed.
-    if (msg.type === 'snapshot') snapshots.settle(msg.id, msg.bitmap);
+    reads.settle(msg);
     if (stopped) return;
     if (msg.type === 'drawn') {
       (skips ??= createLodSkips()).apply(msg.lod);
@@ -216,7 +218,6 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       frameAcks.settle(msg.id, true);
     }
     else if (msg.type === 'dirty') due.emit();
-    else if (msg.type === 'ids') idReads.settle(msg.id, msg.ids);
     else if (msg.type === 'image') answerFromPage(msg, post, disposing.subscribe);
   });
 
@@ -257,18 +258,9 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     animator,
     // On a clock the clock's position is the time, hidden or not, as `useAnimator({ clock })` has it.
     resumed() { if (!inputs.clock) frameSync.resume(); },
-    readIds(rect, options) {
-      if (stopped) return Promise.resolve(null);
-      return idReads.ask((id) => post({
-        type: 'readIds', id, rect,
-        ...(options?.minAlpha !== undefined ? { minAlpha: options.minAlpha } : {}),
-        ...(options?.exclude && options.exclude.size > 0 ? { exclude: [...options.exclude] } : {}),
-      }));
-    },
-    snapshot() {
-      if (stopped) return Promise.resolve(null);
-      return snapshots.ask((id) => post({ type: 'snapshot', id }));
-    },
+    readIds: reads.readIds,
+    sampleColor: reads.sampleColor,
+    snapshot: reads.snapshot,
     lodSkips: () => skips,
     get status() { return health.status; },
     subscribeStatus: health.subscribe,

@@ -18,6 +18,7 @@ import {
 import {
   minimapBindings, createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction,
 } from './actions';
+import type { MinimapMarker } from './markers';
 import { createIndicatorLayer, createLinkedCursorLayer } from './layers';
 import { accentColorOf, FALLBACK_ACCENT, watchThemeOf } from '@weasel-js/core';
 
@@ -103,6 +104,9 @@ export interface MinimapContributionOptions<TData = unknown, TLayer extends stri
   background?: string;
   /** The visible-rect indicator's stroke. */
   indicatorStyle?: IndicatorStyle;
+  /** Other views to outline, each dragged by its own outline: a view id on this surface, or an `AimSource` for one
+   *  on another canvas. Each is declared as marker `<id>.<marker id>`. The indicator already shows the main camera. */
+  markers?: readonly MinimapMarker[];
   /** The wheel, a trackpad pinch and a two-finger touch pinch over the minimap zoom the main camera about the
    *  world point under the cursor or between the fingers, as `<MinimapCanvas zoom>` does. Pass the main view's
    *  zoom limits to clamp to them, or `false` to bind none of them. Default `true`. */
@@ -182,6 +186,7 @@ export function createMinimapContribution<TData = unknown, TLayer extends string
       createMinimapCenterAction(), createMinimapPanAction(),
       ...(zoom ? [createMinimapZoomAction(zoom.clamp), createMinimapTouchZoomAction(zoom.clamp)] : []),
     ],
+    ...(opts.markers ? { markers: opts.markers.map((m) => ({ ...m, id: `${id}.${m.id}`, target: id })) } : {}),
     bindings: minimapBindings(id, zoom !== null, [id]),
     overlay: [indicator, cursor.layer],
     attach: (api, reader) => {

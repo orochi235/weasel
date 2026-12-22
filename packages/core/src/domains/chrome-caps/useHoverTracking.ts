@@ -11,6 +11,10 @@ export interface UseHoverTrackingArgs {
   enabled?: boolean;
   /** Called when the hovered id changes, `null` once the pointer is over no node or has left. */
   onChange?: (id: NodeId | null) => void;
+  /** Subscribe to changes that can move what is under a still pointer: the scene's, the camera's.
+   *  Each one repicks the last pointer position and reports a change through `onChange`.
+   *  Returns the unsubscribe; a new function subscribes afresh. */
+  subscribeChanges?: (changed: () => void) => () => void;
 }
 
 /** What `useHoverTracking` returns. Both members keep their identity. */
@@ -87,6 +91,11 @@ export function useHoverTracking(args: UseHoverTrackingArgs): HoverTracking {
       hover(null);
     };
   }, [enabled, sync, hover]);
+
+  const { subscribeChanges } = args;
+  useEffect(() => subscribeChanges?.(() => {
+    if (position.current) hover(currentTarget());
+  }), [subscribeChanges, currentTarget, hover]);
 
   const canvasRef = useCallback((element: HTMLElement | null) => {
     if (elementRef.current === element) return;

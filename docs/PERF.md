@@ -49,14 +49,6 @@ When work merges, retire its entry here in the same change.
 
 ## Editor
 
-- **(P3) Avoid routing walks every node in the scene on each edit** (2026-12-13, read from source, not measured;
-  the guide's step 47). `avoidSceneInput` (`packages/diagram/src/avoid/sceneInput.ts`) loops over
-  `renderOrderNodes()` on every edit pass that touches the scene, and `sceneParticipants`
-  (`packages/diagram/src/portLayer.ts`) yields every node as a participant candidate, so a 50,000-node document
-  with a few diagram boxes pays for all of them. Measure an edit on step 36's large document with routing mounted
-  first; closes when that edit's routing pass costs no more than a pass over the participants and edges alone, or
-  when the measurement shows it under a millisecond.
-
 ## Geometry
 
 ---

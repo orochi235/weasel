@@ -52,4 +52,11 @@ describe('rewriteDeclaration', () => {
   it('reports a relative specifier no declaration answers', () => {
     expect(rewriteDeclaration(join(dist, 'index.d.ts'), "export * from './missing';\n").unresolved).toEqual(['./missing']);
   });
+
+  it('names the .js file of a specifier written with its .ts or .tsx extension', () => {
+    const text = "export * from './queue.ts';\nexport type { B } from './Button/Button.tsx';\nexport * from './missing.ts';\n";
+    const { text: out, unresolved } = rewriteDeclaration(join(dist, 'index.d.ts'), text);
+    expect(unresolved).toEqual(['./missing.ts']);
+    expect(out).toBe("export * from './queue.js';\nexport type { B } from './Button/Button.js';\nexport * from './missing.ts';\n");
+  });
 });

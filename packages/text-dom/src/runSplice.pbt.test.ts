@@ -4,7 +4,7 @@
  * emphasis each character renders with.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { isBoldWeight, runsToPlainText, type RunStylePatch } from '@weasel-js/text';
 import { runsToDom } from './domRuns';
 import { htmlToRuns } from './pasteRuns';
@@ -21,9 +21,9 @@ const splice = fc.tuple(runsArb(), runsArb(), fc.nat(), fc.nat()).map(([rs, inse
 });
 
 describe('replaceRunRange (property)', () => {
-  it('splices the units, each keeping its own style, and normalizes', () => {
+  it('splices the units, each keeping its own style, and normalizes', async () => {
     const t = tally();
-    fc.assert(fc.property(splice, ({ rs, insert, start, end }) => {
+    await fc.assert(fc.property(splice, ({ rs, insert, start, end }) => {
       const units = toUnits(rs);
       const want = [...units.slice(0, start), ...toUnits(insert), ...units.slice(end)];
       const got = replaceRunRange(rs, start, end, insert);
@@ -35,8 +35,8 @@ describe('replaceRunRange (property)', () => {
     t.atLeast('inside', 50);
   }, timeoutFor(RUNS, 5));
 
-  it('leaves its inputs as they were', () => {
-    fc.assert(fc.property(splice, ({ rs, insert, start, end }) => {
+  it('leaves its inputs as they were', async () => {
+    await fc.assert(fc.property(splice, ({ rs, insert, start, end }) => {
       const before = JSON.stringify([rs, insert]);
       replaceRunRange(rs, start, end, insert);
       expect(JSON.stringify([rs, insert])).toBe(before);
@@ -45,9 +45,9 @@ describe('replaceRunRange (property)', () => {
 });
 
 describe('runStyleAt (property)', () => {
-  it('is the style of the character before the offset, or of the first at the start', () => {
+  it('is the style of the character before the offset, or of the first at the start', async () => {
     const t = tally();
-    fc.assert(fc.property(runsArb(), fc.nat(12), (rs, at) => {
+    await fc.assert(fc.property(runsArb(), fc.nat(12), (rs, at) => {
       const units = toUnits(rs);
       const want: RunStylePatch = units.length === 0
         ? canonical(rs[0] ? { ...rs[0], text: undefined } as RunStylePatch : {})
@@ -91,9 +91,9 @@ beforeEach(() => {
 });
 
 describe('htmlToRuns (property)', () => {
-  it('reads any markup as normalized runs of emphasis alone', () => {
+  it('reads any markup as normalized runs of emphasis alone', async () => {
     const t = tally();
-    fc.assert(fc.property(soup, (html) => {
+    await fc.assert(fc.property(soup, (html) => {
       const got = htmlToRuns(html);
       for (const run of got) {
         expect(run.text.length).toBeGreaterThan(0);
@@ -107,9 +107,9 @@ describe('htmlToRuns (property)', () => {
     t.atLeast('several', 12);
   }, timeoutFor(RUNS, 5));
 
-  it('reads the overlay\'s own markup back as the emphasis each character renders with', () => {
+  it('reads the overlay\'s own markup back as the emphasis each character renders with', async () => {
     const t = tally();
-    fc.assert(fc.property(runsArb([...TYPED, '\n', '\t']), (rs) => {
+    await fc.assert(fc.property(runsArb([...TYPED, '\n', '\t']), (rs) => {
       runsToDom(rs, parent);
       const html = `<div style="white-space: pre-wrap">${parent.innerHTML}</div>`;
       const want: Unit[] = toUnits(rs).map((u) => ({ ch: u.ch, style: emphasisOf(u.style) }));

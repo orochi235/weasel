@@ -20,6 +20,7 @@ import {
   ROOT_PREF_STATUS,
   resolvePrefGroupConditions,
 } from '@weasel-js/prefs';
+import type { ConfigAsker } from './asker';
 import { withEnableFunctions } from './enableFunctions';
 import { ownAt, schemaNodeAt, setOwn } from './path';
 import type { ConfigEntry, ResolvedConfig } from './types';
@@ -83,7 +84,7 @@ function statusAt(
   for (const at of asked) {
     const steps = at.split('.');
     for (let i = 1; shown && i <= steps.length; i += 1)
-      shown = resolved.showIf.get(steps.slice(0, i).join('.'))?.(config) ?? true;
+      shown = resolved.showIf.get(steps.slice(0, i).join('.'))?.(config, resolved.asker) ?? true;
   }
   return { shown, enabled: status.enabled };
 }
@@ -212,6 +213,7 @@ function withRowShown(group: PrefGroup, path: string): PrefGroup {
  * `over` is the schema it was drawn over, whose defaults a condition reads where
  * `config` holds nothing. `path` is the node's own dotted path, which a test
  * reading from its group (`from: 'group'`) is read against, as the panel reads it.
+ * `asker` is the trial asking, which a function is handed.
  */
 export function isConfigNodeShown(
   entry: ConfigEntry,
@@ -219,6 +221,7 @@ export function isConfigNodeShown(
   schema: PrefGroup | PrefSection,
   over?: PrefGroup | PrefSection,
   path = '',
+  asker?: ConfigAsker,
 ): boolean {
   const judge = prefJudge(schema, prefReader(schema, config, over), undefined, over);
   const { showIf } = entry.annotations;
@@ -226,5 +229,5 @@ export function isConfigNodeShown(
   const group = 'children' in entry ? path : path.slice(0, Math.max(0, path.lastIndexOf('.')));
   const own = showIf === undefined ? {} : { showIf: prefConditionInGroup(showIf, group) };
   if (!prefStatusUnder(ROOT_PREF_STATUS, own, judge).shown) return false;
-  return entry.options.showIf?.(config) ?? true;
+  return entry.options.showIf?.(config, asker) ?? true;
 }

@@ -5,7 +5,7 @@
  * over marks and over a turned group at any scale down to subnormal; the marquee and insert over the same laws.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Action, ActionDeps, BindingOptions } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import type { RectPose } from '@weasel-js/core/engine';
@@ -106,8 +106,8 @@ function run(v: Variant, w: World, t: Pt, g: Omit<Gesture, 'handle'>, h: number)
 }
 
 describe('ongoing actions, metamorphic properties', () => {
-  it('moving the scene and the pointer together moves the result with them', () => {
-    fc.assert(fc.property(variant, world, offset, pt, fc.array(pt, { minLength: 1, maxLength: 8 }), handle, (v, w, t, start, path, h) => {
+  it('moving the scene and the pointer together moves the result with them', async () => {
+    await fc.assert(fc.property(variant, world, offset, pt, fc.array(pt, { minLength: 1, maxLength: 8 }), handle, (v, w, t, start, path, h) => {
       // A resize remaps in world, where a box drawn at a scale far below rounding has no precision left to move in
       // (docs/unruled.md, 2026-11-11).
       fc.pre(!(v.name === 'resize' && tinyGroup(w)));
@@ -126,8 +126,8 @@ describe('ongoing actions, metamorphic properties', () => {
     for (const v of VARIANTS) expect(seen.get(`translate:${v.name}`), seen.dump()).toBeGreaterThan(runs(N).numRuns / 20);
   });
 
-  it('a gesture split into more moves reaches the same end', () => {
-    fc.assert(fc.property(variant, world, pt, fc.array(pt, { minLength: 0, maxLength: 8 }), pt, handle, (v, w, start, via, end, h) => {
+  it('a gesture split into more moves reaches the same end', async () => {
+    await fc.assert(fc.property(variant, world, pt, fc.array(pt, { minLength: 0, maxLength: 8 }), pt, handle, (v, w, start, via, end, h) => {
       const zero = { x: 0, y: 0 };
       const once = run(v, w, zero, { start, path: [end], reason: 'commit' }, h);
       const split = run(v, w, zero, { start, path: [...via, end], reason: 'commit' }, h);
@@ -139,9 +139,9 @@ describe('ongoing actions, metamorphic properties', () => {
     for (const v of VARIANTS) expect(seen.get(`split:${v.name}`), seen.dump()).toBeGreaterThan(runs(N).numRuns / 20);
   });
 
-  it('a move to a point that is no number lands nowhere, and undo puts back exactly what was there', () => {
+  it('a move to a point that is no number lands nowhere, and undo puts back exactly what was there', async () => {
     const wild = fc.record({ x: fc.oneof({ weight: 3, arbitrary: coord }, { weight: 1, arbitrary: fc.constantFrom(Number.NaN, Infinity, -Infinity) }), y: fc.oneof({ weight: 3, arbitrary: coord }, { weight: 1, arbitrary: fc.constantFrom(Number.NaN, Infinity) }) });
-    fc.assert(fc.property(variant, world, wild, fc.array(wild, { minLength: 1, maxLength: 8 }), handle, (v, w, start, path, h) => {
+    await fc.assert(fc.property(variant, world, wild, fc.array(wild, { minLength: 1, maxLength: 8 }), handle, (v, w, start, path, h) => {
       const zero = { x: 0, y: 0 };
       const finite = (p: Pt) => Number.isFinite(p.x) && Number.isFinite(p.y);
       // A press that is no number presses nothing, so nothing moves.
@@ -182,9 +182,9 @@ describe('the marquee and insert, metamorphic properties', () => {
     return [...scene.getSelection()].map((id) => String(ids.indexOf(id))).sort();
   }
 
-  it('a marquee takes the same nodes moved with the pointer, and past points that are no number', () => {
+  it('a marquee takes the same nodes moved with the pointer, and past points that are no number', async () => {
     const wild = fc.oneof({ weight: 4, arbitrary: pt }, { weight: 1, arbitrary: fc.record({ x: fc.constantFrom(Number.NaN, Infinity), y: coord }) });
-    fc.assert(fc.property(world, offset, pt, fc.array(wild, { minLength: 1, maxLength: 6 }), fc.boolean(), (w, t, start, path, s) => {
+    await fc.assert(fc.property(world, offset, pt, fc.array(wild, { minLength: 1, maxLength: 6 }), fc.boolean(), (w, t, start, path, s) => {
       const tame = path.filter((p) => Number.isFinite(p.x));
       const a = marquee(w, { x: 0, y: 0 }, start, tame, s);
       expect(marquee(w, t, start, tame, s)).toEqual(a);
@@ -204,9 +204,9 @@ describe('the marquee and insert, metamorphic properties', () => {
   }
   const kind = fc.constantFrom('rect', 'ellipse', 'line', 'polygon', 'star', 'text');
 
-  it('an insert lands alike moved, split, or past points that are no number, and a canceled one lands nothing', () => {
+  it('an insert lands alike moved, split, or past points that are no number, and a canceled one lands nothing', async () => {
     const wild = fc.record({ x: fc.oneof(coord, fc.constantFrom(Number.NaN, Infinity)), y: fc.oneof(coord, fc.constantFrom(Number.NaN, -Infinity)) });
-    fc.assert(fc.property(kind, offset, pt, fc.array(wild, { minLength: 0, maxLength: 6 }), pt, (k, t, start, via, end) => {
+    await fc.assert(fc.property(kind, offset, pt, fc.array(wild, { minLength: 0, maxLength: 6 }), pt, (k, t, start, via, end) => {
       const zero = { x: 0, y: 0 };
       const once = insert(k, zero, start, [end], 'commit');
       const moved = insert(k, t, start, [end], 'commit');

@@ -4,7 +4,7 @@
  * gap pickers, and `dropSide` seaming one row per gap.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { dropSide, gapByMidpoint, isNoopDrop, moveItems, movedIndex, nearestGap, nudgeGap } from './reorder';
 
@@ -26,9 +26,9 @@ function model(items: readonly string[], at: readonly number[], to: number): str
 }
 
 describe('moveItems', () => {
-  it('takes the named items out and puts them back, in order, at the gap', () => {
+  it('takes the named items out and puts them back, in order, at the gap', async () => {
     const t = tally();
-    fc.assert(fc.property(drop, ({ items, at, to }) => {
+    await fc.assert(fc.property(drop, ({ items, at, to }) => {
       const got = moveItems(items, at, to);
       expect(got).toEqual(model(items, at, to));
       const inside = [...new Set(at)].filter((i) => i >= 0 && i < items.length);
@@ -43,9 +43,9 @@ describe('moveItems', () => {
     t.atLeast('moved', RUNS / 8);
   }, timeoutFor(RUNS, 3));
 
-  it('nudges a run one place along, or nowhere at an end', () => {
+  it('nudges a run one place along, or nowhere at an end', async () => {
     const t = tally();
-    fc.assert(fc.property(drop, fc.constantFrom<-1 | 1>(-1, 1), ({ items, at }, by) => {
+    await fc.assert(fc.property(drop, fc.constantFrom<-1 | 1>(-1, 1), ({ items, at }, by) => {
       const inside = [...new Set(at)].filter((i) => i >= 0 && i < items.length);
       const gap = nudgeGap(inside, by, items.length);
       if (inside.length === 0) { expect(gap).toBeNull(); return; }
@@ -66,8 +66,8 @@ describe('moveItems', () => {
 });
 
 describe('gap pickers', () => {
-  it('gapByMidpoint counts the middles reached, either way along the line', () => {
-    fc.assert(fc.property(
+  it('gapByMidpoint counts the middles reached, either way along the line', async () => {
+    await fc.assert(fc.property(
       fc.uniqueArray(fc.integer({ min: -100, max: 100 }), { maxLength: 8 }).map((m) => m.sort((a, b) => a - b)),
       fc.integer({ min: -120, max: 120 }), fc.boolean(),
       (mids, p, backward) => {
@@ -81,8 +81,8 @@ describe('gap pickers', () => {
     ), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('nearestGap picks a gap no farther than any other, and -1 for none', () => {
-    fc.assert(fc.property(fc.array(fc.double({ min: -1e6, max: 1e6, noNaN: true }), { maxLength: 8 }), fc.double({ min: -1e6, max: 1e6, noNaN: true }), (gaps, p) => {
+  it('nearestGap picks a gap no farther than any other, and -1 for none', async () => {
+    await fc.assert(fc.property(fc.array(fc.double({ min: -1e6, max: 1e6, noNaN: true }), { maxLength: 8 }), fc.double({ min: -1e6, max: 1e6, noNaN: true }), (gaps, p) => {
       const k = nearestGap(gaps, p);
       if (gaps.length === 0) { expect(k).toBe(-1); return; }
       for (const g of gaps) expect(Math.abs(gaps[k]! - p)).toBeLessThanOrEqual(Math.abs(g - p));
@@ -92,8 +92,8 @@ describe('gap pickers', () => {
 
 describe('moveItems at the edges', () => {
   const index = (n: number) => fc.oneof(fc.integer({ min: -2, max: n + 1 }), fc.constantFrom(0.5, 1.5, -0, Number.NaN, Infinity, -Infinity, 2 ** 53));
-  it('gives back the same items, each once, for any indices and any gap', () => {
-    fc.assert(fc.property(
+  it('gives back the same items, each once, for any indices and any gap', async () => {
+    await fc.assert(fc.property(
       fc.integer({ min: 0, max: 8 }).chain((n) => fc.tuple(fc.constant(Array.from({ length: n }, (_, i) => `i${i}`)), fc.array(index(n), { maxLength: 5 }), index(n + 1))),
       ([items, at, to]) => {
         const got = moveItems(items, at, to);
@@ -108,8 +108,8 @@ describe('moveItems at the edges', () => {
 });
 
 describe('dropSide', () => {
-  it('seams exactly one row for each gap, and none for no drop', () => {
-    fc.assert(fc.property(fc.integer({ min: 1, max: 8 }), fc.option(fc.integer({ min: 0, max: 10 }), { nil: null }), (count, gap) => {
+  it('seams exactly one row for each gap, and none for no drop', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 8 }), fc.option(fc.integer({ min: 0, max: 10 }), { nil: null }), (count, gap) => {
       const sides = Array.from({ length: count }, (_, i) => dropSide(gap, i, count));
       const marked = sides.filter((s) => s !== undefined).length;
       expect(marked).toBe(gap === null ? 0 : 1);

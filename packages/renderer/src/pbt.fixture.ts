@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by renderer's property tests: transforms, paths, and strokes for the parts of the
  * renderer that need no GPU. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, PathBuilder, type GlMat3, type Path, type PolygonPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 

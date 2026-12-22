@@ -5,7 +5,7 @@
  * (`constructor`, `toString`, `__proto__` among them) is refused.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compilePlot } from '../plotData';
 import { measure, nonFinite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { PLOT_THEME } from '../theme';
@@ -97,8 +97,8 @@ const commands = [
 ];
 
 describe('quadrant classes, against a list', () => {
-  it('keeps every class, its order and name, and each point\'s class where the edits put them', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 25 }), (cmds) => {
+  it('keeps every class, its order and name, and each point\'s class where the edits put them', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 25 }), (cmds) => {
       const m: Model = { classes: [], points: [] };
       const r: Real = { data: { kind: 'quadrant', points: [] } };
       fc.modelRun(() => ({ model: m, real: r }), cmds);

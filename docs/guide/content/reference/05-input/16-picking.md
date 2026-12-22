@@ -201,7 +201,8 @@ shader, an effect, or a texture's transparent parts pick as they look.
   first.
 - **Every program writes the id beside its color.** The renderer rewrites each fragment shader at compile time,
   a consumer's custom shader and effect included: the shader's own `main` is renamed and called from a new one,
-  which writes the group's id where the color's alpha is above zero and at least the frame's `minAlpha`. A
+  which writes the group's id where the color's alpha is above zero and at least the frame's `minAlpha`. Inside an
+  isolated group, that alpha is the one the group's own alpha and color matrix will leave it. A
   `discard` discards both. A shader with more than one `main`, more than one output, or an output that is not one
   `vec4` writes no ids.
 - **The read.** The pick converts the world point to screen through the surface's camera and reads a square of

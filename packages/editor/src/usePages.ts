@@ -14,6 +14,9 @@ export interface UsePagesOptions {
   paging?: Paging;
   /** What fitting the view to a page leaves around it, in screen pixels. Default 24. */
   padding?: number;
+  /** The smallest scale a fit to a page may zoom out to, `fitViewToBounds`' default (0.1) if unset. Lower it for a page
+   *  wider than ten views, and give `usePageFit` the same one. */
+  minScale?: number;
   /** The size `add` gives the first page of a scene without any. Default the {@link DEFAULT_PAPER}, portrait. */
   firstPage?: PageSize;
 }
@@ -98,6 +101,7 @@ export function usePages<TData, TLayer extends string, TPose>(
   options: UsePagesOptions = {},
 ): DocPages {
   const padding = options.padding ?? 24;
+  const { minScale } = options;
   const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlacedPages(scene);
@@ -108,7 +112,7 @@ export function usePages<TData, TLayer extends string, TPose>(
     const show = (page: PlacedPage | null | undefined) => {
       const { view: v, dims: d, setView: set } = latest.current;
       if (!page || d.width <= 0 || d.height <= 0) return;
-      const to = fitViewToPage(page, d, v, { padding }) ?? HOME_VIEW;
+      const to = fitViewToPage(page, d, v, { padding, minScale }) ?? HOME_VIEW;
       // A page with no area never shows, so going to it is what makes it the last one the view was on.
       if (pageInView([page], to, d) === null) visit(page.id);
       sendView(set, to);
@@ -151,7 +155,7 @@ export function usePages<TData, TLayer extends string, TPose>(
       rename: (id, name) => renamePage(scene, id, name),
       resize: (id, size) => resizePage(scene, id, size),
     };
-  }, [scene, placed, current, shown, visit, latest, padding, firstWidth, firstHeight]);
-  usePageSettle(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding });
+  }, [scene, placed, current, shown, visit, latest, padding, minScale, firstWidth, firstHeight]);
+  usePageSettle(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding, minScale });
   return result;
 }

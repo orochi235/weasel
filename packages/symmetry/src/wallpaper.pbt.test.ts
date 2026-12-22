@@ -4,7 +4,7 @@
  * lands inside the extent, as a wallpaper group cut to a box must be.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, invert, multiply } from '@weasel-js/geom';
 import { DEFAULT_SYMMETRY, symmetryTransforms, type SymmetrySpec } from './kinds';
 import { MAX_WALLPAPER_COPIES, WALLPAPER_GROUPS, latticePoints, wallpaperSpec, type LatticePoint, type WallpaperGroup } from './wallpaper';
@@ -40,9 +40,9 @@ const dense = fc.tuple(spec({ kinds: ['wallpaper'] }), fc.integer({ min: 1, max:
   .map(([s, k]) => ({ ...s, spacing: s.spacing / k, rowSpacing: s.rowSpacing / k }));
 
 describe('latticePoints', () => {
-  it('finds every lattice point inside the extent and nothing outside it, rows in order and steps in order', () => {
+  it('finds every lattice point inside the extent and nothing outside it, rows in order and steps in order', async () => {
     const t = tally();
-    fc.assert(fc.property(dense, (s) => {
+    await fc.assert(fc.property(dense, (s) => {
       const pts = latticePoints(s);
       const { x, y, width, height } = s.extent;
       const eps = 1e-6 * Math.max(1, width, height);
@@ -69,9 +69,9 @@ describe('latticePoints', () => {
     t.atLeast('empty', 5);
   }, timeoutFor(RUNS, 40));
 
-  it('keeps the points nearest the center under a limit, in the same order', () => {
+  it('keeps the points nearest the center under a limit, in the same order', async () => {
     const t = tally();
-    fc.assert(fc.property(dense, fc.integer({ min: 0, max: 30 }), (s, limit) => {
+    await fc.assert(fc.property(dense, fc.integer({ min: 0, max: 30 }), (s, limit) => {
       const all = latticePoints(s);
       const kept = latticePoints(s, limit);
       expect(kept.length).toBe(Math.min(limit, all.length));
@@ -85,9 +85,9 @@ describe('latticePoints', () => {
     t.atLeast('cut', 30);
   }, timeoutFor(RUNS, 5));
 
-  it('holds the center at any scale of lattice and extent, so long as the lattice has not collapsed', () => {
+  it('holds the center at any scale of lattice and extent, so long as the lattice has not collapsed', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       spec({ kinds: ['wallpaper'] }),
       fc.integer({ min: -30, max: 3000 }).map((k) => 10 ** (k / 10)),
       (s, k) => {
@@ -118,9 +118,9 @@ describe('the wallpaper presets', () => {
     return { name, s, c, r };
   });
 
-  it('are closed under composition wherever the product lands inside the extent, inverses included', () => {
+  it('are closed under composition wherever the product lands inside the extent, inverses included', async () => {
     const t = tally();
-    fc.assert(fc.property(preset, fc.array(fc.tuple(fc.nat(), fc.nat()), { minLength: 40, maxLength: 40 }), ({ name, s, c, r }, pairs) => {
+    await fc.assert(fc.property(preset, fc.array(fc.tuple(fc.nat(), fc.nat()), { minLength: 40, maxLength: 40 }), ({ name, s, c, r }, pairs) => {
       const group = [ID, ...symmetryTransforms(s, c)];
       const has = lookup(group, s.spacing / 4, c);
       const inside = (m: readonly number[]) => {
@@ -141,8 +141,8 @@ describe('the wallpaper presets', () => {
     for (const g of GROUPS) t.atLeast(g, 40);
   }, timeoutFor(RUNS, 20));
 
-  it("sets each preset's fields, the row spacing its ratio of the step's", () => {
-    fc.assert(fc.property(fc.constantFrom(...GROUPS), fc.double({ min: 1, max: 1e6, noNaN: true }), (name, spacing) => {
+  it("sets each preset's fields, the row spacing its ratio of the step's", async () => {
+    await fc.assert(fc.property(fc.constantFrom(...GROUPS), fc.double({ min: 1, max: 1e6, noNaN: true }), (name, spacing) => {
       const p = WALLPAPER_GROUPS[name];
       const got = wallpaperSpec(name, spacing);
       expect(got).toMatchObject({ kind: 'wallpaper', cell: p.cell, spacing, rowAngle: p.rowAngle, rowSpacing: spacing * p.rowRatio });

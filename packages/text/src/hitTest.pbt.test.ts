@@ -4,7 +4,7 @@
  * cell answers that character's start or end.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { bidi } from '@weasel-js/bidi';
 import { caretIndexAt } from './hitTest';
 import { layoutTextPose } from './layout/textPoseLayout';
@@ -46,9 +46,9 @@ function clusters(cells: readonly LaidOutCell[]): { x0: number; x1: number; src:
   return out;
 }
 
-function inRangeOnBoundaries(): void {
+async function inRangeOnBoundaries(): Promise<void> {
   const t = tally();
-  fc.assert(fc.property(pose, fc.integer({ min: -600, max: 4700 }).map((n) => n / 10), fc.integer({ min: -200, max: 3400 }).map((n) => n / 10), (p, x, y) => {
+  await fc.assert(fc.property(pose, fc.integer({ min: -600, max: 4700 }).map((n) => n / 10), fc.integer({ min: -200, max: 3400 }).map((n) => n / 10), (p, x, y) => {
     const at = caretIndexAt(x, y, p);
     expect(at >= 0 && at <= p.text.length, `${at} in ${JSON.stringify(p.text)}`).toBe(true);
     const { lines } = layoutTextPose(p).laid;
@@ -65,9 +65,9 @@ function inRangeOnBoundaries(): void {
 describe('caretIndexAt, property', () => {
   it('answers a grapheme boundary inside the text, wherever the point is', inRangeOnBoundaries, timeoutFor(RUNS, 20));
 
-  it('moves only forward as the point moves right along a line', () => {
+  it('moves only forward as the point moves right along a line', async () => {
     const t = tally();
-    fc.assert(fc.property(pose, fc.array(fc.integer({ min: -10, max: 110 }).map((n) => n / 100), { minLength: 2, maxLength: 8 }), (p, fs) => {
+    await fc.assert(fc.property(pose, fc.array(fc.integer({ min: -10, max: 110 }).map((n) => n / 100), { minLength: 2, maxLength: 8 }), (p, fs) => {
       const { laid, x: dx, y: dy } = layoutTextPose(p);
       for (const line of laid.lines) {
         const y = dy + (line.y0 + line.y1) / 2;
@@ -80,9 +80,9 @@ describe('caretIndexAt, property', () => {
     t.atLeast('moved', 30);
   }, timeoutFor(RUNS, 30));
 
-  it('answers a cluster\'s start from its left half and its end from its right half', () => {
+  it('answers a cluster\'s start from its left half and its end from its right half', async () => {
     const t = tally();
-    fc.assert(fc.property(pose, (p) => {
+    await fc.assert(fc.property(pose, (p) => {
       const { laid, x: dx, y: dy } = layoutTextPose(p);
       for (const line of laid.lines) {
         const y = dy + (line.y0 + line.y1) / 2;

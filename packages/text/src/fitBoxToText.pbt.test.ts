@@ -1,6 +1,6 @@
 /** A pose fitted to its text holds it as laid out: wrapping at the fitted width breaks no line, and a second fit changes nothing. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { fitBoxToText } from './fitBoxToText';
 import { layoutTextPose } from './layout/textPoseLayout';
 import type { TextPose } from './pose';
@@ -22,9 +22,9 @@ const pose = fc.record({
 }));
 
 describe('fitBoxToText, property', () => {
-  it('fits both axes so that wrapping at the fitted width breaks no line', () => {
+  it('fits both axes so that wrapping at the fitted width breaks no line', async () => {
     const t = tally();
-    fc.assert(fc.property(pose, ({ pose: p, padding }) => {
+    await fc.assert(fc.property(pose, ({ pose: p, padding }) => {
       const fitted = fitBoxToText(p, { axis: 'both', padding });
       const unwrapped = layoutTextPose({ ...p, style: { ...p.style, wrap: false } }).laid.lines;
       const inner = { ...fitted, width: fitted.width - padding * 2, style: { ...p.style, wrap: true } };

@@ -6,7 +6,7 @@
  * order included.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { d3Bind } from './bind';
 import { key, makeScene, pose, runs, tally, timeoutFor, type Pose, type TestScene } from './pbt.fixture';
@@ -36,9 +36,9 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
 const layerOf = (scene: TestScene) => scene.nodesOnLayer('graph').map((n) => [n.id, n.kind, n.pose, n.data] as const);
 
 describe('d3Bind join', () => {
-  it('keeps the layer to the data through joins, undos, redos, and outside edits', () => {
+  it('keeps the layer to the data through joins, undos, redos, and outside edits', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(opArb, { minLength: 4, maxLength: 20 }), (ops) => {
+    await fc.assert(fc.property(fc.array(opArb, { minLength: 4, maxLength: 20 }), (ops) => {
       const scene = makeScene();
       // The layer after each history entry, by `historyIndex`.
       const states = new Map<number, ReturnType<typeof layerOf>>([[scene.historyIndex(), layerOf(scene)]]);

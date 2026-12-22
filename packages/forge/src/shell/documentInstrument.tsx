@@ -1,5 +1,5 @@
 import { type Instrument, TrialTransport } from '@weasel-js/labkit';
-import { type ConfigSchema, f } from '@weasel-js/labkit/config';
+import { type ConfigAsker, type ConfigSchema, f } from '@weasel-js/labkit/config';
 import { useEffect } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
 import type { IndexEntry } from '../story/types';
@@ -36,6 +36,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
     name: entry.id,
     ...crumbTitle(entry),
     config,
+    ...(loaded.kind === 'story' && loaded.story.answers ? { answers: loaded.story.answers } : {}),
     initialState: (c) => initialState?.(storyConfig(c)) ?? null,
     render: (ctx) => (
       <>
@@ -49,6 +50,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
           layout={loaded.kind === 'story' ? loaded.story.layout : 'fullscreen'}
           config={ctx.config}
           state={ctx.state}
+          storyGlobals={loaded.kind === 'story' ? loaded.story.globals : undefined}
           timed={timeline !== null}
         />
       </>
@@ -59,8 +61,8 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
       : {}),
     ...(timeline
       ? {
-          clock: (c: unknown) => {
-            const spec = timeline(storyConfig(c));
+          clock: (c: unknown, asker?: ConfigAsker) => {
+            const spec = timeline(storyConfig(c), asker?.trialId);
             return spec ? clockSpecOf(spec) : null;
           },
           chrome: [{ id: 'fg-transport', region: 'status', render: (c) => <TrialTransport trialId={c.trialId} className="fg-transport" /> }],

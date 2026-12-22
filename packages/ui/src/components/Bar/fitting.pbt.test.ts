@@ -3,16 +3,16 @@
  * unmeasured or all fit, and otherwise the longest leading run that fits beside the menu button.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { fitting } from './useBarOverflow';
 
 const RUNS = 400;
 
 describe('fitting', () => {
-  it('fits every item or the longest leading run that leaves room for the menu button', () => {
+  it('fits every item or the longest leading run that leaves room for the menu button', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.array(fc.integer({ min: 0, max: 60 }), { maxLength: 8 }), fc.integer({ min: 0, max: 40 }), fc.integer({ min: 0, max: 300 }), fc.nat({ max: 8 }), fc.boolean(),
       (sizes, more, size, gap, unmeasured) => {
         const keys = sizes.map((_, i) => `k${i}`);

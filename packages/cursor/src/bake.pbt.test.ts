@@ -5,7 +5,7 @@
  * draws the radius it is given.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { bakeCursor, quantizeCursorAngle } from './bake';
 import { brushRing } from './brushRing';
 import { GLYPHS } from './glyphs';
@@ -30,9 +30,9 @@ function parse(css: string): { width: number; height: number; hx: number; hy: nu
 const apply = (m: readonly number[], x: number, y: number) => [m[0]! * x + m[2]! * y + m[4]!, m[1]! * x + m[3]! * y + m[5]!] as const;
 
 describe('bakeCursor', () => {
-  it('draws a finite image at any size up to the cap, its whole-pixel hotspot inside it where the turned glyph puts it', () => {
+  it('draws a finite image at any size up to the cap, its whole-pixel hotspot inside it where the turned glyph puts it', async () => {
     const t = tally();
-    fc.assert(fc.property(variant, fc.oneof(bakedSize, anyNumber.filter((n) => !(n > CURSOR_MAX_CSS_PX))), angle, (v, size, turn) => {
+    await fc.assert(fc.property(variant, fc.oneof(bakedSize, anyNumber.filter((n) => !(n > CURSOR_MAX_CSS_PX))), angle, (v, size, turn) => {
       const glyph = cursorGlyph(v.glyph, { mark: v.mark });
       const a = turns(v) ? turn : 0;
       const css = bakeCursor(glyph, { size, angle: a });
@@ -61,14 +61,14 @@ describe('bakeCursor', () => {
     t.atLeast('default', 20);
   }, timeoutFor(RUNS, 2));
 
-  it('refuses a size past the cap with a RangeError', () => {
-    fc.assert(fc.property(variant, fc.double({ min: CURSOR_MAX_CSS_PX, max: 1e300, noNaN: true }).filter((n) => n > CURSOR_MAX_CSS_PX), (v, size) => {
+  it('refuses a size past the cap with a RangeError', async () => {
+    await fc.assert(fc.property(variant, fc.double({ min: CURSOR_MAX_CSS_PX, max: 1e300, noNaN: true }).filter((n) => n > CURSOR_MAX_CSS_PX), (v, size) => {
       expect(() => bakeCursor(cursorGlyph(v.glyph, { mark: v.mark }), { size })).toThrow(RangeError);
     }), runs(RUNS));
   });
 
-  it('steps every angle into one of its steps, a whole turn apart landing on the same', () => {
-    fc.assert(fc.property(anyNumber, fc.integer({ min: -1000, max: 1000 }), (a, k) => {
+  it('steps every angle into one of its steps, a whole turn apart landing on the same', async () => {
+    await fc.assert(fc.property(anyNumber, fc.integer({ min: -1000, max: 1000 }), (a, k) => {
       const i = quantizeCursorAngle(a);
       expect(Number.isInteger(i) && i >= 0 && i < CURSOR_ANGLE_STEPS).toBe(true);
       if (Number.isFinite(a) && Math.abs(a) < 1e6) {
@@ -82,8 +82,8 @@ describe('bakeCursor', () => {
 });
 
 describe('the painted tier', () => {
-  it('puts the hotspot on the pointer, and every glyph point where the baked image draws it', () => {
-    fc.assert(fc.property(variant, bakedSize, fc.integer({ min: 0, max: CURSOR_ANGLE_STEPS - 1 }), fc.double({ min: -2000, max: 2000, noNaN: true }), fc.double({ min: -2000, max: 2000, noNaN: true }), fc.tuple(fc.double({ min: 0, max: 24, noNaN: true }), fc.double({ min: 0, max: 24, noNaN: true })), (v, size, turn, x, y, [px, py]) => {
+  it('puts the hotspot on the pointer, and every glyph point where the baked image draws it', async () => {
+    await fc.assert(fc.property(variant, bakedSize, fc.integer({ min: 0, max: CURSOR_ANGLE_STEPS - 1 }), fc.double({ min: -2000, max: 2000, noNaN: true }), fc.double({ min: -2000, max: 2000, noNaN: true }), fc.tuple(fc.double({ min: 0, max: 24, noNaN: true }), fc.double({ min: 0, max: 24, noNaN: true })), (v, size, turn, x, y, [px, py]) => {
       const glyph = cursorGlyph(v.glyph, { mark: v.mark });
       const step = turns(v) ? turn : 0;
       const angle = (step / CURSOR_ANGLE_STEPS) * 2 * Math.PI;
@@ -107,10 +107,10 @@ describe('the painted tier', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it("sizes a world glyph so its ring measures the radius on screen at any zoom, finite while the ring is", () => {
+  it("sizes a world glyph so its ring measures the radius on screen at any zoom, finite while the ring is", async () => {
     const t = tally();
     const decade = fc.oneof(fc.integer({ min: -60, max: 300 }).map((e) => 10 ** (e / 2)), fc.double({ min: 1e306, max: 7e307, noNaN: true }));
-    fc.assert(fc.property(fc.constantFrom(...(Object.keys(GLYPHS) as (keyof typeof GLYPHS)[])), decade, decade, (name, worldRadius, scale) => {
+    await fc.assert(fc.property(fc.constantFrom(...(Object.keys(GLYPHS) as (keyof typeof GLYPHS)[])), decade, decade, (name, worldRadius, scale) => {
       const glyph: CursorGlyph = GLYPHS[name];
       const size = worldCursorPx(glyph, worldRadius, scale);
       const r = glyph.radius ?? glyph.box / 2;
@@ -130,8 +130,8 @@ describe('the painted tier', () => {
     t.atLeast('finite', 100);
   }, timeoutFor(RUNS, 2));
 
-  it('paints each layer halos first, then ink, every width scaled by the line-width scale', () => {
-    fc.assert(fc.property(variant, fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (v, k) => {
+  it('paints each layer halos first, then ink, every width scaled by the line-width scale', async () => {
+    await fc.assert(fc.property(variant, fc.double({ min: 1e-3, max: 1e3, noNaN: true }), (v, k) => {
       const glyph = cursorGlyph(v.glyph, { mark: v.mark });
       const one = cursorPaintOps(glyph);
       const scaled = cursorPaintOps(glyph, { lineWidthScale: k });
@@ -146,11 +146,11 @@ describe('the painted tier', () => {
 });
 
 describe('brushRing', () => {
-  it('draws a ring of the radius given, to within a pixel of the size it rounds to, at any radius and zoom', () => {
+  it('draws a ring of the radius given, to within a pixel of the size it rounds to, at any radius and zoom', async () => {
     const t = tally();
     const ring = GLYPHS.brush.radius;
     const box = GLYPHS.brush.box;
-    fc.assert(fc.property(fc.oneof(fc.double({ min: 0, max: 5, noNaN: true }), fc.double({ min: 0, max: 400, noNaN: true }), fc.double({ min: 50, max: 400, noNaN: true })), fc.double({ min: 0.01, max: 100, noNaN: true }), (radius, zoom) => {
+    await fc.assert(fc.property(fc.oneof(fc.double({ min: 0, max: 5, noNaN: true }), fc.double({ min: 0, max: 400, noNaN: true }), fc.double({ min: 50, max: 400, noNaN: true })), fc.double({ min: 0.01, max: 100, noNaN: true }), (radius, zoom) => {
       const px = resolveCursor(brushRing(radius, 'px'));
       const size = px.kind === 'css' ? parse(px.css).width : px.size!;
       t.count(px.kind === 'css' ? 'baked' : 'painted');

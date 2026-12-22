@@ -4,7 +4,7 @@
  * and a cluster's members are its direct nodes and its direct clusters' members, in order.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { nestClusters, type DeclaredCluster } from './clusterTree';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -20,9 +20,9 @@ const declared: fc.Arbitrary<DeclaredCluster[]> = fc.uniqueArray(fc.constantFrom
 const isNode = (s: string) => NODES.includes(s);
 
 describe('nestClusters', () => {
-  it('settles a forest of clusters each holding a node, every node in the first cluster naming it', () => {
+  it('settles a forest of clusters each holding a node, every node in the first cluster naming it', async () => {
     const seen = tally();
-    fc.assert(fc.property(declared, (clusters) => {
+    await fc.assert(fc.property(declared, (clusters) => {
       const out = nestClusters(clusters, isNode);
       const byId = new Map(out.map((g) => [g.id, g]));
       expect(byId.size).toBe(out.length);

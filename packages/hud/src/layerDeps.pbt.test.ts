@@ -5,7 +5,7 @@
  * widget would draw what it drew then.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createHud, type Hud } from './hud';
 import { createLayerDeps } from './layerDeps';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -100,8 +100,8 @@ const focus = fc.tuple(fc.option(pick, { nil: null }), fc.boolean()).map(([i, vi
 const resize = fc.tuple(fc.constantFrom(300, 400), fc.constantFrom(200, 300)).map(([w, h]) => cmd(`resize ${w}x${h}`, (m) => { m.dims = { width: w, height: h }; }));
 
 describe('createLayerDeps (stateful)', () => {
-  it('holds its array exactly while every widget would draw what it drew last frame', () => {
-    fc.assert(fc.property(fc.commands([frame, frame, frame, hide, moveTo, bump, bump, paint, add, add, remove, focus, resize], { maxCommands: 60, size: 'large' }), (cmds) => {
+  it('holds its array exactly while every widget would draw what it drew last frame', async () => {
+    await fc.assert(fc.property(fc.commands([frame, frame, frame, hide, moveTo, bump, bump, paint, add, add, remove, focus, resize], { maxCommands: 60, size: 'large' }), (cmds) => {
       const pool = fakes();
       const hud = createHud();
       const r: Real = { hud, pool, deps: createLayerDeps(hud), held: null };

@@ -124,7 +124,7 @@ describe('describeLens', () => {
     declarations: DECLARATIONS,
     modeGlobal: 'mode',
   });
-  const pinned = (mode: string) => ({ $globals: { mode } });
+  const pinned = (mode: string) => ({ config: { $globals: { mode } } });
 
   it('says there is no opposite for a trial pinned to a mode without one, under a lab mode that has one', () => {
     expect(describeLens(OPPOSITE, lab('light'), pinned('sepia'), false)).toBe("Opposite mode: no opposite for 'sepia'");
@@ -132,13 +132,20 @@ describe('describeLens', () => {
 
   it('names opposite mode for a trial pinned to a mode with one, under a lab mode that has none', () => {
     expect(describeLens(OPPOSITE, lab('sepia'), pinned('dark'), false)).toBe('Opposite mode');
-    expect(describeLens(OPPOSITE, lab('sepia'), {}, false)).toBe("Opposite mode: no opposite for 'sepia'");
+    expect(describeLens(OPPOSITE, lab('sepia'), { config: {} }, false)).toBe("Opposite mode: no opposite for 'sepia'");
+  });
+
+  it("names the story's own mode, which a copy keeps, over the toolbar's", () => {
+    const story = { config: {}, storyGlobals: { mode: 'dark' } };
+    expect(describeLens(OPPOSITE, lab('sepia'), story, false)).toBe('Opposite mode: the story declares mode=dark');
+    const theme: ForgeComparison = { kind: 'custom', globals: { mode: 'light' } };
+    expect(describeLens(theme, lab('sepia'), story, false)).toBe('Mode: Light (the story declares mode=dark)');
   });
 
   it('says a DPR applies to Pixels only on a lens that shows none', () => {
     const dpr: ForgeComparison = { kind: 'custom', dpr: 2 };
-    expect(describeLens(dpr, lab('light'), {}, false)).toBe('DPR 2× (Pixels only)');
-    expect(describeLens(dpr, lab('light'), {}, true)).toBe('DPR 2×');
+    expect(describeLens(dpr, lab('light'), { config: {} }, false)).toBe('DPR 2× (Pixels only)');
+    expect(describeLens(dpr, lab('light'), { config: {} }, true)).toBe('DPR 2×');
   });
 });
 

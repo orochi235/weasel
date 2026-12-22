@@ -5,7 +5,7 @@
  * hands back as kept only pixels drawn under the key asked for, or under one it moved by a translation.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '../DrawCommand';
 import type { GpuDevice, GpuTarget, GpuTargetDesc } from '../gpu/types';
@@ -171,9 +171,9 @@ const resize = fc.constantFrom([64, 48] as const, [40, 40] as const).map((size) 
 const tile = fc.constantFrom(1024, 16, 7).map((n) => cmd(`tile(${n})`, (s) => { s.store.tile = n; }));
 
 describe('RetainedSurfaces, stateful property', () => {
-  it('keeps its books, its budget, and only pixels drawn under the key asked for', () => {
+  it('keeps its books, its budget, and only pixels drawn under the key asked for', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.constantFrom(0, 4), fc.constantFrom(64 * 48 * 4 * 3, 64 * 48 * 4),
       fc.commands([begin, end, lookup, lookup, lookup, reserve, reserve, budget, tile, resize], { maxCommands: 60, size: 'large' }),
       (samples, b, cmds) => {

@@ -21,6 +21,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.560025,
+   "minutes": 2.1858666666666666,
+   "at": "2026-12-20T03:48:54.415Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.44580110000000006,
+   "minutes": 1.4755166666666666,
+   "at": "2026-12-20T03:50:25.477Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -67,6 +89,209 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Changing the capture context can silently unpublish a mounted trial",
+   "where": "packages/forge/src/shell/loupe/CaptureInputs.tsx:36 (CaptureInputs)",
+   "severity": "low",
+   "scenario": "Change the capture base or revision object while a story stays mounted inside LoupeProvider. The provider's capture value changes but its trial map stays the same. React runs the old cleanup before the new publish, emitting a missing-trial state even though the trial never moved or unmounted. A synchronous registry subscriber observes the gap, contrary to the publisher's continuity contract.",
+   "size": "function",
+   "cause": "cleanup keyed by the context wrapper instead of the registry and trial id",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The Compare menu makes disabled options selectable",
+   "where": "packages/forge/src/shell/loupe/CompareMenu.tsx:63 (compareChoices), packages/forge/src/shell/loupe/CompareMenu.tsx:47 (argChoices)",
+   "severity": "medium",
+   "scenario": "Open Compare with the Glare global option declared disabled in GlobalsToolbar.test.tsx. The toolbar shows its disabled reason, while Compare offers an enabled row that applies Glare. A disabled enum arg has the same problem. Both option types explicitly mark those choices as unavailable to the user.",
+   "size": "function",
+   "cause": "option availability is dropped when building variants",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A workshop without a capture endpoint enables DPR comparisons in Difference",
+   "where": "packages/forge/src/shell/loupe/ForgeLoupe.tsx:83 (ForgeLoupe)",
+   "severity": "medium",
+   "scenario": "In a built workshop, create a Live lens, select Difference with the loupe keymap, then open Compare. Difference can be selected without a Pixels source. The menu enables all DPR rows, and selecting one replaces the lens content with an unavailable-source message. DPR rows should be disabled when the workshop cannot produce Pixels.",
+   "size": "function",
+   "cause": "Difference view is treated as proof that a Pixels source exists",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A whole-config write from a Live copy bypasses comparison ownership",
+   "where": "packages/forge/src/shell/loupe/LiveCopies.tsx:59 (covers)",
+   "severity": "medium",
+   "scenario": "A story with a Live copy comparing the Boolean arg grid resets its config with setConfig('', defaults). The config path API defines the empty string as the whole config, but covers('grid', '') is false, so the write goes to the original trial and can overwrite grid there. An overlapping root write should be blocked just like a write to an owning dotted branch.",
+   "size": "line",
+   "cause": "path overlap omits the root path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A stalled availability response prevents every subsequent poll",
+   "where": "packages/forge/src/shell/loupe/captureClient.ts:47 (createCaptureClient)",
+   "severity": "medium",
+   "scenario": "Open the workshop while a proxy accepts the capture status GET but leaves the connection open without an answer. The source stays at checking, and later subscriptions or reopening a lens cannot issue a fresh availability check because the first request holds the polling slot indefinitely. An elapsed request deadline should release the slot so a later attempt can reach the recovered server.",
+   "size": "function",
+   "cause": "no request deadline on the single in-flight poll",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Withdrawing an earlier publish can delete a later publish of the same inputs",
+   "where": "packages/forge/src/shell/loupe/captureContext.ts:55 (createCaptureTrials)",
+   "severity": "low",
+   "scenario": "Publish a stable TrialInputs snapshot for a trial, publish the same snapshot again, then release the first registration. The documented withdrawal contract says the later registration stays standing, but the first cleanup deletes it because both publishes share one inputs identity.",
+   "size": "function",
+   "cause": "withdrawal compares value identity in place of publish identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A failed Live comparison stays failed after switching to valid comparison inputs",
+   "where": "packages/forge/src/shell/loupe/LiveCopies.tsx:53 (StoryCopy)",
+   "severity": "medium",
+   "scenario": "Compare a Live story against an arg or theme that throws during rendering, then select a different comparison that the story supports. The compared copy stays under the same lens and factor, and StoryCopy passes the original trial's resetKey through even though the copy's config or globals changed. StoryHost keeps rendering the caught error until original trial inputs change or the copy remounts.",
+   "size": "function",
+   "cause": "copy inherits a boundary reset key that tracks only original trial inputs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A malformed capture status can escape as a non-string availability reason",
+   "where": "packages/forge/src/shell/loupe/captureClient.ts:73 (createCaptureClient)",
+   "severity": "low",
+   "scenario": "A proxy or restarting server returns HTTP 503 with JSON such as {\"reason\":{\"code\":\"unavailable\"}}. The client exposes that object as a source status even though consumers expect true or text. The GET path similarly accepts arbitrary non-null reasons from a JSON response. These responses should use the fallback text.",
+   "size": "function",
+   "cause": "response JSON cast without checking reason type",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Closing Compare leaves its menu-host subscription active",
+   "where": "packages/forge/src/shell/loupe/CompareMenu.tsx:166 (CompareMenu)",
+   "severity": "low",
+   "scenario": "Open and dismiss Compare, then keep using other workshop menus. ForgeLoupe keeps the last request and closing only unregisters the actions, so the old Compare listener stays attached and queues a no-op microtask on every later menu change until Compare is reopened or the effect is cleaned up. Dismissing Compare should also release its close listener.",
+   "size": "line",
+   "cause": "close handler releases only action registrations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Opposite mode is named from the toolbar even when the story overrides its mode",
+   "where": "packages/forge/src/shell/loupe/ForgeLoupe.tsx:93 (ForgeLoupe)",
+   "severity": "low",
+   "scenario": "A CSF story declares globals.mode = 'dark' and the toolbar has a custom 'sepia' mode with no opposite. The story renders dark because its declared globals override toolbar values, but the lens says “Opposite mode: no opposite for 'sepia'.” The mode shown in that message should come from the story's effective globals.",
+   "fix": [
+    "packages/forge/src/shell/loupe/conditions.ts",
+    "packages/forge/src/shell/loupe/CaptureInputs.tsx",
+    "packages/forge/src/shell/loupe/captureContext.ts",
+    "packages/forge/src/shell/documentInstrument.tsx",
+    "packages/forge/src/shell/storyInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "description omits story-declared globals",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -85,8 +310,34 @@
     "at": "2026-11-25T21:18:07.263Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2416
  },
  "lines": 739,
- "firstArea": "forge.shell.loupe_1"
+ "firstArea": "forge.shell.loupe_1",
+ "reviewAt": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+ "fixMoves": [
+  {
+   "run": 646,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  },
+  {
+   "run": 774,
+   "after": 3,
+   "from": "5748f3436b62e742daf37fbb07f90e433bb82d52",
+   "to": "588d0292a13cdc349ea6ef2c9484afdf72961b8e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "5748f3436b62e742daf37fbb07f90e433bb82d52",
+   "kept": 1
+  }
+ ]
 }

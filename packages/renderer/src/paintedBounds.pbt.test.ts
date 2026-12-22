@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { mat3, type GlMat3, type Path } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { scaleVertexWidth } from '@weasel-js/paint';
@@ -40,9 +40,9 @@ function slackOf(box: ScreenBox, m: GlMat3): number {
 }
 
 describe('pathBox, property', () => {
-  it('holds every vertex of the fill and of the ribbon the renderer tessellates, under any transform', () => {
+  it('holds every vertex of the fill and of the ribbon the renderer tessellates, under any transform', async () => {
     const t = tally();
-    fc.assert(fc.property(anyPath, stroke, affine, (path, s, m) => {
+    await fc.assert(fc.property(anyPath, stroke, affine, (path, s, m) => {
       const box = pathBox(path, s, m);
       if (box === null) return;
       const slack = slackOf(box, m);
@@ -55,8 +55,8 @@ describe('pathBox, property', () => {
     for (const k of ['rect:center', 'rect:outer', 'rect:inner', 'polygon:center', 'polygon:outer', 'polygon:inner']) t.atLeast(k, 8);
   }, timeoutFor(200, 50));
 
-  it('moves with a translation applied after the transform', () => {
-    fc.assert(fc.property(anyPath, fc.option(stroke, { nil: undefined }), affine, eighth(1000), eighth(1000), (path, s, m, tx, ty) => {
+  it('moves with a translation applied after the transform', async () => {
+    await fc.assert(fc.property(anyPath, fc.option(stroke, { nil: undefined }), affine, eighth(1000), eighth(1000), (path, s, m, tx, ty) => {
       const moved = mat3.fromAffine([m[0], m[1], m[3], m[4], m[6] + tx, m[7] + ty]);
       const a = pathBox(path, s, m)!, b = pathBox(path, s, moved)!;
       const tol = 1e-9 * (1 + Math.abs(tx) + Math.abs(ty) + Math.abs(a.minX) + Math.abs(a.maxX) + Math.abs(a.minY) + Math.abs(a.maxY));
@@ -67,8 +67,8 @@ describe('pathBox, property', () => {
     }), runs(300));
   });
 
-  it('grows with the stroke: no stroke bounds no more than any stroke', () => {
-    fc.assert(fc.property(anyPath, stroke, affine, (path, s, m) => {
+  it('grows with the stroke: no stroke bounds no more than any stroke', async () => {
+    await fc.assert(fc.property(anyPath, stroke, affine, (path, s, m) => {
       const bare = pathBox(path, undefined, m)!, stroked = pathBox(path, s, m)!;
       expect(stroked.minX).toBeLessThanOrEqual(bare.minX);
       expect(stroked.minY).toBeLessThanOrEqual(bare.minY);
@@ -79,9 +79,9 @@ describe('pathBox, property', () => {
 });
 
 describe('paintedBox, property', () => {
-  it('holds an image quad\'s corners, and every sprite\'s, under any transform', () => {
+  it('holds an image quad\'s corners, and every sprite\'s, under any transform', async () => {
     const quad = fc.tuple(eighth(), eighth(), eighth(100), eighth(100));
-    fc.assert(fc.property(quad, fc.array(quad, { maxLength: 5 }), affine, ([x, y, width, height], sprites, m) => {
+    await fc.assert(fc.property(quad, fc.array(quad, { maxLength: 5 }), affine, ([x, y, width, height], sprites, m) => {
       const image = paintedBox({ kind: 'image', x, y, width, height } as never, m)!;
       const data = new Float32Array(sprites.length * SPRITE_STRIDE);
       sprites.forEach((q, i) => data.set(q, i * SPRITE_STRIDE));

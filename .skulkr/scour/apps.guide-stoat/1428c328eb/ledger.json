@@ -1,0 +1,95 @@
+{
+ "area": "apps.guide-stoat",
+ "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "files": [
+  "apps/guide-stoat/icons/index.mjs",
+  "apps/guide-stoat/icons/tools.mjs",
+  "apps/guide-stoat/vite.config.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1099129,
+   "minutes": 0.6982166666666667,
+   "at": "2026-12-20T06:24:38.102Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3406114,
+   "minutes": 0.8132333333333333,
+   "at": "2026-12-20T06:25:27.482Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.10810389999999999,
+   "minutes": 0.5307833333333334,
+   "at": "2026-12-20T06:25:59.812Z",
+   "findings": 0
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Stoat box glyph's straight edges spill into neighboring pixels at 16px",
+   "where": "apps/guide-stoat/icons/tools.mjs:7 (TOOLS.box)",
+   "severity": "low",
+   "scenario": "Open a Stoat chapter with the box tool on a 1× display. The chrome's 16px Icon inherits the 1.5-unit stroke, which becomes 1.2 device pixels on the 20-unit viewBox. Even with a centered edge, that stroke extends 0.1 pixel into each neighbor instead of occupying the single crisp row or column described by the glyph.",
+   "fix": [
+    "apps/guide-stoat/src/icons.table.json",
+    "apps/guide-stoat/src/icons.table.ts"
+   ],
+   "size": "line",
+   "cause": "inherited stroke width exceeds the pixel grid spacing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Stoat's figure renderer and live dev server share the optimizer cache",
+   "where": "apps/guide-stoat/vite.config.ts:20 (defineConfig)",
+   "severity": "medium",
+   "scenario": "Leave npm run dev:stoat running and run npm run build:guide after adding a chapter figure. scripts/guide-figures.mjs starts another Vite server using this config on an ephemeral port. Both servers use node_modules/.vite-stoat, so an optimizer rebuild by either server can replace chunks and metadata while the other is serving them, causing stale optimized-dependency requests during editing or figure capture.",
+   "fix": [
+    "scripts/guide-figures.mjs"
+   ],
+   "size": "line",
+   "cause": "cache directory keyed by app only",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  }
+ ],
+ "target": null,
+ "lines": 56
+}

@@ -5,7 +5,7 @@
  * and redo restore every node's data exactly.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createScene, type InvocationCtx, type RectPose, type Scene } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { withDiagramRegistry } from './edge';
@@ -105,9 +105,9 @@ const commands = [
 ];
 
 describe('route and label commits in a scene', () => {
-  it('are one undo entry each when they change something, none when not, and undo exactly', () => {
+  it('are one undo entry each when they change something, none when not, and undo exactly', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 20 }), (cmds) => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 20 }), (cmds) => {
       const scene = createScene<unknown, 'main', RectPose>({
         systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
         initial: diagramScene({ nodes: ['a', 'b', 'c'].map((id) => ({ id, lines: [id] })), edges: EDGES }) as never,

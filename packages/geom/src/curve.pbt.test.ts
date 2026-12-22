@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { cubicBounds, cubicEvalAt, quadraticEvalAt, splitCubicAt, type CubicCoords } from './curve';
 import { nearestOnCubic } from './nearest';
 import { flattenCubic, flattenCubicWithArcLen, flattenQuadratic, flattenQuadraticWithArcLen } from './flatten';
@@ -20,8 +20,8 @@ const size = (c: readonly number[]): number => Math.max(1, ...c.map(Math.abs));
 const samples = (c: CubicCoords, n: number): [number, number][] => Array.from({ length: n + 1 }, (_, k) => at(c, k / n));
 
 describe('splitCubicAt, property', () => {
-  it('halves that trace the curve, each over its own share of the parameter', () => {
-    fc.assert(fc.property(cubic, unitT, unitT, (c, t, u) => {
+  it('halves that trace the curve, each over its own share of the parameter', async () => {
+    await fc.assert(fc.property(cubic, unitT, unitT, (c, t, u) => {
       const [left, right] = splitCubicAt(...c, t);
       const eps = size(c) * 1e-12;
       const [lx, ly] = at(left, u), [ox, oy] = at(c, t * u);
@@ -35,8 +35,8 @@ describe('splitCubicAt, property', () => {
 });
 
 describe('cubicBounds, property', () => {
-  it('holds every point of the curve, and each side touches it', () => {
-    fc.assert(fc.property(cubic, (c) => {
+  it('holds every point of the curve, and each side touches it', async () => {
+    await fc.assert(fc.property(cubic, (c) => {
       const [x0, y0, x1, y1] = cubicBounds(...c);
       const n = 500;
       const eps = size(c) * 1e-12;
@@ -53,8 +53,8 @@ describe('cubicBounds, property', () => {
 });
 
 describe('nearestOnCubic, property', () => {
-  it('finds a point on the curve no farther than any sampled one', () => {
-    fc.assert(fc.property(cubic, coord(600), coord(600), (c, px, py) => {
+  it('finds a point on the curve no farther than any sampled one', async () => {
+    await fc.assert(fc.property(cubic, coord(600), coord(600), (c, px, py) => {
       const hit = nearestOnCubic(px, py, ...c);
       expect(hit.t).toBeGreaterThanOrEqual(0);
       expect(hit.t).toBeLessThanOrEqual(1);
@@ -81,8 +81,8 @@ describe('nearestOnCubic, two minima in one sampled basin (shrunk counterexample
 });
 
 describe('segmentLength, property', () => {
-  it('agrees with a fine polyline, and adds up over a split', () => {
-    fc.assert(fc.property(cubic, unitT, (c, s) => {
+  it('agrees with a fine polyline, and adds up over a split', async () => {
+    await fc.assert(fc.property(cubic, unitT, (c, s) => {
       const total = segmentLength(c, 2);
       const pts = samples(c, 20000);
       let chords = 0;
@@ -97,8 +97,8 @@ describe('segmentLength, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('segmentTAtLength finds where the curve has run a length', () => {
-    fc.assert(fc.property(cubic, unitT, (c, f) => {
+  it('segmentTAtLength finds where the curve has run a length', async () => {
+    await fc.assert(fc.property(cubic, unitT, (c, f) => {
       const total = segmentLength(c, 2);
       fc.pre(total > 1e-6);
       const t = segmentTAtLength(c, 2, f * total, total);
@@ -110,9 +110,9 @@ describe('segmentLength, property', () => {
 });
 
 describe('flattenCubic, property', () => {
-  it('stays within its tolerance of every point of the curve, and ends where the curve does', () => {
+  it('stays within its tolerance of every point of the curve, and ends where the curve does', async () => {
     const tolerance = fc.double({ min: 0.01, max: 5, noNaN: true });
-    fc.assert(fc.property(cubic, tolerance, (c, tol) => {
+    await fc.assert(fc.property(cubic, tolerance, (c, tol) => {
       const out: number[] = [];
       flattenCubic(...c, tol, out);
       expect(out.slice(-2)).toEqual([c[6], c[7]]);
@@ -133,9 +133,9 @@ describe('flattenCubic, property', () => {
 });
 
 describe('flattenQuadratic, property', () => {
-  it('stays within its tolerance of every point of the curve', () => {
+  it('stays within its tolerance of every point of the curve', async () => {
     const quad = fc.tuple(coord(500), coord(500), coord(500), coord(500), coord(500), coord(500));
-    fc.assert(fc.property(quad, fc.double({ min: 0.01, max: 5, noNaN: true }), (q, tol) => {
+    await fc.assert(fc.property(quad, fc.double({ min: 0.01, max: 5, noNaN: true }), (q, tol) => {
       const out: number[] = [];
       flattenQuadratic(...q, tol, out);
       expect(out.slice(-2)).toEqual([q[4], q[5]]);
@@ -151,8 +151,8 @@ describe('flattenQuadratic, property', () => {
 });
 
 describe('flattening with arc lengths, property', () => {
-  it('draws the same points as plain flattening, counts each chord once, and only refines for an offset', () => {
-    fc.assert(fc.property(cubic, fc.double({ min: 0.01, max: 5, noNaN: true }), fc.double({ min: 0, max: 50, noNaN: true }), (c, tol, offset) => {
+  it('draws the same points as plain flattening, counts each chord once, and only refines for an offset', async () => {
+    await fc.assert(fc.property(cubic, fc.double({ min: 0.01, max: 5, noNaN: true }), fc.double({ min: 0, max: 50, noNaN: true }), (c, tol, offset) => {
       const plain: number[] = [];
       flattenCubic(...c, tol, plain);
       const out: number[] = [], arcs: number[] = [];
@@ -177,9 +177,9 @@ describe('flattening with arc lengths, property', () => {
     }), RUNS);
   }, TIMEOUT);
 
-  it('a quadratic draws what plain flattening does, with arc lengths counted from its start', () => {
+  it('a quadratic draws what plain flattening does, with arc lengths counted from its start', async () => {
     const quad = fc.tuple(coord(500), coord(500), coord(500), coord(500), coord(500), coord(500));
-    fc.assert(fc.property(quad, fc.double({ min: 0.01, max: 5, noNaN: true }), (q, tol) => {
+    await fc.assert(fc.property(quad, fc.double({ min: 0.01, max: 5, noNaN: true }), (q, tol) => {
       const plain: number[] = [];
       flattenQuadratic(...q, tol, plain);
       const out: number[] = [], arcs: number[] = [];
@@ -246,9 +246,9 @@ describe('segmentCrossings, property', () => {
   const value = fc.oneof({ weight: 4, arbitrary: fc.integer({ min: -1e6, max: 1e6 }).map((n) => n / 1e4) }, { weight: 1, arbitrary: coord(100) });
   const seg = fc.integer({ min: 2, max: 4 }).chain((n) => fc.array(value, { minLength: 2 * n, maxLength: 2 * n })).map((c) => pts(c));
 
-  it('reports only points on both segments, and every square crossing a sampling finds', () => {
+  it('reports only points on both segments, and every square crossing a sampling finds', async () => {
     const tally = { crossings: 0 };
-    fc.assert(fc.property(seg, seg, (a, b) => {
+    await fc.assert(fc.property(seg, seg, (a, b) => {
       const hits = segmentCrossings(a, b);
       for (const h of hits) {
         expect(h.ta).toBeGreaterThanOrEqual(0);

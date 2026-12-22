@@ -4,7 +4,7 @@
  * what it showed, re-rendered after each step as a component would be.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { createSelectionModel, type SelectionModel, type SelectState } from './selection';
 
@@ -43,9 +43,9 @@ function replay(mode: 'single' | 'multiple', vals: unknown[], list: Step[], allo
 }
 
 describe('selection over values of any kind', () => {
-  it('a press or a sweep sets the item it names and no other, whatever the values are', () => {
+  it('a press or a sweep sets the item it names and no other, whatever the values are', async () => {
     const t = tally();
-    fc.assert(fc.property(values, steps, fc.constantFrom('single', 'multiple' as const), fc.boolean(), fc.boolean(), (vals, list, mode, allowDeselect, withMixed) => {
+    await fc.assert(fc.property(values, steps, fc.constantFrom('single', 'multiple' as const), fc.boolean(), fc.boolean(), (vals, list, mode, allowDeselect, withMixed) => {
       replay(mode, vals, list, allowDeselect, withMixed ? vals.slice(0, 2) : []);
       t.count(vals.some((v) => Number.isNaN(v)) ? 'NaN' : 'plain');
     }), runs(RUNS));

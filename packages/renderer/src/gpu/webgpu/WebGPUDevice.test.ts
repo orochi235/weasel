@@ -7,13 +7,40 @@ import { KIT_WGSL } from './wgsl/kitPrograms';
 import { WeaselRenderer } from '../../WeaselRenderer';
 import { fakeGpuDevice } from '../../testing/fakeGpuDevice';
 
+/** A renderer on `fake`'s device, drawing to a canvas of its own. */
 function renderer(fake = fakeGpuDevice()) {
+  const canvas = { width: 64, height: 64 };
   const r = new WeaselRenderer({
-    gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+    gpu: { device: fake.device, canvas: canvas as unknown as HTMLCanvasElement, context: fake.contextOf(canvas) },
     width: 64, height: 64, dpr: 1,
   });
   return { fake, r };
 }
+
+describe('a WebGPU renderer given the context of another canvas', () => {
+  it('refuses it, rather than sizing one canvas and presenting into the other', () => {
+    const fake = fakeGpuDevice();
+    const canvas = { width: 64, height: 64 } as unknown as HTMLCanvasElement;
+    expect(() => new WeaselRenderer({
+      gpu: { device: fake.device, canvas, context: fake.context }, width: 64, height: 64, dpr: 1,
+    })).toThrow(/another canvas/);
+    expect((fake.context as unknown as { configured: boolean }).configured).toBe(false);
+  });
+});
+
+describe('a second WebGPU renderer on a canvas', () => {
+  it('is refused while the first draws there, naming WebGL as the way to share one, and taken once it is disposed', () => {
+    const fake = fakeGpuDevice();
+    const open = () => new WeaselRenderer({
+      gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+      width: 64, height: 64, dpr: 1,
+    });
+    const first = open();
+    expect(open).toThrow(/WebGL/);
+    first.dispose();
+    open().dispose();
+  });
+});
 
 describe('a WebGPU renderer', () => {
   it('destroys every buffer and texture it made when disposed', () => {
@@ -22,6 +49,18 @@ describe('a WebGPU renderer', () => {
     r.dispose();
     const kept = [...fake.buffers, ...fake.textures].filter((o) => !o.destroyed && o.label !== 'context');
     expect(kept.map((o) => o.label)).toEqual([]);
+  });
+
+  it('gives up the configuration it put on the canvas\'s context when disposed, the caller\'s context too', () => {
+    const fake = fakeGpuDevice();
+    const r = new WeaselRenderer({
+      gpu: { device: fake.device, canvas: fake.canvas as unknown as HTMLCanvasElement, context: fake.context },
+      width: 64, height: 64, dpr: 1,
+    });
+    const context = fake.context as unknown as { configured: boolean };
+    expect(context.configured).toBe(true);
+    r.dispose();
+    expect(context.configured).toBe(false);
   });
 });
 
@@ -50,6 +89,30 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     expect(fake.passCalls.filter(([m]) => m === 'drawIndexed' || m === 'setPipeline')).toEqual([]);
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
+  });
+
+  it('still draws with its other pipelines once one of them is refused', async () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: vertices, stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    drawOnce(gpu, program, geometry);
+    await new Promise((r) => setTimeout(r, 0));
+    fake.failPipelines = true;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const blended = { program, blend: { source: 'one', destination: 'one-minus-source-alpha' }, colorWrite: true, stencil: null, ids: false } as const;
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.draw(blended, geometry, 3);
+    gpu.endPass();
+    await new Promise((r) => setTimeout(r, 0));
+    fake.passCalls.length = 0;
+    drawOnce(gpu, program, geometry);
+    error.mockRestore();
+    expect(fake.passCalls.filter(([m]) => m === 'drawIndexed')).toHaveLength(1);
   });
 
   it('draws with it in a submit of its own until the GPU answers, so the draws beside it survive a refusal', async () => {
@@ -109,6 +172,7 @@ describe('a WGSL program written by array slot', () => {
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return u.u_ripples[2]; }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_ripples']);
     expect(program.has('u_ripples[2]')).toBe(true);
     program.set('u_ripples[2]', 'vec4', [1, 2, 3, 4]);
     const mirror = new Uint8Array(program.uploadBytes(0, 256));
@@ -125,6 +189,7 @@ describe('a WGSL program written by array slot', () => {
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return u.u_ripples[2] + u.after; }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_ripples']);
     program.set('u_ripples[2]', 'vec4', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const mirror = new Uint8Array(program.uploadBytes(0, 256));
     program.upload(mirror, 0, 0, 256);
@@ -144,12 +209,58 @@ describe('a WGSL program whose own struct shares a member name with the kit bloc
       '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
       '@fragment fn fs() -> @location(0) vec4f { return kit.bounds + params.bounds; }',
     ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_bounds', 'bounds']);
     program.set4f('u_bounds', 1, 2, 3, 4);
     program.set4f('bounds', 5, 6, 7, 8);
     const mirror = new Uint8Array(program.uploadBytes(0, 256));
     program.upload(mirror, 0, 0, 256);
     expect(Array.from(new Float32Array(mirror.buffer, 0, 4))).toEqual([1, 2, 3, 4]);
     expect(Array.from(new Float32Array(mirror.buffer, 256, 4))).toEqual([5, 6, 7, 8]);
+  });
+});
+
+describe('a WGSL program looked up through some of its uniforms', () => {
+  it('ignores the names left out, as the GpuProgram contract and a GL program do', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: [
+      'struct Params { tint: vec4f, opacity: f32, ramp: array<vec4f, 2> }',
+      '@group(1) @binding(0) var<uniform> params: Params;',
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return params.tint * params.opacity + params.ramp[1]; }',
+    ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['tint']);
+    program.set4f('tint', 1, 2, 3, 4);
+    program.set1f('opacity', 5);
+    expect([program.has('tint'), program.has('opacity'), program.array('ramp')]).toEqual([true, false, undefined]);
+    const mirror = new Uint8Array(program.uploadBytes(0, 256));
+    program.upload(mirror, 0, 0, 256);
+    expect(Array.from(new Float32Array(mirror.buffer, 0, 5))).toEqual([1, 2, 3, 4, 0]);
+  });
+});
+
+describe('a WGSL program with a member of its own named u_targetHeight', () => {
+  it('keeps the value it was given across a draw, which writes the target height only for the kit hull stage', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: [
+      'struct Params { u_targetHeight: i32 }',
+      '@group(1) @binding(0) var<uniform> params: Params;',
+      '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+      '@fragment fn fs() -> @location(0) vec4f { return vec4f(f32(params.u_targetHeight)); }',
+    ].join('\n') }) as WgpuProgram;
+    program.lookupUniforms(['u_targetHeight']);
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    program.set1i('u_targetHeight', 7);
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3);
+    gpu.endPass();
+    const mirror = new Uint8Array(program.uploadBytes(99, 256));
+    program.upload(mirror, 0, 99, 256);
+    expect(new Int32Array(mirror.buffer, 0, 1)[0]).toBe(7);
   });
 });
 
@@ -203,6 +314,44 @@ describe('a WebGPU target whose color texture is replaced', () => {
       expect((view as unknown as View).texture).toBe((texture.gpu.createView() as unknown as View).texture);
       expect((view as unknown as View).desc).toEqual({ baseMipLevel: 0, mipLevelCount: 1 });
     }
+  });
+});
+
+describe('a mipmapped WebGPU target written by a pass', () => {
+  function setup() {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 4, height: 4, ids: true }) as WgpuTarget;
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    const mipmapped = () => [target.color!.mipmapped, target.ids!.mipmapped];
+    return { gpu, target, program, geometry, mipmapped };
+  }
+  const viewport = { x: 0, y: 0, width: 4, height: 4 };
+
+  it('samples level 0 alone of its color and its ids once a clear writes them', () => {
+    const { gpu, target, mipmapped } = setup();
+    gpu.generateMipmaps(target.color!);
+    gpu.generateMipmaps(target.ids!);
+    gpu.beginPass({ target, viewport, clear: { color: true } });
+    expect(mipmapped()).toEqual([false, false]);
+    gpu.endPass();
+  });
+
+  it('keeps the mipmaps a pass made until a draw after them writes level 0', () => {
+    const { gpu, target, program, geometry, mipmapped } = setup();
+    gpu.beginPass({ target, viewport });
+    gpu.generateMipmaps(target.color!);
+    gpu.generateMipmaps(target.ids!);
+    expect(mipmapped()).toEqual([true, true]);
+    gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3);
+    expect(mipmapped()).toEqual([false, true]);
+    gpu.draw({ program, blend: null, colorWrite: false, stencil: null, ids: true }, geometry, 3);
+    expect(mipmapped()).toEqual([false, false]);
+    gpu.endPass();
   });
 });
 
@@ -264,7 +413,7 @@ describe('a WebGPU canvas with no area', () => {
   });
 });
 
-describe('a WebGPU canvas read back after a resize and before the next frame', () => {
+describe('a WebGPU canvas read back before and after a resize', () => {
   function copies(fake: ReturnType<typeof fakeGpuDevice>) {
     const calls: unknown[][] = [];
     const make = fake.device.createCommandEncoder.bind(fake.device);
@@ -276,26 +425,26 @@ describe('a WebGPU canvas read back after a resize and before the next frame', (
     return calls;
   }
 
-  it('reads the bottom rows of what the last frame drew, counted from that frame\'s height', () => {
+  it('reads the bottom rows of the frame drawn while the size is unchanged', () => {
     const fake = fakeGpuDevice(64, 64);
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.endPass();
     const calls = copies(fake);
-    fake.canvas.height = 32;
     void gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 });
     expect((calls[0][0] as GPUTexelCopyTextureInfo).origin).toEqual([0, 62]);
   });
 
-  it('copies only the part of the rect the smaller frame holds', () => {
+  it.each([[64, 32], [128, 128]])('reads transparent pixels once resized to %ix%i, as a resized WebGL canvas holds', async (width, height) => {
     const fake = fakeGpuDevice(64, 64);
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.endPass();
     const calls = copies(fake);
-    fake.canvas.width = fake.canvas.height = 128;
-    void gpu.readCanvas({ x: 60, y: 60, width: 8, height: 8 });
-    expect(calls[0][2]).toEqual([4, 4]);
+    fake.canvas.width = width;
+    fake.canvas.height = height;
+    await expect(gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 })).resolves.toEqual(new Uint8Array(16));
+    expect(calls).toEqual([]);
   });
 });
 
@@ -358,6 +507,46 @@ describe('a WGSL program given a texture index outside its sampler', () => {
     expect(() => program.setTexture('u_a', tex, 2)).toThrow(RangeError);
     expect(() => program.setTexture('u_b', tex, 1)).toThrow(RangeError);
     program.setTexture('u_missing', tex, 3);
+  });
+});
+
+describe('a WebGPU resource deleted', () => {
+  const sampling = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
+
+  it('is destroyed at once when no unsubmitted command uses it, even with no frame after', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const before = { textures: fake.textures.length, buffers: fake.buffers.length };
+    gpu.deleteTexture(gpu.createTexture('rgba8', sampling, { width: 2, height: 2, data: null }));
+    gpu.deleteBuffer(gpu.createBuffer('vertex', 16, 'static'));
+    gpu.deleteTarget(gpu.createTarget({ width: 2, height: 2, ids: true, stencil: true }));
+    const kept = [...fake.textures.slice(before.textures), ...fake.buffers.slice(before.buffers)].filter((o) => !o.destroyed);
+    expect(kept).toEqual([]);
+  });
+
+  it('waits for the submit when the open encoder uses it', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 2, height: 2 }) as WgpuTarget;
+    gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 2, height: 2 } });
+    const color = fake.textures.find((t) => t.label === 'rgba8 2x2')!;
+    gpu.deleteTarget(target);
+    expect(color.destroyed).toBe(false);
+    gpu.endPass();
+    expect(color.destroyed).toBe(true);
+  });
+
+  it('keeps the texture mipmap generation copied from until the copy is submitted', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const before = fake.textures.length;
+    const texture = gpu.createTexture('rgba8', sampling, { width: 4, height: 4, data: null });
+    const first = fake.textures[before]!;
+    gpu.generateMipmaps(texture);
+    expect(fake.textures.length).toBeGreaterThan(before + 1);
+    expect(first.destroyed).toBe(false);
+    void gpu.readCanvas({ x: 0, y: 0, width: 1, height: 1 });
+    expect(first.destroyed).toBe(true);
   });
 });
 

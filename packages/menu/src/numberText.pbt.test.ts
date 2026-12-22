@@ -5,7 +5,7 @@
  * the row's own included; and the unit follows a finite value only.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { decimal, parseAs, withUnit } from '@weasel-js/quantity';
 import { menuNumberDisplay, menuNumberText } from './numberText';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -34,9 +34,9 @@ describe('menuNumberText, shrunk', () => {
 });
 
 describe('menuNumberText', () => {
-  it('reads back under the default display, exactly to 20 places and within half the twentieth past them', () => {
+  it('reads back under the default display, exactly to 20 places and within half the twentieth past them', async () => {
     const t = tally();
-    fc.assert(fc.property(finite, (v) => {
+    await fc.assert(fc.property(finite, (v) => {
       const text = menuNumberText(v);
       const back = parseAs(text, menuNumberDisplay({}));
       if (placesOf(v) <= 20) { expect(back === v, `${v} → ${text} → ${back}`).toBe(true); t.count('exact'); return; }
@@ -48,16 +48,16 @@ describe('menuNumberText', () => {
     t.atLeast('rounded', RUNS / 50);
   }, timeoutFor(RUNS, 1));
 
-  it('reads back within half the last place of a display with fewer', () => {
-    fc.assert(fc.property(fc.double({ min: -1e9, max: 1e9, noNaN: true }), fc.integer({ min: 0, max: 6 }), (v, places) => {
+  it('reads back within half the last place of a display with fewer', async () => {
+    await fc.assert(fc.property(fc.double({ min: -1e9, max: 1e9, noNaN: true }), fc.integer({ min: 0, max: 6 }), (v, places) => {
       const e = { display: decimal({ maxPlaces: places }) };
       const back = parseAs(menuNumberText(v, e), menuNumberDisplay(e));
       expect(Math.abs(back - v)).toBeLessThanOrEqual(0.5 * 10 ** -places * (1 + 1e-9) + Math.abs(v) * 1e-15);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('reads an infinity back through its word, and writes the unit after a finite value only', () => {
-    fc.assert(fc.property(fc.oneof(finite, fc.constantFrom(Infinity, -Infinity)), fc.option(fc.constantFrom('never', 'forever', 'no limit'), { nil: undefined }),
+  it('reads an infinity back through its word, and writes the unit after a finite value only', async () => {
+    await fc.assert(fc.property(fc.oneof(finite, fc.constantFrom(Infinity, -Infinity)), fc.option(fc.constantFrom('never', 'forever', 'no limit'), { nil: undefined }),
       fc.option(fc.constantFrom('px', '°', '%', 'mm'), { nil: undefined }), (v, word, suffix) => {
         const e = { ...(word ? { infinity: word } : {}), ...(suffix ? { suffix } : {}) };
         const text = menuNumberText(v, e);

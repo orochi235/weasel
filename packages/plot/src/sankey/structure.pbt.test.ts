@@ -4,7 +4,7 @@
  * the other links untouched.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, sankeyData, tally } from '../pbt.fixture';
 import { sankeyNodes } from './layout';
 import { insertSankeyLink, removeSankeyNode, setSankeyEnd } from './structure';
@@ -12,8 +12,8 @@ import { insertSankeyLink, removeSankeyNode, setSankeyEnd } from './structure';
 const RUNS = 300;
 
 describe('sankey structure', () => {
-  it('adds a default link from the last target to a node no link names', () => {
-    fc.assert(fc.property(sankeyData, fc.nat(), (data, at) => {
+  it('adds a default link from the last target to a node no link names', async () => {
+    await fc.assert(fc.property(sankeyData, fc.nat(), (data, at) => {
       const k = at % (data.links.length + 1);
       const next = insertSankeyLink(data, k);
       const link = next.links[k]!;
@@ -24,9 +24,9 @@ describe('sankey structure', () => {
     }), runs(RUNS));
   });
 
-  it('takes out exactly the links touching a node, and sets a link\'s end trimmed', () => {
+  it('takes out exactly the links touching a node, and sets a link\'s end trimmed', async () => {
     const seen = tally();
-    fc.assert(fc.property(sankeyData, fc.nat(), fc.nat(), fc.constantFrom('source' as const, 'target' as const), fc.constantFrom(' a ', 'b', 'new', ' __proto__', '\tz'),
+    await fc.assert(fc.property(sankeyData, fc.nat(), fc.nat(), fc.constantFrom('source' as const, 'target' as const), fc.constantFrom(' a ', 'b', 'new', ' __proto__', '\tz'),
       (data, i, j, end, name) => {
         const nodes = sankeyNodes(data);
         if (nodes.length > 0) {

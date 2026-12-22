@@ -6,7 +6,7 @@
  * nothing is none.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, createScene, nextPageId, pagesOf, type Page, type RectPose, type Scene, type View } from '@weasel-js/core';
 import { usePages, type DocPages } from './usePages';
@@ -141,8 +141,8 @@ function setup(): { model: Model; real: Real } {
 }
 
 describe('usePages', () => {
-  it('holds a model page list and undo stack through any run of page edits, steps, undos, and redos', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'large' }), (cmds) => {
+  it('holds a model page list and undo stack through any run of page edits, steps, undos, and redos', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 40, size: 'large' }), (cmds) => {
       fc.modelRun(setup, cmds);
       cleanup();
     }), runs(RUNS));

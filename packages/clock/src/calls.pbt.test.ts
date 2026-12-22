@@ -5,7 +5,7 @@
  * overrides, loop writes, and frames.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createClock } from './clock';
 import { holdAt } from './hold';
 import { duration, loop, near, rate, reading, runs, tally, timeoutFor } from './pbt.fixture';
@@ -89,9 +89,9 @@ const playing: fc.Arbitrary<ClockSpec> = fc.record({
 }, { requiredKeys: [] });
 
 describe('refused calls', () => {
-  it('a call the clock refuses changes nothing, then or after', () => {
+  it('a call the clock refuses changes nothing, then or after', async () => {
     const t = tally();
-    fc.assert(fc.property(playing, fc.array(op, { maxLength: 10 }), refused, fc.array(op, { maxLength: 10 }), (s, before, bad, after) => {
+    await fc.assert(fc.property(playing, fc.array(op, { maxLength: 10 }), refused, fc.array(op, { maxLength: 10 }), (s, before, bad, after) => {
       const x = createClock(s);
       const y = createClock(s);
       const nx = { t: 0 };
@@ -118,9 +118,9 @@ describe('frame times', () => {
     fc.constantFrom(0, -0, 1e308, -1e308, Number.MAX_VALUE, -Number.MAX_VALUE, 5e-324, 1e15, -1e15),
     fc.double({ min: -1e4, max: 1e4, noNaN: true }),
   );
-  it('frame times in any order and at any magnitude keep the playhead finite and inside its run', () => {
+  it('frame times in any order and at any magnitude keep the playhead finite and inside its run', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       playing, fc.array(fc.oneof({ weight: 3, arbitrary: stamp.map((at) => ({ at })) }, op), { minLength: 1, maxLength: 16 }),
       (s, list) => {
         const h = createClock(s);
@@ -146,9 +146,9 @@ describe('frame times', () => {
 interface Seen { wakes: number; frames: number; subs: number }
 
 describe('wakes, frames, and notices — model', () => {
-  it('wakes once per change between syncs, reports a frame only after a move or a change, and sleeps when inert', () => {
+  it('wakes once per change between syncs, reports a frame only after a move or a change, and sleeps when inert', async () => {
     const t = tally();
-    fc.assert(fc.property(playing, fc.array(op, { minLength: 1, maxLength: 30 }), (s, list) => {
+    await fc.assert(fc.property(playing, fc.array(op, { minLength: 1, maxLength: 30 }), (s, list) => {
       const h = createClock(s);
       const c = h.clock;
       const seen: Seen = { wakes: 0, frames: 0, subs: 0 };
@@ -207,8 +207,8 @@ describe('wakes, frames, and notices — model', () => {
 });
 
 describe('pausing and rebasing', () => {
-  it('a pause over a gap moves the clock as a rebase over the gap does', () => {
-    fc.assert(fc.property(
+  it('a pause over a gap moves the clock as a rebase over the gap does', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(1, 2, -1, 0.5), fc.double({ min: 0, max: 500, noNaN: true }), fc.double({ min: 0, max: 1e6, noNaN: true }),
       fc.array(fc.double({ min: 0, max: 200, noNaN: true }), { maxLength: 6 }),
       (r, first, gap, frames) => {
@@ -232,7 +232,7 @@ describe('pausing and rebasing', () => {
 });
 
 describe('holdAt under overrides, loops, and frames', () => {
-  it('keeps the clock paused at the shown time in its first pass through overrides, loop writes, and syncs', () => {
+  it('keeps the clock paused at the shown time in its first pass through overrides, loop writes, and syncs', async () => {
     const t = tally();
     const move = fc.oneof(
       fc.record({ kind: fc.constant('override' as const), span: fc.option(fc.record({ duration: fc.option(duration, { nil: undefined }), origin: fc.option(origin, { nil: undefined }) }, { requiredKeys: [] }), { nil: null }) }),
@@ -240,7 +240,7 @@ describe('holdAt under overrides, loops, and frames', () => {
       fc.record({ kind: fc.constant('sync' as const), dt: fc.constantFrom(0, 16, 1000) }),
       fc.record({ kind: fc.constant('declare' as const), spec: fc.record({ duration: fc.option(duration, { nil: undefined }), origin: fc.option(origin, { nil: undefined }) }, { requiredKeys: [] }) }),
     );
-    fc.assert(fc.property(playing, fc.option(fc.oneof(fc.double({ min: -100, max: 3000, noNaN: true }), fc.constantFrom(0, 100, 250)), { nil: null }), fc.array(move, { maxLength: 8 }), (s, shown, moves) => {
+    await fc.assert(fc.property(playing, fc.option(fc.oneof(fc.double({ min: -100, max: 3000, noNaN: true }), fc.constantFrom(0, 100, 250)), { nil: null }), fc.array(move, { maxLength: 8 }), (s, shown, moves) => {
       const h = createClock({ duration: 500, ...s });
       const now = { t: 0 };
       h.clock.sync(0);

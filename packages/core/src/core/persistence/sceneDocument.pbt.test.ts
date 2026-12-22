@@ -4,7 +4,7 @@
  * reaches `Object.prototype`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { asPolygonPath, rectPath } from '@weasel-js/geom';
 import { HistoryRestoreError } from '@weasel-js/history';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -62,17 +62,17 @@ describe('the scene document as a fuzz target', () => {
     expect(readOrRefuse(() => load(VALID), LOAD)).toBe('read');
   });
 
-  it('refuses junk with a SnapshotShapeError, and leaves Object.prototype alone', () => {
-    fc.assert(fc.property(junk, (v) => {
+  it('refuses junk with a SnapshotShapeError, and leaves Object.prototype alone', async () => {
+    await fc.assert(fc.property(junk, (v) => {
       readOrRefuse(() => load(v), LOAD);
       readOrRefuse(() => decodeSnapshot(v), SHAPE);
       expect(prototypePolluted()).toBe(false);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 5));
 
-  it('loads or refuses a saved document with one field dropped, duplicated or retyped', () => {
+  it('loads or refuses a saved document with one field dropped, duplicated or retyped', async () => {
     const seen = tally();
-    fc.assert(fc.property(mutated(fc.constant(VALID)), ({ value }) => {
+    await fc.assert(fc.property(mutated(fc.constant(VALID)), ({ value }) => {
       seen.count(readOrRefuse(() => load(value), LOAD));
       expect(prototypePolluted()).toBe(false);
     }), runs(RUNS * 3));
@@ -80,8 +80,8 @@ describe('the scene document as a fuzz target', () => {
     seen.atLeast('refused', RUNS / 10);
   }, timeoutFor(RUNS * 3, 10));
 
-  it('reads any text as a snapshot or throws a SyntaxError, the only error JSON text has', () => {
-    fc.assert(fc.property(fc.oneof(fc.string(), fc.json(), junk.map((v) => JSON.stringify(v) ?? '')), (text) => {
+  it('reads any text as a snapshot or throws a SyntaxError, the only error JSON text has', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.string(), fc.json(), junk.map((v) => JSON.stringify(v) ?? '')), (text) => {
       readOrRefuse(() => parseSnapshot(text), [SyntaxError, SnapshotShapeError]);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));

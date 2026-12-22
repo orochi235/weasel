@@ -5,7 +5,7 @@
  * layer's commands, cached a frame to the next, against every widget drawn afresh.
  */
 import { describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { CanvasExtensionApi, ClaimableGesture, LayerHit, RenderLayer } from '@weasel-js/core';
 import { createPaintedCursorState } from '@weasel-js/core';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
@@ -114,9 +114,9 @@ const scene = fc.array(spec, { minLength: 2, maxLength: 8 }).chain((specs) => fc
 ), { minLength: 1, maxLength: 20 })));
 
 describe('attachHud layer', () => {
-  it('lands a point on the widget a model of the stack names, with its claims and cursor', () => {
+  it('lands a point on the widget a model of the stack names, with its claims and cursor', async () => {
     const seen = tally();
-    fc.assert(fc.property(scene, ([specs, pts]) => {
+    await fc.assert(fc.property(scene, ([specs, pts]) => {
       const { hud, layer } = attached();
       const ws = specs.map((s, i) => build(hud, s, i));
       for (const p of pts) {
@@ -147,9 +147,9 @@ describe('attachHud layer', () => {
     fc.record({ t: fc.constant('remove' as const), i: fc.nat({ max: 7 }) }),
   );
 
-  it('reports hover moves to the widget under the pointer and one leave to each it leaves, through a changing stack', () => {
+  it('reports hover moves to the widget under the pointer and one leave to each it leaves, through a changing stack', async () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 8 }), fc.array(step, { maxLength: 40 }), fc.boolean(), (specs, steps, detachAtEnd) => {
+    await fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 8 }), fc.array(step, { maxLength: 40 }), fc.boolean(), (specs, steps, detachAtEnd) => {
       const { hud, layer, detach } = attached();
       const ws = specs.map((s, i) => build(hud, s, i));
       const order = specs.map((_, i) => i);
@@ -189,7 +189,7 @@ describe('attachHud layer', () => {
     seen.atLeast('over', 50);
   }, timeoutFor(RUNS, 20));
 
-  it('paints from its frame cache what every widget would draw afresh', () => {
+  it('paints from its frame cache what every widget would draw afresh', async () => {
     const tokens = resolveTheme(weaselTheme);
     const color = hudColor({ theme: weaselTheme, resolved: tokens });
     type Edit =
@@ -207,7 +207,7 @@ describe('attachHud layer', () => {
       fc.record({ t: fc.constant('dims' as const), width: fc.integer({ min: 0, max: 600 }), height: fc.integer({ min: 0, max: 400 }) }),
       fc.record({ t: fc.constant('label' as const), i: fc.nat({ max: 7 }), s: fc.string({ maxLength: 6 }) }),
     );
-    fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 8 }), fc.array(edit, { maxLength: 30 }), (specs, edits) => {
+    await fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 8 }), fc.array(edit, { maxLength: 30 }), (specs, edits) => {
       const { hud, layer } = attached();
       const ws = specs.map((s, i) => build(hud, s, i)) as (Widget & Record<string, (...a: unknown[]) => void>)[];
       let dims = { width: 400, height: 300, dpr: 1 };

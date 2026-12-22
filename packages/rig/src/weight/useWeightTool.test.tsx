@@ -33,7 +33,7 @@ function setup(settings?: KitSettingsOverrides, initialSkin?: Skin, state: RigEd
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const rig = scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
   const sleeve = scene.add({
-    kind: 'mark', layer: 'main', parent: rig, pose: { x: 110, y: 120, width: 180, height: 20 },
+    kind: 'mark', layer: 'main', parent: rig, pose: { x: 10, y: 20, width: 180, height: 20 },
     data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 190, y: 120 }, { x: 290, y: 120 }, { x: 200, y: 140 }]), ...(initialSkin ? { skin: initialSkin } : {}) },
   });
   let target = rig;
@@ -249,9 +249,9 @@ describe('useWeightTool', () => {
 
   it('leaves the paths under a nested rig to that rig', () => {
     const t = setup();
-    const inner = t.scene.add({ kind: 'group', layer: 'main', parent: t.rig, pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
+    const inner = t.scene.add({ kind: 'group', layer: 'main', parent: t.rig, pose: { x: 0, y: 0, width: 200, height: 100 }, data: { skeleton: ARM } });
     const glove = t.scene.add({
-      kind: 'mark', layer: 'main', parent: inner, pose: { x: 110, y: 120, width: 10, height: 10 },
+      kind: 'mark', layer: 'main', parent: inner, pose: { x: 10, y: 20, width: 10, height: 10 },
       data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 120, y: 120 }, { x: 120, y: 130 }]) },
     });
     t.state.setActive('a');
@@ -264,7 +264,7 @@ describe('useWeightTool', () => {
     const t = setup();
     const other = t.scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 100, width: 200, height: 100 }, data: { skeleton: ARM } });
     const glove = t.scene.add({
-      kind: 'mark', layer: 'main', parent: other, pose: { x: 110, y: 120, width: 10, height: 10 },
+      kind: 'mark', layer: 'main', parent: other, pose: { x: 10, y: 20, width: 10, height: 10 },
       data: { path: polygonFromPoints([{ x: 110, y: 120 }, { x: 120, y: 120 }, { x: 120, y: 130 }]) },
     });
     t.state.setActive('a');

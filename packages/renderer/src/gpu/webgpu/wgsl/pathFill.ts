@@ -16,7 +16,7 @@ export const PATH_FILL_WGSL = /* wgsl */ `${pathFillCommonWgsl()}
 }
 
 @fragment fn fs() -> WeaselOut {
-  return weasel_out(shadeMapped(u.u_color), u.u_weaselId);
+  return weasel_out(shadeMapped(u.u_color), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 
@@ -36,7 +36,7 @@ struct VOut {
 }
 
 @fragment fn fs(in: VOut) -> WeaselOut {
-  return weasel_out(shadeMapped(u.u_color * in.vertexColor), u.u_weaselId);
+  return weasel_out(shadeMapped(u.u_color * in.vertexColor), u.u_weaselId, u.u_weaselIdMap);
 }
 `;
 

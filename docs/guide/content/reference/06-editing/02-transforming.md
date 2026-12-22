@@ -192,6 +192,9 @@ transform op each; a zero delta commits nothing. Whatever commits is followed by
 Rules that bite:
 
 - **A press that never moved cancels its behaviors** rather than asking them to commit.
+- **A connector stays in its parent.** A dragged mark that derives its path and not its pose (`derivePath` with no
+  `derivePose`) has no place of its own to land, so a drop leaves it where it is in the tree, takes in the rest of
+  the drag, and asks `canDropInto` about the rest alone.
 - **A refusing container is drawn.** Over a container or page whose `canDropInto` refuses with a reason, the move
   draws its outline (role `'refused'`) and the reason at the pointer, and a release there moves nothing.
 - **A drop that changes nothing commits nothing**, and a container that refuses what it was sent leaves the
@@ -241,7 +244,8 @@ constraints' `onEnd` is not asked, and transform again forgets.
 Resize takes its options through the `resizePolicy` dep (`ResizePolicy`), not its binding.
 `useResizePolicyDepSource(options)` publishes it; `resizePolicyOptions(o)` turns `selectTool.resize`
 (`ResizeOptions`) into those options, and the `resize` preset's `ResizePolicyDeps` does that when
-`selectTool.resize` is given. With no dep there are no constraints and no expansion.
+`selectTool.resize` is given, then adds the presets' `resizeBehaviors` to the constraints. A source a child of the
+canvas publishes covers both. With no dep there are no constraints and no expansion.
 
 | `ResizeOptions` field | Policy field | Default | Meaning |
 |---|---|---|---|

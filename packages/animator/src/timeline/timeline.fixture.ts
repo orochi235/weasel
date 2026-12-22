@@ -1,7 +1,7 @@
 /**
  * Timeline plans shared by the timeline's property tests. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { EventTrack, SampledTrack, Track } from './types';
 
 export interface Plan {

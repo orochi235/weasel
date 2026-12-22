@@ -7,7 +7,7 @@
 import { deflateSync } from 'node:zlib';
 import { mat3 } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { NESTING_LIMIT } from './drawCommands';
 import { num } from './num';
@@ -49,7 +49,7 @@ describe('the page tree', () => {
   it('holds every page in order with its own box and content, or refuses the first page with no area', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(pages, fc.boolean(), async (list, compress) => {
+      fc.property(pages, fc.boolean(), async (list, compress) => {
         const bad = list.findIndex((p) => !writable(p.width) || !writable(p.height));
         if (bad >= 0) {
           await expect(write(list, compress)).rejects.toThrow(new RegExp(`^pdf: page ${bad + 1} `));
@@ -112,7 +112,7 @@ describe('nesting', () => {
     // An isolated group is a form of its own: a deep chain of them is slow to write, so they stay rare.
     const kinds = fc.array(fc.oneof({ weight: 8, arbitrary: fc.constantFrom(0, 1, 2) }, { weight: 1, arbitrary: fc.constant(3) }), { minLength: 1, maxLength: 4 });
     await fc.assert(
-      fc.asyncProperty(depth, kinds, async (d, k) => {
+      fc.property(depth, kinds, async (d, k) => {
         const { bytes, skipped } = await write([{ width: 50, height: 50, commands: [nest(d, k)] }]);
         const { seen: s } = checkPdf(bytes);
         const drawn = (s.ops.get('re') ?? 0) > 0;

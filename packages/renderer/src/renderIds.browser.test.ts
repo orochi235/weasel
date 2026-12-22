@@ -113,6 +113,35 @@ describe('renderIds, in a real context', () => {
     expect(at(ids, 30, 10)).toBe(0);
   });
 
+  it.each([
+    ['raises it', [0, 0, 0, 1, 0.6], 1],
+    ['lowers it', [0, 0, 0, 1, -0.3], 1],
+    ['scales it by a channel', [1, 0, 0, 0, 0], 1],
+    ['fades it', [0, 0, 0, 1, 0], 0.5],
+  ])('picks an isolated group\'s children as it would were the group not isolated, where its mapping %s', (_name, row, alpha) => {
+    const colorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, ...row];
+    const children = [
+      tagged(1, box(0, 0, 10, 20, '#ff000033')), tagged(2, box(10, 0, 10, 20, '#00ff0099')),
+      tagged(3, box(20, 0, 10, 20, '#0000ff')),
+    ];
+    const r = open();
+    const read = (isolate: boolean, nested: boolean) => {
+      const inner: DrawCommand = { kind: 'group', isolate, colorMatrix, alpha, children };
+      const ids = r.renderIds([nested ? { kind: 'group', isolate, alpha: 0.9, children: [inner] } : inner], undefined, { minAlpha: 0.4 });
+      return [5, 15, 25, 35].map((x) => at(ids, x, 10));
+    };
+    expect(read(true, false)).toEqual(read(false, false));
+    expect(read(true, true)).toEqual(read(false, true));
+  });
+
+  it('gives a child an isolated group\'s color matrix makes visible its own id, over the group\'s', () => {
+    const raise = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.6];
+    const ids = open().renderIds([
+      { kind: 'group', pickId: 8, isolate: true, colorMatrix: raise, children: [tagged(3, box(0, 0, 10, 20, '#ff000033'))] },
+    ], undefined, { minAlpha: 0.5 });
+    expect([at(ids, 5, 10), at(ids, 15, 10)]).toEqual([3, 0]);
+  });
+
   it('takes the id away where a destination-out group erases, and claims none for the eraser', () => {
     const ids = open().renderIds([
       tagged(1, box(0, 0, 40, 20)),
@@ -120,6 +149,39 @@ describe('renderIds, in a real context', () => {
       { kind: 'group', pickId: 3, composite: 'destination-in', children: [box(0, 0, 30, 20)] },
     ]);
     expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([1, 0, 1, 0]);
+  });
+
+  it('takes the id away where an eraser leaves a pixel wholly transparent, even with a minAlpha of 0', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20)),
+      { kind: 'group', pickId: 2, composite: 'destination-out', children: [box(10, 0, 10, 20)] },
+      { kind: 'group', pickId: 3, composite: 'destination-in', children: [box(0, 0, 30, 20)] },
+    ], undefined, { minAlpha: 0 });
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([1, 0, 1, 0]);
+  });
+
+  it('erases by what a partial eraser leaves of the parent, the parent\'s own alpha with it', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20, '#ff000099')),
+      { kind: 'group', pickId: 2, composite: 'destination-out', children: [box(0, 0, 20, 20, '#00000080')] },
+    ], undefined, { minAlpha: 0.5 });
+    expect([10, 30].map((x) => at(ids, x, 10))).toEqual([0, 1]);
+  });
+
+  it('claims for a source-in group only where the parent lets it paint, and clears the parent\'s id elsewhere', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 20, 20)),
+      { kind: 'group', pickId: 2, composite: 'source-in', children: [box(10, 0, 20, 20)] },
+    ]);
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([0, 2, 0, 0]);
+  });
+
+  it('clears the parent\'s id wherever a copy group replaces it, past the group\'s own paint', () => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20)),
+      { kind: 'group', pickId: 2, composite: 'copy', children: [box(10, 0, 10, 20)] },
+    ]);
+    expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([0, 2, 0, 0]);
   });
 
   it('claims with a fragment of at least minAlpha', () => {

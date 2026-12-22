@@ -1,4 +1,4 @@
-import { defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData } from './drawBox';
 import type { StoatLayer } from './Stoat';
@@ -17,21 +17,23 @@ const SLOT_PAINT = [
   { fill: '#c6dbef', stroke: '#3182bd' },
 ];
 
-/** The boxes Stoat opens with. */
-const OPENING = new Set(['start', 'work', 'done']);
+/** The id of the box "Add box" puts in slot `n`, so the row knows which slots are taken whatever else adds boxes. */
+const slotId = (n: number): NodeId => asNodeId(`row-${n}`);
+const SLOT_IDS = new Set(Array.from({ length: ROW_SLOTS }, (_, n) => slotId(n)));
 
-/** The boxes "Add box" made, in paint order: every box but the ones Stoat opens with, grouped or not. */
+/** The boxes "Add box" made, in paint order, grouped or not. */
 export function addedBoxesOf(scene: StoatScene): NodeId[] {
-  return scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' && !OPENING.has(n.id) ? [n.id] : []));
+  return scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' && SLOT_IDS.has(n.id) ? [n.id] : []));
 }
 
-/** Adds a box and its label in the next free slot, as one undo entry built from mutator calls. */
+/** Adds a box and its label in the lowest free slot, as one undo entry built from mutator calls. */
 export function addBox(scene: StoatScene): void {
-  const slot = addedBoxesOf(scene).length;
-  const paint = SLOT_PAINT[slot % SLOT_PAINT.length];
+  const slot = Array.from({ length: ROW_SLOTS }, (_, n) => n).find((n) => scene.get(slotId(n)) === undefined);
+  if (slot === undefined) return;
+  const paint = SLOT_PAINT[slot];
   scene.batch('Add box', () => {
     const id = scene.add({
-      kind: 'mark', layer: 'boxes',
+      id: slotId(slot), kind: 'mark', layer: 'boxes',
       pose: { x: ROW.x + slot * ROW.step, y: ROW.y, width: 120, height: 80 },
       data: { role: 'box', fill: { paint: { color: paint.fill } }, stroke: { paint: { color: paint.stroke }, width: 2 } },
     });

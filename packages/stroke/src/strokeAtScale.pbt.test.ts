@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { resolveScreenLength, type MarkerRef, type ScreenLength, type Stroke } from '@weasel-js/paint';
 import { strokeAtScale } from './strokeAtScale';
 import { runs, tally } from './pbt.fixture';
@@ -24,9 +24,9 @@ const scale = fc.oneof(
 );
 
 describe('strokeAtScale, property', () => {
-  it('resolves every { px } length at the scale, and moves a { px } width\'s dashes with it', () => {
+  it('resolves every { px } length at the scale, and moves a { px } width\'s dashes with it', async () => {
     const scaled = tally();
-    fc.assert(fc.property(stroke, scale, (s, k) => {
+    await fc.assert(fc.property(stroke, scale, (s, k) => {
       const out = strokeAtScale(s, k);
       expect(out.width).toBe(resolveScreenLength(s.width!, k));
       for (const role of ['markerStart', 'markerEnd'] as const) {
@@ -58,8 +58,8 @@ describe('strokeAtScale, property', () => {
     expect(out).toMatchObject({ width: 2, dash: [4, 2], dashOffset: 1 });
   });
 
-  it('leaves a stroke it has resolved as it is, at any scale', () => {
-    fc.assert(fc.property(stroke, scale, scale, (s, k, j) => {
+  it('leaves a stroke it has resolved as it is, at any scale', async () => {
+    await fc.assert(fc.property(stroke, scale, scale, (s, k, j) => {
       const once = strokeAtScale(s, k);
       expect(strokeAtScale(once, j)).toEqual(once);
     }), RUNS);

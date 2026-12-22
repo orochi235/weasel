@@ -1,5 +1,5 @@
 import type { NodeId, DeviceProfile, ModifierState } from '../vocabulary';
-import { activeModeOf, NORMAL, type AllowedCapabilities } from '@weasel-js/modes';
+import { capabilitiesBarring, type AllowedCapabilities } from '@weasel-js/modes';
 
 /**
  * Live state read by rule evaluation. Built once per frame on the consuming
@@ -89,15 +89,11 @@ export interface BuildRuleCtxArgs {
 /**
  * Capability set to assume when no mode registry is wired.
  *
- * "No modes configured" means *everything the default mode permits*, not
- * *nothing permitted*. The empty set is the wrong default: it makes every
- * `capability:` rule evaluate false, so a kit default written the
- * recommended way (capability rules outlive new modes; mode rules have to
- * be edited) would silently hide its chrome for every consumer that hasn't
- * opted into modality. What `NORMAL` allows is what a mode-less canvas
- * actually behaves like.
+ * Every capability: a canvas with no modes has nothing to gate on. Not normal
+ * mode's set, which bars `anchors.edit` and `text.edit` and so would refuse
+ * anchor and text editing to every consumer that hasn't opted into modality.
  */
-export const DEFAULT_ALLOWED_CAPABILITIES: AllowedCapabilities = activeModeOf(NORMAL).allowedCapabilities;
+export const DEFAULT_ALLOWED_CAPABILITIES: AllowedCapabilities = capabilitiesBarring([]);
 
 /** Gather the current canvas and mode state into the context that action
  *  eligibility and chrome-visibility rules are evaluated against. */

@@ -4,7 +4,7 @@
  * chart compiles to finite geometry under unique keys.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { compilePlot } from '../plotData';
 import { duplicateKeys, measure, nonFinite, runs, tally, timeoutFor } from '../pbt.fixture';
 import { PLOT_THEME } from '../theme';
@@ -82,8 +82,8 @@ const commands = [
 ];
 
 describe('radar structure, against a table', () => {
-  it('keeps every axis, curve, and value where the edits put them', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 25 }), (cmds) => {
+  it('keeps every axis, curve, and value where the edits put them', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 25 }), (cmds) => {
       const m: Model = { axes: [], curves: [] };
       const r: Real = { data: { kind: 'radar', axes: [], curves: [] } };
       fc.modelRun(() => ({ model: m, real: r }), cmds);

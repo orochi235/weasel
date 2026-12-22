@@ -5,7 +5,7 @@
  * weights leave short of 1 is the committed value's. A release that commits keeps what shows.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createTarget, type Target } from '../target';
 import type { HoldHandle } from '../targetTypes';
 import { clocked, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -162,8 +162,8 @@ function start(p: V): { model: Model; real: Real } {
 }
 
 describe('holds on one target, stateful', () => {
-  it('show the committed value folded with every hold by weight, axis by axis', () => {
-    fc.assert(fc.property(point, fc.commands(commands, { maxCommands: 30 }), (p, cmds) => {
+  it('show the committed value folded with every hold by weight, axis by axis', async () => {
+    await fc.assert(fc.property(point, fc.commands(commands, { maxCommands: 30 }), (p, cmds) => {
       const s = start(p);
       fc.modelRun(() => s, cmds);
     }), runs(RUNS));
@@ -172,8 +172,8 @@ describe('holds on one target, stateful', () => {
     tl.atLeast('commit under holds', 30);
   }, timeoutFor(RUNS, 30));
 
-  it('cover the moves of tweens by their weights, and show the rest of each', () => {
-    fc.assert(fc.property(point, fc.commands(withTweens, { maxCommands: 30 }), (p, cmds) => {
+  it('cover the moves of tweens by their weights, and show the rest of each', async () => {
+    await fc.assert(fc.property(point, fc.commands(withTweens, { maxCommands: 30 }), (p, cmds) => {
       const s = start(p);
       fc.modelRun(() => s, cmds);
     }), runs(RUNS));

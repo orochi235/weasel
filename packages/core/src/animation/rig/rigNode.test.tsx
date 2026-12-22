@@ -25,15 +25,15 @@ function rigScene(pose: RectPose = BOX) {
   const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
   const rig = scene.add({ kind: 'group', layer: 'main', pose, data: { skeleton: ARM } });
   const sleeve = scene.add({
-    kind: 'mark', layer: 'main', parent: rig, pose: { x: 100, y: 95, width: 100, height: 10 },
+    kind: 'mark', layer: 'main', parent: rig, pose: { x: 0, y: 45, width: 100, height: 10 },
     data: { path: { kind: 'rect', x: 100, y: 95, width: 100, height: 10 }, skin: SLEEVE },
   });
-  const inner = scene.add({ kind: 'group', layer: 'main', parent: rig, pose: BOX, data: {} });
+  const inner = scene.add({ kind: 'group', layer: 'main', parent: rig, pose: { ...BOX, x: 0, y: 0 }, data: {} });
   const hand = scene.add({
-    kind: 'mark', layer: 'main', parent: inner, pose: { x: 190, y: 90, width: 20, height: 20 }, data: { joint: 'lower' },
+    kind: 'mark', layer: 'main', parent: inner, pose: { x: 90, y: 40, width: 20, height: 20 }, data: { joint: 'lower' },
   });
   const cuff = scene.add({
-    kind: 'mark', layer: 'main', parent: rig, pose: { x: 180, y: 90, width: 5, height: 20 }, data: { joint: 'lower' },
+    kind: 'mark', layer: 'main', parent: rig, pose: { x: 80, y: 40, width: 5, height: 20 }, data: { joint: 'lower' },
   });
   return { scene, rig, sleeve, hand, cuff };
 }
@@ -64,9 +64,9 @@ describe('rigFromNode', () => {
 
   it('leaves what is under a nested rig to that rig, and binds the nested rig node itself', () => {
     const { scene, rig, sleeve } = rigScene();
-    const elbow = scene.add({ kind: 'group', layer: 'main', parent: rig, pose: BOX, data: { skeleton: ARM, joint: 'lower' } });
+    const elbow = scene.add({ kind: 'group', layer: 'main', parent: rig, pose: { ...BOX, x: 0, y: 0 }, data: { skeleton: ARM, joint: 'lower' } });
     scene.add({
-      kind: 'mark', layer: 'main', parent: elbow, pose: { x: 100, y: 95, width: 100, height: 10 },
+      kind: 'mark', layer: 'main', parent: elbow, pose: { x: 0, y: 45, width: 100, height: 10 },
       data: { path: { kind: 'rect', x: 100, y: 95, width: 100, height: 10 }, skin: SLEEVE },
     });
     const parts = rigFromNode(scene, rig);
@@ -77,7 +77,7 @@ describe('rigFromNode', () => {
   it('gathers the skin of a node whose id is `__proto__` as its own entry', () => {
     const { scene, rig } = rigScene();
     scene.add({
-      id: '__proto__' as NodeId, kind: 'mark', layer: 'main', parent: rig, pose: { x: 100, y: 95, width: 100, height: 10 },
+      id: '__proto__' as NodeId, kind: 'mark', layer: 'main', parent: rig, pose: { x: 0, y: 45, width: 100, height: 10 },
       data: { path: { kind: 'rect', x: 100, y: 95, width: 100, height: 10 }, skin: SLEEVE },
     });
     const { skins } = rigFromNode(scene, rig);
@@ -133,7 +133,8 @@ describe('useRigNode', () => {
     const { seen } = mount(scene, rig);
     seen[0].pose({ lower: { rotation: Math.PI / 2 } });
     const path = scene.overrides.read(sleeve)?.path as PolygonPath;
-    expect(Array.from(path.coords, Math.round)).toEqual([100, 95, 155, 150, 145, 150, 100, 105]);
+    // In the rig node's frame, as the sleeve is stored.
+    expect(Array.from(path.coords, Math.round)).toEqual([0, 45, 55, 100, 45, 100, 0, 55]);
   });
 
   it('keeps its rig through an edit elsewhere, and binds again when what it read changes', () => {

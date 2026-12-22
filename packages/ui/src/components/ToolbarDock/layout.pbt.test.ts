@@ -4,7 +4,7 @@
  * `Object.prototype`'s names.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { canEnter, dockRows, floatOf, moveBar, resolveLayout, type BarTarget, type DockBar, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
@@ -47,9 +47,9 @@ function placesOf(layout: ToolbarLayout): Array<{ id: string; dock: string | nul
 }
 
 describe('resolveLayout', () => {
-  it('places each bar once where it may sit, keeps no empty row, and comes out as it went in', () => {
+  it('places each bar once where it may sit, keeps no empty row, and comes out as it went in', async () => {
     const t = tally();
-    fc.assert(fc.property(docks, bars, fc.option(stored, { nil: undefined }), (ds, bs, layout) => {
+    await fc.assert(fc.property(docks, bars, fc.option(stored, { nil: undefined }), (ds, bs, layout) => {
       const out = resolveLayout(ds, bs, layout);
       expect(Object.keys(out.docks).sort()).toEqual(ds.map((d) => d.id).sort());
       for (const d of ds) {
@@ -86,7 +86,7 @@ describe('resolveLayout', () => {
 });
 
 describe('moveBar', () => {
-  it('puts the bar at its target alone, and leaves every other bar where it was, in its order', () => {
+  it('puts the bar at its target alone, and leaves every other bar where it was, in its order', async () => {
     const t = tally();
     const arb = fc.tuple(docks, bars, stored).map(([ds, bs, s]) => ({ ds, bs, layout: resolveLayout(ds, bs, s) }))
       .filter(({ layout }) => placesOf(layout).length > 0)
@@ -98,7 +98,7 @@ describe('moveBar', () => {
           place.map((p) => ({ float: { ...p, x: 0, y: 0 } })),
         ) as fc.Arbitrary<BarTarget>,
       }));
-    fc.assert(fc.property(arb, ({ layout, bar, to }) => {
+    await fc.assert(fc.property(arb, ({ layout, bar, to }) => {
       const was = JSON.stringify(layout);
       const out = moveBar(layout, bar, to);
       expect(JSON.stringify(layout)).toBe(was);

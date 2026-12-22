@@ -8,6 +8,7 @@
   "packages/editing/src/actions/move/layout/types.ts",
   "packages/editing/src/actions/move/layout/view.ts",
   "packages/editing/src/actions/move/refusal.ts",
+  "packages/editing/src/actions/move/selectPressedBody.ts",
   "packages/editing/src/actions/move/session.ts",
   "packages/editing/src/actions/move/sessionOf.ts",
   "packages/editing/src/actions/move/translate.ts"
@@ -24,6 +25,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6056951,
+   "minutes": 2.2435666666666667,
+   "at": "2026-12-20T04:00:40.390Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4695166,
+   "minutes": 1.27385,
+   "at": "2026-12-20T04:01:58.055Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
   }
  ],
  "defects": [
@@ -132,6 +155,199 @@
     "id": "D14",
     "sightings": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Layout exits can bypass the page overlap rule",
+   "where": "packages/editing/src/actions/move/layout/exits.ts:52 (resolveLayoutExits)",
+   "severity": "medium",
+   "scenario": "Drag two children out of a layout on page A so their selection center is over page B and one child's dragged box still lies wholly on A. With the children and pages on the same layer, a page B with no layout qualifies as a plain group in landingOn. Both children are sent to B, bypassing the per-root overlap rule in landingPage that would keep the child whose box is still on A there.",
+   "size": "line",
+   "cause": "structural page treated as a plain container",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Descendants of reflowed siblings can follow the preview but stay behind on commit",
+   "where": "packages/editing/src/actions/move/layout/dropPass.ts:181 (runDropPass)",
+   "severity": "medium",
+   "scenario": "With absolute poses, drag one tile across grids so a sibling container shifts to close the gap. reflowCarry moves its descendants in the preview, but sourceReflow passes only the sibling pose to layoutDropOps. The scene's departure pass sees the sibling already in its slot, so it carries the descendants by zero and they return to their old positions. The same gap exists on the destination side when commitDrop writes a sibling's final pose and the arrival pass leaves it there.",
+   "fix": [
+    "packages/editing/src/actions/move/commit/layoutDrop.ts"
+   ],
+   "size": "function",
+   "cause": "source pose written before departure carry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Source reflow drops sibling pose changes that preserve both bounds and rotation",
+   "where": "packages/editing/src/actions/move/layout/dropPass.ts:105 (sourceReflow)",
+   "severity": "low",
+   "scenario": "A custom departure hook mirrors a remaining asymmetric shape around its center when it becomes the first child, leaving its measured box and rotation unchanged. This check drops the returned pose, so the shape stays unmirrored in the drag preview and changes only when the scene applies the departure on commit.",
+   "size": "line",
+   "cause": "pose equality inferred from bounds and rotation",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A growing tile grid previews its moved children but keeps its old outline",
+   "where": "packages/editing/src/actions/move/layout/dropPass.ts:93 (sourceReflow)",
+   "severity": "medium",
+   "scenario": "Move enough tiles from a tileGrid with overflow set to grow into another layout to empty its last row. tileGrid.depart returns packed survivors and smaller bounds. The drag previews the survivors at their packed positions but discards the smaller bounds, so the source grid's body and clipping stay at the old size until release.",
+   "fix": [
+    "packages/editing/src/actions/move/layout/types.ts"
+   ],
+   "size": "design",
+   "cause": "departure result reduced to child poses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Drop glides start in the wrong place when a layout changes the dragged node's layer plane",
+   "where": "packages/editing/src/actions/move/layout/glide.ts:80 (landReleased)",
+   "severity": "medium",
+   "scenario": "In a view painting layers with different plane maps, release a dragged mark onto a layout on the other layer with animated reflow enabled. layoutDropOps moves the mark to that layer. releasedPoses captured the mark's world pose in the original layer, but landReleased interprets it directly in the destination layer when rebasing, so the glide starts with a visible jump instead of starting at the ghost.",
+   "size": "function",
+   "cause": "release pose has no layer-plane conversion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An inner layout with no available slot blocks a viable outer layout from taking the drop",
+   "where": "packages/editing/src/actions/move/layout/dropPass.ts:156 (runDropPass)",
+   "severity": "medium",
+   "scenario": "Put a full reject-overflow tileGrid inside a larger stack layout. Drag an outside mark over the grid in innermost mode. The grid wins the initial spatial ranking but offers no free target, and runDropPass returns no layout pass. The enclosing stack has room and would accept the same drag if ranked by layouts that can actually place it.",
+   "fix": [
+    "packages/editing/src/actions/move/layout/container.ts"
+   ],
+   "size": "function",
+   "cause": "container ranking precedes target validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A layout exit can land the node inside a clipped-out group",
+   "where": "packages/editing/src/actions/move/layout/exits.ts:61 (resolveLayoutExits)",
+   "severity": "medium",
+   "scenario": "Put a plain group in the overflow of a clipped scrolling container, with the group fully beyond the viewport. Drag a child out of an unrelated layout and release over the invisible extension of that group on the same layer. The exit walk descends through the clip, the group's own box passes holds, and the child reparents into a group the user cannot see.",
+   "size": "function",
+   "cause": "drop hit test ignores ancestor clipping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A same-parent release glide jumps when the drop changes the parent's frame",
+   "where": "packages/editing/src/actions/move/layout/glide.ts:78 (landReleased)",
+   "severity": "medium",
+   "scenario": "Reorder a child inside a layout whose commit or follow-up layout pass moves the container's origin, such as an anchored layout that changes its bounds. The child still has the same parent ID, so settling starts from its old local ghost pose interpreted in the new frame. The first animation frame jumps by the frame change instead of starting at the saved release world pose.",
+   "size": "function",
+   "cause": "parent identity used as a proxy for frame equality",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Catching a resizing mark mid-glide preserves only its translation, losing the rest of its in-flight pose",
+   "where": "packages/editing/src/actions/move/layout/glide.ts:22 (catchGliding)",
+   "severity": "medium",
+   "scenario": "With reflow animation enabled, grab a child while its slot is changing its size. captureStartPoses uses the shown pose for the drag ghost, but the catch records only the x/y offset and translateOps applies only that offset to the authored pose. On a free translate commit the child returns to the target size, even though it was held and dragged at its intermediate size.",
+   "fix": [
+    "packages/editing/src/actions/move/capture.ts",
+    "packages/editing/src/actions/move/session.ts",
+    "packages/editing/src/actions/move/translate.ts"
+   ],
+   "size": "design",
+   "cause": "intercepted pose change represented as a translation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
     ]
    }
   }
@@ -313,8 +529,28 @@
     "at": "2026-11-26T17:32:45.207Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3108
  },
  "lines": 825,
- "firstArea": "editing.actions.move_4"
+ "firstArea": "editing.actions.move_4",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 636,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.98,
+   "gained": 1
+  }
+ ]
 }

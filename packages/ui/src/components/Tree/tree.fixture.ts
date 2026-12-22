@@ -2,7 +2,7 @@
  * Random trees for the tree's property tests; the plain model of a move they check its helpers against is
  * `Tree.fixtures`' `applyMove`, the one the stories land rows with.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DropRow } from '../../dropTarget';
 import type { TreeNode } from './treeTypes';
 

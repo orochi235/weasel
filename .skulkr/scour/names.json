@@ -347,7 +347,7 @@
  "ui.components.TokenPanel_1": "ui.components.TokenPanel.scale",
  "ui.components.TokenPanel_2": "ui.components.TokenPanel.panel",
  "ui.components.part10_1": "ui.components.tools",
- "ui.components.part10_2": "ui.components.transport",
+ "ui.components.part10_2": "ui.components.tooltip-zoom",
  "ui.components.part1_1": "ui.components.actions",
  "ui.part1_2": "ui.icons",
  "ui.part1_3": "ui.overlays",

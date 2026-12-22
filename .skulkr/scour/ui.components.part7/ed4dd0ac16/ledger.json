@@ -487,6 +487,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D30"
    }
   },
   {
@@ -513,6 +517,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D31"
    }
   },
   {
@@ -537,6 +545,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D32"
    }
   },
   {
@@ -565,6 +577,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D33"
    }
   },
   {
@@ -625,6 +641,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D34"
    }
   },
   {
@@ -742,6 +762,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D17"
    }
   },
   {
@@ -761,6 +785,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D35"
    }
   },
   {
@@ -889,6 +917,10 @@
      15,
      16
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_1",
+    "id": "D36"
    }
   },
   {
@@ -910,11 +942,409 @@
      4
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "PrefsBar can display a different value from the one used by conditions.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:173 (leafCell)",
+   "severity": "medium",
+   "scenario": "Render an alias to pose.x with values {pose: {x: 20}} and a default x of 5 → the alias control shows 5 while barReader and ctx.source.valueAt see 20, so a condition linked to that control follows 20. The cell should use the same path lookup.",
+   "size": "function",
+   "cause": "cell uses exact-key lookup while the reader also walks nested values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Editing a mixed object field in PrefsBar can overwrite its sibling fields.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:174 (leafCell)",
+   "severity": "medium",
+   "scenario": "Mark an object preference such as pose mixed across targets, then edit its x field → objectFieldContext receives no setValueAt and writes a reconstructed whole object based on defaults, replacing other fields on the targets. It should emit the field-path edit so each target keeps its own siblings.",
+   "size": "function",
+   "cause": "bar leaf context omits the mixed-field and path-write hooks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D16",
+    "sightings": [
+     2,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "PrefsBar fuses paired aliases even when the alias has a custom renderer.",
+   "where": "packages/ui/src/components/PrefsBar/barCells.tsx:42 (barCells)",
+   "severity": "medium",
+   "scenario": "An alias to a paired toggle has a custom renderer registered under the alias's own path → PrefsBar's leaf renderer would use it, but renderCells checks the target path when deciding whether to fuse the flag and skips the custom render. The alias should keep its custom control.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+    "packages/ui/src/components/PanelCells/cells.tsx"
+   ],
+   "size": "function",
+   "cause": "renderer lookup uses different paths for fusion and drawing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D17",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "PrefsBar menu edits bypass a disabled group.",
+   "where": "packages/ui/src/components/PrefsBar/barNodes.tsx:122 (barNodeChildren)",
+   "severity": "medium",
+   "scenario": "Put a checkbox in a menu group whose enableIf fails, or put the menu under a disabled section → the bar computes disabled paths but the menu button still opens an editable checkbox. barMenuRoot strips the menu group's condition and synthesizes ancestors without their conditions, so the menu resolver cannot recover the disabled state.",
+   "fix": [
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx",
+    "packages/ui/src/components/Bar/barMenuRoot.ts"
+   ],
+   "size": "design",
+   "cause": "disabled state lost when projecting the schema into a menu",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D18",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A mixed flag in a PrefsBar menu appears as checked or unchecked.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:72 (PrefsBar)",
+   "severity": "medium",
+   "scenario": "Put a true/false setting shared by several selected shapes under an as: 'menu' group and mark its path mixed. An inline control shows the disagreement, but the menu reads the representative value or default and shows one ordinary check state. Opening the menu should preserve the mixed state.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarMenu.tsx",
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/routing/src/menus/valueRows.ts"
+   ],
+   "size": "design",
+   "cause": "menu source drops mixed paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D28",
+    "sightings": [
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D52"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "PrefsBar's source allows resets that the bar conditions disable.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:158 (barSource)",
+   "severity": "medium",
+   "scenario": "In a custom cell, call ctx.source.reset on a modified setting currently disabled by enableIf. The reset planner consults stateAt to skip disabled paths, but the bar says every path is enabled and writes the default. A reset should honor the same hold as the field.",
+   "size": "function",
+   "cause": "source replaces computed conditions with unconditional free status",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D29",
+    "sightings": [
+     3,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D53"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A null preference displays its default while conditions still evaluate the value as null.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:134 (barReader)",
+   "severity": "medium",
+   "scenario": "Give a boolean with default true a stored value of null and make a neighboring control depend on that boolean. The main cell uses prefValueOrDefault and displays true. The condition and source readers skip the default for null, so the neighbor stays disabled.",
+   "size": "function",
+   "cause": "source and cell disagree on absent values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D33",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Nested action buttons ignore the field's activeIf condition.",
+   "where": "packages/ui/src/components/PrefsBar/PrefsBar.tsx:190 (leafCell)",
+   "severity": "low",
+   "scenario": "Put an action field with activeIf inside an object preference and open that preference from the bar. Even when the condition holds, the field's context has no active state because objectFieldContext consults activeAt, which the bar omitted.",
+   "size": "line",
+   "cause": "computed action state passed only for top-level leaves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part6",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D34",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part6",
+    "id": "D55"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Unlabeled ticks disappear in the ruler's line style",
+   "where": "packages/ui/src/components/Ruler/Ruler.module.css:63 (.line .tick)",
+   "severity": "medium",
+   "scenario": "Supply ticks with at values and omit some labels with look=\"line\". Those absolutely positioned ticks have no content and no explicit height, so their left border is zero pixels tall. The ruler should still draw a line at every tick.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.module.css"
+   ],
+   "size": "line",
+   "cause": "line height depends on optional label content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part7",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D17",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "End-mark labels extend outward in the ruler's line style",
+   "where": "packages/ui/src/components/Ruler/Ruler.module.css:57 (.mark[data-side='end'] .label)",
+   "severity": "medium",
+   "scenario": "Put a label on a mark at 1 with side=\"end\" on a line-style ruler spanning 0 to 1. The label is a static block in this style, so right: 0 has no effect and the label extends outside the ruler. Its documented side should make it hang inward.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.module.css"
+   ],
+   "size": "line",
+   "cause": "inward positioning only works on absolutely positioned labels",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part7",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D20",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The ruler drops callback-ref cleanup",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:104 (Ruler)",
+   "severity": "medium",
+   "scenario": "Give the ruler a React callback ref that attaches a native listener and returns its cleanup. On unmount React calls the wrapper with null because the wrapper discarded the cleanup return value. The listener cleanup supplied by the caller never runs.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "forwarded ref return value discarded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part7",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D15",
+     "sightings": [
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Ruler thinning can hide a real label beside an empty label",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:119 (Ruler)",
+   "severity": "medium",
+   "scenario": "Return null from the spaced-tick formatter for every other tick, or supply a mark with label={null}. An empty label span still provides a point that reserves the collision gap, so a neighboring real label can disappear even though nothing is drawn in the competing slot.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "empty label slots participate in collision detection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part7",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D16",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Ruler label collisions go stale when fonts change without a ruler resize",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:109 (Ruler)",
+   "severity": "medium",
+   "scenario": "Render the 480px fixed-width ruler with a loaded-later numeric face. If adjacent labels fit in the fallback but overlap after the face loads, the ruler box has the same width and height and the layout effect does not run again. Collision decisions should reflect the final label geometry.",
+   "fix": [
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "label geometry observed only on ruler renders",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part7",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D18",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Collision detection skips wrapped ruler marks.",
+   "where": "packages/ui/src/components/Ruler/Ruler.tsx:73 (thinTickLabels)",
+   "severity": "medium",
+   "scenario": "Put an always-shown RulerMark inside a display-contents span, with a tick label at the same position. The mark renders and positions normally through scale context, but the direct-child selector never measures its label. The tick label stays visible over it.",
+   "size": "function",
+   "cause": "rendered marks are found only among direct DOM children",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_1",
+    "commit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part7",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D27",
+     "sightings": [
+      4
+     ]
+    }
+   }
   }
  ],
  "target": 2600,
  "lines": 2019,
- "reviewAt": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+ "reviewAt": "a746021177754f604e980e5eb0ef5475f557fd8b",
  "fixMoves": [
   {
    "run": 423,
@@ -949,6 +1379,13 @@
    "after": 5,
    "from": "a38f8454c43cae2b3d25e4681a2eff613d01c5d7",
    "to": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "changed": false
+  },
+  {
+   "run": 762,
+   "after": 5,
+   "from": "bdab476575f8f116c4e4e45c7d8eb4bf8e7c0e63",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
    "changed": false
   }
  ]

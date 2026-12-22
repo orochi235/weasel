@@ -3,7 +3,7 @@
  * flat, the step count taken whole, and the chroma envelope continuous and finite.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { hexToOklchDeg } from './colorSpaces';
 import { colorRamp, rampColor, type ColorRampOptions } from './ramp';
 import { chromaAt, type ChromaCurve } from './chromaCurve';
@@ -26,10 +26,10 @@ const options: fc.Arbitrary<ColorRampOptions> = fc.record({
 }, { requiredKeys: [] });
 
 describe('colorRamp', () => {
-  it('holds floor(steps) samples, each a #rrggbb, its ends the two colors', () => {
+  it('holds floor(steps) samples, each a #rrggbb, its ends the two colors', async () => {
     const t = tally();
     const steps = fc.oneof(fc.integer({ min: -2, max: 12 }), fc.double({ min: -2, max: 12, noNaN: true }), fc.constant(Number.NaN));
-    fc.assert(fc.property(hex6, hex6, steps, options, (from, to, n, opts) => {
+    await fc.assert(fc.property(hex6, hex6, steps, options, (from, to, n, opts) => {
       const ramp = colorRamp(from, to, n, opts);
       const want = Number.isNaN(n) ? 0 : Math.max(0, Math.floor(n));
       expect(ramp).toHaveLength(want);
@@ -40,15 +40,15 @@ describe('colorRamp', () => {
     t.atLeast('ends', 25);
   }, timeoutFor(RUNS, 3));
 
-  it('is flat between a color and itself', () => {
-    fc.assert(fc.property(hex6, fc.double({ min: 0, max: 1, noNaN: true }), options, (c, t, opts) => {
+  it('is flat between a color and itself', async () => {
+    await fc.assert(fc.property(hex6, fc.double({ min: 0, max: 1, noNaN: true }), options, (c, t, opts) => {
       expect(rampColor(c, c, t, opts)).toBe(c);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('runs backward when its ends swap, in the spaces that cut a straight line, to within a byte', () => {
+  it('runs backward when its ends swap, in the spaces that cut a straight line, to within a byte', async () => {
     const bytes = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-    fc.assert(fc.property(hex6, hex6, fc.integer({ min: 0, max: 8 }), fc.constantFrom('oklab', 'srgb', 'srgb-linear'), (a, b, k, space) => {
+    await fc.assert(fc.property(hex6, hex6, fc.integer({ min: 0, max: 8 }), fc.constantFrom('oklab', 'srgb', 'srgb-linear'), (a, b, k, space) => {
       const t = k / 8;
       // A channel landing on a half rounds whichever way the float sum falls.
       const there = bytes(rampColor(a, b, t, { space }));
@@ -57,9 +57,9 @@ describe('colorRamp', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
-  it('lays each sample under the chroma envelope, where it fits the gamut', () => {
+  it('lays each sample under the chroma envelope, where it fits the gamut', async () => {
     const t = tally();
-    fc.assert(fc.property(hex6, hex6, fc.double({ min: 0, max: 1, noNaN: true }), options, curve, (from, to, at, opts, chroma) => {
+    await fc.assert(fc.property(hex6, hex6, fc.double({ min: 0, max: 1, noNaN: true }), options, curve, (from, to, at, opts, chroma) => {
       const out = rampColor(from, to, at, { ...opts, chroma });
       expect(out).toMatch(HEX);
       const s = hexToOklchDeg(out);
@@ -72,9 +72,9 @@ describe('colorRamp', () => {
 });
 
 describe('chromaAt', () => {
-  it('is finite, flat past the range, between its three levels inside it, and continuous at every joint', () => {
+  it('is finite, flat past the range, between its three levels inside it, and continuous at every joint', async () => {
     const t = tally();
-    fc.assert(fc.property(curve, fc.double({ min: -0.5, max: 1.5, noNaN: true }), (c, L) => {
+    await fc.assert(fc.property(curve, fc.double({ min: -0.5, max: 1.5, noNaN: true }), (c, L) => {
       const v = chromaAt(L, c);
       expect(Number.isFinite(v)).toBe(true);
       const [lo, hi] = c.lRange;

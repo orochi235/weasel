@@ -42,6 +42,9 @@ export interface SpringVoices {
   rest(from: readonly number[], velocity: readonly number[], coast: boolean, replaces?: string): void;
   /** Adds `delta` to the rest: an offset that shows on top of the target's holds. */
   lift(delta: readonly number[]): void;
+  /** Both voices' velocity with the move's taken at `ws` axis by axis, a rotation's by its first
+   *  axis's: how fast it moves what shows, where only that share of the move does. */
+  velocityShowing(ws: readonly number[]): number[];
   /** Sets the animation's velocity, by way of the rest. */
   push(velocity: readonly number[]): void;
   /** Whether every voice has landed, as of the last frame. */
@@ -96,6 +99,13 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     adjust(v, from, 1);
   };
 
+  /** `velocity` taken at `ws` axis by axis, a rotation's by its first axis's. */
+  const scaled = (velocity: readonly number[], ws: readonly number[]): number[] => {
+    const out = velocity.map((x, i) => x * ws[i]!);
+    for (const at of rotationBlocks(ax) ?? []) for (let i = at; i < at + 4; i++) out[i] = velocity[i]! * ws[at]!;
+    return out;
+  };
+
   const drop = (v: { id: number }): void => {
     if (v.id < 0) return;
     const own = codec.own(v.id);
@@ -119,9 +129,12 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     scaleMove(ws) {
       if (moving.id < 0) return;
       const m = of(moving);
-      const velocity = m.velocity.map((x, i) => x * ws[i]!);
-      for (const at of rotationBlocks(ax) ?? []) for (let i = at; i < at + 4; i++) velocity[i] = m.velocity[i]! * ws[at]!;
-      cue(moving, scaleOffsetBy(ax, m.value, ws), velocity, rest());
+      cue(moving, scaleOffsetBy(ax, m.value, ws), scaled(m.velocity, ws), rest());
+    },
+    velocityShowing(ws) {
+      const a = of(moving);
+      const b = of(resting);
+      return composeVelocities(ax, scaleOffsetBy(ax, a.value, ws), scaled(a.velocity, ws), b.value, b.velocity);
     },
     rest(from, velocity, coast, replaces) {
       coasting = coast;

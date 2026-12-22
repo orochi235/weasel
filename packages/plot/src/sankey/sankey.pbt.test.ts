@@ -4,7 +4,7 @@
  * inside the box.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, sankeyData, tally, timeoutFor } from '../pbt.fixture';
 import { sankeyLayout, sankeyNodes } from './layout';
 
@@ -15,9 +15,9 @@ const box = fc.record({
 });
 
 describe('sankeyLayout', () => {
-  it('conserves flow at every node, inside the box', () => {
+  it('conserves flow at every node, inside the box', async () => {
     const seen = tally();
-    fc.assert(fc.property(sankeyData, box, (data, b) => {
+    await fc.assert(fc.property(sankeyData, box, (data, b) => {
       const layout = sankeyLayout(data, b);
       const labels = sankeyNodes(data);
       expect(layout.nodes.map((n) => n.label)).toEqual(labels);
@@ -61,9 +61,9 @@ describe('sankeyLayout', () => {
     seen.atLeast('stacked', RUNS / 4);
   }, timeoutFor(RUNS, 3));
 
-  it('puts each link\'s target in a later column, unless the link closes a cycle', () => {
+  it('puts each link\'s target in a later column, unless the link closes a cycle', async () => {
     const seen = tally();
-    fc.assert(fc.property(sankeyData, (data) => {
+    await fc.assert(fc.property(sankeyData, (data) => {
       const layout = sankeyLayout(data, { x: 0, y: 0, width: 600, height: 400 });
       const forward = layout.links.filter((r) => layout.nodes[r.target]!.column > layout.nodes[r.source]!.column);
       for (const r of layout.links) if (!forward.includes(r)) seen.count('back');

@@ -4,7 +4,7 @@
  * trees, and moves of the active node alone.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createMenuController, type MenuController } from '@weasel-js/menu';
 import { mirrorFocusedTree } from './accessibleMirror';
 import { createHud } from './hud';
@@ -15,9 +15,9 @@ import type { HudAccessibleNode, Widget } from './widget';
 const RUNS = 150;
 
 describe('accessibleMenu', () => {
-  it('holds every row of each open level in order, with its role and states, the open submenu nested under its row', () => {
+  it('holds every row of each open level in order, with its role and states, the open submenu nested under its row', async () => {
     const seen = tally();
-    fc.assert(fc.property(menuLevel(3), fc.array(fc.nat(), { maxLength: 4 }), fc.option(fc.nat(), { nil: undefined }), (entries, path, hover) => {
+    await fc.assert(fc.property(menuLevel(3), fc.array(fc.nat(), { maxLength: 4 }), fc.option(fc.nat(), { nil: undefined }), (entries, path, hover) => {
       const c = createMenuController({ entries, onClose: () => {} });
       openPath(c, path);
       if (hover !== undefined) {
@@ -148,14 +148,14 @@ function checkMirror(canvas: HTMLElement, focused: Live | null): HTMLElement | n
 }
 
 describe('mirrorFocusedTree (stateful)', () => {
-  it('mirrors exactly the focused tree, ids unique, and moves only the pointer when the active node alone moves', () => {
+  it('mirrors exactly the focused tree, ids unique, and moves only the pointer when the active node alone moves', async () => {
     const seen = tally();
     const step = fc.oneof(
       fc.record({ kind: fc.constant('focus' as const), which: fc.constantFrom(0, 1, null) }),
       fc.record({ kind: fc.constant('replace' as const), which: fc.constantFrom(0, 1), node: tree(3), at: fc.nat({ max: 20 }) }),
       fc.record({ kind: fc.constant('move' as const), which: fc.constantFrom(0, 1), at: fc.nat({ max: 20 }) }),
     );
-    fc.assert(fc.property(tree(3), tree(3), fc.array(step, { maxLength: 12 }), (t0, t1, steps) => {
+    await fc.assert(fc.property(tree(3), tree(3), fc.array(step, { maxLength: 12 }), (t0, t1, steps) => {
       const canvas = document.createElement('canvas');
       document.body.appendChild(canvas);
       const hud = createHud();

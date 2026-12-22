@@ -4,7 +4,7 @@
  * `attract`, and `stepStops` against plain models.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { attract, sliderKey, stepStops, usableStops, type SliderKeyShape } from './slider';
 
@@ -23,9 +23,9 @@ const onGrid = (v: number, origin: number, s: number): boolean => {
 };
 
 describe('sliderKey', () => {
-  it('lands inside the bounds, on a step or a bound, moving the way the key points', () => {
+  it('lands inside the bounds, on a step or a bound, moving the way the key points', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       track.chain(([min, max]) => fc.record({
         min: fc.constant(min), max: fc.constant(max),
         thumbs: fc.array(fc.double({ min, max, noNaN: true }), { minLength: 1, maxLength: 3 }).map((v) => v.sort((a, b) => a - b).map((value) => ({ value }))),
@@ -85,9 +85,9 @@ describe('sliderKey', () => {
     t.atLeast('ordered', RUNS / 8);
   }, timeoutFor(RUNS, 2));
 
-  it('with stops, moves by whole stops, and stays where none lies the way the key points', () => {
+  it('with stops, moves by whole stops, and stays where none lies the way the key points', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.uniqueArray(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 8 }).map((s) => s.sort((a, b) => a - b)),
       fc.integer({ min: 0, max: 100 }), fc.constantFrom(...KEYS.slice(0, 6)), fc.boolean(),
       (stops, from, key, shift) => {
@@ -110,8 +110,8 @@ describe('stops', () => {
     fc.record({ value: fc.integer({ min: -5, max: 15 }), label: fc.option(fc.constantFrom('x', 'y', 'z'), { nil: undefined }) }),
   ), { maxLength: 10 });
 
-  it('usableStops keeps those in range, once each, ascending, with the first label given', () => {
-    fc.assert(fc.property(stopList, (stops) => {
+  it('usableStops keeps those in range, once each, ascending, with the first label given', async () => {
+    await fc.assert(fc.property(stopList, (stops) => {
       const got = usableStops(stops, 0, 10);
       const all = stops.map((s) => (typeof s === 'number' ? { value: s, label: undefined } : s)).filter((s) => s.value >= 0 && s.value <= 10);
       const want = [...new Set(all.map((s) => s.value))].sort((a, b) => a - b)
@@ -120,9 +120,9 @@ describe('stops', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('attract snaps to the nearest stop within reach, else stays', () => {
+  it('attract snaps to the nearest stop within reach, else stays', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 100 }), { maxLength: 6 }), fc.double({ min: 0, max: 100, noNaN: true }), fc.constantFrom(0, 0.01, 0.05, 0.2), (stops, v, tol) => {
+    await fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 100 }), { maxLength: 6 }), fc.double({ min: 0, max: 100, noNaN: true }), fc.constantFrom(0, 0.01, 0.05, 0.2), (stops, v, tol) => {
       const f = (x: number): number => x / 100;
       const got = attract(v, stops, tol, f);
       const near = stops.filter((s) => Math.abs(f(s) - f(v)) <= tol);
@@ -135,8 +135,8 @@ describe('stops', () => {
     t.atLeast('stayed', RUNS / 10);
   }, timeoutFor(RUNS, 3));
 
-  it('stepStops goes count stops along, saturating at the last stop, and never back toward one', () => {
-    fc.assert(fc.property(
+  it('stepStops goes count stops along, saturating at the last stop, and never back toward one', async () => {
+    await fc.assert(fc.property(
       fc.uniqueArray(fc.integer({ min: 0, max: 50 }), { minLength: 1, maxLength: 8 }).map((s) => s.sort((a, b) => a - b)),
       fc.integer({ min: -5, max: 55 }), fc.constantFrom<1 | -1>(1, -1), fc.integer({ min: 1, max: 12 }),
       (stops, v, dir, count) => {
@@ -156,9 +156,9 @@ describe('shrunk counterexamples', () => {
 });
 
 describe('sliderKey with an endless end', () => {
-  it('rests in the range on its step grid or on an end stop, and reaches an end stop one press past the range', () => {
+  it('rests in the range on its step grid or on an end stop, and reaches an end stop one press past the range', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.integer({ min: -50, max: 50 }), fc.integer({ min: 1, max: 200 }), fc.constantFrom(1, 3, 7, 10),
       fc.integer({ min: 1, max: 40 }), fc.integer({ min: 1, max: 40 }), fc.constantFrom('min', 'max', 'both' as const),
       fc.nat(), fc.constantFrom('ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'),

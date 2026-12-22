@@ -1,0 +1,615 @@
+{
+ "area": "apps.ui-lab.src.badge_2",
+ "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+ "files": [
+  "apps/ui-lab/src/badge/compose/splineAnchors.ts",
+  "apps/ui-lab/src/badge/compose/splineGeometry.ts",
+  "apps/ui-lab/src/badge/compose/splineInput.ts",
+  "apps/ui-lab/src/badge/compose/splineKeys.ts",
+  "apps/ui-lab/src/badge/effectParams.ts",
+  "apps/ui-lab/src/badge/effects.ts",
+  "apps/ui-lab/src/badge/octants/Octants.module.css",
+  "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx",
+  "apps/ui-lab/src/badge/params.ts",
+  "apps/ui-lab/src/badge/shapeParams.ts",
+  "apps/ui-lab/src/badge/shapes/Shapes.module.css",
+  "apps/ui-lab/src/badge/shapes/ShapesInstrument.tsx",
+  "apps/ui-lab/src/badge/shapes/shapesConfig.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5025967,
+   "minutes": 1.7379666666666667,
+   "at": "2026-12-20T05:57:20.094Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4841371,
+   "minutes": 1.7404666666666666,
+   "at": "2026-12-20T05:59:05.132Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4731629,
+   "minutes": 1.63755,
+   "at": "2026-12-20T06:00:43.968Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The valleyR sweep's top cell is labeled 45 but drawn at 42, so it shows the same curve as the cell before it",
+   "where": "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx:34 (SWEEPS)",
+   "severity": "low",
+   "scenario": "open \"Quatrefoil octants\" at the panel defaults (spikeR 50, lobeR 42). The valleyR row draws cells for 5, 15, 25, 35 and 45. `quatrefoilRadius` clamps valleyR to `min(spikeR, lobeR)` = 42 (packages/ui/src/components/Badge/bases/Quatrefoil.tsx:89), so the cell captioned \"valleyR = 45\" draws valleyR 42. It shows a value the base never draws, and the lobe's whole height collapses into the valley. The cell should show a value the base actually draws, or the sweep should stop at the clamp.",
+   "fix": [
+    "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx"
+   ],
+   "size": "line",
+   "cause": "sweep values not held inside the base's clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The octants page's rotation and samples controls change nothing it draws",
+   "where": "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx:12 (config)",
+   "severity": "low",
+   "scenario": "the panel is `f.schema(QUATREFOIL_PARAMS)`, which includes `rotation` and `samples`. `OctantPlot` samples its own `STEPS` and draws the unrotated profile, so moving either slider redraws nothing. The intro text says \"every other param is as the panel sets it\". Each drag still records an undo step that changes nothing.",
+   "fix": [
+    "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx"
+   ],
+   "size": "line",
+   "cause": "panel schema wider than the plot reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Changing the anchor count moves the far end anchor onto a different slot, so its radius and weight jump",
+   "where": "apps/ui-lab/src/badge/compose/splineAnchors.ts:47 (withAnchorCount)",
+   "severity": "medium",
+   "scenario": "octant mode, defaults (count 5, r4 = 46 at the diagonal). Drag the \"Anchors\" slider to 6: `withAnchorCount` only rewrites `count` and `s0…s5`, so slot 4 (the old end, r 46) becomes an interior anchor at s = 0.8 and the new end is slot 5, read from `OCTANT_SPLINE_DEFAULTS.r5` (42) or whatever stale value an earlier larger count left there. The diagonal radius drops 46 → 42 and the end's weight changes too; going back 6 → 5 makes slot 4 the end again, so the curve's end radius follows the slider rather than staying put. The end anchor's r/w (slot `count-1`) should be carried to slot `n-1` when the count changes (quadrant mode is spared only because `readAnchors` reads the far end from slot 0).",
+   "size": "function",
+   "cause": "end anchor identified by slot index, not carried on resize",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The editor reads anchors in slot order while the base sorts them by s, so out-of-order slots draw two different curves",
+   "where": "apps/ui-lab/src/badge/compose/splineAnchors.ts:32 (readAnchors)",
+   "severity": "low",
+   "scenario": "a curve whose `s` slots are not ascending, e.g. `{ count: 3, s0: 0.4, s1: 1, s2: 0.2 }` from saved or pasted params. `extractAnchorPairs` (packages/ui/src/components/Badge/bases/OctantSpline.tsx:80) sorts by `s` and then pins the smallest to 0 and the largest to 1, and in quadrant mode copies the *sorted* first's r/w to the far end. `readAnchors` pins slot 0 to 0 and the last slot to 1 and mirrors slot 0. So the editor draws and hit-tests a different curve from the one the badge renders, and `dragInterior` clamps between neighbors that aren't in order. The same rule is answered two ways. The editor's own edits keep the slots ordered, so only state from outside the editor reaches this.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineAnchors.ts",
+    "packages/ui/src/components/Badge/bases/OctantSpline.tsx"
+   ],
+   "size": "function",
+   "cause": "duplicated anchor extraction without the sort",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D9",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The spline editor's curve is drawn with coarse facets near the diagonal in octant mode",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:44 (sampleCurve)",
+   "severity": "low",
+   "scenario": "`sampleCurve` takes evenly spaced steps in s, but in octant mode θ = asin(s)/2, so the steps bunch up near the cardinal axis and spread out near the diagonal. The last step, from s = 191/192 to s = 1, spans about 0.051 rad (≈2.9°): at the default end radius of 46, that is one straight chord about 2.3 units long. The base draws the outline with even steps in θ (`splineVertices`), so near the far end the editor's polyline cuts across the curve the badge actually draws. Shift-drag reads its normal from these same samples (`normalAxisAt`), so an anchor near s = 1 slides along a normal taken from that long chord. Sampling evenly in θ and converting with `thetaToS` fixes both.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "uniform sampling in s, not θ",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D10",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The \"Copy changed params\" snippet can't be pasted where its header says it goes",
+   "where": "apps/ui-lab/src/badge/shapes/shapesConfig.ts:42 (shapeParamsSnippet)",
+   "severity": "low",
+   "scenario": "Change a hexagon's `tipHeight` to 30 and press \"Copy changed params\". The copied text is `// New defaults for SHAPE_PARAMS:` followed by `hexagon: { tipHeight: 30, }`. Two problems:",
+   "fix": [
+    "apps/ui-lab/src/badge/shapes/shapesConfig.ts"
+   ],
+   "size": "line",
+   "cause": "snippet header names the wrong target",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A Firefox mouse-wheel notch is smaller than WHEEL_NOTCH, so an anchor's weight changes only every other notch",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:99 (WHEEL_NOTCH / wheelWeight)",
+   "severity": "low",
+   "scenario": "the dispatcher hands `deltaY` over in pixels, converting Firefox's line-mode notch (3 lines) to 48 px (useGestureDispatcher.listeners.test.tsx:192–195). `WHEEL_NOTCH = 100` assumes Chrome's 100 px notch, so in Firefox one notch yields `trunc(48/100) = 0` and only carries; the weight changes on the 3rd notch, then every ~2 notches. The doc says \"a tenth per notch\". Should count a notch in a way that holds for both (e.g. a smaller notch size, or one step per event with sign when |deltaY| reaches a line's worth).",
+   "size": "line",
+   "cause": "notch size hard-wired to Chrome's pixel delta",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.ui-lab.badge",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D14",
+    "sightings": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Growing the spline's anchor count duplicates the previous endpoint as an interior anchor",
+   "where": "apps/ui-lab/src/badge/compose/splineAnchors.ts:75 (withAnchorCount)",
+   "severity": "medium",
+   "scenario": "With the default five anchors, grow the count to six. The old endpoint radius 46 is copied to slot 5, but also remains in slot 4, the new interior anchor at s = 0.8. Slot 5's previously inactive radius 42 is lost. Growing by one should add an interior anchor while retaining one copy of the old endpoint.",
+   "size": "design",
+   "cause": "endpoint copied without moving the newly active slot into the interior",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Shift-drag can freeze an interior anchor when the curve is collapsed",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:130 (normalAxisAt)",
+   "severity": "low",
+   "scenario": "In the default five-anchor octant B-spline, move the first four radii to zero and leave the last radius positive. Shift-drag the dot at the origin. Hit testing selects the last of the coincident dots, which is an interior anchor. The initial B-spline samples all have radius zero, so the sampled tangent vanishes and projection returns the origin for every pointer position. The edit needs a usable direction when the sampled tangent vanishes.",
+   "size": "function",
+   "cause": "zero tangent normalized to a zero projection axis",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Dragging an anchor past the center can increase its radius again",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:70 (pointToPolar)",
+   "severity": "medium",
+   "scenario": "Drag an interior dot inward and continue down past the center to (0, 8). The angle clamps toward the cardinal ray, but the radius grows back to 8, making the dot move outward on the opposite side of the center from the pointer. A point on that side of the sector should project to the origin.",
+   "size": "function",
+   "cause": "angle clamping keeps the radius of the original out-of-sector point",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reversing a partial trackpad scroll can step the weight in the opposite direction",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:149 (wheelWeight)",
+   "severity": "low",
+   "scenario": "Over one anchor, accumulate +85 px with small trackpad events, then reverse by 48 px within the same scroll. The net travel is still +37 px, but the event-size fallback applies an upward weight step and clears the accumulated travel. The reverse motion should cancel part of the existing accumulation.",
+   "size": "function",
+   "cause": "per-event notch fallback ignores the sign of accumulated travel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Shape controls offer long ranges that drawing silently clamps",
+   "where": "apps/ui-lab/src/badge/shapeParams.ts:13 (SHAPE_PARAMS)",
+   "severity": "low",
+   "scenario": "On the default hexagon, adjust tip truncation from 25 to 49. The panel changes and the export records 49, but Hexagon clamps every value in that span to 25. The default house similarly accepts peak heights from 32 to 60 while drawing all of them at 32, and a perforated badge with radius 8 draws pitch 16 for every pitch from 6 to 16. The controls should expose the effective bounds for the current related values.",
+   "fix": [
+    "apps/ui-lab/src/badge/shapes/shapesConfig.ts"
+   ],
+   "size": "design",
+   "cause": "static slider ranges omit constraints between parameters",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Coalesced Firefox wheel notches change anchor weight by too little",
+   "where": "apps/ui-lab/src/badge/compose/splineGeometry.ts:145 (wheelWeight)",
+   "severity": "low",
+   "scenario": "A Firefox wheel event containing two three-line notches arrives as 96 pixels. At weight 1, the function returns 0.9 and clears carry, although the same two notches delivered separately produce 0.8.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineActions.ts"
+   ],
+   "size": "design",
+   "cause": "browser-independent pixel threshold discards line-mode notch count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The Puffs width slider offers two steps the effect ignores",
+   "where": "apps/ui-lab/src/badge/effectParams.ts:18 (EFFECT_PARAMS.puffs)",
+   "severity": "low",
+   "scenario": "Set bump width to 6, then 5 or 4. Puffs uses a minimum effective width of 6 for its bump count, so the preview stays at 6 while the panel and exported params report the lower value.",
+   "size": "line",
+   "cause": "slider minimum disagrees with renderer minimum",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Spacing sliders accept values that the selected radius makes ineffective",
+   "where": "apps/ui-lab/src/badge/effectParams.ts:24 (EFFECT_PARAMS)",
+   "severity": "low",
+   "scenario": "With default Bites radius 3, the spacing slider can reach 2 while the effect uses at least 6.5. Scallops similarly allows 4 at radius 4 but uses at least 8.5, and Perforations allows 2 at radius 3 but uses at least 6. The Perforated shape at its default radius 3.5 allows pitch 6 but uses 7. Editing within these intervals changes the reported parameter without changing the rendered spacing.",
+   "fix": [
+    "apps/ui-lab/src/badge/shapeParams.ts"
+   ],
+   "size": "design",
+   "cause": "fixed slider ranges ignore radius-dependent spacing floors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Radius sweeps also change the effective valley radius without saying so",
+   "where": "apps/ui-lab/src/badge/octants/OctantsInstrument.tsx:42 (SWEEPS)",
+   "severity": "low",
+   "scenario": "At the default valleyR of 25, the spikeR sweep includes a 15 cell. quatrefoilRadius also lowers that cell's valley to 15. The row says every other parameter stays as set in the panel, and the valleyR sweep already accounts for the same renderer clamp. The radius sweeps should indicate the effective valley change or limit the swept values to preserve the panel valley.",
+   "size": "function",
+   "cause": "renderer couples valley radius to both swept tip radii",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Copy changed params silently fails when clipboard access is denied",
+   "where": "apps/ui-lab/src/badge/shapes/ShapesInstrument.tsx:54 (Gallery)",
+   "severity": "low",
+   "scenario": "Change a shape parameter and click Copy changed params in a browser that denies clipboard writes. copyText resolves to false, but the gallery shows the same textarea as on success and gives no indication that the clipboard still contains its previous content.",
+   "size": "function",
+   "cause": "clipboard result is discarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Spline snapping can violate the minimum anchor separation",
+   "where": "apps/ui-lab/src/badge/compose/splineAnchors.ts:134 (withInsertedAnchor)",
+   "severity": "low",
+   "scenario": "Change the count to four so the inner anchors sit at 1/3 and 2/3. Alt-click immediately after the 1/3 anchor. The insertion lower bound of 0.343333… rounds down to 0.343, leaving less than the promised 0.01 gap. The same clamp-then-round sequence in heldS lets the second interior anchor drag or key left to 0.338, less than the promised 0.005 from 1/3.",
+   "fix": [
+    "apps/ui-lab/src/badge/compose/splineGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "snapping runs after the bounds check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Shape default snippets give the same paste instructions for incompatible formats",
+   "where": "apps/ui-lab/src/badge/shapes/shapesConfig.ts:50 (shapeParamsSnippet)",
+   "severity": "low",
+   "scenario": "Change Square erosion to 0.4 and copy changed params. The snippet emits `erosion: 0.4,` and says it supplies new defaults for both the renderer's DEFAULTS and the lab's SHAPE_PARAMS. Pasting that line into SHAPE_PARAMS replaces a config field with a number and fails typechecking. The lab needs the first argument of `num(0.16, 0, 1, 0.02)` changed.",
+   "size": "line",
+   "cause": "one source format described as valid at both destinations",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.ui-lab.src.badge",
+ "carried": {
+  "area": "apps.ui-lab.badge",
+  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.6369132000000002,
+    "minutes": 3.5050000000000003,
+    "at": "2026-11-29T15:35:17.734Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.7894937999999999,
+    "minutes": 1.9490166666666666,
+    "at": "2026-11-29T15:37:14.867Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9183321999999999,
+    "minutes": 2.2663,
+    "at": "2026-11-29T15:39:31.094Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.8479206,
+    "minutes": 2.095566666666667,
+    "at": "2026-11-29T15:41:37.032Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.3565714000000002,
+    "minutes": 3.6575166666666665,
+    "at": "2026-11-29T15:45:16.678Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 0.6596358,
+    "minutes": 1.57195,
+    "at": "2026-11-29T15:46:51.250Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.646247,
+    "minutes": 1.7355333333333334,
+    "at": "2026-11-29T15:48:35.600Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.6730084000000001,
+    "minutes": 1.6113833333333332,
+    "at": "2026-11-29T15:50:12.503Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.3279696,
+    "minutes": 3.2751833333333336,
+    "at": "2026-11-29T15:53:29.213Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0,
+    "minutes": 0,
+    "at": "2026-12-04T04:38:58.445Z",
+    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+    "findings": 0
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.143334,
+    "minutes": 0.12776666666666667,
+    "at": "2026-12-05T00:17:59.669Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+    "findings": 1
+   }
+  ],
+  "after": 11,
+  "lines": 1136
+ },
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  }
+ ],
+ "lines": 1083
+}

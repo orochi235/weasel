@@ -6257,3 +6257,29 @@ Calls the lanes made without a ruling:
   that takes `cue`, with that read still wrong, was the alternative.
 - A subject whose state a patch steps by the frame costs a pass of its own after the first, since a mix cannot say
   which subjects will be read. `stepMs` on the mix avoids it.
+
+## Read-only editing sessions (2026-12-19)
+
+- Read-only is an option on an editing session, not a `<SceneCanvas>` prop, so a 3D host and an action's `scene` dep
+  get it the same way. A prop would have been a second switch that a panel over the same scene could not see.
+- A read-only session throws from a named edit and answers `false` from `applyBatch`, as a locked node and a refused
+  batch do. Ignoring edits silently was the alternative; it would hide a viewer wired to editing code.
+- Every node answers `isLocked` in one, so a panel over it shows its nodes as locked.
+- A drag bound on a read-only canvas still previews, then goes back when let go. Leaving out the editing presets
+  avoids it.
+- A journal open when a session turns read-only may finish, since its edits are already in the document.
+
+## Minimap markers, resize behaviors, and drops beside connectors (2026-12-19)
+
+- A minimap's `markers` are its other views; the main one keeps the indicator rather than becoming a marker.
+- `FeaturePreset.resizeBehaviors` joins the `resizePolicy` dep rather than the resize binding, so `transform.again`
+  replays them, and a source a child of the canvas publishes for that dep drops them.
+- A dragged mark with `derivePath` and no `derivePose` never reparents on a drop, in any scene and into any container,
+  a plain group included. Before, a canvas with no `canDropInto` reparented one into a group. A page drop still moves
+  it to another page with what it follows.
+
+## Audit scour fix 768 (2026-12-19): SwatchGrid
+
+- 2026-12-19 (the fixer's call): palettes sharing one ring too short for them all each take a swatch's room first, and
+  the rest goes by how much longer each is; the space between them narrows, to nothing if it must, before either has less
+  than a swatch. Each taking a share in proportion to its length alone, with the space held fixed, was the alternative.

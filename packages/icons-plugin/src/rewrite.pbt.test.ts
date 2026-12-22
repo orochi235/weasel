@@ -6,7 +6,7 @@
  * every one back. Any text at all goes through every pass without a crash.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { annotateRefs, libraryAnnotations } from './annotate';
 import { collectIconRefs } from './collect';
 import { parseModule } from './parse';
@@ -14,11 +14,11 @@ import { rewriteIconCalls } from './rewrite';
 import { module, namespaceOf, runs, timeoutFor } from './pbt.fixture';
 
 describe('rewriteIconCalls on generated modules', () => {
-  it('collects every live call qualified, and the annotated refs, from a rewrite that parses', () => {
+  it('collects every live call qualified, and the annotated refs, from a rewrite that parses', async () => {
     let followed = 0;
     let refs = 0;
     let dynamic = 0;
-    fc.assert(fc.property(module, (m) => {
+    await fc.assert(fc.property(module, (m) => {
       expect('error' in parseModule(m.code, 'm.ts'), m.code).toBe(false);
       const warnings: string[] = [];
       const out = rewriteIconCalls(m.code, 'm.ts', namespaceOf, (w) => warnings.push(w));
@@ -43,9 +43,9 @@ describe('rewriteIconCalls on generated modules', () => {
     expect(dynamic).toBeGreaterThan(10);
   }, timeoutFor(300, 20));
 
-  it('gives a library chunk stripped of its annotations every one back, once', () => {
+  it('gives a library chunk stripped of its annotations every one back, once', async () => {
     let restored = 0;
-    fc.assert(fc.property(module, (m) => {
+    await fc.assert(fc.property(module, (m) => {
       const out = rewriteIconCalls(m.code, 'm.ts', namespaceOf);
       const code = out?.code ?? m.code;
       const named = collectIconRefs(code, 'm.ts');
@@ -80,9 +80,9 @@ describe('the passes on any text', () => {
     fc.array(fc.oneof({ weight: 1, arbitrary: token }, { weight: 2, arbitrary: fc.constantFrom(`icon('x');`, `i('y');`, ';') }), { maxLength: 10 }),
   ).map(([head, parts]) => [head, ...parts].join('\n'));
 
-  it('never throws but to say a chunk does not parse, and a fallback scan finds every annotated ref', () => {
+  it('never throws but to say a chunk does not parse, and a fallback scan finds every annotated ref', async () => {
     let parsed = 0;
-    fc.assert(fc.property(soup, fc.constantFrom('m.ts', 'm.tsx', 'm.js', 'm.mjs'), (code, id) => {
+    await fc.assert(fc.property(soup, fc.constantFrom('m.ts', 'm.tsx', 'm.js', 'm.mjs'), (code, id) => {
       const out = rewriteIconCalls(code, id, namespaceOf, () => {});
       const refs = collectIconRefs(code, id);
       for (const r of refs) expect(typeof r).toBe('string');

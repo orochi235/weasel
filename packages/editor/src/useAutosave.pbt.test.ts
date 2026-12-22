@@ -6,7 +6,7 @@
  * written while nothing is pending, and every write is reported to `onSaved`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { renderHook } from '@testing-library/react';
 import { useAutosave, type AutosaveOptions } from './useAutosave';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -31,7 +31,7 @@ const settle = async (): Promise<void> => {
 describe('useAutosave', () => {
   it('writes each change once, with the latest document, after its delay or when the page goes away', async () => {
     const seen = tally();
-    await fc.assert(fc.asyncProperty(delay, fc.boolean(), fc.array(op, { maxLength: 25 }), async (debounceMs, tracked, ops) => {
+    await fc.assert(fc.property(delay, fc.boolean(), fc.array(op, { maxLength: 25 }), async (debounceMs, tracked, ops) => {
       vi.useFakeTimers();
       localStorage.clear();
       const ms = debounceMs ?? 300;

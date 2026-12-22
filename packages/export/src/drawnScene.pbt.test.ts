@@ -3,7 +3,7 @@
  * `canvas/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   buildDrawnSceneForTests as buildDrawnScene, drawnSpecFromForTests as drawnSpecFrom, isOperandForTests as isOperand, itemsOfForTests as itemsOf,
   nodeIdOfForTests as nodeIdOf, pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor, roundedForTests as rounded,
@@ -16,9 +16,9 @@ const RUNS = 300;
 const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
 describe('the crop of a selection', () => {
-  it('is the union of what is drawn at and under it, in every copy, cut to the clips above it', () => {
+  it('is the union of what is drawn at and under it, in every copy, cut to the clips above it', async () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (spec, at) => {
+    await fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (spec, at) => {
       const ids = [...new Set(at.map((k) => k % spec.nodes.length))];
       // The document as an export reads it: no overrides, no annotation layers, every node at full detail, off the grid.
       const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');

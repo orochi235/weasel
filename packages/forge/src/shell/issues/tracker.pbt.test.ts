@@ -3,7 +3,7 @@
  * whatever they hold; the body leads with what the reporter wrote; and the story id and branch it names read back
  * from their Markdown code spans as themselves, backticks and edge spaces included.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, text } from '../../pbt.fixture';
 import { newIssueUrl, reportBody } from './tracker';
@@ -38,9 +38,9 @@ const report = fc.record({ component: text, storyId: id, title: text, body: text
 const context = fc.record({ link: fc.webUrl(), branch: fc.option(branch, { nil: null }), commit: fc.option(fc.string({ unit: fc.constantFrom(...'0123456789abcdef'), minLength: 7, maxLength: 40 }), { nil: null }) });
 
 describe('reportBody', () => {
-  it('names the story and the branch in code spans that read back as themselves', () => {
+  it('names the story and the branch in code spans that read back as themselves', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(report, context, (r, c) => {
         const body = reportBody(r, c);
         const after = (label: string) => body.slice(body.indexOf(`**${label}:** `) + label.length + 6).split('\n')[0]!;
@@ -61,8 +61,8 @@ describe('reportBody', () => {
 });
 
 describe('newIssueUrl', () => {
-  it('carries the title, body, and label through the query whatever they hold', () => {
-    fc.assert(
+  it('carries the title, body, and label through the query whatever they hold', async () => {
+    await fc.assert(
       fc.property(report, context, (r, c) => {
         const url = new URL(newIssueUrl({ slug: 'o/r', url: 'https://github.com/o/r' }, r, c));
         expect(`${url.origin}${url.pathname}`).toBe('https://github.com/o/r/issues/new');

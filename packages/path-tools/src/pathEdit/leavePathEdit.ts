@@ -15,7 +15,8 @@ export const leavePathEditAction: Action & { requires: string[] } = {
   id: 'leavePathEdit',
   label: 'Leave path edit',
   defaultBinding: [{ spec: { kind: 'key', key: 'Escape' }, opts: { id: 'leavePathEdit.key' } }],
-  eligible: { mode: 'path-edit' },
+  // The open path, not the mode id: a canvas with no mode registry stays in mode 'normal' while it edits anchors.
+  eligible: { any: [{ editingAnchors: true }, { mode: 'path-edit' }] },
   requires: ['editAnchors', 'activeTool', 'modeDefaultTool'],
   invoker: {
     timing: 'immediate',

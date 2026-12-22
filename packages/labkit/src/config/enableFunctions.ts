@@ -30,12 +30,12 @@ export function withEnableFunctions(
     path === '' || !along || along.some((at) => at === path || at.startsWith(`${path}.`));
   const shown = (node: PrefLeaf | PrefGroup, path: string): boolean =>
     (node.showIf === undefined || holds(node.showIf, 'showIf')) &&
-    (resolved.showIf.get(path)?.(config) ?? true);
+    (resolved.showIf.get(path)?.(config, resolved.asker) ?? true);
   const fold = <N extends PrefLeaf | PrefGroup>(node: N, path: string): N => {
     if (!asked(path) || (path !== '' && !shown(node, path))) return node;
     const fn = fns.get(path);
     const own: N =
-      fn && !fn(config)
+      fn && !fn(config, resolved.asker)
         ? { ...node, enableIf: node.enableIf ? { all: [node.enableIf, NEVER] } : NEVER }
         : node;
     if (isPrefLeaf(own)) return own;

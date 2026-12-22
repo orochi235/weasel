@@ -2,7 +2,7 @@
  * fast-check helpers shared by modes' property tests: run counts, tally guards, and mode lists over a small pool
  * of ids and tags, ids named like `Object.prototype` members included. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import type { ModeDefinition } from './modeDefinition';
 

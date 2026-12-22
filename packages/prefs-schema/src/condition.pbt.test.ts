@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   isPrefCondition, mapPrefConditionPaths, ORDERINGS, prefConditionHolds, prefConditionPaths, type PrefCondition, type PrefConditionValue, type PrefTest,
@@ -32,9 +32,9 @@ const condition: fc.Arbitrary<PrefCondition> = fc.letrec<{ c: PrefCondition }>((
 const values = fc.record({ root: fc.dictionary(fc.constantFrom(...PATHS), held), item: fc.dictionary(fc.constantFrom(...PATHS), held) });
 
 describe('prefs conditions, properties', () => {
-  it('combines as boolean logic, and a test of several operators holds while each of them alone does', () => {
+  it('combines as boolean logic, and a test of several operators holds while each of them alone does', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(condition, values, (c, { root, item }) => {
         const read = (path: string, from?: 'item' | 'group') => (from === 'item' ? item : root)[path];
         const holds = (x: PrefCondition): boolean => prefConditionHolds(x, read);
@@ -60,8 +60,8 @@ describe('prefs conditions, properties', () => {
     t.atLeast('several', 30);
   }, timeoutFor(500, 1));
 
-  it('moves every path it reads, keeping the condition itself where nothing moves', () => {
-    fc.assert(
+  it('moves every path it reads, keeping the condition itself where nothing moves', async () => {
+    await fc.assert(
       fc.property(condition, fc.constantFrom('', 'x.'), (c, prefix) => {
         const moved = mapPrefConditionPaths(c, (path) => `${prefix}${path}`);
         if (prefix === '') expect(moved).toBe(c);

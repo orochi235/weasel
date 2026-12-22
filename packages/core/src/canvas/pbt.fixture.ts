@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by the canvas layer's property tests, and the scenes of `boxScene.fixture.ts` they
  * generate. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { LAYERS, resolveParents, type NodeSpec, type SceneSpec } from './boxScene.fixture';
 

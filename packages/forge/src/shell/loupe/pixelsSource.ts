@@ -45,14 +45,28 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     for (const held of shots.values()) if (held.bitmap === shot.bitmap) return;
     shot.bitmap.close();
   };
+  // Each side's newest request, numbered from one count across sides. A side let go of forgets its number, so a request
+  // still out for it finishes as no longer the newest.
+  const newest = new Map<string, number>();
+  let asked = 0;
+  const ask = (side: string) => {
+    asked += 1;
+    newest.set(side, asked);
+    return asked;
+  };
   const drop = (side: string) => {
     const shot = shots.get(side);
     shots.delete(side);
+    newest.delete(side);
     letGo(shot);
   };
   // A side only `capture` writes has no detach to drop it: a stale one goes at the next write, and past
   // `LOOSE_SHOTS` the longest unwritten go.
-  const keep = (side: string, shot: Shot) => {
+  const keep = (side: string, shot: Shot, request: number): boolean => {
+    if (newest.get(side) !== request) {
+      letGo(shot);
+      return false;
+    }
     const replaced = shots.get(side);
     shots.delete(side);
     shots.set(side, shot);
@@ -67,8 +81,9 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
         over -= 1;
       }
     }
+    return true;
   };
-  const shared: PixelsShared = { take: client.take, payloadFor: opts.payloadFor, revision: opts.revision, shots, keep };
+  const shared: PixelsShared = { take: client.take, payloadFor: opts.payloadFor, revision: opts.revision, shots, ask, keep };
   const revised = () => {
     const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
     shots.clear();
@@ -110,6 +125,7 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
       let shot = shots.get(side);
       if (!fresh(shared, shot, aimed.key)) {
         const at = opts.revision();
+        const request = ask(side);
         const bitmap = await client.take(aimed.payload);
         if (bitmap === null) {
           const status = client.status();
@@ -121,7 +137,10 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
           return { reason: STORY_CHANGED };
         }
         shot = { key: aimed.key, revision: at, bitmap, payload: aimed.payload };
-        keep(side, shot);
+        // Superseded by a newer request for the side, or finished after its side was let go of: the caller still reads
+        // it now, but it never replaces what the side holds, and it is closed once the caller's turn is over.
+        if (newest.get(side) !== request) setTimeout(() => bitmap.close(), 0);
+        else keep(side, shot, request);
       }
       return { bitmap: shot.bitmap, dpr: aimed.payload.dpr, box: aimed.payload.box, at: aimed.hit.local };
     },

@@ -4,7 +4,7 @@
  * object inherits among them.
  */
 import type { PrefLeaf } from '@weasel-js/prefs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { KEYS, own, runs, tally, timeoutFor } from '../pbt.fixture';
 import { summarizeLeaf, summarizeValue } from './inDialog';
@@ -29,9 +29,9 @@ const one = (leaf: PrefLeaf, v: number): unknown => {
 describe("a compound leaf's summary", () => {
   it(
     "of a map is each entry's own summary under its own key",
-    () => {
+    async () => {
       const t = tally();
-      fc.assert(
+      await fc.assert(
         fc.property(
           item,
           fc.uniqueArray(fc.tuple(fc.constantFrom(...KEYS), value), {
@@ -63,8 +63,8 @@ describe("a compound leaf's summary", () => {
 
   it(
     "of a list is each entry's own summary, in order",
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(item, fc.array(value, { minLength: 1, maxLength: 5 }), (leaf, list) => {
           const l = {
             kind: 'list',
@@ -83,8 +83,8 @@ describe("a compound leaf's summary", () => {
 
   it(
     'of an object writes its fields by their own leaves and keeps every other key as it is',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           fc.uniqueArray(fc.tuple(fc.constantFrom(...KEYS), value), {
             selector: ([k]) => k,

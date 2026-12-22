@@ -4,7 +4,7 @@
  * what the same scene under plain names does, node for node, on parallax planes too.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
@@ -51,10 +51,10 @@ function painted(out: readonly DrawCommand[]): string[] {
 }
 
 describe('a scene named like a plain object’s own fields', () => {
-  it('picks and paints what the same scene under plain names does', () => {
+  it('picks and paints what the same scene under plain names does', async () => {
     let hit = 0, shown = 0;
     const half = fc.integer({ min: 0, max: 200 }).map((n) => n + 0.5);
-    fc.assert(fc.property(sceneSpec, fc.option(fc.integer({ min: 0, max: 2 }), { nil: null }), half, half, intBox, (spec, plane, x, y, m) => {
+    await fc.assert(fc.property(sceneSpec, fc.option(fc.integer({ min: 0, max: 2 }), { nil: null }), half, half, intBox, (spec, plane, x, y, m) => {
       const plain = sceneFor(spec, {}, plane);
       const odd = sceneFor(spec, protoNames, plane);
       const asPlain = indexer({}, spec.nodes.length), asOdd = indexer(protoNames, spec.nodes.length);

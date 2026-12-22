@@ -5,7 +5,7 @@
  * up as own names only.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { SYMMETRY_KINDS, symmetryTransforms, type SymmetryKind } from './kinds';
 import { symmetrySpecOf } from './group';
 import { MAX_WALLPAPER_COPIES } from './wallpaper';
@@ -34,9 +34,9 @@ const edgy = fc.tuple(spec({ maxCount: 40 }), fc.record({
 const center = fc.oneof(point(1000), fc.record({ x: wild, y: wild }));
 
 describe('every kind, at its edges', () => {
-  it('draws only finite, rigid copies, and edits under a finite point group, for any field and any center', () => {
+  it('draws only finite, rigid copies, and edits under a finite point group, for any field and any center', async () => {
     const t = tally();
-    fc.assert(fc.property(edgy, center, (s, c) => {
+    await fc.assert(fc.property(edgy, center, (s, c) => {
       const ms = symmetryTransforms(s, c);
       const pg = SYMMETRY_KINDS[s.kind].pointGroup(s, c);
       expect(ms.length).toBeLessThanOrEqual(MAX_WALLPAPER_COPIES);
@@ -71,9 +71,9 @@ const data = fc.record({
 }, { requiredKeys: [] }).map((s) => JSON.parse(JSON.stringify({ symmetry: s })) as unknown);
 
 describe("a group's data", () => {
-  it('reads from any JSON as a spec every kind draws from, its kind and cell its own names only', () => {
+  it('reads from any JSON as a spec every kind draws from, its kind and cell its own names only', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(data, json), point(500), (d, c) => {
+    await fc.assert(fc.property(fc.oneof(data, json), point(500), (d, c) => {
       const s = symmetrySpecOf(d);
       expect(Object.hasOwn(SYMMETRY_KINDS, s.kind)).toBe(true);
       expect((CELLS as readonly string[]).includes(s.cell)).toBe(true);
@@ -85,8 +85,8 @@ describe("a group's data", () => {
     t.atLeast('wallpaper', 10);
   }, timeoutFor(RUNS * 2, 20));
 
-  it('keeps every field that holds a value of its own kind', () => {
-    fc.assert(fc.property(spec(), (s) => {
+  it('keeps every field that holds a value of its own kind', async () => {
+    await fc.assert(fc.property(spec(), (s) => {
       expect(symmetrySpecOf(JSON.parse(JSON.stringify({ symmetry: s })))).toEqual(JSON.parse(JSON.stringify(s)));
     }), runs(RUNS));
   });

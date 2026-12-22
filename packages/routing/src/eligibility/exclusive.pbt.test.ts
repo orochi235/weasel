@@ -4,7 +4,7 @@
  * their boolean meaning; `describeRule` on any tree.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ActiveMode } from '@weasel-js/modes';
 import type { DeviceProfile, ModifierState, NodeId } from '../vocabulary';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
@@ -127,9 +127,9 @@ function contexts(dims: Iterable<Dim>, base: RuleCtx = BASE): RuleCtx[] {
 }
 
 describe('rulesExclusive', () => {
-  it('claims two rules exclusive only when no context passes both', () => {
+  it('claims two rules exclusive only when no context passes both', async () => {
     const t = tally();
-    fc.assert(fc.property(rule, rule, (a, b) => {
+    await fc.assert(fc.property(rule, rule, (a, b) => {
       if (!rulesExclusive(a, b)) return;
       t.hit('claimed');
       const both = contexts(new Set([...dimsOf(a), ...dimsOf(b)])).find((c) => evaluate(a, c) && evaluate(b, c));
@@ -138,8 +138,8 @@ describe('rulesExclusive', () => {
     t.expectHit('claimed');
   }, timeoutFor(400, 5));
 
-  it('is a proof under every rule it is composed into', () => {
-    fc.assert(fc.property(rule, rule, rule, (a, b, c) => {
+  it('is a proof under every rule it is composed into', async () => {
+    await fc.assert(fc.property(rule, rule, rule, (a, b, c) => {
       if (rulesExclusive(a, b)) {
         expect(rulesExclusive({ all: [a, c] }, b)).toBe(true);
         expect(rulesExclusive(a, { all: [c, b] })).toBe(true);
@@ -148,8 +148,8 @@ describe('rulesExclusive', () => {
     }), runs(300));
   }, timeoutFor(300, 2));
 
-  it('proves a rule exclusive with its negation, and the never-rule with anything', () => {
-    fc.assert(fc.property(rule, rule, (a, b) => {
+  it('proves a rule exclusive with its negation, and the never-rule with anything', async () => {
+    await fc.assert(fc.property(rule, rule, (a, b) => {
       expect(rulesExclusive({ not: a }, a)).toBe(true);
       expect(rulesExclusive(a, { not: a })).toBe(true);
       expect(rulesExclusive({ any: [] }, b)).toBe(true);
@@ -161,9 +161,9 @@ describe('ruleCanHoldIn', () => {
   const activeMode = fc.record({ id: fc.constantFrom(...MODES), tags: fc.subarray([...TAGS]) })
     .map(({ id, tags }): ActiveMode => ({ id, allowedCapabilities: new Set(tags) }));
 
-  it('says a rule cannot hold in a mode only when no context in that mode passes it, and says it can when one is settled true', () => {
+  it('says a rule cannot hold in a mode only when no context in that mode passes it, and says it can when one is settled true', async () => {
     const t = tally();
-    fc.assert(fc.property(rule, activeMode, (r, mode) => {
+    await fc.assert(fc.property(rule, activeMode, (r, mode) => {
       const base: RuleCtx = { ...BASE, mode: mode.id, allowedCapabilities: mode.allowedCapabilities };
       const dims = [...dimsOf(r)].filter((d) => d !== 'mode' && d !== 'caps');
       const passing = contexts(dims, base).some((c) => evaluate(r, c));
@@ -179,8 +179,8 @@ describe('ruleCanHoldIn', () => {
 describe('evaluate', () => {
   const ctx = fc.constantFrom(...contexts(['selection', 'mode', 'caps', 'focused', 'hover']));
 
-  it('reads all, any, and not as their boolean connectives', () => {
-    fc.assert(fc.property(fc.array(rule, { maxLength: 3 }), ctx, (rs, c) => {
+  it('reads all, any, and not as their boolean connectives', async () => {
+    await fc.assert(fc.property(fc.array(rule, { maxLength: 3 }), ctx, (rs, c) => {
       const each = rs.map((r) => evaluate(r, c));
       expect(evaluate({ all: rs }, c)).toBe(each.every(Boolean));
       expect(evaluate({ any: rs }, c)).toBe(each.some(Boolean));
@@ -188,8 +188,8 @@ describe('evaluate', () => {
     }), runs(300));
   }, timeoutFor(300, 2));
 
-  it('describes any rule without throwing', () => {
-    fc.assert(fc.property(rule, (r) => {
+  it('describes any rule without throwing', async () => {
+    await fc.assert(fc.property(rule, (r) => {
       expect(typeof describeRule(r)).toBe('string');
     }), runs(300));
   }, timeoutFor(300, 1));

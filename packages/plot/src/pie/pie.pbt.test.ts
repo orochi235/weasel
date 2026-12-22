@@ -1,6 +1,6 @@
 /** A pie's angles: a full turn cut in order, each slice its value's share of it, whatever the values. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { measure, pieData, runs, tally, timeoutFor } from '../pbt.fixture';
 import { PLOT_THEME } from '../theme';
 import { compilePie, pieAngles, pieValueText } from './compile';
@@ -10,9 +10,9 @@ const RUNS = 400;
 const TURN = 2 * Math.PI;
 
 describe('pieAngles', () => {
-  it('cuts one full turn from twelve o\'clock in slice order, each slice its share, and nothing for no value', () => {
+  it('cuts one full turn from twelve o\'clock in slice order, each slice its share, and nothing for no value', async () => {
     const seen = tally();
-    fc.assert(fc.property(pieData, (data) => {
+    await fc.assert(fc.property(pieData, (data) => {
       const angles = pieAngles(data);
       expect(angles).toHaveLength(data.slices.length);
       const counted = data.slices.map((s) => (Number.isFinite(s.value) && s.value > 0 ? s.value : 0));
@@ -39,9 +39,9 @@ describe('pieAngles', () => {
     seen.atLeast('empty', RUNS / 40);
   }, timeoutFor(RUNS, 1));
 
-  it('lays each slice out at its angles, a circle inside the box', () => {
+  it('lays each slice out at its angles, a circle inside the box', async () => {
     const seen = tally();
-    fc.assert(fc.property(pieData, fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 0, max: 1500 }), (data, width, height) => {
+    await fc.assert(fc.property(pieData, fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 0, max: 1500 }), (data, width, height) => {
       const { layout, marks } = compilePie(data, { width, height }, PLOT_THEME, measure);
       expect(layout.angles).toEqual(pieAngles(data));
       expect(layout.radius).toBeGreaterThanOrEqual(0);
@@ -62,9 +62,9 @@ describe('pieAngles', () => {
     seen.atLeast('drawn', RUNS / 4);
   }, timeoutFor(RUNS, 2));
 
-  it('reads back a value as the legend writes it', () => {
+  it('reads back a value as the legend writes it', async () => {
     const value = fc.oneof(fc.integer({ min: 0, max: 1e6 }), fc.double({ min: 0, noNaN: true, noDefaultInfinity: true }), fc.constantFrom(0, 5e-324, Number.MAX_VALUE, 1e21));
-    fc.assert(fc.property(value, (v) => {
+    await fc.assert(fc.property(value, (v) => {
       expect(pieValueOf(pieValueText(v))).toBe(v);
       expect(pieValueOf(String(v))).toBe(v);
     }), runs(RUNS));

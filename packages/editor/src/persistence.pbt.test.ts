@@ -6,7 +6,7 @@
  * undo after a reload puts back what it would have without one.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   asNodeId, createScene, decodeSceneDocument, defaultCommitAdapter, encodeSceneDocument, restorePairedHistory, type NodeId,
   type Scene,
@@ -124,8 +124,8 @@ function parentOf(s: S, at: number): { parent?: NodeId } {
 }
 
 describe('an editor session reloaded at any point', () => {
-  it('holds what a session never reloaded holds, through edits, undos, redos, and jumps after each reload', () => {
-    fc.assert(fc.property(fc.commands(commands, { maxCommands: 60, size: 'large' }), (cmds) => {
+  it('holds what a session never reloaded holds, through edits, undos, redos, and jumps after each reload', async () => {
+    await fc.assert(fc.property(fc.commands(commands, { maxCommands: 60, size: 'large' }), (cmds) => {
       fc.modelRun(() => ({
         model: { twin: createScene<Data, 'main', Pose>({ systemLayers: LAYERS }), next: 0 },
         real: { live: createScene<Data, 'main', Pose>({ systemLayers: LAYERS }), reloads: 0 },

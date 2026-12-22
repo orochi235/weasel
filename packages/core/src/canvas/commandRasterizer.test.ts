@@ -16,7 +16,7 @@ describe('commandRasterizer', () => {
     const { session, render } = fakeSession();
     await commandRasterizer(session)([rect], { x: 0, y: 0, width: 10, height: 10 }, 2, undefined);
     const args = render.mock.calls[0]![2] as { screen: Float64Array; flattenTolerancePx?: number };
-    expect(Array.from(args.screen)).toEqual(Array.from(mat3.scaled(mat3.identity(), 2, 2)));
+    expect(Array.from(args.screen)).toEqual(Array.from(mat3.identity()));
     expect(args.flattenTolerancePx).toBeUndefined();
   });
 
@@ -25,7 +25,7 @@ describe('commandRasterizer', () => {
     const screen = mat3.scaled(mat3.identity(), 3, 3);
     await commandRasterizer(session, { screen, flattenTolerancePx: 0.05 })([rect], { x: 0, y: 0, width: 10, height: 10 }, 2, undefined);
     const args = render.mock.calls[0]![2] as { screen: Float64Array; flattenTolerancePx?: number };
-    expect(Array.from(args.screen)).toEqual(Array.from(mat3.scaled(mat3.identity(), 6, 6)));
+    expect(Array.from(args.screen)).toEqual(Array.from(screen));
     expect(args.flattenTolerancePx).toBe(0.05);
   });
 
@@ -37,10 +37,11 @@ describe('commandRasterizer', () => {
     for (const view of pageViews) {
       const { session, render } = fakeSession();
       await commandRasterizer(session)([rect], { x: 1, y: 2, width: 10, height: 5 }, 2, view);
-      const [, size, options] = render.mock.calls[0]! as [unknown, unknown, { view: Float64Array }];
+      const [, size, options] = render.mock.calls[0]! as [unknown, unknown, { view: Float64Array; window: unknown }];
       expect(size).toEqual({ width: 20, height: 10 });
-      const toPixels = mat3.translated(mat3.scaled(mat3.identity(), 2, 2), -1, -2);
-      expect(Array.from(options.view)).toEqual(Array.from(mat3.multiply(Float64Array.from(toPixels), view)));
+      const toRect = mat3.translated(mat3.identity(), -1, -2);
+      expect(Array.from(options.view)).toEqual(Array.from(mat3.multiply(Float64Array.from(toRect), view)));
+      expect(options.window).toEqual({ x: 0, y: 0, dims: { width: 10, height: 5, dpr: 2 } });
     }
   });
 });

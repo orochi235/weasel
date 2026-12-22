@@ -7,7 +7,7 @@
  * few turns; stopping disconnects everything and nothing is reported after.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { watchElementMove } from './watchElementMove';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -111,13 +111,13 @@ const same = (a: Box, b: Box) => a.left === b.left && a.top === b.top && a.width
 const WITHIN = 2;
 
 describe('watchElementMove against spec-following observers', () => {
-  it('reports only real changes, every translation of a pixel or more, and nothing once stopped', () => {
+  it('reports only real changes, every translation of a pixel or more, and nothing once stopped', async () => {
     const seen = tally();
     const start = fc.record({
       left: fc.double({ min: 0, max: 600, noNaN: true }), top: fc.double({ min: 0, max: 400, noNaN: true }),
       width: fc.integer({ min: 1, max: 200 }), height: fc.integer({ min: 1, max: 150 }),
     });
-    fc.assert(fc.property(start, fc.array(step, { minLength: 4, maxLength: 25 }), (b0, steps) => {
+    await fc.assert(fc.property(start, fc.array(step, { minLength: 4, maxLength: 25 }), (b0, steps) => {
       vi.useFakeTimers();
       const w = world(clampBox(b0));
       let reportedAt = w.box;

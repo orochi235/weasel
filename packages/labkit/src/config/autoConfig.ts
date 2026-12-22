@@ -1,4 +1,5 @@
 import { type PrefLeaf, prefAutoValue, prefCanAuto, prefStartsAuto } from '@weasel-js/prefs';
+import type { ConfigAsker } from './asker';
 import { isAuto } from './auto';
 import { configLeaves } from './leaves';
 import {
@@ -12,7 +13,7 @@ import {
 } from './path';
 import type { ResolvedConfig } from './types';
 
-type Resolver = (config: Record<string, unknown>) => unknown;
+type Resolver = (config: Record<string, unknown>, asker?: ConfigAsker) => unknown;
 
 /** Reads a labkit-only extra off a resolved leaf. `PrefLeaf` has no field for
  *  these; they ride as extra keys and survive the resolve walk. */
@@ -94,6 +95,7 @@ export function resolveAutoConfig<TC>(
       // dependencies, and each of those replaced `out`.
       const computed = resolve?.(
         demand(() => out, { resolvers, need, resolving: inFlight, self: path }),
+        resolved.asker,
       );
       const value = prefAutoValue(leaf, computed);
       if (value !== undefined) out = withConfigValueAt(out, path, value);

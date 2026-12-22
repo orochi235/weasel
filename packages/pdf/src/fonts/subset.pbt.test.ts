@@ -7,7 +7,7 @@
 import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import type { TextDrawCommand } from '@weasel-js/renderer';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -89,10 +89,10 @@ describe('checkTrueType', () => {
     expect(check(INTER)).toBeNull();
   });
 
-  it('refuses with its own error what it cannot read, and subsets what it passes into a program it passes', () => {
+  it('refuses with its own error what it cannot read, and subsets what it passes into a program it passes', async () => {
     const seen = tally();
     const used = fc.array(fc.oneof(fc.nat(3000), fc.nat(70_000)), { maxLength: 30 });
-    fc.assert(
+    await fc.assert(
       fc.property(damages, used, (list, gids) => {
         const sfnt = damaged(list);
         if (check(sfnt) !== null) return seen.count('refused');
@@ -116,7 +116,7 @@ describe('a damaged face in a document', () => {
     const text = fc.string({ unit: fc.constantFrom(...'aeiofghAÆß€1ﬁ'), minLength: 1, maxLength: 8 });
     let n = 0;
     await fc.assert(
-      fc.asyncProperty(damages, text, fc.boolean(), async (list, s, subset) => {
+      fc.property(damages, text, fc.boolean(), async (list, s, subset) => {
         const family = `pdf-pbt-damaged-${n++}`;
         registerFontOutlines(family, {}, damaged(list));
         try {

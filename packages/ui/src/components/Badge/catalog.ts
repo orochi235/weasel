@@ -1,6 +1,6 @@
 import { BASES, type BadgeBase } from './bases';
-import { EFFECTS, type BadgeEffect } from './effects';
-import { SHAPES } from './shapes';
+import { EFFECTS, type BadgeEffect, type BadgeEffectSpec } from './effects';
+import { type BadgeShapeParams, SHAPES } from './shapes';
 import type { BadgeShape } from './types';
 import { requireRegistryEntry } from './registryEntry';
 
@@ -39,6 +39,31 @@ export function badgeShapeRendering(shape: BadgeShape): BadgeShapeRendering {
   const entry = requireRegistryEntry(SHAPES, shape, 'shape');
   if (entry.renderMode === 'css') return 'css';
   return entry.compose ? 'composed' : 'svg';
+}
+
+/** What a composed shape is drawn from: a `base`, its `baseParams`, and the `effects` over it. */
+export interface BadgeShapeComposition {
+  base: BadgeBase;
+  baseParams: Record<string, unknown>;
+  effects: BadgeEffectSpec[];
+}
+
+/**
+ * The base, base params, and effects `shape` composes itself from at `params` (its defaults where unset), so a badge
+ * given them as `base`, `baseParams`, and `effects` draws the shape's outline and effects; `undefined` for a shape
+ * that is not `composed` (see {@link badgeShapeRendering}). Throws a `RangeError` for a name no shape has.
+ */
+export function badgeShapeComposition<S extends BadgeShape>(
+  shape: S, params?: BadgeShapeParams[S],
+): BadgeShapeComposition | undefined {
+  const entry = requireRegistryEntry(SHAPES, shape, 'shape');
+  if (entry.renderMode === 'css' || !entry.compose) return undefined;
+  const spec = entry.compose(params ?? {});
+  return {
+    base: spec.base as BadgeBase,
+    baseParams: { ...spec.baseParams },
+    effects: (spec.effects ?? []).map((effect) => ({ ...effect, params: { ...effect.params } }) as BadgeEffectSpec),
+  };
 }
 
 /**

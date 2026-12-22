@@ -5,7 +5,7 @@
  * over the defaults; `edgeStrokeOf` paints the style it is given, an arrow at the end unless told otherwise.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { ownEdgeStyle, ownNodeStyle, withColors } from './dataColors';
 import { DEFAULT_EDGE_STYLE, dataEdgeStyle, dataNodeStyle, dataRegionStyle } from './dataStyles';
 import { DEFAULT_NODE_STYLE, EDGE_STROKE_WIDTH, type EdgeStyle, type NodeStyle } from './dataTypes';
@@ -21,8 +21,8 @@ const bag = (values: fc.Arbitrary<unknown>) => fc.dictionary(fc.constantFrom(...
   .map((d) => JSON.parse(JSON.stringify(d, (_, v) => (v === undefined ? '\u0000undefined' : v)), (_, v) => (v === '\u0000undefined' ? undefined : v)) as Record<string, unknown>);
 
 describe('withColors', () => {
-  it('writes every color set over the style and keeps the rest, as own keys', () => {
-    fc.assert(fc.property(bag(color), fc.option(bag(fc.oneof(color, fc.constant({ x: 1 }))), { nil: undefined }), (style, colors) => {
+  it('writes every color set over the style and keeps the rest, as own keys', async () => {
+    await fc.assert(fc.property(bag(color), fc.option(bag(fc.oneof(color, fc.constant({ x: 1 }))), { nil: undefined }), (style, colors) => {
       const styleCopy = structuredClone(style);
       const colorsCopy = colors === undefined ? undefined : structuredClone(colors);
       const out = withColors(style, colors) as Record<string, unknown>;
@@ -45,8 +45,8 @@ const nodeColors: fc.Arbitrary<Partial<NodeStyle>> = fc.record({ fill: color, st
 const edgeColors: fc.Arbitrary<Partial<EdgeStyle>> = fc.record({ stroke: color, label: color }, { requiredKeys: [] });
 
 describe('ownNodeStyle and ownEdgeStyle', () => {
-  it('name exactly the colors set, in a fixed order, and nothing for none', () => {
-    fc.assert(fc.property(fc.option(nodeColors, { nil: undefined }), fc.option(edgeColors, { nil: undefined }), (n, e) => {
+  it('name exactly the colors set, in a fixed order, and nothing for none', async () => {
+    await fc.assert(fc.property(fc.option(nodeColors, { nil: undefined }), fc.option(edgeColors, { nil: undefined }), (n, e) => {
       const node = (['fill', 'stroke', 'text'] as const).filter((f) => n?.[f] !== undefined);
       const band = (['header', 'headerText'] as const).filter((f) => n?.[f] !== undefined);
       expect(ownNodeStyle(n)).toEqual({ ...(node.length > 0 ? { ownStyle: node } : {}), ...(band.length > 0 ? { ownBand: band } : {}) });
@@ -55,8 +55,8 @@ describe('ownNodeStyle and ownEdgeStyle', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));
 
-  it('with no theme, style each item as its colors over the defaults', () => {
-    fc.assert(fc.property(fc.option(nodeColors, { nil: undefined }), fc.option(edgeColors, { nil: undefined }), fc.constantFrom('container', 'pool', 'lane') as fc.Arbitrary<'container' | 'pool' | 'lane'>, (n, e, role) => {
+  it('with no theme, style each item as its colors over the defaults', async () => {
+    await fc.assert(fc.property(fc.option(nodeColors, { nil: undefined }), fc.option(edgeColors, { nil: undefined }), fc.constantFrom('container', 'pool', 'lane') as fc.Arbitrary<'container' | 'pool' | 'lane'>, (n, e, role) => {
       expect(dataNodeStyle({ colors: n })).toEqual(withColors(DEFAULT_NODE_STYLE, n));
       expect(dataEdgeStyle({ colors: e })).toEqual(withColors(DEFAULT_EDGE_STYLE, e));
       expect(dataRegionStyle({ role, colors: n })).toEqual(withColors(DEFAULT_NODE_STYLE, n));
@@ -76,8 +76,8 @@ const edgeStyle: fc.Arbitrary<EdgeStyle> = fc.record({
 }, { requiredKeys: ['stroke'] });
 
 describe('edgeStrokeOf', () => {
-  it('paints the style\'s stroke, width, dash, and trim, an arrow at the end unless the style says otherwise', () => {
-    fc.assert(fc.property(edgeStyle, (style) => {
+  it('paints the style\'s stroke, width, dash, and trim, an arrow at the end unless the style says otherwise', async () => {
+    await fc.assert(fc.property(edgeStyle, (style) => {
       const stroke = edgeStrokeOf(style);
       expect(stroke.paint).toEqual({ color: style.stroke });
       expect(stroke.width).toBe(style.width ?? EDGE_STROKE_WIDTH);

@@ -28,6 +28,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5487985,
+   "minutes": 2.162733333333333,
+   "at": "2026-12-20T04:26:21.228Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4904729,
+   "minutes": 1.89785,
+   "at": "2026-12-20T04:28:16.639Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -71,6 +93,278 @@
      1
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Path snapping compares anchors in different parallax coordinate systems",
+   "where": "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts:45 (pathSnapSource)",
+   "severity": "medium",
+   "scenario": "Draw a line on a parallax layer after panning so its plane is offset from the base layer. Put the pointer on a visible base-layer corner. The probe is in the line's plane, but the scene index supplies the corner in base-layer coordinates. The corner can be missed at its drawn location and offered at a different screen point.",
+   "fix": [
+    "packages/core/src/domains/paths/pathSnap/sceneIndex.ts",
+    "packages/core/src/domains/snap/session2d.ts"
+   ],
+   "size": "design",
+   "cause": "indexed paths never projected into the gesture's plane",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Path node data types retain the type of the path they replace",
+   "where": "packages/core/src/domains/paths/pathNode.ts:20 (PathNodeSpec)",
+   "severity": "medium",
+   "scenario": "Build a node from SVG data and pass existing data containing a rect path, as the replacement contract permits. The return type still allows assigning the result's data.path to RectPath and doing arithmetic on its width, but pathFromD stored a polygon without a width.",
+   "size": "design",
+   "cause": "intersection with the overwritten data field",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/pathNode.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Shape regeneration treats an open polygon outline as the generated closed shape",
+   "where": "packages/core/src/domains/paths/shapeGenerator.ts:118 (pathMatches)",
+   "severity": "medium",
+   "scenario": "Replace a generated polygon's stored path with the same vertices and omit the close command while keeping its generator metadata. The anchor coordinates and bounds still match. Changing the side count regenerates a closed polygon and loses the open outline, although a path that no longer matches the generator should remain plain geometry.",
+   "size": "function",
+   "cause": "coordinate comparison omits path commands",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/shapeGenerator.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Outline Stroke measures absolute trim in screen units on a stretched view",
+   "where": "packages/core/src/domains/paths/strokeRegion.ts:34 (strokeRegion)",
+   "severity": "medium",
+   "scenario": "Outline a horizontal line with a pixel-width stroke and an absolute trim starting ten path units in, under a view with x scale 2 and y scale 1. The renderer builds the pixel-width ribbon in its screen metric while keeping the trim on the original path. Outline Stroke first transforms the path into screen space and applies the same trim there, so the outline begins five world units in instead of ten.",
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "path transformed before measuring stroke trim",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Outline Stroke stretches pixel-sized arrowheads on transformed paths",
+   "where": "packages/core/src/domains/paths/strokeRegion.ts:36 (strokeRegion)",
+   "severity": "medium",
+   "scenario": "Apply Outline Stroke to a world-width line with a 12 px end marker and a node transform that stretches x by two. At unit camera scale, the outline resolves the marker in the node frame and then stretches it with that frame. The renderer puts pixel-sized heads in their own screen metric, so the converted arrowhead and its join to the shaft change shape.",
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "design",
+   "cause": "ribbon frame also applied to independently sized markers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Default path editing changes controlled host state during render",
+   "where": "packages/core/src/domains/paths/usePathEdit.ts:42 (usePathEditState)",
+   "severity": "medium",
+   "scenario": "Mount a SceneCanvas with defaultPathEdit and a pathEdit host that uses parent React state for its editing id. The lazy state initializer calls the host's setter during the child's render, producing a cross-component render update and changing the host even if the child render is discarded. A committed mount should initiate the opening.",
+   "size": "function",
+   "cause": "controlled writes in a render initializer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/usePathEdit.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Set Anchor Field accepts requests that leave their value ambiguous",
+   "where": "packages/core/src/domains/paths/useAnchorFields.ts:16 (SetAnchorFieldParams)",
+   "severity": "low",
+   "scenario": "Trigger setAnchorField with a field alone and the command makes no edit. Supply both to and by and the action silently ignores by. Both calls typecheck even though the documented contract requires one absolute value or one increment.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/anchorFields.ts",
+    "packages/core/src/domains/paths/useAnchorFields.ts"
+   ],
+   "size": "design",
+   "cause": "independent optional fields for mutually exclusive inputs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Path edit draws anchor handles that a singular parent frame makes unusable",
+   "where": "packages/core/src/domains/paths/usePathEdit.ts:73 (usePathEditOverlayLayer)",
+   "severity": "medium",
+   "scenario": "While editing a path inside a frame-defining container, animate the parent scale on one axis to zero. The overlay still projects the path and paints its flattened anchors. The edit dep's editablePathIn rejects the same frame through storesEdits, so the anchors it shows cannot be grabbed.",
+   "size": "function",
+   "cause": "overlay projects the frame without checking invertibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The shared snap index exposes hidden Boolean operands",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:59 (createSceneSnapIndexer)",
+   "severity": "medium",
+   "scenario": "Use a Boolean difference group as a move subject with a geometry snap source. A press near an original operand corner cut away by the difference can place the move probe on that corner. ownGeometryAt accepts descendants of the subject and reads the bare index, which includes the consumed operands because hidden only checks hidden flags and layer visibility.",
+   "size": "line",
+   "cause": "index uses hidden rather than the drawn-parts gate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Path layers throw for null node tokens",
+   "where": "packages/core/src/domains/paths/pathLayer.ts:119 (createPathLayer)",
+   "severity": "low",
+   "scenario": "A layer uses `getNodes: () => [null]` for a single implicit path and `getPath: () => path`. The generic callbacks typecheck, but reading the token's id throws even with no overrides. The layer should render the path using the same index fallback as other tokens without an id.",
+   "fix": [
+    "packages/core/src/domains/paths/pathLayer.ts"
+   ],
+   "size": "line",
+   "cause": "unchecked property read on generic node token",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The gesture origin suppresses on-path snapping before the origin itself is discarded",
+   "where": "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts:45 (pathSnapSource.collect)",
+   "severity": "medium",
+   "scenario": "Start a line at an eligible scene path's endpoint and move the pointer a few pixels along that path, away from all its other features. The endpoint is in reach, so findPathSnaps suppresses nearest-on-path hits. gatherSnapCandidates then discards the endpoint because it equals the gesture origin. The line loses the otherwise eligible on-path snap.",
+   "fix": [
+    "packages/geom/src/snap/pathSnap.ts"
+   ],
+   "size": "function",
+   "cause": "nearest fallback runs before origin rejection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Path-only property writes retain a generator that no longer describes the path",
+   "where": "packages/core/src/domains/paths/shapeGenerator.ts:176 (settleShapeGenerator)",
+   "severity": "medium",
+   "scenario": "Update a generated star through the node properties writer, replacing data.path with a differently shaped polygon while carrying forward data.generator. The unchanged-generator shortcut stores the now-invalid generator. Reading the node still reports a star generator, then the first attempt to change its point count rejects the mismatch and drops it without changing the shape. The invalid generator should be dropped on the path write.",
+   "fix": [
+    "packages/core/src/domains/paths/shapeGenerator.ts"
+   ],
+   "size": "function",
+   "cause": "unchanged generator shortcut ignores changes to its geometry",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -89,8 +383,27 @@
     "at": "2026-11-25T21:14:50.895Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 2282
  },
  "lines": 1096,
- "firstArea": "core.domains.paths_2"
+ "firstArea": "core.domains.paths_2",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 573,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.981
+  }
+ ]
 }

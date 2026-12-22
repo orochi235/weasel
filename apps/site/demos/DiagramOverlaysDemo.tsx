@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DiagramView, diagramScene, edgeIdOf, type DataEdge, type DataNode } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT } from './diagram/shared';
+import { FONT, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const START = {
@@ -53,10 +53,11 @@ export function useEdgeHover() {
 }
 
 export function DiagramOverlaysDemo() {
+  const theme = useDiagramTheme();
   const [data, setData] = useState(START);
   const [picked, setPicked] = useState<string | null>(null);
   const { hovered, onHover, stay, leave, clear } = useEdgeHover();
-  const specs = useMemo(() => diagramScene(data, { font: FONT, layoutOptions: { direction: 'right' } }), [data]);
+  const specs = useMemo(() => diagramScene(data, { font: FONT, layoutOptions: { direction: 'right' }, ...theme }), [data, theme]);
   const edgeById = new Map(data.edges.map((e) => [edgeIdOf(e), e]));
   const hoveredEdge = hovered === null ? undefined : edgeById.get(hovered);
   const node = data.nodes.find((n) => n.id === picked);

@@ -21,7 +21,6 @@ interface Built {
   setup: FrameSetup | undefined;
   inDocument: boolean;
   generation: number;
-  revision: number;
   instrument: Instrument<unknown, unknown>;
 }
 
@@ -40,7 +39,6 @@ export interface EntryStates {
   loaded: ReadonlyMap<string, Loaded>;
   faults: ReadonlyMap<string, Error>;
   generations: ReadonlyMap<string, number>;
-  revisions: ReadonlyMap<string, number>;
 }
 
 /** What every entry's instrument is built with. */
@@ -66,7 +64,6 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
   const had = states.loaded.get(entry.id);
   const fault = states.faults.get(entry.id);
   const generation = states.generations.get(entry.id) ?? 0;
-  const revision = states.revisions.get(entry.id) ?? 0;
   const entryKey = stableStringify(entry);
   return held &&
     held.entryKey === entryKey &&
@@ -77,8 +74,7 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
     held.globals === globals &&
     held.setup === setup &&
     held.inDocument === inDocument &&
-    held.generation === generation &&
-    held.revision === revision
+    held.generation === generation
     ? held
     : {
         entryKey,
@@ -90,7 +86,6 @@ function buildEntry(entry: IndexEntry, held: Built | undefined, answers: AnswerB
         setup,
         inDocument,
         generation,
-        revision,
         instrument: !inDocument
           ? storyInstrument({ entry, ready, answers, frameUrl, onReady, globals, setup, generation })
           : had

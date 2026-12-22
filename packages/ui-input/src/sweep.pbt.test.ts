@@ -4,7 +4,7 @@
  * run's end, and stop a looping pass short of its own; `sweepUntil` and `stepsOf` take prefixes.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { framesSweep, rangeSweep, stepsOf, sweepUntil, valuesSweep } from './sweep';
 
@@ -19,9 +19,9 @@ const end = fc.oneof(
 const stepSize = fc.oneof(fc.constantFrom(0.1, 0.25, 1, 2, 0.3, 7, 1e-3), fc.double({ min: 1e-3, max: 1e5, noNaN: true }));
 
 describe('rangeSweep', () => {
-  it('with a step, walks from the start a step apart to at or before the end, and `at` agrees', () => {
+  it('with a step, walks from the start a step apart to at or before the end, and `at` agrees', async () => {
     const t = tally();
-    fc.assert(fc.property(end, end, stepSize, (from, to, step) => {
+    await fc.assert(fc.property(end, end, stepSize, (from, to, step) => {
       fc.pre(Math.abs(to - from) / step < 5000);
       const s = rangeSweep({ from, to, step });
       const { steps, capped } = stepsOf(s, 6000);
@@ -42,9 +42,9 @@ describe('rangeSweep', () => {
     t.atLeast('walked', RUNS / 3);
   }, timeoutFor(RUNS, 3));
 
-  it('with a count, walks that many evenly, both ends exact, and `at` runs continuously between them', () => {
+  it('with a count, walks that many evenly, both ends exact, and `at` runs continuously between them', async () => {
     const t = tally();
-    fc.assert(fc.property(end, end, fc.integer({ min: 1, max: 30 }), fc.double({ min: 0, max: 1, noNaN: true }), (from, to, count, u) => {
+    await fc.assert(fc.property(end, end, fc.integer({ min: 1, max: 30 }), fc.double({ min: 0, max: 1, noNaN: true }), (from, to, count, u) => {
       const s = rangeSweep({ from, to, count });
       const steps = [...s.walk()];
       expect(steps.length).toBe(count);
@@ -64,8 +64,8 @@ describe('rangeSweep', () => {
 });
 
 describe('valuesSweep, sweepUntil, and stepsOf', () => {
-  it('values reaches both ends and snaps to the nearest', () => {
-    fc.assert(fc.property(fc.array(fc.string(), { minLength: 1, maxLength: 8 }), fc.double({ min: -1, max: 2, noNaN: true }), (list, u) => {
+  it('values reaches both ends and snaps to the nearest', async () => {
+    await fc.assert(fc.property(fc.array(fc.string(), { minLength: 1, maxLength: 8 }), fc.double({ min: -1, max: 2, noNaN: true }), (list, u) => {
       const s = valuesSweep(list);
       expect(s.at(0)).toBe(list[0]);
       expect(s.at(1)).toBe(list.at(-1));
@@ -74,8 +74,8 @@ describe('valuesSweep, sweepUntil, and stepsOf', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 3));
 
-  it('until walks the prefix before the first step it accepts, and stepsOf the first cap', () => {
-    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 9 }), { maxLength: 12 }), fc.integer({ min: 0, max: 9 }), fc.integer({ min: 0, max: 14 }), (list, stop, cap) => {
+  it('until walks the prefix before the first step it accepts, and stepsOf the first cap', async () => {
+    await fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 9 }), { maxLength: 12 }), fc.integer({ min: 0, max: 9 }), fc.integer({ min: 0, max: 14 }), (list, stop, cap) => {
       const cut = list.indexOf(stop);
       const prefix = cut < 0 ? list : list.slice(0, cut);
       expect([...sweepUntil(valuesSweep([0, ...list]), (v, i) => i > 0 && v === stop).walk()]).toEqual([0, ...prefix]);
@@ -85,9 +85,9 @@ describe('valuesSweep, sweepUntil, and stepsOf', () => {
 });
 
 describe('framesSweep', () => {
-  it('walks from 0 a frame apart, ends a run on its end and a looping pass short of its own', () => {
+  it('walks from 0 a frame apart, ends a run on its end and a looping pass short of its own', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       fc.oneof(fc.integer({ min: 0, max: 2000 }), fc.double({ min: 0, max: 2000, noNaN: true }), fc.constantFrom(1000, 400, 250)),
       fc.oneof(fc.constantFrom(1000 / 60, 100, 16, 33.3, 0.1), fc.double({ min: 1, max: 500, noNaN: true })),
       fc.constantFrom<boolean | number>(false, true, 1, 2, 2.5, 0.5, 0, -1),

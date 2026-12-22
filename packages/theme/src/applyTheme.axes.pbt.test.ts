@@ -4,7 +4,7 @@
  * selections that name unknown values or leave axes out. After every step each held element carries one attribute
  * per axis at the full selection's value, and the cascade gives it each token its theme resolves there.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyTheme, __resetThemeSheet } from './applyTheme';
 import { fullAxisChoice, wzlValue, type AxisDefs, type AxisChoice } from './axes';
@@ -109,12 +109,12 @@ class Release implements fc.Command<Model, Real> {
 }
 
 describe('applyTheme over long sequences, two axes, and prototype-named themes, axes, and values', () => {
-  it('every held element carries its full selection and wins the cascade with its theme there', () => {
+  it('every held element carries its full selection and wins the cascade with its theme there', async () => {
     const commands = [
       fc.tuple(fc.integer({ min: 0, max: ELEMENTS - 1 }), fc.integer({ min: 0, max: 2 }), selection).map(([e, th, s]) => new Apply(e, th, s)),
       fc.nat().map((k) => new Release(k)),
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.tuple(theme, theme, theme), fc.commands(commands, { maxCommands: 80, size: '+1' }), (themes, cmds) => {
         document.head.innerHTML = '';
         document.body.innerHTML = '';

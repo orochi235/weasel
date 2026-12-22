@@ -3,7 +3,7 @@ import { type Clock, type ClockHandle, createClock } from '@weasel-js/clock';
 import { HeldClock, type Instrument, Lab, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
-import { type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { installResizeObserver } from '../shell/labHarness';
 import { clockSpecOf } from './clockSpec';
@@ -290,5 +290,27 @@ describe("a story's own clock", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('keeps the story mounted, and what it holds, as its timeline and the clock around it come and go', () => {
+    const story = { timeline: (config: unknown) => ((config as { on?: boolean }).on ? { duration: 1000 } : null) };
+    const unmounted = vi.fn();
+    function Probe() {
+      useEffect(() => unmounted, []);
+      return null;
+    }
+    const around = createClock(clockSpecOf({ duration: 1000 }));
+    const at = (config: unknown, outer: ClockHandle | null) => (
+      <ClockContext.Provider value={outer}>
+        <WithStoryClock story={story as unknown as LoadedStory} config={config}>
+          <Probe />
+        </WithStoryClock>
+      </ClockContext.Provider>
+    );
+    const view = render(at({}, null));
+    view.rerender(at({ on: true }, null));
+    view.rerender(at({ on: true }, around));
+    view.rerender(at({}, null));
+    expect(unmounted).not.toHaveBeenCalled();
   });
 });

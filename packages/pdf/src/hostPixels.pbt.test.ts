@@ -3,7 +3,7 @@
  * a group only the renderer can draw: whatever size and data they hold, the file is well formed, a
  * bitmap whose data fits its size is drawn, and one that does not is left out and reported.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { blur, type DrawCommand } from '@weasel-js/renderer';
 import { describe, expect, it } from 'vitest';
 import { checkPdf } from './pdfCheck.fixture';
@@ -45,7 +45,7 @@ describe('pixels from the host', () => {
   it('draws a bitmap whose data fits its size, and leaves out and reports one that does not', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(pixels, pixels, async (read, raster) => {
+      fc.property(pixels, pixels, async (read, raster) => {
         const { bytes, skipped } = await writePdf([{ width: 100, height: 100, commands: [image(1), blurred] }], {
           fonts: NO_FONTS,
           compress: false,

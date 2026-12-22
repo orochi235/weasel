@@ -3,7 +3,7 @@
  * its name, a bezier as its control points, and a curve's samples run its ends for any count asked for.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { EASINGS } from './easings';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { EASING_NAMES, easingBezier, easingLabel, resolveEasing, sampleEasing, type EasingSpec } from './easingSpec';
@@ -15,9 +15,9 @@ const spec: fc.Arbitrary<EasingSpec | undefined> = fc.oneof(
   name, name.map((n) => EASINGS[n] as EasingSpec), bezier.map((b) => ({ bezier: b }) as EasingSpec), fc.constant(undefined));
 
 describe('easingLabel and easingBezier', () => {
-  it('read a built-in back as its name whether named or passed as its function, and a bezier as its points', () => {
+  it('read a built-in back as its name whether named or passed as its function, and a bezier as its points', async () => {
     const t = tally();
-    fc.assert(fc.property(spec, (s) => {
+    await fc.assert(fc.property(spec, (s) => {
       const label = easingLabel(s);
       if (s === undefined) { expect(label).toBe('linear'); t.count('none'); return; }
       if (typeof s === 'string') { expect(label).toBe(s); t.count('name'); }
@@ -37,9 +37,9 @@ describe('easingLabel and easingBezier', () => {
 });
 
 describe('sampleEasing', () => {
-  it('gives as many samples as the whole count asked for, from the curve at 0 to the curve at 1', () => {
+  it('gives as many samples as the whole count asked for, from the curve at 0 to the curve at 1', async () => {
     const t = tally();
-    fc.assert(fc.property(spec, fc.oneof(fc.integer({ min: -3, max: 40 }), fc.double({ min: -3, max: 40, noNaN: true }), fc.constantFrom(Number.NaN, Infinity)), (s, count) => {
+    await fc.assert(fc.property(spec, fc.oneof(fc.integer({ min: -3, max: 40 }), fc.double({ min: -3, max: 40, noNaN: true }), fc.constantFrom(Number.NaN, Infinity)), (s, count) => {
       const out = sampleEasing(s, count);
       const whole = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
       expect(out).toHaveLength(whole);

@@ -79,15 +79,24 @@ function globalLabel(key: string, value: string, declarations: GlobalDeclaration
   return `${declaration.label}: ${option?.label ?? value}`;
 }
 
+/** Global `key` as the story sets it for itself, "mode=dark"; undefined where it leaves the global to the lab. */
+export function declaredGlobal(storyGlobals: StoryGlobals | undefined, key: string): string | undefined {
+  if (!storyGlobals || !Object.hasOwn(storyGlobals, key)) return undefined;
+  return `${key}=${describeValue(getOwn(storyGlobals, key))}`;
+}
+
 /** What a lens's comparison is named against: the globals it resolves over, and whether the lens shows Pixels. */
 export interface DescribeAgainst {
   base: StoryGlobals;
   ctx: ResolveContext;
+  /** The globals the story declares for itself, which win over the comparison's. */
+  storyGlobals?: StoryGlobals | undefined;
   /** False on a lens that shows no Pixels, where a DPR comparison changes nothing. */
   pixels?: boolean;
 }
 
-function describeArg(value: unknown): string {
+/** `value` as a lens names it: a primitive as itself, anything else as JSON. */
+export function describeValue(value: unknown): string {
   if (value === null || typeof value !== 'object') return String(value);
   try {
     return JSON.stringify(value) ?? 'Unserializable value';
@@ -98,28 +107,40 @@ function describeArg(value: unknown): string {
 
 /**
  * How a lens names `c`: "Opposite mode", "Theme: Ocean", "Arg size = 3", "DPR 2×". Given what the lens renders
- * against, opposite mode says so when there is no opposite to show, and a DPR says it applies to Pixels only on a
- * lens that shows none.
+ * against, opposite mode says so when there is no opposite to show, a global the story declares for itself names the
+ * story's value, which is what shows, and a DPR says it applies to Pixels only on a lens that shows none.
  */
 export function describeComparison(c: ForgeComparison, declarations: GlobalDeclarations, against?: DescribeAgainst): string {
+  const declared = (key: string) => declaredGlobal(against?.storyGlobals, key);
   if (c.kind === 'opposite-mode') {
+    const pinned = against ? declared(against.ctx.modeGlobal) : undefined;
+    if (pinned !== undefined) return `Opposite mode: the story declares ${pinned}`;
     const flip = against ? oppositeMode(against.base, against.ctx) : null;
     return flip && flip.to === undefined ? `Opposite mode: no opposite for '${flip.from}'` : 'Opposite mode';
   }
-  const globals = Object.entries(c.globals ?? {}).map(([key, value]) => globalLabel(key, value, declarations));
-  const args = Object.entries(c.args ?? {}).map(([path, value]) => `Arg ${path} = ${describeArg(value)}`);
+  const globals = Object.entries(c.globals ?? {}).map(([key, value]) => {
+    const label = globalLabel(key, value, declarations);
+    const pinned = declared(key);
+    return pinned === undefined ? label : `${label} (the story declares ${pinned})`;
+  });
+  const args = Object.entries(c.args ?? {}).map(([path, value]) => `Arg ${path} = ${describeValue(value)}`);
   const dpr = c.dpr != null ? [`DPR ${clampCaptureDpr(c.dpr)}×${against?.pixels === false ? ' (Pixels only)' : ''}`] : [];
   return [...globals, ...args, ...dpr].join(', ') || 'As it is';
 }
 
 /**
- * How a lens over a trial names `c`: against that trial's own globals, pins included, as the lens renders it, and
- * whether the lens shows Pixels.
+ * How a lens over a trial names `c`: against that trial's own globals, pins included, as the lens renders it, the
+ * globals its story declares for itself, and whether the lens shows Pixels.
  */
-export function describeLens(c: ForgeComparison, lab: LabConditions, trialConfig: unknown, pixels: boolean): string {
-  const pins = (trialConfig as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
+export function describeLens(
+  c: ForgeComparison,
+  lab: LabConditions,
+  trial: { config: unknown; storyGlobals?: StoryGlobals | undefined },
+  pixels: boolean,
+): string {
+  const pins = (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
   const base = effectiveGlobals(lab.labValues, pins, lab.declarations);
-  return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), pixels });
+  return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), storyGlobals: trial.storyGlobals, pixels });
 }
 
 /** `config` with each of `args` written at its path. */

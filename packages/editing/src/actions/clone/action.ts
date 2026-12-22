@@ -15,7 +15,7 @@ import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
 import { beginDragSnap, snapLanding, snappedDelta, type DragSnap } from '../move/dragSnap';
 import { createEmitter } from '@weasel-js/registry';
-import { selectPressedBody } from '../move/selectPressedBody';
+import { startOnPressedBody } from '../move/selectPressedBody';
 import * as coreOps from '@weasel-js/core/ops';
 
 interface CloneScratch {
@@ -217,121 +217,120 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
-    start(ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle {
-      const restore = selectPressedBody(ctx);
-      const selection = ctx.deps.operands;
-      const scene = ctx.deps.scene;
-      const applyOps = ctx.deps.applyOps;
+    start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => startOnPressedBody(ctx, () => {
+        const selection = ctx.deps.operands;
+        const scene = ctx.deps.scene;
+        const applyOps = ctx.deps.applyOps;
 
-      if (!selection || !scene) { restore(); return {}; }
+        if (!selection || !scene) return null;
 
-      const ids = selection.get() as NodeId[];
-      if (ids.length === 0) { restore(); return {}; }
+        const ids = selection.get() as NodeId[];
+        if (ids.length === 0) return null;
 
-      // Capture origin poses once at drag start.
-      const frame = scenePoseFrame(scene);
-      const originPoses = new Map<NodeId, unknown>();
-      const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(ctx.deps.poseDescriptor));
-      for (const id of translateTargets(scene, frame, ids)) {
-        const node = scene.get(id);
-        if (node === undefined) continue;
-        const toEdited = invertPlane(planeOf(ctx.deps.view, node.layer));
-        originPoses.set(id, carryPose(descriptorOf(id), frame.world(id), toEdited));
-      }
+        // Capture origin poses once at drag start.
+        const frame = scenePoseFrame(scene);
+        const originPoses = new Map<NodeId, unknown>();
+        const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(ctx.deps.poseDescriptor));
+        for (const id of translateTargets(scene, frame, ids)) {
+          const node = scene.get(id);
+          if (node === undefined) continue;
+          const toEdited = invertPlane(planeOf(ctx.deps.view, node.layer));
+          originPoses.set(id, carryPose(descriptorOf(id), frame.world(id), toEdited));
+        }
 
-      if (originPoses.size === 0) { restore(); return {}; }
+        if (originPoses.size === 0) return null;
 
-      const roots = rootsAmong(scene, ids);
-      // The source stays put, so it is something the copy can line up with.
-      const snap = beginDragSnap(ctx, roots, []);
-      const scratch: CloneScratch = {
-        ids: roots,
-        scene,
-        descriptorOf,
-        frame,
-        originPoses,
-        view: ctx.deps.view,
-        snap,
-        led: null,
-        currentDelta: { dx: 0, dy: 0 },
-        previews: new Map<NodeId, unknown>(),
-        applyOps,
-      };
-      const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
+        const roots = rootsAmong(scene, ids);
+        // The source stays put, so it is something the copy can line up with.
+        const snap = beginDragSnap(ctx, roots, []);
+        const scratch: CloneScratch = {
+          ids: roots,
+          scene,
+          descriptorOf,
+          frame,
+          originPoses,
+          view: ctx.deps.view,
+          snap,
+          led: null,
+          currentDelta: { dx: 0, dy: 0 },
+          previews: new Map<NodeId, unknown>(),
+          applyOps,
+        };
+        const behaviors = startCloneBehaviors(ctx, opts, scene, scratch.ids, originPoses, (id, dx, dy) => landedInPlane(scratch, id, dx, dy));
 
-      const show = (moveCtx: InvocationCtx): void => {
-        const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, behaviors.gctx, moveCtx, () => {
-          const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
-          const previews = new Map<NodeId, unknown>();
-          if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
-          // As the scene's quantize rule will store the copy, which shares its source's data.
-          for (const id of scratch.originPoses.keys()) {
-            const stored = landed(scratch, id, delta.dx, delta.dy);
-            // A copy in a singular frame has no stored pose, and the commit refuses it.
-            if (stored === null || stored === undefined) continue;
-            previews.set(id, quantizedPreview(scene, id, stored));
-          }
-          return { delta, previews };
-        }, (f) => f.previews);
-        scratch.currentDelta = next.delta;
-        scratch.previews = next.previews;
-      };
-      let lastMove: InvocationCtx | null = null;
-      const shown = createEmitter();
-      behaviors.gctx.refresh = () => {
-        if (!lastMove) return;
-        show(lastMove);
-        shown.emit();
-      };
-
-      return {
-        kind: 'clone',
-        autoPan: true,
-        // The source stays visible at its committed pose; the ghost appears
-        // at the drag target.
-        previewHidesSource: false,
-        onMove(moveCtx: InvocationCtx): void {
-          if (!moveCtx.drag) return;
-          lastMove = moveCtx;
-          show(moveCtx);
-        },
-        subscribe: (changed) => shown.subscribe(changed),
-        onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
-          let committed = false;
-          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
-          let told = false;
-          try {
-            if (reason === 'commit' && endCtx.drag && releaseMoved(lastMove ?? ctx, endCtx, lastMove !== null)) {
-              lastMove = endCtx;
-              show(endCtx);
+        const show = (moveCtx: InvocationCtx): void => {
+          const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, behaviors.gctx, moveCtx, () => {
+            const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
+            const previews = new Map<NodeId, unknown>();
+            if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
+            // As the scene's quantize rule will store the copy, which shares its source's data.
+            for (const id of scratch.originPoses.keys()) {
+              const stored = landed(scratch, id, delta.dx, delta.dy);
+              // A copy in a singular frame has no stored pose, and the commit refuses it.
+              if (stored === null || stored === undefined) continue;
+              previews.set(id, quantizedPreview(scene, id, stored));
             }
-            told = true;
-            const { dx, dy } = scratch.currentDelta;
-            // A zero-delta drag makes no clone, so its behaviors are canceled.
-            if (reason === 'commit' && (dx !== 0 || dy !== 0)) {
-              const commit = commitClone(scratch, behaviors, selection);
-              committed = commit.committed;
-              if (commit.repeat) recordTransform(scene, { kind: 'duplicate', ...commit.repeat }, selection.get());
-              else if (committed) forgetTransform(scene);
-            } else runBehaviorCancel(behaviors.list, behaviors.gctx);
-          } catch (err) {
-            // A release whose last frame threw cancels the behaviors, so what they started ends with the gesture.
-            if (!told) cancelQuietly(behaviors.list, behaviors.gctx);
-            throw err;
-          } finally {
-            behaviors.gctx.refresh = undefined;
+            return { delta, previews };
+          }, (f) => f.previews);
+          scratch.currentDelta = next.delta;
+          scratch.previews = next.previews;
+        };
+        let lastMove: InvocationCtx | null = null;
+        const shown = createEmitter();
+        behaviors.gctx.refresh = () => {
+          if (!lastMove) return;
+          show(lastMove);
+          shown.emit();
+        };
+
+        return {
+          kind: 'clone',
+          autoPan: true,
+          // The source stays visible at its committed pose; the ghost appears
+          // at the drag target.
+          previewHidesSource: false,
+          onMove(moveCtx: InvocationCtx): void {
+            if (!moveCtx.drag) return;
+            lastMove = moveCtx;
+            show(moveCtx);
+          },
+          subscribe: (changed) => shown.subscribe(changed),
+          onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
+            let committed = false;
+            // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+            let told = false;
             try {
-              snap.snap?.end();
+              if (reason === 'commit' && endCtx.drag && releaseMoved(lastMove ?? ctx, endCtx, lastMove !== null)) {
+                lastMove = endCtx;
+                show(endCtx);
+              }
+              told = true;
+              const { dx, dy } = scratch.currentDelta;
+              // A zero-delta drag makes no clone, so its behaviors are canceled.
+              if (reason === 'commit' && (dx !== 0 || dy !== 0)) {
+                const commit = commitClone(scratch, behaviors, selection);
+                committed = commit.committed;
+                if (commit.repeat) recordTransform(scene, { kind: 'duplicate', ...commit.repeat }, selection.get());
+                else if (committed) forgetTransform(scene);
+              } else runBehaviorCancel(behaviors.list, behaviors.gctx);
+            } catch (err) {
+              // A release whose last frame threw cancels the behaviors, so what they started ends with the gesture.
+              if (!told) cancelQuietly(behaviors.list, behaviors.gctx);
+              throw err;
             } finally {
-              scratch.previews.clear();
-              runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
+              behaviors.gctx.refresh = undefined;
+              try {
+                snap.snap?.end();
+              } finally {
+                scratch.previews.clear();
+                runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
+              }
             }
-          }
-        },
-        previewIds: () => scratch.previews.keys(),
-        previewPose: (id: string) => scratch.previews.get(id as NodeId) ?? null,
-      };
-    },
+          },
+          previewIds: () => scratch.previews.keys(),
+          previewPose: (id: string) => scratch.previews.get(id as NodeId) ?? null,
+        };
+    }),
   },
   enabled: () => true,
 }, selectionLayer);

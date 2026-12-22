@@ -39,6 +39,19 @@ describe('usePageSettle', () => {
     expect(setView).toHaveBeenCalledWith(fit(A, gap));
   });
 
+  it('fits a page wider than ten views down to minScale', () => {
+    vi.useFakeTimers();
+    const huge = { placed: [{ ...A, width: 8000, height: 8000 }] };
+    const settled = (minScale?: number) => {
+      const setView = vi.fn();
+      renderHook(() => usePageSettle(huge, { x: 0, y: 0, scale: { x: 0.02, y: 0.02 } }, DIMS, setView, { paging: 'single', padding: 0, minScale }));
+      vi.advanceTimersByTime(150);
+      return setView.mock.lastCall![0].scale.x;
+    };
+    expect(settled()).toBe(0.1);
+    expect(settled(0.01)).toBe(0.05);
+  });
+
   it('animates when the view it is handed can', () => {
     vi.useFakeTimers();
     const sink = { set: vi.fn(), animate: vi.fn() };

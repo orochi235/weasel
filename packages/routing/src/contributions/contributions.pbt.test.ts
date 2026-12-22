@@ -4,7 +4,7 @@
  * both platforms.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { matchSpec, type KeySpec } from '@weasel-js/gestures';
 import { keyEvents, modSpec, runs, tally, timeoutFor } from '../pbt.fixture';
 import type { GestureBinding } from '../interactions/actions/binding';
@@ -36,9 +36,9 @@ const contribution: fc.Arbitrary<Contribution<unknown>> = fc.record({
 }).map(({ eligibility: e, deps, ...rest }) => ({ ...rest, ...(e ? { eligibility: e } : {}), ...(deps ? { deps } : {}) }) as Contribution<unknown>);
 
 describe('mergeContributions', () => {
-  it('concatenates the bundles in order, and throws exactly when an id or a dep name repeats', () => {
+  it('concatenates the bundles in order, and throws exactly when an id or a dep name repeats', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.array(fc.array(contribution, { maxLength: 3 }), { maxLength: 3 }), (bundles) => {
+    await fc.assert(fc.property(fc.array(fc.array(contribution, { maxLength: 3 }), { maxLength: 3 }), (bundles) => {
       const flat = bundles.flat();
       const ids = flat.map((e) => e.id);
       const deps = flat.flatMap((e) => Object.keys(e.deps ?? {}));
@@ -60,9 +60,9 @@ const inputs = fc.record({
 });
 
 describe('assembleEntries', () => {
-  it('leads with the held entries, newest hold first, then the rest in order, each once', () => {
+  it('leads with the held entries, newest hold first, then the rest in order, each once', async () => {
     const t = tally();
-    fc.assert(fc.property(distinct, inputs, (entries, inp) => {
+    await fc.assert(fc.property(distinct, inputs, (entries, inp) => {
       const { ordered, state } = assembleEntries(entries, inp);
       const held = [...new Set([...inp.hotkeyStack].reverse())].flatMap((id) => entries.filter((e) => e.id === id));
       expect(ordered).toEqual([...held, ...entries.filter((e) => !held.includes(e))]);
@@ -77,9 +77,9 @@ describe('assembleEntries', () => {
 });
 
 describe('scopeBindings', () => {
-  it('tiers each live entry by its eligibility, held entries on the hotkey tier, a keymap only while open', () => {
+  it('tiers each live entry by its eligibility, held entries on the hotkey tier, a keymap only while open', async () => {
     const t = tally();
-    fc.assert(fc.property(distinct, inputs, (entries, inp) => {
+    await fc.assert(fc.property(distinct, inputs, (entries, inp) => {
       const { ordered, state } = assembleEntries(entries, inp);
       const got = scopeBindings(ordered, state);
       const want = ordered.flatMap((e) => {
@@ -115,9 +115,9 @@ describe('withHeldModifier', () => {
   const MODS = ['alt', 'ctrl', 'meta', 'shift'] as const;
   const field = { alt: 'altKey', ctrl: 'ctrlKey', meta: 'metaKey', shift: 'shiftKey' } as const;
 
-  it('matches as the binding does with the modifier let go, unless the binding names it, on each platform', () => {
+  it('matches as the binding does with the modifier let go, unless the binding names it, on each platform', async () => {
     const t = tally();
-    fc.assert(fc.property(keySpec, fc.constantFrom(...MODS), (spec, m) => {
+    await fc.assert(fc.property(keySpec, fc.constantFrom(...MODS), (spec, m) => {
       const b: GestureBinding = { spec, actionId: 'act' };
       const held = withHeldModifier(b, m);
       expect(withHeldModifier(b, m)).toBe(held);

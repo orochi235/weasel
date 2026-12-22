@@ -1,6 +1,6 @@
 /** The steps a clock's time owes, however the frames slice it. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createClockSteps } from './clockSteps';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -19,9 +19,9 @@ const frames = (step: number) => fc.tuple(fc.integer({ min: 0, max: 400 }), fc.a
 });
 
 describe('createClockSteps', () => {
-  it('owes a span the same steps however the frames slice it', () => {
+  it('owes a span the same steps however the frames slice it', async () => {
     const seen = tally();
-    fc.assert(fc.property(stepMs.chain((s) => fc.tuple(fc.constant(s), frames(s))), ([s, times]) => {
+    await fc.assert(fc.property(stepMs.chain((s) => fc.tuple(fc.constant(s), frames(s))), ([s, times]) => {
       const sliced = createClockSteps();
       let total = 0;
       for (const t of times) {
@@ -38,9 +38,9 @@ describe('createClockSteps', () => {
     seen.atLeast('stepped', 50);
   }, timeoutFor(300, 2));
 
-  it('owes nothing for time gone back, and counts on from where the clock stands', () => {
+  it('owes nothing for time gone back, and counts on from where the clock stands', async () => {
     const seen = tally();
-    fc.assert(fc.property(stepMs, fc.integer({ min: 1, max: 200 }), fc.double({ min: 0, max: 1, noNaN: true }),
+    await fc.assert(fc.property(stepMs, fc.integer({ min: 1, max: 200 }), fc.double({ min: 0, max: 1, noNaN: true }),
       fc.double({ min: 0, max: 200, noNaN: true }), (s, ahead, back, on) => {
         const steps = createClockSteps();
         const at = ahead * s;
@@ -57,8 +57,8 @@ describe('createClockSteps', () => {
     seen.atLeast('back', 50);
   }, timeoutFor(300, 1));
 
-  it('owes nothing twice when the step changes mid-run', () => {
-    fc.assert(fc.property(stepMs, stepMs, fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }), (a, b, m, k) => {
+  it('owes nothing twice when the step changes mid-run', async () => {
+    await fc.assert(fc.property(stepMs, stepMs, fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }), (a, b, m, k) => {
       const steps = createClockSteps();
       const first = steps.owed(m * a, a);
       const second = steps.owed(m * a + k * b, b);

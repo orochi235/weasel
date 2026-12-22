@@ -3,7 +3,7 @@
  * throwing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LONG, longText, quick } from '@weasel-js/registry/testing/hostile.fixture';
 import { readProperty } from './properties';
 import { mediaEnvironmentFor } from './media';
@@ -19,14 +19,14 @@ function svgRoot(width: string): Element {
 }
 
 describe('svg length readers on very long text, property', () => {
-  it('readProperty reads a length in bounded time', () => {
-    fc.assert(fc.property(longText(), fc.constantFrom('stroke-width', 'font-size', 'letter-spacing', 'opacity'), (text, prop) => {
+  it('readProperty reads a length in bounded time', async () => {
+    await fc.assert(fc.property(longText(), fc.constantFrom('stroke-width', 'font-size', 'letter-spacing', 'opacity'), (text, prop) => {
       quick(() => readProperty(prop as 'stroke-width', text));
     }), { numRuns: RUNS });
   }, TIMEOUT);
 
-  it("mediaEnvironmentFor reads the root's width in bounded time", () => {
-    fc.assert(fc.property(longText(), (text) => {
+  it("mediaEnvironmentFor reads the root's width in bounded time", async () => {
+    await fc.assert(fc.property(longText(), (text) => {
       expect(Number.isFinite(quick(() => mediaEnvironmentFor(svgRoot(text))).width)).toBe(true);
     }), { numRuns: RUNS });
   }, TIMEOUT);

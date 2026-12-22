@@ -17,6 +17,8 @@ interface Loaded {
   readonly themes: readonly StoredTheme[];
   /** What the api listed. A theme outside it has no file yet; the bundled themes have no hash either, and are not new. */
   readonly listed: ReadonlySet<string>;
+  /** Bumped when the list comes from another api object, so a workbench opened against the last one starts over. */
+  readonly generation: number;
 }
 
 /** Themes the list lacks that have a draft: new themes, not yet saved. */
@@ -67,7 +69,12 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
         const themes = withUnsavedDrafts(next.themes);
         // The bundled themes stand in for a list that failed, which may name themes they lack.
         if (next.complete) pruneDraftHistories(themes.map((t) => t.name));
-        setLoaded({ api: next.api, themes, listed: new Set(next.themes.map((t) => t.name)) });
+        setLoaded((prev) => ({
+          api: next.api,
+          themes,
+          listed: new Set(next.themes.map((t) => t.name)),
+          generation: !prev ? 0 : prev.api === next.api ? prev.generation : prev.generation + 1,
+        }));
       });
     return () => {
       live = false;
@@ -117,7 +124,7 @@ export function ThemeEditor({ api }: { readonly api?: ThemeApi }) {
 
   return (
     <ThemeWorkbench
-      key={`${current.name}:${generations.get(current.name) ?? 0}`}
+      key={`${loaded.generation}:${current.name}:${generations.get(current.name) ?? 0}`}
       api={loaded.api}
       themes={loaded.themes}
       stored={current}

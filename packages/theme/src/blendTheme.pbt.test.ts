@@ -2,7 +2,7 @@
  * Property tests of `blendTheme`: its ends are the selections they name, exactly; scaling every weight changes
  * nothing; a token the same everywhere stays itself; and a length blends to a finite number between its ends.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { AxisDefs } from './axes';
 import { blendTheme } from './blendTheme';
@@ -44,22 +44,22 @@ const share = fc.oneof(fc.constantFrom(0, 1, 0.5), fc.double({ min: 0, max: 1e6,
 const weights = fc.record({ dark: share, light: share, dim: share }, { requiredKeys: [] });
 
 describe('blendTheme', () => {
-  it('all the weight on one value is that selection, exactly, whatever weighs nothing', () => {
-    fc.assert(fc.property(blendable, fc.constantFrom(...MODES), fc.double({ min: 1e-6, max: 1e6, noNaN: true }), (theme, mode, w) => {
+  it('all the weight on one value is that selection, exactly, whatever weighs nothing', async () => {
+    await fc.assert(fc.property(blendable, fc.constantFrom(...MODES), fc.double({ min: 1e-6, max: 1e6, noNaN: true }), (theme, mode, w) => {
       const zeros = Object.fromEntries(MODES.map((m) => [m, m === mode ? w : 0]));
       expect(blendTheme(theme, { mode: zeros })).toEqual(resolveTheme(theme, { mode }));
     }), runs(RUNS));
   });
 
-  it('weights that give nothing anything leave the selection as it was', () => {
-    fc.assert(fc.property(blendable, fc.constantFrom(...MODES), (theme, mode) => {
+  it('weights that give nothing anything leave the selection as it was', async () => {
+    await fc.assert(fc.property(blendable, fc.constantFrom(...MODES), (theme, mode) => {
       expect(blendTheme(theme, { mode: { dark: 0, light: -1 }, other: { x: 1 } }, { mode })).toEqual(resolveTheme(theme, { mode }));
     }), runs(RUNS));
   });
 
-  it('scaling every weight by one factor changes nothing', () => {
+  it('scaling every weight by one factor changes nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(blendable, weights, fc.constantFrom(2, 4, 0.5, 0.25), (theme, w, k) => {
+    await fc.assert(fc.property(blendable, weights, fc.constantFrom(2, 4, 0.5, 0.25), (theme, w, k) => {
       const scaled = Object.fromEntries(Object.entries(w).map(([m, x]) => [m, x * k]));
       if (Object.entries(w).some(([m, x]) => !Number.isFinite(scaled[m]!) || scaled[m]! / k !== x)) return;
       const a = outcome(() => blendTheme(theme, { mode: w }));
@@ -70,8 +70,8 @@ describe('blendTheme', () => {
     t.atLeast('blends', 50);
   });
 
-  it('a theme blended with itself is itself', () => {
-    fc.assert(fc.property(blendable, weights, fc.constantFrom(...MODES), (theme, w, mode) => {
+  it('a theme blended with itself is itself', async () => {
+    await fc.assert(fc.property(blendable, weights, fc.constantFrom(...MODES), (theme, w, mode) => {
       const same: Theme = { ...theme, tokens: Object.fromEntries(Object.entries(theme.tokens).map(([n, v]) => {
         const leaf = (v as Record<string, unknown>)[mode];
         return [n, { by: 'mode', dark: leaf, light: leaf, dim: leaf }];
@@ -80,9 +80,9 @@ describe('blendTheme', () => {
     }), runs(RUNS));
   });
 
-  it('a length blends to a finite number between its ends, in its unit', () => {
+  it('a length blends to a finite number between its ends, in its unit', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.oneof(lengths, blendable), weights, (theme, w) => {
+    await fc.assert(fc.property(fc.oneof(lengths, blendable), weights, (theme, w) => {
       const out = blendTheme(theme, { mode: w }) as Record<string, string>;
       const given = MODES.filter((m) => (w[m] ?? 0) > 0);
       if (given.length < 2) return;

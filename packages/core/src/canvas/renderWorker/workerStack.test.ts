@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IdBuffer } from '@weasel-js/renderer';
 import type { AnyRenderWorker } from './liveClients';
-import { groupsFor, paintPageRun, paintWorkerRun, readStackIds, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
+import { groupsFor, paintPageRun, paintWorkerRun, readStackIds, sampleStack, snapshotStack, type StackFrame, type StackSurface } from './workerStack';
 import { combinedStatus, type RenderWorkerStatus } from './workerHealth';
 
 const RECT = { x: 0, y: 0, width: 1, height: 1 };
@@ -157,5 +157,22 @@ describe('groupsFor', () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe('sampleStack', () => {
+  const sampled = (rgba: number[] | null): StackSurface => ({
+    by: 'worker', run: { by: 'worker', ids: ['scene'] },
+    client: { sampleColor: () => Promise.resolve(rgba && Uint8ClampedArray.from(rgba)) } as unknown as AnyRenderWorker,
+  });
+
+  it("lays each worker's answer over the one under it", async () => {
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 0, 0])], { x: 0, y: 0 }, [])).toBe('#ff0000');
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 255, 255])], { x: 0, y: 0 }, [])).toBe('#0000ff');
+    expect(await sampleStack([sampled([0, 0, 0, 0]), sampled([0, 0, 0, 0])], { x: 0, y: 0 }, [])).toBeNull();
+  });
+
+  it('answers null when a worker gave no answer, rather than what the rest would show', async () => {
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled(null)], { x: 0, y: 0 }, [])).toBeNull();
   });
 });

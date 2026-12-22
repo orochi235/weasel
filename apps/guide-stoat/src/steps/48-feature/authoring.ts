@@ -1,5 +1,5 @@
 import { toolSet, type FeaturePreset, type RectPose } from '@weasel-js/core';
-import { clampMinSize, useResizePolicyDepSource } from '@weasel-js/editing';
+import { clampMinSize } from '@weasel-js/editing';
 import { insert } from '@weasel-js/editing/presets';
 import { BoxInsert } from '../47-diagram/BoxInsert';
 import { BOX_PROPERTIES, BOX_ROUTING } from '../47-diagram/properties';
@@ -10,14 +10,6 @@ import { stoatRuntime } from './runtime';
 // --8<-- [start:min-size]
 /** Stoat's resize behavior since Chapter 14: no box shrinks past 60 by 40 world units. */
 const MIN_SIZE = clampMinSize<RectPose>({ minWidth: 60, minHeight: 40 });
-
-/** Holds every resize on the canvas to `MIN_SIZE`. A resize reads its behaviors from the `resizePolicy` dep, which no
- *  preset role fills, so the feature publishes the dep from a component of its own, as `BoxInsert` publishes
- *  `insert`. */
-function MinSize(): null {
-  useResizePolicyDepSource<RectPose>({ constraints: [MIN_SIZE] });
-  return null;
-}
 // --8<-- [end:min-size]
 
 // --8<-- [start:box-tools]
@@ -42,8 +34,12 @@ export const stoatFeature: FeaturePreset = {
   // --8<-- [end:box-kind]
   // The box tool, mounted on every canvas the feature is on.
   tools: [BOX_TOOL],
-  // Rendered inside the canvas: Stoat's `insert` dep, and the resize behavior's.
-  components: [BoxInsert, MinSize],
+  // --8<-- [start:resize-behaviors]
+  // Folded into every resize on the canvas, after the canvas's own.
+  resizeBehaviors: [MIN_SIZE],
+  // --8<-- [end:resize-behaviors]
+  // Rendered inside the canvas: Stoat's `insert` dep.
+  components: [BoxInsert],
   // Asked by every snap session on the canvas, beside the canvas's own sources.
   snapSources: [BOX_CENTERS],
 };

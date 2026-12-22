@@ -4,7 +4,7 @@
  * tests; an empty group comes to what its quantifier says of nothing.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { PrefCondition, PrefTest } from '@weasel-js/prefs';
 import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fixture';
 import { EMPTY_HOLDS, groupCondition, groupOf, rootCondition, rootGroup, rowCondition, testRowOf, type Quantifier } from './conditionGroups';
@@ -36,9 +36,9 @@ const same = (a: PrefCondition | undefined, b: PrefCondition | undefined) => {
 };
 
 describe('condition groups', () => {
-  it('write a condition back from its group, and from its root group, holding exactly when it does', () => {
+  it('write a condition back from its group, and from its root group, holding exactly when it does', async () => {
     const t = tally();
-    fc.assert(fc.property(condition, (c) => {
+    await fc.assert(fc.property(condition, (c) => {
       const g = groupOf(c);
       same(groupCondition(g), c);
       // A root with no rows is no condition, as rootCondition's doc says, whatever its quantifier.
@@ -51,8 +51,8 @@ describe('condition groups', () => {
     for (const k of ['all', 'any', 'none', 'notAll', 'row', 'negated row', 'empty root']) t.atLeast(k, 20);
   }, timeoutFor(RUNS, 2));
 
-  it('come to what the quantifier says of nothing when empty, and of the parts otherwise', () => {
-    fc.assert(fc.property(fc.constantFrom<Quantifier>('all', 'any', 'none', 'notAll'), fc.array(condition, { maxLength: 3 }), (q, parts) => {
+  it('come to what the quantifier says of nothing when empty, and of the parts otherwise', async () => {
+    await fc.assert(fc.property(fc.constantFrom<Quantifier>('all', 'any', 'none', 'notAll'), fc.array(condition, { maxLength: 3 }), (q, parts) => {
       const c = groupCondition({ quantifier: q, parts });
       for (const truth of truths) {
         const each = parts.map((p) => holds(p, truth));

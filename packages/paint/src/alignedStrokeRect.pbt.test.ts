@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { alignedStrokeRect, alignedStrokeRectHolds } from './alignedStrokeRect';
 import { runs } from './pbt.fixture';
 
@@ -15,22 +15,22 @@ const normalized = (r: Rect): Rect => ({
 const near = (a: Rect, b: Rect): boolean => [a.x - b.x, a.y - b.y, a.width - b.width, a.height - b.height].every((d) => Math.abs(d) < 1e-9);
 
 describe('alignedStrokeRect, property', () => {
-  it('leaves a centered stroke\'s rect alone, and outer undoes inner while inner holds', () => {
-    fc.assert(fc.property(rect, strokeWidth, (r, w) => {
+  it('leaves a centered stroke\'s rect alone, and outer undoes inner while inner holds', async () => {
+    await fc.assert(fc.property(rect, strokeWidth, (r, w) => {
       expect(alignedStrokeRect(r, 'center', w)).toBe(r);
       if (alignedStrokeRectHolds(r, 'inner', w)) expect(near(alignedStrokeRect(alignedStrokeRect(r, 'inner', w), 'outer', w), r)).toBe(true);
     }), RUNS);
   });
 
-  it('shifts a rect drawn backward as it shifts the same rect drawn forward', () => {
-    fc.assert(fc.property(rect, strokeWidth, fc.constantFrom('inner', 'outer') as fc.Arbitrary<'inner' | 'outer'>, (r, w, align) => {
+  it('shifts a rect drawn backward as it shifts the same rect drawn forward', async () => {
+    await fc.assert(fc.property(rect, strokeWidth, fc.constantFrom('inner', 'outer') as fc.Arbitrary<'inner' | 'outer'>, (r, w, align) => {
       if (!alignedStrokeRectHolds(r, align, w)) return;
       expect(near(normalized(alignedStrokeRect(r, align, w)), alignedStrokeRect(normalized(r), align, w))).toBe(true);
     }), RUNS);
   });
 
-  it('moves each edge by half the stroke, outward for outer and inward for inner, while the rect holds', () => {
-    fc.assert(fc.property(rect, strokeWidth, fc.constantFrom('inner', 'outer') as fc.Arbitrary<'inner' | 'outer'>, (r, w, align) => {
+  it('moves each edge by half the stroke, outward for outer and inward for inner, while the rect holds', async () => {
+    await fc.assert(fc.property(rect, strokeWidth, fc.constantFrom('inner', 'outer') as fc.Arbitrary<'inner' | 'outer'>, (r, w, align) => {
       if (!alignedStrokeRectHolds(r, align, w)) return;
       const n = normalized(r), m = normalized(alignedStrokeRect(r, align, w));
       const d = align === 'outer' ? w / 2 : -w / 2;

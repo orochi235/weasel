@@ -3,7 +3,7 @@
  * the items whose boxes touch the grid's corners, and the arrows walk the tiling the way its layout reads.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { rovingGridTarget, tileGrid, tileKey, tileRows, type LastRow } from './grid';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -17,8 +17,8 @@ const lastRow = fc.constantFrom<LastRow>('start', 'center', 'end', 'fill');
 const whole = (c: number): number => (c >= 1 ? Math.min(Math.floor(c), 2 ** 24) : 1);
 
 describe('tileRows', () => {
-  it('lists every item once, in reading order, full rows then at most one short one', () => {
-    fc.assert(fc.property(count, columns, (n, c) => {
+  it('lists every item once, in reading order, full rows then at most one short one', async () => {
+    await fc.assert(fc.property(count, columns, (n, c) => {
       const rows = tileRows(n, c);
       expect(rows.flat()).toEqual(Array.from({ length: n }, (_, i) => i));
       const across = Math.min(whole(c), n);
@@ -32,9 +32,9 @@ describe('tileRows', () => {
 });
 
 describe('tileGrid', () => {
-  it('divides its tracks evenly and puts each corner on the item whose box reaches it', () => {
+  it('divides its tracks evenly and puts each corner on the item whose box reaches it', async () => {
     const t = tally();
-    fc.assert(fc.property(count.filter((n) => n > 0), columns, lastRow, (n, c, lr) => {
+    await fc.assert(fc.property(count.filter((n) => n > 0), columns, lastRow, (n, c, lr) => {
       const g = tileGrid(n, { columns: c, lastRow: lr });
       const cols = whole(c);
       for (const v of [g.tracks, g.span, g.fillSpan, g.lead]) {
@@ -75,9 +75,9 @@ describe('tileGrid', () => {
 describe('tileKey and rovingGridTarget', () => {
   const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageDown'];
 
-  it('lands only on an enabled item, Up and Down on another row, the rest in reading order', () => {
+  it('lands only on an enabled item, Up and Down on another row, the rest in reading order', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       count.filter((n) => n > 0).chain((n) => fc.tuple(
         fc.constant(n), fc.integer({ min: 0, max: n - 1 }),
         fc.array(fc.oneof({ weight: 4, arbitrary: fc.constant(true) }, { weight: 1, arbitrary: fc.constant(false) }), { minLength: n, maxLength: n }),
@@ -113,9 +113,9 @@ describe('tileKey and rovingGridTarget', () => {
     t.atLeast('skipped', 3);
   }, timeoutFor(RUNS, 2));
 
-  it('in rows laid out alike, Up and Down keep the column, and Down then Up comes back', () => {
+  it('in rows laid out alike, Up and Down keep the column, and Down then Up comes back', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 1, max: 6 }), fc.nat(), (cols, nRows, pick) => {
+    await fc.assert(fc.property(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 1, max: 6 }), fc.nat(), (cols, nRows, pick) => {
       const n = cols * nRows;
       const current = pick % n;
       const all = Array<boolean>(n).fill(true);

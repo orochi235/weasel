@@ -5,7 +5,7 @@
  * own, and a keystroke names a key, a physical key `code`, or both, as a press of a lettered key does.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { codeLetter, matchSpec, specificity, type KeySpec, type PhaseSpec } from '@weasel-js/gestures';
 import type { Contribution } from '../../../contributions/types';
 import { keyEvents, modSpec, runs, tally, timeoutFor } from '../../../pbt.fixture';
@@ -84,9 +84,9 @@ function tieOnKeysTogether(a: Bound, b: Bound): boolean {
 }
 
 describe('findConflicts', () => {
-  it('reports two bindings together exactly when one keystroke fires both at equal rank', () => {
+  it('reports two bindings together exactly when one keystroke fires both at equal rank', async () => {
     const t = tally();
-    fc.assert(fc.property(entries, (es) => {
+    await fc.assert(fc.property(entries, (es) => {
       const bound: Bound[] = es.flatMap((e) => (e.bindings ?? []).map((b) => ({ owner: e.id, spec: b.spec as KeySpec })));
       const conflicts = findConflicts(es);
       for (let i = 0; i < bound.length; i++) {

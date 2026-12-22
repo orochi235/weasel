@@ -82,5 +82,6 @@ export function nextFrame(session: MoveSession, readers: GestureReaders, moveCtx
     previews.set(id, quantizedPreview(session.scene, id, shown));
   }
   for (const [id, pose] of posed) if (!session.startPoses.has(id)) previews.set(id, quantizedPreview(session.scene, id, pose));
-  return { delta, previews, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
+  const pointer = moveCtx.drag!.delta;
+  return { delta, dragged: pointer.x !== 0 || pointer.y !== 0, previews, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
 }

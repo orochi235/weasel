@@ -3,7 +3,7 @@
  * the camera curve, parallax planes, and pick slop.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { viewScreenToWorld, viewWorldToScreen, ZOOM_FLOOR, type View } from '@weasel-js/geom';
 import { close, coord, decades, positive, runs, tally, timeoutFor } from '../pbt.fixture';
 import { normalizeView, sameView, viewToTransform } from './view';
@@ -32,9 +32,9 @@ const anything = fc.oneof(
 const finite = (v: View) => [v.x, v.y, v.scale.x, v.scale.y].every(Number.isFinite);
 
 describe('normalizeView', () => {
-  it('lands any view inside the invariant, keeps each axis\'s sign, and leaves a valid view as itself', () => {
+  it('lands any view inside the invariant, keeps each axis\'s sign, and leaves a valid view as itself', async () => {
     const t = tally();
-    fc.assert(fc.property(fc.record({ x: anything, y: anything, scale: fc.record({ x: anything, y: anything }) }), (v) => {
+    await fc.assert(fc.property(fc.record({ x: anything, y: anything, scale: fc.record({ x: anything, y: anything }) }), (v) => {
       const n = normalizeView(v);
       expect(finite(n)).toBe(true);
       for (const axis of ['x', 'y'] as const) {
@@ -50,8 +50,8 @@ describe('normalizeView', () => {
 });
 
 describe('screen and world maps', () => {
-  it('world to screen and back is the identity, and the legacy transform agrees with the view', () => {
-    fc.assert(fc.property(view(), point(1e4), (v, p) => {
+  it('world to screen and back is the identity, and the legacy transform agrees with the view', async () => {
+    await fc.assert(fc.property(view(), point(1e4), (v, p) => {
       const s = viewWorldToScreen(v, p);
       const back = viewScreenToWorld(v, s);
       expect(close(back.x, p.x, 1e-9) && close(back.y, p.y, 1e-9), JSON.stringify({ p, back })).toBe(true);
@@ -64,8 +64,8 @@ describe('screen and world maps', () => {
     }), runs(N));
   }, T);
 
-  it('viewportWorldRect has a positive size and holds the world point under every pixel of the host', () => {
-    fc.assert(fc.property(view(), positive(1, 4000), positive(1, 4000), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
+  it('viewportWorldRect has a positive size and holds the world point under every pixel of the host', async () => {
+    await fc.assert(fc.property(view(), positive(1, 4000), positive(1, 4000), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }),
       (v, w, h, u, k) => {
         const r = viewportWorldRect(v, { width: w, height: h });
         expect(r.width).toBeGreaterThan(0);
@@ -81,9 +81,9 @@ describe('screen and world maps', () => {
 });
 
 describe('zoomAt', () => {
-  it('keeps the world point under the anchor fixed, stays finite, clamps each axis, and keeps its sign', () => {
+  it('keeps the world point under the anchor fixed, stays finite, clamps each axis, and keeps its sign', async () => {
     const t = tally();
-    fc.assert(fc.property(view(-12, 4, 1e6), point(4000), fc.oneof(decades(-6, 6), fc.record({ x: decades(-6, 6), y: decades(-6, 6) })),
+    await fc.assert(fc.property(view(-12, 4, 1e6), point(4000), fc.oneof(decades(-6, 6), fc.record({ x: decades(-6, 6), y: decades(-6, 6) })),
       (v, anchor, factor) => {
         const next = zoomAt(v, anchor, factor);
         expect(finite(next)).toBe(true);
@@ -107,9 +107,9 @@ describe('zoomAt', () => {
     t.atLeast('free', 10);
   }, T);
 
-  it('two zooms about one anchor are one zoom by their product while neither clamps', () => {
+  it('two zooms about one anchor are one zoom by their product while neither clamps', async () => {
     const t = tally();
-    fc.assert(fc.property(view(-0.5, 0.5, 1e4), point(2000), decades(-0.4, 0.4), decades(-0.4, 0.4), (v, anchor, a, b) => {
+    await fc.assert(fc.property(view(-0.5, 0.5, 1e4), point(2000), decades(-0.4, 0.4), decades(-0.4, 0.4), (v, anchor, a, b) => {
       const twice = zoomAt(zoomAt(v, anchor, a), anchor, b);
       const once = zoomAt(v, anchor, a * b);
       const inRange = [Math.abs(v.scale.x) * a, Math.abs(v.scale.x) * a * b, Math.abs(v.scale.y) * a, Math.abs(v.scale.y) * a * b]
@@ -124,8 +124,8 @@ describe('zoomAt', () => {
     t.atLeast('composed', N / 4);
   }, T);
 
-  it('a one-axis zoom leaves the other axis exactly where it was', () => {
-    fc.assert(fc.property(view(-0.5, 0.5), point(), decades(-2, 2), fc.constantFrom('x', 'y'), (v, anchor, f, axis) => {
+  it('a one-axis zoom leaves the other axis exactly where it was', async () => {
+    await fc.assert(fc.property(view(-0.5, 0.5), point(), decades(-2, 2), fc.constantFrom('x', 'y'), (v, anchor, f, axis) => {
       const next = zoomAt(v, anchor, axisZoomFactor(f, axis as 'x' | 'y'));
       const other = axis === 'x' ? 'y' : 'x';
       expect(next.scale[other]).toBe(Math.min(8, Math.max(0.1, Math.abs(v.scale[other]))) * Math.sign(v.scale[other]));
@@ -140,9 +140,9 @@ describe('clampView', () => {
   const bounds = fc.record({ x: coord(1e4), y: coord(1e4), width: positive(1, 1e5), height: positive(1, 1e5) });
   const canvas = fc.record({ width: positive(1, 4000), height: positive(1, 4000) });
 
-  it('the visible rect ends inside the bounds, or centered on them when it is the larger, and a second clamp changes nothing', () => {
+  it('the visible rect ends inside the bounds, or centered on them when it is the larger, and a second clamp changes nothing', async () => {
     const t = tally();
-    fc.assert(fc.property(view(-3, 1, 1e5), bounds, canvas, (v, b, c) => {
+    await fc.assert(fc.property(view(-3, 1, 1e5), bounds, canvas, (v, b, c) => {
       const out = clampView(v, b, c);
       const r = viewportWorldRect(out, c);
       const slack = (n: number) => 1e-9 * Math.max(1, Math.abs(b.x), Math.abs(b.y), b.width, b.height, n);
@@ -172,9 +172,9 @@ describe('fitViewToBounds', () => {
   const bounds = fc.record({ x: coord(1e5), y: coord(1e5), width: fc.oneof(positive(1e-3, 1e5), fc.constant(0)), height: fc.oneof(positive(1e-3, 1e5), fc.constant(0)) });
   const dims = fc.record({ width: positive(50, 4000), height: positive(50, 4000) });
 
-  it('contain: the bounds sit centered in the viewport, inside the padding unless the zoom floor stops them', () => {
+  it('contain: the bounds sit centered in the viewport, inside the padding unless the zoom floor stops them', async () => {
     const t = tally();
-    fc.assert(fc.property(bounds, dims, view(), fc.integer({ min: 0, max: 20 }), (b, d, cur, padding) => {
+    await fc.assert(fc.property(bounds, dims, view(), fc.integer({ min: 0, max: 20 }), (b, d, cur, padding) => {
       const out = fitViewToBounds(b, d, cur, { padding });
       if (!hasExtent(b)) {
         t.count('empty');
@@ -206,8 +206,8 @@ describe('fitViewToBounds', () => {
     t.atLeast('clamped', 10);
   }, T);
 
-  it('fitSize centers the content at the zoom fitZoom gives, and is null exactly when there is nothing to fit', () => {
-    fc.assert(fc.property(positive(1, 4000), positive(1, 4000), fc.oneof(positive(1e-3, 1e5), fc.constant(0), fc.constant(-5)),
+  it('fitSize centers the content at the zoom fitZoom gives, and is null exactly when there is nothing to fit', async () => {
+    await fc.assert(fc.property(positive(1, 4000), positive(1, 4000), fc.oneof(positive(1e-3, 1e5), fc.constant(0), fc.constant(-5)),
       fc.oneof(positive(1e-3, 1e5), fc.constant(0)), fc.integer({ min: 0, max: 30 }), (vw, vh, cw, ch, pad) => {
         const out = fitSize(vw, vh, cw, ch, pad);
         if (!(cw > 0 || ch > 0)) return void expect(out).toBeNull();
@@ -222,9 +222,9 @@ describe('fitViewToBounds', () => {
 });
 
 describe('interpolateView', () => {
-  it('starts at `from`, ends at `to`, stays finite, and moves each positive scale monotonically', () => {
+  it('starts at `from`, ends at `to`, stays finite, and moves each positive scale monotonically', async () => {
     const t = tally();
-    fc.assert(fc.property(view(-3, 2, 1e5), view(-3, 2, 1e5), fc.boolean(), (from, to, same) => {
+    await fc.assert(fc.property(view(-3, 2, 1e5), view(-3, 2, 1e5), fc.boolean(), (from, to, same) => {
       const target = same ? { ...to, scale: from.scale } : to;
       const f = interpolateView(from, target);
       const a = f(0);
@@ -254,9 +254,9 @@ describe('interpolateView', () => {
     t.atLeast('zoom', 20);
   }, T);
 
-  it('views that differ in scale hold one screen point fixed the whole way', () => {
+  it('views that differ in scale hold one screen point fixed the whole way', async () => {
     const t = tally();
-    fc.assert(fc.property(view(-2, 1, 1e4), decades(-2, 2), decades(-2, 2), point(2000), (from, kx, ky, pin) => {
+    await fc.assert(fc.property(view(-2, 1, 1e4), decades(-2, 2), decades(-2, 2), point(2000), (from, kx, ky, pin) => {
       if (!(from.scale.x > 0 && from.scale.y > 0)) return;
       const to = zoomAt(from, pin, { x: kx, y: ky }, { min: 1e-6, max: 1e6 });
       if (Math.abs(to.scale.x / from.scale.x - 1) < 1e-3 || Math.abs(to.scale.y / from.scale.y - 1) < 1e-3) return;
@@ -282,8 +282,8 @@ describe('parallax planes', () => {
     anchor: fc.option(point(1e3), { nil: undefined }),
   });
 
-  it('a point and its plane image sit under one pixel, and the map inverts', () => {
-    fc.assert(fc.property(view(-2, 1, 1e4), opts, point(1e4), (outer, o, p) => {
+  it('a point and its plane image sit under one pixel, and the map inverts', async () => {
+    await fc.assert(fc.property(view(-2, 1, 1e4), opts, point(1e4), (outer, o, p) => {
       const inner = deriveParallaxView(outer, o);
       expect(finite(inner)).toBe(true);
       const m = planeMap(outer, o);
@@ -301,8 +301,8 @@ describe('parallax planes', () => {
     }), runs(N));
   }, T);
 
-  it('identity factors give the camera, and planeToPlane composes the two maps', () => {
-    fc.assert(fc.property(view(-2, 1, 1e4), opts, opts, point(1e4), (outer, a, b, p) => {
+  it('identity factors give the camera, and planeToPlane composes the two maps', async () => {
+    await fc.assert(fc.property(view(-2, 1, 1e4), opts, opts, point(1e4), (outer, a, b, p) => {
       expect(sameView(deriveParallaxView(outer, { pan: 1, zoom: 1 }), outer)).toBe(true);
       const ma = planeMap(outer, a);
       const mb = planeMap(outer, b);
@@ -318,8 +318,8 @@ describe('parallax planes', () => {
 });
 
 describe('pick slop', () => {
-  it('widening by a positive amount adds it where the slop is measured, and anything else leaves it', () => {
-    fc.assert(fc.property(fc.oneof(fc.constant(undefined), positive(0, 20), fc.record({ px: positive(0, 20), scale: fc.record({ x: decades(-2, 2), y: decades(-2, 2) }) })),
+  it('widening by a positive amount adds it where the slop is measured, and anything else leaves it', async () => {
+    await fc.assert(fc.property(fc.oneof(fc.constant(undefined), positive(0, 20), fc.record({ px: positive(0, 20), scale: fc.record({ x: decades(-2, 2), y: decades(-2, 2) }) })),
       fc.oneof(positive(1e-6, 10), fc.constantFrom(0, -1, NaN)), decades(-2, 2), (slop, px, scale) => {
         const out = widenSlop(slop, px, scale);
         if (!(px > 0)) return void expect(out).toBe(slop);

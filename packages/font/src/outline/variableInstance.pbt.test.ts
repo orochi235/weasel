@@ -1,7 +1,7 @@
 /**
  * A variable font with damaged variation tables: its named instances still load, and what they answer is finite.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ const VARIATION_TABLES = ['gvar', 'cvar', 'avar', 'HVAR', 'MVAR', 'VVAR', 'STAT'
 
 describe('a named instance of a font with a damaged variation table', () => {
   it.each(VARIATION_TABLES)('loads, draws and spaces every glyph whatever bytes %s holds', async (tag) => {
-    await fc.assert(fc.asyncProperty(
+    await fc.assert(fc.property(
       fc.constantFrom(...Object.keys(FONTS) as (keyof typeof FONTS)[]), mutations(), async (file, edits) => {
         const table = tablesOf(FONTS[file]).find((t) => t.tag === tag);
         if (!table) return;
@@ -43,8 +43,8 @@ describe('a named instance of a font with a damaged variation table', () => {
     ), runs(300));
   }, timeoutFor(300, 40));
 
-  it('is cut to a static font whatever bytes the file holds', () => {
-    fc.assert(fc.property(
+  it('is cut to a static font whatever bytes the file holds', async () => {
+    await fc.assert(fc.property(
       fc.constantFrom(...Object.values(FONTS)), mutations(), fc.option(fc.nat({ max: 30 }), { nil: undefined }), (font, edits, pick) => {
         // Most runs aim at one table, since the small ones are rarely hit otherwise.
         const tables = tablesOf(font);

@@ -1,7 +1,7 @@
 import { LabContext, type LabContextValue, type RenderContext, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import type { LensSourceHandle, LensSourceRequest } from '@weasel-js/labkit/loupe';
-import { act, fireEvent, within } from '@testing-library/react';
+import { act, fireEvent, renderHook, within } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,6 +18,7 @@ import { StoryGlobalsContext } from '../StoryGlobalsContext';
 import { StoryTrial } from '../StoryTrial';
 import { type ForgeComparison, resolveComparison } from './conditions';
 import { createLiveLenses, type LiveLenses, LiveLensesContext } from './liveLenses';
+import { useCopyConfig } from './LiveCopies';
 import { createLiveSource, NOTHING_UNDER } from './liveSource';
 
 installResizeObserver();
@@ -285,5 +286,17 @@ describe('LiveCopies', () => {
     });
     fireEvent.scroll(fresh);
     expect(copied).toEqual([40]);
+  });
+});
+
+describe('useCopyConfig', () => {
+  it('drops a whole-config write, which would land over every arg the comparison owns', () => {
+    const writes: [string, unknown][] = [];
+    const { result } = renderHook(() =>
+      useCopyConfig({ grid: true, label: 'A' }, (path, value) => writes.push([path, value]), { grid: false }),
+    );
+    result.current.setConfig('', { grid: true, label: 'B' });
+    result.current.setConfig('label', 'C');
+    expect(writes).toEqual([['label', 'C']]);
   });
 });

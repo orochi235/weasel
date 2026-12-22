@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { DiagramView, diagramScene, type DataEdge, type DataNode, type DiagramViewApi } from '@weasel-js/diagram';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT, moved, routed } from './diagram/shared';
+import { FONT, moved, routed, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const W = 640, H = 360;
@@ -30,9 +30,10 @@ const EDGES: DataEdge[] = [
 ].map((e) => ({ ...e, router: 'orthogonal' }));
 
 export function DiagramLayoutDemo() {
+  const theme = useDiagramTheme();
   const [nodes, setNodes] = useState(NODES);
   const [edges, setEdges] = useState(EDGES);
-  const specs = useMemo(() => diagramScene({ nodes, edges }, { layout: 'none', font: FONT }), [nodes, edges]);
+  const specs = useMemo(() => diagramScene({ nodes, edges }, { layout: 'none', font: FONT, ...theme }), [nodes, edges, theme]);
   const view = useRef<DiagramViewApi>(null);
   return (
     <div className="ckd-demo">

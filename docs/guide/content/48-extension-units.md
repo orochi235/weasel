@@ -40,7 +40,7 @@ returns a disposer, for every canvas on the page.
 | Something drawn on the canvas | A render layer | `<SceneCanvas layers>`, or a preset's `layers` | 4 |
 | Something drawn to grab | An affordance | `composeAffordanceLayer`, registered as a layer | 18 |
 | Something a person can do | An action | `useAction`, or a preset's `actions` | 9 |
-| A change to what a drag does | A behavior | A binding's `opts.behaviors`, a preset's `moveBehaviors`, or the `resizePolicy` dep | 14 |
+| A change to what a drag does | A behavior | A binding's `opts.behaviors`, a preset's `moveBehaviors` or `resizeBehaviors`, or the `resizePolicy` dep | 14 |
 | A way of working the canvas | A tool | `defineTool`, then a preset's `tools` | 16 |
 | A value an action reads | A dep | `useDepSource`, or a contribution's `deps` | 10 |
 | Keys under a leader | A keymap | `createKeymapContribution` | 15 |
@@ -106,17 +106,18 @@ Each of these changes what input does, and each answers a different want:
 | An existing drag to be held, shaped, or refused | A behavior | The action stays the kit's, and the behavior is folded into each frame of it (Chapter 14). |
 | An action to act on something the app owns | A dep | The action reads it by name when it runs (Chapter 10). To change what a kit action makes, cover its dep, never the action. |
 
-Stoat's behavior since Chapter 14 holds a resized box to at least 60 by 40. A preset has a role for behaviors folded
-into every move, `moveBehaviors`, and none for a resize: the resize action reads its behaviors from the
-`resizePolicy` dep, which Stoat filled until now through `<SceneCanvas selectTool>`, a prop a feature cannot set. So
-the feature publishes the dep itself, from a component the canvas renders while the preset is on, as `BoxInsert`
-publishes `insert`:
+Stoat's behavior since Chapter 14 holds a resized box to at least 60 by 40. Stoat gave it to the canvas until now
+through `<SceneCanvas selectTool>`, a prop a feature cannot set. A preset has a role for each of the two drags
+instead: `moveBehaviors` is folded into every move on the canvas, and `resizeBehaviors` into every resize, after the
+canvas's own and in preset order:
 
 ```ts
 --8<-- "stoat/src/steps/48-feature/authoring.ts:min-size"
 ```
 
-A preset's components publish one rank above the canvas's own sources (Chapter 17).
+```ts
+--8<-- "stoat/src/steps/48-feature/authoring.ts:resize-behaviors"
+```
 
 The tool is Stoat's `BOX_TOOL`, unchanged. A package that ships tools also ships a **tool set** naming them, so that
 an app's palette can include them by one value, as editing ships `SELECT_TOOLS` and `SHAPE_TOOLS` and path-tools
@@ -245,6 +246,7 @@ example keeps nothing between visits.
 The first test finds Work's fill at its center and neither of its colors at its pose's corner, so the feature's
 rounded painter drew it, not the kit's plain rectangle. The second draws with the palette's Box and pins one Draw box
 entry. The third drags Done to half the source's reach from Work's center and finds Done's fill where only a box
-centered there reaches. The fourth clears Editing, pins that Box leaves the palette, and pans by a box's width to
+centered there reaches. The fourth drags Start's corner to a quarter of its size and finds its fill where only a box
+held to 60 by 40 reaches. The fifth clears Editing, pins that Box leaves the palette, and pans by a box's width to
 find Start's fill where the pan put it, in a frame only the runtime half painted. Every point comes from the
 document's poses, the view, and the source's reach.

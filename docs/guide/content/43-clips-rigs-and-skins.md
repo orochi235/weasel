@@ -108,7 +108,7 @@ skins](reference/08-motion/07-rigs-and-skins.md#inverse-kinematics) covers both.
 A **rig** binds a skeleton to scene nodes. `bindRig(options)` binds one, and `useRig(options)` binds one for a
 component's life, dropping what it shows when the component unmounts. A **binding** names a joint and the nodes that
 ride it whole, each keeping the offset from the joint it has at rest; the walker's body and head ride the hip.
-Bound nodes are written in world space, so they stay unparented.
+Each goes where its joint carries it on the canvas, whatever container it is in.
 
 The rig's whole pose is one target, `rig.target`, a `Target<SkeletonPose>`. Everything Chapter 41 said of a target
 holds for it: a clip's track shows a pose on it, two clips on one rig crossfade by weight, and a tween from one pose

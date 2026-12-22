@@ -8,6 +8,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { ThemePrefs } from './ThemePrefs';
+import styles from './ThemePrefs.module.css';
 
 // Whether a row's label line fits its track is layout, so only a real browser can answer it. 880px is the
 // viewport the overflow was seen at (2026-10-26).
@@ -70,5 +71,25 @@ test('at an 880px viewport, no row’s hint, mode chip or split toggle runs into
   }
   expect(rows).toBeGreaterThan(20);
   expect(found).toEqual([]);
+  root.remove();
+});
+
+test('at a 320px viewport, the form keeps the width and the preview goes beneath it', async () => {
+  await page.viewport(320, 640);
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.append(root);
+  render(
+    <IconRegistryProvider icons={kitIcons}>
+      <ThemePrefs storage={createMemoryAdapter()} />
+    </IconRegistryProvider>,
+    { container: root },
+  );
+  await screen.findByRole('navigation', {}, { timeout: 10_000 });
+  await frame();
+  const form = document.querySelector<HTMLElement>(`.${styles.form}`)!.getBoundingClientRect();
+  const preview = document.querySelector<HTMLElement>(`.${styles.preview}`)!.getBoundingClientRect();
+  expect(form.width).toBeGreaterThan(240);
+  expect(preview.top).toBeGreaterThanOrEqual(form.bottom);
   root.remove();
 });

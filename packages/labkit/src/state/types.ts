@@ -1,6 +1,7 @@
 import type { History } from '@weasel-js/core';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ClockPosition } from '../clock/trialClock';
+import type { AnswerSource } from '../config/asker';
 import type { Auto } from '../config/auto';
 import type { ConfigPath, ResolvedConfig, ValueAtPath } from '../config/types';
 import type { InstrumentList } from '../instrument/types';
@@ -184,6 +185,7 @@ export interface InstrumentHooks {
   configDefaults: Record<string, () => unknown>;
   configMigrations: Record<string, (stored: unknown) => unknown>;
   configSchemas: Record<string, ResolvedConfig>;
+  answers: Record<string, AnswerSource>;
 }
 
 /** Per-instrument serialize/deserialize hooks, keyed by instrument name. An

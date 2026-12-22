@@ -4,7 +4,7 @@
  * against a model of paths as segment lists: it refuses exactly an output that is or holds the current directory or
  * the root, and empties exactly one strictly inside the vite root.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runs, tally, text } from '../pbt.fixture';
 import { parseCli } from './parse';
@@ -18,9 +18,9 @@ const token = fc.oneof(
 );
 
 describe('parseCli', () => {
-  it('answers any argv with one of its four commands, and never throws', () => {
+  it('answers any argv with one of its four commands, and never throws', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(fc.array(token, { maxLength: 6 }), fc.tuple(fc.constantFrom('dev', 'build'), fc.array(token, { maxLength: 2 })).map(([c, rest]) => [c, ...rest])), (argv) => {
         const cli = parseCli(argv);
         expect(['dev', 'build', 'help', 'usage']).toContain(cli.command);
@@ -33,8 +33,8 @@ describe('parseCli', () => {
     for (const command of ['dev', 'build', 'help', 'usage']) seen.atLeast(command, 5);
   });
 
-  it('reads a command written back out as itself, whatever its paths hold', () => {
-    fc.assert(
+  it('reads a command written back out as itself, whatever its paths hold', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom('dev', 'build'), text, fc.option(text, { nil: undefined }), fc.boolean(), (command, config, out, split) => {
         const outFlag = command === 'build' && out !== undefined ? [`--out=${out}`] : [];
         const argv = split ? [`--config=${config}`, ...outFlag, command] : [command, `--config=${config}`, ...outFlag];
@@ -45,8 +45,8 @@ describe('parseCli', () => {
     );
   });
 
-  it('answers help wherever -h or --help stands among well-formed options', () => {
-    fc.assert(
+  it('answers help wherever -h or --help stands among well-formed options', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom('dev', 'build'), fc.constantFrom('-h', '--help'), fc.nat(2), (command, flag, at) => {
         const argv = [command, '--config=a.ts'];
         argv.splice(at, 0, flag);
@@ -73,9 +73,9 @@ function walk(from: readonly string[], steps: readonly string[]): string[] {
 const startsWith = (long: readonly string[], short: readonly string[]) => short.every((s, i) => long[i] === s);
 
 describe('outDirPolicy', () => {
-  it('refuses an output that is or holds the current directory or the root, and empties one strictly inside the root', () => {
+  it('refuses an output that is or holds the current directory or the root, and empties one strictly inside the root', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(name, { maxLength: 3 }), fc.array(step, { maxLength: 4 }), fc.boolean(), fc.array(step, { maxLength: 3 }), (cwdSegs, outSteps, absolute, rootSteps) => {
         const cwd = `/${cwdSegs.join('/')}`;
         const out = absolute ? `/${outSteps.join('/')}` : outSteps.join('/');

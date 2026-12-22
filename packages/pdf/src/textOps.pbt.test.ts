@@ -8,7 +8,7 @@ import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
 import type { TextDrawCommand } from '@weasel-js/renderer';
 import type { ResolvedRun } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -94,7 +94,7 @@ describe('writeText', () => {
   it('writes text that reads back, through ToUnicode, as its characters in order', async () => {
     const seen = tally();
     await fc.assert(
-      fc.asyncProperty(textCmd, async ({ cmd, text }) => {
+      fc.property(textCmd, async ({ cmd, text }) => {
         const { bytes } = await writePdf([{ width: 300, height: 200, commands: [cmd] }], { fonts: registryFontSource, compress: false });
         const { pdf } = checkPdf(bytes);
         const maps = readings(pdf);

@@ -44,7 +44,7 @@ interface RenderLayer<TData> {
 | `defaultVisible` | `boolean` | `true` | Shown when `layerVisibility` has no entry for the id. |
 | `alwaysOn` | `boolean` | `false` | Drawn whatever `layerVisibility` says. |
 | `subscribe` | `RedrawSource['subscribe']` | | State `draw` reads outside the scene and the props; each notification repaints ([§4.4](04-the-paint-loop.md#redraw-sources)). |
-| `effects` | `readonly Effect[]` | | Full-screen passes over this layer's own pixels before it joins the frame. |
+| `effects` | `readonly Effect[]` or `(view, dims) => readonly Effect[]` | | Full-screen passes over this layer's own pixels before it joins the frame. A function is read every frame, outside `deps`; one that throws is reported under the layer's id, and the layer draws without effects. |
 | `retain` | `boolean` | policy | `true` keeps the layer's pixels whatever its size, `false` never; absent, the canvas's [retain policy](#retained-layers) decides. |
 | `tiles` | `TileOptions` | | Keep this world-space layer as a tile pyramid ([§4.12](12-large-scenes.md)). A screen-space layer draws live, with a warning; one with `effects` draws live. |
 | `hitTest` | `(worldX, worldY, data, view, dims, isVisible?) => LayerHit | null` | | Claim a point; see [Hit-testing a layer](#hit-testing-a-layer). |

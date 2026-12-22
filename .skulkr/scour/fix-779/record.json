@@ -1,0 +1,57 @@
+{
+ "run": 779,
+ "areas": [
+  {
+   "area": "ui.components.part7",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "53394842975984acd87f099c5082de9155112010",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/QuantityText/QuantityText.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 48a0ae8004 (guided)",
+       "sha": "48a0ae8004"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour779-ui.components.part7-b1",
+     "verify": {
+      "ok": true,
+      "files": 1,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1358,
+       "total": 1358
+      },
+      "gui": true,
+      "tip": "48a0ae8004e089042324815960a08375120167e5"
+     },
+     "repairs": 0,
+     "costUsd": 0.611273,
+     "minutes": 1.5577833333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "53394842975984acd87f099c5082de9155112010",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T05:03:18.850Z"
+}

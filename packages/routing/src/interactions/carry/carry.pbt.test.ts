@@ -5,7 +5,7 @@
  * visits.
  */
 import { afterEach, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally } from '../../pbt.fixture';
 import { addCarrySurface, startCarry, type CarryStage } from './carry';
 
@@ -64,9 +64,9 @@ const boxes = fc.array(fc.record({ x: fc.integer({ min: 0, max: 60 }), y: fc.int
   .chain((bs) => fc.tuple(...bs.map((b, i) => fc.integer({ min: -1, max: i - 1 }).map((parent) => ({ ...b, parent })))));
 const point = fc.record({ x: fc.integer({ min: -5, max: 125 }), y: fc.integer({ min: -5, max: 125 }) });
 
-it('reaches the innermost uncovered surface under the pointer, whatever order the surfaces registered in', () => {
+it('reaches the innermost uncovered surface under the pointer, whatever order the surfaces registered in', async () => {
   const t = tally();
-  fc.assert(fc.property(
+  await fc.assert(fc.property(
     boxes.chain((bs) => fc.subarray(bs.map((_, i) => i), { minLength: 1 }).chain((registered) => fc.tuple(
       fc.constant(bs), fc.constant(registered), fc.shuffledSubarray(registered, { minLength: registered.length, maxLength: registered.length }),
     ))),

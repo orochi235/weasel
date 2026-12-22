@@ -3,7 +3,7 @@
  * semantics of every rule kind, components, and pins over small name pools, so references hit, miss, and loop, and
  * some names are `Object.prototype` members. Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { AxisDefs, Varying } from '../axes';
 import type { PinValue, SemanticRule, ThemeDefinition } from '../definition';
 

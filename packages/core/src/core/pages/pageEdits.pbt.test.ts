@@ -5,7 +5,7 @@
  * and an edit that changes nothing records no undo step.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene } from '../scene/scene';
 import type { NodeId } from '../scene/types';
@@ -209,8 +209,8 @@ const commands = fc.commands([
 ], { maxCommands: 40, size: 'large' });
 
 describe('page edits, stateful property', () => {
-  it('the pages, their placement, and what is on each follow the model through edits, undo, and redo', () => {
-    fc.assert(fc.property(fc.array(size, { minLength: 1, maxLength: 3 }), fc.constantFrom<PageLayoutOptions>({}, { gap: 10 }, { direction: 'column', align: 'center' }),
+  it('the pages, their placement, and what is on each follow the model through edits, undo, and redo', async () => {
+    await fc.assert(fc.property(fc.array(size, { minLength: 1, maxLength: 3 }), fc.constantFrom<PageLayoutOptions>({}, { gap: 10 }, { direction: 'column', align: 'center' }),
       commands, (sizes, layout, cmds) => {
         const scene = makeScene();
         const pages = sizes.map((s, i) => ({ id: `page-${i + 1}`, ...s }));

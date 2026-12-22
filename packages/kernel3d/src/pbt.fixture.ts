@@ -2,7 +2,7 @@
  * fast-check arbitraries shared by kernel3d's property tests: vectors, rotations, poses, cameras, and viewports.
  * Test-only: nothing in the package imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { len, quatFromAxisAngle, type Quat, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera, MAX_PITCH, type Camera3d } from './camera';
 import type { Pose3 } from './pose3';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformPoint, identity, invert, multiply, type Affine } from './affine';
 import { affine, conditioned, coord, decades, maxDiff, norm1, runs } from './pbt.fixture';
 
@@ -11,8 +11,8 @@ function residualLimit(m: Affine, inv: Affine): number {
 }
 
 describe('invert (2D), property', () => {
-  it('composes with its matrix to the identity, within the error its conditioning allows', () => {
-    fc.assert(fc.property(conditioned(decades(-11, 0)), ({ m }) => {
+  it('composes with its matrix to the identity, within the error its conditioning allows', async () => {
+    await fc.assert(fc.property(conditioned(decades(-11, 0)), ({ m }) => {
       const inv = invert(m);
       expect(inv).not.toBeNull();
       const lin = (x: Affine): Affine => [x[0], x[1], x[2], x[3], 0, 0];
@@ -21,8 +21,8 @@ describe('invert (2D), property', () => {
     }), RUNS);
   });
 
-  it('carries a point back where it started', () => {
-    fc.assert(fc.property(affine, coord(), coord(), (m, x, y) => {
+  it('carries a point back where it started', async () => {
+    await fc.assert(fc.property(affine, coord(), coord(), (m, x, y) => {
       const [u, v] = transformPoint(m, x, y);
       const [bx, by] = transformPoint(invert(m)!, u, v);
       const reach = (Math.abs(x) + Math.abs(y) + Math.abs(m[4]) + Math.abs(m[5]) + 1) * 1e-9;
@@ -31,23 +31,23 @@ describe('invert (2D), property', () => {
     }), RUNS);
   });
 
-  it('inverts its own inverse back to the matrix', () => {
-    fc.assert(fc.property(affine, (m) => {
+  it('inverts its own inverse back to the matrix', async () => {
+    await fc.assert(fc.property(affine, (m) => {
       const back = invert(invert(m)!)!;
       const s = norm1(m) + Math.abs(m[4]) + Math.abs(m[5]);
       expect(maxDiff(back, m)).toBeLessThan(s * 1e-11);
     }), RUNS);
   });
 
-  it('refuses a matrix whose condition number is past the shared limit', () => {
-    fc.assert(fc.property(conditioned(decades(-18, -13)), ({ m }) => {
+  it('refuses a matrix whose condition number is past the shared limit', async () => {
+    await fc.assert(fc.property(conditioned(decades(-18, -13)), ({ m }) => {
       expect(invert(m)).toBeNull();
     }), RUNS);
   });
 
-  it('refuses a matrix holding NaN or Infinity', () => {
+  it('refuses a matrix holding NaN or Infinity', async () => {
     const bad = fc.constantFrom(Number.NaN, Infinity, -Infinity);
-    fc.assert(fc.property(affine, fc.integer({ min: 0, max: 5 }), bad, (m, i, v) => {
+    await fc.assert(fc.property(affine, fc.integer({ min: 0, max: 5 }), bad, (m, i, v) => {
       const broken = [...m] as [number, number, number, number, number, number];
       broken[i] = v;
       expect(invert(broken)).toBeNull();
@@ -59,8 +59,8 @@ describe('invert (2D), property', () => {
     expect(invert([1, 0, 0, 1, 0, Infinity])).toBeNull();
   });
 
-  it('inverts a product as the product of inverses, reversed', () => {
-    fc.assert(fc.property(affine, affine, (m, n) => {
+  it('inverts a product as the product of inverses, reversed', async () => {
+    await fc.assert(fc.property(affine, affine, (m, n) => {
       const lhs = invert(multiply(m, n))!;
       const rhs = multiply(invert(n)!, invert(m)!);
       const s = norm1(lhs) + Math.abs(lhs[4]) + Math.abs(lhs[5]);

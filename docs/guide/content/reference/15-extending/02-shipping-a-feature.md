@@ -43,7 +43,7 @@ the second is a contribution, or a preset carrying one.
 | How a node kind paints, in the scene's own registry | `shapes` |
 | A layer by slot (the grid slot, or a named layer) | `layers` |
 | Where gestures snap | `snapSources` |
-| What every move also does | `moveBehaviors` |
+| What every move or resize also does | `moveBehaviors`, `resizeBehaviors` |
 | Which selection chrome is drawn, and its visibility rules | `chrome`, `chromeRules` |
 | The canvas's selection and the chrome that draws it | `selection`, `selectionChrome` |
 | What path editing adds | `pathEdit` |

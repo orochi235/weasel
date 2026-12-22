@@ -67,10 +67,22 @@ export function sampleCurve(mode: SplineMode, evalAtS: (s: number) => number, st
   });
 }
 
-/** The curve position and radius under an editor point, clamped to the editor's sector. */
+/**
+ * The curve position and radius of the point of the editor's sector nearest an editor point: the point itself inside
+ * the sector, and outside it the nearer of its two rays' closest points, the center for a point behind both.
+ */
 export function pointToPolar(mode: SplineMode, point: Point): { s: number; r: number } {
-  const theta = clamp(Math.atan2(-point.y, Math.max(0.001, point.x)), 0, maxAngle(mode));
-  return { s: thetaToS(mode, theta), r: clamp(Math.hypot(point.x, point.y), 0, MAX_RADIUS) };
+  const theta = Math.atan2(-point.y, point.x);
+  const end = maxAngle(mode);
+  if (theta >= 0 && theta <= end) return { s: thetaToS(mode, theta), r: clamp(Math.hypot(point.x, point.y), 0, MAX_RADIUS) };
+  const onRay = (angle: number) => {
+    const along = Math.max(0, point.x * Math.cos(angle) - point.y * Math.sin(angle));
+    return { angle, along, d: Math.hypot(point.x - along * Math.cos(angle), point.y + along * Math.sin(angle)) };
+  };
+  const first = onRay(0);
+  const last = onRay(end);
+  const near = first.d <= last.d ? first : last;
+  return { s: thetaToS(mode, near.angle), r: clamp(near.along, 0, MAX_RADIUS) };
 }
 
 /** Where an alt-click at `point` would insert an anchor. */
@@ -86,10 +98,30 @@ export function dragEnd(mode: SplineMode, end: 'first' | 'last', point: Point, w
   return { s: end === 'first' ? 0 : 1, r: toHalf(clamp(along, 0, MAX_RADIUS)), w };
 }
 
-/** Interior anchor `idx` moved to curve position `s`, held between its neighbors so the anchors stay in order. */
+/** The steps a curve position snaps to. */
+const S_GRID = 1000;
+/** How far a product with the grid may sit off a whole step and still count as on it, for float error. */
+const GRID_SLACK = 1e-6;
+
+/**
+ * `s` on the thousandth grid and inside `[lo, hi]`, each bound first moved in to the grid, so the snap cannot carry
+ * it past one; `null` when no step of the grid lies between them.
+ */
+export function snapBetween(s: number, lo: number, hi: number): number | null {
+  const first = Math.ceil(lo * S_GRID - GRID_SLACK);
+  const last = Math.floor(hi * S_GRID + GRID_SLACK);
+  if (first > last) return null;
+  return clamp(Math.round(s * S_GRID), first, last) / S_GRID;
+}
+
+/**
+ * Interior anchor `idx` moved to curve position `s`, held between its neighbors so the anchors stay in order; midway
+ * between neighbors too close to keep the gap from either.
+ */
 export function heldS(anchors: readonly SplineAnchor[], idx: number, s: number): number {
-  const held = Math.max(anchors[idx - 1].s + NEIGHBOR_GAP, Math.min(anchors[idx + 1].s - NEIGHBOR_GAP, s));
-  return Math.round(held * 1000) / 1000;
+  const prev = anchors[idx - 1].s;
+  const next = anchors[idx + 1].s;
+  return snapBetween(s, prev + NEIGHBOR_GAP, next - NEIGHBOR_GAP) ?? Math.round(((prev + next) / 2) * S_GRID) / S_GRID;
 }
 
 /** A radius on the editor's half-unit grid, inside its radial extent. */
@@ -107,10 +139,30 @@ export function projectOntoAxis(axis: Axis, point: Point): Point {
 }
 
 /**
- * The line through `point` along the curve's normal at the sample nearest it, pointing away from the curve. It passes
- * through `point` itself, which a B-spline's anchor is off the curve from.
+ * The curve's unit tangent about sample `k`, between the nearest samples on either side that differ, so a stretch
+ * collapsed to one point (radii of zero) still has the direction the curve leaves it in; `null` where every sample is
+ * the same point.
  */
-export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
+function tangentAt(samples: readonly Point[], k: number): Point | null {
+  let lo = Math.max(0, k - 1);
+  let hi = Math.min(samples.length - 1, k + 1);
+  for (;;) {
+    const tx = samples[hi].x - samples[lo].x;
+    const ty = samples[hi].y - samples[lo].y;
+    const length = Math.hypot(tx, ty);
+    if (length > 1e-9) return { x: tx / length, y: ty / length };
+    if (lo === 0 && hi === samples.length - 1) return null;
+    lo = Math.max(0, lo - 1);
+    hi = Math.min(samples.length - 1, hi + 1);
+  }
+}
+
+/**
+ * The line through `point` along the curve's normal at the sample nearest it, pointing away from the curve. It passes
+ * through `point` itself, which a B-spline's anchor is off the curve from. A curve drawn as a single point has no
+ * normal, and the line runs out along the ray at angle `radial` instead.
+ */
+export function normalAxisAt(samples: readonly Point[], point: Point, radial: number): Axis {
   let closest = 0;
   let best = Infinity;
   samples.forEach((sample, k) => {
@@ -120,36 +172,30 @@ export function normalAxisAt(samples: readonly Point[], point: Point): Axis {
       closest = k;
     }
   });
-  const prev = samples[Math.max(0, closest - 1)];
-  const next = samples[Math.min(samples.length - 1, closest + 1)];
-  const tx = next.x - prev.x;
-  const ty = next.y - prev.y;
-  const length = Math.hypot(tx, ty) || 1;
+  const t = tangentAt(samples, closest);
+  if (!t) return { nx: Math.cos(radial), ny: -Math.sin(radial), ox: point.x, oy: point.y };
   const origin = samples[closest];
-  const flip = (point.x - origin.x) * (-ty / length) + (point.y - origin.y) * (tx / length) < 0 ? -1 : 1;
-  return { nx: (flip * -ty) / length, ny: (flip * tx) / length, ox: point.x, oy: point.y };
+  const flip = (point.x - origin.x) * -t.y + (point.y - origin.y) * t.x < 0 ? -1 : 1;
+  return { nx: flip * -t.y, ny: flip * t.x, ox: point.x, oy: point.y };
 }
 
-/** The wheel's `deltaY` for one mouse-wheel notch in Chrome, which moves a weight a tenth. */
+/** The px of a pixel-mode wheel's `deltaY` one mouse-wheel notch turns, as Chrome reports it. */
 const WHEEL_NOTCH = 100;
-/** The least one event turns for a notch: Firefox counts a mouse notch as three lines, which the dispatcher hands over
- *  as 48 px. */
-const WHEEL_EVENT_NOTCH = 3 * WHEEL_LINE_PX;
+/** The px of a line-mode wheel's `deltaY` one notch turns: Firefox counts a mouse notch as three lines. */
+const WHEEL_LINE_NOTCH = 3 * WHEEL_LINE_PX;
 
 /**
- * An anchor's weight after the wheel turned `deltaY` on top of the last event's `carry`: a tenth per notch, up on
- * scroll up, inside zero to three. A notch is `WHEEL_NOTCH` of travel, or one event of at least a Firefox notch, so
- * a mouse steps once per notch in every browser while a trackpad's small deltas add up. `carry` is the turn short of
- * a whole notch, for the next event.
+ * An anchor's weight after the wheel turned `deltaY` px on top of the last event's `carry`: a tenth per notch, up on
+ * scroll up, inside zero to three. `deltaMode` is the unit the wheel's source counted in (`WheelEvent.deltaMode`): in
+ * lines a notch is three of them, so a mouse's notches count exactly however the browser groups them into events;
+ * in pixels it is `WHEEL_NOTCH` of travel, so a trackpad's small deltas add up, a reversal taking back what they
+ * added. `carry` is the turn short of a whole notch, signed, for the next event.
  */
-export function wheelWeight(w: number, deltaY: number, carry = 0): { w: number; carry: number } {
+export function wheelWeight(w: number, deltaY: number, carry = 0, deltaMode = 0): { w: number; carry: number } {
+  const notch = deltaMode === 1 ? WHEEL_LINE_NOTCH : WHEEL_NOTCH;
   const scrolled = deltaY + carry;
-  let notches = Math.trunc(scrolled / WHEEL_NOTCH);
-  let left = scrolled - notches * WHEEL_NOTCH;
-  if (notches === 0 && Math.abs(deltaY) >= WHEEL_EVENT_NOTCH) {
-    notches = Math.sign(deltaY);
-    left = 0;
-  }
+  const notches = Math.trunc(scrolled / notch);
+  const left = scrolled - notches * notch;
   if (notches === 0) return { w, carry: left };
   return { w: steppedWeight(w, -notches / 10), carry: left };
 }

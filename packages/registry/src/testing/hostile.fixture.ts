@@ -2,7 +2,7 @@
  * Hostile input for the readers of outside data: JSON-ish junk, a valid value with one field dropped, duplicated or
  * retyped, and very long text with a time budget. Test-only: no package source imports it.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { deepEqual } from '../deepEqual';
 import { getOwn } from '../getOwn';
 

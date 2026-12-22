@@ -57,6 +57,14 @@ describe('useColorAtDepSource', () => {
     ]);
   });
 
+  it('asks whoever paints the layers in its place, and samples nothing itself', async () => {
+    const colorAt = vi.fn(() => Promise.resolve('#abcdef'));
+    const { reg } = mount({ layers: () => [layer], view: () => view, dims: () => null, painter: () => ({ colorAt }) });
+    expect(await reg().get('colorAt')?.({ x: 4, y: 5 })).toBe('#abcdef');
+    expect(colorAt).toHaveBeenCalledExactlyOnceWith({ x: 4, y: 5 });
+    expect(sampled.calls).toHaveLength(0);
+  });
+
   it('answers null before the canvas has a size, without sampling', () => {
     const { reg } = mount({ layers: () => [layer], view: () => view, dims: () => null });
     expect(reg().get('colorAt')?.({ x: 4, y: 5 })).toBeNull();

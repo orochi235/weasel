@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DiagramData } from '@weasel-js/diagram';
 import { asGraph } from '../testing/asGraph';
 import { docOf, graphData, runs, timeoutFor, tokenSoup } from '../pbt.fixture';
@@ -34,7 +34,7 @@ const endLabels = (ends: { from?: string; to?: string } | undefined) => {
 
 describe('draw-style XML, property', () => {
   it('reads back what it writes: ids, text, outlines, places, edges, and labels', async () => {
-    await fc.assert(fc.asyncProperty(graphData({ placed: true, endLabels: true }), async (data) => {
+    await fc.assert(fc.property(graphData({ placed: true, endLabels: true }), async (data) => {
       const p = await back(data);
       expect(p.data.nodes.map((n) => [n.id, n.lines, n.outline, n.at, n.width, n.height])).toEqual(
         data.nodes.map((n) => [n.id, cellText(n.lines!), n.outline, n.at, n.width, n.height]),
@@ -46,7 +46,7 @@ describe('draw-style XML, property', () => {
   }, TIMEOUT);
 
   it('writes what it read as it was written: writing is a fixed point after one read', async () => {
-    await fc.assert(fc.asyncProperty(graphData({ placed: true, endLabels: true, ports: true }), async (data) => {
+    await fc.assert(fc.property(graphData({ placed: true, endLabels: true, ports: true }), async (data) => {
       const once = write(await read(write(docOf(data))));
       expect(write(await read(once))).toBe(once);
       expect(DIAGRAM_DRAW_XML.detect(once)).toBe(true);
@@ -67,7 +67,7 @@ describe('draw-style XML, property', () => {
       tokenSoup(['<mxfile>', '</mxfile>', '<diagram name="p">', '</diagram>', '<mxGraphModel>', '</mxGraphModel>', '<root>', '</root>', '<', '>', '/>']),
       fc.array(cell, { maxLength: 6 }).map((cells) => `<mxGraphModel><root>${cells.join('')}</root></mxGraphModel>`),
     );
-    await fc.assert(fc.asyncProperty(text, async (t) => {
+    await fc.assert(fc.property(text, async (t) => {
       let doc: DiagramDocument;
       try {
         doc = await read(t);

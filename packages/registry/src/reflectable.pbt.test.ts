@@ -7,7 +7,7 @@
  * and how many times listeners heard.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { createReflectable, type Reflectable, type Registrant } from './reflectable';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 
@@ -245,8 +245,8 @@ describe('createReflectable, against a model', () => {
   // Random pushes stack on purpose; reflectable.test.ts covers the clash warning.
   beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
   afterEach(() => { vi.restoreAllMocks(); });
-  it('lists, looks up, versions, and notifies as the model says through long runs of writes', () => {
-    fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 80, size: 'max' }), (ops) => {
+  it('lists, looks up, versions, and notifies as the model says through long runs of writes', async () => {
+    await fc.assert(fc.property(fc.array(op, { minLength: 1, maxLength: 80, size: 'max' }), (ops) => {
       const m: Model = { stacks: new Map(), made: [], handles: [], version: 0, listening: [], heard: 0 };
       const real: Real = { r: createReflectable<number>(), objects: [], releases: [], offs: [], heard: 0, echoing: false };
       for (const o of ops) {

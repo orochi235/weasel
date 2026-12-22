@@ -1,0 +1,280 @@
+{
+ "run": 780,
+ "areas": [
+  {
+   "area": "apps.guide-stoat",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "53394842975984acd87f099c5082de9155112010",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/icons.table.json",
+        "apps/guide-stoat/src/icons.table.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "scripts/guide-figures.mjs"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "not fixed",
+       "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] (scour): fixed 78832621b6 (guided)",
+       "sha": "78832621b6"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour780-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2077,
+       "total": 2077
+      },
+      "gui": true,
+      "tip": "25472084a9cdcd86796513ba6fb14f8d9d8481e0"
+     },
+     "repairs": 0,
+     "costUsd": 1.0451720166666665,
+     "minutes": 34.774966666666664,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.theme-editor.src.editor",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 5,
+   "batches": [
+    {
+     "n": 1,
+     "on": "53394842975984acd87f099c5082de9155112010",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/presets.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/SwatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/ThemeEditor.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/ThemePrefs.module.css"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsForm.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 7acfd114e4 (guided)",
+       "sha": "7acfd114e4"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 9574e6ad16 (guided)",
+       "sha": "9574e6ad16"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 2257263185 (guided)",
+       "sha": "2257263185"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed cca1e5013f (guided)",
+       "sha": "cca1e5013f"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed 107ff7a528 (guided)",
+       "sha": "107ff7a528"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour780-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2077,
+       "total": 2077
+      },
+      "gui": true,
+      "tip": "25472084a9cdcd86796513ba6fb14f8d9d8481e0"
+     },
+     "repairs": 0,
+     "costUsd": 5.225860083333333,
+     "minutes": 34.77633333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.theme-editor.src.layers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "53394842975984acd87f099c5082de9155112010",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/layers/ScalesLayer.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/theme/semantics.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/palette/ConstraintsPanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed 335197205c (guided)",
+       "sha": "335197205c"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed 48df61613c (guided)",
+       "sha": "48df61613c"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed e45a20a213 (guided)",
+       "sha": "e45a20a213"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] (scour): fixed 262a29fad8 (guided)",
+       "sha": "262a29fad8"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 9277f36f1a (guided)",
+       "sha": "9277f36f1a"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed 60137e7b8d (guided)",
+       "sha": "60137e7b8d"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour780-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2077,
+       "total": 2077
+      },
+      "gui": true,
+      "tip": "25472084a9cdcd86796513ba6fb14f8d9d8481e0"
+     },
+     "repairs": 0,
+     "costUsd": 6.271032099999999,
+     "minutes": 34.778083333333335,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "53394842975984acd87f099c5082de9155112010",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-21T05:04:56.374Z",
+ "verifyRefused": "2026-12-21T05:37:36.654Z",
+ "relanded": "2026-12-21T05:39:43.554Z"
+}

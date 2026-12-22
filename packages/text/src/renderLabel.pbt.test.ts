@@ -1,7 +1,7 @@
 /** `renderLabel`'s pill holds its text: padded around the content, centered on the anchor or opening padX
  *  before it, with the context restored after. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { renderLabel } from './renderLabel';
 import { runs } from './pbt.fixture';
 
@@ -29,8 +29,8 @@ afterEach(() => {
 });
 
 describe('renderLabel, property', () => {
-  it('pads the pill around its content and anchors it as aligned', () => {
-    fc.assert(fc.property(fc.string({ maxLength: 12 }), num, num, fc.record({
+  it('pads the pill around its content and anchors it as aligned', async () => {
+    await fc.assert(fc.property(fc.string({ maxLength: 12 }), num, num, fc.record({
       align: fc.constantFrom('center' as const, 'left' as const),
       fontSize: fc.integer({ min: 6, max: 40 }),
       width: fc.double({ min: 0, max: 300, noNaN: true }),

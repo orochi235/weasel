@@ -3,7 +3,7 @@
  * route point unless it had to stop at its least scale, and kept inside `bounds` along each axis they are the wider on.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { viewportWorldRect } from '@weasel-js/core';
 import { diagramViewBounds, fitDiagram } from './diagramFit';
 import { diagramScene } from './fromData';
@@ -17,9 +17,9 @@ const waypoints = fc.array(fc.record({ x: at, y: at }), { maxLength: 3 });
 const size = fc.record({ width: fc.integer({ min: 50, max: 600 }), height: fc.integer({ min: 50, max: 400 }) });
 
 describe('fitDiagram', () => {
-  it('shows every node box and route point, finite and never above its largest scale', () => {
+  it('shows every node box and route point, finite and never above its largest scale', async () => {
     const seen = tally();
-    fc.assert(fc.property(nodes, waypoints, size, fc.constantFrom<'center' | 'start'>('center', 'start'), fc.option(fc.integer({ min: 0, max: 40 }), { nil: undefined }), (boxes, route, box, anchor, padding) => {
+    await fc.assert(fc.property(nodes, waypoints, size, fc.constantFrom<'center' | 'start'>('center', 'start'), fc.option(fc.integer({ min: 0, max: 40 }), { nil: undefined }), (boxes, route, box, anchor, padding) => {
       const specs = diagramScene({
         nodes: boxes.map((b, k) => ({ id: `n${k}`, lines: [], width: b.width, height: b.height, at: { x: b.x, y: b.y } })),
         edges: boxes.length > 1 ? [{ from: 'n0', to: 'n1', waypoints: route }] : [],

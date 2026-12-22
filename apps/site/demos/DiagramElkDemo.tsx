@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/diagram';
 import { elkPlanner } from '@weasel-js/diagram-elk';
 import { Button } from '@weasel-js/ui/components/Button';
-import { FONT, moved, PORTS, routed } from './diagram/shared';
+import { FONT, moved, PORTS, routed, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
 const BOX = { width: 72, height: 32 };
@@ -53,11 +53,12 @@ const CLUSTERS: DataCluster[] = [
 ];
 
 export function DiagramElkDemo() {
+  const theme = useDiagramTheme();
   const [nodes, setNodes] = useState(NODES);
   const [edges, setEdges] = useState(EDGES);
   const specs = useMemo(
-    () => diagramScene({ nodes, edges, clusters: CLUSTERS }, { layout: 'none', font: FONT }),
-    [nodes, edges],
+    () => diagramScene({ nodes, edges, clusters: CLUSTERS }, { layout: 'none', font: FONT, ...theme }),
+    [nodes, edges, theme],
   );
   const view = useRef<DiagramViewApi>(null);
   return (

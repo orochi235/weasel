@@ -27,11 +27,12 @@ function containerOn(
   session: MoveSession,
   under: PlacedPage,
   at: { x: number; y: number },
+  roots: readonly NodeId[],
 ): { into: NodeId; above: NodeId | null; layer?: string } | { refused: MoveRefusal } {
   const page = pageNodeOf(session.scene, under.id)!;
   const mode = session.reparentOnDrop();
   if (mode === 'off') return { into: page, above: null };
-  const drop = resolveDrop(session, at);
+  const drop = resolveDrop(session, at, roots);
   if (drop !== null && 'refused' in drop) return drop;
   const inner = drop?.newParent ?? null;
   const above = mode === 'above' ? drop?.hitSibling ?? null : null;
@@ -43,12 +44,12 @@ function containerOn(
 /** The page under `at` that a release there may land on: `null` over no page or over one that refuses the
  *  drag silently, and the refusal when it refuses with a reason. */
 export function pageUnder(
-  session: MoveSession, placed: readonly PlacedPage[], at: { x: number; y: number },
+  session: MoveSession, placed: readonly PlacedPage[], at: { x: number; y: number }, roots?: readonly NodeId[],
 ): PlacedPage | null | { refused: MoveRefusal } {
   const under = pageAt(placed, at);
   if (under === null) return null;
   const pageNode = pageNodeOf(session.scene, under.id)!;
-  const verdict = session.verdict(pageNode);
+  const verdict = session.verdict(pageNode, roots);
   const reason = refusalOf(verdict);
   if (reason !== null) return { refused: { id: pageNode, bounds: worldBoundsOf(session, pageNode), reason } };
   return verdict === true ? under : null;
@@ -59,10 +60,10 @@ export function pageUnder(
  *  admit it. `null` off every such page. */
 export function landingPage(
   session: MoveSession, placed: readonly PlacedPage[], under: PlacedPage | null, from: string | null,
-  bounds: { x: number; y: number; width: number; height: number },
+  bounds: { x: number; y: number; width: number; height: number }, roots?: readonly NodeId[],
 ): PlacedPage | null {
   if (under !== null && pageOfBounds([under], bounds) !== null) return under;
-  const takers = placed.filter((p) => p.id === from || session.verdict(pageNodeOf(session.scene, p.id)!) === true);
+  const takers = placed.filter((p) => p.id === from || session.verdict(pageNodeOf(session.scene, p.id)!, roots) === true);
   return pageOfBounds(takers, bounds);
 }
 
@@ -93,11 +94,14 @@ export function pageDrops(
     return !isFollower(node) && (isPage(node.parent) || (pasteboard && node.parent === null));
   });
   if (ours.length === 0) return null;
+  // What a page or a group on one is asked to take: the roots of these that land, or every landing root when none does.
+  const oursLanding = ours.filter((id) => session.landing.includes(id));
+  const asked = oursLanding.length > 0 ? oursLanding : session.landing;
 
   const placed = placedPagesOf(scene);
-  const under = pageUnder(session, placed, at);
+  const under = pageUnder(session, placed, at, asked);
   if (under !== null && 'refused' in under) return under;
-  const site = under === null ? null : containerOn(session, under, at);
+  const site = under === null ? null : containerOn(session, under, at, asked);
   if (site !== null && 'refused' in site) return site;
 
   const adapter = grabbedPoseAdapter(session, sceneViewPoseAdapter(scene));
@@ -106,7 +110,7 @@ export function pageDrops(
     const parent = scene.get(id)!.parent;
     const from = parent === null ? null : pageIdOf(scene, parent);
     const bounds = session.descriptorOf(id).getBounds(draggedWorldPose(session, adapter, id, delta));
-    const page = landingPage(session, placed, under, from, bounds);
+    const page = landingPage(session, placed, under, from, bounds, asked);
     let target: NodeId | null = page === null ? null : page === under ? site!.into : pageNodeOf(scene, page.id);
     let landing = page;
     if (page === null && !pasteboard) {

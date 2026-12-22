@@ -15,7 +15,7 @@ import type { TrialRecord } from '../state/types';
  *   compared against, so a lever the instrument works out in `render` reads as the value it used. `marked.asRun` lays the
  *  last committed reports over any config, for a reader that runs outside render. */
 export function useTrialConfig(instrument: Instrument, record: TrialRecord) {
-  const schema = useConfigSchema(instrument);
+  const schema = useConfigSchema(instrument, record.id);
   const { config, auto } = useResolvedConfig(schema, record.config, record.auto);
   const { reports, report } = useAutoReports(auto);
   const over = useOverAccess(schema.over);

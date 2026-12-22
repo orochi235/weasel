@@ -2,7 +2,7 @@
  * Property tests of the DTCG reading side: alias resolution against a from-scratch oracle, token values written
  * and read back, alpha folded into a color, and `fromDtcg` and `flattenTokens` fuzzed with arbitrary JSON.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseColor } from '@weasel-js/paint';
 import { fromDtcg, type DtcgDocument } from '../fromDtcg';
@@ -38,9 +38,9 @@ function oracle(tokens: FlatTokens, name: string): { ok: true; value: string } |
 }
 
 describe('resolveTokens', () => {
-  it('resolves every token as following its references does, and throws for a cycle or a dangling one', () => {
+  it('resolves every token as following its references does, and throws for a cycle or a dangling one', async () => {
     const t = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.dictionary(tokenName, rawToken, { minKeys: 1, maxKeys: 8 }), (tokens) => {
         const answers = Object.keys(tokens).map((n) => oracle(tokens, n));
         const bad = answers.find((a) => !a.ok);
@@ -67,22 +67,22 @@ describe('resolveTokens', () => {
 describe('token values', () => {
   const family = fc.stringMatching(/^[A-Za-z0-9-]+( [A-Za-z0-9-]+)*$/);
 
-  it('a font stack is read back from its CSS as the list it was', () => {
-    fc.assert(fc.property(fc.array(family, { minLength: 1, maxLength: 4 }), (list) => {
+  it('a font stack is read back from its CSS as the list it was', async () => {
+    await fc.assert(fc.property(fc.array(family, { minLength: 1, maxLength: 4 }), (list) => {
       expect(parseTokenValue('fontFamily', serializeTokenValue('fontFamily', list))).toEqual(list);
     }), runs(RUNS));
   });
 
-  it('a cubic bezier is read back from its CSS as the four numbers it was', () => {
+  it('a cubic bezier is read back from its CSS as the four numbers it was', async () => {
     const n = fc.double({ noNaN: true, noDefaultInfinity: true }).map((x) => x + 0);
-    fc.assert(fc.property(fc.tuple(n, n, n, n), (four) => {
+    await fc.assert(fc.property(fc.tuple(n, n, n, n), (four) => {
       expect(parseTokenValue('cubicBezier', serializeTokenValue('cubicBezier', four))).toEqual(four);
     }), runs(RUNS));
   });
 
-  it('parsing is idempotent through serializing, for any text of any type', () => {
+  it('parsing is idempotent through serializing, for any text of any type', async () => {
     const type = fc.constantFrom('cubicBezier', 'fontFamily', 'color', 'dimension');
-    fc.assert(fc.property(type, fc.string(), (ty, text) => {
+    await fc.assert(fc.property(type, fc.string(), (ty, text) => {
       const once = parseTokenValue(ty, text);
       expect(parseTokenValue(ty, serializeTokenValue(ty, once))).toEqual(once);
     }), runs(RUNS));
@@ -94,8 +94,8 @@ describe('withAlpha', () => {
   const unit = fc.oneof(fc.constantFrom(0, 1, 0.5), fc.double({ min: 0, max: 1, noNaN: true }));
   const hex = (n: number) => n.toString(16).padStart(2, '0');
 
-  it('keeps a hex color\'s channels and multiplies its alpha', () => {
-    fc.assert(fc.property(byte, byte, byte, byte, unit, (r, g, b, a, alpha) => {
+  it('keeps a hex color\'s channels and multiplies its alpha', async () => {
+    await fc.assert(fc.property(byte, byte, byte, byte, unit, (r, g, b, a, alpha) => {
       const out = withAlpha(`#${hex(r)}${hex(g)}${hex(b)}${hex(a)}`, alpha);
       const [R, G, B, A] = parseColor(out);
       expect([Math.round(R * 255), Math.round(G * 255), Math.round(B * 255)]).toEqual([r, g, b]);
@@ -177,9 +177,9 @@ describe('fromDtcg fuzzed', () => {
   it.each([
     ['any JSON', docArb, ['refused', 'loaded', 'resolved']],
     ['a roughly well-formed document', structuredDoc, ['loaded with axes', 'resolved']],
-  ] as const)('%s loads or is refused with an error, and what loads resolves or is refused likewise', (_, arb, guards) => {
+  ] as const)('%s loads or is refused with an error, and what loads resolves or is refused likewise', async (_, arb, guards) => {
     const t = tally();
-    fc.assert(fc.property(arb, (raw) => {
+    await fc.assert(fc.property(arb, (raw) => {
       const doc = JSON.parse(JSON.stringify(raw ?? {})) as DtcgDocument;
       let theme;
       try {
@@ -204,8 +204,8 @@ describe('fromDtcg fuzzed', () => {
     for (const g of guards) t.atLeast(g, 30);
   }, timeoutFor(RUNS, 10));
 
-  it('flattenTokens reads any JSON or refuses it with an error', () => {
-    fc.assert(fc.property(dtcgish, (raw) => {
+  it('flattenTokens reads any JSON or refuses it with an error', async () => {
+    await fc.assert(fc.property(dtcgish, (raw) => {
       const doc: unknown = JSON.parse(JSON.stringify(raw ?? null));
       try {
         flattenTokens(typeof doc === 'object' && doc !== null ? (doc as Record<string, unknown>) : {});

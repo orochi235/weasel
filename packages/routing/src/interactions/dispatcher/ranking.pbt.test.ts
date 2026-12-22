@@ -5,7 +5,7 @@
  * the one that tells two neighbors apart.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { specificity, type KeySpec, type PhaseSpec } from '@weasel-js/gestures';
 import type { Action } from '../actions/action';
 import { keyEvents, modSpec, runs, tally } from '../../pbt.fixture';
@@ -39,9 +39,9 @@ const event = fc.tuple(fc.constantFrom('a', 'A', 'Enter'), held).map(([key, i]) 
 const rankOf = (m: MatchResult, apple: boolean) => `${SCOPES.indexOf(m.scope)}|${specificity(m.binding.spec, apple).join()}`;
 
 describe('ranking', () => {
-  it('orders matches by tier, then specificity, and moves only ties when the bindings are shuffled', () => {
+  it('orders matches by tier, then specificity, and moves only ties when the bindings are shuffled', async () => {
     const t = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       bindings.chain((bs) => fc.tuple(fc.constant(bs), fc.shuffledSubarray(bs, { minLength: bs.length, maxLength: bs.length }))),
       event, fc.boolean(),
       ([bs, shuffled], e, apple) => {
@@ -70,9 +70,9 @@ describe('ranking', () => {
     t.expectHit('tie');
   });
 
-  it('lifts gated bindings only within a tie, and placedBy names the step that parts each pair', () => {
+  it('lifts gated bindings only within a tie, and placedBy names the step that parts each pair', async () => {
     const t = tally();
-    fc.assert(fc.property(bindings, event, fc.boolean(), fc.constantFrom<string | null>(null, 'v'), (bs, e, apple, view) => {
+    await fc.assert(fc.property(bindings, event, fc.boolean(), fc.constantFrom<string | null>(null, 'v'), (bs, e, apple, view) => {
       const gated = new Set(bs.filter((b) => b.gated).map((b) => b.binding.actionId));
       const lookup = (id: string): Action | undefined =>
         ({ id, label: id, ...(gated.has(id) ? { eligible: { always: true } } : {}) }) as Action;

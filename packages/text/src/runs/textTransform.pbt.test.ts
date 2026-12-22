@@ -3,7 +3,7 @@
  * paragraph maps as one string would, and `capitalize` touches only the first code point of a word.
  */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { transformRunTexts, type TextTransform, type TransformedRunText } from './textTransform';
 import { cutInto, mixedText, runs, tally } from '../pbt.fixture';
 
@@ -38,9 +38,9 @@ function spans(source: string, out: TransformedRunText): { starts: readonly numb
 }
 
 describe('transformRunTexts, property', () => {
-  it('maps every output unit to the source code point it came from, covering each in order', () => {
+  it('maps every output unit to the source code point it came from, covering each in order', async () => {
     const t = tally();
-    fc.assert(fc.property(paragraph, ({ texts, transforms, langs }) => {
+    await fc.assert(fc.property(paragraph, ({ texts, transforms, langs }) => {
       const out = transformRunTexts(texts, transforms, langs);
       expect(out.length).toBe(texts.length);
       out.forEach((o, i) => {
@@ -66,9 +66,9 @@ describe('transformRunTexts, property', () => {
     t.atLeast('resized', 20);
   });
 
-  it('maps a paragraph in one case and one locale as the whole string maps', () => {
+  it('maps a paragraph in one case and one locale as the whole string maps', async () => {
     const t = tally();
-    fc.assert(fc.property(paragraph, fc.constantFrom('uppercase' as const, 'lowercase' as const), fc.constantFrom(undefined, 'tr', 'el', 'lt'), ({ texts }, how, lang) => {
+    await fc.assert(fc.property(paragraph, fc.constantFrom('uppercase' as const, 'lowercase' as const), fc.constantFrom(undefined, 'tr', 'el', 'lt'), ({ texts }, how, lang) => {
       const out = transformRunTexts(texts, texts.map(() => how), texts.map(() => lang));
       const whole = texts.join('');
       const want = how === 'uppercase' ? whole.toLocaleUpperCase(lang) : whole.toLocaleLowerCase(lang);
@@ -78,9 +78,9 @@ describe('transformRunTexts, property', () => {
     t.atLeast('changed across runs', 30);
   });
 
-  it('capitalizes only the first code point of a word, and only one with a case', () => {
+  it('capitalizes only the first code point of a word, and only one with a case', async () => {
     const t = tally();
-    fc.assert(fc.property(paragraph, ({ texts, langs }) => {
+    await fc.assert(fc.property(paragraph, ({ texts, langs }) => {
       const out = transformRunTexts(texts, texts.map(() => 'capitalize'), langs);
       const seg = new Intl.Segmenter(undefined, { granularity: 'word' });
       const starts = new Set([...seg.segment(texts.join(''))].filter((s) => s.isWordLike).map((s) => s.index));

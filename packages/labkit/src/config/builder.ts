@@ -333,11 +333,8 @@ export const f = {
   group: <const S extends ConfigShape>(children: S): ConfigGroup<S> => new ConfigGroup(children),
 
   /** A leaf of a kind a lab supplies the control for, through `controls`. */
-  custom: <T>(
-    kind: string,
-    def: T,
-    validate?: (leaf: PrefLeaf, config: Record<string, unknown>) => string[],
-  ): CustomNode<T> => new CustomNode(kind, def, {}, validate ? { validate } : {}),
+  custom: <T>(kind: string, def: T, validate?: NodeOptions['validate']): CustomNode<T> =>
+    new CustomNode(kind, def, {}, validate ? { validate } : {}),
 
   /** A property schema (`PrefSection`) as an instrument's config: see {@link configFromPrefs}. */
   prefs: configFromPrefs,

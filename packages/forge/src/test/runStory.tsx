@@ -1,7 +1,7 @@
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { type RefObject, useEffect, useState } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import type { FrameSetup } from '../frame/FrameController';
+import { createKitRoot } from '../kitIcons';
 import type { StoryGlobals } from '../protocol/messages';
 import { storyConfig } from '../shell/globals';
 import { StoryGlobalsContext } from '../shell/StoryGlobalsContext';
@@ -90,7 +90,7 @@ export async function runStory(
   // Without one the stage still fills the workshop's preview: an auto height lays a filling story out 0 tall.
   container.style.height = story.viewport ? `${story.viewport.height}px` : '100vh';
   document.body.append(container);
-  let root: Root | undefined;
+  let root: ReturnType<typeof createKitRoot> | undefined;
   let stopped = false;
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
@@ -131,7 +131,7 @@ export async function runStory(
       await setup.prepare?.(story);
       // The next run stopped this one while it prepared: it has timed out, and its container is gone.
       if (stopped) return;
-      root = createRoot(container, { onUncaughtError: fail });
+      root = createKitRoot(container, setup.icons, { onUncaughtError: fail });
       root.render(
         <StoryGlobalsContext.Provider value={globals}>
           <TestTrial
