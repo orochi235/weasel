@@ -1,0 +1,232 @@
+{
+ "run": 912,
+ "areas": [
+  {
+   "area": "ui.components.tooltip-zoom",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2241175b7d5b06b1efd9897d28107b5535625910",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ZoomControl/ZoomControl.test.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/NumberField/NumberField.tsx",
+        "packages/ui/src/components/ZoomControl/ZoomControl.test.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Exact starting zoom on drag cancellation (scour) | fixed d5d1a4840a",
+       "sha": "d5d1a4840a"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Typed zoom cancellation callback (scour) | fixed d5d1a4840a",
+       "sha": "d5d1a4840a"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour912-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2000,
+       "total": 2000
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.25522466666666666,
+     "minutes": 1.8982777777777777
+    }
+   ]
+  },
+  {
+   "area": "ui.components.MotifFrame_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2241175b7d5b06b1efd9897d28107b5535625910",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/notch.module.css",
+        "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/plaque.module.css"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/ink.module.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/ink.module.css"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/scripts/gen-stances.ts",
+        "packages/ui/scripts/stanceCss.ts",
+        "packages/ui/scripts/stanceCss.test.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/MotifFrame.stories.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/SidebarPanel/SidebarPanel.tsx",
+        "packages/ui/src/components/MotifFrame/root.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Input contrast inside nested plaque frames (scour) | fixed d0f6cd2a33",
+       "sha": "d0f6cd2a33"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Action typography across motifs (scour) | fixed 388b6ab183",
+       "sha": "388b6ab183"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Solid button contrast on pale plaques (scour) | fixed d0f6cd2a33",
+       "sha": "d0f6cd2a33"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Disclosure lozenge contrast on dark plaques (scour) | fixed d0f6cd2a33",
+       "sha": "d0f6cd2a33"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Action sizing in horizontal motif headings (scour) | fixed 805b7c2d8e",
+       "sha": "805b7c2d8e"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Keyboard focus contrast on tinted headings (scour) | fixed d0f6cd2a33",
+       "sha": "d0f6cd2a33"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Fold sign contrast with gray titlebar ink (scour) | fixed 0490579fac",
+       "sha": "0490579fac"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Inherited accent for accent-reference tints (scour) | fixed 1df66ce25f",
+       "sha": "1df66ce25f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Forwarded story actions (scour) | fixed 1dda63f8e1",
+       "sha": "1dda63f8e1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Emphasis inherited from surrounding containers (scour) | fixed 17c7904d5d",
+       "sha": "17c7904d5d"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour912-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2000,
+       "total": 2000
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.2761233333333333,
+     "minutes": 9.491388888888888
+    }
+   ]
+  }
+ ],
+ "commit": "2241175b7d5b06b1efd9897d28107b5535625910",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T16:41:26.337Z"
+}

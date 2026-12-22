@@ -380,5 +380,35 @@
  ],
  "target": 1600,
  "parent": "ui.components.part10",
- "lines": 929
+ "lines": 929,
+ "reviewAt": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+ "fixMoves": [
+  {
+   "run": 813,
+   "after": 5,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "to": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "to": "3ed4e241cf2e3e450b20c1b41225edfa27b64e9e",
+   "changed": false
+  }
+ ]
 }
