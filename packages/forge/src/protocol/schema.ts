@@ -14,6 +14,7 @@ import {
   type ConfigShape,
   type NodeOptions,
 } from '@weasel-js/labkit/config';
+import { isPrefLeaf } from '@weasel-js/prefs';
 import { isPlainObject } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
@@ -271,7 +272,7 @@ export function answerSchema(
         if (isPortSafe(value)) setOwn(resolved, path, value);
       }
       if (!validate) continue;
-      if (!child || 'children' in child || 'members' in child) continue;
+      if (!child || !isPrefLeaf(child)) continue;
       const leaf = child;
       const found = validate(leaf, record);
       if (found.length > 0) setOwn(errors, path, found);
