@@ -6356,3 +6356,9 @@ Calls the lanes made without a ruling:
 ## Marker draw commands (2026-12-22)
 
 - 2026-12-22 (the fixer's call): `markerDrawCommands` returns groups for a head’s own paint so its paint turns with the head, as in the renderer. Keeping the path-only return type would leave a bounds-relative gradient aligned with the axes of the placed bounds.
+
+## Audit scour fix 939 (2026-12-22) geometry corner interpolation
+
+- 2026-12-22 (the fixer's call): `lerpCorners` takes the two polygon paths so it can interpolate a
+  corner shared by the same pair of anchors at both ends as one corner. Editing either alias clears
+  the other's spec. A sharp endpoint keeps its stored shape while the interpolated radius is zero.
