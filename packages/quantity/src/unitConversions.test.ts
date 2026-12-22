@@ -3,6 +3,7 @@ import { formatUnit, IMPERIAL_INCHES, resolveUnit, systemNameOf } from './units'
 import { qty } from './view';
 import { tag } from './quantity';
 import { unit } from './kinds/measure';
+import { parseUnitExpr, resolveUnitExpr } from './unitExpr';
 import { registerUnit } from './catalog';
 import { rescaledTones, toneAt, type Tones } from './tones';
 import { scaleBar } from './scaleBar';
@@ -74,4 +75,17 @@ it('formats infinite coordinates in the direction of the display axis', () => {
 it('pads the shortest decimal representation with zeros', () => {
   expect(formatUnit(0.1, 'in', IMPERIAL_INCHES, { places: 20, pad: true })).toBe('0.10000000000000000000in');
   expect(formatUnit(0.1, 'in', IMPERIAL_INCHES, { places: 20 })).toBe('0.1in');
+});
+
+it('recognizes complete exponent-like and digit-leading unit names', () => {
+  const system = { base: 'm', units: { m: 1, E3: 7, '1/s': 1, s: 1 } };
+  expect(resolveUnitExpr('1E3', { unitSystem: system })).toBe(7);
+  expect(resolveUnitExpr('1E3m', { unitSystem: system })).toBe(1000);
+  expect(parseUnitExpr('51/s', system)).toEqual({ op: 'value', value: 5, unit: '1/s' });
+  for (const name of Object.keys(system.units)) {
+    for (const value of [0, 0.25, 5, 51, 1e21]) {
+      const written = formatUnit(resolveUnit({ value, unit: name }, system), name, system);
+      expect(parseUnitExpr(written, system)).toEqual({ op: 'value', value, unit: name });
+    }
+  }
 });
