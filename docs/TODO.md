@@ -872,6 +872,17 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P2) [agent] Scope a paint kind's shader programs to its registration (scour renderer.paints D34, D35).** Program
+  ids are one global table, so a kind and the override covering it cannot each keep their own source for an id. Reachable
+  today: kind k declares `p:A`, an override declares `p:B`, the app calls `registerProgram('p', B)`, and disposing the
+  override pops the kind stack before `holdPrograms` throws, leaving k live with the wrong shader. Resolve `bind`'s
+  program name in the kind's own `programs` first, then the global registry. This drops the documented
+  `ExtensionConflictError` for kind programs (`PaintDrawKind.programs` in paintKindTypes.ts) and changes what
+  `getProgramSource(id)` returns for a kind's program; touches paintKinds.ts, draw/paintBind.ts,
+  shaders/CustomPrograms.ts, and program warm-up, with a changeset saying it is breaking. Closes when an override,
+  another kind, and `registerProgram` can each hold the same id with different source, and disposing any of them leaves
+  the others drawing their own.
+
 - **(P2) [agent] A group drawn through a buffer (isolated, or with effects) applies a color matrix's alpha bias only
   where the buffer's alpha is above 0, so a transparent image texel the same matrix reveals on a plain group stays hidden
   (scour renderer.effects D15).** The 2026-12-06 ruling (rulings form q22, option a) says an isolated group tints exactly
