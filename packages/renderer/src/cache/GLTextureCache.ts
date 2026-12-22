@@ -7,6 +7,7 @@
  * resampling corrupts the multi-channel SDF signal.
  */
 
+import { imageLoadCount } from '../textures/imageLoadGeneration';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
@@ -242,7 +243,7 @@ export class GLTextureCache {
  *  pixels its identity fixes. */
 function shownPixels(source: TexSource): string | undefined {
   if (!('naturalWidth' in source)) return undefined;
-  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}`;
+  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}|${imageLoadCount(source)}`;
 }
 
 function warnPageCollision(id: string): void {

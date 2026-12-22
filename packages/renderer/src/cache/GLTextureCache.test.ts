@@ -142,6 +142,12 @@ describe('GLTextureCache', () => {
       cache.uploadRegistered('tex_img', img);
       cache.uploadRegistered('tex_img', img);
       expect(calls.filter((c) => c.name === 'texImage2D').length).toBe(1);
+      reset();
+      img.dispatchEvent(new Event('load'));
+      expect(cache.replaces('tex_img', img)).toBe(true);
+      cache.uploadRegistered('tex_img', img);
+      cache.uploadRegistered('tex_img', img);
+      expect(calls.filter((c) => c.name === 'texImage2D').length).toBe(1);
       iframe?.remove();
     });
 

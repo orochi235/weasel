@@ -6472,3 +6472,7 @@ Calls the lanes made without a ruling:
   full frames that the measurement averages.
 - 2026-12-22 (the fixer's call): graph test fixtures reject repeated input port names before
   creating nodes. A named port identifies one input gain.
+
+## Registered image reloads (2026-12-22)
+
+- 2026-12-22 (the fixer's call): A successful load on a registered image element refreshes its texture and invalidates retained surfaces even when the URL and natural size are unchanged.
