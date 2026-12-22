@@ -23,6 +23,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-22 (the fixer's call): a BVH raycast throws a `RangeError` when the direction lacks a component for
   any tree axis. Lifting a 2D ray to a 3D tree requires supplying an explicit z component.
 
+## Canvas
+
+- 2026-12-22 (the fixer's call): registering an insert factory requires declaring the kind's extras in
+  `InsertExtrasByKind`. Canvas props and node-kind presets enforce the same contract, following the
+  correctness-first rule for public types.
+
 ## Input, tools, and gestures
 
 - 2026-12-13: crop mode (`CROP`) allows `page.edit` and `path.edit` (slice and shape builder), so delete, group,

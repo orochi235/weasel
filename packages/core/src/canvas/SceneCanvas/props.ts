@@ -150,8 +150,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      *  Each factory receives the drag AABB + tool `extras` and returns the
      *  node's `data` (in this canvas's own data shape) plus an optional `pose`.
      *  A factory for a kit kind (`rect`, `line`, …) replaces the kit's default
-     *  `{ path, fill }` node for that kind; a factory for a novel kind (e.g.
-     *  `text`) adds insert support the kit doesn't ship. The dep supplies id,
+     *  `{ path, fill }` node for that kind. Declare a custom kind's extras in
+     *  `InsertExtrasByKind` before registering its factory. The dep supplies id,
      *  layer, and the undoable op. Return `null` to reject an insert. */
     insertNodeFactories?: InsertNodeFactories;
 

@@ -505,6 +505,7 @@
     "InsertDep": "type",
     "InsertEnds": "type",
     "InsertExtras": "type",
+    "InsertExtrasByKind": "type",
     "InsertIntoDep": "type",
     "InsertLive": "type",
     "InsertMoveResult": "type",

@@ -47,3 +47,9 @@ export const gemTool = defineTool({
   ],
 });
 // #endregion gem-kind
+
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    gem: { kind: 'gem' };
+  }
+}

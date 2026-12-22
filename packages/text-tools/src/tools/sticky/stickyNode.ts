@@ -34,6 +34,14 @@ export interface StickyStyle {
  *  stand over `background` and `fill`. */
 export type StickyLook = StickyStyle & { paper?: Paint | null; ink?: Paint | null };
 
+type StickyInsertExtras = StickyLook & { kind: 'sticky'; text?: string; [extra: string]: unknown };
+
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    sticky: StickyInsertExtras;
+  }
+}
+
 /** `option`'s paint as a fill, `null` for none, else `fallback`. */
 const optionFill = (option: Paint | null | undefined, fallback: Fill): Fill | null =>
   option === undefined ? fallback : option && { paint: option };
@@ -76,5 +84,5 @@ export function stickyData(look: StickyLook & { text?: string }): TextNodeData &
 
 /** The `sticky` insert as an `InsertNodeFactory`: what `textTools.text` installs, for a canvas that wraps it — to tag
  *  the data with a `kind`, say — under `insertNodeFactories`. An empty note opens for typing, as text does. */
-export const stickyNodeFactory: InsertNodeFactory = (_bounds, extras) =>
-  typeIn(stickyData(extras as StickyLook & { text?: string }));
+export const stickyNodeFactory: InsertNodeFactory<StickyInsertExtras> = (_bounds, extras) =>
+  typeIn(stickyData(extras));

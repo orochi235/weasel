@@ -14,7 +14,7 @@ import type { InsertDep, InsertEnds, InsertExtras, InsertLive, ShapeGenerator } 
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { insertSite, minSizeOf } from '@weasel-js/core';
 import { poseDescriptorOf, createCommitSelectionOps, insertPreviewExtent } from '@weasel-js/core/engine';
-import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertedNode } from '@weasel-js/core';
+import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode } from '@weasel-js/core';
 import {
   rectPath,
   ellipsePath,
@@ -147,7 +147,7 @@ export function useInsertDepSource(
 ): void {
   const sceneRef = useLatest(scene);
   const adapterRef = useLatest(adapter);
-  const factoriesRef = useLatest(factories);
+  const factoriesRef = useLatest(factories as Readonly<Record<string, InsertNodeFactory | undefined>> | undefined);
   const registry = useDepRegistry();
   const insertSeqRef = useRef(0);
   const liveRef = useRef<InsertLive>({ gesture: null });
