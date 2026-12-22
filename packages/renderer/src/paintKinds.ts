@@ -8,7 +8,7 @@
  */
 
 import { createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection } from '@weasel-js/registry';
-import { programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
+import { programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
 import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
 import type { PaintDrawKind } from './paintKindTypes';
 
@@ -41,7 +41,7 @@ function holdPrograms(entry: PaintDrawKind): void {
       if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
     }
     const have = programSourceRegistry.get(id);
-    if (have && !sameProgramSource(have, paintProgramSource(declared)) && programSourceRegistry.hasOtherHolders(id, programHolds(id))) {
+    if (have && !sameProgramSource(have, paintProgramSource(declared)) && programHasOtherHolders(id, programHolds(id))) {
       throw new ExtensionConflictError('shader program', id);
     }
   }
@@ -201,7 +201,7 @@ function startLoad(id: string): Promise<void> {
     pending = Promise.reject(err);
   }
   const from = generation;
-  const done = pending.then(
+  const done: Promise<void> = pending.then(
     (entry) => {
       if (from !== generation) return;
       return LOADERS.get(id) === loader && loader.started === done ? land(id, loader, entry) : handOn(id);

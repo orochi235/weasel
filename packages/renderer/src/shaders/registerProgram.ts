@@ -90,6 +90,9 @@ const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program'
  *  `registerProgram` does not. */
 export const programSourceRegistry: ProgramSourceRegistry = registry;
 
+/** @internal Whether another owner holds the shader source. */
+export const programHasOtherHolders = registry.hasOtherHolders;
+
 /** @internal Test helper — do not call from product code. */
 export function _resetProgramRegistryForTests(): void {
   registry.clear();

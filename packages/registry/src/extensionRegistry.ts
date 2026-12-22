@@ -33,8 +33,6 @@ export interface ExtensionRegisterOptions {
 export interface ExtensionRegistry<V> extends Reflection<V> {
   /** Register `value` under `id` and return its release. Throws a `TypeError` for an undefined `value`. */
   register(id: string, value: V, options?: ExtensionRegisterOptions): () => void;
-  /** Whether a local registration has a live hold outside the supplied disposers. */
-  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
   /** The registry this one falls back to, or null. */
   readonly parent: ExtensionRegistry<V> | null;
   /** This registry's own ids, without its parent's. */
@@ -226,7 +224,12 @@ function createChanges(
 
 /** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
  *  shared by hosts that should not. */
-export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): ExtensionRegistry<V> {
+interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
+  /** Whether a local registration has a live hold outside the supplied disposers. */
+  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
+}
+
+export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): OwnedExtensionRegistry<V> {
   const { kind } = options;
   const parent = options.parent ?? null;
   const same = options.same ?? Object.is;
@@ -317,7 +320,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     return release;
   }
 
-  const registry: ExtensionRegistry<V> = {
+  const registry: OwnedExtensionRegistry<V> = {
     name: kind,
     parent,
     own: store.reflection,
