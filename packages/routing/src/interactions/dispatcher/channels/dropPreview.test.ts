@@ -71,6 +71,13 @@ describe('dropPreview', () => {
     expect((preview.mock.calls[1] as unknown[])[1]).toMatchObject({ roles: { copy: true } });
   });
 
+  it('replaces the preview when the item kind changes at the same MIME', () => {
+    const { preview, winner, ctx, shown } = setup();
+    shown.show({ ...event, items: [{ pending: 'file', mime: 'text/plain' }] as never }, winner(), ctx);
+    shown.show({ ...event, items: [{ pending: 'string', mime: 'text/plain' }] as never }, winner(), ctx);
+    expect(preview).toHaveBeenCalledTimes(2);
+  });
+
   it('asks once for a stationary drag whose dragovers report fresh items of the same types', () => {
     const { preview, winner, ctx, shown } = setup();
     shown.show(event, winner(), ctx);
