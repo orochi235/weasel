@@ -38,8 +38,8 @@ export function valueRootsAt(root: SchemaRoot, path: string | null, node: Schema
 }
 
 /** {@link valueRootsAt}, each with the node that holds it. */
-function rootNodesAt(root: SchemaRoot, path: string | null, node: SchemaNode): Array<readonly [path: string, exact: boolean, node: SchemaNode]> {
-  if (path !== null && !isPrefSection(node)) return [[valuePathOf(root, path), valueless(node), node]];
+function rootNodesAt(root: SchemaRoot, path: string | null, node: SchemaNode): Array<readonly [path: string, exact: boolean, node: SchemaNode, tree: string]> {
+  if (path !== null && !isPrefSection(node)) return [[valuePathOf(root, path), valueless(node), node, path]];
   return Object.entries(childrenOf(node) ?? {}).flatMap(([key, kid]) => rootNodesAt(root, joinPath(path, key), kid));
 }
 
@@ -73,14 +73,25 @@ export function valueMoves(before: SchemaRoot, from: string, after: SchemaRoot, 
   if (!node) return [];
   if (!isPrefSection(node)) return [[valuePathOf(before, from), valuePathOf(after, to), valueless(node)]];
   const is = rootNodesAt(after, to, nodeAt(after, to) ?? node);
+  const was = rootNodesAt(before, from, node);
+  const byTree = new Map(is.map((entry) => [entry[3], entry]));
+  const stable = new Map<string, string>();
+  const reserved = new Set<string>();
+  for (const [, , held, tree] of was) {
+    const same = byTree.get(to + tree.slice(from.length));
+    if (same?.[2] !== held) continue;
+    stable.set(tree, same[0]);
+    reserved.add(same[3]);
+  }
   const byNode = new Map<SchemaNode, string[]>();
-  for (const [at, , held] of is) {
+  for (const [at, , held, tree] of is) {
+    if (reserved.has(tree)) continue;
     const paths = byNode.get(held) ?? [];
     paths.push(at);
     byNode.set(held, paths);
   }
-  return rootNodesAt(before, from, node).map(([was, exact, held], i): ValueMove => [
-    was, byNode.get(held)?.shift() ?? is[i]?.[0] ?? was, exact,
+  return was.map(([at, exact, held, tree], i): ValueMove => [
+    at, stable.get(tree) ?? byNode.get(held)?.shift() ?? is[i]?.[0] ?? at, exact,
   ]);
 }
 
