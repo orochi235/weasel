@@ -71,6 +71,26 @@ describe('replayRecording', () => {
     ]);
   });
 
+  it('settles when preparation aborts before returning its pending promise', async () => {
+    const controller = new AbortController();
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    const play = replayRecording(baseRecording([]), {
+      canvas,
+      signal: controller.signal,
+      beforeFirstEvent: () => {
+        controller.abort();
+        return pending;
+      },
+    });
+    try {
+      const result = await Promise.race([play.then(() => 'finished'), new Promise((resolve) => setTimeout(resolve, 30, 'pending'))]);
+      expect(result).toBe('finished');
+    } finally {
+      finish();
+    }
+  });
+
   describe('pacing', () => {
     const events: Recording['events'] = [
       { type: 'pointerdown', t: 0,   clientX: 0, clientY: 0, target: 'canvas' },

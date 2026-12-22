@@ -63,6 +63,7 @@ function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefine
     const done = () => { signal.removeEventListener('abort', done); resolve(); };
     signal.addEventListener('abort', done);
     work.then(done, (err: unknown) => { signal.removeEventListener('abort', done); reject(err); });
+    if (signal.aborted) done();
   });
 }
 
