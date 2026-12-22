@@ -10,7 +10,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { DEFAULT_CLUSTER_INSET, expandClusterEdges, insetOf, type ClusterInset } from './cluster';
 import { diagramContainerOf, isFittedContainer, type DiagramContainer } from './containers/trait';
-import { diagramEdgeOf, layoutOwnsRoute } from './edgeTrait';
+import { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute } from './edgeTrait';
 import { nestClusters } from './clusterTree';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { frameFor, type FrameOptions } from './layoutFrame';
@@ -177,8 +177,8 @@ export function buildGraph<TPose>(
           id: node.id,
           from: from ?? deps[0]!,
           to: to ?? deps[1]!,
-          ...(edge.from.port !== undefined && from === undefined ? { fromPort: edge.from.port } : {}),
-          ...(edge.to.port !== undefined && to === undefined ? { toPort: edge.to.port } : {}),
+          ...(edge.from.port !== undefined && !layoutOwnsPort(edge.from) && from === undefined ? { fromPort: edge.from.port } : {}),
+          ...(edge.to.port !== undefined && !layoutOwnsPort(edge.to) && to === undefined ? { toPort: edge.to.port } : {}),
           ...(edge.waypoints !== undefined && edge.waypoints.length > 0 ? { waypoints: edge.waypoints } : {}),
           ...(layoutOwnsRoute(edge) ? {} : { authored: true }),
         });
