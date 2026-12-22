@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif } from '../types';
 import s from './plaque.module.css';
+import actionStyles from './actions.module.css';
 
 /** Params for {@link plaque}. */
 export interface PlaqueParams {
@@ -43,7 +44,7 @@ export function plaque(params: PlaqueParams = {}): Motif<PlaqueParams> {
                   </span>
                 )}
                 {inline}
-                {actions}
+                {drawn(actions) && <span className={actionStyles.actions}>{actions}</span>}
                 {fold.end}
               </div>
             )}
