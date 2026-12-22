@@ -1,7 +1,9 @@
+import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, type PrefAlias } from '../index';
 import {
-  childrenOf, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf, type SchemaNode, type SchemaRoot, type SchemaTarget,
+  childrenOf, editChildren, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf, type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from './schemaTree';
+import { claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, leafClaims, panelScopeAt, uniqueLeafKey } from './schemaKeys';
 import { valueRootsAt } from './valuePaths';
 
 /** The tree paths of the aliases showing a value at or beneath one of `values`; at one only, where it is `exact`. */
@@ -44,7 +46,7 @@ const inObject = (root: SchemaRoot, path: string | null): boolean =>
 /**
  * Why the nodes at `paths` cannot move to `target`; `null` when they can, as far as these rules go: a setting with an
  * alias, or one under it, cannot go into an `object` leaf, whose fields no alias can show; and the moved keys cannot
- * sit where an object would list them elsewhere ({@link orderProblem}), as a moved key keeps its own.
+ * sit where an object would list them elsewhere ({@link orderProblem}), after resolving key collisions.
  */
 export function moveProblem(root: SchemaRoot, paths: readonly string[], target: SchemaTarget): string | null {
   const tops = outermost(paths);
@@ -57,10 +59,43 @@ export function moveProblem(root: SchemaRoot, paths: readonly string[], target: 
     const shown = aliasesOf(root, values)[0];
     if (shown !== undefined) return `"${shown}" is an alias of what moves, and no alias can show a field of an object.`;
   }
-  const keys = Object.keys(childrenOf(nodeAt(root, dest) ?? root) ?? {});
-  const here = (p: string): boolean => parentPath(p) === dest;
-  const shift = tops.filter((p) => here(p) && keys.indexOf(keyOf(p)) < target.index).length;
-  const staying = keys.filter((k) => !tops.some((p) => here(p) && keyOf(p) === k));
-  staying.splice(Math.max(0, target.index - shift), 0, ...tops.map(keyOf));
-  return orderProblem(staying);
+  if (dest !== null && tops.some((path) => dest === path || dest.startsWith(`${path}/`))) return 'cannot move a node into itself';
+  return planMove(root, tops, target).problem;
+}
+
+/** The destination order and entries after lifting the source rows and claiming their new keys. */
+export function planMove<R extends SchemaRoot>(root: R, paths: readonly string[], target: SchemaTarget) {
+  const dest = target.parentPath;
+  const original = Object.keys(childrenOf(nodeAt(root, dest) ?? root) ?? {});
+  let lifted = root;
+  let shift = 0;
+  const moving = paths.flatMap((path) => {
+    const node = nodeAt(root, path);
+    if (!node) return [];
+    const key = keyOf(path);
+    const parent = parentPath(path);
+    if (parent === dest && original.indexOf(key) < target.index) shift++;
+    lifted = editChildren(lifted, parent, (kids) => {
+      const { [key]: _removed, ...rest } = kids;
+      return rest;
+    });
+    return [{ key, node }];
+  });
+  const host = nodeAt(lifted, dest) ?? lifted;
+  const taken: ChildMap = { ...keysTakenAt(lifted, dest, false) };
+  const leafKeys: ChildMap = { ...keysTakenAt(lifted, dest, true) };
+  const panel = panelScopeAt(lifted, dest);
+  const entries = moving.map(({ key, node }): [string, SchemaNode] => {
+    const placed = isPrefLeaf(node)
+      ? uniqueLeafKey(leafClaims(leafKeys, taken), keyFor(host, node, key), holdsValue(node))
+      : claimTopSectionKey(taken, leafKeys, key, node, panel);
+    const next = claimLeafKeys(node, leafKeys, panel);
+    setOwn(taken, placed, next);
+    if (isPrefLeaf(next)) setOwn(leafKeys, placed, next);
+    return [placed, next];
+  });
+  const wanted = Object.keys(childrenOf(host) ?? {});
+  const index = Math.max(0, Math.min(target.index - shift, wanted.length));
+  wanted.splice(index, 0, ...entries.map(([key]) => key));
+  return { lifted, entries, index, problem: orderProblem(wanted) };
 }

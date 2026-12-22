@@ -41,7 +41,7 @@ export function validKey(key: string): string {
 
 /** `key` with `_` before a leading digit, which no key may start with. */
 export function undigit(key: string): string {
-  return /^\d/.test(key) ? `_${key}` : key;
+  return /^\p{Nd}/u.test(key) ? `_${key}` : key;
 }
 
 /** `base`, or `base` with the first number from 2 that no key of `kids` holds. */
@@ -103,8 +103,18 @@ export function rekeyMembers(members: ChildMap, keyFor: (key: string, kid: Schem
 export function claimTopSectionKey(taken: ChildMap, leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
   const leaves = panel ? Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))) : {};
   const free = uniqueKey({ ...taken, ...leaves }, key);
-  setOwn(leafKeys, free, section);
+  if (panel) setOwn(leafKeys, free, section);
   return free;
+}
+
+/** Sibling names take slots, while scoped leaves also claim the paths inside their values. */
+export function leafClaims(scope: ChildMap, siblings: ChildMap): ChildMap {
+  const claims = { ...scope, ...siblings };
+  for (const [key, node] of Object.entries(siblings)) {
+    const scoped = getOwn(scope, key);
+    if (!holdsValue(node) && scoped !== undefined && holdsValue(scoped)) setOwn(claims, key, scoped);
+  }
+  return claims;
 }
 
 /** `node` with each leaf it holds as a section, at any depth, keyed as {@link uniqueLeafKey} gives against `leafKeys`
@@ -114,7 +124,7 @@ export function claimLeafKeys(node: SchemaNode, leafKeys: ChildMap, panel = fals
   if (!isPrefSection(node)) return node;
   const members = rekeyMembers(node.members, (key, kid, siblings) => {
     if (!isPrefLeaf(kid)) return [claimSectionKey(leafKeys, key, kid, panel, siblings), claimLeafKeys(kid, leafKeys, panel)];
-    const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key, holdsValue(kid));
+    const free = uniqueLeafKey(leafClaims(leafKeys, siblings), key, holdsValue(kid));
     setOwn(leafKeys, free, kid);
     return [free, kid];
   });

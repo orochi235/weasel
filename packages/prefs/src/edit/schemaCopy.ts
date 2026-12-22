@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimSectionKey, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
+import { claimLeafKeys, claimSectionKey, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, leafClaims, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
@@ -54,12 +54,19 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
   });
   const out: string[] = [];
   const next = editChildren(root, dest, (kids) => {
-    const taken: ChildMap = { ...keysTakenAt(root, dest, true) };
+    const taken: ChildMap = { ...keysTakenAt(root, dest, false) };
+    const leafKeys: ChildMap = { ...keysTakenAt(root, dest, true) };
+    const panel = panelScopeAt(root, dest);
     const entries: Array<[string, SchemaNode]> = made.map((m) => {
-      const key = uniqueLeafKey(taken, validKey(keyFor(destNode, m.alias, aliasKey(root, m.key))), holdsValue(m.alias));
-      setOwn(taken, key, m.alias);
+      const base = validKey(keyFor(destNode, m.alias, aliasKey(root, m.key)));
+      const key = isPrefLeaf(m.alias)
+        ? uniqueLeafKey(leafClaims(leafKeys, taken), base, holdsValue(m.alias))
+        : claimTopSectionKey(taken, leafKeys, base, m.alias, panel);
+      const node = claimLeafKeys(m.alias, leafKeys, panel);
+      setOwn(taken, key, node);
+      if (isPrefLeaf(node)) setOwn(leafKeys, key, node);
       out.push(joinPath(dest, key));
-      return [key, m.alias];
+      return [key, node];
     });
     return insertAt(kids, entries, target.index);
   });
@@ -93,7 +100,7 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
     const leafKeys: ChildMap = { ...keysTakenAt(root, dest, true) };
     const panel = panelScopeAt(root, dest);
     const leafKey = (key: string, node: SchemaNode, siblings: ChildMap): string => {
-      const free = uniqueLeafKey({ ...leafKeys, ...siblings }, key, holdsValue(node));
+      const free = uniqueLeafKey(leafClaims(leafKeys, siblings), key, holdsValue(node));
       setOwn(leafKeys, free, node);
       return free;
     };
@@ -103,7 +110,7 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
       if (isPrefLeaf(node)) {
         const shown = aliasing && prefHoldsValue(node) && canAlias(root, path) ? aliasOf(root, path) : node;
         const key = shown === node ? keyOf(path) : aliasKey(root, keyOf(path));
-        return [leafKey(top ? validKey(keyFor(destNode, shown, key)) : key, shown, siblings), shown];
+        return [leafKey(top ? validKey(keyFor(destNode, shown, key)) : key, shown, top ? taken : siblings), shown];
       }
       if (!isPrefSection(node)) return [top ? uniqueKey(taken, validKey(keyOf(path))) : keyOf(path), node];
       const key = top ? claimTopSectionKey(taken, leafKeys, validKey(keyOf(path)), node, panel) : claimSectionKey(leafKeys, keyOf(path), node, panel, siblings);
@@ -113,7 +120,7 @@ export function copyNodes<R extends SchemaRoot>(root: R, paths: readonly string[
     const entries: Array<[string, SchemaNode]> = copying.map((c) => {
       const entry = copyOf(c.path, c.node, true);
       setOwn(taken, entry[0], entry[1]);
-      setOwn(leafKeys, entry[0], entry[1]);
+      if (isPrefLeaf(entry[1])) setOwn(leafKeys, entry[0], entry[1]);
       out.push(joinPath(dest, entry[0]));
       return entry;
     });

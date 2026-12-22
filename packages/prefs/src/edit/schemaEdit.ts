@@ -1,10 +1,10 @@
-import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf } from '../index';
-import { aliasesOf, moveProblem, orderProblem } from './moveRules';
-import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { isPrefLeaf, prefObjectField, prefTaggedAs, type PrefUnion } from '../index';
+import { aliasesOf, moveProblem, planMove } from './moveRules';
+import { checkKey, checkMemberKeys, holdsValue, keysTakenAt, panelScopeAt, takesDottedKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
-  type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
+  type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from './schemaTree';
 import { rebaseValuePaths, valueMoves, valueRootsAt } from './valuePaths';
 
@@ -16,6 +16,15 @@ export { isValidKey, keyClashes, keyFromName, keyProblem, keysTakenAt, takesDott
 export { heldValuePaths, rebaseValuePaths, valueMoves, valuePathOf, valuePathsAt, type ValueMove } from './valuePaths';
 export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './schemaCopy';
 export { moveProblem } from './moveRules';
+
+function withoutTag(fields: Record<string, unknown>, [step, ...rest]: string[]): Record<string, unknown> {
+  if (step === undefined) return fields;
+  const { [step]: held, ...others } = fields;
+  if (rest.length === 0) return others;
+  if (!isPlainObject(held)) return fields;
+  const child = withoutTag(held, rest);
+  return Object.keys(child).length === 0 ? others : { ...fields, [step]: child };
+}
 
 /** `root` with `node` under `parent` (`null` is the root) at `key`, at `index` or last. Throws where `node` cannot nest,
  *  or it or a member of it would take a key the scope it joins holds. */
@@ -102,10 +111,11 @@ export function setAttribute<R extends SchemaRoot>(root: R, path: string | null,
     if (next.kind === 'union' && key === 'tag' && typeof value === 'string' && value !== '') {
       const prior = (node as { tag?: unknown }).tag;
       const currentDefault = next.default;
-      if (typeof prior === 'string' && prior !== value && currentDefault && typeof currentDefault === 'object'
-        && Object.hasOwn(currentDefault, prior)) {
-        const { [prior]: variant, ...rest } = currentDefault as Record<string, unknown>;
-        next.default = { ...rest, [value]: variant };
+      if (typeof prior === 'string' && prior !== value && isPlainObject(currentDefault)) {
+        const variant = prefObjectField(currentDefault, prior);
+        if (typeof variant === 'string') {
+          next.default = prefTaggedAs(next as unknown as PrefUnion, withoutTag(currentDefault, prior.split('.')), variant);
+        }
       }
     }
     return next as unknown as SchemaNode;
@@ -141,41 +151,20 @@ export function shiftNodes<R extends SchemaRoot>(
   if (dest !== null && tops.some((p) => dest === p || isUnder(dest, p))) {
     throw new Error('schemaEdit: cannot move a node into itself');
   }
-  const moving = tops.map((p) => {
-    const node = nodeAt(root, p);
-    if (!node) throw new Error(`schemaEdit: no node at ${p}`);
-    return { path: p, key: keyOf(p), node };
-  });
   const destNode = nodeAt(root, dest) ?? root;
   const destKids = childrenOf(destNode);
   if (!destKids) throw new Error(`schemaEdit: ${dest} cannot hold children`);
-  for (const m of moving) checkFits(destNode, m.node);
+  for (const path of tops) {
+    const node = nodeAt(root, path);
+    if (!node) throw new Error(`schemaEdit: no node at ${path}`);
+    checkFits(destNode, node);
+  }
+  const { lifted, entries, index, problem } = planMove(root, tops, target);
+  if (problem !== null) throw new Error(`schemaEdit: ${problem}`);
+  const next = editChildren(lifted, dest, (kids) => insertAt(kids, entries, index));
+  const out = entries.map(([key]) => joinPath(dest, key));
+  const from = tops;
   const destKeys = Object.keys(destKids);
-  const shift = moving.filter((m) => parentPath(m.path) === dest && destKeys.indexOf(m.key) < target.index).length;
-
-  let next = root;
-  for (const m of moving) next = removeNode(next, m.path);
-  const out: string[] = [];
-  const lifted = next;
-  next = editChildren(next, dest, (kids) => {
-    const taken: ChildMap = { ...keysTakenAt(lifted, dest, false) };
-    const leafKeys: ChildMap = { ...keysTakenAt(lifted, dest, true) };
-    const panel = panelScopeAt(lifted, dest);
-    const entries: Array<[string, SchemaNode]> = moving.map((m) => {
-      const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key), holdsValue(m.node)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
-      const node = claimLeafKeys(m.node, leafKeys, panel);
-      setOwn(taken, key, node);
-      setOwn(leafKeys, key, node);
-      out.push(joinPath(dest, key));
-      return [key, node];
-    });
-    const wanted = Object.keys(kids);
-    wanted.splice(Math.max(0, Math.min(target.index - shift, wanted.length)), 0, ...entries.map(([key]) => key));
-    const disorder = orderProblem(wanted);
-    if (disorder !== null) throw new Error(`schemaEdit: ${disorder}`);
-    return insertAt(kids, entries, target.index - shift);
-  });
-  const from = moving.map((m) => m.path);
   const settled = Object.keys(childrenOf(nodeAt(next, dest) ?? next) ?? {});
   if (out.every((p, i) => p === from[i]) && settled.every((k, i) => k === destKeys[i])) return { root, from, paths: from };
   return { root: next, from, paths: out };
