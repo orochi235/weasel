@@ -15,6 +15,7 @@ export type DiagramIconName =
   | 'orgChart'
   | 'server'
   | 'database'
+  | 'disk'
   | 'cloud'
   | 'router'
   | 'switch'
@@ -93,6 +94,7 @@ export const ICON_GROUPS: readonly { label: string; names: readonly DiagramIconN
     "names": [
       "server",
       "database",
+      "disk",
       "cloud",
       "router",
       "switch",
@@ -208,6 +210,7 @@ declare module '@weasel-js/icons' {
     'diagram:orgChart': true;
     'diagram:server': true;
     'diagram:database': true;
+    'diagram:disk': true;
     'diagram:cloud': true;
     'diagram:router': true;
     'diagram:switch': true;
