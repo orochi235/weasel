@@ -34,9 +34,9 @@ export interface LengthSpan {
 }
 
 /** A path's arc length in pen order: subpaths in order, the lift between them covering no distance. */
-export interface LengthTable {
+export interface LengthTable<Dim extends 2 | 3 = 2 | 3> {
   readonly [INTERNALS]: LengthTableInternals;
-  readonly dim: 2 | 3;
+  readonly dim: Dim;
   readonly runs: readonly LengthRun[];
   /** Pen-order length, closing edges included. */
   readonly total: number;
@@ -78,7 +78,9 @@ const INTERNALS: unique symbol = Symbol('lengthTable.internals');
  * back to the authored ones, so anchor queries answer in authored numbering:
  * an anchor rounded into an arc sits at the arc's midpoint.
  */
-export function lengthTable(input: readonly LengthRun[], dim: 2 | 3, anchorSources?: Uint32Array | null): LengthTable {
+export function lengthTable<Dim extends 2 | 3>(
+  input: readonly LengthRun[], dim: Dim, anchorSources?: Uint32Array | null,
+): LengthTable<Dim> {
   input.forEach(checkControls(dim));
   const runs = input.map((run) => ({
     ...run,
