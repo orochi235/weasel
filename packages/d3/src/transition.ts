@@ -273,6 +273,7 @@ function makeStage<TData, TPose>(
   const runs = createItemRuns(ctx.animator, keys, stops, nextOrder++);
 
   const present = (i: number): boolean => presentIn(ctx, i);
+  const canSeed = (i: number): boolean => !progress.done(i) && present(i);
   const { runItem } = createItemRunner(ctx, settings, progress, runs, () => stage.root, () => seeds);
 
   const removal = createStageRemoval(scene, ids, {
@@ -288,27 +289,30 @@ function makeStage<TData, TPose>(
   const stage: Stage = {
     root: undefined as unknown as Stage,
     schedule(deferReady = false) {
-      if (scheduled || progress.canceled) return;
+      if (scheduled || progress.ended) return;
       // Before anything changes, so a refused transition can be started again and refused again.
-      if (!parent && seedsAny(scene, ids, priorPoses, present)) refuseWithoutLerp(ctx.geometry as PoseDescriptor<unknown>);
+      if (!parent && seedsAny(scene, ids, priorPoses, canSeed)) refuseWithoutLerp(ctx.geometry as PoseDescriptor<unknown>);
       if (parent) {
         // Can refuse, and schedules its children, this one among them.
         parent.schedule();
-        if (scheduled || progress.canceled) return;
+        if (scheduled || progress.ended) return;
       }
       scheduled = true;
-      // First, so a scene refusing the writes (a locked layer) leaves the transition unstarted
-      // and whole, to start again once the scene allows them; the batch reverts any it made.
+      for (let i = 0; i < ids.length; i++) {
+        if (!progress.done(i)) runs.track(i);
+      }
+      // Seed writes notify subscribers, which may interrupt the tracked items.
       if (!parent) {
         try {
-          seeds = seedFromPoses(scene, ids, priorPoses, present);
+          seeds = seedFromPoses(scene, ids, priorPoses, canSeed);
         } catch (err) {
+          for (let i = 0; i < ids.length; i++) runs.untrack(i);
           scheduled = false;
           throw err;
         }
       }
+      if (progress.ended) return;
       if (settings.remove) armRemoval();
-      for (let i = 0; i < ids.length; i++) runs.track(i);
       if (parent) queueBehind(parent, stage, ids.length, runItem, deferReady);
       else for (let i = 0; i < ids.length; i++) runItem(i);
       progress.settle();

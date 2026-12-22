@@ -108,3 +108,27 @@ describe('d3Bind transition — a delay callback interrupting its own transition
     }
   });
 });
+
+it('does not seed or track a reclaimed lazy removal', async () => {
+  const s = createTransitionRig();
+  act(() => void s.bind([{ id: 'a', x: 0 }]));
+  const removal = s.bind([{ id: 'a', x: 100 }]).transition().remove();
+  const latest = s.bind([{ id: 'a', x: 200 }]);
+  await removal.end();
+  expect(s.x('a')).toBe(200);
+  expect(s.animator().isActive()).toBe(false);
+  latest.interrupt();
+});
+
+it('allows a scene subscriber to interrupt while the seed is published', async () => {
+  const s = createTransitionRig();
+  act(() => void s.bind([{ id: 'a', x: 0 }]));
+  const selection = s.bind([{ id: 'a', x: 100 }]);
+  const off = s.scene.current.subscribe(() => selection.interrupt());
+  const start = vi.fn();
+  const end = selection.transition().on('start', start).end();
+  off();
+  expect(await settled(end)).toBe(true);
+  expect(start).not.toHaveBeenCalled();
+  expect(s.animator().isActive()).toBe(false);
+});
