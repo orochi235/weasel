@@ -324,3 +324,10 @@ it('retries a failed initial retain and releases the recovered attachment', () =
   expect(retain).toHaveBeenCalledTimes(2);
   expect(release).toHaveBeenCalledOnce();
 });
+
+it('labels the density of the frame still presented during a backing resize', () => {
+  const { source } = fakeSource({ width: 400, height: 200 });
+  source.canvas.width = 600;
+  const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+  expect(pixels.label(request)).toBe('Pixels 2×');
+});

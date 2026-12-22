@@ -48,7 +48,7 @@ function aimIn(host: HTMLElement | null, reticle: LoupePoint): LoupePoint {
 
 /** Backing px per CSS px of `src` over `box`. */
 const densityOf = (src: CanvasSource, box: Rect) =>
-  box.width > 0 ? src.canvas.width / box.width : 1;
+  box.width > 0 ? imageSizeOf(src.frame() ?? src.canvas).width / box.width : 1;
 
 /** The lens's patch of `src`'s frame, as a `LensCapture`, or why there is none. */
 async function capturePixels<C>(
