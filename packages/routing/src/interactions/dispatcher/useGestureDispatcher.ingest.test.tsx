@@ -126,6 +126,19 @@ describe('useGestureDispatcher — ingest channels', () => {
     expect(canvas.classList.contains('weasel-dropover')).toBe(false);
   });
 
+  it.each([['none', true], ['move', false]])('a drop whose source allows %s is taken: %s', async (effectAllowed, taken) => {
+    const run = vi.fn();
+    const { container } = render(<Harness><Probe actionDef={makeProbeAction({ kind: 'drop' }, run)} /></Harness>);
+    const drop = makeDropEvent({
+      dataTransfer: { items: [], files: [new File(['x'], 'a.png', { type: 'image/png' })], effectAllowed },
+      clientX: 0, clientY: 0,
+    });
+    act(() => { container.querySelector('canvas')!.dispatchEvent(drop); });
+    await flushMicrotasks();
+    expect(drop.defaultPrevented).toBe(taken);
+    expect(run).toHaveBeenCalledTimes(taken ? 1 : 0);
+  });
+
   it('dragover adds the dropover class; dragleave and drop remove it', async () => {
     const spy = vi.fn();
     const action = makeProbeAction([{ kind: 'drop' }], spy);

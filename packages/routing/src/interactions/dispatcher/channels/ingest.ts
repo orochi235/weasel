@@ -103,7 +103,9 @@ export function ingestInput(core: DispatchCore): {
   const onDrop = (e: DragEvent) => {
     leaveAll();
     const dt = e.dataTransfer;
-    if (!dt || !allowsCopy(dt) || eventTaken(e)) return;
+    // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script,
+    // which starts out that way.
+    if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
     const failed = (err: unknown) => { console.error('weasel dispatcher: a drop failed', err); };
     let read: Promise<IngestItem[]>;
     let dropView: string | null;
