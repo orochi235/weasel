@@ -165,7 +165,7 @@ export function shiftNodes<R extends SchemaRoot>(
       const key = isPrefLeaf(m.node) ? uniqueLeafKey(leafKeys, keyFor(destNode, m.node, m.key), holdsValue(m.node)) : claimTopSectionKey(taken, leafKeys, m.key, m.node, panel);
       const node = claimLeafKeys(m.node, leafKeys, panel);
       setOwn(taken, key, node);
-      setOwn(leafKeys, key, node);
+      if (isPrefLeaf(node)) setOwn(leafKeys, key, node);
       out.push(joinPath(dest, key));
       return [key, node];
     });

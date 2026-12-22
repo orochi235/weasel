@@ -103,7 +103,7 @@ export function rekeyMembers(members: ChildMap, keyFor: (key: string, kid: Schem
 export function claimTopSectionKey(taken: ChildMap, leafKeys: ChildMap, key: string, section: SchemaNode, panel: boolean): string {
   const leaves = panel ? Object.fromEntries(Object.entries(leafKeys).filter(([, n]) => isPrefLeaf(n))) : {};
   const free = uniqueKey({ ...taken, ...leaves }, key);
-  setOwn(leafKeys, free, section);
+  if (panel) setOwn(leafKeys, free, section);
   return free;
 }
 
