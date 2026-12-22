@@ -1,0 +1,235 @@
+{
+ "run": 936,
+ "areas": [
+  {
+   "area": "routing.interactions",
+   "ledgerCommit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "974556c8b6903aeca5cfde77f8ad911467117384",
+     "defects": [
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/elementAt.ts",
+        "packages/routing/src/interactions/sweep/sweep.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/sweep/sweep.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/sweep/sweep.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/sweep/sweep.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/browserReservedKeys.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/browserReservedKeys.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/controlDrag/controlDragInput.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/controlDrag/controlDragInput.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/handleDrag/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/handleDrag/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/carry/carry.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/controlDrag/editRun.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/escapeTakers.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] scour — Sweep can select an ancestor outside a closed shadow surface — fixed 3a3b05418f",
+       "sha": "3a3b05418f"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] scour — Sweep keeps entering items after synchronous cancellation — fixed b7d85acb32",
+       "sha": "b7d85acb32"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] scour — Missed release sweeps to the reentry point — fixed 792efc37bc. Recorded the last-held-point rule in `docs/unruled.md`.",
+       "sha": "792efc37bc"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] scour — Release callback exceptions skip sweep finalization — fixed b7d85acb32",
+       "sha": "b7d85acb32"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] scour — Reverse switching shortcuts pass the reserved-chord check — fixed 1b9db3022f",
+       "sha": "1b9db3022f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] scour — Reserved-key detection misses matcher aliases — fixed 1d1743d173",
+       "sha": "1d1743d173"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] scour — A detached dispatcher can orphan its replacement — fixed 0b1698eba8",
+       "sha": "0b1698eba8"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] scour — A delegated drag leaves the press available to its source dispatcher — fixed dd71ccd735",
+       "sha": "dd71ccd735"
+      },
+      {
+       "id": "D49",
+       "verdict": "not a defect",
+       "line": "[D49] scour — Missed release commits a handle drag at a later point — not a defect (the existing ruling explicitly defines that point as the release position for `useHandleDrag`).",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] scour — A handle drag stays active after its start callback throws — fixed 3bb9a7c2b6",
+       "sha": "3bb9a7c2b6"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] scour — Carry can enter a surface obscured by a leave callback — fixed ea102d7a0d",
+       "sha": "ea102d7a0d"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] scour — Release placement runs after the edit closes — fixed 3d1f23eae8",
+       "sha": "3d1f23eae8"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] scour — Handled Escape reaches later window capture listeners — fixed 0c2cd6e561",
+       "sha": "0c2cd6e561"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] scour — A throwing missed-release policy strands the pointer session — fixed dc2fb016b1, with a size follow-up in 8d5575f51d",
+       "sha": "dc2fb016b1"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] scour — Failed threshold startup can report cancel twice — fixed e6efed6d91",
+       "sha": "e6efed6d91"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour936-routing.interactions-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4130,
+       "total": 4130
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.588643,
+     "minutes": 16.282566666666668
+    }
+   ]
+  }
+ ],
+ "commit": "974556c8b6903aeca5cfde77f8ad911467117384",
+ "on": "main",
+ "started": "2026-12-22T17:17:49.444Z"
+}
