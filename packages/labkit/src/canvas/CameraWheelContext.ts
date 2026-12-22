@@ -62,18 +62,22 @@ export function useCameraWheelSlot(
     };
     const cameras = camerasOn(wheelSlotRef);
     cameras.unshift(forward);
+    const sync = (): void => {
+      wheelSlotRef.current = cameras.at(-1) ?? null;
+    };
     const claim = (): void => {
-      if (!registry.isActive()) return;
-      cameras.splice(cameras.indexOf(forward), 1);
-      cameras.push(forward);
-      wheelSlotRef.current = forward;
+      if (registry.isActive()) {
+        cameras.splice(cameras.indexOf(forward), 1);
+        cameras.push(forward);
+      }
+      sync();
     };
     claim();
     const off = registry.subscribe(claim);
     return () => {
       off();
       cameras.splice(cameras.indexOf(forward), 1);
-      if (wheelSlotRef.current === forward) wheelSlotRef.current = cameras.at(-1) ?? null;
+      sync();
     };
   }, [wheelSlotRef, hostRef, registry]);
 }
