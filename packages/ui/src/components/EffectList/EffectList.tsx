@@ -119,7 +119,7 @@ export function EffectList<T extends EffectListItem>({
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
     // A list nested in a card's body has already taken the keys for its own card, held or not.
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
     const by = nudgeOf(e);
     if (by === null) return;
     e.preventDefault();
