@@ -42,14 +42,17 @@ export function PanelSurface({ leaf, value, mixed, renderers, onValue }: {
     return made;
   });
   const other = differingValue(leaf, value);
+  const [revision, refresh] = useState(0);
   useLayoutEffect(() => {
     hold(scene, FIRST, value);
-    hold(scene, SECOND, mixed && other !== undefined ? other : value);
+    const second = mixed && other !== undefined ? other : value;
+    hold(scene, SECOND, second);
     return scene.subscribe(() => {
       const now = sampleOf(scene, FIRST);
       if (!deepEqual(now, value)) onValue(now);
+      else if (!deepEqual(sampleOf(scene, SECOND), second)) refresh((n) => n + 1);
     });
-  }, [scene, value, mixed, other, onValue]);
+  }, [scene, value, mixed, other, onValue, revision]);
   return (
     <SelectionPanel scene={scene} selection={mixed ? BOTH : ONE} properties={[{ name: KIND, schema }]} routing={ROUTING}
       renderers={renderers} kindLabel={() => leaf.name || leaf.kind} />
