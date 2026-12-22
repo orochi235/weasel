@@ -103,7 +103,8 @@ export interface TextEditCommit {
 /** What the overlay holds mid-edit, as {@link UseTextEditOptions.onInput} reports it: what a commit would write now. */
 export type TextEditDraft = TextEditCommit;
 
-interface TextEditOptionsBase {
+/** The options of `useTextEdit` other than its commit callbacks, which are {@link TextEditWriters}. */
+export interface TextEditOptionsBase {
   /** Element the overlay is appended to. Must be `position: relative`/absolute. */
   container: HTMLElement | null;
   /** Read the current text for `id`. */
@@ -205,23 +206,25 @@ interface TextEditOptionsBase {
   fontHold?: number;
 }
 
-interface TextEditCallbacks {
-  /** Commit text. Caller wraps in op/undo. Required unless `onChange` is given. */
-  setText?: (id: string, text: string) => void;
-  /**
-   * Take the whole edit in one call, so the caller can make it one write and
-   * one undo step. When given, it replaces `setText`, `setRuns`, and
-   * `setStyle`, none of which is called. `runs` is present when runs are in
-   * play (see `setRuns`), `style` when the edit rewrote the node's own style
-   * (see `setStyle`).
-   */
-  onChange?: (id: string, edit: TextEditCommit) => void;
-}
-
-/** Callbacks that can persist committed text. */
+/** The callbacks that save committed text: `setText`, or `onChange` in its place. */
 export type TextEditWriters =
-  | (Required<Pick<TextEditCallbacks, 'setText'>> & { onChange?: undefined })
-  | (Required<Pick<TextEditCallbacks, 'onChange'>> & Pick<TextEditCallbacks, 'setText'>);
+  | {
+    /** Commit text. Caller wraps in op/undo. Required unless `onChange` is given. */
+    setText: (id: string, text: string) => void;
+    onChange?: undefined;
+  }
+  | {
+    /**
+     * Take the whole edit in one call, so the caller can make it one write and
+     * one undo step. When given, it replaces `setText`, `setRuns`, and
+     * `setStyle`, none of which is called. `runs` is present when runs are in
+     * play (see `setRuns`), `style` when the edit rewrote the node's own style
+     * (see `setStyle`).
+     */
+    onChange: (id: string, edit: TextEditCommit) => void;
+    /** Not called while `onChange` is given. */
+    setText?: (id: string, text: string) => void;
+  };
 
 /** Options for `useTextEdit`. */
 export type UseTextEditOptions = TextEditOptionsBase & TextEditWriters;
