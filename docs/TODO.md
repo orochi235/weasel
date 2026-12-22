@@ -878,6 +878,13 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P3) [agent] The route grammar has no form for a physical key (scour routing.tools.reflection D61).**
+  `routesForSpec` prints `{ key: 'x', code: 'BracketRight' }` as `keyDown(x)`, so the inspector hides that the binding
+  also fires on BracketRight, and copying the route into an override loses it. Add a `code` arg (for example
+  `keyDown(code:BracketRight)`) to `parseRoute`, `formatRoute`, `routeToSpec`, `keyRouteGrammar.ts`, and `keySpecRoute`
+  in gestures, and emit it as one more alternative route in reflection. Closes when a key spec with a `code` round-trips
+  through routes without losing it.
+
 - **(P3) [agent] A turned group under a non-uniformly scaled container loses the shear (scour kernel3d_2 D16).**
   `composePose3` multiplies scales axis by axis and keeps the child's own axes, so under a container flattened on y, a
   group turned 90° about z carries the zero on its own y, and its children's local x offsets still move them along world
