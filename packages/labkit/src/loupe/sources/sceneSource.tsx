@@ -93,7 +93,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
   });
   const status = () => (ready() ? true : NO_SCENE);
   if (!onFrame) return { ...source, status };
-  let seen: { view: View; el: HTMLElement; scene: Scene<TData, TLayer, TPose> } | null = null;
+  let seen: { view: View; el: HTMLElement; scene: Scene<TData, TLayer, TPose> } | null | undefined;
   let pending = false;
   const schedule = () => {
     if (pending) return;
@@ -104,7 +104,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
   const follow = () => {
     pending = false;
     if (source.cells().size === 0) {
-      seen = null;
+      seen = undefined;
       return;
     }
     const current = ready();
@@ -115,7 +115,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
         seen = { el, scene: s.scene, view: { x: now.x, y: now.y, scale: { ...now.scale } } };
         source.refresh();
       }
-    } else if (seen) {
+    } else if (seen !== null) {
       seen = null;
       source.refresh();
     }
