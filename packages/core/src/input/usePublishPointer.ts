@@ -4,6 +4,8 @@ import { useLatest } from '@weasel-js/react';
 import { usePointerContext, type PointerWorldPos } from '@weasel-js/routing/react';
 import { useElementEffect } from './useElementEffect';
 
+const publishedTo = new WeakMap<PointerEvent, Set<object>>();
+
 /** Where a client point is in the world and which view it is over, or `null`
  *  when there is no answer yet (the surface has not mounted its camera). */
 export type LocatePointer = (
@@ -37,8 +39,12 @@ export function usePublishPointer(
     let mine: PointerWorldPos = null;
     let mineId: number | null = null;
     const publish = (e: PointerEvent): void => {
+      const stores = publishedTo.get(e) ?? new Set<object>();
+      if (stores.has(store)) return;
       const at = locateRef.current(e.pointerId, e.clientX, e.clientY);
       if (!at) return;
+      stores.add(store);
+      publishedTo.set(e, stores);
       const before = store.getVersion();
       store.set(at);
       if (store.getVersion() !== before) {
