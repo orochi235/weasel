@@ -3,7 +3,7 @@ import { expect } from './play';
 
 it('installs the advertised asymmetric matchers in the play page', () => {
   const negated = ['stringContaining', 'objectContaining', 'arrayContaining', 'stringMatching', 'closeTo', 'schemaMatching'] as const;
-  for (const key of [...negated, 'any', 'anything'] as const) verify(expect[key]).toBeTypeOf('function');
+  for (const key of [...negated, 'any', 'anything', 'fail'] as const) verify(expect[key]).toBeTypeOf('function');
   for (const key of negated) verify(expect.not[key]).toBeTypeOf('function');
   verify(Object.hasOwn(expect, 'poll')).toBe(false);
 });
