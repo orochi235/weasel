@@ -56,15 +56,17 @@ function rebuild(scene: AnyScene, id: string, data: SequenceData, opts: Sequence
     ...(font ? { font } : {}),
   });
   const selected = scene.getSelection();
-  const before = new Map<string, ActivationOpener | undefined>();
+  const selectedBars = new Map<string, SeqPartTrait>();
   const after = new Map<ActivationOpener, string | undefined>();
-  const readOldOpener = activationOpeners(held.sequence);
   for (const selectedId of selected) {
     const node = scene.get(selectedId);
     const part = node === undefined ? null : sequencePartOf(node);
-    if (part?.root === id && part.part === 'activation') before.set(selectedId, readOldOpener(part));
+    if (part?.root === id && part.part === 'activation') selectedBars.set(selectedId, part);
   }
-  if (before.size > 0) {
+  const before = new Map<string, ActivationOpener | undefined>();
+  if (selectedBars.size > 0) {
+    const readOldOpener = activationOpeners(held.sequence);
+    for (const [selectedId, part] of selectedBars) before.set(selectedId, readOldOpener(part));
     const readOpener = activationOpeners(data);
     for (const node of parts) {
       const part = sequencePartOf(node);
