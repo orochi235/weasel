@@ -72,6 +72,7 @@ interface VectorRaster {
    *  serves every size a source is drawn at, so that request may be a second
    *  consumer the shrink starved; shrinking below it again would loop. */
   floor: number;
+  floorAskedAt: number;
 }
 
 interface Entry {
@@ -87,6 +88,8 @@ interface Entry {
 /** A raster is only shrunk once it is this many times larger than needed, so
  *  zooming back and forth across a bucket edge does not re-raster each way. */
 const SHRINK_SLACK = 4;
+const FLOOR_IDLE_PASSES = 8;
+let budgetPass = 0;
 
 /** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
 const DEFAULT_BUDGET_BYTES = 256 * 1024 * 1024;
@@ -166,6 +169,7 @@ function enforceBudget(landed: string): void {
     }
   }
   readsAtLastPass = reads;
+  budgetPass++;
 }
 
 /**
@@ -197,6 +201,7 @@ async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?:
       scale: Math.min(bitmap.width / dimensions.width, bitmap.height / dimensions.height),
       failed: new Set(),
       floor: 0,
+      floorAskedAt: budgetPass,
     },
   };
 }
@@ -255,7 +260,9 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   const wanted = rasterScaleFor(v.natural, drawnAt);
   if (wanted === undefined) return;
   const grow = wanted > v.scale;
+  if (budgetPass - v.floorAskedAt >= FLOOR_IDLE_PASSES) v.floor = 0;
   if (grow && v.shrunkTo === v.scale) v.floor = Math.max(v.floor, wanted);
+  if (wanted >= v.floor) v.floorAskedAt = budgetPass;
   const side = maxImageTextureSide();
   const bitmap = entry.bitmap;
   const exceedsSide = bitmap !== undefined && Math.max(bitmap.width, bitmap.height) > side;
@@ -438,5 +445,6 @@ export function _resetImageCacheForTests(): void {
   budgetBytes = DEFAULT_BUDGET_BYTES;
   reads = 0;
   readsAtLastPass = 0;
+  budgetPass = 0;
   _resetBitmapHoldsForTests();
 }
