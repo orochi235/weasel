@@ -17,7 +17,7 @@ import { useCanvasIngestion } from 'domains/ingestion/useCanvasIngestion';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type React from 'react';
-import { forwardRef, useCallback, useMemo, useRef } from 'react';
+import { forwardRef, useMemo, useRef } from 'react';
 import type { TileOptions } from 'core/layers/tiles';
 import { DeviceProfileProvider, useDeviceProfile } from '../core/device/useDeviceProfile';
 import { Canvas } from './Canvas';
@@ -83,9 +83,6 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
 
   // Our own refs, so input listeners attach even when the consumer forwards its own ref.
   const internalCanvasRef = useRef<HTMLElement | null>(null);
-  const resolverRef = useRef<SceneCanvasApi['resolveAll'] | null>(null);
-  const resolveAll = useCallback<SceneCanvasApi['resolveAll']>((input, options) =>
-    resolverRef.current?.(input, options) ?? [], []);
   const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
   const { viewState, viewAnimation, camera, publishContent } = useSurfaceCamera(props, canvasApiRef);
   const { viewRef } = viewState;
@@ -110,7 +107,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
 
   // The wrapper's `<InputScope>` provides it.
   const actionsRegistry = useActionsRegistry();
-  const { dispatcher, gestureSource, previewIdsExtra, previewPoseExtra } = useCanvasDispatcher(actionsRegistry, scene as Scene<unknown, string, unknown>);
+  const { dispatcher, resolveAll, resolverRef, gestureSource, previewIdsExtra, previewPoseExtra } = useCanvasDispatcher(actionsRegistry, scene as Scene<unknown, string, unknown>);
   useMagnificationCheck(scene as Scene<unknown, string, unknown>);
 
   // An inline `layers` object is new each render; a new one rebuilds the overlays, which drops their caches.

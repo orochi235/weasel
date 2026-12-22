@@ -87,10 +87,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   // No `getRuleCtx` here: eligibility is a per-view answer, so it rides on the
   // dispatch record and the core installs the routed view's.
   const registryRef = useLatest(actions);
-  const heard = useMemo<ActionSource>(() => {
-    const node = hears === 'own' ? actionsNodeOf(actions) : null;
-    return node ? { list: () => node.ownActions() } : actions;
-  }, [actions, hears]);
+  const heard = useActionSource(actions, hears);
   const ctxRef = useLatest<DispatcherContext>({
     actions: heard,
     depRegistry,
@@ -182,6 +179,22 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
   }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 
+  return useLiveBindingResolver(canvasRef, clientToLocalRef, ctxRef, rootTargetRef);
+}
+
+function useActionSource(actions: ActionsRegistry, hears: UseGestureDispatcherOptions['hears']): ActionSource {
+  return useMemo(() => {
+    const node = hears === 'own' ? actionsNodeOf(actions) : null;
+    return node ? { list: () => node.ownActions() } : actions;
+  }, [actions, hears]);
+}
+
+function useLiveBindingResolver(
+  canvasRef: RefObject<HTMLElement | null>,
+  clientToLocalRef: RefObject<DispatcherContext['toLocal']>,
+  ctxRef: RefObject<DispatcherContext>,
+  rootTargetRef: RefObject<DispatcherViewTarget>,
+): LiveBindingResolver {
   return useCallback<LiveBindingResolver>((event, options) => {
     const target = () => rootTargetRef.current;
     const context = contextForView(() => ctxRef.current, target, canvasRef.current, clientToLocalRef.current);
