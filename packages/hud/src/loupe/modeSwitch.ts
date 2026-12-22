@@ -17,6 +17,8 @@ const SEGMENTS: readonly { mode: LoupeMode; label: string }[] = [
 ];
 /** Fraction of the track left empty at each end of a segment, so the two read apart. */
 const PAD = 0.015;
+const SHARE = 1 / SEGMENTS.length;
+const segmentLimits = (i: number) => ({ from: SHARE * i + PAD, to: SHARE * (i + 1) - PAD });
 const LABEL_PX = 14;
 const ICON_PX = 14;
 /** Px between a segment's icon and its caption. */
@@ -43,7 +45,10 @@ export function createModeSwitch(id: string, host: ModeSwitchHost): Widget {
   const track = () => rimTrackIn(win.bounds, host.round, 'mode');
   const segmentAt = (x: number, y: number): number => {
     const near = track().nearest({ x, y });
-    return near.distance <= BAND / 2 ? Math.min(SEGMENTS.length - 1, Math.floor(near.f * SEGMENTS.length)) : -1;
+    if (near.distance > BAND / 2) return -1;
+    const i = Math.floor(near.f / SHARE);
+    const { from, to } = segmentLimits(i);
+    return near.f >= from && near.f <= to ? i : -1;
   };
   let hovered = -1;
   let held = -1;
@@ -58,17 +63,17 @@ export function createModeSwitch(id: string, host: ModeSwitchHost): Widget {
     draw(ctx: HudDrawCtx): DrawCommand[] {
       const t = ctx.tokens;
       const shape = track();
-      const share = 1 / SEGMENTS.length;
       return SEGMENTS.flatMap((s, i): DrawCommand[] => {
         const on = host.mode() === s.mode;
         const fill = held === i || on ? '--wzl-surface-pressed' : hovered === i ? '--wzl-surface-hover' : '--wzl-surface-raised';
-        const mid = share * (i + 0.5);
+        const { from, to } = segmentLimits(i);
+        const mid = (from + to) / 2;
         const color = lensTone(t, on ? '--wzl-accent-fg' : '--wzl-fg');
         const spec = host.icons ? host.modeIcons?.[s.mode] : undefined;
         const lead = spec ? ICON_PX + ICON_GAP : 0;
         const text = { text: s.label, fontFamily: ctx.defaultFont, fontSize: LABEL_PX, color, lead };
         const out: DrawCommand[] = [{
-          kind: 'path', path: bandPath(shape, share * i + PAD, share * (i + 1) - PAD),
+          kind: 'path', path: bandPath(shape, from, to),
           fill: solidFill(lensTone(t, fill)),
           stroke: { paint: { kind: 'solid', color: lensTone(t, '--wzl-border') }, width: 1 },
         }];
