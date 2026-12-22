@@ -4,10 +4,9 @@ import { configKey } from '../protocol/messages';
 
 type Args = Record<string, unknown>;
 
-/** A frame-local arg, and the config value it was set over: it applies only while config still holds that. */
 export interface LocalArg {
-  value: unknown;
-  over: string;
+  overlay?: { value: unknown; covers: readonly string[] };
+  base?: { value: unknown };
 }
 
 export type LocalArgs = Record<string, LocalArg>;
@@ -19,8 +18,8 @@ export const coverOf = (value: unknown): string => configKey(value);
 export const appliedLocal = (local: LocalArgs, config: Args): Args =>
   Object.fromEntries(
     Object.entries(local)
-      .filter(([key, entry]) => coverOf(getOwn(config, key)) === entry.over)
-      .map(([key, entry]) => [key, entry.value]),
+      .filter(([key, entry]) => entry.overlay?.covers.includes(coverOf(getOwn(config, key))))
+      .map(([key, entry]) => [key, entry.overlay?.value]),
   );
 
 /** Each trial's frame-local args as its story last committed them, for what reads args outside the render. Trial
@@ -73,6 +72,7 @@ export interface ArgsScope {
   defaults: Args;
   /** The story's own args, before config and the frame-local ones. */
   original: Args;
+  pending: Map<string, string[]>;
   encode: (key: string, value: unknown) => unknown;
   setConfig: (path: string, value: unknown) => void;
   /** Args a MessagePort would not deliver intact, kept in the frame because config crosses one. */

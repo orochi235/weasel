@@ -25,34 +25,40 @@ export function useArgs(): [
 ] {
   const scope = useContext(ArgsContext);
   if (!scope) throw new Error('useArgs must be called inside a CSF story loaded by forge');
-  const { args, config, defaults, original, encode, setConfig, setLocal } = scope;
+  const { args, config, defaults, original, pending, encode, setConfig, setLocal } = scope;
+  const cover = (key: string) => [coverOf(getOwn(config, key)), ...(pending.get(key) ?? [])];
+  const send = (key: string, value: unknown) => {
+    pending.set(key, [...(pending.get(key) ?? []), coverOf(value)]);
+    setConfig(key, value);
+  };
   const updateArgs = (patch: Args) => {
-    const sent: [string, unknown][] = [];
-    const kept: LocalArgs = {};
     for (const [key, value] of Object.entries(patch)) {
       const encoded = encode(key, value);
-      if (encoded !== undefined && isConfigArg(key) && isPortSafe(encoded)) sent.push([key, encoded]);
-      else setOwn(kept, key, { value, over: coverOf(getOwn(config, key)) });
+      if (encoded !== undefined && isConfigArg(key) && isPortSafe(encoded)) {
+        setLocal((prev) => ({ ...prev, [key]: { base: { value } } }));
+        send(key, encoded);
+      } else {
+        const overlay = { value, covers: cover(key) };
+        setLocal((prev) => ({ ...prev, [key]: { ...getOwn(prev, key), overlay } }));
+      }
     }
-    setLocal((prev) => ({ ...without(prev, Object.keys(patch)), ...kept }));
-    for (const [key, value] of sent) setConfig(key, value);
   };
   const resetArgs = (argNames?: string[]) => {
-    const keys = argNames ?? [...new Set([...Object.keys(defaults), ...Object.keys(args), ...Object.keys(config)])];
-    // A key with no control shows its original from the frame, so the render does not wait on the port.
-    const overlay: LocalArgs = {};
+    const keys = argNames ?? [...new Set([
+      ...Object.keys(defaults), ...Object.keys(args), ...Object.keys(config), ...pending.keys(),
+    ])];
+    const entries: LocalArgs = {};
     for (const key of keys) {
       if (!isConfigArg(key)) continue;
-      if (Object.hasOwn(defaults, key)) {
-        setConfig(key, getOwn(defaults, key));
-        continue;
+      const controlled = Object.hasOwn(defaults, key);
+      if (!controlled && getOwn(config, key) === undefined && !pending.has(key)) continue;
+      const covers = cover(key);
+      if (!controlled || pending.has(key)) {
+        setOwn(entries, key, { overlay: { value: getOwn(original, key), covers } });
       }
-      const current = getOwn(config, key);
-      if (current === undefined) continue;
-      setOwn(overlay, key, { value: getOwn(original, key), over: coverOf(current) });
-      setConfig(key, undefined);
+      send(key, controlled ? getOwn(defaults, key) : undefined);
     }
-    setLocal((prev) => ({ ...(argNames ? without(prev, keys) : {}), ...overlay }));
+    setLocal((prev) => ({ ...(argNames ? without(prev, keys) : {}), ...entries }));
   };
   return [args, updateArgs, resetArgs];
 }

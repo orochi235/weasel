@@ -6,7 +6,6 @@ import {
   type ReactNode,
   type SetStateAction,
   useContext,
-  useEffect,
   useLayoutEffect,
   useState,
 } from 'react';
@@ -128,6 +127,7 @@ function Call({ fn }: { fn: () => ReactNode }): ReactNode {
 interface StoryLocals {
   story: string;
   local: LocalArgs;
+  pending: Map<string, string[]>;
   setLocal: Dispatch<SetStateAction<LocalArgs>>;
 }
 
@@ -147,8 +147,9 @@ function Scoped({
 }): ReactNode {
   const outer = useContext(LocalArgsContext);
   const [local, setLocal] = useState<LocalArgs>({});
+  const [pending] = useState(() => new Map<string, string[]>());
   const owns = outer?.story !== id;
-  const shared = owns ? { story: id, local, setLocal } : outer;
+  const shared = owns ? { story: id, local, pending, setLocal } : outer;
   const role = useContext(StoryRoleContext);
   const reports = owns && role !== 'copy';
   const trialId = role === 'copy' ? null : role.trialId;
@@ -159,14 +160,29 @@ function Scoped({
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
   const { config } = scope;
-  const prune = shared.setLocal;
-  // An entry config has moved past must not come back if config later returns to the value it covered.
-  useEffect(() => {
-    prune((prev) => {
-      const kept = Object.entries(prev).filter(([key, entry]) => coverOf(getOwn(config, key)) === entry.over);
-      return kept.length === Object.keys(prev).length ? prev : Object.fromEntries(kept);
+  useLayoutEffect(() => {
+    if (!owns) return;
+    for (const [key, writes] of pending) {
+      const at = writes.lastIndexOf(coverOf(getOwn(config, key)));
+      if (at === writes.length - 1) pending.delete(key);
+      else if (at >= 0) pending.set(key, writes.slice(at + 1));
+    }
+    setLocal((prev) => {
+      let changed = false;
+      const next: LocalArgs = {};
+      for (const [key, entry] of Object.entries(prev)) {
+        const at = entry.overlay?.covers.lastIndexOf(coverOf(getOwn(config, key))) ?? 0;
+        if (at === 0) setOwn(next, key, entry);
+        else {
+          changed = true;
+          if (entry.overlay && at > 0) {
+            setOwn(next, key, { ...entry, overlay: { ...entry.overlay, covers: entry.overlay.covers.slice(at) } });
+          } else if (entry.base) setOwn(next, key, { base: entry.base });
+        }
+      }
+      return changed ? next : prev;
     });
-  }, [config, prune]);
+  }, [config, owns, pending]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },
@@ -214,6 +230,7 @@ export function loadCsfModule(
       args, argTypes, isPlainObject(matchers) ? matchers : {},
       (config, trialId) => appliedLocal(holder.current(trialId), config),
       globalAnswers.read,
+      (key, trialId) => getOwn(holder.current(trialId), key)?.base,
     );
     const choices = argChoices(argTypes);
     const defaults = config.defaults() as Args;
@@ -221,15 +238,16 @@ export function loadCsfModule(
     const renderFn: CsfRender | undefined =
       render ?? (component ? (a) => createElement(component, a) : undefined);
 
-    const withArgs = (config: Args): Args =>
+    const withArgs = (config: Args, local: LocalArgs): Args =>
       Object.fromEntries(
         Object.entries(withoutUndefined(config)).map(([key, held]) => {
           const value = choiceValue(getOwn(choices, key), held);
-          return [key, Object.hasOwn(args, key) ? withUnsent(value, args[key]) : value];
+          const base = getOwn(local, key)?.base;
+          return [key, withUnsent(value, base ? base.value : getOwn(args, key))];
         }),
       );
     const csfContext = (config: unknown, globals: StoryGlobals, local: LocalArgs = {}): CsfContext => ({
-      args: withoutUndefined({ ...args, ...withArgs(config as Args), ...appliedLocal(local, config as Args) }),
+      args: withoutUndefined({ ...args, ...withArgs(config as Args, local), ...appliedLocal(local, config as Args) }),
       globals: { ...globals, ...storyGlobals },
       parameters,
       title,
@@ -241,13 +259,14 @@ export function loadCsfModule(
       createElement(Scoped, {
         id,
         holder,
-        build: ({ local, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
+        build: ({ local, pending, setLocal }: StoryLocals): [ArgsScope, CsfContext] => {
           const context = csfContext(ctx.config, ctx.globals, local);
           const scope: ArgsScope = {
             args: context.args,
             config: ctx.config as Args,
             defaults,
             original: args,
+            pending,
             encode: (key, value) => choiceLabel(getOwn(choices, key), value),
             setConfig: ctx.setConfig,
             setLocal,
