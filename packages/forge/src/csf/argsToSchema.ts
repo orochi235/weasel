@@ -74,6 +74,7 @@ function controlOf(argType: ArgType): Control | false {
 export interface OptionChoice {
   labels: readonly string[];
   values: readonly unknown[];
+  escape: string;
 }
 
 const SCALAR_SHAPES: ReadonlySet<string> = new Set(['boolean', 'string', 'enum']);
@@ -89,7 +90,10 @@ function optionChoice(argType: ArgType): OptionChoice | null {
   const opts = argType.options;
   if (!opts || opts.length === 0 || !opts.every(hasStringForm)) return null;
   const labels = opts.map(String);
-  return new Set(labels).size === labels.length ? { labels, values: opts } : null;
+  if (new Set(labels).size !== labels.length) return null;
+  let escape = '~';
+  while (labels.some((label) => label.startsWith(escape))) escape += '~';
+  return { labels, values: opts, escape };
 }
 
 /** The choice each key's control offers, for every key whose argType draws its options as one. */
@@ -105,14 +109,20 @@ export function argChoices(argTypes: Readonly<Record<string, ArgType | undefined
 
 /** The option a choice's config value stands for; any other value as it is. */
 export function choiceValue(choice: OptionChoice | undefined, value: unknown): unknown {
-  const at = choice && typeof value === 'string' ? choice.labels.indexOf(value) : -1;
-  return at === -1 ? value : choice!.values[at];
+  if (!choice || typeof value !== 'string') return value;
+  if (value.startsWith(choice.escape)) return value.slice(choice.escape.length);
+  const at = choice.labels.indexOf(value);
+  return at === -1 ? value : choice.values[at];
 }
 
 /** The config value standing for an option of a choice; any other value as it is. */
 export function choiceLabel(choice: OptionChoice | undefined, value: unknown): unknown {
-  const at = choice ? choice.values.findIndex((v) => Object.is(v, value)) : -1;
-  return at === -1 ? value : choice!.labels[at];
+  if (!choice) return value;
+  const at = choice.values.findIndex((v) => Object.is(v, value));
+  if (at !== -1) return choice.labels[at];
+  return typeof value === 'string' && (choice.labels.includes(value) || value.startsWith(choice.escape))
+    ? choice.escape + value
+    : value;
 }
 
 function inferred(value: unknown): Leaf | null {
