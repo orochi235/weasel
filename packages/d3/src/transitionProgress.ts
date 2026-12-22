@@ -108,8 +108,9 @@ export function createTransitionProgress(count: number): TransitionProgress {
       onStart.emit();
     },
     cancel(teardown) {
-      if (canceled || ended) return;
+      if (canceled) return;
       canceled = true;
+      if (ended) return;
       teardown();
       itemWaiters.clear();
       onInterrupt.emit();

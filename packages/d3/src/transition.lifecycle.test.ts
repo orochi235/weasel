@@ -20,3 +20,20 @@ it.each(['interrupt', 'start'] as const)('drops the old node as lost when the re
   expect(interrupt).not.toHaveBeenCalled();
   clock.dispose();
 });
+
+it('remembers an interrupt on a finished transition when chaining later', async () => {
+  const scene = makeScene();
+  const clock = makeAnimator();
+  const selection = d3Bind(scene, ['a'], { key: (d) => d, animator: clock.animator }).pose(() => ({ x: 0, y: 0, width: 10, height: 10 })).join();
+  const parent = selection.transition().duration(0);
+  const done = parent.end();
+  clock.advance(0);
+  await done;
+  parent.interrupt();
+  const start = vi.fn();
+  const child = parent.transition().duration(0).on('start', start).end();
+  clock.advance(0);
+  expect(await settled(child)).toBe(true);
+  expect(start).not.toHaveBeenCalled();
+  clock.dispose();
+});
