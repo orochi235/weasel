@@ -1,13 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import { DEVTOOLS_PROTOCOL, createInPageTransports, type PageMessage, type PanelMessage, type PanelTransport } from './protocol';
 import { createDevtoolsHook, createDevtoolsRoot, type DevtoolsRootSource } from './hook';
+import { createScene } from '@weasel-js/core';
+import type { DevtoolsHistoryRecord } from './protocol';
 import { createDispatchTrace, createTraceRing } from '@weasel-js/core/routing';
 import { connectDevtools, createDevtoolsClient } from './client';
 import { createInPagePanelTransport } from './inPageTransport';
 import { followHistory } from './history';
 import { followTrace } from './trace';
 
-function setup() {
+function setup(sourceOverrides: Partial<DevtoolsRootSource> = {}) {
   const trace = createDispatchTrace(10, false);
   const coords = createTraceRing<never>(10, false);
   let tool: string | null = 'select';
@@ -26,6 +28,7 @@ function setup() {
     frame: () => null,
     overlays: () => null,
     setOverride: () => {},
+    ...sourceOverrides,
   };
   const root = createDevtoolsRoot(source);
   let flush: (() => void) | null = null;
@@ -451,7 +454,9 @@ describe('createInPagePanelTransport', () => {
 });
 
 it('captures history entry options when reads are queued', async () => {
-  const t = setup();
+  const scene = createScene();
+  const history = createTraceRing<DevtoolsHistoryRecord>(10, false);
+  const t = setup({ scene: () => scene, history });
   const follower = followHistory(connectDevtools(t.transport), t.root.id);
   const first = follower.read();
   follower.setHistoryEntries(true);
