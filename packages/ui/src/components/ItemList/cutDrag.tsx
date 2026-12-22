@@ -10,7 +10,7 @@ import { useLatest } from '@weasel-js/react';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { inlineDirection } from '../../useRovingTabIndex';
-import { startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
+import { canDragCut, startCutDrag, type CutDrag, type CutDragHost } from './cutDragSession';
 
 export type { CutPreview } from './cutDragSession';
 
@@ -22,6 +22,9 @@ export const CUT_MOVE_ACTION = 'list.cut.move';
 
 export interface CutDraggerProps extends CutDragHost {
   rootRef: RefObject<HTMLElement | null>;
+  cancelRef: RefObject<(() => void) | null>;
+  /** Set to the drag in progress, which the list syncs after each render. */
+  activeRef: RefObject<CutDrag | null>;
 }
 
 /** The slot of the cut bar of `surface` that `element` is or is inside, or `null`. */
@@ -36,7 +39,7 @@ export function slotOf(surface: Element, element: Element): number | null {
 /** Runs the list's cut drag on its container. Renders nothing. */
 export function CutDragger(props: CutDraggerProps): null {
   const latest = useLatest(props);
-  const active = useRef<CutDrag | null>(null);
+  const ownsPointer = useRef(false);
   const drags = useMemo((): ControlDrag[] => [{
     id: CUT_MOVE_ACTION,
     label: 'Move cut',
@@ -46,25 +49,35 @@ export function CutDragger(props: CutDraggerProps): null {
       const surface = rootRef.current;
       const slot = surface && movable ? slotOf(surface, element) : null;
       const cut = slot === null ? undefined : cuts[slot];
-      if (!surface || cut === undefined) return null;
+      if (!surface || cut === undefined || ownsPointer.current) return null;
+      ownsPointer.current = true;
       let drag: CutDrag | null = null;
+      let canceled = false;
+      const { cancelRef, activeRef } = latest.current;
+      cancelRef.current = () => {
+        canceled = true;
+        drag?.end('cancel');
+      };
       const follow = (at: { x: number; y: number }): void => {
-        drag ??= active.current = startCutDrag(() => latest.current, cut, inlineDirection(surface));
+        if (canceled) return;
+        drag ??= activeRef.current = startCutDrag(() => latest.current, cut, inlineDirection(surface));
         drag.follow(at);
       };
       return {
         move: follow,
         end(how, release) {
           if (release) follow(release.at);
-          active.current = null;
+          activeRef.current = null;
+          ownsPointer.current = false;
+          cancelRef.current = null;
           drag?.end(how);
         },
-        live: () => latest.current.movable && latest.current.cuts.includes(cut),
+        live: () => !canceled && canDragCut(latest.current, cut),
       };
     },
   }], [latest]);
-  // The owner's cuts may change mid-drag; the drag shows itself against them again after each render.
-  useLayoutEffect(() => { active.current?.sync(); });
+  const { activeRef } = props;
+  useLayoutEffect(() => () => { activeRef.current = null; }, [activeRef]);
   useControlDrags(props.rootRef, drags);
   return null;
 }

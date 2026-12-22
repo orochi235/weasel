@@ -33,3 +33,12 @@ describe('itemListFaceOf', () => {
     expect(itemListFaceOf({ props: { rows: [{ id: 'a', label: 'A' }] } }).head).toBeUndefined();
   });
 });
+
+it('uses a supplied content size for a multiline empty message', () => {
+  const size = { width: 100, height: 24 };
+  const face = itemListFaceOf({
+    props: { rows: [], empty: <>No layers<br />Try another filter</> },
+    emptySize: () => size,
+  });
+  expect(face.empty).toEqual(size);
+});

@@ -79,37 +79,32 @@
   color: var(--wzl-fg);
 }
 
-/* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. */
-@media (forced-colors: active) {
-  .selected,
-  .selected:hover {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
-  .row.selected:focus-visible,
-  .row.selected:has(> .cell:focus-visible) {
-    outline-color: HighlightText;
-  }
-}
-
-/* Drag feedback. The seam is an outer shadow of the row beside it: it needs no
-   measured offset, adds no element for a drag to count as a row, and escapes
-   the row's own `overflow: hidden`. */
-.row[data-drop='before'] { box-shadow: 0 -2px 0 0 var(--wzl-accent); }
-.row[data-drop='after']  { box-shadow: 0 2px 0 0 var(--wzl-accent); }
-.list[data-axis='x'] > .row[data-drop='before'] { box-shadow: -2px 0 0 0 var(--wzl-accent); }
-.list[data-axis='x'] > .row[data-drop='after']  { box-shadow: 2px 0 0 0 var(--wzl-accent); }
-.list[data-axis='x'] > .row[data-drop='before']:dir(rtl) { box-shadow: 2px 0 0 0 var(--wzl-accent); }
-.list[data-axis='x'] > .row[data-drop='after']:dir(rtl)  { box-shadow: -2px 0 0 0 var(--wzl-accent); }
+/* Vertical shadows escape the row's own overflow. */
+.list:not([data-axis='x']) > .row[data-drop='before'] { box-shadow: 0 -2px 0 0 var(--wzl-accent); }
+.list:not([data-axis='x']) > .row[data-drop='after']  { box-shadow: 0 2px 0 0 var(--wzl-accent); }
 .row[data-dragging] { opacity: 0.4; }
 
-/* Forced colors drop every box-shadow, so the seam is drawn inside the row's edge instead. */
+/* Keep the horizontal seam inside the scrollport at either end. */
+.list[data-axis='x'] > .row[data-drop] { position: relative; }
+.list[data-axis='x'] > .row[data-drop]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: var(--wzl-accent);
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+.list[data-axis='x'] > .row[data-drop='before']::before { inset-inline-start: 0; }
+.list[data-axis='x'] > .row[data-drop='after']::before { inset-inline-end: 0; }
+
+/* Forced colors drop box-shadows. */
 @media (forced-colors: active) {
-  .row[data-drop] { position: relative; }
-  .row[data-drop]::before {
+  .list:not([data-axis='x']) > .row[data-drop] { position: relative; }
+  .list:not([data-axis='x']) > .row[data-drop]::before {
     content: '';
     position: absolute;
     inset-inline: 0;
@@ -117,11 +112,8 @@
     forced-color-adjust: none;
     background: Highlight;
   }
-  .row[data-drop='before']::before { top: 0; }
-  .row[data-drop='after']::before { bottom: 0; }
-  .list[data-axis='x'] > .row[data-drop]::before { inset-block: 0; inset-inline: auto; width: 2px; height: auto; }
-  .list[data-axis='x'] > .row[data-drop='before']::before { inset-inline-start: 0; }
-  .list[data-axis='x'] > .row[data-drop='after']::before { inset-inline-end: 0; }
+  .list:not([data-axis='x']) > .row[data-drop='before']::before { top: 0; }
+  .list:not([data-axis='x']) > .row[data-drop='after']::before { bottom: 0; }
 }
 
 /* Present but not in effect. */
@@ -143,4 +135,21 @@
 
 .list[data-held='disabled'] .row {
   color: var(--wzl-fg-subtle);
+}
+
+/* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. */
+@media (forced-colors: active) {
+  /* The second selector outranks a disabled list's row color. */
+  .row.selected,
+  .list > .row.selected {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
+  .row.selected:focus-visible,
+  .row.selected:has(> .cell:focus-visible) {
+    outline-color: HighlightText;
+  }
 }

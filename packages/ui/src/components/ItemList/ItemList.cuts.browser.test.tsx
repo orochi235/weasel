@@ -66,6 +66,19 @@ test('a dragged cut follows the pointer gap to gap and reports once, at the rele
   expect(seen).toHaveBeenLastCalledWith(['ink', 'letter']);
 });
 
+test('a row inserted mid-drag moves the cut to the gap now under the still pointer', () => {
+  const seen = vi.fn();
+  const { rerender } = render(<Cuts seen={seen} />);
+  const at = below('ink');
+  dragFrom(bars()[0]!, at);
+  expect(order()).toBe('draft outline sketch ink | color | letter proof ship');
+  rerender(<Cuts seen={seen} rows={rowsOf(['new', ...IDS])} />);
+  expect(order()).toBe('new draft outline sketch | ink color | letter proof ship');
+  release(at);
+  expect(seen).toHaveBeenCalledTimes(1);
+  expect(seen).toHaveBeenLastCalledWith(['ink', 'letter']);
+});
+
 test('a dragged cut stops at its neighbor', () => {
   const seen = vi.fn();
   render(<Cuts seen={seen} />);

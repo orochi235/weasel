@@ -165,10 +165,16 @@ export function placeCutBar(
 export function headContent(
   face: RowListHeadFace, m: CutPartMetrics, env: MeasureEnv, wrapAt: number,
 ): { width: number; height: number; lines?: string[] } {
+  return listContent(face, m.headFont, m.headLineHeight, env, wrapAt);
+}
+
+export function listContent(
+  face: RowListHeadFace, font: FontSpec, lineHeight: number, env: MeasureEnv, wrapAt: number,
+): { width: number; height: number; lines?: string[] } {
   if (typeof face !== 'string') return { width: face.width, height: face.height };
   const text = collapseLabelWhitespace(face);
   if (!text) return { width: 0, height: 0, lines: [] };
-  const lines = wrapAt === Infinity ? [text] : wrapWords(text, m.headFont, wrapAt, env);
-  const width = Math.max(...lines.map((l) => env.text(l, m.headFont).width));
-  return { width, height: lines.length * m.headLineHeight, lines };
+  const lines = wrapAt === Infinity ? [text] : wrapWords(text, font, wrapAt, env);
+  const width = Math.max(...lines.map((l) => env.text(l, font).width));
+  return { width, height: lines.length * lineHeight, lines };
 }
