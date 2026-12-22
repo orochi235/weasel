@@ -103,7 +103,7 @@ describe('measureRowList with cuts and group heads', () => {
     expect(r.map((b) => b.rect.y)).toEqual([15.4, 40.4, 91.8, 116.8].map((y) => expect.closeTo(y)));
     expect(bar!.rect).toEqual({ x: 0, y: expect.closeTo(65.4), width: 100, height: 10 });
     expect(m.height).toBeCloseTo(140.8);
-    expect(m.baseline).toBeCloseTo(15.4 + 5.5 + 10);
+    expect(m.baseline).toBeCloseTo(4 + (10.4 - 13) / 2 + 10);
     expect(heads[1]!.content).toMatchObject({ x: 8, width: 84 });
     expect(heads[1]!.lines).toEqual(['G1']);
   });
