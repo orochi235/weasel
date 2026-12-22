@@ -872,6 +872,18 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P2) [agent] A group drawn through a buffer (isolated, or with effects) applies a color matrix's alpha bias only
+  where the buffer's alpha is above 0, so a transparent image texel the same matrix reveals on a plain group stays hidden
+  (scour renderer.effects D15).** The 2026-12-06 ruling (rulings form q22, option a) says an isolated group tints exactly
+  where it would without `isolate`, and the 2026-12-22 meshPaint D33 ruling says a transparent texel inside a paint's
+  area is still mapped, but a buffer that records only color cannot tell a transparent texel from empty space. Give group
+  buffers true coverage: every built-in fill, image, glyph, and mesh program writes coverage to a second attachment on
+  both backends, the composite (`effectPrelude.ts`, `gpu/webgpu/wgsl/composite.ts`) and the id composites read it, and
+  the effect contract says what coverage is after a pass (a blur or dilate spreads it; a third-party effect that says
+  nothing keeps its input's). Spans renderer.shaders, renderer.gpu, renderer.draw, and renderer.effects and adds a
+  texture per group buffer, so it is an arc with before/after numbers. Closes when an alpha-biased matrix on an image
+  with transparent texels draws the same with and without `isolate`, and with an effect, on both backends.
+
 - **(P2) [agent] Gradient ramps point-sample their stops at 256 fixed texels, so a band narrower than a texel is lost
   at every zoom and every hard stop smears across one texel (about 4px on a 1,000px gradient) (scour renderer.cache
   D22).** Have the shader find the stop interval and blend within it, from stop offsets and colors stored in the atlas
