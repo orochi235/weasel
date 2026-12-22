@@ -51,7 +51,7 @@ export interface TextShaper {
    *
    * Glyphs come in logical order: clusters by ascending `cluster`, and a
    * cluster's own glyphs in the order they are drawn, left to right. The array
-   * is shared with later calls asking the same; never mutate it.
+   * may be shared with later calls asking the same; never mutate it.
    */
   shape(face: ArrayBuffer, text: string, features?: readonly string[], language?: string): readonly ShapedGlyph[];
   /** Em-space SVG path data for glyph `gid` of `face`, moved by `(dx, dy)`
@@ -72,13 +72,17 @@ interface FaceRecord {
   features: ReadonlySet<string>;
   paths: Map<number, readonly Command[]>;
   shapes: Map<string, readonly ShapedGlyph[]>;
+  shapeCacheWeight: number;
 }
 
 /** Shapings held per face before they are dropped together. */
 const SHAPE_CACHE_LIMIT = 512;
+const SHAPE_CACHE_BUDGET = 2 * 1024 * 1024;
+const GLYPH_CACHE_WEIGHT = 64;
 
 /** Parsed feature settings held before they are dropped together. */
 const FEATURE_CACHE_LIMIT = 256;
+const FEATURE_CACHE_KEY_LIMIT = 1024;
 
 /** Decimal places kept in path data: 1e-5 em, and never exponent notation,
  *  which an SVG path tokenizer would read as a command. */
@@ -114,6 +118,7 @@ class HarfBuzzShaper implements TextShaper {
       features: new Set([...face.getTableFeatureTags('GSUB'), ...face.getTableFeatureTags('GPOS')]),
       paths: new Map(),
       shapes: new Map(),
+      shapeCacheWeight: 0,
     };
     this.#faces.set(bytes, rec);
     return rec;
@@ -125,8 +130,10 @@ class HarfBuzzShaper implements TextShaper {
       const parsed = ASCII.test(tag) ? this.#hb.Feature.fromString(tag) : undefined;
       if (!parsed) throw new Error(`weasel shape: "${tag}" is not an OpenType feature setting; pass one per entry, a tag such as "smcp" or a setting such as "liga=0"`);
       f = parsed;
-      if (this.#features.size >= FEATURE_CACHE_LIMIT) this.#features.clear();
-      this.#features.set(tag, f);
+      if (tag.length <= FEATURE_CACHE_KEY_LIMIT) {
+        if (this.#features.size >= FEATURE_CACHE_LIMIT) this.#features.clear();
+        this.#features.set(tag, f);
+      }
     }
     return f;
   }
@@ -149,8 +156,15 @@ class HarfBuzzShaper implements TextShaper {
     if (held) return held;
     const out: ShapedGlyph[] = [];
     for (const piece of scriptPieces(text)) this.#piece(rec, text, piece, hbFeatures, lang, out);
-    if (rec.shapes.size >= SHAPE_CACHE_LIMIT) rec.shapes.clear();
-    rec.shapes.set(key, out);
+    const weight = 2 * key.length + GLYPH_CACHE_WEIGHT * out.length;
+    if (weight <= SHAPE_CACHE_BUDGET) {
+      if (rec.shapes.size >= SHAPE_CACHE_LIMIT || rec.shapeCacheWeight + weight > SHAPE_CACHE_BUDGET) {
+        rec.shapes.clear();
+        rec.shapeCacheWeight = 0;
+      }
+      rec.shapes.set(key, out);
+      rec.shapeCacheWeight += weight;
+    }
     return out;
   }
 
