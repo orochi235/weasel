@@ -161,3 +161,19 @@ describe('spinKey from a value carrying binary noise', () => {
     expect(spinKey('ArrowUp', 0.25, { step: 0.1 })).toBe(0.35);
   });
 });
+
+it('steps inward from an endless stop when its bound is open', () => {
+  for (const max of [undefined, Infinity]) {
+    const bounds = { step: 1, min: 3, max, endless: 'max' as const };
+    expect(spinKey('End', 4, bounds)).toBe(Infinity);
+    expect(spinKey('ArrowDown', Infinity, bounds)).toBe(3);
+    expect(spinKey('PageDown', Infinity, bounds)).toBe(3);
+  }
+  const lower = { step: 1, max: -3, endless: 'min' as const };
+  expect(spinKey('Home', -4, lower)).toBe(-Infinity);
+  expect(spinKey('ArrowUp', -Infinity, lower)).toBe(-3);
+  expect(spinKey('PageUp', -Infinity, lower)).toBe(-3);
+  const both = { step: 1, endless: 'both' as const };
+  expect(spinKey('PageDown', Infinity, both)).toBe(0);
+  expect(spinKey('PageUp', -Infinity, both)).toBe(0);
+});

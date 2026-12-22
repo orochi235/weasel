@@ -55,11 +55,20 @@ function stepsFrom(origin: number, n: number, step: number, places: number): num
  * not spin: the arrows by a step, Page Up and Page Down by ten, and Home and
  * End to a bound, where there is one. A sum of steps is rounded to the places
  * its operands carry, so `0.1 + 0.2` lands on `0.3`. A value already past a
- * bound, stepped back toward it, lands on the bound first.
+ * bound, stepped back toward it, lands on the bound first. From an endless stop
+ * with an open bound, an inward step lands on the opposite finite bound or zero.
  */
 export function spinKey(key: string, from: number, bounds: SpinBounds): number | null {
   const { endless, step, min, max } = bounds;
   if (endless === undefined) return finiteSpin(key, from, bounds);
+  if (from === Infinity && endlessAt(endless, 1) && !Number.isFinite(max)
+    && (key === 'ArrowDown' || key === 'PageDown')) {
+    return min !== undefined && Number.isFinite(min) ? min : 0;
+  }
+  if (from === -Infinity && endlessAt(endless, -1) && !Number.isFinite(min)
+    && (key === 'ArrowUp' || key === 'PageUp')) {
+    return max !== undefined && Number.isFinite(max) ? max : 0;
+  }
   const track = endlessTrack(min ?? -Infinity, max ?? Infinity, step, endless);
   const at = finiteSpin(key, track.toTrack(from), {
     step,
