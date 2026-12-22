@@ -1,7 +1,9 @@
 ---
-"@weasel-js/forge": patch
+"@weasel-js/forge": major
 ---
 
-Forge’s play expect type now exposes the assertions and asymmetric matchers available in the story page.
+Forge’s play expect type exposes the assertions and asymmetric matchers available in the story page.
 
-<!-- entry: fix -->
+Use `waitFor(() => expect(read()).toBe(value))` in a play callback that used `expect.poll`. Keep Vitest-only assertion helpers in the test worker.
+
+<!-- entry: breaking fix -->
