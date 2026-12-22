@@ -155,6 +155,11 @@ describe('lengthTable', () => {
     expect(() => lengthAtAnchor(hand, 1)).toThrow(/lengthTable/);
   });
 
+  it('starts at the first drawn segment after a stationary subpath', () => {
+    const table = pathLengthTable(pathFromD('M0 0 L0 0 M100 0 L110 0'));
+    expect(pointAtLength(table, 0)).toEqual({ point: [100, 0, 0], tangent: [1, 0, 0] });
+  });
+
   it('anchorAtLength answers the later anchor where a pen lift sits at length 0', () => {
     const t = lengthTable([{ points: [0, 0, 0, 0], closed: false }, { points: [10, 0, 20, 0], closed: false }], 2);
     expect(anchorAtLength(t, 0)).toBe(2);
