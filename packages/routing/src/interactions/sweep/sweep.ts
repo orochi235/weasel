@@ -112,32 +112,65 @@ function isOther<K>(a: SweepItem<K> | null, b: SweepItem<K>): boolean {
   return (typeof b.key !== 'object' && typeof b.key !== 'function') || b.key === null || a.element !== b.element;
 }
 
-/** Enters `first`, pressed at `from`, and answers what takes the pointer on from there, entering each item its path crosses. */
-function travelFrom<K>(
-  surface: Element, keyOf: SweepOptions<K>['keyOf'], run: SweepRun<K>, first: SweepItem<K>, from: { x: number; y: number },
-): (to: { x: number; y: number }) => void {
+type SweepPoint = { x: number; y: number };
+
+function sweepDriver<K>(
+  surface: Element, keyOf: SweepOptions<K>['keyOf'], run: SweepRun<K>, first: SweepItem<K>, from: SweepPoint,
+) {
+  let phase: 'idle' | 'active' | 'releasing' | 'ended' = 'idle';
   let current: SweepItem<K> | null = first;
   let last = from;
+
+  const ended = (): boolean => phase === 'ended';
   const reach = (x: number, y: number): void => {
     const item = itemAt(surface, keyOf, x, y);
-    // A gap ends the item, so the one it left is entered again when the drag comes back.
+    if (ended()) return;
     if (!item) current = null;
     else if (isOther(current, item)) {
       current = item;
       run.enter(item);
     }
   };
-  run.enter(first);
-  return (to) => {
-    // A point that is no number lands nowhere, and the next move travels from the last one that did.
+  const travel = (to: SweepPoint): void => {
     if (!Number.isFinite(to.x) || !Number.isFinite(to.y)) return;
     const dx = to.x - last.x;
     const dy = to.y - last.y;
     const length = Math.hypot(dx, dy);
     const steps = Number.isFinite(length) ? Math.min(MAX_STEPS, Math.max(1, Math.ceil(length / STEP_PX))) : 1;
-    for (let i = 1; i < steps; i++) reach(last.x + (dx * i) / steps, last.y + (dy * i) / steps);
-    reach(to.x, to.y);
+    for (let i = 1; i < steps && !ended(); i++) reach(last.x + (dx * i) / steps, last.y + (dy * i) / steps);
+    if (!ended()) reach(to.x, to.y);
     last = to;
+  };
+  const begin = (): void => {
+    phase = 'active';
+    run.enter(first);
+  };
+  const finish = (how: 'commit' | 'cancel'): void => {
+    if (ended()) return;
+    const begun = phase !== 'idle';
+    phase = 'ended';
+    if (begun) run.end?.(how);
+  };
+  return {
+    move(to: SweepPoint): void {
+      if (phase === 'idle') begin();
+      if (phase === 'active') travel(to);
+    },
+    end(how: 'commit' | 'cancel', at?: SweepPoint): void {
+      if (how === 'cancel' || !at) {
+        finish(how);
+        return;
+      }
+      if (phase === 'releasing' || ended()) return;
+      const firstEnter = phase === 'idle';
+      phase = 'releasing';
+      try {
+        if (firstEnter) run.enter(first);
+        if (!ended()) travel(at);
+      } finally {
+        finish(how);
+      }
+    },
   };
 }
 
@@ -170,15 +203,17 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
         // An empty handle hands the drag on to the next candidate.
         const run = opts.begin({ ...first, ctx });
         if (!run) return {};
-        const travel = travelFrom(surface, opts.keyOf, run, first, ctx.drag?.start ?? ctx.world);
-        travel(ctx.world);
+        const driver = sweepDriver(surface, opts.keyOf, run, first, ctx.drag?.start ?? ctx.world);
+        try {
+          driver.move(ctx.world);
+        } catch (error) {
+          driver.end('cancel');
+          throw error;
+        }
         return {
           kind: 'sweep',
-          onMove: (move) => { travel(move.world); },
-          onEnd: (end, how) => {
-            if (how === 'commit') travel(end.world);
-            run.end?.(how);
-          },
+          onMove: (move) => { driver.move(move.world); },
+          onEnd: (end, how) => { driver.end(how, end.world); },
         };
       },
     },
@@ -201,17 +236,10 @@ export function createSweepDrag<K>(opts: Omit<SweepOptions<K>, 'binding'>): Cont
       if (!surface || !first || opts.accepts?.(first, { deps: ctx.deps }) === false) return null;
       const run = opts.begin({ ...first, ctx });
       if (!run) return null;
-      let travel: ((to: { x: number; y: number }) => void) | null = null;
-      const to = (at: { x: number; y: number }): void => {
-        travel ??= travelFrom(surface, opts.keyOf, run, first, press.at);
-        travel(at);
-      };
+      const driver = sweepDriver(surface, opts.keyOf, run, first, press.at);
       return {
-        move: to,
-        end(how, release) {
-          if (release) to(release.at);
-          if (travel) run.end?.(how);
-        },
+        move: driver.move,
+        end: (how, release) => { driver.end(how, release?.at); },
       };
     },
   };
