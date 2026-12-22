@@ -70,6 +70,20 @@
   min-width: 0;
 }
 
+.action {
+  max-inline-size: 40%;
+  min-inline-size: 0;
+}
+
+.actionLabel {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dismiss {
+  flex-shrink: 0;
+}
+
 .title,
 .description {
   /* A long filename, id, or URL breaks rather than pushing past the toast or under its dismiss button. */

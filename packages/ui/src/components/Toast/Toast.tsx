@@ -60,9 +60,9 @@ function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queu
         )}
       </RACToastContent>
       {action && (
-        <Button size="sm" onClick={() => { close(); action.onPress(); }}>{action.label}</Button>
+        <Button className={s.action} size="sm" onClick={() => { close(); action.onPress(); }}><span className={s.actionLabel}>{action.label}</span></Button>
       )}
-      <Button {...CLOSE_BUTTON_PROPS} aria-label="Dismiss notification" onClick={close} />
+      <Button {...CLOSE_BUTTON_PROPS} className={s.dismiss} aria-label="Dismiss notification" onClick={close} />
     </RACToast>
   );
 }
