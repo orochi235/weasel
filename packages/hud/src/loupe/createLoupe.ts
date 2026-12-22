@@ -274,7 +274,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     layers: () => (model.mode === 'vector' && vector.aimedView()?.id == null ? opts.source ?? null : null),
   });
 
-  const win = lensWindow(opts, interactive, content, scheduleRefresh, (p) => { model.pick(p); });
+  const win = lensWindow(opts, interactive, content, scheduleRefresh, (p) => { pickLens(win, model, p); });
 
   const surface = createLensSurface(
     win, colors.sample, () => { scheduleRefresh(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough),
@@ -348,6 +348,11 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   });
 }
 
+function pickLens(win: WindowWidget, model: LoupeModel, p?: { x: number; y: number }): string | null {
+  if (p && win.zoneAt(p.x, p.y) !== 'content') return null;
+  return model.pick(p);
+}
+
 /** The handle a loupe hands out: its model, through its window. */
 function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): LoupeHandle {
   return {
@@ -362,7 +367,7 @@ function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): 
     setAimMode: model.setAimMode,
     pinAt: model.pinAt,
     aimAt: model.aimAt,
-    pick: model.pick,
+    pick: (p) => pickLens(win, model, p),
     refresh,
     dispose() {
       // The window first: a drag of the lens's controls puts the model back as the window goes.
