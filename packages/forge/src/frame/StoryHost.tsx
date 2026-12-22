@@ -36,10 +36,12 @@ interface BoundaryState {
   resetKey: number;
 }
 
-export class StoryHost extends Component<StoryHostProps, BoundaryState> {
+type BoundaryProps = Pick<StoryHostProps, 'resetKey' | 'onError'> & { children: ReactNode };
+
+export class StoryBoundary extends Component<BoundaryProps, BoundaryState> {
   override state: BoundaryState = { error: null, failed: false, resetKey: this.props.resetKey };
 
-  static getDerivedStateFromProps(props: StoryHostProps, state: BoundaryState): Partial<BoundaryState> | null {
+  static getDerivedStateFromProps(props: BoundaryProps, state: BoundaryState): Partial<BoundaryState> | null {
     return props.resetKey === state.resetKey ? null : { error: null, failed: false, resetKey: props.resetKey };
   }
 
@@ -56,12 +58,22 @@ export class StoryHost extends Component<StoryHostProps, BoundaryState> {
       const { error } = this.state;
       return <pre className="fg-frame__fault">{error instanceof Error ? error.message : String(error)}</pre>;
     }
-    const { story, ctx, decorators, initializationFault } = this.props;
-    if (initializationFault) return <ThrowInitializationFault error={initializationFault.error} />;
-    return (
-      <WithStoryClock story={story} config={ctx.config}>
-        <Decorated story={story} ctx={ctx} decorators={decorators} />
-      </WithStoryClock>
-    );
+    return this.props.children;
   }
+}
+
+export function StoryContent({ story, ctx, decorators }: Pick<StoryHostProps, 'story' | 'ctx' | 'decorators'>) {
+  return (
+    <WithStoryClock story={story} config={ctx.config}>
+      <Decorated story={story} ctx={ctx} decorators={decorators} />
+    </WithStoryClock>
+  );
+}
+
+export function StoryHost({ resetKey, onError, initializationFault, ...content }: StoryHostProps) {
+  return (
+    <StoryBoundary resetKey={resetKey} onError={onError}>
+      {initializationFault ? <ThrowInitializationFault error={initializationFault.error} /> : <StoryContent {...content} />}
+    </StoryBoundary>
+  );
 }

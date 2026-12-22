@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { indexId } from '../../story/indexPages';
 import type { IndexContext, IndexStoryProps, LoadedStory, StoryContext } from '../../story/types';
-import { StoryHost } from '../StoryHost';
+import { StoryBoundary, StoryContent } from '../StoryHost';
 import { useNearViewport, watchResize } from '@weasel-js/react';
 import { mergeConfig, variantRows, withValueAt } from './variants';
 import './index.css';
@@ -35,8 +35,6 @@ const NEAR_MARGIN = '100%';
  */
 export function IndexStory({ story, config: over, label }: IndexStoryProps) {
   const env = useEnv();
-  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over ?? {}));
-  const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
   const cell = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   // Starts unmounted, so a page of canvas stories never mounts every cell at once.
@@ -49,6 +47,26 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
     return watchResize(el, () => setHeight(el.getBoundingClientRect().height));
   }, [near]);
   useFullscreenFit(stage, near && story.layout === 'fullscreen');
+  return (
+    <figure
+      ref={cell}
+      className={`fg-index-cell fg-index-cell--${story.layout}`}
+      style={!near && height !== null ? { minHeight: height } : undefined}
+    >
+      <div ref={stage} className="fg-index-cell__stage">
+        <StoryBoundary resetKey={0} onError={env.onError}>
+          <IndexSpecimen story={story} over={over} near={near} />
+        </StoryBoundary>
+      </div>
+      {label === undefined ? null : <figcaption className="fg-index-cell__label">{label}</figcaption>}
+    </figure>
+  );
+}
+
+function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexStoryProps['config']; near: boolean }) {
+  const env = useEnv();
+  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over ?? {}));
+  const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
   const ctx: StoryContext = {
     config,
     setConfig: (path, value) => setConfig((prev: unknown) => withValueAt(prev, path, value)),
@@ -59,20 +77,7 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
     title: story.title,
     name: story.name,
   };
-  return (
-    <figure
-      ref={cell}
-      className={`fg-index-cell fg-index-cell--${story.layout}`}
-      style={!near && height !== null ? { minHeight: height } : undefined}
-    >
-      <div ref={stage} className="fg-index-cell__stage">
-        {near ? (
-          <StoryHost story={story} ctx={ctx} decorators={env.decorators} resetKey={0} onError={env.onError} />
-        ) : null}
-      </div>
-      {label === undefined ? null : <figcaption className="fg-index-cell__label">{label}</figcaption>}
-    </figure>
-  );
+  return near ? <StoryContent story={story} ctx={ctx} decorators={env.decorators} /> : null;
 }
 
 /** `story` once per value of each boolean and enum control, every other control at its default. Each row is headed one
