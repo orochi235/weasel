@@ -97,7 +97,7 @@ export function aabbAround(center: Vec3, radius: number): Aabb {
 
 /** The point `t` direction-lengths along the ray. */
 export function pointOnRay(ray: Ray, t: number): Vec3 {
-  return add(ray.origin, scale(ray.direction, t));
+  return t === 0 ? { ...ray.origin } : add(ray.origin, scale(ray.direction, t));
 }
 
 /** The smallest box containing every point, or null for none. A NaN coordinate is skipped, and an axis left with
