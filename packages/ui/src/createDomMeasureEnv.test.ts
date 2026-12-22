@@ -27,8 +27,13 @@ describe('createDomMeasureEnv', () => {
     const env = createDomMeasureEnv(doc.body);
     env.text('a', { family: String.raw`\41 rial`, size: 12 });
     env.text('a', { family: `'Font 3D', Inter, sans-serif`, size: 12 });
+    env.text('a', { family: '"system-ui", Arial, serif', size: 12 });
     frame.remove();
-    expect(fonts).toEqual(['normal 400 12px "Arial"', 'normal 400 12px "Font 3D", "Inter", sans-serif']);
+    expect(fonts).toEqual([
+      'normal 400 12px "Arial"',
+      'normal 400 12px "Font 3D", "Inter", sans-serif',
+      'normal 400 12px "system-ui", "Arial", serif',
+    ]);
   });
 
   it('reads no tokens or family in a document with no window, rather than throwing', () => {

@@ -29,7 +29,23 @@ export function isGenericFamily(family: string): boolean {
  * are dropped.
  */
 export function fontFamilies(list: string): string[] {
-  const families: string[] = [];
+  return familyEntries(list).map(({ name }) => name);
+}
+
+/** Writes a CSS family list with names quoted and generic keywords and functions bare. */
+export function serializeFontFamilies(list: string): string {
+  return familyEntries(list).map(({ name, kind }) =>
+    kind === 'function' || (kind === 'identifier' && isGenericFamily(name)) ? name : cssString(name),
+  ).join(', ');
+}
+
+interface FamilyEntry {
+  name: string;
+  kind: 'string' | 'identifier' | 'function';
+}
+
+function familyEntries(list: string): FamilyEntry[] {
+  const families: FamilyEntry[] = [];
   let depth = 0;
   let quote: string | null = null;
   let start = 0;
@@ -44,17 +60,19 @@ export function fontFamilies(list: string): string[] {
     else if (c === ')') depth--;
     else if (c === undefined || (c === ',' && depth === 0)) {
       const family = familyOf(list.slice(start, i).trim());
-      if (family) families.push(family);
+      if (family.name) families.push(family);
       start = i + 1;
     }
   }
   return families;
 }
 
-function familyOf(entry: string): string {
-  if (/^[\w-]+\(/.test(entry)) return entry;
+function familyOf(entry: string): FamilyEntry {
+  if (/^[\w-]+\(/.test(entry)) return { name: entry, kind: 'function' };
   const quoted = /^(["'])([^]*)\1$/.exec(entry);
-  return quoted ? cssUnescape(quoted[2]!) : cssUnescape(entry.replace(/\s+/g, ' '));
+  return quoted
+    ? { name: cssUnescape(quoted[2]!), kind: 'string' }
+    : { name: cssUnescape(entry.replace(/\s+/g, ' ')), kind: 'identifier' };
 }
 
 const GENERIC_FAMILIES: ReadonlySet<string> = new Set([
