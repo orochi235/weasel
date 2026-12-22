@@ -66,9 +66,13 @@ function timed(spans: readonly SpanStripSpan[], origin: number): Timed[] {
   const cursors = new Map<number, number>();
   return spans.map((span) => {
     const covered = coveredBy(span);
-    const start = span.start ?? Math.max(origin, ...covered.map((t) => cursors.get(t) ?? origin));
+    const preceding = covered.flatMap((t) => {
+      const cursor = cursors.get(t);
+      return cursor === undefined ? [] : [cursor];
+    });
+    const start = span.start ?? (preceding.length ? Math.max(...preceding) : origin);
     const end = start + lengthOf(span);
-    for (const t of covered) cursors.set(t, Math.max(cursors.get(t) ?? origin, end));
+    for (const t of covered) cursors.set(t, Math.max(cursors.get(t) ?? -Infinity, end));
     return { span, start, end };
   });
 }

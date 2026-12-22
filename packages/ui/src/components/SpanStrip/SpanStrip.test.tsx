@@ -335,3 +335,8 @@ describe('rulerTicks', () => {
     expect(new Set(ticks.map((t) => t.at)).size).toBe(ticks.length);
   });
 });
+
+it('keeps an implicit span after a predecessor clipped by the window', () => {
+  const spans = [{ id: 'a', label: 'a', start: 0, ms: 100 }, { id: 'b', label: 'b', ms: 200 }];
+  expect(placeSpans(spans, { from: 150, to: 400 }).map(({ start, end }) => [start, end])).toEqual([[0, 100], [100, 300]]);
+});
