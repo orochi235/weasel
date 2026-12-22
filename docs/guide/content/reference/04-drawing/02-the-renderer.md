@@ -172,7 +172,7 @@ multisampled, which would average an id at every edge.
 | `RenderIdsOptions` | Default | Meaning |
 |---|---|---|
 | `rect` | the whole drawing | The part to read, in CSS pixels, covering every device pixel it touches. Only commands that can reach it are drawn, so a small rect is a cheap frame. |
-| `minAlpha` | `1 / 255` | The least alpha, 0 to 1, a fragment claims its pixel with. 0.5 claims the pixels whose centers a shape covers. Outside 0..1 throws a `RangeError`. |
+| `minAlpha` | `1 / 255` | The least alpha, 0 to 1, a fragment claims its pixel with. For opaque paint at full group opacity, 0.5 approximates pixel-center coverage. Paint and group opacity also affect fragment alpha. Outside 0..1 throws a `RangeError`. |
 | `exclude` | none | Groups whose `pickId` is in this set are left out, children and all. |
 | `screen` | | As `RenderOptions.screen`. |
 

@@ -32,8 +32,8 @@ export interface RenderIdsOptions extends Pick<RenderOptions, 'screen'> {
    *  it are drawn (`cullDrawCommands`), so a small rect is a cheap frame. */
   rect?: Rect;
   /** The least alpha, 0 to 1, a fragment claims its pixel with. Default
-   *  `1 / 255`: every pixel painted visibly. 0.5 claims the pixels whose
-   *  centers a shape covers. A fragment of alpha 0 never claims. */
+   *  `1 / 255`: every pixel painted visibly. For opaque paint at full group opacity, 0.5 approximates
+   *  pixel-center coverage. Paint and group opacity also affect fragment alpha. A fragment of alpha 0 never claims. */
   minAlpha?: number;
   /** Groups whose `pickId` is in this set are left out of the frame, children
    *  and all, so a read shows what is beneath them. */
