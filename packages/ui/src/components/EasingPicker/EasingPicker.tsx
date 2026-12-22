@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactElement, TouchEvent } from 'react';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
@@ -25,6 +25,12 @@ function refuseMenuKey(e: KeyboardEvent<HTMLSelectElement>): void {
   if (e.metaKey || e.ctrlKey) return;
   if (MENU_KEYS.has(e.key) || e.key.length === 1) e.preventDefault();
 }
+
+const HELD_MENU_HANDLERS = {
+  onMouseDown: refuseMenuPress,
+  onKeyDown: refuseMenuKey,
+  onTouchEnd: (e: TouchEvent<HTMLSelectElement>): void => e.preventDefault(),
+};
 
 /** Props for {@link EasingPicker}. `undefined` is linear. Disabled or read-only, by its own props or a scope, it
  *  changes nothing. */
@@ -71,8 +77,7 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
       {...hold.attrs}
       className={s.menu}
       value={selectValue}
-      onMouseDown={hold.refuses ? refuseMenuPress : undefined}
-      onKeyDown={hold.refuses ? refuseMenuKey : undefined}
+      {...(hold.refuses ? HELD_MENU_HANDLERS : undefined)}
       onChange={(e) => onChange(e.target.value === 'linear' ? undefined : e.target.value as EasingSpec)}
     >
       <option value="linear">linear</option>
