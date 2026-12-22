@@ -1,0 +1,555 @@
+{
+ "area": "renderer.images",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/images/imageCache.ts",
+  "packages/renderer/src/images/imageLoader.ts",
+  "packages/renderer/src/images/imageReads.ts",
+  "packages/renderer/src/index.ts",
+  "packages/renderer/src/markerCommands.ts",
+  "packages/renderer/src/markerStrokes.bench.ts",
+  "packages/renderer/src/math/patternSpace.ts",
+  "packages/renderer/src/mesh.ts",
+  "packages/renderer/src/meshPaint/bake.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1466498,
+   "minutes": 0.12435,
+   "at": "2026-12-20T04:27:34.645Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3841055,
+   "minutes": 1.6645833333333333,
+   "at": "2026-12-20T04:29:15.754Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3284129,
+   "minutes": 1.3234333333333335,
+   "at": "2026-12-20T04:30:36.227Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.291956,
+   "minutes": 1.3207166666666665,
+   "at": "2026-12-20T04:31:56.844Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2840765,
+   "minutes": 1.25355,
+   "at": "2026-12-20T04:33:13.367Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2583725,
+   "minutes": 0.7910833333333334,
+   "at": "2026-12-20T04:34:01.598Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A synchronous throw from a custom image loader leaves the cache entry pending forever, so imagePending stays true, imageLoadsSettled has nothing to await, and retryImage skips it",
+   "where": "packages/renderer/src/images/imageCache.ts:158",
+   "severity": "medium",
+   "scenario": "An installed loader throws synchronously after the cache has set its loading state, so neither promise handler runs and the entry stays pending forever",
+   "cause": "loading state is set before the loader call, and a synchronous throw is never caught",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part1",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A sizing load that throws synchronously leaves the vector reraster pending flag stuck",
+   "where": "packages/renderer/src/images/imageCache.ts (vector reraster sizing load)",
+   "severity": "medium",
+   "scenario": "An installed loader throws synchronously after the cache has set its loading state, so neither promise handler runs and the entry stays pending forever",
+   "cause": "loading state is set before the loader call, and a synchronous throw is never caught",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part1",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A custom image loader that throws synchronously leaves the cache entry pending forever with no work to await",
+   "where": "packages/renderer/src/images/imageCache.ts:164",
+   "severity": "",
+   "scenario": "A custom loader throws synchronously before the promise and its rejection callback are installed, so the cache entry stays pending with nothing to await",
+   "cause": "loader called after the loading entry is inserted, with no handling for a synchronous throw",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A synchronous loader throw during a vector reraster sizing load leaves the reraster request pending and prevents later sizing requests",
+   "where": "packages/renderer/src/images/imageCache.ts:222",
+   "severity": "",
+   "scenario": "The loader throws synchronously during the vector reraster request, which stays pending, so later sizing requests never run",
+   "cause": "pending state set before the loader call, with no handling for a synchronous throw",
+   "recurs": "D2",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An older SVG decode failure evicts its replacement from the cache",
+   "where": "packages/renderer/src/images/imageLoader.ts:45 (decodeVector)",
+   "severity": "low",
+   "scenario": "Release an SVG while it is decoding, then read the same URL again. If the abandoned decode rejects after the replacement has started, it removes the replacement's promise. The replacement can successfully paint, but its next size bucket decodes the SVG again instead of reusing the decoded element.",
+   "fix": [
+    "packages/renderer/src/images/imageLoader.ts"
+   ],
+   "size": "line",
+   "cause": "unguarded deletion by a stale promise",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Direct SVG loads leave decoded elements cached outside the bitmap budget",
+   "where": "packages/renderer/src/images/imageLoader.ts:40 (decodeVector)",
+   "severity": "medium",
+   "scenario": "A caller uses the exported loadImageBitmap to make thumbnails for successive SVG URLs and closes each returned bitmap after use. The module still holds every decoded HTMLImageElement and its URL through decodedVectors. These direct loads never add imageCache entries, so its budget passes cannot reclaim them.",
+   "fix": [
+    "packages/renderer/src/images/imageLoader.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "decoded-element lifetime exceeds direct load ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Bitmaps reused across URLs are charged to the budget once per URL",
+   "where": "packages/renderer/src/images/imageCache.ts:143 (enforceBudget)",
+   "severity": "low",
+   "scenario": "An installed loader returns one shared fallback bitmap for many URLs, a case bitmapHolds explicitly supports. The budget counts its full RGBA allocation for every alias, then subtracts that allocation when dropping an alias even if the bitmap stays owned. This can evict unrelated inactive images while the actual resident bitmaps fit.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "function",
+   "cause": "budget counts entries instead of bitmap identities",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The marker command helpers orient the same head's paint differently",
+   "where": "packages/renderer/src/markerCommands.ts:36 (headCommands)",
+   "severity": "medium",
+   "scenario": "Build a diagonal arrow with an explicit gradient fill in head bounds. The exported markerDrawCommands resolves the gradient after the head has been rotated into its axis-aligned placed bounds, so the gradient stays axis-aligned. The live renderer and placedMarkerCommands resolve against the unplaced head and rotate its paint with its geometry.",
+   "fix": [
+    "packages/renderer/src/markerCommands.ts",
+    "packages/renderer/src/index.ts",
+    "packages/renderer/src/markerCommands.test.ts"
+   ],
+   "size": "design",
+   "cause": "paint resolved in different coordinate frames",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A translucent mesh patch cuts into the underlying color along its outline",
+   "where": "packages/renderer/src/meshPaint/bake.ts:162 (composite)",
+   "severity": "medium",
+   "scenario": "Bake an opaque blue square followed by a smaller half-transparent red square with an edge aligned to texel centers in the blue square's interior. Along that edge the bake makes half-transparent red texels and discards the blue. Source-over should leave opaque red-blue texels, as it does immediately inside the edge. Suppressing a double claim at a shared boundary also suppresses compositing over the interior of an unrelated patch.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts"
+   ],
+   "size": "design",
+   "cause": "upper outline claim treated as a shared edge without checking lower coverage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An async image-read callback silently loses reads made after its first await",
+   "where": "packages/renderer/src/images/imageReads.ts:15 (imageReadsDuring)",
+   "severity": "low",
+   "scenario": "Pass an async callback that waits for imageLoadsSettled and then reads the bitmap it needs for export. The callback typechecks, but imageReadsDuring removes its collector when the callback returns its promise, so the resulting srcs omits the bitmap read after the wait. The synchronous collector's signature should reject async callbacks if it only supports synchronous reads.",
+   "fix": [
+    "packages/renderer/src/images/imageReads.ts"
+   ],
+   "size": "design",
+   "cause": "callback return type allows a promise in a synchronous collection scope",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The previous-image field's documentation omits the failed-replacement behavior",
+   "where": "packages/renderer/src/images/imageCache.ts:33 (ImageNodeData)",
+   "severity": "low",
+   "scenario": "Swap a ready image to a URL that fails to decode. The field says the previous source is drawn while the new source decodes and is read only once it has decoded, without specifying which image it means or the terminal failure case. In imagePainter, previousBitmap checks that the previous image is ready and immediately stops showing it when the new image errors, even though the replacement never decoded.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "line",
+   "cause": "fallback documentation omits the error transition",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failure at one SVG raster scale blocks rerasters at distinct larger scales",
+   "where": "packages/renderer/src/images/imageCache.ts:224 (maybeReraster)",
+   "severity": "medium",
+   "scenario": "A custom SVG loader produces the initial raster but rejects a 2× raster during a transient failure. The user zooms enough to request 4× after the loader recovers. The failed 2× bucket suppresses the 4× request before the loader sees it, so the image remains stuck at the original raster. The rejection handler describes giving up only on the failed scale.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "line",
+   "cause": "failed growth bucket used as an upper bound",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Failed image URLs accumulate in the cache outside its budget",
+   "where": "packages/renderer/src/images/imageCache.ts:141 (enforceBudget)",
+   "severity": "medium",
+   "scenario": "An editor previews successive documents containing different dead image URLs. Each failed request leaves an error entry holding its URL indefinitely, and even subsequent successful loads under memory pressure cannot evict any of those entries. Keeping failures suppressed should have a bounded cost as documents come and go.",
+   "size": "design",
+   "cause": "eviction accounts only for entries with bitmaps",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Capping an SVG's first raster changes the image pattern's natural tile size",
+   "where": "packages/renderer/src/images/imageCache.ts:187 (startLoad)",
+   "severity": "medium",
+   "scenario": "Use an SVG with declared dimensions 6000 × 4000 as an image pattern with no explicit tile extent. The default loader caps the first bitmap, and the cache records those reduced dimensions as the vector's natural dimensions. The pattern uses that metadata for its repeat interval, so it repeats more often than its declared size calls for and can repeat at different intervals on different texture limits.",
+   "fix": [
+    "packages/renderer/src/images/imageLoader.ts"
+   ],
+   "size": "design",
+   "cause": "natural dimensions inferred from a capped bitmap",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A zero-sample benchmark crashes after writing an empty result",
+   "where": "packages/renderer/src/markerStrokes.bench.ts:66 (sample loop)",
+   "severity": "low",
+   "scenario": "Run the benchmark with --samples 0 while checking the case filter and output setup. It performs the warm-up and appends a row with no observations, then throws at mid.toFixed. Rejecting the sample count up front would avoid both the exception at reporting time and the invalid result row.",
+   "size": "line",
+   "cause": "sample count is converted without validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A one-texel mesh bake discards every patch",
+   "where": "packages/renderer/src/meshPaint/bake.ts:80 (bakeMesh)",
+   "severity": "low",
+   "scenario": "Ask the public baker for a 1 × 1 swatch of an opaque red square patch. Both texel coordinates become 0.5 for every vertex, every triangle is discarded as degenerate, and the result is transparent black instead of a red sample.",
+   "size": "function",
+   "cause": "center-to-center mapping collapses all geometry at size one",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A shared SVG can keep a bitmap too wide for a newly opened renderer",
+   "where": "packages/renderer/src/images/imageCache.ts:223 (maybeReraster)",
+   "severity": "medium",
+   "scenario": "An SVG is already cached at 8192×1024. A renderer with a 4096 texture-side limit opens and asks to draw it at 4096×512. The new cap requests half the current scale, but shrinking is skipped because it requires a fourfold reduction. The cache keeps returning a bitmap the new renderer cannot upload. A capability-driven shrink needs to take precedence over zoom hysteresis and the saved floor.",
+   "size": "function",
+   "cause": "texture-cap reduction goes through optional shrink policy",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A single zoom reversal can permanently pin an oversized SVG raster",
+   "where": "packages/renderer/src/images/imageCache.ts:221 (maybeReraster)",
+   "severity": "medium",
+   "scenario": "In one viewer, draw a 512×512 SVG at 64×64 until it shrinks, zoom back to 512×512, then leave it at 64×64 again. The first reversal sets a permanent floor of 512×512, so the active source stays at 64 times the small raster's byte size even though no consumer still needs the larger one.",
+   "size": "design",
+   "cause": "historical demand is treated as live demand indefinitely",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A mesh with only invalid colors returns a successful empty bake",
+   "where": "packages/renderer/src/meshPaint/bake.ts:135 (bakeMesh)",
+   "severity": "low",
+   "scenario": "Pass a geometrically valid square with one unparseable color string and no other patches. The only patch is skipped and the function returns a transparent bitmap, although its documented result when no patch is drawable is null.",
+   "size": "function",
+   "cause": "success depends on geometric bounds alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part1",
+ "carried": {
+  "area": "renderer.part1",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17935339999999997,
+    "minutes": 0.21721666666666667,
+    "at": "2026-11-26T05:22:02.073Z",
+    "findings": 2
+   }
+  ],
+  "lines": 5384
+ },
+ "firstArea": "renderer.part1_5",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 715,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.936,
+   "gained": 1
+  }
+ ],
+ "lines": 994
+}
