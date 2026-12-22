@@ -50,8 +50,9 @@ describe('SpanStrip seeking', () => {
     slider.style.borderLeft = '1px solid';
     slider.style.borderRight = '1px solid';
     slider.getBoundingClientRect = () => ({ ...rect(), width: 202, right: 202 });
-    fireEvent.pointerDown(slider, { clientX: 1, pointerId: 1 });
-    expect(onSeek).toHaveBeenLastCalledWith(0, true);
+    slider.style.paddingLeft = '20px';
+    fireEvent.pointerDown(slider, { clientX: 101, pointerId: 1 });
+    expect(onSeek).toHaveBeenLastCalledWith(500, true);
     fireEvent.pointerUp(slider, { clientX: 201, pointerId: 1 });
     expect(onSeek).toHaveBeenLastCalledWith(1000, false);
   });

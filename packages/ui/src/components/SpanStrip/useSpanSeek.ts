@@ -1,7 +1,7 @@
 import { useRef, useState, type HTMLAttributes, type RefObject } from 'react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
-import { clientToCanvasRect, contentBoxOf, type ControlDrag, type ControlPress } from '@weasel-js/routing';
+import { clientToCanvasRect, layoutBoxOf, type ControlDrag, type ControlPress } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import type { Span } from '@weasel-js/ui-input';
 import { holdPointer } from '../../holdPointer';
@@ -21,9 +21,13 @@ interface StripNow {
 
 /** The moment `win` shows under client `x`, across the strip drawn as `el`. */
 function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number {
-  const box = contentBoxOf(el);
-  const [x] = clientToCanvasRect(box, p.x, p.y);
-  return msAtFraction(win, box.width > 0 ? x / box.width : 0);
+  const box = layoutBoxOf(el);
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const left = parseFloat(style?.borderLeftWidth ?? '') || 0;
+  const right = parseFloat(style?.borderRightWidth ?? '') || 0;
+  const width = box.width - left - right;
+  const [x] = clientToCanvasRect({ ...box, left: box.left + left * box.scale.x }, p.x, p.y);
+  return msAtFraction(win, width > 0 ? x / width : 0);
 }
 
 /** The strip's one drag: a press holds at that moment and the pointer carries it on. `holding` is set while it lasts. */
