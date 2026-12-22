@@ -5,7 +5,7 @@ import { clientToCanvasRect, layoutBoxOf, type ControlDrag, type ControlPress } 
 import { useControlDrags } from '@weasel-js/routing/react';
 import type { Span } from '@weasel-js/ui-input';
 import { holdPointer } from '../../holdPointer';
-import { msAtFraction } from './spanLayout';
+import { atIn, msAtFraction } from './spanLayout';
 
 /** One arrow-key step, as a fraction of the window; shift takes ten. */
 const KEY_STEP = 0.01;
@@ -34,8 +34,9 @@ function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number {
 function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, holding: { current: boolean }): ControlDrag {
   const begin = ({ at: pressed, event: { pointerId } }: ControlPress) => {
     const el = root.current;
-    const { at: began, onSeek } = now();
+    const { at, win, onSeek } = now();
     if (!el || !onSeek || holding.current) return null;
+    const began = atIn(win, at);
     holding.current = true;
     const letGo = holdPointer(el, pointerId);
     // The release goes to the callback that last heard the hold, even once `onSeek` is gone.
@@ -80,7 +81,7 @@ export function useSpanSeek(
   useControlDrags(root, drags);
   if (!onSeek) return {};
   const length = win.to - win.from;
-  const clamp = (ms: number): number => Math.min(win.to, Math.max(win.from, ms));
+  const clamp = (ms: number): number => atIn(win, ms);
   return {
     onKeyDown: (e) => {
       if (holding.current || e.altKey || e.ctrlKey || e.metaKey) return;

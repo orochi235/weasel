@@ -57,3 +57,13 @@ describe('SpanStrip seeking', () => {
     expect(onSeek).toHaveBeenLastCalledWith(1000, false);
   });
 });
+
+it('restores the displayed time on Escape', () => {
+  const onSeek = vi.fn();
+  render(<SpanStrip spans={SPANS} at={1500} aria-label="lane" onSeek={onSeek} />);
+  const slider = screen.getByRole('slider');
+  slider.getBoundingClientRect = rect;
+  fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+  fireEvent.keyDown(slider, { key: 'Escape' });
+  expect(onSeek).toHaveBeenLastCalledWith(1000, false);
+});
