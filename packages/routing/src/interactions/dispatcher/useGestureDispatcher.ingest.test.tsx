@@ -94,6 +94,21 @@ describe('useGestureDispatcher — ingest channels', () => {
     expect(params.world).toEqual({ x: 12, y: 34 });
   });
 
+  it('withdraws drop acceptance when a source disallows copying', () => {
+    const action = makeProbeAction({ kind: 'drop' }, vi.fn());
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const dragOver = (effectAllowed: string) => {
+      const event = makeDropEvent({ dataTransfer: { items: [], effectAllowed } }, 'dragover');
+      act(() => { canvas.dispatchEvent(event); });
+      return event;
+    };
+    expect(dragOver('copyMove').defaultPrevented).toBe(true);
+    expect(canvas.classList.contains('weasel-dropover')).toBe(true);
+    expect(dragOver('move').defaultPrevented).toBe(false);
+    expect(canvas.classList.contains('weasel-dropover')).toBe(false);
+  });
+
   it('dragover adds the dropover class; dragleave and drop remove it', async () => {
     const spy = vi.fn();
     const action = makeProbeAction([{ kind: 'drop' }], spy);

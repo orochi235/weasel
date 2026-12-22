@@ -25,6 +25,12 @@ function showDropOver(el: Element | null, owner: object, on: boolean): void {
   el.classList.toggle(DROPOVER_CLASS, owners.size > 0);
 }
 
+function allowsCopy(dt: DataTransfer): boolean {
+  const effect = dt.effectAllowed;
+  return effect === undefined || effect === 'uninitialized' || effect === 'all'
+    || effect === 'copy' || effect === 'copyLink' || effect === 'copyMove';
+}
+
 export function ingestInput(core: DispatchCore): {
   onDragOver: (e: DragEvent) => void;
   onDragEnter: (e: DragEvent) => void;
@@ -57,7 +63,7 @@ export function ingestInput(core: DispatchCore): {
   const onDragOver = (e: DragEvent) => {
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
-    if (!dt || eventTaken(e)) { dropOver(false); preview.end(); return; }
+    if (!dt || !allowsCopy(dt) || eventTaken(e)) { dropOver(false); preview.end(); return; }
     const { event, winner, ctx } = resolveDrag(e, dt);
     dropOver(winner !== null);
     // Left alone, a drag no binding would take stays the page's: no copy
@@ -97,7 +103,7 @@ export function ingestInput(core: DispatchCore): {
   const onDrop = (e: DragEvent) => {
     leaveAll();
     const dt = e.dataTransfer;
-    if (!dt || eventTaken(e)) return;
+    if (!dt || !allowsCopy(dt) || eventTaken(e)) return;
     // Which surface owns the drop is settled now, on the item types, as for
     // dragover; one no binding would take stays the page's.
     if (!resolveDrag(e, dt).winner) return;
