@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '../paths/builder';
+import { withCorner } from '../paths/cornerSpec';
 import { pathToAnchors } from '../paths/anchors';
 import { nearestOnPath } from '../nearest';
 import { PATH_C, PATH_L, PATH_M } from '../commands';
@@ -143,4 +144,11 @@ it('warps the closing cubic of a single-anchor loop', () => {
   expect(pathToAnchors(loop).anchors[0]).toHaveLength(1);
   const warped = warpPath(loop, ({ x, y }) => ({ x, y }));
   expect(Array.from(warped.commands)).toContain(PATH_C);
+});
+
+it('keeps the stored corner on an isolated anchor', () => {
+  const corner = { shape: 'round', radius: 10 } as const;
+  const path = withCorner(new PathBuilder().moveTo(1, 2).build(), 0, corner);
+  const warped = warpPath(path, ({ x, y }) => ({ x: x + 1, y }));
+  expect(pathToAnchors(warped).anchors[0][0]).toMatchObject({ x: 2, y: 2, corner });
 });

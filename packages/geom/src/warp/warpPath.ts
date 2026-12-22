@@ -47,7 +47,10 @@ function warpSubpath(sub: PenAnchor[], closed: boolean, map: (p: Point) => Point
   if (n === 0) return [];
   const out: PenAnchor[] = [];
   const segments = closed && (n > 1 || sub[0].inHandle || sub[0].outHandle) ? n : n - 1;
-  if (segments === 0) return [map(sub[0])];
+  if (segments === 0) {
+    const { x, y } = map(sub[0]);
+    out.push({ x, y });
+  }
   for (let i = 0; i < segments; i++) {
     const a = sub[i];
     const b = sub[(i + 1) % n];
