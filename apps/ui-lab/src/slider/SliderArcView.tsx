@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { arcShape, type TrackShape } from '@weasel-js/geom';
 import { Along, arcInBox } from '@weasel-js/ui/components/Along';
 import { Slider, type SliderProps, type Thumb } from '@weasel-js/ui/components/Slider';
@@ -15,13 +16,24 @@ type Twin = 'curved' | 'straight';
 function useTwinThumbs(c: SliderArcConfig) {
   const { min, max, step, thumbs: n, link } = c.values;
   const reset = `${min}|${max}|${step}|${n}`;
-  const [state, setState] = useState(() => ({ reset, curved: spreadThumbs(n, min, max, step), straight: spreadThumbs(n, min, max, step) }));
-  const current = state.reset === reset ? state : { reset, curved: spreadThumbs(n, min, max, step), straight: spreadThumbs(n, min, max, step) };
+  const [state, setState] = useState(() => ({ reset, link, curved: spreadThumbs(n, min, max, step), straight: spreadThumbs(n, min, max, step) }));
+  let current = state;
+  if (state.reset !== reset) {
+    const initial = spreadThumbs(n, min, max, step);
+    current = { reset, link, curved: initial, straight: initial };
+  } else if (state.link !== link) {
+    current = { ...state, link, straight: link ? state.curved : state.straight };
+  }
   if (current !== state) setState(current);
   const shape = c.look.thumbShape;
-  const of = (twin: Twin): Thumb[] => (link ? current.curved : current[twin]).map((t) => ({ ...t, shape }));
+  const of = (twin: Twin): Thumb[] => getOwn(current, twin)!.map((t) => ({ ...t, shape }));
   const set = (twin: Twin) => (next: Thumb[]) =>
-    setState((prev) => (link ? { ...prev, curved: next, straight: next } : { ...prev, [twin]: next }));
+    setState((prev) => {
+      if (prev.link) return { ...prev, curved: next, straight: next };
+      const updated = { ...prev };
+      setOwn(updated, twin, next);
+      return updated;
+    });
   return { of, set };
 }
 
