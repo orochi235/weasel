@@ -73,7 +73,7 @@ export function SliderArcView({ config, onPreset }: { config: SliderArcConfig; o
             </Along>
           </div>
         </section>
-        <section className={lab.section} aria-labelledby={`${ids}-straight`}>
+        <section className={`${lab.section} ${s.straightSection}`} aria-labelledby={`${ids}-straight`}>
           <h3 id={`${ids}-straight`} className={lab.sectionTitle}>Straight, as long as the arc</h3>
           <div ref={straightRoot} className={s.line} data-twin="straight">
             <Slider {...props} {...addRemove('straight')} aria-label="Straight" thumbs={of('straight')} onInput={set('straight')} />
