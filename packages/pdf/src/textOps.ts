@@ -1,13 +1,7 @@
 import type { CommandFill } from '@weasel-js/paint';
 import { fillHasInk, strokeHasInk } from '@weasel-js/paint';
-import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
-import {
-  cachedLayoutRuns,
-  cachedPaintRuns,
-  type PlacedGlyph,
-  resolveTextStyle,
-  verticalAlignOffset,
-} from '@weasel-js/text';
+import { type DrawCommand, laidOutText, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
+import { cachedPaintRuns, type PlacedGlyph } from '@weasel-js/text';
 import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
 import { rasterText } from './groupOps';
 import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
@@ -113,18 +107,7 @@ function withoutRules(cmd: TextDrawCommand): TextDrawCommand {
  * reported and left out, and the glyphs after it keep their laid-out positions.
  */
 export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawState): Promise<void> {
-  const style = resolveTextStyle(cmd.style);
-  const laid = cachedLayoutRuns(cmd.runs, {
-    maxWidth: cmd.maxWidth ?? Infinity,
-    alignWidth: cmd.width,
-    lineHeight: style.lineHeight,
-    align: cmd.align ?? style.align,
-    direction: cmd.direction ?? style.direction,
-    tabSize: style.tabSize,
-    justify: cmd.justify,
-  });
-  const dx = cmd.x;
-  const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
+  const { laid, dx, dy } = laidOutText(cmd, 'keep');
 
   const items: TextItem[] = [];
   let seg: TextSegment | undefined;
