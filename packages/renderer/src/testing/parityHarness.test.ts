@@ -23,6 +23,7 @@ const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped, tak
 
 afterEach(() => {
   releaseDevice();
+  takeErrors();
   requested.length = 0;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
