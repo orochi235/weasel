@@ -11,7 +11,7 @@ export interface FeedNode<TData, TLayer extends string, TPose> {
 }
 
 /** What changed since the last `read()`. A node whose effective pose moved, by
- *  value or reference, whose data or layer reference moved, or that was replaced
+ *  value or reference, whose stored pose, data, or layer reference moved, or that was replaced
  *  under its id is `changed`; `reset` means every node is in `added`. */
 export interface FeedDelta<TData, TLayer extends string, TPose> {
   added: readonly FeedNode<TData, TLayer, TPose>[];
@@ -38,12 +38,13 @@ interface Snapshot<TData, TLayer extends string, TPose> {
   pose: TPose;
   /** `pose` by value: an override mutates its pose in place and keeps the reference. */
   poseValue: TPose;
+  storedPose: TPose;
   data: TData;
   layer: TLayer;
 }
 
 function snapshotOf<TData, TLayer extends string, TPose>(node: Node<TData, TLayer, TPose>, pose: TPose): Snapshot<TData, TLayer, TPose> {
-  return { node, pose, poseValue: snapshotPose(pose), data: node.data, layer: node.layer };
+  return { node, pose, poseValue: snapshotPose(pose), storedPose: node.pose, data: node.data, layer: node.layer };
 }
 
 function moved<TData, TLayer extends string, TPose>(
@@ -52,7 +53,7 @@ function moved<TData, TLayer extends string, TPose>(
   pose: TPose,
 ): boolean {
   return before.node !== node || before.pose !== pose || !samePoseValue(before.poseValue, pose)
-    || before.data !== node.data || before.layer !== node.layer;
+    || before.storedPose !== node.pose || before.data !== node.data || before.layer !== node.layer;
 }
 
 /** A {@link PoseFeed} over `scene`, reporting effective poses (committed pose
