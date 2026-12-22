@@ -224,7 +224,7 @@ export function createTileHost(
       }
       l.bakes.prune(pyramid.frame);
       asked += frame.baked;
-      if ((frame.pending > 0 && !share.paused) || frame.fading || l.bakes.inFlight) owes = true;
+      if (frame.fading || (!share.paused && (frame.pending > 0 || l.bakes.inFlight))) owes = true;
       if (frame.live) return drawLive();
       // An edit in progress draws live through the spots its stale tiles show in, while they cover little
       // of the screen, in place of their quads, which still show what the edit moved; they rebake once it holds still.
