@@ -12,7 +12,7 @@ interface ModeReadoutProps {
  *  come last because their length changes with the mode. */
 /** What a mode allows, in words: its list, or every tag but the ones an open mode bars. */
 function allowsText({ allows }: ModeDefinition): string {
-  return Array.isArray(allows) ? allows.join(', ') : `all but ${allows.except.join(', ')}`;
+  return 'except' in allows ? `all but ${allows.except.join(', ')}` : allows.join(', ');
 }
 
 export function ModeReadout({ mode, connectors }: ModeReadoutProps) {
