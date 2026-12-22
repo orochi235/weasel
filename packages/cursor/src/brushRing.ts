@@ -17,7 +17,7 @@ export function brushRing(radius: number, unit: BrushRingUnit = 'px'): CursorSpe
   if (radius === Infinity || radius === -Infinity) refuse();
   const glyph: CursorGlyph = GLYPHS.brush;
   const ring = glyph.radius ?? glyph.box / 2;
-  if (unit === 'world' && radius !== 0) {
+  if (unit === 'world' && radius !== 0 && !Number.isNaN(radius)) {
     if (!Number.isFinite(radius * (glyph.box / ring))) refuse();
     return { glyph: 'brush', worldRadius: radius, fallback: 'crosshair' };
   }
