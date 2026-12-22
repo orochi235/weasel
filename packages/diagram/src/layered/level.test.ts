@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { diagramScene } from '../fromData';
-import type { Graph, GraphNode } from '../graph';
+import { graphOf, type Graph, type GraphNode } from '../graph';
 import { layeredPlan } from '../layered';
-import type { LayoutDirection } from '../layout';
+import { axesFor, type LayoutDirection } from '../layout';
+import { levelRoutes } from './level';
 
 /** Every node pinned where it is given, and an edge for each pair. */
 function pinnedGraph(at: Record<string, { x: number; y: number; height?: number }>, pairs: [string, string][]): Graph {
@@ -96,5 +97,29 @@ describe('layered, an edge between two nodes level along the rank axis', () => {
     });
     const edge = specs.find((s) => s.id?.startsWith('edge:'))!.data!.diagram as { from: { port?: string }; to: { port?: string } };
     expect([edge.from.port, edge.to.port]).toEqual(['e', 'w']);
+  });
+});
+
+const node = (id: string, x: number, y: number, width = 80, height = 30): GraphNode =>
+  ({ id, bounds: { x, y, width, height }, pinned: true });
+
+const route = (nodes: GraphNode[]) => levelRoutes({
+  graph: graphOf(nodes, [{ id: 'ab', from: 'a', to: 'b' }]),
+  boxes: new Map(nodes.map((n) => [n.id, n.bounds])),
+  axes: axesFor('down'),
+  rankGap: 96,
+});
+
+describe('level routes', () => {
+  it('runs straight when a diagonal segment clears a node inside its bounding rectangle', () => {
+    const result = route([node('a', 0, 0), node('b', 400, 20), node('obstacle', 100, 29, 40, 5)]);
+    expect(result.ports.get('ab')).toEqual({ from: 'e', to: 'w' });
+    expect(result.waypoints.has('ab')).toBe(false);
+  });
+
+  it('uses the other rank face when the preferred detour crosses a node on exit', () => {
+    const result = route([node('a', 0, 0), node('b', 400, 0), node('middle', 200, 0, 80, 100), node('lower', 0, 50, 80, 140)]);
+    expect(result.ports.get('ab')).toEqual({ from: 'n', to: 'n' });
+    expect(result.waypoints.get('ab')).toEqual([{ x: 40, y: -48 }, { x: 440, y: -48 }]);
   });
 });
