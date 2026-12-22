@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { asNodeId } from '@weasel-js/core';
+import * as liveTransitions from './liveTransitions';
 import type { D3Selection } from './types';
 import { createTransitionRig, settled, type Datum, type Pose } from './transitionRig.fixture';
 
@@ -108,7 +109,11 @@ it('does not seed or track a reclaimed lazy removal', async () => {
   act(() => void s.bind([{ id: 'a', x: 0 }]));
   const removal = s.bind([{ id: 'a', x: 100 }]).transition().remove();
   const latest = s.bind([{ id: 'a', x: 200 }]);
+  const track = vi.spyOn(liveTransitions, 'trackItem');
   await removal.end();
+  const tracked = track.mock.calls.length;
+  track.mockRestore();
+  expect(tracked).toBe(0);
   expect(s.x('a')).toBe(200);
   expect(s.animator().isActive()).toBe(false);
   latest.interrupt();
@@ -120,9 +125,17 @@ it('allows a scene subscriber to interrupt while the seed is published', async (
   const selection = s.bind([{ id: 'a', x: 100 }]);
   const off = s.scene.current.subscribe(() => selection.interrupt());
   const start = vi.fn();
+  const track = vi.spyOn(liveTransitions, 'trackItem');
+  const untrack = vi.spyOn(liveTransitions, 'untrackItem');
   const end = selection.transition().on('start', start).end();
+  const registrations = track.mock.calls.map(([animator, key, stop]) => [animator, key, stop]);
+  const releases = [...untrack.mock.calls];
+  track.mockRestore();
+  untrack.mockRestore();
   off();
   expect(await settled(end)).toBe(true);
+  expect(registrations).toHaveLength(1);
+  expect(releases).toEqual(registrations);
   expect(start).not.toHaveBeenCalled();
   expect(s.animator().isActive()).toBe(false);
 });
