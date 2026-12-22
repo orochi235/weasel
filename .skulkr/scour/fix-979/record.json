@@ -1,0 +1,160 @@
+{
+ "run": 979,
+ "areas": [
+  {
+   "area": "plot.editing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6dfc799021536d7adefc0d196f2b2d8c88d3234f",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/dragAction.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/dragAction.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/redrawn.ts",
+        "packages/plot/src/editing/resizeFollower.ts",
+        "packages/plot/src/editing/dragAction.ts",
+        "packages/plot/src/plotScene.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/resizeFollower.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/handleLayer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/handleLayer.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/editors.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/schemas.ts",
+        "packages/plot/src/editing/schemaTypes.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/editing/textEdit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Value drag can commit after locking (scour) | fixed `54fc619091`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Value drag keeps a stale axis after resize (scour) | fixed `54fc619091`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Redraw preview disagrees with committed stacking order (scour) | fixed `f21d3f460f`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Resize redraws marks after plot trait removal (scour) | fixed `bbc7cb78f4`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] First child’s draw state controls all handles (scour) | fixed `f86abab2c8`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Handles capture input on a hidden view layer (scour) | fixed `f86abab2c8`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Editor lookup accepts an unrelated chart kind (scour) | fixed `ba54448f0d`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Schema lookup loses the chart kind required by its callbacks (scour) | fixed `ba54448f0d`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Closing unchanged text can undo chart duplication (scour) | fixed `70eb3ecf54`",
+       "sha": null
+      }
+     ],
+     "commits": 7,
+     "branch": "scour979-plot.editing-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 200,
+       "total": 200
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7885786000000001,
+     "minutes": 16.287983333333333
+    }
+   ]
+  }
+ ],
+ "commit": "6dfc799021536d7adefc0d196f2b2d8c88d3234f",
+ "on": "main",
+ "started": "2026-12-22T21:29:37.002Z"
+}

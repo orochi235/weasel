@@ -1,11 +1,11 @@
 # plot.editing: saturation
 
-Repeated blind reviews of the area `plot.editing` (12 files, 825 lines) at the frozen commit
+Repeated blind reviews of the area `plot.editing` (11 files, 825 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.41. `skulkr scour report plot.editing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
+Stopped: the next defect would cost about $0.34, over the limit of $0.27 (4× the $0.07 going rate). The next defect should cost about $0.34. `skulkr scour report plot.editing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | claude |        2 |   0 |       12 |   5 |   3 |       15.6 |    3.6 |    15.4% | $0.83 |    $0.44 |     1.3 |
 |   8 | codex  |        1 |   1 |       13 |   6 |   3 |       18.3 |    5.3 |    18.8% | $0.02 |    $0.41 |     0.1 |
 |   9 | codex  |       11 |   4 |       18 |   8 |   5 |       23.7 |    5.7 |    17.7% | $0.30 |    $0.31 |     1.9 |
+|  10 | codex  |        8 |   8 |       26 |  16 |   5 |       49.0 |   23.0 |    31.8% | $0.34 |    $0.23 |     1.5 |
+|  11 | codex  |        6 |   2 |       28 |  14 |   9 |       37.9 |    9.9 |    23.4% | $0.33 |    $0.22 |     1.4 |
+|  12 | codex  |        7 |   0 |       28 |  11 |   8 |       34.9 |    6.9 |    16.2% | $0.35 |    $0.24 |     1.6 |
+|  13 | codex  |        6 |   0 |       28 |  11 |   6 |       37.3 |    9.3 |    15.3% | $0.34 |    $0.25 |     1.7 |
 
 ## Estimates
 
@@ -32,8 +36,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        10 |       19 |        9.0 |    6.0 |    24.0% |       – |
-| claude × codex | Chapman   |         – |       18 |       25.0 |    7.0 |        – |       5 |
+| codex          | Chao2     |         4 |       10 |       11.1 |    1.1 |     9.1% |       – |
+| all sources    | Chao2     |        14 |       29 |       13.0 |   17.7 |    37.9% |       – |
+| claude × codex | Chapman   |         – |       28 |       46.7 |   18.7 |        – |       5 |
 
 ## Defects
 
@@ -60,3 +65,13 @@ Each source's column counts the occasions that found the defect.
 | D17 | Redo restores text that the chart editor rejected.                                                                                                        | packages/plot/src/editing/textEdit.ts:52 (foldPlotText)                                                                        |     9 |      0 |     1 | medium   |
 | D18 | After its chart is deleted, PlotView ignores subsequent data props.                                                                                       | packages/plot/src/PlotView.tsx:30 (FEATURES)                                                                                   |     9 |      0 |     1 | medium   |
 | D19 | Clearing a required title returns an object that violates the caller's type.                                                                              | packages/plot/src/chartTitle.ts:29 (withTitle)                                                                                 |     9 |      0 |     1 | low      |
+| D20 | The first child's draw state controls every plot handle                                                                                                   | packages/plot/src/editing/handleLayer.ts:114 (placedHandles)                                                                   |    10 |      0 |     4 | medium   |
+| D21 | A value drag can commit after its target is locked                                                                                                        | packages/plot/src/editing/dragAction.ts:108 (createPlotDragAction)                                                             |    10 |      0 |     4 | medium   |
+| D22 | Redraw previews keep surviving marks in their old stacking slots                                                                                          | packages/plot/src/editing/redrawn.ts:28 (redrawnMarks)                                                                         |    10 |      0 |     2 | low      |
+| D23 | A resize can rebuild marks after a transform writer removes the plot trait                                                                                | packages/plot/src/editing/resizeFollower.ts:16 (resized)                                                                       |    10 |      0 |     4 | low      |
+| D24 | Closing unchanged text on a duplicated chart can undo the duplication                                                                                     | packages/plot/src/editing/textEdit.ts:27 (compiledText)                                                                        |    10 |      0 |     4 | high     |
+| D25 | Text folding can undo an unrelated edit when the text editor made no write                                                                                | packages/plot/src/editing/textEdit.ts:57 (foldPlotText)                                                                        |    10 |      0 |     1 | medium   |
+| D26 | The schema lookup loses the chart type required by its callbacks                                                                                          | packages/plot/src/editing/schemas.ts:30 (plotSchemaOf)                                                                         |    10 |      0 |     3 | medium   |
+| D27 | The editor lookup accepts chart data of an unrelated kind                                                                                                 | packages/plot/src/editing/editors.ts:61 (plotEditorOf)                                                                         |    10 |      0 |     1 | low      |
+| D28 | Plot handles can claim input on a layer hidden in the current view                                                                                        | packages/plot/src/editing/handleLayer.ts:171 (regionsAt)                                                                       |    11 |      0 |     1 | medium   |
+| D29 | A drag keeps using its old axis after the host resizes the chart mid-drag                                                                                 | packages/plot/src/editing/dragAction.ts:108 (createPlotDragAction)                                                             |    11 |      0 |     3 | medium   |
