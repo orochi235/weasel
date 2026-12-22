@@ -299,6 +299,25 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(getImageBitmap(SVG)).toMatchObject({ width: 800, height: 400 });
   });
 
+  it('shrinks again after sustained smaller draws with no other image loads', async () => {
+    const requests = manualLoader();
+    await primeNatural(requests, 512, 512);
+    getImageBitmap(SVG, { width: 64, height: 64 });
+    requests[1].d.resolve(sized(64, 64));
+    await imageLoadsSettled();
+    getImageBitmap(SVG, { width: 512, height: 512 });
+    requests[2].d.resolve(sized(512, 512));
+    await imageLoadsSettled();
+
+    for (let frame = 0; frame < 240; frame++) {
+      getImageBitmap(SVG, { width: 64, height: 64 });
+    }
+    expect(requests[3]?.size).toEqual({ width: 64, height: 64 });
+    requests[3].d.resolve(sized(64, 64));
+    await imageLoadsSettled();
+    expect(getImageBitmap(SVG)).toMatchObject({ width: 64, height: 64 });
+  });
+
   it('keeps the old raster when a re-raster fails, and does not retry that bucket', async () => {
     const requests = manualLoader();
     const natural = await primeNatural(requests, 100, 50);
