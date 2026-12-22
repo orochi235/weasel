@@ -37,6 +37,7 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   setLayout(id: string, layout: LayoutStrategy<TPose> | string | null): void;
   /** The strategy `key` names in the scene's `registry.layout`. */
   resolveLayout(key: string): LayoutStrategy<TPose> | undefined;
+  getLayoutKey?(layout: LayoutStrategy<TPose>): string | undefined;
   /** What a `setHidden` op writes through. */
   setHidden(id: string, hidden: boolean): void;
   /** What a `setLocked` op writes through. */
@@ -82,6 +83,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
       scene.setDependsOn(asNodeId(id), Array.isArray(dependsOn) ? dependsOn.map(asNodeId) : dependsOn as 'children' | undefined),
     setLayout: (id, layout) => scene.setLayout(asNodeId(id), layout),
     resolveLayout: (key) => (scene.registry.layout ? getOwn(scene.registry.layout, key) : undefined),
+    getLayoutKey: (layout) => Object.entries(scene.registry.layout ?? {}).find(([, strategy]) => strategy === layout)?.[0],
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),
     setLocked: (id, locked) => scene.setLocked(asNodeId(id), locked),
     removeNode: (id) => scene.remove(asNodeId(id)),

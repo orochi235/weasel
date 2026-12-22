@@ -1,6 +1,6 @@
 import type { Op } from './types';
 import type { LayoutStrategy } from '../../layout/types';
-import { alreadyHolds } from './alreadyHolds';
+import { priorFor } from './alreadyHolds';
 import { registerKitOpFactory } from './registry';
 
 /** A container's layout as an op names it: the strategy itself, its key in
@@ -12,6 +12,7 @@ interface SetLayoutAdapter<TPose> {
   /** The strategy registry key `key` names, so a keyed op can tell it is
    *  already in place. */
   resolveLayout?(key: string): LayoutStrategy<TPose> | undefined;
+  getLayoutKey?(layout: LayoutStrategy<TPose>): string | undefined;
 }
 
 /** Arguments to {@link createSetLayoutOp}: swap container `id`'s layout
@@ -34,21 +35,26 @@ export interface SetLayoutArgs<TPose = unknown> {
  */
 export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): Op {
   const { id, from, to, label, coalesceKey } = args;
+  const argsForSerial = { id, from, to, label, coalesceKey };
   return {
     name: 'setLayout',
-    args: { id, from, to, label, coalesceKey },
+    args: argsForSerial,
     label: label ?? 'Set layout',
     coalesceKey,
     apply(adapter) {
       const a = adapter as SetLayoutAdapter<TPose>;
-      // A key is seen in place only where the adapter resolves it.
-      const want = typeof to === 'string' ? a.resolveLayout?.(to) : to;
-      const held = alreadyHolds(adapter, id, (node) => want !== undefined && (node.layout ?? null) === want) ?? from === to;
+      const resolve = (ref: LayoutRef<TPose>) =>
+        typeof ref === 'string' ? a.resolveLayout?.(ref) ?? ref : ref;
+      const { held, prior } = priorFor<LayoutRef<TPose>>(
+        adapter, id, from, to, (node) => (node.layout ?? null) as LayoutRef<TPose>,
+        (left, right) => resolve(left) === resolve(right),
+      );
       a.setLayout(id, to);
+      if (!held) argsForSerial.from = prior !== null && typeof prior !== 'string' ? a.getLayoutKey?.(prior) ?? prior : prior;
       return held ? false : undefined;
     },
     invert() {
-      return createSetLayoutOp<TPose>({ id, from: to, to: from, label, coalesceKey });
+      return createSetLayoutOp<TPose>({ id, from: to, to: argsForSerial.from, label, coalesceKey });
     },
   };
 }
