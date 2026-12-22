@@ -136,17 +136,23 @@ const tag = (type: string, value: unknown) => ({ $type: type, value });
  * array's contents, so two configs that differ only there are two configs. Answers and frame-local args are keyed by it.
  */
 export function configKey(config: unknown): string {
-  return coreStableStringify(taggedClone(config));
+  return coreStableStringify(taggedClone(config, true));
 }
 
 /** `value` as plain JSON-ready data, with what {@link configKey} writes apart tagged; a reference back into itself is
  *  the same tag object. */
-export function taggedClone(value: unknown): unknown {
+export function taggedClone(value: unknown, preserveReferences = false): unknown {
+  const references = new Map<object, number>();
   const seen = new Map<object, unknown>();
   const member = (v: unknown): unknown => (v === undefined ? tag('undefined', null) : tagged(v));
   const tagged = (v: unknown): unknown => {
     if (unwritable(v)) return tag('number', String(v));
     if (v === null || typeof v !== 'object') return v;
+    if (preserveReferences) {
+      const id = references.get(v);
+      if (id !== undefined) return tag('reference', id);
+      references.set(v, references.size);
+    }
     if (seen.has(v)) return seen.get(v);
     if (v instanceof Map) {
       const entries: unknown[] = [];
@@ -173,7 +179,11 @@ export function taggedClone(value: unknown): unknown {
     const held = !Array.isArray(v) && Object.hasOwn(v, '$type') ? tag('object', out) : out;
     seen.set(v, held);
     if (Array.isArray(out)) for (const value of v as unknown[]) out.push(member(value));
-    else for (const [key, member] of Object.entries(v)) setOwn(out, key, tagged(member));
+    else {
+      const entries = Object.entries(v).filter(([, member]) => !preserveReferences || member !== undefined);
+      if (preserveReferences) entries.sort(([a], [b]) => (a < b ? -1 : 1));
+      for (const [key, member] of entries) setOwn(out, key, tagged(member));
+    }
     return held;
   };
   return tagged(value);
