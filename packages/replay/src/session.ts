@@ -1,5 +1,5 @@
 import { matchKeyEvent, matchSpec } from '@weasel-js/gestures';
-import { createInputRecorder, type RecordingBaseline, type RecordingProfile } from './recorder';
+import { createInputRecorder, type Recording, type RecordingBaseline, type RecordingProfile } from './recorder';
 import { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';
 import { replayRecording, type ReplayOptions } from './replay';
 
@@ -50,6 +50,34 @@ export interface RecordingSession {
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
+function isRecordShortcut(e: KeyboardEvent, recordKey: string): boolean {
+  if (e.type === 'keyup') return matchKeyEvent(e, recordKey);
+  return matchSpec({
+    kind: 'key',
+    key: e.key,
+    code: e.code,
+    altKey: e.altKey,
+    ctrlKey: e.ctrlKey,
+    metaKey: e.metaKey,
+    shiftKey: e.shiftKey,
+  }, { kind: 'key', key: recordKey });
+}
+
+async function saveRecording(
+  host: Pick<RecordingHost, 'save' | 'failed'>,
+  recording: Recording,
+  filePrefix: string,
+): Promise<void> {
+  try {
+    const blob = await serializeRecording(recording);
+    const stamp = recording.startedAt.replace(/[:.]/g, '-');
+    const extension = blob.type === 'application/gzip' ? RECORDING_EXTENSION : 'json';
+    host.save(blob, `${filePrefix}-${stamp}.${extension}`);
+  } catch (err) {
+    host.failed(messageOf(err), 'save');
+  }
+}
+
 /** A session that records input on the attached element into a file, and replays a picked file over it. */
 export function createRecordingSession<TView = unknown>(
   host: RecordingHost<TView>,
@@ -63,23 +91,10 @@ export function createRecordingSession<TView = unknown>(
   let replay: AbortController | null = null;
   /** Whether a play's file picker is open; a session has at most one. */
   let picking = false;
-  const skipKey = recordKey === undefined ? undefined : (e: KeyboardEvent): boolean => (
-    e.type === 'keyup'
-      ? matchKeyEvent(e, recordKey)
-      : matchSpec({
-        kind: 'key',
-        key: e.key,
-        code: e.code,
-        altKey: e.altKey,
-        ctrlKey: e.ctrlKey,
-        metaKey: e.metaKey,
-        shiftKey: e.shiftKey,
-      }, { kind: 'key', key: recordKey })
-  );
   const recorder = createInputRecorder<TView>({
     canvas: () => surface(),
     surface: () => surface(),
-    ...(skipKey === undefined ? {} : { skipKey }),
+    ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => isRecordShortcut(e, recordKey) }),
   });
 
   function endAttachment(): boolean {
@@ -122,14 +137,7 @@ export function createRecordingSession<TView = unknown>(
       }
       const recording = recorder.stop();
       host.changed();
-      try {
-        const blob = await serializeRecording(recording);
-        const stamp = recording.startedAt.replace(/[:.]/g, '-');
-        const extension = blob.type === 'application/gzip' ? RECORDING_EXTENSION : 'json';
-        host.save(blob, `${filePrefix}-${stamp}.${extension}`);
-      } catch (err) {
-        host.failed(messageOf(err), 'save');
-      }
+      await saveRecording(host, recording, filePrefix);
     },
 
     async play(mode = 'realtime') {
