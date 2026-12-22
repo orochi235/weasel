@@ -1,0 +1,237 @@
+{
+ "run": 838,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.14-drags",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d140fcaa70f930c2c83bc0a08e09ca1af7dc4695",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/edits.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/file.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+        "apps/guide-stoat/src/steps/14-drags/file.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.tsx",
+        "apps/guide-stoat/src/steps/14-drags/edits.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/commands.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/commands.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/move.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/move.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/Stoat.css",
+        "apps/guide-stoat/src/steps/14-drags/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/14-drags/TreePanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] Duplicates fill the Add box row (scour) | not a defect (no longer applies). Only dedicated slot IDs count toward row occupancy.",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Adding a box after deletion overlaps a surviving box (scour) | not a defect (no longer applies). Add box uses the lowest vacant slot.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Open reports failure after replacing the document (scour) | not a defect (no longer applies). When history restore fails after the scene loads, Open reports that the document opened without its history.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Open retains the previous document’s last history step (scour) | fixed `d3f6bfe857`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Add box is enabled on a locked layer (scour) | fixed `e1e949193d`",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] The color slider reports blue for an off-palette fill (scour) | fixed `4eb95751af`, `e484b43021`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] The color slider remains enabled after Start is deleted (scour) | fixed `4eb95751af`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] The color slider attempts to edit a locked Start (scour) | fixed `4eb95751af`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] A canceled color drag leaves the edit applied (scour) | fixed `4eb95751af`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "not a defect",
+       "line": "[D4] Group pose commands are enabled for locked groups (scour) | not a defect (no longer applies). Both commands check the group’s effective lock before enabling or writing.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Recolor attempts to write locked boxes (scour) | fixed `22e135bb18`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "not a defect",
+       "line": "[D10] Dragging a selected group moves a selected child twice (scour) | not a defect (no longer applies). The scene keeps only the outermost selected nodes. An intermediate defensive change was removed in `d89e87b358`.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Releasing a drag writes to a box locked mid-drag (scour) | fixed `d0207f5768`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "[D3] The Boxes list loses indentation at depth four (scour) | not a defect (no longer applies). Row padding scales with the ancestor count.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] A Paint order solo toggle creates several undo entries (scour) | not a defect (no longer applies). The full change map is applied in one scene batch.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour838-apps.guide-stoat.src.steps.14-drags-b1",
+     "verify": {
+      "ok": true,
+      "files": 8,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5141356,
+     "minutes": 11.65395
+    }
+   ]
+  }
+ ],
+ "commit": "d140fcaa70f930c2c83bc0a08e09ca1af7dc4695",
+ "on": "main",
+ "started": "2026-12-22T11:52:38.953Z"
+}
