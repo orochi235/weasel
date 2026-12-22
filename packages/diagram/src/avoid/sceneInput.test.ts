@@ -4,6 +4,8 @@ import { CONTAINER_STENCILS, containerBuild } from '../containers/containerStenc
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import { edgeLabelSpec, endLabelIdOf } from '../edgeLabel';
 import type { DiagramEdge } from '../edgeTrait';
+import { createAvoidRouter } from './router';
+import { stored } from './scenes.fixture';
 import { avoidSceneInput } from './sceneInput';
 
 type AvoidScene = Scene<unknown, 'main', RectPose>;
@@ -65,12 +67,24 @@ describe('avoidSceneInput', () => {
   it('keeps a container header distinct from a node with a header-like id', () => {
     const scene = nested();
     scene.add(box('box/header', 700, 800) as never);
-    const stored = scene.get('box' as never)!.pose as RectPose;
-    const input = avoidSceneInput(scene, {}, new Map([['box', { ...stored, x: stored.x + 100 }]]));
-    expect(input.obstacles).toEqual(expect.arrayContaining([
+    scene.add(connector('inside-to-node', 'in', 'box/header') as never);
+    const container = scene.get('box' as never)!.pose as RectPose;
+    const node = scene.get('box/header' as never)!.pose as RectPose;
+    const input = avoidSceneInput(scene);
+    const router = createAvoidRouter();
+    const committed = stored(input, router.update(input));
+    expect(router.update(committed).size).toBe(0);
+    const movedContainer = avoidSceneInput(scene, {}, new Map([['box', { ...container, x: container.x + 100 }]]));
+    expect(movedContainer.obstacles).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'box', part: 'header', box: expect.objectContaining({ x: 400 }) }),
       expect.objectContaining({ id: 'box/header', box: expect.objectContaining({ x: 700 }) }),
     ]));
+    const movedNode = avoidSceneInput(scene, {}, new Map([['box/header', { ...node, x: node.x + 100 }]]));
+    for (const frame of [movedContainer, movedNode]) {
+      router.beginPreview();
+      expect(router.update(frame, { preview: true }).get('inside-to-node')).toBeInstanceOf(Array);
+    }
+    expect(router.update(committed).size).toBe(0);
   });
 
   it('moves what a dragged container holds with it', () => {

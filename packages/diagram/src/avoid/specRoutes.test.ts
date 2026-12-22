@@ -69,15 +69,25 @@ describe('createSpecRouter', () => {
   });
 
   it('emits a separate header part beside an authored header-like id', () => {
-    createSpecRouter()(diagramScene({
+    const data: DiagramData = {
       ...DATA,
       nodes: [...DATA.nodes, { id: 'k/header', lines: ['node'], at: { x: 800, y: 800 }, width: 100 }],
-      containers: [{ id: 'k', role: 'container', label: 'K', members: ['a'], box: { x: 0, y: -100, width: 240, height: 240 }, pinned: true }],
-    }, { layout: 'none' }));
+      edges: [...DATA.edges, { from: 'a', to: 'k/header' }],
+      containers: [{ id: 'k', role: 'container', label: 'K', members: ['a'], box: { x: -40, y: -100, width: 240, height: 240 }, pinned: true }],
+    };
+    const route = createSpecRouter();
+    const specs = diagramScene(data, { layout: 'none' });
+    const attached = edgeIdOf({ from: 'a', to: 'k/header' });
+    const first = route(specs);
     expect(seen.at(-1)?.obstacles).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'k', part: 'header', kind: 'shape' }),
       expect.objectContaining({ id: 'k/header', kind: 'shape' }),
     ]));
+    const bends = edgeOf(first, attached).route;
+    expect(bends).toBeDefined();
+    expect(edgeOf(route(specs), attached).route).toBe(bends);
+    const movedNode = { ...data, nodes: data.nodes.map((n) => n.id === 'k/header' ? { ...n, at: { x: 900, y: 800 } } : n) };
+    expect(edgeOf(route(diagramScene(movedNode, { layout: 'none' })), attached).route).not.toBe(bends);
   });
 
   it('routes around a region neither end is in, and into one an end is in, clear of its header', () => {
