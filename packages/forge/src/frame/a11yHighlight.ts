@@ -69,6 +69,9 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
   let boxes: { el: Element; box: HTMLElement }[] = [];
   /** `doc`'s window and every frame's a box's element sits in: a scroll in any of them moves the element. */
   let views: Window[] = [];
+  const observers: (ResizeObserver | MutationObserver)[] = [];
+  const view = doc.defaultView;
+  let frame: number | null = null;
 
   const place = () => {
     for (const { el, box } of boxes) {
@@ -80,7 +83,18 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
     }
   };
 
+  const schedule = () => {
+    if (!view || frame !== null) return;
+    frame = view.requestAnimationFrame(() => {
+      frame = null;
+      place();
+    });
+  };
+
   const clear = () => {
+    for (const observer of observers.splice(0)) observer.disconnect();
+    if (frame !== null) view?.cancelAnimationFrame(frame);
+    frame = null;
     for (const { box } of boxes) box.remove();
     boxes = [];
     for (const view of views) {
@@ -113,6 +127,24 @@ export function createA11yHighlighter(doc: Document): A11yHighlighter {
       for (const el of elements) {
         docs.add(el.ownerDocument);
         for (const frame of framesBetween(doc, el)) docs.add(frame.ownerDocument);
+      }
+      for (const owner of docs) {
+        if (typeof ResizeObserver !== 'undefined') {
+          const resize = new ResizeObserver(schedule);
+          if (owner.body) resize.observe(owner.body);
+          for (const el of elements) {
+            if (el.ownerDocument === owner) resize.observe(el);
+            for (const frame of framesBetween(doc, el)) {
+              if (frame.ownerDocument === owner) resize.observe(frame);
+            }
+          }
+          observers.push(resize);
+        }
+        const mutations = new MutationObserver((records) => {
+          if (records.some(({ target }) => !boxes.some(({ box }) => box === target))) schedule();
+        });
+        mutations.observe(owner, { subtree: true, attributes: true, childList: true, characterData: true });
+        observers.push(mutations);
       }
       views = [...docs].map((d) => d.defaultView).filter((v) => v !== null);
       for (const view of views) {
