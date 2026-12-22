@@ -40,6 +40,12 @@ export { ANCHOR_SNAP_PX, CURVE_HIT_PX } from './functionCurve';
  * beside an editable one is the case it is shaped for, via `interactive: false`.
  */
 export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<FunctionLayerState> {
+  return buildFunctionLayer(cfg);
+}
+
+export function buildFunctionLayer(
+  cfg: FunctionLayerOptions, live: () => FunctionLayerOptions = () => cfg,
+): CurveLayer<FunctionLayerState> {
   const id = cfg.id ?? 'function';
   const rules = anchorRulesFor(cfg);
   const addPointMode = cfg.addPointMode ?? 'click-curve';
@@ -79,9 +85,11 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
     let count = pressed.points.length;
     return {
       onMove(state, model, _e, ctx) {
+        const options = live();
+        if (options.interactive === false) return state;
         const i = trackedIndex(state.points, point, at, count);
         if (i === null) return state.activeIndex === null ? state : { ...state, activeIndex: null };
-        const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, rules);
+        const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, options === cfg ? rules : anchorRulesFor(options));
         point = next.points[i];
         at = i;
         count = next.points.length;

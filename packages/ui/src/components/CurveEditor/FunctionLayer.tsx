@@ -1,5 +1,6 @@
 import { useMemo, type ReactElement } from 'react';
-import { createFunctionLayer, type FunctionLayerOptions, type FunctionLayerState } from './createFunctionLayer';
+import { buildFunctionLayer, type FunctionLayerOptions, type FunctionLayerState } from './createFunctionLayer';
+import { useLatest } from '@weasel-js/react';
 import { CustomLayer, type LayerStateProps } from './CustomLayer';
 
 /** Props for {@link FunctionLayer}: a function layer's configuration, and its state. */
@@ -14,10 +15,12 @@ export function FunctionLayer({ state, onInput, onChange, onCancel, ...cfg }: Fu
     id, domain, endpoints, interpolation, constrain, addPointMode, minPoints, maxPoints,
     curve, fill, hideNonInteractive, renderAnchor, interactive, xClamp, label,
   } = cfg;
-  const layer = useMemo(() => createFunctionLayer({
+  const latest = useLatest(cfg);
+  const layer = useMemo(() => buildFunctionLayer({
     id, domain, endpoints, interpolation, constrain, addPointMode, minPoints, maxPoints,
     curve, fill, hideNonInteractive, renderAnchor, interactive, xClamp, label,
-  }), [
+  }, () => latest.current), [
+    latest,
     id, domain, endpoints, interpolation, constrain, addPointMode, minPoints, maxPoints,
     curve, fill, hideNonInteractive, renderAnchor, interactive, xClamp, label,
   ]);

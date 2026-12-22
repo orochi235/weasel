@@ -136,6 +136,12 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
  * keys move whichever one has focus.
  */
 export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<KeyframeLayerState> {
+  return buildKeyframeLayer(cfg);
+}
+
+export function buildKeyframeLayer(
+  cfg: KeyframeLayerOptions, live: () => KeyframeLayerOptions = () => cfg,
+): CurveLayer<KeyframeLayerState> {
   const id = cfg.id ?? 'keyframes';
   const { clip = false } = cfg;
   const looks: KeyframeLooks = {
@@ -160,12 +166,13 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
         const i = track(state);
         if (i === null) return dropped(state);
         const model = draggedTo(start, press, pointer);
-        let t = clampTo(model.x, cfg.xClamp);
-        if (cfg.snapX && !e.altKey) {
+        const { xClamp, yClamp, snapX, snapRadiusPx: radius } = live();
+        let t = clampTo(model.x, xClamp);
+        if (snapX && !e.altKey) {
           const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
-          t = snappedTime(model.x, cfg.snapX, Math.abs(perPx) * snapRadiusPx(ctx), cfg.xClamp);
+          t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
         }
-        return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, cfg.yClamp) } };
+        return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, yClamp) } };
       },
       onCommit(state) { return settleDrag(state, track(state)); },
     };
