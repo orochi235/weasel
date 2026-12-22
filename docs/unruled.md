@@ -5531,9 +5531,8 @@ Calls the lanes made without a ruling:
   group, so a leaf whose value is an object (a point `{ x, y }`) can no longer be made auto by a bare `AUTO`; passing
   the resolved schema to `applyConfigWrite`, a published signature, was the alternative (labkit.config.auto D3,
   050ec81cb4).
-- 2026-12-10 (question, not fixed): should routing's published `GestureDispatcherOptions` take the document
-  `keyboard: 'page'` listens on? The lab's dispatcher has no element, so it listens on the script's own window, and
-  giving it the lab root as its element would attach pointer listeners there too (labkit.lab.page D6).
+- 2026-12-21 (the fixer's call): routing's `keysOf` option supplies the keyboard window for dispatchers without a
+  canvas. The lab passes its root so page shortcuts work in its own document (labkit.lab.page D6).
 - 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as
   the header's do? They share `lab.zoom`'s `enabled` with Mod+= and Mod+-, so those keys would pass to the browser's
   page zoom there, which Mod+0, the lab's actual-size reset, could not undo (labkit.lab.page D14).

@@ -5,14 +5,9 @@ import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from '
 import type { ViewTransform2D } from '../instrument/types';
 import { normalize2DView } from '../state/view';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
-import {
-  CameraContext,
-  CameraInput,
-  CameraScope,
-  useCameraView,
-  useCameraViewId,
-} from './CameraInput';
+import { CameraInput, CameraScope, useCameraView, useCameraViewId } from './CameraInput';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
+import { CameraProvider } from './cameraScope';
 import { layoutSize } from './hostBox';
 import { LinkedCursor } from './LinkedCursor';
 import { TransformChangesContext, useTransformSource } from './transformChanges';
@@ -155,7 +150,7 @@ export function Stage({
 
   return (
     <CameraScope yoke={yoke} own>
-      <CameraContext.Provider value={cameraCtx}>
+      <CameraProvider value={cameraCtx}>
         <CameraInput
           hostRef={host}
           camera={camera}
@@ -181,7 +176,7 @@ export function Stage({
           <LinkedCursor />
           {overlay}
         </div>
-      </CameraContext.Provider>
+      </CameraProvider>
     </CameraScope>
   );
 }

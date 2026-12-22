@@ -55,7 +55,7 @@ export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeySta
 
 /** {@link useGestureDispatcher} over the tools and deps given, rather than the providers in scope. */
 export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): void {
-  const { canvasRef, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
+  const { canvasRef, keysOf, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
   // Read out as booleans, not the object: the attach effect depends on
   // them, and an inline `channels={{...}}` would re-bind every listener on
   // every render.
@@ -134,6 +134,7 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
 
+  const keysWindow = keysOf?.ownerDocument.defaultView;
   const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
@@ -169,8 +170,8 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
       contextMenu: contextMenuChannel,
       ingest: ingestChannel,
       carry: carryChannel,
-    });
-  }, [enabled, keyboard, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
+    }, keysWindow);
+  }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
 }
 

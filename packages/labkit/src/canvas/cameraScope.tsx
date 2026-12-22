@@ -1,12 +1,14 @@
 import type { ViewApi } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import {
   InputScope,
   PointerContextProvider,
+  useActionsRegistry,
   usePointerContext,
   type Yoke,
 } from '@weasel-js/routing/react';
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { WorldFrame } from './worldSpec';
 
 /**
@@ -17,6 +19,8 @@ import type { WorldFrame } from './worldSpec';
 export interface CameraContextValue {
   /** The camera as a weasel `ViewApi`, clamped to its zoom range. */
   view: ViewApi;
+  /** The registry used by the dispatcher on this camera. */
+  registry?: ActionsRegistry;
   frame: WorldFrame;
   /** The element the camera's dispatcher listens on. */
   element: () => HTMLElement | null;
@@ -29,6 +33,18 @@ export interface CameraContextValue {
 
 /** The camera around the caller, or `null` outside one. */
 export const CameraContext = createContext<CameraContextValue | null>(null);
+
+export function CameraProvider({
+  value,
+  children,
+}: {
+  value: CameraContextValue;
+  children: ReactNode;
+}) {
+  const registry = useActionsRegistry();
+  const camera = useMemo(() => (registry ? { ...value, registry } : value), [value, registry]);
+  return <CameraContext.Provider value={camera}>{children}</CameraContext.Provider>;
+}
 
 /** Props for `<CameraScope>`. */
 export interface CameraScopeProps {

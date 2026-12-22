@@ -55,6 +55,7 @@ export function attachInput(
   canvas: HTMLElement | null,
   src: InputSources,
   channels: InputChannels,
+  keysWindow?: Window | null,
 ): () => void {
   let disposed = false;
   let cursor: HoverCursorInput | null = null;
@@ -104,7 +105,7 @@ export function attachInput(
 
   const listeners = listenerSet();
   // The canvas's own window, which an iframe or a popout's canvas does not share with this script.
-  const win: Window = canvas?.ownerDocument.defaultView ?? window;
+  const win: Window = canvas?.ownerDocument.defaultView ?? keysWindow ?? window;
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;

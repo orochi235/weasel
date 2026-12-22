@@ -123,6 +123,8 @@ export interface UseGestureDispatcherOptions {
   claimKeys?: boolean;
   /** Ref to the canvas element. Pointer/wheel/multitouch listeners attach here. */
   canvasRef: RefObject<HTMLElement | null>;
+  /** The element whose window receives keyboard input when there is no canvas. */
+  keysOf?: Element | null;
   /** Action registry (ActionsRegistry from actions/registry.ts). */
   actions: ActionsRegistry;
   /**
