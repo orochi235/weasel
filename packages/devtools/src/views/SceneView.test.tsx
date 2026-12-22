@@ -75,15 +75,18 @@ it('stops reloading a branch once its node is gone, and shows a node reusing its
   expect(row('G')).toHaveAttribute('aria-expanded', 'false');
 });
 
-it('keeps the newest read of a level when an older one settles after it', async () => {
+it('shows completed reads while folding repeated scene notices into one follow-up', async () => {
   const page = fakePage({});
   const replies: ((rows: DevtoolsNodeSummary[]) => void)[] = [];
   page.client.request = (() => new Promise<DevtoolsNodeSummary[]>((resolve) => { replies.push(resolve); })) as typeof page.client.request;
   renderWithIcons(<SceneView client={page.client} rootId="r" />);
-  await act(async () => { page.changed(); await Promise.resolve(); });
+  act(() => { page.changed(); page.changed(); });
+  expect(replies).toHaveLength(1);
+  await act(async () => { replies[0]!([group('Old', 0)]); });
+  expect(row('Old')).toBeTruthy();
   expect(replies).toHaveLength(2);
-  await act(async () => { replies[1]!([group('New', 0)]); await new Promise((r) => setTimeout(r, 0)); });
-  await act(async () => { replies[0]!([group('Old', 0)]); await new Promise((r) => setTimeout(r, 0)); });
+  await act(async () => { replies[1]!([group('New', 0)]); });
+  expect(replies).toHaveLength(2);
   expect(row('New')).toBeTruthy();
   expect(screen.queryByRole('treeitem', { name: /^Old\b/ })).toBeNull();
 });
