@@ -1,4 +1,4 @@
-type Token = { kind: string; value: string };
+type Token = { kind: string; value: string; number?: number };
 
 const ESCAPE = String.raw`\\(?:[0-9a-f]{1,6}[\t\n\f\r ]?|[^\n\r\f])`;
 const IDENT = String.raw`(?:--|-?(?:[_a-z]|[^\x00-\x7f]|${ESCAPE}))(?:[-_a-z0-9]|[^\x00-\x7f]|${ESCAPE})*`;
@@ -28,7 +28,9 @@ function* scan(css: string): Generator<Token> {
     const { space, string, number, unit, ident, open, punct } = match.groups!;
     if (space) continue;
     if (string) yield { kind: 'string', value: string };
-    else if (number) yield { kind: unit ? 'dimension' : 'number', value: unit ? identifier(unit) : number };
+    else if (number) yield {
+      kind: unit ? 'dimension' : 'number', value: unit ? identifier(unit) : number, number: Number(number),
+    };
     else if (ident) {
       const value = identifier(ident);
       if (open && value === 'url' && !/^[\t\n\f\r ]*["']/.test(css.slice(token.lastIndex))) {
@@ -57,27 +59,31 @@ export function fallbackKeyword(css: string): string | undefined {
     return true;
   };
   const url = (): boolean => take('url') || (take('function', 'url') && take('string') && take(')'));
-  const dimension = (): boolean =>
-    next?.kind === 'dimension' && RESOLUTION.has(next.value) && take('dimension');
+  const dimension = (nonnegative = false): boolean =>
+    (!nonnegative || (next?.number ?? -1) >= 0) && next?.kind === 'dimension' && RESOLUTION.has(next.value) && take('dimension');
   const resolution = (): boolean => {
-    if (dimension()) return true;
+    if (dimension(true)) return true;
     if (next?.kind !== 'function' || !MATH.has(next.value)) return false;
     take('function');
     let depth = 1;
     let operand = false;
+    let hasResolution = false;
     while (next && depth > 0) {
       if (take(')')) {
         if (!operand) return false;
         depth--;
+      } else if (operand) {
+        if (!take('+') && !take('-') && !take('*') && !take('/') && !take(',')) return false;
+        operand = false;
       } else if (take('(') || (next.kind === 'function' && MATH.has(next.value) && take('function'))) {
         depth++;
-        operand = false;
-      } else if (take('number') || dimension()) {
+      } else if (dimension()) {
+        hasResolution = true;
         operand = true;
-      } else if (operand && (take('+') || take('-') || take('*') || take('/') || take(','))) operand = false;
+      } else if (take('number')) operand = true;
       else return false;
     }
-    return depth === 0;
+    return depth === 0 && hasResolution;
   };
   const type = (): boolean => take('function', 'type') && take('string') && take(')');
   const imageSet = (): boolean => {
