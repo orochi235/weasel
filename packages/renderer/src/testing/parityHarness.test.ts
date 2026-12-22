@@ -50,10 +50,10 @@ describe('renderEach', () => {
   it('destroys its readback buffer when mapping it fails', async () => {
     const fake = fakeGpuDevice(4, 4);
     fake.failMaps = true;
-    const { gl } = createGLRecorder();
+    const { gl } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
     const b = {
       gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
-      canvas: { getContext: () => fake.context },
+      canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
     } as unknown as Parameters<typeof renderEach>[0];
     await expect(renderEach(b, [])).rejects.toThrow();
     expect(fake.buffers.filter((o) => !o.destroyed)).toEqual([]);
@@ -153,4 +153,22 @@ it('unconfigures a canvas when renderer allocation fails after configuration', a
   }) as typeof HTMLCanvasElement.prototype.getContext);
   await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('allocation failed');
   expect(unconfigure).toHaveBeenCalledOnce();
+});
+
+it('uses current drawing buffer dimensions after resizing and rejects mismatched shapes', async () => {
+  const fake = fakeGpuDevice(4, 4);
+  const { gl, calls } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  fake.canvas.width = 8;
+  fake.canvas.height = 6;
+  Object.assign(gl, { drawingBufferWidth: 8, drawingBufferHeight: 6 });
+  const frame = await renderEach(b, []);
+  expect(frame.gl).toHaveLength(8 * 6 * 4);
+  expect(frame.gpu).toHaveLength(8 * 6 * 4);
+  expect(calls.find((call) => call.name === 'readPixels')?.args.slice(0, 4)).toEqual([0, 0, 8, 6]);
+  Object.assign(gl, { drawingBufferWidth: 6, drawingBufferHeight: 8 });
+  await expect(renderEach(b, [])).rejects.toThrow(/differ in size/);
 });

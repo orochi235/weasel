@@ -154,7 +154,11 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
       built.gl = gl;
       const gpu = new WeaselRenderer({ gpu: { device: gpuDevice, canvas, antialias }, width, height, dpr });
       built.gpu = gpu;
-      return { gl, gpu, glContext, canvas, device: gpuDevice, width: glCanvas.width, height: glCanvas.height };
+      return {
+        gl, gpu, glContext, canvas, device: gpuDevice,
+        get width() { return glContext.drawingBufferWidth; },
+        get height() { return glContext.drawingBufferHeight; },
+      };
     });
     opened.push(b);
     return b;
@@ -187,9 +191,7 @@ export function releaseDevice(): void {
   void held?.then((gpu) => gpu.destroy(), () => {});
 }
 
-function readGl(b: Backends): Uint8Array {
-  const gl = b.glContext;
-  const { width, height } = b;
+function readGl(gl: WebGL2RenderingContext, width: number, height: number): Uint8Array {
   const px = new Uint8Array(width * height * 4);
   gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const out = new Uint8Array(px.length);
@@ -199,10 +201,9 @@ function readGl(b: Backends): Uint8Array {
 }
 
 /** The canvas texture, read before the task ends and it is shown. */
-async function readGpu(b: Backends): Promise<Uint8Array> {
+async function readGpu(b: Backends, width: number, height: number): Promise<Uint8Array> {
   const context = b.canvas.getContext('webgpu') as GPUCanvasContext;
   const texture = context.getCurrentTexture();
-  const { width, height } = b;
   const stride = Math.ceil((width * 4) / 256) * 256;
   const buffer = b.device.createBuffer({ size: stride * height, usage: BufferUsage.COPY_DST | BufferUsage.MAP_READ });
   try {
@@ -257,23 +258,33 @@ export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly =
 
 /** Render `commands` on both backends: what each canvas holds, rows top-down. */
 export async function renderEach(b: Backends, commands: DrawCommand[], view?: GlMat3): Promise<{ gl: Uint8Array; gpu: Uint8Array }> {
-  b.gl.render(commands, view);
-  const gl = readGl(b);
-  const gpu = await scoped(b.device, 'the frame', () => {
+  const { gl, gpu } = await renderFrame(b, commands, view);
+  return { gl, gpu };
+}
+
+function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
+  return scoped(b.device, 'the frame', async () => {
+    b.gl.render(commands, view);
     // Headless Chromium hands an off-screen canvas an invalid texture on every
     // frame after its first until the context is configured again; the
     // renderer draws into a buffer of its own, which that leaves alone.
     configureCanvas(b.canvas.getContext('webgpu') as GPUCanvasContext, b.device);
     b.gpu.render(commands, view);
-    return readGpu(b);
+    const { width, height } = b.canvas;
+    const { drawingBufferWidth, drawingBufferHeight } = b.glContext;
+    if (width !== drawingBufferWidth || height !== drawingBufferHeight) {
+      throw new Error(`parity: the drawing buffers differ in size (WebGL ${drawingBufferWidth}×${drawingBufferHeight}, WebGPU ${width}×${height})`);
+    }
+    const gl = readGl(b.glContext, width, height);
+    const gpu = await readGpu(b, width, height);
+    return { gl, gpu, width };
   });
-  return { gl, gpu };
 }
 
 /** Render `commands` on both backends and compare what each canvas holds. */
 export async function renderBoth(b: Backends, commands: DrawCommand[], view?: GlMat3, interiorOnly = false): Promise<Diff> {
-  const { gl, gpu } = await renderEach(b, commands, view);
-  return diff(gl, gpu, b.width, interiorOnly);
+  const { gl, gpu, width } = await renderFrame(b, commands, view);
+  return diff(gl, gpu, width, interiorOnly);
 }
 
 /** The line a failure prints, and every case logs, so a run's log is the parity table. */
