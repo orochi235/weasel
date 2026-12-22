@@ -9,7 +9,7 @@ import { entryScale, formatUnit, resolveUnit, type FormatUnitOptions, type Unit,
 export interface UnitScope {
   system: UnitSystem;
   /** What one of this scope's base units is worth in the enclosing scope's
-   *  base units. Absent is 1, which is also what the outermost scope has. */
+   *  base units. Absent is 1. The outermost scope's scale is ignored. */
   scale?: UnitEntry;
   /** How large the scope's frame is drawn in the enclosing one: a drawer's
    *  plan inset at 0.4 says 0.4. It declares a magnification that something
@@ -26,29 +26,32 @@ export function magnificationOf(scopes: readonly UnitScope[]): number {
   return m;
 }
 
+const boundariesOf = (scopes: readonly UnitScope[]): readonly UnitScope[] => scopes.slice(1);
+
 /** A measure in the innermost scope's base units, in the outermost's. `scopes` runs outermost first. */
 export function toRoot(base: number, scopes: readonly UnitScope[]): number {
   let n = base;
-  for (let i = scopes.length - 1; i >= 0; i--) {
-    const { factor, offset } = entryScale(scopes[i]!.scale ?? 1);
+  const boundaries = boundariesOf(scopes);
+  for (let i = boundaries.length - 1; i >= 0; i--) {
+    const { factor, offset } = entryScale(boundaries[i]!.scale ?? 1);
     n = n * factor + offset;
   }
   return n;
 }
 
-/** What one innermost base unit of length is worth in the outermost scope's base units: every scope's factor,
+/** What one innermost base unit of length is worth in the outermost scope's base units: every nested scope's factor,
  *  multiplied. A length or a size has no offset, which {@link toRoot} adds for a position; and taking
  *  `toRoot(1) - toRoot(0)` loses it to rounding beside a large offset. `scopes` runs outermost first. */
 export function lengthInRoot(scopes: readonly UnitScope[]): number {
   let n = 1;
-  for (const scope of scopes) n *= entryScale(scope.scale ?? 1).factor;
+  for (const scope of boundariesOf(scopes)) n *= entryScale(scope.scale ?? 1).factor;
   return n;
 }
 
 /** The inverse of {@link toRoot}: an outermost-scope measure in the innermost scope's base units. */
 export function fromRoot(rootBase: number, scopes: readonly UnitScope[]): number {
   let n = rootBase;
-  for (const scope of scopes) {
+  for (const scope of boundariesOf(scopes)) {
     const { factor, offset } = entryScale(scope.scale ?? 1);
     n = (n - offset) / factor;
   }

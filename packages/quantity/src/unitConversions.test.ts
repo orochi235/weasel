@@ -7,6 +7,7 @@ import { parseUnitExpr, resolveUnitExpr } from './unitExpr';
 import { registerUnit } from './catalog';
 import { rescaledTones, toneAt, type Tones } from './tones';
 import { scaleBar } from './scaleBar';
+import { toRoot, fromRoot, lengthInRoot } from './scope';
 
 const axes = { base: 'up', units: { up: 1, down: -1 } };
 
@@ -95,4 +96,13 @@ it('only treats signs on a literal as part of a temperature point', () => {
   expect(resolveUnitExpr('-10degC', { unitSystem })).toBeCloseTo(263.15);
   expect(() => resolveUnitExpr('-(10degC)', { unitSystem })).toThrow(/point/);
   expect(() => resolveUnitExpr('+(10degC)', { unitSystem })).toThrow(/point/);
+});
+
+it('converts only at boundaries between scopes', () => {
+  const root = { system: axes, scale: { factor: 4, offset: 100 } };
+  const nested = { system: axes, scale: { factor: -2, offset: 3 } };
+  expect(toRoot(5, [root])).toBe(5);
+  expect(toRoot(5, [root, nested])).toBe(-7);
+  expect(fromRoot(-7, [root, nested])).toBe(5);
+  expect(lengthInRoot([root, nested])).toBe(-2);
 });
