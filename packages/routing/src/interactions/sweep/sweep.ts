@@ -90,7 +90,14 @@ function itemAt<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], x: number,
 /** The item `el` is or is inside, up to `surface`, or `null`. */
 function itemOf<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], from: Element | null): SweepItem<K> | null {
   if (!from || !containsComposed(surface, from)) return null;
-  for (let el: Element | null = from; el && el !== surface; el = flatParentOf(el)) {
+  const root = surface.getRootNode() as Partial<ShadowRoot>;
+  const parent = (el: Element): Element | null => {
+    if (root.mode === 'closed' && el.parentElement === root.host) {
+      return [...root.querySelectorAll!('slot')].find((slot) => slot.assignedNodes().includes(el)) ?? null;
+    }
+    return flatParentOf(el);
+  };
+  for (let el: Element | null = from; el && el !== surface; el = parent(el)) {
     const key = keyOf(el);
     if (key !== undefined) return { key, element: el };
   }
