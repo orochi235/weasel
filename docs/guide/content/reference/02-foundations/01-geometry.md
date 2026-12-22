@@ -80,6 +80,7 @@ builds the world-to-screen `GlMat3` for a `View`.
 | `boundsOfCoords(coords)` | The tight `Box` of an interleaved stream, or `null` when empty. |
 | `unionBox`, `boxContainsPoint`, `boxContainsBox`, `boxesIntersect` | The `Box` operations, all edges inclusive. |
 | `rectsIntersect(a, b)`, `rectsOverlap(a, b)` | Whether two rects meet, edges included; and whether they share interior, so rects that only touch answer false. |
+| `rectsCross(a, b)` | As `rectsOverlap`, but a rect with no width or height counts where it runs strictly inside the other. |
 | `rectContainsPoint`, `rectContainsPointHalfOpen` | Inclusive; and left and top edges in, right and bottom out, so tiled rects never both claim a point. |
 | `rectBetween`, `growRect`, `rectsEqual`, `unionRects`, `rectToContour` | A rect from two corners, grown, compared, united (`null` for none), and as a clockwise ring of corners. |
 | `viewWorldToScreen`, `viewScreenToWorld`, `viewRectToScreen` | Points and rects through a `View`. A flipped axis still gives a rect of positive size. |

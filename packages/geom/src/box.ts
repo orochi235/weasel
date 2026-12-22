@@ -78,6 +78,12 @@ export function rectsOverlap(a: Readonly<Rect>, b: Readonly<Rect>): boolean {
     Math.max(a.y, b.y) < Math.min(a.y + a.height, b.y + b.height);
 }
 
+/** Whether `a` and `b` reach past each other's edges on both axes. As {@link rectsOverlap}, but a rect with no
+ *  width or height counts where it runs strictly inside the other: a click against a shape, a marquee against a line. */
+export function rectsCross(a: Readonly<Rect>, b: Readonly<Rect>): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
 /** Whether `a` and `b` meet, edges inclusive: rects touching along an edge or
  *  at a corner answer true. {@link rectsOverlap} is the interior-only test. */
 export function rectsIntersect(a: Readonly<Rect>, b: Readonly<Rect>): boolean {

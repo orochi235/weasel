@@ -14,7 +14,7 @@ import {
   rectBetween,
   polygonIntersectsPath,
   type Path,
-  type PolygonPath, rectsOverlap,
+  type PolygonPath, rectsCross,
 } from '@weasel-js/geom';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { LassoHitMode } from 'core/adapters/types';
@@ -173,9 +173,9 @@ export function regionTakes(
   }
   const drawn = silhouette ? pose : outline();
   if (!filled()) return polygonIntersectsPath(region.verts, drawn, { filled: false });
-  // Two axis-aligned rects meet exactly when their boxes overlap.
+  // Two axis-aligned rects meet exactly when their boxes cross, a flat one included.
   if (drawn.kind === 'rect' && region.isRect) {
-    return rectsOverlap(drawn, ab);
+    return rectsCross(drawn, ab);
   }
   return polygonIntersectsPath(region.verts, drawn);
 }
