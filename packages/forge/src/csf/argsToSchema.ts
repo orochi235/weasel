@@ -268,8 +268,9 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
     case 'switch':
       return f.boolean(def()).switch();
     case 'text':
-    case 'textarea':
       return f.string(def());
+    case 'textarea':
+      return f.string(def()).textarea();
     case 'color':
       return f.color(def());
     case 'select':
