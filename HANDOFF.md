@@ -38,6 +38,18 @@ then "make sure codex has permissions to start running guided fix rounds in weas
   a lens's copy of a story never drives its trial's controls; a newly opened isolated trial shows every control until its own frame answers.
 - **Package splits:** explained to him, not yet decided. See "Next TODO work" below.
 
+## In flight: overnight skulkr backlog drain (2026-12-21 evening)
+
+Mike's words: "i want to clear out the weasel skulkr backlog overnight. triage and fix as necessary, passing the baton as needed."
+That is his OK to run fix and triage drains (normally each round needs it).
+
+- skulkr is `node ~/src/skulkr/bin/skulkr.mjs … --tenant weasel` (no `skulkr` on PATH in this shell). State: `~/.local/state/weasel-skulkr/scour/`.
+- Started 04:39Z: `scour fix run` over all 84 areas in `fix ls` (955 open defects; 2 fix lanes), and `scour triage run` over its 11 areas
+  (1 lane). Drain logs: `fix-drain.log`, `triage-drain.log`; each run logs to `fix-<area>.log` / `triage-<area>.log`.
+- Watch: a run that dies stops the fix drain (its area goes back to the head); restart with `scour fix run` naming the areas still in `fix ls`
+  (bare `run` clears the cut). Red landings: read the run's log, fix the failure, `scour drive <n> --land` or `scour fix <area> --land`.
+- Questions a fix run or triage raises that the code or CLAUDE.md settles get ruled (`skulkr-rule` skill); the rest go on the rulings form.
+
 ## In flight: working towards a release (2026-12-18)
 
 Mike's words: "ideally we're getting ready for a release" (2026-12-18). He has not asked for the release or a publish. His ruling of
