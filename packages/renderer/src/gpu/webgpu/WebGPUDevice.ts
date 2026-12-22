@@ -77,6 +77,10 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     return deviceIsLost(this.device);
   }
 
+  canvasResized(): void {
+    this.canvas.dispose();
+  }
+
   canvasSize(): { width: number; height: number } {
     return { width: this.surface.width, height: this.surface.height };
   }

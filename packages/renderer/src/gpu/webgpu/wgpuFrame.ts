@@ -1,3 +1,4 @@
+import { CanvasTarget } from './wgpuTargets';
 /**
  * The command encoder, the open pass, and the uniform ring, and the one rule
  * that keeps them ordered as GL orders its calls: a queue write lands before
@@ -162,6 +163,10 @@ export class Frame implements ResourceHost {
 
   private open(pass: OpenPass, clearColor: boolean, clearStencil: boolean): void {
     const { target } = pass;
+    if (target instanceof CanvasTarget && !target.frameTexture()) {
+      clearColor = true;
+      clearStencil = true;
+    }
     const color: GPURenderPassColorAttachment = {
       view: target.colorView(), resolveTarget: target.resolveView(), loadOp: clearColor ? 'clear' : 'load', storeOp: 'store',
       clearValue: [0, 0, 0, 0],

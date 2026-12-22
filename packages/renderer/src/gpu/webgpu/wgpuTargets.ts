@@ -177,7 +177,11 @@ export class CanvasTarget implements PassAttachments {
    *  resizing a WebGL canvas clears its buffer. */
   frameTexture(): GPUTexture | null {
     const drawn = this.drawn();
-    return drawn && drawn.width === this.width && drawn.height === this.height ? drawn : null;
+    if (drawn && (drawn.width !== Math.max(1, this.width) || drawn.height !== Math.max(1, this.height))) {
+      this.dispose();
+      return null;
+    }
+    return drawn;
   }
 
   private drawn(): GPUTexture | null { return this.resolved ?? this.color; }
@@ -189,7 +193,7 @@ export class CanvasTarget implements PassAttachments {
   markUsed(): void {}
 
   finish(encoder: GPUCommandEncoder): void {
-    const frame = this.drawn();
+    const frame = this.frameTexture();
     // A canvas with no area has no valid current texture, and copying into one voids the submit.
     if (!frame || this.width === 0 || this.height === 0) return;
     const into = this.context.getCurrentTexture();

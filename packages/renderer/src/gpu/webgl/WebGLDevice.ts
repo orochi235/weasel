@@ -71,6 +71,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     return this.gl.isContextLost() === true;
   }
 
+  canvasResized(): void {}
+
   canvasSize(): { width: number; height: number } {
     return { width: this.gl.drawingBufferWidth, height: this.gl.drawingBufferHeight };
   }

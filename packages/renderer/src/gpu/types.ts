@@ -276,6 +276,8 @@ export interface GpuDevice {
   readonly compilesInBackground: boolean;
   readonly limits: GpuLimits;
   isContextLost(): boolean;
+  /** Discard preserved canvas contents after writing its backing dimensions, even if the size is unchanged. */
+  canvasResized(): void;
   /** The canvas target's size in pixels. */
   canvasSize(): { readonly width: number; readonly height: number };
   /** Put the device in its frame-start state, forgetting anything it believed
