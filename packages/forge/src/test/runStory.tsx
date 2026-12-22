@@ -1,3 +1,5 @@
+import { HeldClock } from '@weasel-js/labkit';
+import { clockSpecOf } from '../timeline/clockSpec';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { type RefObject, useEffect, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
@@ -44,7 +46,11 @@ function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: Tes
     setConfig: (path: string, value: unknown) => setConfigState((prev: unknown) => withConfigValueAt(prev, path, value)),
     setState,
   };
-  return <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
+  const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
+  const timeline = story.timeline?.(storyConfig(config), null);
+  if (!timeline) return trial;
+  const spec = clockSpecOf(timeline);
+  return <HeldClock spec={spec} at={spec.origin ?? 0}>{trial}</HeldClock>;
 }
 
 /** Options for `runStory`. */
