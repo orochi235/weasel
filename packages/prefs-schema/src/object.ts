@@ -50,6 +50,7 @@ function withField(base: Record<string, unknown>, [step, ...rest]: string[], val
   const held = getOwn(base, step);
   if (value === undefined && rest.length > 0 && !isObject(held)) return base;
   const next = rest.length === 0 ? value : withField(isObject(held) ? held : {}, rest, value);
+  if (value === undefined && (rest.length === 0 ? !Object.hasOwn(base, step) : next === held)) return base;
   const drops = next === undefined || (rest.length > 0 && Object.keys(next as object).length === 0);
   if (!drops) return { ...base, [step]: next };
   const { [step]: _dropped, ...kept } = base;
