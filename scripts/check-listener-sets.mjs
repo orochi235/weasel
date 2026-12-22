@@ -27,6 +27,7 @@ const ALLOWED = new Map([
   ['packages/core/src/core/scene/notifier.ts', 'not subscribers: the notices one hold queued, deduplicated, run once when it settles and cleared'],
   ['packages/labkit/src/trial/trialHistory.ts', 'not subscribers: the re-renders a mount or release put off from an insertion effect, deduplicated, run once from layout and cleared'],
   ['packages/d3/src/transitionProgress.ts', 'not subscribers: the continuations a chain queues on its own items, taken and run once'],
+  ['packages/d3/src/pendingRemovals.ts', ['not subscribers: the cancels of the removals pending on a node, of which a join runs those held at its write, once the write has succeeded', 2]],
   ['packages/animator/src/target.ts', 'not subscribers: the stops of animations over many targets, run once when this one is stopped'],
   ['packages/core/src/domains/ingestion/contentHandlers.ts', ['not subscribers: the removals of the live registrations, all of them for the test reset and per id for a replacement to retire', 3]],
   ['packages/storage/src/memory.ts', 'each subscriber is told in a microtask of its own, after checking it is still subscribed'],
