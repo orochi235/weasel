@@ -84,7 +84,7 @@ describe('removing marks', () => {
   it('removes marks by their places as given, skips a place holding a step, and clears message flags', () => {
     let d = insertMark(data, { kind: 'activate', participant: 'c' }, top(0));
     d = insertMark(d, { kind: 'deactivate', participant: 'c' }, top(3));
-    const next = removeMarks(d, [{ place: top(0) }, { place: top(3) }, { place: top(1) }, { message: 'm1', flag: 'activate' }]);
+    const next = removeMarks(d, [{ place: top(0) }, { place: top(0) }, { place: top(3) }, { place: top(1) }, { message: 'm1', flag: 'activate' }]);
     expect(ids(next.steps)).toEqual(ids(data.steps));
     expect('activate' in findStep(next.steps, 'm1')!).toBe(false);
   });

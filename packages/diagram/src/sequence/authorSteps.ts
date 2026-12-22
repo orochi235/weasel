@@ -159,13 +159,21 @@ export function removeStepAt(data: SequenceData, at: StepPlace): SequenceData {
  * does not shift the next. A place holding anything but a mark is left alone.
  */
 export function removeMarks(data: SequenceData, refs: readonly SeqMarkRef[]): SequenceData {
-  const key = (p: StepPlace['parent']) => (p === null ? '' : `${p.fragment}/${p.section}`);
-  const places = refs.flatMap((r) => ('place' in r ? [r.place] : []))
-    .filter((p) => {
-      const s = stepListOf(data.steps, p.parent)?.[p.index];
-      return s !== undefined && !hasId(s);
-    })
-    .sort((a, b) => (key(a.parent) === key(b.parent) ? b.index - a.index : key(a.parent) < key(b.parent) ? -1 : 1));
+  const seen = new Map<string, Set<number>>();
+  const places = refs.flatMap((r) => {
+    if (!('place' in r)) return [];
+    const { place } = r;
+    const list = stepListOf(data.steps, place.parent);
+    if (list === null) return [];
+    const step = list[place.index];
+    if (step === undefined || hasId(step)) return [];
+    const key = place.parent === null ? '' : `${place.parent.fragment}/${place.parent.section}`;
+    const indices = seen.get(key) ?? new Set<number>();
+    if (indices.has(place.index)) return [];
+    indices.add(place.index);
+    seen.set(key, indices);
+    return [place];
+  }).sort((a, b) => b.index - a.index);
   let next = places.reduce((d, p) => removeStepAt(d, p), data);
   for (const r of refs) if ('message' in r) next = setMessageActivation(next, r.message, { [r.flag]: undefined });
   return next;
