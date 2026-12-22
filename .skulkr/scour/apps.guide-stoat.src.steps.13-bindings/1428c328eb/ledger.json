@@ -7,6 +7,7 @@
   "apps/guide-stoat/src/steps/13-bindings/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/13-bindings/PageCaption.tsx",
   "apps/guide-stoat/src/steps/13-bindings/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/13-bindings/StartColor.tsx",
   "apps/guide-stoat/src/steps/13-bindings/Stoat.css",
   "apps/guide-stoat/src/steps/13-bindings/Stoat.tsx",
   "apps/guide-stoat/src/steps/13-bindings/TreePanel.tsx",
@@ -369,5 +370,15 @@
   }
  ],
  "target": 1000,
- "lines": 1049
+ "lines": 1049,
+ "reviewAt": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+ "fixMoves": [
+  {
+   "run": 821,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+   "changed": true
+  }
+ ]
 }
