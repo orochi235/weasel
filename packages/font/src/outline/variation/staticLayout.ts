@@ -64,15 +64,32 @@ const bitCount = (format: number): number => {
   return n;
 };
 
-/** A value format without a device offset that has no value beside it: the value takes that offset's slot, so a record
- *  keeps its size. */
-const settledFormat = (format: number): number => {
+/** Device-only columns keep their offsets unless a VariationIndex needs the slot. In a mixed column the delta
+ *  takes precedence and the ppem adjustment is dropped. */
+function settledFormat(v: DataView, format: number, records: ValueRecords): number {
   const alone = (format >> 4) & ~format & 0xf;
-  return (format & ~(alone << 4)) | alone;
-};
+  let converted = 0;
+  if (alone) records((at, parent) => {
+    let slot = at;
+    for (let bit = 0; bit < 8; bit++) {
+      if (!(format & (1 << bit))) continue;
+      if (bit >= 4 && (alone & (1 << (bit - 4)))) {
+        const offset = v.getUint16(slot);
+        const target = parent + offset + 4;
+        if (offset && target + 2 <= v.byteLength && v.getUint16(target) === VARIATION_INDEX) {
+          converted |= 1 << (bit - 4);
+        }
+      }
+      slot += 2;
+    }
+  });
+  return (format & ~(converted << 4)) | converted;
+}
 
-/** Rewrites the ValueRecord of `format` at `at` in `settledFormat(format)`, its device offsets counting from `parent`. */
-function settleValue(p: Patch, at: number, format: number, parent: number): void {
+type ValueRecords = (visit: (at: number, parent: number) => void) => void;
+
+/** Rewrites a ValueRecord, keeping its size and the base of its device offsets. */
+function settleValue(p: Patch, at: number, format: number, out: number, parent: number): void {
   if (!(format & 0xf0) || !first(p, 'value', at)) return;
   const { v } = p;
   const slots = new Map<number, number>();
@@ -83,7 +100,6 @@ function settleValue(p: Patch, at: number, format: number, parent: number): void
     slot += 2;
   }
   slot = at;
-  const out = settledFormat(format);
   for (let bit = 0; bit < 8; bit++) {
     if (!(out & (1 << bit))) continue;
     if (bit < 4) v.setInt16(slot, clamp16((slots.get(bit) ?? 0) + (deltaAt(p, parent, slots.get(bit + 4) ?? 0) ?? 0)));
@@ -112,8 +128,13 @@ function settleSingle(p: Patch, sub: number): void {
   const count = p.v.getUint16(sub) === 1 ? 1 : p.v.getUint16(sub + 6);
   const start = p.v.getUint16(sub) === 1 ? sub + 6 : sub + 8;
   p.spend(count);
-  for (let i = 0; i < count; i++) settleValue(p, start + i * bitCount(format) * 2, format, sub);
-  p.v.setUint16(sub + 4, settledFormat(format));
+  const stride = bitCount(format) * 2;
+  const records: ValueRecords = (visit) => {
+    for (let i = 0; i < count; i++) visit(start + i * stride, sub);
+  };
+  const out = settledFormat(p.v, format, records);
+  records((at, parent) => settleValue(p, at, format, out, parent));
+  p.v.setUint16(sub + 4, out);
 }
 
 function settlePair(p: Patch, sub: number): void {
@@ -121,27 +142,40 @@ function settlePair(p: Patch, sub: number): void {
   const [one, two] = [v.getUint16(sub + 4), v.getUint16(sub + 6)];
   if (!((one | two) & 0xf0)) return;
   const [size1, size2] = [bitCount(one) * 2, bitCount(two) * 2];
-  const pair = (at: number, parent: number) => {
-    settleValue(p, at, one, parent);
-    settleValue(p, at + size1, two, parent);
-  };
-  if (v.getUint16(sub) === 1) {
-    const sets = v.getUint16(sub + 8);
-    p.spend(sets);
-    for (let s = 0; s < sets; s++) {
-      const set = sub + v.getUint16(sub + 10 + s * 2);
-      if (!first(p, 'set', set)) continue;
-      const count = v.getUint16(set);
-      p.spend(count);
-      for (let i = 0; i < count; i++) pair(set + 4 + i * (2 + size1 + size2), set);
+  const ranges = pairRanges(p, sub, size1 + size2);
+  const pairs: ValueRecords = (visit) => {
+    for (const { start, count, stride, parent } of ranges) {
+      for (let i = 0; i < count; i++) visit(start + i * stride, parent);
     }
-  } else {
+  };
+  const out1 = settledFormat(v, one, pairs);
+  const out2 = settledFormat(v, two, (visit) => pairs((at, parent) => visit(at + size1, parent)));
+  pairs((at, parent) => {
+    settleValue(p, at, one, out1, parent);
+    settleValue(p, at + size1, two, out2, parent);
+  });
+  v.setUint16(sub + 4, out1);
+  v.setUint16(sub + 6, out2);
+}
+
+function pairRanges(p: Patch, sub: number, size: number) {
+  const { v } = p;
+  if (v.getUint16(sub) !== 1) {
     const count = v.getUint16(sub + 12) * v.getUint16(sub + 14);
     p.spend(count);
-    for (let i = 0; i < count; i++) pair(sub + 16 + i * (size1 + size2), sub);
+    return [{ start: sub + 16, count, stride: size, parent: sub }];
   }
-  v.setUint16(sub + 4, settledFormat(one));
-  v.setUint16(sub + 6, settledFormat(two));
+  const ranges: { start: number; count: number; stride: number; parent: number }[] = [];
+  const sets = v.getUint16(sub + 8);
+  p.spend(sets);
+  for (let s = 0; s < sets; s++) {
+    const set = sub + v.getUint16(sub + 10 + s * 2);
+    if (!first(p, 'set', set)) continue;
+    const count = v.getUint16(set);
+    p.spend(count);
+    ranges.push({ start: set + 4, count, stride: 2 + size, parent: set });
+  }
+  return ranges;
 }
 
 /** A cursive, mark-to-base, mark-to-ligature or mark-to-mark subtable: all anchors. */

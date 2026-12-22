@@ -40,6 +40,8 @@ const MORE_COMPONENTS = 0x0020;
 const HAS_XY_SCALE = 0x0040;
 const HAS_MATRIX = 0x0080;
 const HAS_INSTRUCTIONS = 0x0100;
+const hasInstructions = (components: readonly Component[]): boolean =>
+  components.some(({ flags }) => (flags & HAS_INSTRUCTIONS) !== 0);
 export const USE_MY_METRICS = 0x0200;
 const OVERLAP_COMPOUND = 0x0400;
 
@@ -86,7 +88,7 @@ function parseGlyph(v: DataView): Glyph {
   if (v.byteLength === 0) return { kind: 'empty' };
   const contours = v.getInt16(0);
   if (contours < 0) return parseComposite(v);
-  return contours === 0 ? { kind: 'empty' } : parseSimple(v, contours);
+  return parseSimple(v, contours);
 }
 
 const bytesAt = (v: DataView, at: number, length: number): Uint8Array => {
@@ -100,7 +102,7 @@ function parseSimple(v: DataView, contours: number): Glyph {
   let at = 10 + contours * 2;
   const instructions = bytesAt(v, at + 2, v.getUint16(at));
   at += 2 + instructions.length;
-  const count = ends[contours - 1]! + 1;
+  const count = (ends.at(-1) ?? -1) + 1;
   const flags = new Uint8Array(count);
   for (let i = 0; i < count;) {
     const flag = v.getUint8(at++);
@@ -147,7 +149,7 @@ function parseComposite(v: DataView): Glyph {
     else if (flags & HAS_MATRIX) matrix = [scale(), scale(), scale(), scale()];
     components.push({ flags, gid, args, matrix });
   } while (flags & MORE_COMPONENTS);
-  const instructions = flags & HAS_INSTRUCTIONS ? bytesAt(v, at + 2, v.getUint16(at)) : new Uint8Array(0);
+  const instructions = hasInstructions(components) ? bytesAt(v, at + 2, v.getUint16(at)) : new Uint8Array(0);
   return { kind: 'composite', components, instructions };
 }
 
@@ -176,7 +178,7 @@ export function writeGlyph(glyph: Glyph, bounds: Bounds): Uint8Array {
       const scales = c.flags & HAS_SCALE ? [xx] : c.flags & HAS_XY_SCALE ? [xx, yy] : c.flags & HAS_MATRIX ? [xx, xy, yx, yy] : [];
       for (const s of scales) u16(s);
     });
-    if (glyph.components.at(-1)!.flags & HAS_INSTRUCTIONS) {
+    if (hasInstructions(glyph.components)) {
       u16(glyph.instructions.length);
       for (const b of glyph.instructions) out.push(b);
     }

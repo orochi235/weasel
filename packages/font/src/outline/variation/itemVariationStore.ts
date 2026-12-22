@@ -12,7 +12,9 @@ import { inRange } from './inRange';
 export type DeltaOf = (outer: number, inner: number) => number;
 
 /** The store at `at` in `table`, at normalized `coords`; `null` when it cannot be read or states another number of axes. */
-export function itemVariationStore(table: DataView, at: number, coords: readonly number[]): DeltaOf | null {
+export function itemVariationStore(
+  table: DataView, at: number, coords: readonly number[], strictRows = false,
+): DeltaOf | null {
   return inRange(() => {
     if (at === 0 || table.getUint16(at) !== 1) return null;
     const scalars = regionScalars(table, at + table.getUint32(at + 2), coords);
@@ -26,13 +28,14 @@ export function itemVariationStore(table: DataView, at: number, coords: readonly
       const key = outer * 0x10000 + inner;
       const known = memo.get(key);
       if (known !== undefined) return known;
-      const delta = inRange(() => {
+      const readRow = () => {
         const data = at + table.getUint32(at + 8 + outer * 4);
         const columns = table.getUint16(data + 4);
         if (inner >= table.getUint16(data) || columns === 0 || columns > left) return 0;
         left -= columns;
         return rowDelta(table, data, inner, scalars);
-      }) ?? 0;
+      };
+      const delta = (strictRows ? readRow() : inRange(readRow)) ?? 0;
       memo.set(key, delta);
       return delta;
     };
@@ -60,7 +63,7 @@ function rowDelta(table: DataView, data: number, inner: number, scalars: readonl
   const columns = table.getUint16(data + 4);
   const wordField = table.getUint16(data + 2);
   const words = wordField & 0x7fff;
-  if (words > columns) return 0;
+  if (words > columns) throw new RangeError('variation row has more wide deltas than columns');
   const [wide, narrow] = wordField & 0x8000 ? [4, 2] : [2, 1];
   let at = data + 6 + columns * 2 + inner * (words * wide + (columns - words) * narrow);
   let delta = 0;

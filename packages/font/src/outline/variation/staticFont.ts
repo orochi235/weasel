@@ -5,7 +5,7 @@
 
 import { tableOf } from '../sfnt';
 import { copyTables, writeSfnt } from '../writeSfnt';
-import { longMetrics } from './advances';
+import { longMetrics, variationMetrics } from './advances';
 import { withFeaturesAt } from './featureVariations';
 import type { FontInstance } from './fontInstance';
 import { type Bounds, type Glyph, writeGlyph } from './glyf';
@@ -59,6 +59,8 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const sides = { horizontal: [] as Side[], vertical: [] as Side[] };
   const horizontal = longMetrics(sfnt, 'hmtx', 'hhea');
   const vertical = longMetrics(sfnt, 'vmtx', 'vhea');
+  const vVariation = vertical && variationMetrics(sfnt, 'VVAR', instance.normalized);
+  const hBearing = variationMetrics(sfnt, 'HVAR', instance.normalized)?.bearing;
   glyphs.forEach(({ glyph, bounds }, gid) => {
     const was = glyf.defaultBounds(gid);
     const { left, top, bottom } = glyf.phantoms(gid);
@@ -66,13 +68,15 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
     const h = horizontal?.(gid) ?? { advance: 0, bearing: 0 };
     sides.horizontal.push({
       advance: instance.advanceOf(gid) ?? 0,
-      bearing: Math.round(bounds.xMin - (was.xMin - h.bearing + left)),
+      bearing: hBearing ? h.bearing + Math.round(hBearing(gid)) : Math.round(bounds.xMin - (was.xMin - h.bearing + left)),
       extent: drawn ? bounds.xMax - bounds.xMin : null,
     });
     const v = vertical?.(gid) ?? { advance: 0, bearing: 0 };
     sides.vertical.push({
-      advance: Math.max(0, Math.round(v.advance + top - bottom)),
-      bearing: Math.round(was.yMax + v.bearing + top - bounds.yMax),
+      advance: Math.max(0, Math.round(v.advance + (vVariation ? vVariation.advance(gid) : top - bottom))),
+      bearing: vVariation?.bearing
+        ? v.bearing + Math.round(vVariation.bearing(gid))
+        : Math.round(was.yMax + v.bearing + top - bounds.yMax),
       extent: drawn ? bounds.yMax - bounds.yMin : null,
     });
   });
@@ -157,7 +161,11 @@ function setMetrics(tables: Tables, tag: 'hmtx' | 'vmtx', headerTag: 'hhea' | 'v
 function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void {
   for (const { table, at, delta } of metrics) {
     const data = tables.get(table);
-    if (data && at + 2 <= data.byteLength) addTo(viewOf(data), at, delta);
+    if (!data || at + 2 > data.byteLength) continue;
+    const v = viewOf(data);
+    if (table === 'OS/2' && (at === 74 || at === 76)) {
+      v.setUint16(at, Math.max(0, Math.min(65535, v.getUint16(at) + delta)));
+    } else addTo(v, at, delta);
   }
   const os2 = tables.get('OS/2');
   if (os2 && os2.byteLength >= 8) {
@@ -166,6 +174,19 @@ function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void
     if (wdth !== undefined) {
       const nearest = WIDTHS.reduce((best, w) => (Math.abs(w - wdth) < Math.abs(best - wdth) ? w : best));
       viewOf(os2).setUint16(6, WIDTHS.indexOf(nearest) + 1);
+    }
+  }
+  if (coordinates.ital !== undefined) {
+    const italic = coordinates.ital >= 0.5;
+    const head = tables.get('head');
+    if (head && head.byteLength >= 46) {
+      const v = viewOf(head);
+      v.setUint16(44, (v.getUint16(44) & ~2) | (italic ? 2 : 0));
+    }
+    if (os2 && os2.byteLength >= 64) {
+      const v = viewOf(os2);
+      const selection = v.getUint16(62);
+      v.setUint16(62, italic ? (selection & ~0x40) | 1 : selection & ~1);
     }
   }
   const post = tables.get('post');
