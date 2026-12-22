@@ -69,9 +69,12 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const texture = (desc: GPUTextureDescriptor) => {
     const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: { ...desc }, destroyed: false };
     textures.push(record);
-    const size = desc.size as number[];
+    const size = desc.size;
+    const [width, height = 1, depthOrArrayLayers = 1] = Symbol.iterator in size
+      ? Array.from(size)
+      : [size.width, size.height, size.depthOrArrayLayers];
     return {
-      width: size[0], height: size[1] ?? 1, format: desc.format,
+      width, height, depthOrArrayLayers, format: desc.format,
       createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view }),
       destroy: () => { record.destroyed = true; },
     } as unknown as GPUTexture;
