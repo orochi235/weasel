@@ -232,6 +232,7 @@ rather than from props: `getView()` is the value the next paint uses.
 | `getSurfaceRect()` | The rect of `surface` this canvas paints into, in its CSS pixels. Read live. |
 | `clientToWorld(clientX, clientY)` | A client point in world coordinates, as the canvas converts for hover and hit tests. Unchanged before mount. |
 | `getView()`, `setView(next)`, `subscribeView(fn)` | The view; [§4.7](07-the-view.md#a-canvass-view). `setView` on a controlled canvas goes out through `onViewChange` only, and warns once per mount. |
+| `resolveAll(input, options?)` | Lists matching bindings in dispatch order using the root surface’s live context. Pass `{ evaluateShadowed: true }` to evaluate candidates after the winner. |
 | `requestRedraw()` | Marks the canvas dirty ([§4.4](04-the-paint-loop.md)). |
 | `subscribeFrame(fn)`, `subscribeBeforePaint(fn)`, `subscribeResume(fn)` | After every paint, before every paint, and when the frame loop resumes. Each returns an unsubscribe; a subscriber that throws is logged and skipped. [§4.4](04-the-paint-loop.md). |
 | `getPaintedVersion()` | The `contentVersion` the current pixels came from: on `<SceneCanvas>`, the scene version. 0 before the first paint. [§4.4](04-the-paint-loop.md). |

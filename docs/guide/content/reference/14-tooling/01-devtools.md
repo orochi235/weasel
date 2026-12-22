@@ -305,12 +305,14 @@ the selection's move, resize, and rotate, in the `contribution` slot.
 | `ActionTable` | `actions` | Each registered action: bindings, required deps, and whether it is enabled now. |
 | `RouteTable` | `routes`, `slots` | Every route those bind, with owner, slot, modifiers, and specificity. |
 | `ConflictTable` | `conflicts` | Routes more than one binding claims, as a tie or a shadow. |
-| `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
+| `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?`, `resolve?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
 | `RegistryBrowser` | `categories`, `selected`, `onSelectionChange`, `detail`, `defaultOpen?`, `filter?`, `onFilterChange?` | A filterable list of categories beside a detail pane; the Registry tab is built on it. |
 | `GestureRoute` | `route` | A dispatcher route drawn as a chain of badges; `gestureRouteSegments(route)` gives the segments. |
 
-`ResolutionView` resolves a synthesized input against a stub dep registry, so a row whose target is a predicate, or
-whose verdict is a `disabled` reason, carries a `?`: the live canvas may differ. `slottedTools` and
+Pass `resolve` to evaluate the synthesized input against a live canvas, for example with
+`input => canvas.resolveAll(input, { evaluateShadowed: true })`. The view still marks predicates that
+may need more than the synthesized hit provides. The standalone view uses a stub dep registry and also
+marks disabled reasons that may differ on a live canvas. `slottedTools` and
 `toolSetSignature` are the helpers `useToolReflection` is built on.
 
 ## In production

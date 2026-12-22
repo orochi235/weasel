@@ -119,7 +119,7 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
         <ToolTable tools={reflection.tools} slots={reflection.slots} shortcuts={reflection.shortcuts} />
         <ResolutionView
           resolve={resolve}
-          tools={reflection.tools}
+          tools={reflection.bindingTools}
           actions={actions}
           activeToolId={reflection.activeToolId}
           hotkeyStack={reflection.hotkeyStack}
