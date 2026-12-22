@@ -39,7 +39,8 @@ function textKey(full: string, locale: string, decimal: string): TextKey {
   const plain = { prefix: full, suffix: '', full };
   const groups = NUMBER_RUN.exec(full.trim())?.groups;
   if (!groups) return plain;
-  let { prefix = '', number = '', suffix = '' } = groups;
+  let { prefix = '', number = '' } = groups;
+  const { suffix = '' } = groups;
   if (prefix.endsWith(decimal)) {
     prefix = prefix.slice(0, -decimal.length);
     number = decimal + number;
