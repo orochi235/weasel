@@ -335,3 +335,16 @@ describe('useDragGesture — abandoned render', () => {
     expect(onStartB).not.toHaveBeenCalled();
   });
 });
+
+it('activates a pending gesture on the next move when its threshold is removed', () => {
+  const onActivate = vi.fn();
+  const { result, rerender } = renderHook(({ pending }) => useDragGesture({
+    thresholdReached: pending ? () => false : undefined,
+    onActivate,
+  }), { initialProps: { pending: true } });
+  act(() => result.current.start(P(1, 2), NO_MODS));
+  rerender({ pending: false });
+  act(() => { result.current.move(P(3, 4), NO_MODS); });
+  expect(result.current.phase).toBe('active');
+  expect(onActivate).toHaveBeenCalledOnce();
+});

@@ -40,7 +40,8 @@ export interface UseDragGestureOptions<TScratch = unknown> {
   initScratch?: () => TScratch;
   /** Predicate consulted on each move while phase === 'pending'. Return true
    *  to transition to 'active'. The transition fires onActivate before the
-   *  triggering move's onMove. When omitted, gesture activates at start(). */
+   *  triggering move's onMove. When omitted, the gesture activates at start(), or on the next move
+   *  if the predicate is removed while pending. */
   thresholdReached?: (ctx: DragGestureCtx<TScratch>) => boolean;
   onStart?: (ctx: DragGestureCtx<TScratch>) => void;
   onActivate?: (ctx: DragGestureCtx<TScratch>) => void;
@@ -127,8 +128,8 @@ export function useDragGesture<TScratch = unknown>(
     s.current = point;
     s.modifiers = modifiers;
     const opts = optsRef.current;
-    if (s.phase === 'pending' && opts.thresholdReached) {
-      const reached = opts.thresholdReached(buildCtx());
+    if (s.phase === 'pending') {
+      const reached = opts.thresholdReached?.(buildCtx()) ?? true;
       // A thresholdReached that cancels or restarts has closed this gesture, reached or not.
       if (stateRef.current !== s) return true;
       if (reached) {
