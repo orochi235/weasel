@@ -1111,3 +1111,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   component.** Keep one tree across the switch (the curved wrapper present in both, inert for a line), or restore
   focus to the same item after the swap, shared by all of them. Closes when a test switches each one's run between
   line and arc with an item focused and focus stays on that item.
+- **(P2) [agent] [scour] A d3 `join()` inside a `scene.batch` that throws cancels a pending exit for good: the batch
+  rolls back, but the exited node is never removed.** (2026-12-22; scour area d3, D26.) `Scene` offers no commit or
+  revert hook: `batch` reports a throw only to its caller, and an edit pass added mid-batch does not hear that batch,
+  so `join` can neither wait for the commit nor restore the exit on a rollback. Let code inside a `scene.batch`
+  register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
+  pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
+  removing its node, with a core test of both hooks under nesting.
