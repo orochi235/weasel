@@ -81,6 +81,14 @@ function rastered(): { text: TextDrawCommand; clip: GroupDrawCommand['clip'] }[]
 }
 
 describe('text in a face with no font file and no outlines', () => {
+  it('uses the raster hook when outline lookup throws', async () => {
+    const { bytes } = await writePdf(
+      [{ width: 300, height: 200, commands: [textCmd([run('Hi', CANVAS)])] }],
+      { fonts: { ...registryFontSource, outline: () => { throw new Error('outline failed'); } }, compress: false, rasterize: raster },
+    );
+    expect(latin1(bytes)).toContain('/Subtype /Image');
+  });
+
   it('draws the Ogham space mark when the face draws it', async () => {
     const { s } = await render(textCmd([run('\u1680', CANVAS)]));
     expect(s).toContain('/Subtype /Image');

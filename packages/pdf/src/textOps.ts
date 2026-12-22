@@ -162,7 +162,8 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
         items.push(outline);
         seg = undefined;
         written = true;
-      } else if (ctx.opts.rasterize && outline.threw === undefined) {
+      } else if (ctx.opts.rasterize) {
+        if (outline.threw !== undefined) skipNoOutline(ctx, g, outline, 'has no glyph to draw');
         sayRastered(ctx, g);
         const last = items.at(-1);
         const [x0, x1] = [g.x + dx, g.x + g.advance + dx];
