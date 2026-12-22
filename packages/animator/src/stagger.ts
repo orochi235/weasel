@@ -282,7 +282,13 @@ function runStagger<TItem>(
       if (composite.ended()) return;
       let child: AnimationHandle;
       try {
-        child = supervisor.cancelStartsOnError(() => factory(item, i));
+        child = supervisor.cancelStartsOnError(() => {
+          const handle = factory(item, i);
+          if (handle.id === supervisor.id) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger`);
+          }
+          return handle;
+        });
       } catch (err) {
         // An item that cannot start ends the stagger, the items started before it with it: left
         // registered, it would wait on that item for good.
