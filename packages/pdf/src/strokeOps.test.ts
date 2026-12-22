@@ -29,6 +29,12 @@ async function render(commands: DrawCommand[]) {
 }
 
 describe('writeStroke', () => {
+  it('keeps positive dash intervals when the page precision is too coarse', async () => {
+    const short = { ...line, coords: Float32Array.from([0, 0, 4, 0]) };
+    const c = await content([{ kind: 'path', path: short, stroke: { paint: ink, dash: [0.00004, 0.00006] } }]);
+    expect(c).toContain('[0.00004 0.00006] 0 d');
+  });
+
   it('paints no stroke for a path with no commands', async () => {
     const empty: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new Float32Array(0), fillRule: 'nonzero' };
     const c = await content([{ kind: 'path', path: empty, stroke: { paint: { color: '#000' }, width: 1 } }]);

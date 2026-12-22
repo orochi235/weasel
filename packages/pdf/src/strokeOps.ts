@@ -37,14 +37,17 @@ export function strokeStyleOps(ctx: PageCtx, stroke: CommandStroke, width: numbe
   // A non-finite one never gets here: no line is drawn for it.
   const dash = dashPattern(stroke.dash, length);
   if (dash === 'solid' || dash === 'non-finite') return;
-  const places = out.places();
+  let places = out.places();
   const written = dash.map((d) => num(d, places));
   // Dashes too fine to write are all zero in PDF, which draws no line; the renderer draws them as good as solid.
   if (written.every((d) => d === '0')) return;
+  for (const [i, d] of dash.entries()) {
+    if (d > 0 && written[i] === '0') places = Math.max(places, Math.ceil(-Math.log10(d)));
+  }
   // Wrapped into one cycle, as the renderer's dasher reads it; PDF has no rule for a negative phase.
   // The offset is read on its own first, so a non-finite one counts as 0 and keeps the cut's phase.
   const offset = dashPhase(dash, stroke.dashOffset ?? 0);
-  out.op('d', `[${written.join(' ')}]`, num(dashPhase(dash, phase + offset), places));
+  out.op('d', `[${dash.map((d) => num(d, places)).join(' ')}]`, num(dashPhase(dash, phase + offset), places));
 }
 
 /** `w` for a positive `width`. PDF draws `0 w` as a device-pixel hairline, so a width too fine to write is written as the finest one that is not zero. */
