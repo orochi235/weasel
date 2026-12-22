@@ -92,10 +92,15 @@ export async function runStory(
   document.body.append(container);
   let root: ReturnType<typeof createKitRoot> | undefined;
   let stopped = false;
+  let markRendered: () => void = () => {};
+  const rendered = new Promise<void>((resolve) => {
+    markRendered = resolve;
+  });
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
     if (leftover === cleanup) leftover = null;
     stopped = true;
+    markRendered();
     let thrown: { error: unknown } | null = null;
     try {
       root?.unmount();
@@ -112,10 +117,6 @@ export async function runStory(
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;
   let renderError: { error: unknown } | null = null;
-  let markRendered: () => void = () => {};
-  const rendered = new Promise<void>((resolve) => {
-    markRendered = resolve;
-  });
   const fail = (error: unknown) => {
     renderError ??= { error };
     // An error the boundary could not catch leaves nothing to announce `rendered`; the check below throws instead.
@@ -150,7 +151,9 @@ export async function runStory(
       throw phased('mount', error);
     }
     await rendered;
+    if (stopped) return;
     await settle();
+    if (stopped) return;
     checkRender();
     const host = hostRef.current;
     if (!host) throw new Error('render fault: the story host never mounted');
