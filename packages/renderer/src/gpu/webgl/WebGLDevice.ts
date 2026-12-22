@@ -36,6 +36,12 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         const reported: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
         return typeof reported === 'number' && reported > 0 ? reported : undefined;
       },
+      get maxRenderTargetSize(): number | undefined {
+        const texture = this.maxTextureSize;
+        const stencil: unknown = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+        if (typeof stencil !== 'number' || stencil <= 0) return texture;
+        return Math.min(texture ?? stencil, stencil);
+      },
       // SAMPLES answers for the bound draw framebuffer: read the default one's, and put back whatever was bound.
       get samples(): number | undefined {
         const bound = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null | undefined;

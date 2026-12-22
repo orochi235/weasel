@@ -18,9 +18,10 @@ import {
 import { freeKeyFrom, isHeldKey, StateProbe, useHeldAriaRef } from '../heldItem';
 import { RowTip } from '../Tree/RowTip';
 import { tooltipContent } from '../Tooltip/buttonTooltip';
-import { useRun } from '../Run';
+import { RunScope, useRun } from '../Run';
 import { createRunSlots, slotClass, slotStyle, useRunSlot, type RunSlots } from '../Along/runSlots';
 import { TabListAlong } from './TabListAlong';
+import { tabSlotKey } from './tabSlotKey';
 import s from './Tabs.module.css';
 
 /** The channel a tab list laid along a run hands its tabs their places on. A component that lays tabs along a run
@@ -109,12 +110,16 @@ function KeepChosen({ chosen, onFall }: { chosen: Key | null; onFall(k: Key | nu
   return null;
 }
 
-/** Warns once per key when a controlled tab set shows a disabled tab, which the user could not have chosen. */
+/** Warns once per key while it is present when a controlled tab set shows a disabled tab, which the user could not have chosen. */
 function WarnHeldShown({ shown }: { shown: Key | null }): null {
   const state = useContext(TabListStateContext);
   const warned = useRef(new Set<Key>());
   useLayoutEffect(() => {
-    if (!state || shown === null || warned.current.has(shown) || !state.collection.getItem(shown) || !isHeldTab(state, shown)) return;
+    if (!state) return;
+    for (const key of warned.current) {
+      if (!state.collection.getItem(key)) warned.current.delete(key);
+    }
+    if (shown === null || warned.current.has(shown) || !state.collection.getItem(shown) || !isHeldTab(state, shown)) return;
     warned.current.add(shown);
     console.warn(`weasel: Tabs' controlled selectedKey is "${String(shown)}", a disabled tab the user could not choose. Choose a tab that can be chosen, or pass \`allowDisabledSelected\` if showing it is meant.`);
   });
@@ -157,8 +162,8 @@ export type TabProps = Omit<RACTabProps, 'className' | 'children' | 'isDisabled'
 };
 
 /** One tab button. Its `id` selects the {@link TabPanel} it reveals. */
-export function Tab({ children, className, disabled, disabledReason, ...rest }: TabProps) {
-  const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : String(rest.id));
+export function Tab({ children, className, disabled, disabledReason, href, ...rest }: TabProps) {
+  const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : tabSlotKey(rest.id));
   const el = useRef<HTMLElement | null>(null);
   // React Aria disables a tab only by passing over it; this marks it held, read back by `isHeldKey`.
   const held = { ...(disabled ? { 'aria-disabled': true } : {}), ref: useHeldAriaRef(disabled, disabledReason, el) };
@@ -174,14 +179,14 @@ export function Tab({ children, className, disabled, disabledReason, ...rest }: 
   );
   if (slot === undefined) {
     return (
-      <RACTab {...rest} {...held} className={[s.tab, className].filter(Boolean).join(' ')}>
+      <RACTab {...rest} href={disabled ? undefined : href} {...held} className={[s.tab, className].filter(Boolean).join(' ')}>
         {body}
       </RACTab>
     );
   }
   const { className: _, style: __, ...at } = slot;
   return (
-    <RACTab {...rest} {...held} {...at} className={slotClass(slot, [s.tab, className].filter(Boolean).join(' '))} style={slotStyle(slot, rest.style)}>
+    <RACTab {...rest} href={disabled ? undefined : href} {...held} {...at} className={slotClass(slot, [s.tab, className].filter(Boolean).join(' '))} style={slotStyle(slot, rest.style)}>
       {body}
     </RACTab>
   );
@@ -197,7 +202,9 @@ export type TabPanelProps = Omit<RACTabPanelProps, 'className' | 'children'> & {
 export function TabPanel({ children, className, ...rest }: TabPanelProps) {
   return (
     <RACTabPanel {...rest} className={[s.panel, className].filter(Boolean).join(' ')}>
-      <TabSlotsContext.Provider value={null}>{children}</TabSlotsContext.Provider>
+      <RunScope fresh>
+        <TabSlotsContext.Provider value={null}>{children}</TabSlotsContext.Provider>
+      </RunScope>
     </RACTabPanel>
   );
 }

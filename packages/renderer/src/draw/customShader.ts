@@ -125,8 +125,15 @@ function setUniformArray(program: ShaderProgram, name: string, arr: UniformArray
     }
     return;
   }
-  if (value.length === 0) return;
-  program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
+  if (value.length === n * arr.size) {
+    program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
+    return;
+  }
+  const padded = type.startsWith('i') ? new Int32Array(n * arr.size)
+    : type.startsWith('u') ? new Uint32Array(n * arr.size)
+    : new Float32Array(n * arr.size);
+  padded.set(value);
+  program.set(name, type, padded);
 }
 
 /** Write every entry of a command's `uniforms` map. A key naming an array

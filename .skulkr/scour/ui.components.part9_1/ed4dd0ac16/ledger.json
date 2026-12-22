@@ -2,6 +2,7 @@
  "area": "ui.components.part9_1",
  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
  "files": [
+  "packages/ui/src/components/SwatchStrip/palettes.ts",
   "packages/ui/src/components/Switch/Switch.module.css",
   "packages/ui/src/components/Switch/Switch.stories.tsx",
   "packages/ui/src/components/Switch/Switch.tsx",
@@ -12,9 +13,6 @@
   "packages/ui/src/components/Tabs/Tabs.stories.tsx",
   "packages/ui/src/components/Tabs/Tabs.tsx",
   "packages/ui/src/components/Tabs/index.ts",
-  "packages/ui/src/components/Tabs/lab/TabsArc.stories.module.css",
-  "packages/ui/src/components/Tabs/lab/TabsArc.stories.tsx",
-  "packages/ui/src/components/Tabs/lab/TabsArcView.tsx",
   "packages/ui/src/components/TextArea/TextArea.module.css",
   "packages/ui/src/components/TextArea/TextArea.stories.tsx",
   "packages/ui/src/components/TextArea/TextArea.tsx",
@@ -79,6 +77,61 @@
    "at": "2026-12-06T04:05:57.640Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.34786079999999997,
+   "minutes": 1.4128666666666665,
+   "at": "2026-12-20T16:04:24.822Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3641793,
+   "minutes": 1.5020166666666666,
+   "at": "2026-12-20T16:05:55.640Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.339855,
+   "minutes": 1.2078333333333333,
+   "at": "2026-12-20T16:07:09.211Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.31699309999999997,
+   "minutes": 1.0414666666666668,
+   "at": "2026-12-20T16:08:12.962Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3066394,
+   "minutes": 0.9962166666666666,
+   "at": "2026-12-20T16:09:14.346Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
   }
  ],
  "defects": [
@@ -339,6 +392,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.ui-lab.src",
+    "id": "D18"
    }
   },
   {
@@ -511,6 +568,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D20"
    }
   },
   {
@@ -559,6 +620,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D21"
    }
   },
   {
@@ -582,6 +647,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D22"
    }
   },
   {
@@ -605,6 +674,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D23"
    }
   },
   {
@@ -625,6 +698,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D24"
    }
   },
   {
@@ -665,6 +742,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D25"
    }
   },
   {
@@ -686,6 +767,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D26"
    }
   },
   {
@@ -730,6 +815,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D27"
    }
   },
   {
@@ -757,18 +846,940 @@
      ]
     }
    }
+  },
+  {
+   "id": "D31",
+   "claim": "StatRow keys stats by label, so two stats with the same word collide",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:64 (StatRow)",
+   "severity": "low",
+   "scenario": "`stats=[{label:'fixed', value:'3'}, {label:'fixed', value:'5', accent:…}]` with no `key` (for example, one row per series that reuses a word) gives two children the key `fixed`. React warns, and when the list reorders or shrinks it can reuse the wrong `StatItem`, which carries the `--stat-accent` it set through a ref. Other lists in the package (`SpanStrips`, `SwatchGrid`) go through `repeatKeys` to tell repeated ids apart. StatRow decides the same question its own way and gets it wrong.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "raw label used as React key instead of repeatKeys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A `clock` stat's fixed width holds only up to five characters, so an elapsed time past an hour moves what follows it",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:40 (.clock .value)",
+   "severity": "low",
+   "scenario": "`StatTone` 'clock' promises \"held to a fixed width so its changing digits never move what follows\". `min-width: 5ch` covers `9:41` and `59:59`. At `1:00:00` (7ch, the usual h:mm:ss form of an elapsed time) the value widens and pushes the next figures, or rewraps the row. The same happens with any clock carrying seconds and hours, such as `10:00:00`.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.module.css",
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "hard-coded 5ch width shorter than common clock formats",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "aria-label on StatRow's <dl> names an element with no role that can carry an accessible name",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:62 (StatRow)",
+   "severity": "low",
+   "scenario": "`<StatRow aria-label=\"At a glance\" …>` renders `<dl aria-label=\"At a glance\">`. A `<dl>` has no ARIA role that supports naming (HTML-AAM gives it none / generic), so the required `aria-label` prop is not announced by screen readers and is flagged by axe as a prohibited attribute; the row has no accessible name despite the API requiring one. A `role=\"group\"` (or a wrapping named region) would carry it.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "name on an unnamable element",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D5",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A zero-valued stat tip is silently dropped.",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:44 (StatItem)",
+   "severity": "low",
+   "scenario": "Pass `{ label: 'retries', value: 4, tip: 0 }`. A number is a valid ReactNode, but the truthiness check skips the tooltip and its focusable trigger. The label should still offer the tooltip containing 0.",
+   "size": "line",
+   "cause": "optional ReactNode tested for truthiness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D12",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Stat tooltips use a trigger that emits a warning because it lacks a role.",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:46 (StatItem)",
+   "severity": "low",
+   "scenario": "Render the Counts story in development. Its estimate tip mounts a bare span with tabIndex inside Focusable. The kit's trigger validation requires a non-native trigger to have an interactive role, so the stock example logs a warning.",
+   "size": "line",
+   "cause": "tooltip trigger lacks a required interactive role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D38"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Multi-line stat labels misalign the figures within a row.",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:12 (StatRow styles)",
+   "severity": "low",
+   "scenario": "Put a short label and a longer label that wraps under two accented figures, for example in a narrow panel. The flex items stretch to the same height, and the reversed columns pack from the bottom. The figure above the single-line label sits lower than the other figure even though their accent bars align.",
+   "size": "line",
+   "cause": "bottom packing in stretched reversed columns",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D29",
+    "sightings": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The strip silently switches back to a previously unavailable palette when it returns, replacing the fallback swatches the user is browsing.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:99",
+   "severity": "low",
+   "scenario": "The selected palette becomes unavailable and the strip displays a fallback. An update restores the original palette while the user is browsing the fallback, and the strip switches back.",
+   "cause": "The uncontrolled palette ID persists when the display switches to a fallback.",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D40"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The default story reloads with three recent colors",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx:46 (Default)",
+   "severity": "low",
+   "scenario": "Reload the story after applying a swatch. The store loses that interaction and restores the three seeded colors from StripWithField, whereas the story says the recent row starts empty.",
+   "size": "line",
+   "cause": "story description ignores seeded colors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D2",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D41"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Nearly opaque recents lose their opacity in the accessible label",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:60 (describeColor)",
+   "severity": "low",
+   "scenario": "A recent color with value `#ee6c4dfe` has alpha 254/255. The label is just `#ee6c4d`, identical to the fully opaque swatch, although the helper promises opacity for non-opaque colors.",
+   "size": "line",
+   "cause": "rounded opacity used to detect full opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D3",
+    "sightings": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D42"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Switching palettes on an arc removes the focused picker",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:137 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "In OnAnArc with Palettes set to Both, focus the palette trigger and switch from Basic to Standard with the keyboard. The ring group's key changes and React unmounts the trigger along with the swatches. Focus cannot stay on the trigger or return to its original DOM node after the popup closes, breaking continued keyboard use from the picker.",
+   "size": "function",
+   "cause": "selected palette id keys the picker ancestor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D4",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D43"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Distinct CSS colors can mark the wrong swatch current",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "Put `#ff0000` before `rgb(255 0 0 / 99.9%)` in a palette and pass the latter as the current value. The strip marks the opaque swatch because both keys round to `#ff0000ff` and currentIn takes the first match. The exact current color is present and should be marked.",
+   "size": "function",
+   "cause": "color equality quantizes channels to eight bits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D5",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D44"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A blank value can mark an unrelated blank swatch current",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:71 (same)",
+   "severity": "low",
+   "scenario": "A caller with a blank color field passes `value=\"\"` and supplies a palette with a whitespace-valued swatch from editable palette data. Both strings normalize to the missing-key sentinel, so the whitespace swatch is marked current. An unresolved color should leave the strip without a current swatch.",
+   "size": "line",
+   "cause": "missing keys compared as equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D8",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D45"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Equivalent spellings of currentColor fail to match",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "A custom palette uses `currentColor` and the caller passes the equivalent CSS keyword `currentcolor` as the value. The CSS keyword is case-insensitive, but the paint parser falls back to a case-sensitive string comparison and the swatch receives no current mark.",
+   "size": "function",
+   "cause": "verbatim fallback for an unparsed CSS keyword",
+   "confidence": "sure",
+   "fix": [
+    "packages/paint/src/color.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D9",
+    "sightings": [
+     3,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D46"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Standard’s Green and Orange swatches apply CSS colors that differ from the colors their names identify.",
+   "where": "packages/ui/src/components/SwatchStrip/palettes.ts:27 (STANDARD_PALETTE)",
+   "severity": "low",
+   "scenario": "Pass `value=\"green\"` or `value=\"orange\"` to a default strip. Standard offers the corresponding labels but marks neither, and selecting those swatches applies `#00ff00ff` and `#ff8800ff`. The named colors described for Standard are `#008000ff` and `#ffa500ff`, the values used under those labels in Basic.",
+   "size": "line",
+   "cause": "named labels attached to different RGB values",
+   "confidence": "sure",
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   },
+   "firstOccasion": 8
+  },
+  {
+   "id": "D45",
+   "claim": "Applying a recent swatch on the inner ring drops keyboard focus.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:132 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "Use a wide arc with at least two recent rings, such as the arc lab with six recent colors and three per ring. Focus a swatch on the second recent ring and press Enter. Applying it records it at the head of the list. Its old button unmounts because the new button belongs to a different ring, leaving focus outside the strip. The applied color should retain keyboard focus at its new position.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "recording reorders the focused color across separate ring subtrees",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D14",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D47"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Equivalent CSS color keyword aliases can leave the current swatch unmarked.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "Offer a swatch with value \"currentColor\" and pass value=\"currentcolor\" to the strip. Both are spellings of the same case-insensitive CSS keyword. The paint parser does not recognize this keyword, and the fallback preserves case, leaving the swatch unmarked.",
+   "size": "function",
+   "cause": "case-sensitive fallback for CSS keywords",
+   "confidence": "sure",
+   "fix": [
+    "packages/paint/src/color.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D15",
+    "sightings": [
+     5,
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Adding a recents store remounts the existing palette controls.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:188 (SwatchStrip)",
+   "severity": "low",
+   "scenario": "Focus a palette swatch in a strip without a recent colors store, then set its store prop, for example when enabling the recent colors feature. Inserting a provider above the grid replaces the existing palette subtree, removing browser focus. The existing palette control should survive enabling the recent row.",
+   "size": "function",
+   "cause": "conditional provider changes the palette's ancestry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.SwatchStrip",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part8_2",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An empty conditional Switch label suppresses its enclosing Field name",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:67 (Switch)",
+   "severity": "medium",
+   "scenario": "Put `<Switch>{showInnerLabel && 'Wi-Fi'}</Switch>` in a Field labeled Wi-Fi and set `showInnerLabel` to false. React renders no label text, but Switch tells the field it has its own label. The input loses the field's accessible name and the field label loses its control target. The field should supply the label while the child renders empty.",
+   "size": "line",
+   "cause": "undefined check treats empty React nodes as a label",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_1",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D2",
+     "sightings": [
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Mixed switches leave the native checkbox state binary",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:56 (Switch)",
+   "severity": "medium",
+   "scenario": "Render a mixed switch with isSelected=false → the input is given a checkbox role and aria-checked=\"mixed\", but its native indeterminate property is false. Accessibility mappings that prioritize native checkbox state can expose it as unchecked, and native :indeterminate does not match. The native state should agree with the mixed state the component advertises.",
+   "size": "function",
+   "cause": "mixed state is written only to ARIA",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_1",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "React Aria SwitchContext cannot initialize or control the wrapped switch.",
+   "where": "packages/ui/src/components/Switch/Switch.tsx:73 (Switch)",
+   "severity": "medium",
+   "scenario": "A React Aria SwitchContext provider supplies isSelected=true and the wrapper has no explicit selection props → the wrapper passes its own false to RACSwitch, overriding the provider. A provider supplying defaultSelected=true also loses because RACSwitch is always controlled.",
+   "size": "function",
+   "cause": "wrapper resolves state before merging React Aria context",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part8_2",
+    "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part9_1",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D17",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A long toast action label can squeeze out the notification and hide its dismiss button",
+   "where": "packages/ui/src/components/Toast/Toast.module.css:66 (.content)",
+   "severity": "medium",
+   "scenario": "Show a toast with a long translated action label in a narrow contained region. Only the title and description can break anywhere and only their flex item can shrink below its intrinsic width. The action can consume the row, collapsing the message and pushing the dismiss button into horizontal overflow.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.tsx",
+    "packages/ui/src/components/Toast/Toast.module.css"
+   ],
+   "size": "function",
+   "cause": "unbounded action width in a single flex row",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A later settings provider change can give an older toast region priority over a newer one",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:90 (ToastRegion)",
+   "severity": "low",
+   "scenario": "Mount two regions on one queue with different TTL settings, then replace the older region's settings context value. The old region removes its reader and appends a new one, so subsequent toasts use its TTL even though the newer region is still mounted. The queue documents priority by mount order.",
+   "size": "function",
+   "cause": "settings identity reorders registration",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The toast story can divert another surface's command refusal notifications",
+   "where": "packages/ui/src/components/Toast/Toast.stories.tsx:28 (InteractiveDemo)",
+   "severity": "medium",
+   "scenario": "Mount the story in a workshop that already has a refusal-enabled toast region, then trigger a refused command in the host. The story mounts a newer global refusal subscriber by default. The explanation goes to the demo queue, potentially outside the relevant surface, instead of the host's queue.",
+   "size": "line",
+   "cause": "isolated example enables global refusal routing",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Switch thumbs sit against the track border under the app's box-sizing reset",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:14 (.track)",
+   "severity": "low",
+   "scenario": "Render the switch under the universal border-box rule in apps/draw/src/page.css. The one-pixel border leaves 26 by 14 pixels inside the track, but the thumb uses offsets sized for a 28 by 16 interior. Its bottom edge overlaps the bottom border, and its selected edge overlaps the end border.",
+   "size": "line",
+   "cause": "implicit track box sizing",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Switch/Switch.module.css"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "A disabled link tab can still navigate",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:163 (Tab)",
+   "severity": "medium",
+   "scenario": "Render a navigation tab with both href and disabled, then activate it with the pointer or keyboard. The wrapper forwards href to React Aria and marks the tab aria-disabled without disabling its activation. The selection guard can reject the key but cannot prevent the link's navigation.",
+   "size": "function",
+   "cause": "selection guard leaves link activation enabled",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A curved tab list accepts vertical orientation but drops its vertical layout",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:135 (TabList)",
+   "severity": "low",
+   "scenario": "Put the Vertical story's tab set under a curved Along. TabListAlong activates regardless of orientation, and its joined class suppresses the vertical list rules. Tabs still exposes vertical orientation to React Aria, so keyboard navigation uses Up and Down for tabs laid out on the same run as a horizontal list.",
+   "size": "design",
+   "cause": "vertical orientation has no curved layout contract",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The selected marker leaves the rule when a tab spans a change of bend side",
+   "where": "packages/ui/src/components/Tabs/TabRule.tsx:58 (TabRule)",
+   "severity": "medium",
+   "scenario": "Select a wide tab straddling the inflection of an S-shaped track. The rule switches its offset side at the inflection, but the marker uses the side at the tab center for its entire length. On the other side of the inflection, the marker floats a tab thickness away from the line it is meant to cover.",
+   "size": "function",
+   "cause": "marker does not share the rule's bend segmentation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Tabs/TabRule.tsx"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "A toast action can execute twice while its dismissal waits for a view transition",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:63 (ToastItem)",
+   "severity": "medium",
+   "scenario": "A focused Undo button receives two activations before the next view-transition update runs, for example during a delayed transition capture. Each handler schedules a close and immediately runs Undo, so the second activation can undo an unrelated change. The first activation should consume the action.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.tsx"
+   ],
+   "size": "function",
+   "cause": "action is reusable until asynchronous removal",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The interactive toast story silently ignores its queue argument",
+   "where": "packages/ui/src/components/Toast/Toast.stories.tsx:28 (InteractiveDemo)",
+   "severity": "low",
+   "scenario": "A caller supplies a prepopulated queue through the interactive story's typed args. Its toasts never render because both the buttons and region always use the private queue. The story accepts the queue in its args and should use it or exclude it from the story's args type.",
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "explicit queue overrides supplied args",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Numeric and string tab IDs share a curved placement slot",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:161 (Tab)",
+   "severity": "low",
+   "scenario": "An Along tab set combines numeric record ID 1 and string record ID \"1\". Both are permitted React Aria keys and both are passed to the run slot channel as \"1\", so that channel cannot give the tabs independent places or identify which one supplies the selected marker.",
+   "fix": [
+    "packages/ui/src/components/Tabs/TabListAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "lossy key conversion at the slot boundary",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A long-lived controlled tab set retains all previously warned keys",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:118 (WarnHeldShown)",
+   "severity": "low",
+   "scenario": "A document browser reuses one controlled tab set as documents load, each time selecting the current document's disabled tab until it becomes available. Each distinct document key is kept even after its tab leaves the collection, so retained memory grows with documents visited over the life of the mounted browser.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.tsx"
+   ],
+   "size": "function",
+   "cause": "warning set never evicts vanished keys",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A curved tab list retains straight-list arrow navigation when set to vertical",
+   "where": "packages/ui/src/components/Tabs/TabListAlong.tsx:35 (TabListAlong)",
+   "severity": "medium",
+   "scenario": "Use vertical Tabs inside the top arc of an Along, as in the curved orientation test. Tabs are laid out in the same across-the-arc reading order as a horizontal curved list, but the inner React Aria list still takes vertical orientation from Tabs. Left and Right do not traverse the visible row.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.tsx",
+    "packages/ui/src/components/Tabs/TabListAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "curve layout and keyboard orientation resolve independently",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The toast region intercepts clicks in the transparent space around notifications",
+   "where": "packages/ui/src/components/Toast/Toast.module.css:19 (.region)",
+   "severity": "medium",
+   "scenario": "A sticky bottom-right toast appears above an app with controls along the bottom edge. The CSS extends the region's hit box 16px beyond the visible toast and also fills the gaps between notifications. Clicking an underlying control in this transparent area hits the region, including when it is in the top layer.",
+   "size": "function",
+   "cause": "shadow padding and stack gaps share the interactive box",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Toast/Toast.module.css"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "A toast's manual popover can throw when the portal document is inactive",
+   "where": "packages/ui/src/components/Toast/Toast.tsx:127 (useTopLayer)",
+   "severity": "low",
+   "scenario": "Mount a region targeting an iframe body, then detach the iframe before a queued notification mounts the region. The explicit body passes the viewport check, and the ref calls showPopover in an inactive document, where the browser throws InvalidStateError.",
+   "size": "function",
+   "cause": "API presence is checked without validating popover eligibility",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A Switch thumb overlaps the track edge in vertical writing",
+   "where": "packages/ui/src/components/Switch/Switch.module.css:43 (.thumb)",
+   "severity": "low",
+   "scenario": "Render the switch in a vertical Japanese toolbar with writing-mode: vertical-rl. Inline-start maps to the physical top, so selection moves the thumb along the 16px dimension. At the selected 13px inset the 14px thumb hangs below the track. The track dimensions and thumb travel should use the same axes.",
+   "size": "function",
+   "cause": "logical thumb travel paired with physical track dimensions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A tab panel passes its enclosing curved track to nested tab sets",
+   "where": "packages/ui/src/components/Tabs/Tabs.tsx:200 (TabPanel)",
+   "severity": "medium",
+   "scenario": "Put Tabs inside a curved Along and render a second Tabs inside the selected TabPanel. The panel clears the slot channel but leaves the run context alone. The inner Tabs creates its own slots and its TabList then reads the outer shape and lays itself out on a second curve. The panel should allow an ordinary nested tab list to lay out straight unless its own contents opt into a run.",
+   "size": "line",
+   "cause": "panel resets slots without resetting the run",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Vertical tab bevel opens on the wrong edge under CSS-only RTL",
+   "where": "packages/ui/src/components/Tabs/Tabs.module.css:58 (vertical tab ::before)",
+   "severity": "low",
+   "scenario": "Put a vertical tab set in a subtree styled with direction: rtl but with no dir attribute. The logical inset extends the bevel to the left, while :dir(rtl) still follows document direction and the clip cuts the right edge. The open edge should face the panel on the left.",
+   "fix": [
+    "packages/ui/src/components/Tabs/Tabs.module.css"
+   ],
+   "size": "function",
+   "cause": "physical clip side follows HTML direction while inset follows CSS direction",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part9",
  "lines": 1229,
- "reviewAt": "91d067677607f898939e95dd5af7202b2f017d32",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
  "fixMoves": [
   {
    "run": 319,
    "after": 5,
    "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
    "to": "56aa2045eae1e252892cf117b9b3a568319d2a3a",
+   "changed": true
+  },
+  {
+   "run": 541,
+   "after": 5,
+   "from": "91d067677607f898939e95dd5af7202b2f017d32",
+   "to": "22117675c4ac91caa33170909c5b6a66389d597f",
    "changed": true
   }
  ],
@@ -781,6 +1792,16 @@
    "from": "56aa2045eae1e252892cf117b9b3a568319d2a3a",
    "to": "91d067677607f898939e95dd5af7202b2f017d32",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "22117675c4ac91caa33170909c5b6a66389d597f",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.995,
+   "gained": 1,
+   "lost": 3
   }
  ]
 }

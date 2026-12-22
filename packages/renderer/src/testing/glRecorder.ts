@@ -86,6 +86,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   PACK_SKIP_ROWS: 0x0D03,
   PACK_SKIP_PIXELS: 0x0D04,
   MAX_TEXTURE_SIZE: 0x0D33,
+  MAX_RENDERBUFFER_SIZE: 0x84E8,
   RENDERER: 0x1F01,
   SAMPLES: 0x80A9,
   // Blend factors

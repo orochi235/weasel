@@ -10,6 +10,9 @@ const REALM = Math.random().toString(36).slice(2, 10);
 let held = new Map<string, WeakRef<ImageBitmap>>();
 let srcOfBitmap = new WeakMap<ImageBitmap, string>();
 let minted = 0;
+let generation = 0;
+
+export function bitmapNameGeneration(): number { return generation; }
 const forget = new FinalizationRegistry<string>((src) => {
   if (held.get(src)?.deref() === undefined) held.delete(src);
 });
@@ -52,7 +55,7 @@ export function namedBitmap(src: string): ImageBitmap | undefined {
 /** Retire `src`, and return the bitmap it named, if it still did. */
 export function retireBitmapName(src: string): ImageBitmap | undefined {
   const bitmap = held.get(src)?.deref();
-  held.delete(src);
+  if (held.delete(src)) generation++;
   if (bitmap !== undefined) {
     srcOfBitmap.delete(bitmap);
     forget.unregister(bitmap);

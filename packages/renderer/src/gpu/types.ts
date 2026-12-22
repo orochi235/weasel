@@ -229,6 +229,8 @@ export interface GpuLimits {
   /** `MAX_TEXTURE_SIZE`, as the backend reports it; `undefined` where it
    *  reports nothing usable. */
   readonly maxTextureSize: number | undefined;
+  /** Largest side of a render target with a stencil attachment. */
+  readonly maxRenderTargetSize?: number;
   /** Samples a pixel of the canvas target; `undefined` where it reports none. */
   readonly samples: number | undefined;
   /** Whether the canvas target has a stencil buffer; `undefined` unknown. */

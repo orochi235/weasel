@@ -1,5 +1,6 @@
 import type { CommandStroke, Paint } from '@weasel-js/paint';
 import { markerGeneration, markerOf, type MarkerPaint } from '@weasel-js/stroke';
+import { isBuiltInBoundsPaint } from '../paintToLocalUnits';
 import type { DrawCommand } from '../DrawCommand';
 import { effectsReach, type Effect } from '../effects/types';
 import { paintDrawKindRegistry } from '../paintKinds';
@@ -63,16 +64,19 @@ function effectsMove(effects: readonly Effect[]): boolean {
 /** A stroke's marker heads paint in their entry's own paint, unless it is the line's (`'line'`). */
 function markersMove(stroke: CommandStroke | undefined, hasViewMatrix: boolean): boolean {
   if (!stroke) return true;
-  const own = (p: MarkerPaint | undefined): boolean => p === undefined || typeof p === 'string' || paintMoves(p, hasViewMatrix);
+  const own = (p: MarkerPaint | undefined): boolean => {
+    if (p === undefined || typeof p === 'string') return true;
+    return paintMoves(p, hasViewMatrix, isBuiltInBoundsPaint(p));
+  };
   return [stroke.markerStart, stroke.markerMid, stroke.markerEnd].every((ref) => {
     const entry = markerOf(ref);
     return !entry || (own(entry.fill) && (!entry.outline || own(entry.outline.paint)));
   });
 }
 
-function paintMoves(paint: Paint | undefined, hasViewMatrix: boolean): boolean {
+function paintMoves(paint: Paint | undefined, hasViewMatrix: boolean, resolveBounds = false): boolean {
   if (!paint || paint.kind === undefined || paint.kind === 'solid') return true;
   if (paintDrawKindRegistry.get(paint.kind)?.screenAnchored) return false;
   const units = 'units' in paint ? paint.units : undefined;
-  return units === 'local' || (units === 'world' && hasViewMatrix);
+  return resolveBounds || units === 'local' || (units === 'world' && hasViewMatrix);
 }

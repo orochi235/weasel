@@ -49,12 +49,25 @@ function entry(src: string, stage: 'vertex' | 'fragment'): { name: string; param
 }
 
 /** Locations a parameter list reads, directly or through a struct parameter. */
+function structInputs(src: string, params: string): string[] {
+  return [...params.matchAll(/(?:^|,)\s*\w+\s*:\s*(\w+)\s*(?=,|$)/g)]
+    .map((param) => structBody(src, param[1]));
+}
+
+/** Whether a whole module supplies drawing-buffer coordinates to its fragment stage. */
+export function fragmentHasPositionInput(src: string): boolean {
+  const position = /@builtin\s*\(\s*position\s*\)/;
+  try {
+    const { params } = entry(src, 'fragment');
+    return position.test(params) || structInputs(src, params).some((body) => position.test(body));
+  } catch {
+    return true;
+  }
+}
+
 function inputsOf(src: string, params: string, consts: ReadonlyMap<string, number>): Array<[string, number]> {
   const out = locationsIn(params, consts);
-  const structParam = /(?:^|,)\s*(\w+)\s*:\s*(\w+)\s*(?=,|$)/g;
-  for (let m = structParam.exec(params); m; m = structParam.exec(params)) {
-    out.push(...locationsIn(structBody(src, m[2]), consts));
-  }
+  for (const body of structInputs(src, params)) out.push(...locationsIn(body, consts));
   return out;
 }
 

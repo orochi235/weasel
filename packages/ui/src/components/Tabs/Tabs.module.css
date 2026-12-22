@@ -54,14 +54,14 @@
   pointer-events: none;
 }
 
+/* `inset()` has no logical sides and `:dir()` misses a direction set in CSS, so the cut here is the
+   padding on the open side. */
 .list[data-orientation="vertical"]:not(.joined) > .tab::before {
+  box-sizing: border-box;
   inset-block: 0;
   inset-inline: 0 calc(-1 * var(--_open));
-  clip-path: inset(0 var(--_open) 0 0);
-}
-
-.list[data-orientation="vertical"]:not(.joined) > .tab:dir(rtl)::before {
-  clip-path: inset(0 0 0 var(--_open));
+  padding-inline-end: var(--_open);
+  clip-path: content-box;
 }
 
 .tab[data-hovered]:not([data-disabled]) {
