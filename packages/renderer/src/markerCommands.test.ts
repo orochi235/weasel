@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { cachedMarkerHeads } from './cache/markerCommandCache';
 import { markerDrawCommands } from './markerCommands';
 import { markerReach } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
-import { PATH_Z, PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
+import { PATH_Z, PATH_M, PATH_L, pathFromD, type PolygonPath } from '@weasel-js/geom';
 import type { CommandStroke } from '@weasel-js/paint';
 
 const LINE: PolygonPath = {
@@ -14,6 +15,12 @@ const LINE: PolygonPath = {
 const PAINT = { kind: 'solid', color: '#f00' } as const;
 const BASE: CommandStroke = { paint: PAINT, width: 2 };
 
+function expectPath(command: ReturnType<typeof markerDrawCommands>[number]) {
+  expect(command.kind).toBe('path');
+  if (command.kind !== 'path') throw new Error('Expected a path command');
+  return command;
+}
+
 describe('markerDrawCommands', () => {
   it('emits nothing for a stroke with no markers', () => {
     expect(markerDrawCommands(LINE, BASE, 2, undefined)).toEqual([]);
@@ -22,24 +29,24 @@ describe('markerDrawCommands', () => {
   it('emits one filled command for a filled head', () => {
     const cmds = markerDrawCommands(LINE, { ...BASE, markerEnd: 'arrow' }, 2, undefined);
     expect(cmds).toHaveLength(1);
-    expect(cmds[0].fill).toEqual({ paint: PAINT });
-    expect(cmds[0].stroke).toBeUndefined();
+    expect(expectPath(cmds[0]).fill).toEqual({ paint: PAINT });
+    expect(expectPath(cmds[0]).stroke).toBeUndefined();
   });
 
   it('emits one outlined command for an open head', () => {
     const cmds = markerDrawCommands(LINE, { ...BASE, markerEnd: 'arrow-open' }, 2, undefined);
     expect(cmds).toHaveLength(1);
-    expect(cmds[0].fill).toBeUndefined();
-    expect(cmds[0].stroke?.paint).toEqual(PAINT);
+    expect(expectPath(cmds[0]).fill).toBeUndefined();
+    expect(expectPath(cmds[0]).stroke?.paint).toEqual(PAINT);
     // outline width 1 marker unit at size 2.
-    expect(cmds[0].stroke?.width).toBeCloseTo(2, 6);
+    expect(expectPath(cmds[0]).stroke?.width).toBeCloseTo(2, 6);
   });
 
   it('emits an outline-only command for the hollow built-in', () => {
     const cmds = markerDrawCommands(LINE, { ...BASE, markerEnd: 'diamond-hollow' }, 2, undefined);
     expect(cmds).toHaveLength(1);
-    expect(cmds[0].fill).toBeUndefined();
-    expect(cmds[0].stroke).toBeDefined();
+    expect(expectPath(cmds[0]).fill).toBeUndefined();
+    expect(expectPath(cmds[0]).stroke).toBeDefined();
   });
 
   it('emits fill and outline together when an entry declares both', () => {
@@ -60,11 +67,12 @@ describe('markerDrawCommands', () => {
     });
     try {
       const cmds = markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:both' }, 2, undefined);
-      expect(cmds).toHaveLength(1);
-      expect(cmds[0].fill).toEqual({ paint: { kind: 'solid', color: '#fff' } });
-      // The outline declares no paint of its own, so it falls back to the line's.
-      expect(cmds[0].stroke?.paint).toEqual(PAINT);
-      expect(cmds[0].stroke?.width).toBeCloseTo(1, 6);
+      expect(cmds).toHaveLength(2);
+      expect(cmds[0]).toMatchObject({
+        kind: 'group', children: [{ kind: 'path', fill: { paint: { kind: 'solid', color: '#fff' } } }],
+      });
+      expect(expectPath(cmds[1]).stroke?.paint).toEqual(PAINT);
+      expect(expectPath(cmds[1]).stroke?.width).toBeCloseTo(1, 6);
     } finally {
       dispose();
     }
@@ -88,9 +96,15 @@ describe('markerDrawCommands', () => {
       }),
     });
     try {
-      const [cmd] = markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:shaded' }, 2, undefined);
-      // The head spans x 96..100 at the end of a width-2 line.
-      expect(cmd.fill).toMatchObject({ paint: { units: 'local', from: { x: 96 }, to: { x: 100 } } });
+      const vertical = { ...LINE, coords: new Float32Array([0, 0, 0, 100]) };
+      const [cmd] = markerDrawCommands(vertical, { ...BASE, markerEnd: 'app:shaded' }, 2, undefined);
+      expect(cmd).toMatchObject({
+        kind: 'group',
+        children: [{ fill: { paint: { units: 'local', from: { x: -4 }, to: { x: 0 } } } }],
+      });
+      if (cmd.kind !== 'group') throw new Error('Expected a group command');
+      expect(cmd.transform![0]).toBeCloseTo(0);
+      expect(cmd.transform![1]).toBeCloseTo(1);
     } finally {
       dispose();
     }
@@ -98,7 +112,7 @@ describe('markerDrawCommands', () => {
 
   it('places the head at the line end, rotated to point along it', () => {
     const cmds = markerDrawCommands(LINE, { ...BASE, markerEnd: 'arrow' }, 2, undefined);
-    const path = cmds[0].path as PolygonPath;
+    const path = expectPath(cmds[0]).path as PolygonPath;
     // Anchor vertex lands on the line's end point.
     expect(path.coords[0]).toBeCloseTo(100, 4);
     expect(path.coords[1]).toBeCloseTo(0, 4);
@@ -144,7 +158,7 @@ describe('markerDrawCommands', () => {
         fillRule: 'nonzero',
       };
       const cmds = markerDrawCommands(diagonal, { ...BASE, markerEnd: 'app:fixed' }, 2, undefined);
-      const path = cmds[0].path as PolygonPath;
+      const path = expectPath(cmds[0]).path as PolygonPath;
       // Both endpoints share an x — the bar did not rotate with the line.
       expect(path.coords[0]).toBeCloseTo(path.coords[2], 6);
     } finally {
@@ -201,4 +215,15 @@ describe('markerReach', () => {
       dispose();
     }
   });
+});
+
+it('recomputes a trimmed marker when alignment changes the curve flattening', () => {
+  const path = pathFromD('M 0 0 C 0 100 100 100 100 0');
+  const centered: CommandStroke = { ...BASE, width: 2, trim: { end: 0.23 }, markerEnd: 'arrow' };
+  const inner: CommandStroke = { ...centered, align: 'inner' };
+  const [before] = cachedMarkerHeads(path, centered, centered, 2, 0.1);
+  const [after] = cachedMarkerHeads(path, inner, inner, 2, 0.1);
+  const [fresh] = cachedMarkerHeads({ ...path }, inner, inner, 2, 0.1);
+  expect(after.transform).toEqual(fresh.transform);
+  expect(after.transform).not.toEqual(before.transform);
 });

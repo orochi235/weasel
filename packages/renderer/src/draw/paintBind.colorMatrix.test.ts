@@ -24,8 +24,14 @@ function kind(id: string, frag: string): () => void {
   });
 }
 
-function renderUnderLift(id: string, paint: object = { kind: id }) {
-  const rec = createGLRecorder();
+/** What the link reports for a program that reads the group's color matrix. */
+const MAPPED_UNIFORMS = [
+  { name: 'u_colorMatrix', type: 0x8B5C, size: 1 },
+  { name: 'u_colorBias', type: 0x8B52, size: 1 },
+];
+
+function renderUnderLift(id: string, activeUniforms: readonly WebGLActiveInfo[], paint: object = { kind: id }) {
+  const rec = createGLRecorder({ activeUniforms });
   const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
   rec.reset();
   const rect = {
@@ -40,7 +46,7 @@ describe('a registered paint kind under a group color matrix', () => {
 
   it('gets the matrix where its program declares u_colorMatrix', () => {
     const drop = kind('test/mapped-kind', FRAG_SRC);
-    const calls = renderUnderLift('test/mapped-kind');
+    const calls = renderUnderLift('test/mapped-kind', MAPPED_UNIFORMS);
     drop();
     const bias = calls.filter((c) => c.name === 'uniform4f').map((c) => c.args.slice(1));
     expect(bias).toContainEqual([0.25, 0, 0, 0]);
@@ -48,7 +54,7 @@ describe('a registered paint kind under a group color matrix', () => {
 
   it('reaches the mesh gradient', () => {
     const drop = registerPaintDrawKind(meshDrawKind);
-    const calls = renderUnderLift(meshDrawKind.id, seedMeshPatch('#ff0000ff'));
+    const calls = renderUnderLift(meshDrawKind.id, MAPPED_UNIFORMS, seedMeshPatch('#ff0000ff'));
     drop();
     const bias = calls.filter((c) => c.name === 'uniform4f').map((c) => c.args.slice(1));
     expect(bias).toContainEqual([0.25, 0, 0, 0]);
@@ -57,8 +63,8 @@ describe('a registered paint kind under a group color matrix', () => {
   it('warns once where its program declares none', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const drop = kind('test/unmapped-kind', UNMAPPED_FRAG);
-    renderUnderLift('test/unmapped-kind');
-    renderUnderLift('test/unmapped-kind');
+    renderUnderLift('test/unmapped-kind', []);
+    renderUnderLift('test/unmapped-kind', []);
     drop();
     const about = warn.mock.calls.filter((c) => String(c[0]).includes('u_colorMatrix'));
     expect(about).toHaveLength(1);

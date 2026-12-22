@@ -40,8 +40,16 @@ const SQUARE: PolygonPath = stencilledEvenOdd({
   coords: new Float32Array([WORLD_X, 0, WORLD_X + 4, 0, WORLD_X + 4, 4, WORLD_X, 4]),
 });
 
-function frame(paint: unknown, px: number) {
-  const rec = createGLRecorder();
+/** What the link reports for the mesh gradient's program, as far as these tests read it. */
+const MESH_UNIFORMS = [
+  { name: 'u_model', type: 0x8B5B, size: 1 },
+  { name: 'u_origin', type: 0x8B50, size: 1 },
+  { name: 'u_worldInv', type: 0x8B5B, size: 1 },
+  { name: 'u_meshSize', type: 0x8B50, size: 1 },
+];
+
+function frame(paint: unknown, px: number, activeUniforms: readonly WebGLActiveInfo[] = []) {
+  const rec = createGLRecorder({ activeUniforms });
   const r = new WeaselRenderer({ gl: rec.gl, width: 800, height: 600, dpr: 1 });
   rec.reset();
   const view = viewToMat3({ x: WORLD_X - px / ZOOM, y: 0, scale: { x: ZOOM, y: ZOOM } });
@@ -140,7 +148,7 @@ describe('paint space far from the origin (world x = 262,144 at 64x)', () => {
       const ts: number[] = [];
       let width = 0;
       for (const k of PANS) {
-        const { rec } = frame(paint, k * STEP_PX);
+        const { rec } = frame(paint, k * STEP_PX, MESH_UNIFORMS);
         const prog = programDeclaring(rec, 'u_meshSize');
         const worldInv = sent(rec, prog, 'uniformMatrix3fv', 'u_worldInv')!.args[2] as Float32Array;
         // A kind's uniforms arrive by name, a pair as a vec2.

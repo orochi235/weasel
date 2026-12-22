@@ -172,7 +172,7 @@ the first time it draws one.
 | `Int32Array`, `Uint32Array` of 1 to 4 | `int` to `ivec4`, `uint` to `uvec4`. |
 | Tuple of 2, 3, or 4 numbers | `vec2`, `vec3`, `vec4`. |
 | `number` | `float`. |
-| Flat array keyed by an array uniform's bare name | Fills the array from slot 0. A length that is not a whole number of elements, or overruns the declaration, throws in development. |
+| Flat array keyed by an array uniform's bare name | Fills the array from slot 0. Partial elements throw in development. Extra elements are dropped with a development warning at the linked active length on WebGL or the declared length on WebGPU. |
 
 - **A name the program does not declare warns once** per program and name. A uniform the shader never reads is
   removed by the driver and so warns too.

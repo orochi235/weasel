@@ -113,11 +113,11 @@ describe('createGLRecorder', () => {
     const named = new Set<string>();
     for (const file of sources) {
       const text = readFileSync(join(__dirname, '..', file), 'utf8');
-      for (const m of text.matchAll(/\bgl\.([A-Z][A-Z_0-9]+)\b/g)) named.add(m[1]);
+      for (const m of text.matchAll(/\bgl\.([A-Z][A-Z_0-9]+(?:x\d)?)\b/g)) named.add(m[1]);
     }
     expect(named.size).toBeGreaterThan(20);
     const constants = gl as unknown as Record<string, number>;
-    expect([...named].filter((name) => constants[name] === 0 && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
+    expect([...named].filter((name) => (constants[name] === 0 || typeof constants[name] !== 'number') && name !== 'NO_ERROR' && name !== 'ZERO' && name !== 'NONE').sort()).toEqual([]);
   });
 });
 

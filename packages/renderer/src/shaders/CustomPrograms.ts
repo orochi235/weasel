@@ -1,19 +1,10 @@
 import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
-import { CUSTOM_ATTRIBUTES, CUSTOM_KIT_UNIFORMS, CUSTOM_VERT_SRC } from './customPrelude';
-import { extractUniformArrays, extractUniformNames } from './extractUniformNames';
+import { CUSTOM_ATTRIBUTES, CUSTOM_VERT_SRC } from './customPrelude';
 import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 import { warnMissingProgram } from '../warnOnce';
-import { KIT_COLOR_UNIFORMS } from './kitColor';
-
-/** Every uniform a custom program may be written through. Both stages, not
- *  just the fragment one: a name never looked up is written through `null`,
- *  which GL accepts silently, so the uniform keeps its zero default. */
-function customUniformNames(vertSrc: string, fragSrc: string): string[] {
-  return [...CUSTOM_KIT_UNIFORMS, ...extractUniformNames(vertSrc), ...extractUniformNames(fragSrc)];
-}
 
 /** Compile a registered program's source on `gpu`, with every uniform
  *  location and array base it may be written through. */
@@ -28,9 +19,7 @@ function compileCustomProgram(gpu: GpuDevice, id: string, src: ProgramSource): S
   if (!src.glsl) throw new MissingSourceError(id, 'glsl');
   const { frag } = src.glsl;
   const vertSrc = src.glsl.vert ?? CUSTOM_VERT_SRC;
-  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true });
-  program.lookupUniforms([...customUniformNames(vertSrc, frag), ...KIT_COLOR_UNIFORMS]);
-  program.lookupUniformArrays(new Map([...extractUniformArrays(vertSrc), ...extractUniformArrays(frag)]));
+  const program = gpu.createProgram({ glsl: { vert: vertSrc, frag } }, { kitColor: true, reflectUniforms: true });
   program.lookupAttributes(CUSTOM_ATTRIBUTES);
   // Waited for here, so a source that fails is declined at registration and not at its first draw.
   program.settle();

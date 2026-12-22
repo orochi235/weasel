@@ -159,7 +159,7 @@ export type GpuUniformType =
   | 'mat2' | 'mat3' | 'mat4' | 'mat2x2' | 'mat3x3' | 'mat4x4'
   | 'mat2x3' | 'mat2x4' | 'mat3x2' | 'mat3x4' | 'mat4x2' | 'mat4x3';
 
-/** An array uniform: its element type as declared and its declared length. */
+/** An array uniform: its element type and length (active on WebGL for reflected programs, declared on WebGPU). */
 export interface GpuUniformArray {
   readonly type: string;
   readonly size: number;
@@ -219,6 +219,8 @@ export interface GpuProgramOptions {
   /** Map the color a GLSL fragment shader writes by the group's alpha and color matrix (`shaders/kitColor.ts`), for
    *  a custom program; a WGSL one maps it in its prelude. Default `false`. */
   readonly kitColor?: boolean;
+  /** Discover writable GLSL uniforms after linking. */
+  readonly reflectUniforms?: boolean;
   /** The locations the source's own `layout(location = N)` qualifiers give its attributes, by name.
    *  `attribute` answers these without waiting for a link still running in the background. */
   readonly attributes?: Readonly<Record<string, number>>;

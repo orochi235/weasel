@@ -189,33 +189,44 @@ export class GLMeshCache {
 
   private upload(mesh: Mesh, attribute?: MeshAttribute): { handle: GLMeshHandle; resources: MeshResources } {
     const gpu = this.gpu;
-    const vbo = gpu.createBuffer('vertex', mesh.vertices, 'static');
-    const extra = attribute ? gpu.createBuffer('vertex', attribute.data, 'static') : undefined;
-    const ibo = gpu.createBuffer('index', mesh.indices, 'static');
-    const vertexBuffers: GpuVertexBufferLayout[] = [
-      { buffer: vbo, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
-    ];
-    if (attribute && extra) {
-      vertexBuffers.push({ buffer: extra, stride: 0, attributes: [{ location: attribute.location, components: attribute.size, offset: 0 }] });
-    }
-    const geometry = gpu.createGeometry({
-      vertexBuffers,
-      indexBuffer: ibo,
-      indexFormat: 'uint32',
-    });
-    return {
-      handle: {
-        geometry,
-        vertices: vbo,
-        indices: ibo,
-        indexCount: mesh.indices.length,
-        requiresStencil: mesh.requiresStencil ?? false,
-        anchorA: mesh.anchorA,
-        anchorB: mesh.anchorB,
-        anchorT: mesh.anchorT,
-      },
-      resources: { geometry, vbo, ibo, ...(extra ? { extra } : {}) },
+    const buffers: GpuBuffer[] = [];
+    const allocate = (kind: 'vertex' | 'index', data: ArrayBufferView): GpuBuffer => {
+      const buffer = gpu.createBuffer(kind, data, 'static');
+      buffers.push(buffer);
+      return buffer;
     };
+    try {
+      const vbo = allocate('vertex', mesh.vertices);
+      const extra = attribute ? allocate('vertex', attribute.data) : undefined;
+      const ibo = allocate('index', mesh.indices);
+      const vertexBuffers: GpuVertexBufferLayout[] = [
+        { buffer: vbo, stride: 0, attributes: [{ location: POSITION_ATTRIBUTE_LOCATION, components: 2, offset: 0 }] },
+      ];
+      if (attribute && extra) {
+        vertexBuffers.push({ buffer: extra, stride: 0, attributes: [{ location: attribute.location, components: attribute.size, offset: 0 }] });
+      }
+      const geometry = gpu.createGeometry({
+        vertexBuffers,
+        indexBuffer: ibo,
+        indexFormat: 'uint32',
+      });
+      return {
+        handle: {
+          geometry,
+          vertices: vbo,
+          indices: ibo,
+          indexCount: mesh.indices.length,
+          requiresStencil: mesh.requiresStencil ?? false,
+          anchorA: mesh.anchorA,
+          anchorB: mesh.anchorB,
+          anchorT: mesh.anchorT,
+        },
+        resources: { geometry, vbo, ibo, ...(extra ? { extra } : {}) },
+      };
+    } catch (error) {
+      for (const buffer of buffers) gpu.deleteBuffer(buffer);
+      throw error;
+    }
   }
 }
 

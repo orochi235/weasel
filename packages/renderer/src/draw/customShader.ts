@@ -108,24 +108,34 @@ function isArrayValue(value: UniformValue): value is ArrayValue {
 }
 
 /** Fill an array uniform from slot 0 with one write. Throws in dev on a value
- *  that is not a whole number of elements or overruns the declaration. */
-function setUniformArray(program: ShaderProgram, name: string, arr: UniformArray, value: ArrayValue): void {
+ *  that is not a whole number of elements. */
+function setUniformArray(
+  program: ShaderProgram, programId: string, name: string, arr: UniformArray, value: ArrayValue, warn: boolean,
+): void {
   const { type } = arr;
   if (!isUniformType(type)) {
     if (isDev()) console.warn(`weasel setUniform: array uniform "${name}" has type ${type}, which cannot be written as a whole`);
     return;
   }
   const n = UNIFORM_COMPONENTS[type];
-  if (value.length % n !== 0 || value.length > n * arr.size) {
+  if (value.length % n !== 0) {
     if (isDev()) {
       throw new TypeError(
         `weasel setUniform: "${name}" is ${type}[${arr.size}], so its value must hold a multiple of ${n} `
-        + `numbers, at most ${n * arr.size}; got ${value.length}`,
+        + `numbers; got ${value.length}`,
       );
     }
     return;
   }
-  if (value.length === n * arr.size) {
+  const capacity = n * arr.size;
+  if (value.length > capacity) {
+    if (warn) warnOnce(
+      `uniform-overrun:${programId}:${name}`,
+      `weasel setUniform: "${name}" in "${programId}" is longer than the array the program kept (${arr.size} elements).`,
+    );
+    value = value.slice(0, capacity);
+  }
+  if (value.length === capacity) {
     program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
     return;
   }
@@ -151,7 +161,7 @@ export function setUniforms(
   for (const [name, value] of Object.entries(uniforms)) {
     const arr = program.array(name);
     if (arr && isArrayValue(value)) {
-      setUniformArray(program, name, arr, value);
+      setUniformArray(program, programId, name, arr, value, warn);
     } else if (program.has(name)) {
       setUniform(ctx, program, name, value);
     } else {

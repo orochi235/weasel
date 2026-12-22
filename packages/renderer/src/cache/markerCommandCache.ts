@@ -20,7 +20,7 @@ import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type CommandPaint, type MarkerDrawing, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
 import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
 import {
-  markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, type MarkerPlacement,
+  markerPlacementMap, markerPlacements, markerPolylines, ribbonAligns, markerReadsKey, markerShape, type MarkerPlacement,
 } from '@weasel-js/stroke';
 import { markerGeneration, markerOf } from '@weasel-js/stroke';
 import { STROKE_CONFIGS_PER_PATH } from './strokeMeshCache';
@@ -110,6 +110,7 @@ export function cachedMarkerHeads(
     strokeWidth,
     // How finely the path is flattened, which is where a head sits on a curve.
     widestStrokeWidth(strokeWidth, stroke.vertexWidths),
+    ribbonAligns(path, stroke),
     flattenTolerance ?? '',
     markerGeneration(),
     refKey(stroke.markerStart),
