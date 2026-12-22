@@ -1,3 +1,4 @@
+import { useFieldLocale } from '../../useFieldLocale';
 /**
  * Lightweight sortable data grid for inspector tables. Intentionally narrow.
  * Not: virtual scrolling, column resizing, multi-column sort, filtering,
@@ -112,15 +113,16 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const detailIdBase = useId();
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
 
+  const locale = useFieldLocale();
   const groups = useMemo(() => {
-    const grouped = groupedRows(sortedRows(rows, columns, sort), rows, groupOf);
+    const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
     const out: (typeof grouped[number] & { start: number })[] = [];
     for (const g of grouped) {
       const prev = out[out.length - 1];
       out.push({ ...g, start: prev ? prev.start + prev.rows.length : 0 });
     }
     return out;
-  }, [rows, columns, sort, groupOf]);
+  }, [rows, columns, sort, groupOf, locale]);
   const shownRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
 
   const cycleSort = (columnId: string) => {
