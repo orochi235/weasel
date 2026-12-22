@@ -56,11 +56,15 @@ export const sequenceLocked = (scene: AnyScene, id: string): boolean =>
 
 /** Every sequence root in `scene` that is neither hidden nor held by a lock on it or any of its parts. */
 export function placedSequences(scene: AnyScene): PlacedSequence[] {
+  return collectSequences(scene, false);
+}
+
+export function collectSequences(scene: AnyScene, includeLocked: boolean): PlacedSequence[] {
   const out: PlacedSequence[] = [];
   const worldOf = worldPoses(scene, 'document');
   for (const node of scene.renderOrderNodes()) {
     const root = sequenceRootOf(node);
-    if (root === null || scene.isHidden(node.id) || sequenceLocked(scene, node.id)) continue;
+    if (root === null || scene.isHidden(node.id) || (!includeLocked && sequenceLocked(scene, node.id))) continue;
     const at = worldOf(node.id) as RectPose;
     out.push({ id: node.id, origin: { x: at.x, y: at.y }, width: at.width, height: at.height, geometry: root.geometry });
   }

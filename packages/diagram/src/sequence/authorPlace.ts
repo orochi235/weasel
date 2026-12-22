@@ -4,7 +4,7 @@
  * the row slot nearest it. What the authoring actions read a press with.
  */
 import type { Vec2, AnyScene } from '@weasel-js/core';
-import { placedSequences, type PlacedSequence } from './layer';
+import { collectSequences, placedSequences, type PlacedSequence } from './layer';
 import { sequenceRootOf } from './trait';
 import type { SequenceData, StepPlace } from './types';
 
@@ -17,7 +17,11 @@ export interface SequenceHit {
 
 /** The topmost unlocked, shown sequence root whose box holds `world`, or `null`. */
 export function sequenceAt(scene: AnyScene, world: Vec2): SequenceHit | null {
-  const all = placedSequences(scene);
+  return sequenceUnderPointer(scene, world, false);
+}
+
+export function sequenceUnderPointer(scene: AnyScene, world: Vec2, includeLocked: boolean): SequenceHit | null {
+  const all = collectSequences(scene, includeLocked);
   for (let i = all.length - 1; i >= 0; i--) {
     const root = all[i]!;
     const local = { x: world.x - root.origin.x, y: world.y - root.origin.y };
