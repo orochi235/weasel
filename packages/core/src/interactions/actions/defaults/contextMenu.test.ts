@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { keyboardAnchor, menuHitFor, openContextMenu } from './contextMenu';
+import { contextMenuAction, keyboardAnchor, menuHitFor, openContextMenu } from './contextMenu';
 
 function deps(over: Record<string, unknown> = {}) {
   const selected: string[] = ['a'];
@@ -144,4 +144,14 @@ it('keeps a mixed selection when right-clicking a selected group member', () => 
     kindOfNode: (id: string) => id === g ? 'group' : 'rect',
   });
   expect(menuHitFor(d, { x: 5, y: 5 })).toEqual({ hit: { bodyTarget: 'selected-body', bodyKind: undefined } });
+});
+
+it('preflights a keyboard menu at the view center', () => {
+  const view = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), hostSize: () => ({ width: 100, height: 80 }) };
+  const d = deps({
+    selection: { get: () => [] },
+    view,
+    menuHost: { has: ({ world }: { world?: { x: number; y: number } }) => world?.x === 50 && world.y === 40 },
+  });
+  expect(contextMenuAction.enabled?.(d)).toBe(true);
 });

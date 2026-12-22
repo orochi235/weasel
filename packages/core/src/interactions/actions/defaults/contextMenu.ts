@@ -122,8 +122,14 @@ export const contextMenuAction: Action & { requires: string[] } = {
   ],
   requires: ['menuHost', 'selection', 'scene', 'poseDescriptor', 'view', 'worldToClient', 'hitAt', 'kindOfNode', 'enteredGroup'],
   // Disabled when no menu would open, so the dispatcher leaves the press, click and drag to whatever else is bound.
-  enabled: (deps, at) => (deps?.menuHost?.has({ hit: menuHitFor(deps, at).hit, client: { x: 0, y: 0 }, world: at })
-    ? true
-    : ActionDisabledReason.NotApplicable),
+  enabled: (deps, at) => {
+    if (!deps?.menuHost) return ActionDisabledReason.NotApplicable;
+    const world = at ?? keyboardAnchor(deps);
+    const client = at ? { x: 0, y: 0 } : world && deps.worldToClient?.(world.x, world.y);
+    if (!world || !client) return ActionDisabledReason.NotApplicable;
+    return deps.menuHost.has({ hit: menuHitFor(deps, at).hit, client, world, source: at ? 'pointer' : 'keyboard' })
+      ? true
+      : ActionDisabledReason.NotApplicable;
+  },
   invoker: { timing: 'immediate', run: (deps, params) => (openContextMenu(deps, params) ? undefined : 'pass') },
 };
