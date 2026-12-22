@@ -2,10 +2,10 @@
  * Resample: the selected paths' anchors spread evenly along them, as one
  * command whose params the last-operation panel adjusts afterward.
  */
-import { resamplePath, type ResamplePathOptions } from '@weasel-js/geom';
+import { resamplePathTracked, type ResamplePathOptions } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import { commitOps, pathOperationTags, reshapeOps, operandPathNodes } from '@weasel-js/core';
+import { anchorDataPatch, commitOps, pathOperationTags, reshapeOps, operandPathNodes } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
 import { isFiniteNumber } from '@weasel-js/registry';
@@ -67,7 +67,10 @@ export const resamplePathAction = defineAction({
     timing: 'immediate',
     run: (deps, params) => {
       const options = resampleOptions(params ?? {});
-      const ops = operandPathNodes(deps).flatMap((target) => reshapeOps(target, resamplePath(target.path, options), LABEL));
+      const ops = operandPathNodes(deps).flatMap((target) => {
+        const { path, origins } = resamplePathTracked(target.path, options);
+        return reshapeOps(target, path, LABEL, anchorDataPatch(target.node.data, target.path, path, origins));
+      });
       commitOps(deps, ops, LABEL);
     },
   },
