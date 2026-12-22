@@ -143,9 +143,11 @@ function createInputRecorder<TView = unknown>(opts: {
 **Where it listens.** Every listener is in the capture phase and not passive, so it sees an event before an app
 handler can stop it, a drag's Escape among them. Pointer and wheel events are heard on the surface. Keys and the
 window's `blur` are heard on the surface's document's window, which may be a frame's. When the surface is not the
-document, `pointerup` and `pointercancel` are also heard on the document, so a release landing off a surface that did
+document, moves, releases, and cancels for held pointers are also heard on the document, so a release landing off a surface that did
 not capture the pointer still ends its gesture; a pointer the surface never pressed stays unrecorded, and a release
 heard on both is recorded once.
+
+A buttonless move ends a hold whose press reported buttons. Replay delivers that move as recorded.
 
 **Focus.** Window blur records a keyup for every held key with the remaining modifiers, and every press still held is recorded as a `pointercancel` with `buttons: 0`, as
 a live drag cancels.

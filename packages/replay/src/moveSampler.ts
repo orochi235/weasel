@@ -1,3 +1,6 @@
+export const moveEndsPress = (pressButtons: number | undefined, moveButtons: number | undefined): boolean =>
+  (pressButtons ?? 0) !== 0 && moveButtons === 0;
+
 import type { RecordedEvent, RecordingProfile } from './recording';
 
 /** Which pointer moves a recording keeps, by profile, held presses and the throttle. */
@@ -54,7 +57,7 @@ export class MoveSampler {
       this.held.set(pointerId, { press: buttons, last: buttons });
       this.lastMoveT.delete(pointerId);
     }
-    if (type === 'pointerup' || type === 'pointercancel') {
+    if (type === 'pointerup' || type === 'pointercancel' || (type === 'pointermove' && moveEndsPress(this.held.get(pointerId)?.press, buttons))) {
       this.held.delete(pointerId);
       this.lastMoveT.delete(pointerId);
     }

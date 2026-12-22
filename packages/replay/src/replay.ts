@@ -11,6 +11,7 @@
  */
 
 import { after } from '@weasel-js/registry';
+import { moveEndsPress } from './moveSampler';
 import { keyReleases, physicalKeyOf } from './eventRecords';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
@@ -144,12 +145,14 @@ class HeldPresses {
 
   /** Track `rec`, once its event has been built. */
   track(rec: RecordedEvent): void {
-    const id = rec.pointerId ?? 1;
+    const press = this.of(rec);
+    const id = rec.pointerId ?? press?.pointerId ?? 1;
     if (rec.type === 'pointerdown') {
       const primary = this.isPrimary(rec, undefined);
       this.byId.delete(id);
       this.byId.set(id, { press: rec, primary });
-    } else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
+    } else if (rec.type === 'pointerup' || rec.type === 'pointercancel' ||
+      (rec.type === 'pointermove' && moveEndsPress(press?.buttons, rec.buttons))) this.byId.delete(id);
   }
 
   /** A `pointercancel` for each press still held, in the order they went down. */

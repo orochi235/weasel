@@ -1,5 +1,5 @@
 import { moveRecordOf, pressRecordOf, type Target } from './eventRecords';
-import { MoveSampler } from './moveSampler';
+import { MoveSampler, moveEndsPress } from './moveSampler';
 import type { RecordedEvent, RecordingProfile } from './recording';
 
 /** The pointer side of a recording: which moves it keeps, and the presses held, each recorded once
@@ -26,11 +26,17 @@ export class PointerLog {
 
   /** A move heard on the surface, kept by profile, throttle and button changes. */
   move(pe: PointerEvent, t: number, target: Target): void {
+    if (this.heardOnDocument.has(pe)) return;
     const { moves } = this;
     const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
     if (!changed && !moves.keeps(pe.pointerId, t)) return;
     const chord = changed || moves.differsFromPress(pe.pointerId, pe.buttons);
-    this.emit(moveRecordOf(pe, t, target, { latest: moves.latest(), held: moves.held.has(pe.pointerId), chord }));
+    const rec = moveRecordOf(pe, t, target, { latest: moves.latest(), held: moves.held.has(pe.pointerId), chord });
+    if (moveEndsPress(this.presses.get(pe.pointerId)?.buttons, pe.buttons)) {
+      this.presses.delete(pe.pointerId);
+      moves.track('pointermove', pe.pointerId, pe.buttons);
+    }
+    this.emit(rec);
   }
 
   /** A press, release or cancel heard on the surface, unless the document already recorded it. */
@@ -41,10 +47,11 @@ export class PointerLog {
 
   /** A release heard on the document, so one landing off a surface that did not capture the pointer
    *  still ends its gesture; a pointer the surface never pressed stays unrecorded. */
-  release(type: 'pointerup' | 'pointercancel', pe: PointerEvent, t: number, target: Target): void {
+  documentEvent(type: 'pointermove' | 'pointerup' | 'pointercancel', pe: PointerEvent, t: number, target: Target): void {
     if (!this.presses.has(pe.pointerId)) return;
+    if (type === 'pointermove') this.move(pe, t, target);
+    else this.record(pressRecordOf(type, pe, t, target));
     this.heardOnDocument.add(pe);
-    this.record(pressRecordOf(type, pe, t, target));
   }
 
   /** Cancel every press held, as a live drag cancels when its window loses focus. */

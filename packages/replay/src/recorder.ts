@@ -16,7 +16,7 @@ export {
 
 const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const;
 const KEY_TYPES = ['keydown', 'keyup'] as const;
-const RELEASE_TYPES = ['pointerup', 'pointercancel'] as const;
+const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
 
 /** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
  *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
@@ -122,8 +122,8 @@ export function createInputRecorder<TView = unknown>(opts: {
     if (type === 'pointermove') pointers.move(pe, now(), classifyTarget(pe.target));
     else pointers.press(type, pe, now(), classifyTarget(pe.target));
   };
-  const handleRelease = (type: 'pointerup' | 'pointercancel') => (e: Event): void => {
-    pointers.release(type, e as PointerEvent, now(), classifyTarget(e.target));
+  const handleDocumentPointer = (type: 'pointermove' | 'pointerup' | 'pointercancel') => (e: Event): void => {
+    pointers.documentEvent(type, e as PointerEvent, now(), classifyTarget(e.target));
   };
   const handleBlur = (e: Event): void => {
     if (e.target !== doc.defaultView) return;
@@ -180,7 +180,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
-        ...(surface === doc ? [] : RELEASE_TYPES.map((type) => ({ on: doc, type, fn: handleRelease(type) }))),
+        ...(surface === doc ? [] : DOCUMENT_TYPES.map((type) => ({ on: doc, type, fn: handleDocumentPointer(type) }))),
         ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
         ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),
       ]);
