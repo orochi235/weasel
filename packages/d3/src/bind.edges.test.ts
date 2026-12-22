@@ -79,6 +79,7 @@ it('binds the mark written by the join even if a subscriber replaces it', async 
   const joined = s.bind([{ id: 'a', x: 100 }]);
   off();
   const end = joined.transition().duration(100).end();
+  expect(s.x('a')).toBe(50);
   s.play(100);
   await end;
   expect(s.x('a')).toBe(50);

@@ -17,7 +17,7 @@ export function registerRemoval(scene: object, id: NodeId, cancel: () => void): 
   const stop = () => cancel();
   held.add(stop);
   return () => {
-    if (held.delete(stop) && held.size === 0) removals.delete(id);
+    if (held.delete(stop) && held.size === 0 && removals.get(id) === held) removals.delete(id);
   };
 }
 
