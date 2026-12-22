@@ -123,14 +123,19 @@ function beginPointerDrag(
   startX: number,
   startY: number,
   createGhost: ((source: HTMLElement, payload: DragPayload) => HTMLElement) | undefined,
+  isWanted: () => boolean,
 ): GhostDrag | null {
   if (activeDrag) return null;
   const doc = source.ownerDocument;
   const seat = fixedSeat(source);
   const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload, seat);
-  // Under the pointer, a ghost would be what `findZone` hits.
+  if (!isWanted() || activeDrag) return null;
   ghost.style.pointerEvents = 'none';
   seat.host.appendChild(ghost);
+  if (!isWanted() || activeDrag) {
+    ghost.remove();
+    return null;
+  }
   positionGhost(ghost, seat, startX, startY);
   const drag: ActiveDrag = { ghost, lastZone: null };
   activeDrag = drag;
@@ -242,12 +247,13 @@ export function useDragHandle(
         if (past) return;
         if (!pastDragThreshold(start, ev, kitSettingsRef.current.get('gestures.dragPx'))) return;
         past = true;
+        const session = live.current;
         const payload = getPayloadRef.current();
-        if (!payload) return;
-        dropClickGuard = swallowClick(target);
+        if (!payload || !session?.active) return;
         ghost = beginPointerDrag(
-          payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost,
+          payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, () => session.active,
         );
+        if (ghost) dropClickGuard = swallowClick(target);
       },
       onEnd: (ev) => {
         live.current = null;
