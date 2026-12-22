@@ -30,6 +30,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4142728,
+   "minutes": 1.1483833333333333,
+   "at": "2026-12-20T03:51:36.167Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4569109,
+   "minutes": 1.45055,
+   "at": "2026-12-20T03:53:04.188Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -108,6 +130,327 @@
      1
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Index specimens drop each story's globals",
+   "where": "packages/forge/src/frame/index/IndexPage.tsx:59 (IndexStory)",
+   "severity": "medium",
+   "scenario": "A CSF story pins a global such as mode to dark while the workshop uses light. Its standalone session gives dark to the renderer and decorators, but the index specimen and all its variants receive light.",
+   "size": "line",
+   "cause": "cell context bypasses the story globals merge",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Modified clicks on links in an index iframe open another index iframe document",
+   "where": "packages/forge/src/frame/index/IndexPage.tsx:123 (OpenLink)",
+   "severity": "medium",
+   "scenario": "Ctrl-click a story title on a framed index. The browser resolves the hash-only href against the frame document and opens that document in a tab. The standalone frame waits for its parent to hand it a port, so the link never opens the story in the workshop.",
+   "fix": [
+    "packages/forge/src/frame/index/startIndex.tsx",
+    "packages/forge/src/frame/index/envContext.ts"
+   ],
+   "size": "design",
+   "cause": "link assumes its own document is the workshop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Index page faults survive subsequent globals updates",
+   "where": "packages/forge/src/frame/index/startIndex.tsx:27 (PageBoundary)",
+   "severity": "medium",
+   "scenario": "A custom index renderer throws for one globals selection. Switch to a selection for which the renderer succeeds. The frame renders the same boundary with its failure state intact, so the custom renderer never retries.",
+   "size": "function",
+   "cause": "boundary has no input-based reset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Updating a custom index specimen's config prop leaves its preview unchanged",
+   "where": "packages/forge/src/frame/index/IndexPage.tsx:39 (IndexStory)",
+   "severity": "medium",
+   "scenario": "A custom index page passes a selected size as `<Story story={story} config={{ size }} />` and provides a selector to change it. React keeps the cell mounted, so its state initializer never reads the new size and the preview keeps rendering the old selection.",
+   "size": "design",
+   "cause": "prop is consumed only by the initial state initializer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A specimen's initializer can take down the entire index",
+   "where": "packages/forge/src/frame/index/IndexPage.tsx:40 (IndexStory)",
+   "severity": "medium",
+   "scenario": "A story with `initialState(config)` works at its default but throws for an alternative rendered in a variant cell. The initializer executes above the cell's StoryHost boundary, so the whole index fails instead of showing an error in just that variant.",
+   "size": "function",
+   "cause": "state initialization is outside the per-story error boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Config overrides cannot explicitly clear a default value",
+   "where": "packages/forge/src/frame/index/variants.ts:59 (mergeConfig)",
+   "severity": "medium",
+   "scenario": "A custom index uses `config={{ size: undefined }}` to demonstrate a clearable number in its unset state. Even though the override has its own size key, the merge restores the schema default. The ordinary trial supports an own undefined value for a cleared control, as checked by isClearedKnob in route/url.ts.",
+   "fix": [
+    "packages/forge/src/frame/index/IndexPage.tsx"
+   ],
+   "size": "function",
+   "cause": "explicit undefined is treated as an absent override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A quoted string literal can show an unrelated type definition",
+   "where": "packages/forge/src/frame/index/TypeText.tsx:45 (TypeText)",
+   "severity": "low",
+   "scenario": "An API table has a prop typed as `\"Options\" | Options` and supplies the definition of Options. Both occurrences become definition triggers, although the quoted occurrence is a string value and has no definition.",
+   "size": "function",
+   "cause": "regex splitting ignores token context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Centered index stages can hide the beginning of wide specimens",
+   "where": "packages/forge/src/frame/index/index.css:111 (.fg-index-cell__stage)",
+   "severity": "medium",
+   "scenario": "On a narrow workshop, a centered specimen with a fixed minimum width exceeds the stage. Flex centering puts part of the specimen before the scroll origin, where the horizontal scrollbar cannot reach it. The specimen should remain reachable from end to end.",
+   "size": "line",
+   "cause": "unsafe flex centering in an overflow scroller",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An ignored frame input can suppress the only report of an index failure",
+   "where": "packages/forge/src/frame/index/startIndex.tsx:83 (startIndex)",
+   "severity": "medium",
+   "scenario": "The shell sends a globals change whose application throws, followed by a config or state update before it receives the fault. frameLink drops the old sequence's fault because it expects the newest input to retry. The index merely increments seq on config and state, so that input neither retries nor reports the failure.",
+   "fix": [
+    "packages/forge/src/shell/frameLink.ts"
+   ],
+   "size": "function",
+   "cause": "input sequencing counts messages that do not retry the render",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Inputs can render a session whose initialization failed",
+   "where": "packages/forge/src/frame/storySession.tsx:110 (createStorySession)",
+   "severity": "medium",
+   "scenario": "A story's initialState factory throws when init arrives with null state. The next config input enters the initialized path and renders with null state without rerunning initialState, even if the new config would let initialization succeed. The story can receive state it expects its initializer to have built.",
+   "size": "function",
+   "cause": "initialization is marked complete before fallible setup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A failed first render can announce that the index is ready to audit",
+   "where": "packages/forge/src/frame/index/startIndex.tsx:98 (startIndex)",
+   "severity": "medium",
+   "scenario": "The custom index throws during its initial render. PageBoundary catches it within the React commit and sends a fault, so flushSync can return and schedule rendered for the empty wrapper. The shell then releases queued accessibility audits against the empty wrapper.",
+   "size": "function",
+   "cause": "readiness follows a commit even if the boundary caught its failure",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Fullscreen cells miss overflow changes beneath a stable wrapper",
+   "where": "packages/forge/src/frame/index/useFullscreenFit.ts:31 (useFullscreenFit)",
+   "severity": "medium",
+   "scenario": "A fullscreen specimen renders a wrapper sized to 100% of the stage, with visible overflow. Expanding a nested details section makes its content taller than the trial with no change to the wrapper's box. Neither the resize observer on the wrapper nor the direct-child mutation observer schedules a fit, so the cell gains an inner scrollbar instead of showing the expanded content whole.",
+   "size": "function",
+   "cause": "observers only track direct child boxes and membership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Framed index pages lose configured library labels and tints",
+   "where": "packages/forge/src/frame/mountFrame.tsx:95 (mountFrame)",
+   "severity": "low",
+   "scenario": "A project's configured library maps a file's path to a label different from the title prefix and gives it a tint. Opening the same component index in the workshop and in a frame produces different library badges. The frame resolves the label from the title and LibraryBadge has only the default tint lookup in that document.",
+   "fix": [
+    "packages/forge/src/frame/index/LibraryBadge.tsx",
+    "packages/forge/src/story/indexBundle.ts",
+    "packages/forge/src/shell/frameLink.ts",
+    "packages/forge/src/protocol/messages.ts"
+   ],
+   "size": "design",
+   "cause": "library metadata never crosses the frame boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Framed index pages omit dependency and history information",
+   "where": "packages/forge/src/frame/index/startIndex.tsx:66 (startIndex)",
+   "severity": "medium",
+   "scenario": "A component has a graph entry with dependencies and git history in the workshop. The same index in a frame, including a custom index using Dependencies or History, renders neither section because its environment is always built with a null graph.",
+   "fix": [
+    "packages/forge/src/shell/frameLink.ts",
+    "packages/forge/src/protocol/messages.ts"
+   ],
+   "size": "design",
+   "cause": "graph data never reaches the framed index environment",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Config changes discard the only report of an asynchronous action failure",
+   "where": "packages/forge/src/frame/storySession.tsx:135 (createStorySession.runAction)",
+   "severity": "medium",
+   "scenario": "An action writes a config value via setConfig, then awaits a task which rejects after the shell sends the config update back. Its fault carries the sequence from before the action's write. The shell drops that fault as stale, but the newer config message only renders the story and never reruns the failed action.",
+   "fix": [
+    "packages/forge/src/shell/frameLink.ts",
+    "packages/forge/src/protocol/messages.ts"
+   ],
+   "size": "design",
+   "cause": "action failures use render-input staleness rules",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -126,8 +469,27 @@
     "at": "2026-11-25T21:18:01.855Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2974
  },
  "lines": 1555,
- "firstArea": "forge.frame_2"
+ "firstArea": "forge.frame_2",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 642,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.979
+  }
+ ]
 }
