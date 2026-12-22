@@ -1,5 +1,6 @@
 import { createCanvasReader, regionOnCanvas } from '@weasel-js/core';
 import { releaseImageSource, type DrawCommand } from '@weasel-js/core/renderer';
+import { createSampler } from '@weasel-js/loupe';
 import type { HudContentCtx } from '../widget';
 
 type Point = { x: number; y: number };
@@ -43,6 +44,8 @@ export interface PixelReadback {
   pixel(at: Point): ArrayLike<number> | null;
   /** A paint has landed: from now the framebuffer answers for this frame. */
   land(): void;
+  /** Color at a fractional position in the last drawn picture. */
+  pick(at: Point): string | null;
   /** Asks for the picture to be read again on a landed frame. */
   want(): void;
   /** Whether a landed frame should read the picture now: one is wanted and none is in flight. Clears the want. */
@@ -61,7 +64,18 @@ export function createPixelReadback(
   canvas: HTMLCanvasElement, surface: () => Rect | undefined, settled: (later: boolean) => void,
 ): PixelReadback {
   const reader = createCanvasReader(canvas);
-  let pixels: { image: ImageBitmap; place: Placement } | null = null;
+  let pixels: { image: ImageBitmap; place: Placement; data: ImageData } | null = null;
+  let drawn: Pick<NonNullable<typeof pixels>, 'place' | 'data'> | null = null;
+  const sample = createSampler([{ premultiplied: true, pixel: (p) => {
+    if (!drawn) return null;
+    const { at, source } = drawn.place;
+    const x = (p.x - at.x) / at.width, y = (p.y - at.y) / at.height;
+    if (!(x >= 0 && x < 1 && y >= 0 && y < 1)) return null;
+    const col = source.x + Math.floor(x * source.width);
+    const row = source.y + Math.floor(y * source.height);
+    const i = (row * drawn.data.width + col) * 4;
+    return drawn.data.data.subarray(i, i + 4);
+  } }]);
   let pending = false;
   let wanted = false;
   let disposed = false;
@@ -79,8 +93,24 @@ export function createPixelReadback(
   /** The device-px rect of the lens's region around `at`, or `null` when the framebuffer cannot answer. A
    *  view-backed lens knows its canvas, so over a detached pane it reads that pane's pixels without being told
    *  where the pane is. */
-  const regionAt = (at: Point, rw: (dpr: number) => number, rh: (dpr: number) => number) =>
-    (landed ? regionOnCanvas(canvas, surface(), at, rw, rh) : null);
+  const cropAt = (at: Point, width: number, height: number, factor: number) => {
+    if (!landed) return null;
+    const pane = surface();
+    let dpr = 1, w = 1, h = 1;
+    const region = regionOnCanvas(canvas, pane, at,
+      (ratio) => {
+        dpr = ratio;
+        return (w = Math.max(1, Math.round(width * ratio / factor)));
+      },
+      (ratio) => (h = Math.max(1, Math.round(height * ratio / factor))),
+    );
+    if (!region) return null;
+    const center = {
+      x: Math.round((pane?.x ?? 0) * dpr) + Math.round(at.x * dpr),
+      y: Math.round((pane?.y ?? 0) * dpr) + Math.round(at.y * dpr),
+    };
+    return { region, place: placementFor(region, center, w, h) };
+  };
 
   return {
     draw(ctx, backdrop) {
@@ -88,6 +118,7 @@ export function createPixelReadback(
       // transparent framebuffer is transparent, and before the first one
       // settles there is nothing at all, either of which leaves the lens a
       // hole onto the unmagnified canvas.
+      drawn = pixels;
       const out: DrawCommand[] = [backdrop];
       if (pixels) {
         const { rect } = ctx, { source, at } = pixels.place;
@@ -105,9 +136,10 @@ export function createPixelReadback(
       return out;
     },
     pixel(at) {
-      const region = regionAt(at, () => 1, () => 1);
-      return region && reader.pixel(region);
+      const crop = cropAt(at, 1, 1, 1);
+      return crop?.place.source.width && crop.place.source.height ? reader.pixel(crop.region) : null;
     },
+    pick(at) { return sample.sample(at) as string | null; },
     land() { landed = true; },
     want() { if (!disposed) wanted = true; },
     due() {
@@ -120,26 +152,19 @@ export function createPixelReadback(
     },
     read(aim, width, height, factor) {
       if (disposed) return;
-      let w = 1, h = 1;
-      const region = regionAt(
-        aim,
-        (dpr) => (w = Math.max(1, Math.round((width * dpr) / factor))),
-        (dpr) => (h = Math.max(1, Math.round((height * dpr) / factor))),
-      );
-      // The pixel the aim is over, as `pixel` reads it: where the crop is clamped at the canvas's edge, the picture
-      // is placed so that pixel still sits in the middle of the lens.
-      const center = region && regionAt(aim, () => 1, () => 1);
-      const data = center && reader.region(region);
-      if (!data) { drop(); settled(false); return; }
-      const place = placementFor(region, center, w, h);
+      const crop = cropAt(aim, width, height, factor);
+      const data = crop?.place.source.width && crop.place.source.height ? reader.region(crop.region) : null;
+      if (!crop || !data) { drop(); settled(false); return; }
+      const { place } = crop;
       pending = true;
       // A region read back later also holds the color under the aim.
       const later = data instanceof Promise;
-      (later ? data.then(bitmapOf) : bitmapOf(data)).then(
-        (bmp) => {
+      const convert = (image: ImageData) => bitmapOf(image).then((bmp) => ({ bmp, image }));
+      (later ? data.then(convert) : convert(data)).then(
+        ({ bmp, image }) => {
           if (disposed) { bmp.close(); return; }
           drop();
-          pixels = { image: bmp, place };
+          pixels = { image: bmp, place, data: image };
           pending = false;
           settled(later);
         },
@@ -151,6 +176,7 @@ export function createPixelReadback(
     },
     dispose() {
       disposed = true;
+      drawn = null;
       drop();
     },
   };

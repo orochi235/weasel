@@ -251,7 +251,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     colors.drew(ctx);
     const picture = model.mode === 'vector' ? vector.draw(ctx) : pixels.draw(ctx, backdrop(ctx));
     // See-through while it moves, so what it is moved over shows, and while it has nothing under its aim to show.
-    return win.moving || (model.mode === 'vector' && model.color === null) ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
+    return win.moving || model.color === null ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
   };
 
   const backdropColor = (ctx: HudContentCtx): string =>
@@ -274,7 +274,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     layers: () => (model.mode === 'vector' && vector.aimedView()?.id == null ? opts.source ?? null : null),
   });
 
-  const win = lensWindow(opts, interactive, content, scheduleRefresh, (p) => { pickLens(win, model, p); });
+  const win = lensWindow(opts, interactive, content, scheduleRefresh, (p) => { pick(p); });
 
   const surface = createLensSurface(
     win, colors.sample, () => { scheduleRefresh(); requestRedraw(); }, hud.subscribeFrame, opts.camera ?? (() => drewThrough),
@@ -310,7 +310,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     ...(opts.aimMode ? { aimMode: opts.aimMode } : {}),
     ...(opts.factor !== undefined ? { factor: opts.factor } : {}),
     onColorChange: (hex) => {
-      if (model.mode === 'vector') requestRedraw();
+      requestRedraw();
       opts.onColorChange?.(hex);
     },
     ...(opts.onPick ? { onPick: opts.onPick } : {}),
@@ -341,20 +341,25 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     colors.dispose();
   };
 
-  return handleOver(win, model, () => {
+  const pick = (p?: { x: number; y: number }) => {
+    if (!p) return model.pick();
+    if (disposed || win.disposed || win.hidden || win.zoneAt(p.x, p.y) !== 'content') return null;
+    if (model.mode === 'vector') return model.pick(p);
+    const rect = win.contentRect;
+    const hex = pixels.pick({ x: (p.x - rect.x) / rect.width, y: (p.y - rect.y) / rect.height });
+    if (hex !== null) opts.onPick?.(hex);
+    return hex;
+  };
+
+  return handleOver(win, model, pick, () => {
     if (disposed) return;
     refreshAsked = true;
     requestRedraw();
   });
 }
 
-function pickLens(win: WindowWidget, model: LoupeModel, p?: { x: number; y: number }): string | null {
-  if (p && win.zoneAt(p.x, p.y) !== 'content') return null;
-  return model.pick(p);
-}
-
 /** The handle a loupe hands out: its model, through its window. */
-function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): LoupeHandle {
+function handleOver(win: WindowWidget, model: LoupeModel, pick: LoupeHandle['pick'], refresh: () => void): LoupeHandle {
   return {
     window: win,
     get mode() { return model.mode; },
@@ -367,7 +372,7 @@ function handleOver(win: WindowWidget, model: LoupeModel, refresh: () => void): 
     setAimMode: model.setAimMode,
     pinAt: model.pinAt,
     aimAt: model.aimAt,
-    pick: (p) => pickLens(win, model, p),
+    pick,
     refresh,
     dispose() {
       // The window first: a drag of the lens's controls puts the model back as the window goes.
