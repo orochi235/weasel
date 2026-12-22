@@ -119,6 +119,36 @@ describe('createSequenceDragAction', () => {
     expect(m?.kind === 'message' && m.to).toBe('c');
   });
 
+  it('points the preview arrow at the moving end on either side of the sender', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm1')!;
+    const press = { x: AT.x + m.x2, y: AT.y + m.y };
+    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+    handle.onMove!(ctxAt({ ...press, x: AT.x + m.x1 - 12 }));
+    expect(handle.previewData?.('seq/msg:m1')).toMatchObject({ diagram: { mark: { d: 'M1 0H0' } } });
+    handle.onMove!(ctxAt(press));
+    expect(handle.previewData?.('seq/msg:m1')).toMatchObject({ diagram: { mark: { d: 'M0 0H1' } } });
+  });
+
+  it('opens a self-message loop when its destination moves to another participant', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm4')!;
+    const press = { x: AT.x + m.x2, y: AT.y + m.loopY! };
+    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+    handle.onMove!(ctxAt({ ...press, x: AT.x + geometry(scene).columns[2]!.x }));
+    expect(handle.previewPose?.('seq/msg:m4')).toMatchObject({ height: 0 });
+  });
+
+  it('moves a lost message cross with its destination', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm5')!;
+    const press = { x: AT.x + m.x2, y: AT.y + m.y };
+    const { handle, ctxAt } = drag(scene, press, { part: 'end', id: m.id, end: 'to' });
+    const cross = scene.get('seq/msg:m5/cross' as never)!.pose;
+    handle.onMove!(ctxAt({ ...press, x: press.x + 20 }));
+    expect(handle.previewPose?.('seq/msg:m5/cross')).toMatchObject({ x: cross.x + 20 });
+  });
+
   it('commits nothing for a still press or a cancel, and hands a host commit the edit instead of writing it', () => {
     const scene = sceneOf();
     const edits: SequenceEdit[] = [];

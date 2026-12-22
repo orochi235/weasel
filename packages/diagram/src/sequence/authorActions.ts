@@ -101,9 +101,8 @@ export function createAddParticipantAction(opts: SequenceAuthorOptions = {}): Ac
  * the nearest lifeline, or beside it on the click's side when the click is
  * farther than {@link NOTE_OVER_REACH} from it.
  */
-export function noteAt(hit: SequenceHit, x: number, y: number): SequenceData {
+export function noteAt(hit: SequenceHit, x: number, y: number, slot = slotNear(hit.root, y)): SequenceData {
   const column = columnNear(hit.root, x);
-  const slot = slotNear(hit.root, y);
   if (column === null || slot === null) return hit.data;
   const dx = x - column.x;
   const side = Math.abs(dx) <= NOTE_OVER_REACH ? undefined : dx > 0 ? 'right' as const : 'left' as const;

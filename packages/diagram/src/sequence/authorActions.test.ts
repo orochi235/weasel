@@ -164,6 +164,16 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['b'], side: 'right' });
   });
 
+  it('previews a side note beside its lifeline', () => {
+    const scene = sceneOf();
+    const x = col(scene, 'b');
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const { overlay } = drag(createDrawNoteAction(), scene, { x, y }, { x: x + 25, y });
+    const note = geometry(scene).notes.find((candidate) => candidate.id === 'n2')!;
+    expect(overlay).toMatchObject([{ points: [{ x: AT.x + note.box.x, y: AT.y + note.box.y }] }]);
+    expect(AT.x + note.box.x).toBeGreaterThan(x);
+  });
+
   it('spans a dragged note over the lifelines it crosses', () => {
     const scene = sceneOf();
     const y = AT.y + geometry(scene).slots[0]!.y;

@@ -12,6 +12,9 @@ import { columnNear, sequenceAt, sequenceHitOf, slotNear, type SequenceHit } fro
 import { hasId, placeOf, sameList, stepListOf } from './edit';
 import { noteAt } from './authorActions';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';
+import { freshSeqId } from './author';
+import { sequenceLayout } from './layout';
+import { themeFont } from '../theme/resolve';
 import { SEQ } from './metrics';
 import type { SeqFragment, SequenceData, StepPlace } from './types';
 import type { DrawMessageParams, WrapFragmentParams } from '../actionParamSchema';
@@ -149,10 +152,14 @@ export function createDrawNoteAction(opts: SequenceEditOptions = {}): Action {
     const to = columnNear(now.root, now.local.x);
     if (from === undefined || to === null) return null;
     const data = from.id === to.id
-      ? noteAt(press, now.local.x, press.local.y)
+      ? noteAt(press, now.local.x, press.local.y, slot)
       : insertNote(press.data, { over: from.index < to.index ? [from.id, to.id] : [to.id, from.id], at: slot.place });
-    const [x0, x1] = [Math.min(from.x, to.x) - SEQ.noteOverhang, Math.max(from.x, to.x) + SEQ.noteOverhang];
-    return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, x0, slot.y, x1, slot.y + SEQ.rowGap * 2), role: 'insert' }] };
+    if (data === press.data) return null;
+    const id = freshSeqId(press.data, 'n');
+    const layout = sequenceLayout(data, { ...(opts.theme ? { font: themeFont(opts.theme) } : {}), ...(opts.measure ? { measure: opts.measure } : {}) });
+    const box = layout.notes.find((note) => note.id === id)?.box;
+    if (box === undefined) return null;
+    return { data, label: 'Add note', overlay: [{ kind: 'polyline', points: outline(press, box.x, box.y, box.x + box.width, box.y + box.height), role: 'insert' }] };
   });
 }
 

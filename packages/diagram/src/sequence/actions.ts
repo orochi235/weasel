@@ -12,6 +12,8 @@ import { sequenceCommitOf, type SequenceEditOptions } from './commit';
 import { SELECT_SEQUENCE_PART_ACTION_ID, selectSequencePartAction } from './select';
 import { SEQUENCE_AFFORDANCE_KIND, SEQUENCE_LAYER_ID, placedSequences, createSequenceLayer, sequenceScratchOf, type PlacedSequence, type SequenceScratch } from './layer';
 import { sequencePartOf, sequenceRootOf } from './trait';
+import type { DiagramSceneData } from '../dataTypes';
+import { messagePaths } from './specs';
 import type { SequenceData } from './types';
 
 /** The action that drags a sequence part. */
@@ -22,6 +24,7 @@ export const GRAB_SEQUENCE_ACTION_ID = 'diagram.sequence.grab';
 /** What a drag captured at its press, read-only after. */
 interface Press {
   scratch: SequenceScratch;
+  scene: AnyScene;
   root: PlacedSequence;
   data: SequenceData;
   start: Vec2;
@@ -61,7 +64,7 @@ function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: V
     const part = sequencePartOf(child);
     if (part !== null && carries(scratch, part, steps)) carried.set(id, child.pose as RectPose);
   }
-  return { scratch, root, data: held.sequence, start, carried };
+  return { scratch, scene, root, data: held.sequence, start, carried };
 }
 
 /** The nearest of `xs` to `x`, by index. */
@@ -94,7 +97,7 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
 }
 
 /** A carried part's pose with the pointer at `at`: along the drag's axis, or for an end, its line stretched to the pointer. */
-function previewOf(p: Press, id: string, pose: RectPose, at: Vec2): RectPose {
+function previewOf(p: Press, pose: RectPose, at: Vec2): RectPose {
   const local = p.root.toLocal(at);
   const start = p.root.toLocal(p.start);
   if (local === null || start === null) return pose;
@@ -102,13 +105,34 @@ function previewOf(p: Press, id: string, pose: RectPose, at: Vec2): RectPose {
   const dy = local.y - start.y;
   if (p.scratch.part === 'head') return { ...pose, x: pose.x + dx };
   if (p.scratch.part === 'step') return { ...pose, y: pose.y + dy };
-  const m = p.root.geometry.messages.find((q) => q.id === p.scratch.id);
-  if (m === undefined || id !== `${p.scratch.root}/msg:${p.scratch.id}` || m.loopY !== undefined) return pose;
-  // The line's other end stays; the dragged one follows the pointer.
-  const shift = pose.x - Math.min(m.x1, m.x2);
-  const still = (p.scratch.end === 'from' ? m.x2 : m.x1) + shift;
-  const moving = (p.scratch.end === 'from' ? m.x1 : m.x2) + shift + dx;
-  return { ...pose, x: Math.min(still, moving), width: Math.abs(moving - still) };
+  return pose;
+}
+
+function endPreview(p: Press, at: Vec2): ReadonlyMap<string, { pose: RectPose; data: DiagramSceneData }> {
+  const result = new Map<string, { pose: RectPose; data: DiagramSceneData }>();
+  if (p.scratch.part !== 'end') return result;
+  const local = p.root.toLocal(at);
+  const message = findStep(p.data.steps, p.scratch.id);
+  const geometry = p.root.geometry.messages.find((m) => m.id === p.scratch.id);
+  if (local === null || message?.kind !== 'message' || geometry === undefined) return result;
+  const { loopY, ...line } = geometry;
+  const x1 = p.scratch.end === 'from' ? local.x : line.x1;
+  const x2 = p.scratch.end === 'to' ? local.x : line.x2;
+  const lost = message.head === 'cross';
+  const original = messagePaths(geometry, lost);
+  const next = messagePaths({ ...line, x1, x2, ...(x1 === x2 && loopY !== undefined ? { loopY } : {}) }, lost);
+  for (const [index, part] of next.entries()) {
+    const id = `${p.scratch.root}/msg:${message.id}${part.suffix}`;
+    const pose = p.carried.get(id);
+    const data = p.scene.get(id as never)?.data as DiagramSceneData | undefined;
+    if (pose === undefined || data?.diagram === undefined || !('mark' in data.diagram)) continue;
+    const prior = original[index]!.box;
+    result.set(id, {
+      pose: { ...pose, ...part.box, x: pose.x + part.box.x - prior.x, y: pose.y + part.box.y - prior.y },
+      data: { ...data, diagram: { ...data.diagram, mark: { ...data.diagram.mark, d: part.path } } },
+    });
+  }
+  return result;
 }
 
 /** The `diagram.sequence.drag` action: an ongoing drag of whatever sequence part was pressed. */
@@ -132,17 +156,20 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
         // Null until the pointer moves, so a still click commits nothing.
         let at: Vec2 | null = null;
         let open = true;
+        let endpoints: ReturnType<typeof endPreview> | undefined;
         return {
           kind: 'diagram-sequence-drag',
           onMove(move: InvocationCtx): void {
             p = read(move);
             at = { x: move.world.x, y: move.world.y };
+            endpoints = p === null ? undefined : endPreview(p, at);
           },
           previewIds: () => (open && at !== null && p !== null ? [...p.carried.keys()] : null),
           previewPose: (id) => {
             const pose = p?.carried.get(id);
-            return open && at !== null && p !== null && pose !== undefined ? previewOf(p, id, pose, at) : null;
+            return open && at !== null && p !== null && pose !== undefined ? endpoints?.get(id)?.pose ?? previewOf(p, pose, at) : null;
           },
+          previewData: (id) => open ? endpoints?.get(id)?.data ?? null : null,
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || at === null) return;
