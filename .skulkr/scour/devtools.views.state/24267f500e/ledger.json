@@ -32,6 +32,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4233653,
+   "minutes": 1.2584,
+   "at": "2026-12-20T03:36:27.665Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4194969,
+   "minutes": 1.40615,
+   "at": "2026-12-20T03:37:54.478Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -95,6 +117,208 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "A later overlay toggle can undo an external change to a previously steered flag",
+   "where": "packages/devtools/src/views/StateView.tsx:65 (StateView)",
+   "severity": "medium",
+   "scenario": "Toggle bounds in State, then change bounds from the canvas or a second panel before State's next poll. Toggle an unrelated flag in State. The previous bounds value is resent because bounds stays in steered for the lifetime of the view, overwriting the external update even though this gesture only changed the other flag.",
+   "size": "function",
+   "cause": "sweep tracking persists across independent gestures",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A string can be clipped with no way to inspect its retained contents",
+   "where": "packages/devtools/src/views/ValueView.module.css:44 (.string)",
+   "severity": "medium",
+   "scenario": "Inspect a node data field containing a 200-character string in the Scene tab's detail pane. The field's flex item can shrink and ellipsize inside a narrow pane. The scalar has no disclosure or full-value affordance, and scrolling the detail pane cannot reveal text clipped inside the span, even though the serializer retained it.",
+   "fix": [
+    "packages/devtools/src/views/ValueView.tsx"
+   ],
+   "size": "line",
+   "cause": "overflow clipped inside the scalar",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Expanding trace rows with disclosure buttons accumulates IDs after their records age out",
+   "where": "packages/devtools/src/views/TraceTable.tsx:104 (TraceTable)",
+   "severity": "low",
+   "scenario": "While recording, open rows using their disclosure buttons as the trace moves on. Each click adds to the controlled expanded set. Once a record is evicted from the retained trace, its sequence ID remains in that set indefinitely and is copied on each subsequent disclosure toggle. The rolling trace's record limit should bound the expansion state too.",
+   "size": "function",
+   "cause": "only the live ID is pruned from controlled expansion state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Showing an additional trace category can remove rows from a category that is still enabled",
+   "where": "packages/devtools/src/views/TraceTable.tsx:70 (TraceTable)",
+   "severity": "low",
+   "scenario": "Handle a click and then generate 100 unhandled pointer moves. The click is visible with handled enabled. Turn on unhandled as well and the click disappears because the combined display limit favors the newer pointer moves, although keepEach preserves the click and its filter remains enabled.",
+   "size": "function",
+   "cause": "shared display cap applied after category filtering",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Scene reads can be continuously discarded while the canvas is changing",
+   "where": "packages/devtools/src/views/useSceneTree.ts:36 (useSceneTree)",
+   "severity": "medium",
+   "scenario": "Open Scene through a transport whose response latency exceeds the interval between scene changes during a drag. Each scene notice launches a fresh read for the root and every expanded level. Every response can arrive after a newer request was issued and be discarded, leaving old rows or the initial empty tree throughout the drag. Completed reads should continue updating the tree while a newer read is outstanding.",
+   "size": "function",
+   "cause": "response freshness measured against the latest request issued",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The scene tree keeps request counters for removed groups indefinitely",
+   "where": "packages/devtools/src/views/useSceneTree.ts:35 (useSceneTree)",
+   "severity": "low",
+   "scenario": "Create a group, expand it in Scene and then delete it. The rejected reload sheds its rows and expansion, but its request counter stays in latest. Repeatedly creating, inspecting and deleting groups with fresh IDs grows this map for as long as the tab stays mounted even if the scene stays small.",
+   "size": "function",
+   "cause": "per-parent request bookkeeping has no eviction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Folding a group under a resting pointer can leave its child highlighted",
+   "where": "packages/devtools/src/views/SceneView.tsx:66 (SceneView)",
+   "severity": "low",
+   "scenario": "Hover a child and use the keyboard to collapse its parent while the pointer rests inside the tree pane. The child row can disappear without the pointer leaving the pane or a new pointerover being delivered. The canvas keeps highlighting the now-hidden child row's node until another pointer event or tab teardown.",
+   "size": "function",
+   "cause": "highlight invalidation follows pointer events and view teardown only",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The scene reports itself empty while its first read is still pending",
+   "where": "packages/devtools/src/views/SceneView.tsx:70 (SceneView)",
+   "severity": "low",
+   "scenario": "Open Scene on a populated canvas over the extension connection. The first render has no levels and no error, so the tree displays “The scene is empty” until the page replies. A pending initial read should display loading feedback.",
+   "fix": [
+    "packages/devtools/src/views/useSceneTree.ts"
+   ],
+   "size": "line",
+   "cause": "unloaded top level treated as an empty result",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Populated top-level Map, Set, and array probes are shown without their type and size",
+   "where": "packages/devtools/src/views/ValueView.tsx:118 (ValueView)",
+   "severity": "low",
+   "scenario": "Register a probe returning a nonempty Set of selected IDs. State renders only numbered children, so a Set, array, or object with numeric keys and the same entries look identical. An empty Set shows Set(0), and the same populated Set nested in an object shows Set(n). A top-level populated container should retain its type and size too.",
+   "size": "function",
+   "cause": "populated roots bypass container summaries",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Switching tools leaves the Registry's reset-action status stale",
+   "where": "packages/devtools/src/views/RegistryView.tsx:44 (RegistryView)",
+   "severity": "medium",
+   "scenario": "Open Registry with the default tool active, then switch to another tool on the canvas without changing the scene or selection. The built-in tool.resetToDefault action now has a target and is enabled, but the Registry still shows it disabled. Canvas inspection announces active-tool changes under tool, which this query ignores.",
+   "size": "line",
+   "cause": "active-tool notices missing from query dependencies",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -113,8 +337,27 @@
     "at": "2026-11-25T21:15:31.974Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2769
  },
  "lines": 912,
- "firstArea": "devtools.views_3"
+ "firstArea": "devtools.views_3",
+ "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "fixMoves": [
+  {
+   "run": 764,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 1
+  }
+ ]
 }

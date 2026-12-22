@@ -21,6 +21,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3894278,
+   "minutes": 1.0342,
+   "at": "2026-12-20T04:16:49.512Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4411242,
+   "minutes": 1.3841833333333333,
+   "at": "2026-12-20T04:18:14.420Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -302,6 +324,204 @@
      10
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Requests queued by a replaced panel run under its successor's session",
+   "where": "packages/devtools/src/page/protocol.ts:27 (DevtoolsRequest)",
+   "severity": "medium",
+   "scenario": "Two window panels share the transport. B queues its handshake and A queues a selection request before A receives the replacement notice. The page accepts B's handshake first, then executes A's request under B's session and tags the result as B's. Both clients start their request IDs at the same counter, so that reply can also resolve B's unrelated pending request. Requests need to carry the connection identity just as the handshake and close do.",
+   "fix": [
+    "packages/devtools/src/client.ts",
+    "packages/devtools/src/page/messageShape.ts",
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "design",
+   "cause": "requests omit the session identifier",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The registry reports a tool's original offhand key after it has been rebound",
+   "where": "packages/devtools/src/page/registry.ts:62 (toolOf)",
+   "severity": "medium",
+   "scenario": "Rebind the hand tool's Space hold to Shift, as exercised in packages/routing/src/contributions/assemble.test.ts. Routing uses the override, but get-registry still reports Space as the key that engages the tool. Removing the binding also leaves Space displayed.",
+   "size": "function",
+   "cause": "hotkey reads authored eligibility directly",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/actions/toolOffhand.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Map entries lose their values when the serializer's item cap is one",
+   "where": "packages/devtools/src/page/serialize.ts:194 (serialize)",
+   "severity": "low",
+   "scenario": "Serialize new Map([['width', 640]]) with { items: 1 }. The one entry fits the map's cap, but its generated two-element tuple is treated as another collection and becomes ['width', { $type: 'more', count: 1 }]. The cap should retain one complete key-value pair.",
+   "size": "function",
+   "cause": "the generated map tuple is subject to the collection cap",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A closing notification that fails to send leaves the session attached",
+   "where": "packages/devtools/src/page/session.ts:97 (openSession.close)",
+   "severity": "medium",
+   "scenario": "A panel connects over a caller-provided transport and enables an overlay. The transport disconnects, then the host calls the documented close function with a reason. If transport.send throws on the disconnected channel, close exits before removing listeners, stopping trace watches or dropping the overlay. Those resources should be released even when the closing error cannot be delivered.",
+   "size": "function",
+   "cause": "notification precedes teardown without a finally",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A tagged goodbye from an old panel can close an untagged replacement session",
+   "where": "packages/devtools/src/page/session.ts:136 (openSession.receive)",
+   "severity": "medium",
+   "scenario": "A tagged client on the window transport is replaced by a compatible panel that sends the supported untagged handshake. When the old client closes, its goodbye still names its former session. The new session has an undefined tag, bypasses the mismatch check and closes, dropping its overrides and trace watches.",
+   "fix": [
+    "packages/devtools/src/inPageTransport.ts"
+   ],
+   "size": "line",
+   "cause": "tagged goodbye only checks identity when the current session is also tagged",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Coordinate-only changes leave the Dispatch panel stale",
+   "where": "packages/devtools/src/page/root.ts:103 (createDevtoolsRoot)",
+   "severity": "medium",
+   "scenario": "With coordinate tracing visible, a pointer conversion records coordinates without producing a dispatch record, such as a move with no matching hover action. The coordinate ring advances, but the root only subscribes to dispatch trace changes, so DispatchView waits for another trace notice before showing the conversion.",
+   "fix": [
+    "packages/devtools/src/page/attach.ts"
+   ],
+   "size": "function",
+   "cause": "coordinate ring changes do not increment the trace version",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Different browser URL values serialize to identical inspector data",
+   "where": "packages/devtools/src/page/serialize.ts:131 (builtinFields)",
+   "severity": "low",
+   "scenario": "An app stores URL objects in node data for two different image resources. In a browser, URL stores its address internally and exposes href through its prototype, so both serialize as only a URL class marker. The inspector cannot show which resource either node references.",
+   "fix": [
+    "packages/devtools/src/page/serialize.ts"
+   ],
+   "size": "function",
+   "cause": "the built-in field list omits the URL payload",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A synchronously delivered close notification lets the session close twice",
+   "where": "packages/devtools/src/page/session.ts:95 (close)",
+   "severity": "medium",
+   "scenario": "A panel using createInPageTransports responds to a terminal error by sending its normal bye in its message callback. Close with a reason sends the error while the session still accepts messages. The bye closes it and calls onClose, then the outer close resumes and calls onClose again. A transport that throws while sending that terminal error also prevents teardown altogether.",
+   "fix": [
+    "packages/devtools/src/page/session.ts"
+   ],
+   "size": "function",
+   "cause": "terminal notification precedes the closed flag and cleanup is unprotected",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The window transport delivers envelopes that have no valid sender side",
+   "where": "packages/devtools/src/page/transport.ts:68 (windowTransport)",
+   "severity": "low",
+   "scenario": "A same-window post carries the exported devtools source marker but omits side or uses an unrecognized side. The envelope predicate accepts the marker alone, then both ends treat the missing or unrecognized side as the opposite one. A public onMessage subscriber receives the payload as a typed protocol message even if it is undefined.",
+   "fix": [
+    "packages/devtools/src/page/transport.ts"
+   ],
+   "size": "function",
+   "cause": "opposite-side filtering uses inequality against an unvalidated side",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -419,8 +639,27 @@
     "matcher": "claude-opus-5-5",
     "findings": 7
    }
-  ]
+  ],
+  "lines": 1544
  },
  "lines": 922,
- "firstArea": "devtools.page_2"
+ "firstArea": "devtools.page_2",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 600,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "28a8d022ec2d627df0c763887b3d20ab3b1c8693",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.998
+  }
+ ]
 }
