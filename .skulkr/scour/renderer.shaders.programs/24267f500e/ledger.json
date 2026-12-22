@@ -415,13 +415,20 @@
   "lines": 2068
  },
  "firstArea": "renderer.shaders_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
  "fixMoves": [
   {
    "run": 765,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": true
+  },
+  {
+   "run": 806,
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
    "changed": true
   }
  ],
@@ -433,5 +440,25 @@
    "kept": 0.999
   }
  ],
- "lines": 1154
+ "lines": 1154,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+   "to": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+   "to": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
+   "changed": false
+  }
+ ]
 }

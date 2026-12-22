@@ -5,6 +5,7 @@
   "packages/renderer/src/images/imageCache.ts",
   "packages/renderer/src/images/imageLoader.ts",
   "packages/renderer/src/images/imageReads.ts",
+  "packages/renderer/src/images/vectorRaster.ts",
   "packages/renderer/src/index.ts",
   "packages/renderer/src/markerCommands.ts",
   "packages/renderer/src/markerStrokes.bench.ts",
@@ -532,13 +533,20 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "889e99243881a96cf6caac2eb7f6043618ca5380",
  "fixMoves": [
   {
    "run": 715,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  },
+  {
+   "run": 812,
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "889e99243881a96cf6caac2eb7f6043618ca5380",
    "changed": true
   }
  ],
@@ -551,5 +559,16 @@
    "gained": 1
   }
  ],
- "lines": 994
+ "lines": 994,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "889e99243881a96cf6caac2eb7f6043618ca5380",
+   "to": "889e99243881a96cf6caac2eb7f6043618ca5380",
+   "changed": false
+  }
+ ]
 }

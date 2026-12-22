@@ -1,0 +1,250 @@
+{
+ "run": 899,
+ "areas": [
+  {
+   "area": "renderer.shaders.programs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b12650355d294febd36d42c76db8d6b0e45d201c",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts",
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts",
+        "packages/renderer/src/shaders/CustomPrograms.ts",
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/extractUniformNames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Inactive fragment declarations override active vertex arrays (scour) — fixed `64de270765`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Conditional array lengths are underestimated (scour) — fixed `64de270765`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Macro substitution changes array-length precedence (scour) — fixed `64de270765`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Negative constants hide valid arrays (scour) — fixed `64de270765`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Macro aliases hide linked uniform names (scour) — fixed `64de270765`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Inactive branches supply the wrong uniform type (scour) — fixed `64de270765`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Local structs override global uniform layouts (scour) — fixed `64de270765`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour899-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3570,
+       "total": 3570
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.0315523272727274,
+     "minutes": 9.736321212121213
+    }
+   ]
+  },
+  {
+   "area": "renderer.cache",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b12650355d294febd36d42c76db8d6b0e45d201c",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLMeshCache.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/markerCommandCache.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Failed mesh uploads leak buffers (scour) — fixed `c0d28765f7`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Registered iframe images keep stale pixels (scour) — fixed `c1e0aba23b`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Alignment changes reuse stale marker placements (scour) — fixed `a540b1843e`. The regression uses a trimmed open curve because closed subpaths omit end markers.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour899-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3570,
+       "total": 3570
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.4420938545454545,
+     "minutes": 4.17270909090909
+    }
+   ]
+  },
+  {
+   "area": "renderer.images",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b12650355d294febd36d42c76db8d6b0e45d201c",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/markerCommands.ts",
+        "packages/renderer/src/index.ts",
+        "packages/renderer/src/markerCommands.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Marker helpers disagree on paint orientation (scour) — fixed `5de415cd12`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour899-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3570,
+       "total": 3570
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.1473646181818182,
+     "minutes": 1.3909030303030305
+    }
+   ]
+  }
+ ],
+ "commit": "b12650355d294febd36d42c76db8d6b0e45d201c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T16:16:08.954Z"
+}
