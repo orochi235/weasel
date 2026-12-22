@@ -139,32 +139,49 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
     return undefined;
   };
   let tail = Promise.resolve();
+  let active = false;
+  let disposed = false;
+
+  const release = () => {
+    const given = new Set(Object.values(sources));
+    const done = new Set<unknown>();
+    for (const [stage, outputs] of owned) {
+      for (const port of stage.outputs ?? []) {
+        const value = getOwn(outputs, port.id);
+        if (value === undefined || given.has(value) || done.has(value)) continue;
+        done.add(value);
+        try {
+          kindOf(port.type)?.dispose?.(value);
+        } catch (err) {
+          // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
+          queueMicrotask(() => { throw err; });
+        }
+      }
+    }
+    made.clear();
+    owned.length = 0;
+  };
 
   return {
     get run() { return run; },
     step() {
-      const next = tail.then(advance);
+      const next = tail.then(async () => {
+        if (disposed) return undefined;
+        active = true;
+        try {
+          return await advance();
+        } finally {
+          active = false;
+          if (disposed) release();
+        }
+      });
       tail = next.then(() => {}, () => {});
       return next;
     },
     dispose() {
-      const given = new Set(Object.values(sources));
-      const done = new Set<unknown>();
-      for (const [stage, outputs] of owned) {
-        for (const port of stage.outputs ?? []) {
-          const value = getOwn(outputs, port.id);
-          if (value === undefined || given.has(value) || done.has(value)) continue;
-          done.add(value);
-          try {
-            kindOf(port.type)?.dispose?.(value);
-          } catch (err) {
-            // Reported as an uncaught error would be, so one bad disposer neither strands the rest nor the run.
-            queueMicrotask(() => { throw err; });
-          }
-        }
-      }
-      made.clear();
-      owned.length = 0;
+      if (disposed) return;
+      disposed = true;
+      if (!active) release();
     },
   };
 }

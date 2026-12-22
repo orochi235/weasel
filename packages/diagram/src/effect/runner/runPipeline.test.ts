@@ -227,3 +227,16 @@ it('steps dependent stages in order when both steps are requested together', asy
   expect(await Promise.all([pass.step(), pass.step()])).toEqual(['source', 'sink']);
   pass.dispose();
 });
+
+it('releases values made by an evaluator that settles after disposal', async () => {
+  const dispose = vi.fn();
+  const pass = createPass({ stages: [stage('source', 'two')], wires: [] }, {
+    evaluators: EVAL, kinds: { number: { dispose } },
+  });
+  const step = pass.step();
+  await Promise.resolve();
+  pass.dispose();
+  await step;
+  expect(dispose).toHaveBeenCalledExactlyOnceWith(2);
+  expect(await pass.step()).toBeUndefined();
+});

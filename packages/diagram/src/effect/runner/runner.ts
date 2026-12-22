@@ -88,7 +88,6 @@ async function stepRun(stepping: Stepping, make: () => EffectPass, signal: Abort
       at = await pass.step();
     } finally {
       if (stepping.pass !== pass) {
-        pass.dispose();
         closeBitmaps(previewsOf(pass.run).filter((b) => !before.has(b)));
       }
     }
