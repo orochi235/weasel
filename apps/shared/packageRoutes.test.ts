@@ -20,8 +20,10 @@ describe('parsePackageRoute', () => {
     expect(parsePackageRoute('pkg/geom/guides/paths/')).toEqual({ package: 'geom', tab: 'guides', rest: 'paths' });
   });
 
-  it('answers null for a path under the overview, which has none', () => {
+  it('answers null for paths under tabs without children', () => {
     expect(parsePackageRoute('pkg/geom/overview/x')).toBeNull();
+    expect(parsePackageRoute('pkg/geom/demos/x')).toBeNull();
+
   });
 
   it('answers null for a demo id, the index, and a tab that does not exist', () => {
