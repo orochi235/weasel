@@ -1,5 +1,6 @@
 import type { CommandStroke, Paint } from '@weasel-js/paint';
 import { markerGeneration, markerOf, type MarkerPaint } from '@weasel-js/stroke';
+import { paintToLocalUnits } from '../paintToLocalUnits';
 import type { DrawCommand } from '../DrawCommand';
 import { effectsReach, type Effect } from '../effects/types';
 import { paintDrawKindRegistry } from '../paintKinds';
@@ -63,7 +64,13 @@ function effectsMove(effects: readonly Effect[]): boolean {
 /** A stroke's marker heads paint in their entry's own paint, unless it is the line's (`'line'`). */
 function markersMove(stroke: CommandStroke | undefined, hasViewMatrix: boolean): boolean {
   if (!stroke) return true;
-  const own = (p: MarkerPaint | undefined): boolean => p === undefined || typeof p === 'string' || paintMoves(p, hasViewMatrix);
+  const own = (p: MarkerPaint | undefined): boolean => {
+    if (p === undefined || typeof p === 'string') return true;
+    if ('units' in p && p.units === 'bounds' && !paintDrawKindRegistry.has(p.kind ?? '')) {
+      return paintMoves(paintToLocalUnits(p, { x: 0, y: 0, width: 1, height: 1 }), hasViewMatrix);
+    }
+    return paintMoves(p, hasViewMatrix);
+  };
   return [stroke.markerStart, stroke.markerMid, stroke.markerEnd].every((ref) => {
     const entry = markerOf(ref);
     return !entry || (own(entry.fill) && (!entry.outline || own(entry.outline.paint)));
