@@ -189,13 +189,13 @@ function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[], jo
   return compactCorners(next);
 }
 
-/** Whether a subpath of `commands` is left without the `Z` that closes it. */
+/** Whether a subpath draws a segment without the `Z` that closes it. */
 function holdsOpenSubpath(commands: Uint8Array): boolean {
   let open = false;
   for (let i = 0; i < commands.length; i++) {
     const c = commands[i];
     if (c === PATH_Z) open = false;
-    else if (c === PATH_M && open) return true;
+    else if (c === PATH_M) { if (open) return true; }
     else open = true;
   }
   return open;
