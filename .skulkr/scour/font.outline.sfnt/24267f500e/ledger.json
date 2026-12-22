@@ -3,9 +3,24 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/font/src/outline/outlineRegistry.ts",
+  "packages/font/src/outline/readOutlineSource.ts",
   "packages/font/src/outline/sfnt.ts",
   "packages/font/src/outline/tag.ts",
+  "packages/font/src/outline/variation/advances.ts",
+  "packages/font/src/outline/variation/coordinates.ts",
+  "packages/font/src/outline/variation/featureVariations.ts",
+  "packages/font/src/outline/variation/fontInstance.ts",
+  "packages/font/src/outline/variation/glyf.ts",
+  "packages/font/src/outline/variation/glyfInstance.ts",
+  "packages/font/src/outline/variation/glyphOutline.ts",
+  "packages/font/src/outline/variation/inRange.ts",
+  "packages/font/src/outline/variation/itemVariationStore.ts",
+  "packages/font/src/outline/variation/metricDeltas.ts",
+  "packages/font/src/outline/variation/staticFont.ts",
+  "packages/font/src/outline/variation/staticLayout.ts",
+  "packages/font/src/outline/variation/tupleVariations.ts",
   "packages/font/src/outline/woff.ts",
+  "packages/font/src/outline/writeSfnt.ts",
   "packages/font/src/outline/writtenFont.fixture.ts"
  ],
  "occasions": [
@@ -20,6 +35,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4214044,
+   "minutes": 1.2056333333333333,
+   "at": "2026-12-20T03:28:24.145Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4348538,
+   "minutes": 1.27635,
+   "at": "2026-12-20T03:29:41.687Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 13
   }
  ],
  "defects": [
@@ -104,6 +141,345 @@
      1
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "Extracted TTC members lack a standalone checksum adjustment",
+   "where": "packages/font/src/outline/sfnt.ts:244 (extractFont)",
+   "severity": "medium",
+   "scenario": "Extract a regular macOS TrueType collection member and save its standalone bytes → the head checksum adjustment is copied from the collection even though the directory and table offsets have changed, so a standalone checksum validator can reject the result.",
+   "size": "function",
+   "cause": "collection head copied verbatim",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/writeSfnt.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Scaled composite offsets are applied as unscaled translations",
+   "where": "packages/font/src/outline/variation/glyphOutline.ts:45 (placed)",
+   "severity": "medium",
+   "scenario": "Open a variable TrueType glyph whose component has SCALED_COMPONENT_OFFSET, a uniform 0.5 scale, and an x offset of 100 → the outline places the part 100 units over instead of 50, and the static writer uses the misplaced outline for bounds.",
+   "size": "function",
+   "cause": "component offset flags ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Composite instruction flags on earlier components are lost",
+   "where": "packages/font/src/outline/variation/glyf.ts:156 (parseComposite)",
+   "severity": "low",
+   "scenario": "Freeze a hinted composite whose first component sets WE_HAVE_INSTRUCTIONS and whose final component omits it → the trailing program is skipped on read and omitted on write, even though any component can signal its presence.",
+   "size": "function",
+   "cause": "only final component flags checked",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Zero-contour glyphs lose their hinting program",
+   "where": "packages/font/src/outline/variation/glyf.ts:89 (parseGlyph)",
+   "severity": "low",
+   "scenario": "Freeze a TrueType font containing a zero-contour spacing glyph with a program that adjusts its phantom points → the glyph becomes a zero-byte record and its grid-fitted metrics can change.",
+   "size": "function",
+   "cause": "zero contours conflated with absent glyph data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "avar version 2 cross-axis adjustments are silently dropped",
+   "where": "packages/font/src/outline/variation/coordinates.ts:25 (readSegmentMaps)",
+   "severity": "medium",
+   "scenario": "Instantiate a variable font with avar version 2 whose width mapping depends on weight → the reader accepts the table and applies its segment maps alone, producing different normalized coordinates and outlines from a renderer that applies the cross-axis deltas.",
+   "size": "design",
+   "cause": "version 2 extension ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Freezing a vertical variable font drops its VVAR metrics",
+   "where": "packages/font/src/outline/variation/staticFont.ts:74 (staticFont)",
+   "severity": "medium",
+   "scenario": "Embed a vertical Japanese variable font whose VVAR changes a glyph's advance height or top side bearing at the selected weight → the cut computes values from gvar phantoms alone and removes VVAR, so vertical placement differs from the selected instance.",
+   "fix": [
+    "packages/font/src/outline/variation/advances.ts"
+   ],
+   "size": "function",
+   "cause": "VVAR never read before removal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Freezing a font leaves HVAR side-bearing changes behind",
+   "where": "packages/font/src/outline/variation/staticFont.ts:69 (staticFont)",
+   "severity": "medium",
+   "scenario": "Embed a TrueType variable instance with an explicit HVAR left-side-bearing mapping → the advance takes its HVAR delta but the bearing takes only the outline and phantom changes, so the static horizontal metrics can disagree with the selected instance.",
+   "fix": [
+    "packages/font/src/outline/variation/advances.ts"
+   ],
+   "size": "function",
+   "cause": "HVAR handling reads only the advance map",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "MVAR edits unsigned Windows ascent and descent as signed values",
+   "where": "packages/font/src/outline/variation/staticFont.ts:160 (setFields)",
+   "severity": "low",
+   "scenario": "Freeze a high-units-per-em font with a Windows ascent of 32760 and an hcla delta of 20 → the static OS/2 ascent is clipped to 32767 rather than written as the valid unsigned value 32780.",
+   "size": "line",
+   "cause": "signed saturating writer shared by unsigned fields",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Device-only GPOS fields lose their hinting adjustments",
+   "where": "packages/font/src/outline/variation/staticLayout.ts:69 (settledFormat)",
+   "severity": "low",
+   "scenario": "Cut a font with a GDEF variation store and a GPOS positioning record whose xAdvance device field names an ordinary ppem Device table without an xAdvance base field → the static record gains a zero base field and loses the ppem adjustment.",
+   "size": "design",
+   "cause": "device-only fields converted before classifying their targets",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Applying feature substitutions drops parameters from all features",
+   "where": "packages/font/src/outline/variation/featureVariations.ts:80 (withFeatureList)",
+   "severity": "low",
+   "scenario": "Freeze a font whose selected region swaps a feature while a separate stylistic set has a UI name in FeatureParams → the static stylistic set still applies but loses its menu name because the rebuilt feature list has zero parameter offsets for every feature.",
+   "size": "function",
+   "cause": "feature reconstruction preserves lookup indexes alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A matching feature swap can silently disappear when a header offset is already large",
+   "where": "packages/font/src/outline/variation/featureVariations.ts:25 (withFeaturesAt)",
+   "severity": "medium",
+   "scenario": "Cut an instance from a large GSUB with its lookup list near the 16-bit offset limit and a matching substitution → prefixing the rebuilt feature list would exceed the limit, so the code returns the base features after already clearing the variation offset.",
+   "size": "design",
+   "cause": "feature variations cleared before a viable replacement is written",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "WOFF unpacking can produce a stale standalone checksum",
+   "where": "packages/font/src/outline/woff.ts:74 (sfntFromWoff)",
+   "severity": "medium",
+   "scenario": "Unpack a WOFF whose stored table order differs from directory order, for example after conversion from an sfnt laid out in parser access order → the rebuilt sfnt puts tables in directory order and changes their offsets without adjusting the head checksum, so standalone checksum validation can fail.",
+   "size": "function",
+   "cause": "original checksum adjustment carried into new layout",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/font/src/outline/writeSfnt.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Repeated waits on a ready outline accumulate promise reactions",
+   "where": "packages/font/src/outline/outlineRegistry.ts:289 (loadFontOutlines)",
+   "severity": "medium",
+   "scenario": "Repeatedly convert text to outlines with the same registered family → every load call adds a reaction to the pending retirement promise, even when the load has long since settled. Those reactions accumulate until unregister or replacement.",
+   "size": "function",
+   "cause": "Promise.race attaches to a face-lifetime pending promise on every wait",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A source thunk can reenter and start a second load before the first load is published",
+   "where": "packages/font/src/outline/outlineRegistry.ts:299 (beginLoad)",
+   "severity": "low",
+   "scenario": "A registered source thunk initiates a load of its own face through loadFontOutlines while preparing the bytes → both the slot load and source-read promise are still unset because the thunk runs synchronously before either assignment, causing repeated thunk entry and potentially a stack overflow.",
+   "size": "function",
+   "cause": "user callback runs before the in-flight promise is installed",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Exported italic named instances keep the default face's style flags",
+   "where": "packages/font/src/outline/variation/staticFont.ts:157 (setFields)",
+   "severity": "medium",
+   "scenario": "Export a named italic instance on an ital axis from a font whose default is upright. The output outlines are italic but OS/2.fsSelection and head.macStyle continue to describe the upright default, so consumers that select faces from those flags classify the exported face incorrectly.",
+   "size": "function",
+   "cause": "style metadata omits the ital axis",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Retired loads still invalidate layouts and publish registry updates",
+   "where": "packages/font/src/outline/outlineRegistry.ts:311 (runLoad)",
+   "severity": "low",
+   "scenario": "Start a load for a URL face, unregister it, then let the fetch and parser finish. The removed face cannot be queried, but its completion still bumps registry subscribers and the global generation used to invalidate text layout. A late failure also warns about a face the caller already removed.",
+   "size": "function",
+   "cause": "settlement publishes without checking slot ownership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -172,8 +548,28 @@
     "at": "2026-11-26T15:03:54.607Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2223
  },
  "lines": 876,
- "firstArea": "font.outline_3"
+ "firstArea": "font.outline_3",
+ "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "fixMoves": [
+  {
+   "run": 750,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "5ad92a096fa1ebcf6d330c921b6d331186f8b68e",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 0.385,
+   "gained": 15
+  }
+ ]
 }

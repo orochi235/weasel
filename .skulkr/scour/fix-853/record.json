@@ -1,0 +1,247 @@
+{
+ "run": 853,
+ "areas": [
+  {
+   "area": "font.outline.sfnt",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/outlineRegistry.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/writeSfnt.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/writeSfnt.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/featureVariations.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/featureVariations.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/glyf.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/glyf.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/advances.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/advances.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticFont.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticFont.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/coordinates.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/glyphOutline.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variation/staticLayout.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] scour · Ready outline waits retain promise reactions | fixed d974e6cdf5, f38d718408",
+       "sha": "d974e6cdf5"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scour · Source thunks can reenter before the load is published | fixed 84a23bb999",
+       "sha": "84a23bb999"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] scour · Retired loads still publish updates | fixed f136d03bd8",
+       "sha": "f136d03bd8"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] scour · TTC extraction leaves a stale checksum | fixed 02fd6447cb",
+       "sha": "02fd6447cb"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] scour · WOFF unpacking leaves a stale checksum | fixed 02fd6447cb",
+       "sha": "02fd6447cb"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] scour · Large layout tables lose matching feature swaps | fixed 9bb746eb06",
+       "sha": "9bb746eb06"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] scour · Feature substitution drops feature parameters | fixed 8eff6ade03",
+       "sha": "8eff6ade03"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] scour · Zero-contour glyphs lose hinting programs | fixed be903a8ac4",
+       "sha": "be903a8ac4"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] scour · Composite hinting flags on earlier components are ignored | fixed 19156f9cfd",
+       "sha": "19156f9cfd"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] scour · Frozen fonts lose HVAR side-bearing deltas | fixed 54717368f8",
+       "sha": "54717368f8"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] scour · Frozen fonts lose VVAR metrics | fixed d3ed75de18",
+       "sha": "d3ed75de18"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] scour · Frozen italic faces retain upright style flags | fixed 5268d0d725",
+       "sha": "5268d0d725"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] scour · Windows ascent and descent are written as signed values | fixed 90b53aff60",
+       "sha": "90b53aff60"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] scour · avar version 2 cross-axis deltas are ignored | fixed 22fefa1c40, 07a5e2d953",
+       "sha": "22fefa1c40"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] scour · Scaled composite offsets are applied unscaled | fixed 31ca8975c7",
+       "sha": "31ca8975c7"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] scour · Device-only GPOS columns lose ppem adjustments | fixed 45704461ec",
+       "sha": "45704461ec"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour853-font.outline.sfnt-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4201,
+       "total": 4201
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.8251147,
+     "minutes": 32.88265
+    }
+   ]
+  }
+ ],
+ "commit": "76d9017df3f8c0f7c56de5ef8cf7908cc15d4617",
+ "on": "main",
+ "started": "2026-12-22T13:12:03.408Z"
+}
