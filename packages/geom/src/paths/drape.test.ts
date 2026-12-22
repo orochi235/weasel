@@ -146,3 +146,21 @@ describe('drapeBand', () => {
     expect(drapeBand(measureAnchorPath(set), set, [0], 0)).toEqual([]);
   });
 });
+
+it('draws no zero-radius band when coincident anchors separate', () => {
+  const start = line(3);
+  start.anchors[0]![0]!.x = 10;
+  expect(drapeBand(measureAnchorPath(start), line(3), [0], 0)).toEqual([]);
+});
+
+it('measures a seam bevel from its midpoint and draws the matching live cut', () => {
+  const start = square();
+  start.anchors[0]![0]!.corner = { shape: 'bevel', radius: 20 };
+  const measure = measureAnchorPath(start);
+  expect(measure.subpaths[0]!.length).toBeCloseTo(360 + Math.hypot(20, 20), 8);
+  const live = square();
+  live.anchors[0]![0]!.corner = { shape: 'bevel', radius: 40 };
+  const [band] = drapeBand(measure, live, [0], 5);
+  expect(band!.length).toBeGreaterThan(2);
+  for (const point of band!) expect(point.x + point.y).toBeCloseTo(40, 8);
+});

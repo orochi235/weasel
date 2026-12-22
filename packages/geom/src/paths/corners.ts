@@ -2,9 +2,9 @@
  * Corner expansion: a path's corner specs turned into the plain geometry
  * that every reader draws, hits, bounds, and exports.
  */
-import type { Path, PolygonPath } from '../path';
+import type { Path, PolygonPath, RectPath } from '../path';
 import { PathBuilder } from './builder';
-import { cornerSpecAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
+import { storedCorner, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
 import {
   decodeContours, flatIndexOf, paramAtLength, pointAt, segLength, subCubic, tangentAt,
@@ -66,7 +66,7 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const halfAngle = (Math.PI - turn) / 2;
     // A spec stored on the anchor itself, a zero radius included, wins over its alias's.
     const alias = i === 0 && c.twin !== undefined && c.twin !== index ? c.twin : undefined;
-    const stored = cornerSpecAt(path, index) ?? (alias === undefined ? null : cornerSpecAt(path, alias));
+    const stored = storedCorner(path, index, alias);
     const spec = stored && stored.radius > 0 ? stored : null;
     const want = spec ? spec.radius : 0;
     return {
@@ -168,7 +168,9 @@ export function resolveCornersWithSources(path: PolygonPath): ResolvedCorners {
  * either end of a segment never overlap. A path with no corners comes back
  * as itself, and so does a rect.
  */
-export function resolveCorners<P extends Path>(path: P): P;
+export function resolveCorners(path: RectPath): RectPath;
+export function resolveCorners(path: PolygonPath): PolygonPath;
+export function resolveCorners(path: Path): Path;
 export function resolveCorners(path: Path): Path {
   if (path.kind !== 'polygon') return path;
   return resolveCornersWithSources(path).path;
@@ -268,20 +270,39 @@ export function cornerCuts(path: PolygonPath): CornerCut[] {
   return out;
 }
 
+/** Drawn runs and corner curves in editable segment order. */
+export function cornerContourGeometry(path: PolygonPath) {
+  return decodeContours(path).map((c) => {
+    const cuts = contourCuts(path, c);
+    const spans = c.segs.map((_seg, i) => segSpan(c, cuts, i));
+    const corners = c.segs.map((_seg, i) => cutAfter(c, cuts, spans, i));
+    if (c.closed) corners.unshift(corners.pop() ?? null);
+    else corners.unshift(null);
+    return {
+      anchors: c.anchors,
+      runs: c.segs.map((seg, i) => ({ seg, span: spans[i] })),
+      corners,
+      closingAlias: c.twin !== undefined,
+    };
+  });
+}
+
 function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]): void {
   const n = c.anchors.length;
   const spans = c.segs.map((_s, k) => segSpan(c, cuts, k));
   const start = c.closed && c.segs.length > 0 ? pointAt(c.segs[0], spans[0][0]) : c.anchors[0];
-  b.src = c.sources[0];
+  b.src = cuts[0]?.trim ? c.cornerSources[0] : c.sources[0];
   b.moveTo(start.x, start.y);
   c.segs.forEach((seg, k) => {
     const [t0, t1] = spans[k];
-    // Both the run up to the next anchor and the cut at it belong to that anchor; an explicit closing line's run is
-    // its own, and is drawn rather than left to the close so that its source survives.
-    const explicitClose = k === n - 1 && c.twinSource !== undefined;
-    b.src = explicitClose ? c.twinSource! : c.sources[(k + 1) % n];
-    const closing = c.closed && k === n - 1 && !(cuts[0]?.spec && cuts[0].trim > 0);
-    if (t1 > t0 && !(closing && seg.line && !explicitClose)) {
+    const next = (k + 1) % n;
+    const explicitClose = c.closed && next === 0 && seg.source !== undefined && seg.source !== c.cornerSources[0];
+    b.src = seg.source ?? c.sources[next];
+    const closing = c.closed && next === 0 && !cuts[0]?.trim;
+    if (explicitClose && t1 <= t0) {
+      const p = pointAt(seg, t1);
+      b.lineTo(p.x, p.y);
+    } else if (t1 > t0 && !(closing && seg.line && seg.source === undefined)) {
       if (seg.line) {
         const p = pointAt(seg, t1);
         b.lineTo(p.x, p.y);
@@ -292,7 +313,7 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
     }
     const at = cutAfter(c, cuts, spans, k);
     if (!at) return;
-    b.src = c.sources[(k + 1) % n];
+    b.src = c.cornerSources[next];
     const pieces = [...at.pieces];
     // A closing line that ends where the contour started is drawn by the close.
     if ((k + 1) % n === 0 && pieces.at(-1)?.kind === 'line') pieces.pop();

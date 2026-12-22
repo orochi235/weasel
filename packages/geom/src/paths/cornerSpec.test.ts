@@ -35,11 +35,26 @@ describe('withCorners', () => {
 
 describe('lerpCorners', () => {
   it('grows the radius between a keyword and the number that spells the same shape', () => {
-    expect(lerpCorners([{ shape: 'round', radius: 10 }], [{ shape: 1, radius: 30 }], 0.5)?.[0]?.radius).toBeCloseTo(20);
+    expect(lerpCorners({ ...square(), corners: [{ shape: 'round', radius: 10 }] }, { ...square(), corners: [{ shape: 1, radius: 30 }] }, 0.5)?.[0]?.radius).toBeCloseTo(20);
   });
 
   it('grows a corner from a spec of no radius as from a sharp one', () => {
-    const mid = lerpCorners([{ shape: 'round', radius: 0 }], [{ shape: 'bevel', radius: 20 }], 0.25)?.[0];
+    const mid = lerpCorners({ ...square(), corners: [{ shape: 'round', radius: 0 }] }, { ...square(), corners: [{ shape: 'bevel', radius: 20 }] }, 0.25)?.[0];
     expect(mid).toEqual({ shape: 'bevel', radius: 5 });
   });
+});
+
+it('interpolates one corner across both names of a closing line', () => {
+  const path = pathFromD('M0 0 L100 0 L100 100 L0 100 L0 0 Z');
+  const spec = { shape: 'round', radius: 20 } as const;
+  const a = withCorner(path, 0, spec);
+  const b = withCorner(a, 4, spec);
+  expect(b.corners?.[0]).toBeNull();
+  expect(lerpCorners(a, b, 0.5)).toEqual([spec]);
+});
+
+it('retains the sharp endpoint shape when a corner has no positive radius', () => {
+  const a = withCorner(square(), 0, { shape: 'bevel', radius: 0 });
+  const b = withCorner(square(), 0, { shape: 'round', radius: 20 });
+  for (const t of [0, -0.1]) expect(lerpCorners(a, b, t)).toEqual(a.corners);
 });

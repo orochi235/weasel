@@ -58,9 +58,8 @@ export function withoutCorners(path: PolygonPath): PolygonPath {
 /** `path` with the corner at flat anchor `index` set to `spec`, or cleared
  *  when `spec` is null. A zero radius keeps the shape and cuts nothing.
  *  Never mutates `path`. An `index` that numbers none of the path's anchors
- *  throws a `RangeError`. Writing a closed contour's first anchor clears the
- *  spec at the end of a straight line closing it back there, which names the
- *  same corner, so the spec written is the one drawn. */
+ *  throws a `RangeError`. Writing either name for a corner shared by the first anchor and the
+ *  end of a closing line clears the other name's spec. */
 export function withCorner(path: PolygonPath, index: number, spec: CornerSpec | null): PolygonPath {
   return withCorners(path, [{ index, spec }]);
 }
@@ -97,7 +96,10 @@ function cornerSlots(path: PolygonPath): { count: number; twins: Map<number, num
   const twins = new Map<number, number>();
   for (const c of decodeContours(path)) {
     count += c.anchors.length - Number(c.implicit === true) + Number(c.twin !== undefined);
-    if (c.twin !== undefined && !c.implicit) twins.set(c.first, c.twin);
+    if (c.twin !== undefined && !c.implicit) {
+      twins.set(c.first, c.twin);
+      twins.set(c.twin, c.first);
+    }
   }
   return { count, twins };
 }
@@ -120,22 +122,36 @@ export function scaleCorners(path: PolygonPath, factor: number): PolygonPath {
  * between them; one whose shape changes takes the nearer end's.
  */
 export function lerpCorners(
-  a: PolygonPath['corners'],
-  b: PolygonPath['corners'],
+  a: PolygonPath,
+  b: PolygonPath,
   t: number,
 ): (CornerSpec | null)[] | undefined {
-  if (!a && !b) return undefined;
-  const n = Math.max(a?.length ?? 0, b?.length ?? 0);
+  if (!a.corners && !b.corners) return undefined;
+  const aliasesA = cornerSlots(a).twins;
+  const aliasesB = cornerSlots(b).twins;
+  const n = Math.max(a.corners?.length ?? 0, b.corners?.length ?? 0);
   const out: (CornerSpec | null)[] = new Array(n);
   for (let i = 0; i < n; i++) {
-    const ca = a?.[i] ?? null, cb = b?.[i] ?? null;
+    const alias = aliasesA.get(i);
+    const shared = alias !== undefined && aliasesB.get(i) === alias ? alias : undefined;
+    if (shared !== undefined && shared < i) {
+      out[i] = null;
+      continue;
+    }
+    const ca = storedCorner(a, i, shared), cb = storedCorner(b, i, shared);
     const cutA = ca && ca.radius > 0 ? ca : null, cutB = cb && cb.radius > 0 ? cb : null;
     if (!cutA && !cutB) out[i] = t < 0.5 ? ca ?? cb : cb ?? ca;
     else if (cutA && cutB && cornerShapeK(cutA.shape) !== cornerShapeK(cutB.shape)) out[i] = t < 0.5 ? cutA : cutB;
     else {
       const shape = cutA && cutB ? (t < 0.5 ? cutA : cutB).shape : (cutA ?? cutB)!.shape;
-      out[i] = { shape, radius: lerp(cutA?.radius ?? 0, cutB?.radius ?? 0, t) };
+      const radius = lerp(cutA?.radius ?? 0, cutB?.radius ?? 0, t);
+      out[i] = radius > 0 ? { shape, radius } : cutA ? cb : ca;
     }
   }
   return compactCorners(out);
+}
+
+/** Read a corner's own spec, falling back to its closing line's alias. */
+export function storedCorner(path: PolygonPath, index: number, alias?: number): CornerSpec | null {
+  return cornerSpecAt(path, index) ?? (alias === undefined ? null : cornerSpecAt(path, alias));
 }

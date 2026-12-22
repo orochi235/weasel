@@ -8,6 +8,7 @@ import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
 import { crossingsAmong } from './crossingsAmong';
+import { cubicChordControls } from './cubicMath';
 import { filledSide, flattenAll, SIDE_FLATTEN, windingOf } from './mergeRegionSides';
 import { welder } from './pointWelder';
 import { overlapCuts, type Cut } from './straightOverlaps';
@@ -158,14 +159,10 @@ function weld(segs: readonly CubicSegment[], snap: number): CubicSegment[] {
 function straightened(seg: CubicSegment, snap: number): CubicSegment {
   if (seg.line) return seg;
   const c = seg.c;
-  const dx = c[6] - c[0], dy = c[7] - c[1];
-  const len = Math.hypot(dx, dy);
-  if (!(len > 0)) return seg;
-  const onChord = (x: number, y: number) => {
-    const along = ((x - c[0]) * dx + (y - c[1]) * dy) / len;
-    return along >= 0 && along <= len && Math.abs((x - c[0]) * dy - (y - c[1]) * dx) / len <= snap;
-  };
-  return onChord(c[2], c[3]) && onChord(c[4], c[5]) ? lineSegment(c[0], c[1], c[6], c[7]) : seg;
+  const chord = cubicChordControls(c);
+  if (!chord) return seg;
+  const onChord = ({ along, off }: typeof chord.a) => along >= 0 && along <= chord.length && off <= snap;
+  return onChord(chord.a) && onChord(chord.b) ? lineSegment(c[0], c[1], c[6], c[7]) : seg;
 }
 
 /** One point for a crossing: the midpoint of the two curves' estimates, or

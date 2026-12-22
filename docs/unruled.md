@@ -6365,3 +6365,13 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): a control sweep whose release the page missed commits its last held point.
   The next move proves that the button was released, but does not tell the sweep where that happened.
+## Audit scour fix 939 (2026-12-22) geometry corner interpolation
+
+- 2026-12-22 (the fixer's call): `lerpCorners` takes the two polygon paths so it can interpolate a
+  corner shared by the same pair of anchors at both ends as one corner. Editing either alias clears
+  the other's spec. A sharp endpoint keeps its stored shape while the interpolated radius is zero.
+- 2026-12-22 (the fixer's call): `resolveCorners` preserves the path variant in its return type.
+  Polygon refinements can be lost when corner expansion replaces their fields.
+- 2026-12-22 (the fixer's call): Drape measures and draws along the expanded outline, with the position
+  of a cut anchor at the arc-length midpoint of its corner. Each half-cut and trimmed run maps to its
+  corresponding part on the live outline.

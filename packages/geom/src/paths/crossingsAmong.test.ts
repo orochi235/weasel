@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cubicEvalAt } from '../curve';
 import { crossingsAmong } from './crossingsAmong';
 import { lineSegment, type CubicSegment } from './cubicContours';
 
@@ -51,4 +52,18 @@ describe('crossingsAmong', () => {
     expect(x!.s).toBeCloseTo(0.25, 9);
     expect(x!.t).toBeCloseTo(0.75, 9);
   });
+});
+
+it('excludes an interior touch that stays on the same side of a line', () => {
+  expect(crossingsAmong([lineSegment(0, 0, 12, 0), { c: [0, 3, 4, -1, 8, -1, 12, 3], line: false }])).toEqual([]);
+});
+
+it('finds shallow crossings against a straight cubic at its own parameter', () => {
+  const arch: CubicSegment = { c: [0, -1e-5, 33, 1e-5, 67, 1e-5, 100, -1e-5], line: false };
+  const straight: CubicSegment = { c: [0, 0, 25, 0, 75, 0, 100, 0], line: false };
+  for (const [a, b] of [[arch, straight], [straight, arch]]) {
+    const hits = crossingsAmong([a, b]);
+    expect(hits).toHaveLength(2);
+    for (const { s, t } of hits) expect(cubicEvalAt(...a.c, s)[0]).toBeCloseTo(cubicEvalAt(...b.c, t)[0], 10);
+  }
 });

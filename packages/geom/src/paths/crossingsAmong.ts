@@ -3,6 +3,7 @@ import { cubicAxisExtremaTs, cubicEvalAt, splitCubicAt } from '../curve';
 import { lerp } from '../scalar';
 import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
+import { cubicChordControls } from './cubicMath';
 
 type Pt = [number, number];
 type C = CubicSegment['c'];
@@ -41,9 +42,11 @@ const pieceOf = (c: C, t0: number, t1: number): Piece => ({ c, t0, t1, box: boxO
  * out. Each pair is split where its control boxes meet, which hold the
  * curves, until the pieces there are flat; a crossing of their chords is then
  * refined on the curves and kept only where the curves themselves meet.
+ * Crossings between two bent curves below the relative flatness tolerance may be missed.
  */
 export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
   const whole = segs.map((s) => pieceOf(s.c, 0, 1));
+  const lines = segs.map(lineParameters);
   const boxes = whole.map((p) => p.box);
   const out: CubicCrossing[] = [];
   const pairs = boxPairs(boxes);
@@ -53,15 +56,46 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
     for (; next < pairs.length && pairs[next]![0] === a; next++) {
       const b = pairs[next]![1];
       const sb = segs[b]!;
-      const within = withinFor(boxes[a]!, boxes[b]!);
-      const found: Pt[] = seg.line !== sb.line
-        ? seg.line ? lineCurveCrossings(seg.c, sb.c) : lineCurveCrossings(sb.c, seg.c).map(([t, s]) => [s, t])
-        : [];
-      if (seg.line === sb.line) split(seg, sb, whole[a]!, whole[b]!, within, 0, found);
+      const lineA = lines[a], lineB = lines[b];
+      const found: Pt[] = [];
+      if (lineA && lineB) {
+        const hit = linesCross([seg.c[0], seg.c[1]], [seg.c[6], seg.c[7]], [sb.c[0], sb.c[1]], [sb.c[6], sb.c[7]]);
+        if (hit) found.push([lineA(hit[0]), lineB(hit[1])]);
+      } else if (lineA) {
+        for (const [s, t] of lineCurveCrossings(seg.c, sb.c)) found.push([lineA(s), t]);
+      } else if (lineB) {
+        for (const [t, s] of lineCurveCrossings(sb.c, seg.c)) found.push([s, lineB(t)]);
+      } else {
+        split(seg, sb, whole[a]!, whole[b]!, withinFor(boxes[a]!, boxes[b]!), 0, found);
+      }
       keep(found, seg.c, sb.c, a, b, out);
     }
   });
   return out;
+}
+
+/** Convert a straight segment's chord fraction to its cubic parameter. */
+function lineParameters(seg: CubicSegment): ((fraction: number) => number) | null {
+  if (seg.line) return (fraction) => fraction;
+  const chord = cubicChordControls(seg.c);
+  if (!chord) return null;
+  const { a, b, length } = chord;
+  const tolerance = 4 * Number.EPSILON * length;
+  if (a.along < -tolerance || b.along > length + tolerance || a.along > b.along || a.off > tolerance || b.off > tolerance) {
+    return null;
+  }
+  const u = Math.max(0, a.along / length), v = Math.min(1, b.along / length);
+  return (fraction) => {
+    if (fraction === 0 || fraction === 1) return fraction;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 52; i++) {
+      const mid = (lo + hi) / 2;
+      const along = cubicEvalAt(0, 0, u, 0, v, 0, 1, 0, mid)[0];
+      if (along < fraction) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
 }
 
 /** How flat pieces of two segments with boxes `p` and `q` must be, and how near they must come at a crossing kept. */
@@ -129,13 +163,18 @@ function lineCurveCrossings(line: C, c: C): Pt[] {
   const ds: [number, number, number, number] = [off(c[0], c[1]), off(c[2], c[3]), off(c[4], c[5]), off(c[6], c[7])];
   const bounds = [...new Set([0, ...cubicAxisExtremaTs(...ds), 1])].sort((a, b) => a - b);
   const distance = (t: number) => cubicEvalAt(ds[0], 0, ds[1], 0, ds[2], 0, ds[3], 0, t)[0];
+  const signs = bounds.map(distance);
   const roots: number[] = [];
+  for (let i = 0; i < bounds.length; i++) {
+    if (signs[i] !== 0) continue;
+    if (i === 0 ? signs[1] !== 0 : i === bounds.length - 1 ? signs[i - 1] !== 0 : Math.sign(signs[i - 1]) === -Math.sign(signs[i + 1]) && signs[i - 1] !== 0) {
+      roots.push(bounds[i]);
+    }
+  }
   for (let i = 1; i < bounds.length; i++) {
     let lo = bounds[i - 1], hi = bounds[i];
-    const before = distance(lo), after = distance(hi);
-    if (before === 0 && after === 0) continue;
-    if (before === 0) { roots.push(lo); continue; }
-    if (after === 0) { roots.push(hi); continue; }
+    const before = signs[i - 1], after = signs[i];
+    if (before === 0 || after === 0) continue;
     if (Math.sign(before) === Math.sign(after)) continue;
     for (let step = 0; step < 52; step++) {
       const mid = (lo + hi) / 2;
