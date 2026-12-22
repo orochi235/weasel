@@ -126,10 +126,12 @@ export const sandAction = inPlane(defineAction({
         onMove(moveCtx): void {
           sweepTo(moveCtx.world);
         },
-        onEnd(_endCtx, reason): void {
+        onEnd(endCtx, reason): void {
+          if (reason === 'commit') {
+            sweepTo(endCtx.world);
+            commit(gathered, toleranceOf(params()));
+          }
           current = null;
-          // The tolerance as it stands at release decides the commit.
-          if (reason === 'commit') commit(gathered, toleranceOf(params()));
         },
         replay(p): void {
           const again = new Set<number>();
