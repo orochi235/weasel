@@ -1,0 +1,157 @@
+{
+ "run": 988,
+ "areas": [
+  {
+   "area": "apps.shared",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/shared/hashRoute.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/shared/hashRoute.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/prefs.roundTrip.test.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/prefs.roundTrip.test.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/site/PageBoundary.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/forge/forge.frame.tsx",
+        "apps/site/__tests__/chunkReload.test.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/shared/packageRoutes.test.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/site/routes.test.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "docs/releasing.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Hash route uses stale route options (scour) | fixed 977f6fe634",
+       "sha": "977f6fe634"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Hash change during mount is missed (scour) | fixed 977f6fe634",
+       "sha": "977f6fe634"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Draw preferences test uses a nonexistent tool (scour) | fixed 0b3fe868d9",
+       "sha": "0b3fe868d9"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Draw preferences test uses an invalid toolbar layout (scour) | fixed 0b3fe868d9",
+       "sha": "0b3fe868d9"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Slow chunk recovery can reload repeatedly (scour) | fixed 5f5cbdd2cd",
+       "sha": "5f5cbdd2cd"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Forge frames block each other’s chunk recovery (scour) | fixed 5f5cbdd2cd",
+       "sha": "5f5cbdd2cd"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Package demos routes accept child paths (scour) | fixed eeb65547b3",
+       "sha": "eeb65547b3"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Invalid versions can switch release history pages (scour) | fixed a35c99337b",
+       "sha": "a35c99337b"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Release guide overcounts entries eligible for fallback highlights (scour) | fixed 8899b53057",
+       "sha": "8899b53057"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour988-apps.shared-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6973,
+       "total": 6973
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8654868,
+     "minutes": 34.68176666666667
+    }
+   ]
+  }
+ ],
+ "commit": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+ "on": "main",
+ "started": "2026-12-22T21:49:50.696Z"
+}

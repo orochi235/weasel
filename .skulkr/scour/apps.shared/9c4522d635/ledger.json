@@ -49,6 +49,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3325429,
+   "minutes": 1.3677,
+   "at": "2026-12-22T15:44:53.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2721095,
+   "minutes": 1.0582666666666667,
+   "at": "2026-12-22T15:45:58.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3477562,
+   "minutes": 1.3843166666666666,
+   "at": "2026-12-22T15:47:22.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3642537,
+   "minutes": 1.6782166666666665,
+   "at": "2026-12-22T15:49:12.368Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.32051699999999994,
+   "minutes": 1.2306166666666667,
+   "at": "2026-12-22T15:50:28.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -105,7 +160,241 @@
      3
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "Hash route stays stale when the allowed routes or fallback change",
+   "where": "apps/shared/hashRoute.ts:12 (useHashRoute)",
+   "severity": "low",
+   "scenario": "A mounted route consumer rerenders with a new allowed list that removes the current route, or changes its fallback while on an unknown hash → the hook returns the previous route until another hashchange, even though the current hash and new inputs resolve differently.",
+   "size": "function",
+   "cause": "route derived from props is cached in state and refreshed only on hashchange",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A slow retry can repeatedly reload a page with a missing chunk",
+   "where": "apps/shared/chunkReload.ts:37 (reloadOnce)",
+   "severity": "medium",
+   "scenario": "A visitor opens a deployed page whose initial lazy chunk stays unavailable, with a slow or timing-out connection that takes at least 30 seconds from each reload to the next preload error → each failing startup rearms the reload and navigates away before the import's error handler can display the failure. The retry should give up when the reloaded page fails to start.",
+   "size": "design",
+   "cause": "elapsed time alone re-arms recovery during the same failed startup sequence",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "apps/site/PageBoundary.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The Draw prefs round trip can pass with an unusable toolbar layout",
+   "where": "apps/shared/prefsRoundTrip.ts:30 (otherPrefValue)",
+   "severity": "low",
+   "scenario": "The existing Draw round-trip test writes `{ probe: { hidden: true } }` to `ui.toolbars`. The Draw validator accepts any object there, so saving and reading back the same probe passes even though it lacks `ToolbarLayout`'s required `docks` and `floating` maps. The test should round-trip a changed layout the app can actually produce and consume.",
+   "fix": [
+    "apps/draw/src/prefs.roundTrip.test.ts"
+   ],
+   "size": "design",
+   "cause": "generic object probes discard each data leaf's schema",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The Draw recent-tool round trip uses a nonexistent tool",
+   "where": "apps/shared/prefsRoundTrip.ts:24 (otherPrefValue)",
+   "severity": "low",
+   "scenario": "The Draw test exercises `tools.lastTool` with `select-other`, manufactured from the default `select`. The validator accepts it as a string, allowing the persistence test to pass with a value the tool picker cannot produce. The test should exercise restoration data for a registered tool such as `rect`.",
+   "fix": [
+    "apps/draw/src/prefs.roundTrip.test.ts"
+   ],
+   "size": "design",
+   "cause": "registry-backed choices are treated as unrestricted strings",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A release with eight entries can miss all documented fallback highlights",
+   "where": "apps/shared/releases.ts:137 (summarize)",
+   "severity": "low",
+   "scenario": "A release with no picks has five ordinary changes and three fixes. The release guide says a release with at least eight entries shows the three highest-ranked entries outside Fixes and Internal, but the summary emits no highlights because only the five ordinary entries count towards the threshold.",
+   "size": "line",
+   "cause": "the threshold counts eligible highlights while the release guide counts the entire release",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "docs/releasing.md"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Invalid version text can switch the release-history page",
+   "where": "apps/shared/releaseMajor.ts:7 (majorOf)",
+   "severity": "low",
+   "scenario": "Open `?v=1.typo#__releases`. The route treats the leading `1.` as a version and switches to older releases, where there is no matching version to open. An invalid version string should leave the requested release page selected.",
+   "fix": [
+    "apps/site/routes.test.ts"
+   ],
+   "size": "line",
+   "cause": "version recognition checks only the major prefix",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Demos routes accept and ignore extra path segments",
+   "where": "apps/shared/packageRoutes.ts:34 (parsePackageRoute)",
+   "severity": "low",
+   "scenario": "Open `#pkg/geom/demos/typo`. The parser accepts it as a package page and supplies an unused rest value, so the package view shows the same demos tab as `#pkg/geom/demos`. The route grammar gives the demos tab no child paths, so the invalid address should be rejected like an overview address with a suffix.",
+   "fix": [
+    "apps/shared/packageRoutes.test.ts"
+   ],
+   "size": "line",
+   "cause": "suffix validation covers only the overview tab",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reloading one Forge story frame blocks chunk recovery in other frames",
+   "where": "apps/shared/chunkReload.ts:66 (reloadOnStaleChunks)",
+   "severity": "medium",
+   "scenario": "Keep two same-origin Forge comparison frames open across a deploy, then let each request an obsolete chunk within 30 seconds. The first frame records a reload under the shared base URL and reloads only itself. The second shares the shell tab's session storage and finds that same record, so it stays stale and surfaces the import failure even though its document has never reloaded.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "apps/site/__tests__/chunkReload.test.ts"
+   ],
+   "size": "design",
+   "cause": "reload budget is shared across documents while reload targets one document",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A hash change during mount, before the hook is listening, is missed and leaves the lab on the previous page",
+   "where": "apps/shared/hashRoute.ts:12 (useHashRoute)",
+   "severity": "low",
+   "scenario": "Open the badge lab and change the fragment to #/badge-shapes between the first render's location read and installation of the passive-effect listener, with hashchange delivered before that listener is installed. The lab keeps rendering the initial composer despite the new fragment until another hashchange arrives. Reading the current fragment when subscribing would bring the page in sync.",
+   "size": "function",
+   "cause": "snapshot read before subscription without a follow-up read",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
   }
  ],
- "lines": 648
+ "lines": 648,
+ "reviewAt": "4c77e2d13b19d4f5133707103781508870ca6973",
+ "fixMoves": [
+  {
+   "run": 591,
+   "after": 3,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "6c726fa7f3ab0daa88ac16e7b97d2b0c4ec8043f",
+   "to": "4c77e2d13b19d4f5133707103781508870ca6973",
+   "kept": 0.984
+  }
+ ]
 }
