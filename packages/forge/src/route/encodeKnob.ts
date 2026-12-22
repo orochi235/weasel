@@ -1,7 +1,5 @@
 import { isPlainObject } from '@weasel-js/core';
 
-/** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
- *  cannot write, such as one holding itself or a BigInt. */
 export function encodeJson(value: unknown): string | undefined {
   try {
     return JSON.stringify(value);
@@ -10,6 +8,8 @@ export function encodeJson(value: unknown): string | undefined {
   }
 }
 
+/** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
+ *  cannot write, such as one holding itself or a BigInt. */
 export function encodeKnob(value: unknown): string | undefined {
   switch (typeof value) {
     case 'string':
@@ -25,4 +25,3 @@ export function encodeKnob(value: unknown): string | undefined {
       return undefined;
   }
 }
-
