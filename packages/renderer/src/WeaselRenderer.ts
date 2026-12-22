@@ -149,8 +149,8 @@ export class WeaselRenderer {
 
   getTarget(): RenderTarget | null { return this.target; }
 
-  /** A WebGL context says so by event; a WebGPU device is asked, since it does not come back. */
-  isContextLost(): boolean { return this.loss?.lost === true || (this.backend === 'webgpu' && this.gpu.isContextLost()); }
+  /** Whether the backend reports a loss or WebGL restoration is still pending. */
+  isContextLost(): boolean { return this.loss?.lost === true || this.gpu.isContextLost(); }
 
   /** The GPU API this renderer draws with. */
   get backend(): RendererBackend { return this.gpu.language === 'wgsl' ? 'webgpu' : 'webgl2'; }
