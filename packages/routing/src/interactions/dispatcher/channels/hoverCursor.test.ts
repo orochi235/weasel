@@ -77,4 +77,24 @@ describe('hoverCursorInput', () => {
       vi.useRealTimers();
     }
   });
+
+  it('keeps the resting hover while a held pointer that left moves outside, and hears that one again once back', () => {
+    const { canvas, input, sent, pointer } = setup();
+    document.body.append(canvas);
+    const move = (on: Element, clientX: number): void => {
+      on.addEventListener('pointermove', (e) => { input.moved(e as PointerEvent); }, { once: true });
+      on.dispatchEvent(new PointerEvent('pointermove', { clientX, pointerId: 1, buttons: 1 }));
+    };
+    try {
+      input.moved(pointer('pointermove', 10, 2));
+      input.onLeave(new PointerEvent('pointerleave', { clientX: 130, pointerId: 1, buttons: 1 }));
+      const before = sent.length;
+      move(document.body, 150);
+      expect(sent.length).toBe(before);
+      move(canvas, 40);
+      expect(sent.at(-1)!.event).toMatchObject({ kind: 'hover', clientX: 40 });
+    } finally {
+      canvas.remove();
+    }
+  });
 });

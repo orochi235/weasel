@@ -193,6 +193,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   let last: Hover | null = null;
   let lastPointer: number | null = null;
   const over = new Map<number, Hover>();
+  /** Held pointers that left the canvas: what one does outside shows nothing until it is back. */
   const outside = new Set<number>();
   const reports = hoverReports(core, pointersHeld);
   const heard = hoverHeard(pointersHeld, core.ctxNow);
@@ -243,8 +244,13 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     reportMove(last);
   };
 
+  /** Whether `e` is a held pointer's move somewhere off the canvas it left. */
+  const stillOutside = (e: PointerEvent): boolean => outside.has(e.pointerId) && core.canvas !== null
+    && capturedMoveOf(core.canvas, e) === null && !e.composedPath().includes(core.canvas);
+
   return {
     moved(e) {
+      if (stillOutside(e)) return;
       if (capturedMoveOf(core.canvas, e) === 'outside') {
         leave(e);
         outside.add(e.pointerId);
@@ -272,7 +278,10 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       reports.released(at);
       paint.refreshSoon();
     },
-    onLeave: leave,
+    onLeave(e) {
+      if (e && e.buttons !== 0) outside.add(e.pointerId);
+      leave(e);
+    },
     onKey: remod,
     blurred: () => { remod(NO_MODS); },
     changed: paint.changed,
