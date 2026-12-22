@@ -99,9 +99,10 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
         warned = true;
         console.warn(`[storage] could not write "${key}"; trying again`, error);
       }
-      // A write queued or sent since is newer, and stands.
       entry.outcome = 'failed';
-      if (!queued.has(name) && inFlight.get(name)?.newest === entry && !stopped() && !closed()) {
+      // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
+      // again, but stays queued so the cache still says it did not land.
+      if (!queued.has(name) && inFlight.get(name)?.newest === entry && !stopped()) {
         queued.set(name, entry);
       }
     } finally {
