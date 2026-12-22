@@ -36,11 +36,9 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
       let used = 0;
-      if (clip) {
-        const select = gl.useProgram.bind(gl);
-        const trimmed = glProgramHandle(variants.trimmedRibbon());
-        gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
-      }
+      const select = gl.useProgram.bind(gl);
+      const trimmed = glProgramHandle(variants.trimmedRibbon());
+      gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
       r.render(commands);
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -213,6 +211,7 @@ export function paintCases(antialias: boolean): void {
           const clipped = paint(frame(path, stroke), antialias, true);
           const once: DrawCommand[] = [{ kind: 'path', path, stroke: { ...stroke, paint: opaquePaint } }];
           const rebuilt = paint(alpha < 1 ? [{ kind: 'group', isolate: true, alpha, children: once }] : once, antialias, false);
+          expect(rebuilt.programs).toBe(0);
           expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
@@ -249,6 +248,7 @@ export function metricCases(antialias: boolean): void {
           const clipped = paint(view(frame(path, stroke)), antialias, true);
           const once = view(frame(path, { ...stroke, paint: { color: '#30a0ff' } }));
           const rebuilt = paint(opacity < 1 ? [{ kind: 'group', isolate: true, alpha: opacity, children: once }] : once, antialias, false);
+          expect(rebuilt.programs).toBe(0);
           expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const edges = edgesOf(path, stroke, {}, metric ?? undefined, STRETCH, seam);
@@ -321,6 +321,7 @@ export function stencilCases(antialias: boolean): void {
         const clipped = paint(wrap(frame(zigzag, stroke)), antialias, true);
         const once: DrawCommand = { kind: 'group', isolate: true, alpha: 0.5, children: frame(zigzag, { ...stroke, paint: { color: '#ffb000' } }) };
         const rebuilt = paint(wrap([once]), antialias, false);
+        expect(rebuilt.programs).toBe(0);
         expect(clipped.programs, JSON.stringify(trim)).toBe(1);
         expect(inked(clipped.px)).toBeGreaterThan(0);
         const near = antialias ? 0.75 : 1 / 16;
