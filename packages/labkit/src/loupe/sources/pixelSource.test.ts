@@ -334,8 +334,8 @@ it('labels the density of the frame still presented during a backing resize', ()
 
 it('reports a hidden canvas unavailable', () => {
   const { source } = fakeSource();
-  source.box = () => ({ x: 0, y: 0, width: 0, height: 0 });
-  expect(createPixelSource({ source, onFrame: () => {} }).status()).toBe(NOT_SHOWN);
+  const hidden = { ...source, box: () => ({ x: 0, y: 0, width: 0, height: 0 }) };
+  expect(createPixelSource({ source: hidden, onFrame: () => {} }).status()).toBe(NOT_SHOWN);
 });
 
 it('notifies existing listeners when a new subscription finds a canvas', () => {

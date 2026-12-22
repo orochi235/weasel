@@ -88,11 +88,13 @@ export function createPixelSource<C>({
   host = () => null,
   onFrame,
 }: PixelSourceOptions): LensSource<C> {
-  const ready = (src: CanvasSource | null) => {
-    if (!src) return { reason: NO_CANVAS } as const;
+  const ready = (
+    src: CanvasSource | null,
+  ): { src: CanvasSource; el: HTMLElement | null; box: Rect } | { reason: string } => {
+    if (!src) return { reason: NO_CANVAS };
     const el = host();
     const box = sourceBoxIn(src, el);
-    return hasArea(box) ? { src, el, box } : ({ reason: NOT_SHOWN } as const);
+    return hasArea(box) ? { src, el, box } : { reason: NOT_SHOWN };
   };
   const reading = createCanvasHold(source, (src) => !('reason' in ready(src)));
   const sides = createCaptureSides();
@@ -108,7 +110,10 @@ export function createPixelSource<C>({
       const k = src ? densityOf(src, sourceBoxIn(src, host())) : 1;
       return `Pixels ${Math.round(k * 100) / 100}×`;
     },
-    status: () => ready(resolveLoupeSource(source)).reason ?? true,
+    status: () => {
+      const current = ready(resolveLoupeSource(source));
+      return 'reason' in current ? current.reason : true;
+    },
     subscribe: reading.subscribe,
     refresh() {
       reading.resolve();
