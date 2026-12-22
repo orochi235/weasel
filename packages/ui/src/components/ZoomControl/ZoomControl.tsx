@@ -83,7 +83,6 @@ export function ZoomControl({
         value={shown}
         minValue={min}
         maxValue={max}
-        step={0.01}
         hideSteppers
         ghost
         formatOptions={PERCENT}
