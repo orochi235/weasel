@@ -1,3 +1,4 @@
+import { obstacleKey } from './types';
 import { describe, expect, it } from 'vitest';
 import { entersBox, nearEdges, randomShapes, routeContext, seeded } from './avoidFixture';
 
@@ -24,7 +25,7 @@ describe('fixture obstacles', () => {
   it('uses the default label clearance', () => {
     const box = { x: 0, y: 0, width: 20, height: 20 };
     const { index } = routeContext([{ id: 'label', kind: 'label', edge: 'other', box }]);
-    expect(index.get('label')?.box).toEqual({ x: -4, y: -4, width: 28, height: 28 });
+    expect(index.get(obstacleKey({ id: 'label' }))?.box).toEqual({ x: -4, y: -4, width: 28, height: 28 });
   });
 
   it('distinguishes overlapping bounds from a diagonal crossing', () => {

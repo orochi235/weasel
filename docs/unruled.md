@@ -1557,6 +1557,20 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- Ruled 2026-12-22 (fixer's call): after routing and nudging, an avoid commit rechecks peer labels
+  against the final routes and tries up to three repair passes. It keeps the earliest arrangement with
+  the fewest crossings and keeps a found route if a retry fails. If spreading a repaired channel
+  reintroduces more crossings, the commit may keep the repaired routes without the new spread. The fallback connector could cross
+  shapes, so a remaining label crossing takes precedence over losing the route.
+
+- Ruled 2026-12-22 (fixer's call): an avoid obstacle for a container header carries the container's id
+  and `part: 'header'`. Authored ids may have any suffix or prefix, so a derived string id cannot reserve
+  a namespace. `headerIdOf` is removed.
+
+- Ruled 2026-12-22 (fixer's call): an effect runner acknowledges the oldest pending reset on
+  `drawn(undefined)`. Callers acknowledge displayed states in order, once each. A skipped clear can keep
+  previews alive until a later draw or disposal. A reset token would identify skipped clears but change the API.
+
 - 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
   Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays
   quiet while it keeps that size. Where the box stands is never reported: an empty one dragged elsewhere says nothing.

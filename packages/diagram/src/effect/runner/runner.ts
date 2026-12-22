@@ -1,8 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { EffectPipeline, EffectRun } from '../types';
-import { createPass, type EffectPass, type RunPipelineOptions } from './pass';
-import { closeBitmaps, previewsOf } from './previews';
-import { runPipeline } from './runPipeline';
+import { createOwnedPass, type EffectPass, type RunPipelineOptions } from './pass';
+import { createPreviewLedger, publishedPreviews } from './previews';
 
 /** What `createEffectRunner` is made with. */
 export interface EffectRunnerOptions extends Omit<RunPipelineOptions, 'time' | 'signal'> {
@@ -51,8 +50,8 @@ export interface EffectRunner {
    *  default (`evaluators`, which has none, stays), and one left out stays. A step run under way starts over when
    *  any of them changes. */
   setOptions(opts: { [K in keyof EffectRunnerSettings]?: EffectRunnerSettings[K] | undefined }): void;
-  /** Says `run` is on screen: every preview of an older run that `run` does
-   *  not show is closed. */
+  /** Acknowledges each displayed state once, in display order. An undefined run acknowledges
+   *  the oldest pending reset. Previews close when no retained run or active pass holds them. */
   drawn(run: EffectRun | undefined): void;
   subscribe(listener: () => void): () => void;
   /** Resets and closes every preview it still holds. The runner stays usable. */
@@ -87,15 +86,7 @@ async function stepRun(
   for (;;) {
     if (signal.aborted) return;
     const pass = stepping.pass ??= make();
-    const before = new Set(previewsOf(pass.run));
-    let at: string | undefined;
-    try {
-      at = await pass.step();
-    } finally {
-      if (stepping.pass !== pass) {
-        closeBitmaps(previewsOf(pass.run).filter((b) => !before.has(b)));
-      }
-    }
+    const at = await pass.step();
     if (stepping.pass !== pass) continue;
     if (at === undefined && !wrapped) {
       wrapped = true;
@@ -116,8 +107,8 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   let tail: Promise<void> = Promise.resolve();
   let pending = 0;
   let behind = false;
-  // Runs published and not yet known to be off screen, oldest first.
-  let published: EffectRun[] = [];
+  const ledger = createPreviewLedger();
+  const published = publishedPreviews(ledger);
   const listeners = createEmitter();
 
   const set = (next: Partial<EffectRunnerState>) => {
@@ -125,7 +116,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     listeners.emit();
   };
   const publish = (run: EffectRun) => {
-    published.push(run);
+    published.add(run);
     set({ run });
   };
   const passOptions = (time: number): RunPipelineOptions => ({ ...options, time, signal: controller.signal });
@@ -142,14 +133,19 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   // Takes the clock as it reads when asked, not when the run before it lets it start.
   const wholeRun = (time: number) => async (signal: AbortSignal) => {
     dropStepping();
-    const run = await runPipeline(pipeline, passOptions(time));
-    if (signal.aborted) closeBitmaps(previewsOf(run));
-    else publish(run);
+    const pass = createOwnedPass(pipeline, passOptions(time), ledger);
+    try {
+      while ((await pass.step()) !== undefined);
+      if (!signal.aborted) publish(pass.run);
+    } finally {
+      pass.dispose();
+    }
   };
 
   const stepOnce = (time: number) => (signal: AbortSignal) =>
-    stepRun(stepping, () => createPass(pipeline, passOptions(time)), signal, publish);
+    stepRun(stepping, () => createOwnedPass(pipeline, passOptions(time), ledger), signal, publish);
   const reset = () => {
+    published.reset();
     controller.abort();
     controller = new AbortController();
     dropStepping();
@@ -202,18 +198,11 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
       options = merged;
       dropStepping();
     },
-    drawn(run) {
-      const at = run === undefined ? published.length : published.indexOf(run);
-      if (at <= 0) return;
-      const keep = new Set(run === undefined ? [] : previewsOf(run));
-      closeBitmaps(published.slice(0, at).flatMap(previewsOf).filter((b) => !keep.has(b)));
-      published = published.slice(at);
-    },
+    drawn: published.drawn,
     subscribe: listeners.subscribe,
     dispose() {
       reset();
-      closeBitmaps(published.flatMap(previewsOf));
-      published = [];
+      published.release();
     },
   };
 }

@@ -11,7 +11,7 @@ import { sameObstacle } from './dirty';
 import { finiteBox } from './grid';
 import { inflatedBox, ObstacleIndex } from './obstacles';
 import { SegmentIndex } from './segments';
-import { type AvoidInput, type AvoidObstacle, type Box } from './types';
+import { obstacleKey, type AvoidInput, type AvoidObstacle, type Box } from './types';
 
 /** One drag frame as the router routes it. */
 export interface DragFrame {
@@ -37,12 +37,13 @@ export class DragIndex {
     private readonly labelClearance = clearance,
     /** The room past a moved shape its frame's limit keeps, as the commit's limit keeps past every box. */
     private readonly margin = 0,
-    private readonly inputIds = new Set(input.obstacles.map((o) => o.id)),
+    private readonly inputIds = new Set(input.obstacles.map(obstacleKey)),
   ) {
-    for (const o of input.obstacles) this.committed.set(o.id, o);
+    for (const o of input.obstacles) this.committed.set(obstacleKey(o), o);
     this.index = new ObstacleIndex(input.obstacles, clearance, labelClearance);
     for (const e of input.edges) {
-      for (const node of new Set([e.from.node, e.to.node])) {
+      for (const id of new Set([e.from.node, e.to.node])) {
+        const node = obstacleKey({ id });
         const list = this.attached.get(node);
         if (list === undefined) this.attached.set(node, [e.id]);
         else list.push(e.id);
@@ -56,7 +57,7 @@ export class DragIndex {
    *  what it reroutes. Diffs the frame's obstacles against the last frame's;
    *  touches the hash and the connectors only for the ones that moved. */
   frame(obstacles: readonly AvoidObstacle[]): DragFrame {
-    const supplied = new Map(obstacles.map((o) => [o.id, o]));
+    const supplied = new Map(obstacles.map((o) => [obstacleKey(o), o]));
     const ids = new Set([...this.inputIds, ...supplied.keys(), ...this.displaced.keys()]);
     for (const id of ids) {
       const base = this.committed.get(id);

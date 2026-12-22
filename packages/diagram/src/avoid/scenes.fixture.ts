@@ -1,7 +1,7 @@
 /**
  * Random scenes for the avoid router's property tests: shapes on a jittered grid, a region around some of them,
  * connectors glued to a shape or to some of its ports, waypoints in the gutters, and labels; and the check every
- * route the router answers must pass. Test-only: nothing in the package imports it.
+ * answered route and every held route in a commit must pass. Test-only: nothing in the package imports it.
  */
 import { expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -9,7 +9,13 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { nonFinite, type tally } from '../pbt.fixture';
 import { edgeBetween, entersBox, isOrthogonal, rectShape } from './avoidFixture';
 import { routeHolds } from './holds';
-import type { AvoidRoutes } from './router';
+import { fullRoute } from './dirty';
+import { routeEdge } from './edgeRoute';
+import { labelObstacles } from './labels';
+import { ObstacleIndex } from './obstacles';
+import { createAvoidRouterWithSettlement, limitOf, type AvoidRoutes } from './router';
+import { SegmentIndex } from './segments';
+import { searchedSegments, settleLabels, type LabelRepairSample } from './settleLabels';
 import { AVOID_DEFAULTS, blocks, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidPort } from './types';
 import { maxOf, minOf, growRect } from '@weasel-js/geom';
 
@@ -143,5 +149,70 @@ export function checkRoutes(input: AvoidInput, routes: AvoidRoutes, seen: Return
         expect(near(ca, cb, o.box, AVOID_DEFAULTS.clearance), `${edge.id} grazes ${o.id}: ${JSON.stringify(full)}`).toBe(false);
       }
     }
+  }
+}
+
+/** Captures the arrangements examined by the bounded repair on each update. */
+export function observedRouter() {
+  const samples: LabelRepairSample[] = [];
+  const router = createAvoidRouterWithSettlement({}, (input, base, found, rawOf, fallback, bundle) =>
+    settleLabels(input, base, found, rawOf, fallback, bundle, (sample) => samples.push(sample)));
+  return {
+    ...router,
+    update(...args: Parameters<typeof router.update>) {
+      samples.length = 0;
+      return router.update(...args);
+    },
+    samples,
+  };
+}
+
+/** Check a commit's held routes against explicit and attached labels. If the repair leaves a crossing,
+ * independently score each arrangement it examined, including the labels that moved with it. */
+export function checkSettledLabels(
+  input: AvoidInput, seen: ReturnType<typeof tally>, samples: readonly LabelRepairSample[] = [],
+): void {
+  const found = input.edges.filter((edge) => edge.route !== undefined && edge.locked !== true);
+  const full = new Map(input.edges.map((edge) => [edge.id, fullRoute(edge)]));
+  const line = (edge: AvoidEdge): readonly Vec2[] => full.get(edge.id)!;
+  const options = AVOID_DEFAULTS;
+  const context = (routeOf: typeof line) => {
+    const obstacles = [...input.obstacles, ...labelObstacles(input.edges, routeOf)];
+    return {
+      options, limit: limitOf({ ...input, obstacles }, options.margin),
+      index: new ObstacleIndex(obstacles, options.clearance, options.labelClearance),
+      labels: obstacles.filter((o) => o.kind === 'label'),
+    };
+  };
+  const hitsOn = (edge: AvoidEdge, route: readonly Vec2[], ctx: ReturnType<typeof context>): number => {
+    const segments = [...searchedSegments(edge, route, ctx)];
+    return ctx.labels.filter((label) => blocks(label, edge)
+      && segments.some(([a, b]) => entersBox(a, b, growRect(label.box, options.labelClearance)))).length;
+  };
+  const score = (routeOf: typeof line) => {
+    const ctx = context(routeOf);
+    return found.reduce((sum, edge) => sum + hitsOn(edge, routeOf(edge), ctx), 0);
+  };
+  const settled = context(line);
+  const hits = new Map(found.map((edge) => [edge.id, hitsOn(edge, line(edge), settled)]));
+  const total = [...hits.values()].reduce((sum, count) => sum + count, 0);
+  for (const edge of found) {
+    if (settled.labels.some((label) => blocks(label, edge))) seen.count('labelChecked');
+    if (hits.get(edge.id) !== 0) seen.count('labelCrossing');
+  }
+  if (total === 0) return;
+  if (samples.length > 0) {
+    const scores = samples.map((sample) => score((edge) => sample.get(edge.id)!));
+    expect(total, 'the commit kept the fewest label crossings it found').toBe(Math.min(...scores));
+    if (samples.length > 1) return;
+  }
+  for (const edge of found) {
+    if (hits.get(edge.id) === 0) continue;
+    const crossings = new SegmentIndex();
+    for (const [id, route] of full) if (id !== edge.id) crossings.add(id, route);
+    const candidate = routeEdge(edge, { ...settled, crossings });
+    if (candidate === null) continue;
+    const candidateLine = (other: AvoidEdge) => other.id === edge.id ? candidate : line(other);
+    expect(score(candidateLine), `${edge.id} can reduce the settled label crossings`).toBeGreaterThanOrEqual(total);
   }
 }

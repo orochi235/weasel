@@ -1,6 +1,6 @@
 import type { EffectPipeline, EffectRun } from '../types';
-import { createPass, type RunPipelineOptions } from './pass';
-import { closeBitmaps, previewsOf } from './previews';
+import { createOwnedPass, type RunPipelineOptions } from './pass';
+import { createPreviewLedger, previewsOf } from './previews';
 
 /**
  * One whole run of `pipeline`, stage by stage in `runOrder`. A stage with
@@ -14,13 +14,12 @@ import { closeBitmaps, previewsOf } from './previews';
  * the previews it made.
  */
 export async function runPipeline(pipeline: EffectPipeline, opts: RunPipelineOptions): Promise<EffectRun> {
-  const pass = createPass(pipeline, opts);
+  const ledger = createPreviewLedger();
+  const pass = createOwnedPass(pipeline, opts, ledger);
   try {
     while ((await pass.step()) !== undefined);
+    ledger.hold(previewsOf(pass.run));
     return pass.run;
-  } catch (err) {
-    closeBitmaps(previewsOf(pass.run));
-    throw err;
   } finally {
     pass.dispose();
   }

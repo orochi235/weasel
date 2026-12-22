@@ -300,3 +300,80 @@ it('finds a detour when aligned ports face the same direction in open space', ()
   };
   expect(createAvoidRouter().update({ edges: [edge], obstacles: [] }).get(edge.id)?.length).toBeGreaterThan(0);
 });
+
+describe('settled connector labels', () => {
+  it('repairs a clean route when nudging moves a label onto it', () => {
+    const a = rectShape('a', 0, 0);
+    const b = rectShape('b', 600, 300);
+    const c = rectShape('c', 0, 120);
+    const d = rectShape('d', 600, 420);
+    const target: AvoidEdge = {
+      id: 'target',
+      from: { node: 'start', ports: [{ point: { x: 560, y: 197 }, normal: { x: 0, y: 1 } }] },
+      to: { node: 'end', ports: [{ point: { x: 560, y: 287 }, normal: { x: 0, y: -1 } }] },
+      route: [],
+    };
+    const label = { id: 'label', placement: { at: { near: { x: 588, y: 250 } }, offset: -10 }, size: { width: 10, height: 10 } };
+    const one = edgeBetween('one', a, b, 'e', 'w');
+    const two = { ...edgeBetween('two', c, d, 'e', 'w'), labels: [label] };
+    const input = scene([a, b, c, d], [target, one, two]);
+    const withoutNudging = createAvoidRouter({ spacing: 0 });
+    withoutNudging.seed({ ...input, edges: [target] });
+    expect(withoutNudging.update(input).has(target.id)).toBe(false);
+
+    const router = createAvoidRouter();
+    router.seed({ ...input, edges: [target] });
+    const routes = router.update(input);
+    const center = labelCenter(polylineFromPoints([{ x: 100, y: 150 }, ...routes.get('two')!, { x: 600, y: 450 }]), label.placement, label.size)!;
+    const clearance = { x: center.x - 9, y: center.y - 9, width: 18, height: 18 };
+    expect(entersBox(target.from.ports[0]!.point, target.to.ports[0]!.point, clearance)).toBe(true);
+    const full = [target.from.ports[0]!.point, ...routes.get(target.id)!, target.to.ports[0]!.point];
+    expect(full.slice(1).some((p, k) => entersBox(full[k]!, p, clearance))).toBe(false);
+    expect(router.update(stored(input, routes)).size).toBe(0);
+  });
+
+  it('keeps found routes when two labels can displace each other', () => {
+    const c = moved(shapes.c, 0, -400);
+    const d = moved(shapes.d, 0, -400);
+    const labeled = (edge: AvoidEdge, offset: number): AvoidEdge => ({
+      ...edge, labels: [{ id: `${edge.id}/label`, placement: { at: 0.5, offset }, size: { width: 70, height: 20 } }],
+    });
+    const input = scene([shapes.a, shapes.b, c, d], [
+      labeled(edgeBetween('top', shapes.a, shapes.b, 'e', 'w'), -190),
+      labeled(edgeBetween('bottom', c, d, 'e', 'w'), 190),
+    ]);
+    const router = createAvoidRouter();
+    const routes = router.update(input);
+    expect(routes.get('top')).toBeInstanceOf(Array);
+    expect(routes.get('bottom')).toBeInstanceOf(Array);
+    expect(createAvoidRouter().update(input)).toEqual(routes);
+    expect(router.update(stored(input, routes)).size).toBe(0);
+  });
+
+  it.each(['dirty', 'clean', 'locked'] as const)('checks a moved label against a %s route', (state) => {
+    const c = moved(shapes.c, 0, -400);
+    const d = moved(shapes.d, 0, -400);
+    const top = { ...edgeBetween('top', shapes.a, shapes.b, 'e', 'w'), route: [], locked: state === 'locked' };
+    const bottom: AvoidEdge = {
+      ...edgeBetween('bottom', c, d, 'e', 'w'),
+      route: [{ x: 120, y: 230 }, { x: 120, y: 350 }, { x: 380, y: 350 }, { x: 380, y: 230 }],
+      labels: [{ id: 'middle', placement: { at: 0.5, offset: 190 }, size: { width: 60, height: 20 } }],
+    };
+    const input = scene([shapes.a, shapes.b, c, d], [top, bottom]);
+    const router = createAvoidRouter();
+    if (state === 'clean') {
+      router.seed(input);
+      router.forget(['bottom']);
+    }
+    const answers = router.update(input);
+    expect(answers.get('bottom')).toEqual([]);
+    if (state === 'locked') expect(answers.has('top')).toBe(false);
+    else {
+      const route = answers.get('top');
+      expect(route?.length).toBeGreaterThan(0);
+      const line = [{ x: 100, y: 30 }, ...route!, { x: 400, y: 30 }];
+      expect(line.slice(1).some((p, i) => entersBox(line[i]!, p, { x: 216, y: 16, width: 68, height: 28 }))).toBe(false);
+    }
+    expect(router.update(stored(input, answers)).size).toBe(0);
+  });
+});

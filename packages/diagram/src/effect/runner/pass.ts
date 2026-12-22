@@ -3,7 +3,7 @@ import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../dr
 import type { EffectPipeline, EffectPort, EffectRun, EffectStage, EffectStageRun } from '../types';
 import { runOrder } from './order';
 import { paramValues } from './params';
-import { closeBitmaps } from './previews';
+import { createPreviewLedger } from './previews';
 import type { EffectEvaluator, EffectEvaluators, EffectValueKind, EffectValueKinds } from './types';
 
 /** Options for `runPipeline` and `createEffectRunner`. */
@@ -38,6 +38,13 @@ export interface EffectPass {
 
 /** A pass over `pipeline` that has evaluated nothing yet. */
 export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): EffectPass {
+  return createOwnedPass(pipeline, opts, createPreviewLedger(), false);
+}
+
+export function createOwnedPass(
+  pipeline: EffectPipeline, opts: RunPipelineOptions, ledger: ReturnType<typeof createPreviewLedger>, releasePreviews = true,
+): EffectPass {
+  const held = ledger.hold();
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const queue = runOrder(pipeline).order;
   // The outputs of each stage that ran, which feed the stages after it.
@@ -50,33 +57,6 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   let run: EffectRun = { stages: {} };
 
   const kindOf = (type: string) => (opts.kinds ? getOwn(opts.kinds, type) : undefined);
-
-  // What the stage shows of each shown port: its text and its preview. Closes
-  // the previews it made when a later one fails, and rethrows.
-  const shown = async (stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>) => {
-    const values: Record<string, string> = {};
-    const previews: Record<string, ImageBitmap> = {};
-    try {
-      for (const port of shownPorts(stage)) {
-        const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
-        if (value === undefined) continue;
-        const items = (stage.outputs?.length ?? 0) === 0 && port.many === true ? value as readonly unknown[] : [value];
-        const kind = kindOf(port.type);
-        const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
-          .filter((text) => text !== undefined);
-        if (texts.length > 0) setOwn(values, port.id, texts.join(', '));
-        const preview = opts.previews === false || items.length !== 1 ? undefined : await kind?.preview?.(items[0], size);
-        if (preview !== undefined) setOwn(previews, port.id, preview);
-      }
-    } catch (err) {
-      closeBitmaps(Object.values(previews));
-      throw err;
-    }
-    return {
-      ...(Object.keys(values).length > 0 ? { values } : {}),
-      ...(Object.keys(previews).length > 0 ? { previews } : {}),
-    };
-  };
 
   // A stage's outputs are owned (and disposed), and feed the stages after it, from the moment it hands them back; a
   // show or preview that fails marks the stage's entry but takes nothing from what it made.
@@ -97,7 +77,7 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
       made.set(stage.id, outputs);
       let full: EffectStageRun;
       try {
-        full = { ...entry, ...(await shown(stage, inputs, outputs)) };
+        full = { ...entry, ...(await shown(stage, inputs, outputs, kindOf, size, opts.previews !== false, held)) };
       } catch (err) {
         signal.throwIfAborted();
         full = { ...entry, cost: entry.cost ?? performance.now() - start, error: messageOf(err) };
@@ -127,6 +107,7 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   let disposed = false;
 
   const release = () => {
+    if (releasePreviews) held.release();
     disposeOutputs(owned, sources, kindOf);
     made.clear();
     owned.length = 0;
@@ -153,6 +134,39 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
       disposed = true;
       if (!active) release();
     },
+  };
+}
+
+async function shown(
+  stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>,
+  kindOf: (type: string) => EffectValueKind | undefined, size: ReturnType<typeof previewBoxFor>,
+  enabled: boolean, held: ReturnType<ReturnType<typeof createPreviewLedger>['hold']>,
+) {
+  const values: Record<string, string> = {};
+  const previews: Record<string, ImageBitmap> = {};
+  const added: ImageBitmap[] = [];
+  try {
+    for (const port of shownPorts(stage)) {
+      const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
+      if (value === undefined) continue;
+      const items = (stage.outputs?.length ?? 0) === 0 && port.many === true ? value as readonly unknown[] : [value];
+      const kind = kindOf(port.type);
+      const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
+        .filter((text) => text !== undefined);
+      if (texts.length > 0) setOwn(values, port.id, texts.join(', '));
+      const preview = !enabled || items.length !== 1 ? undefined : await kind?.preview?.(items[0], size);
+      if (preview !== undefined) {
+        if (held.add(preview)) added.push(preview);
+        setOwn(previews, port.id, preview);
+      }
+    }
+  } catch (err) {
+    for (const bitmap of added) held.remove(bitmap);
+    throw err;
+  }
+  return {
+    ...(Object.keys(values).length > 0 ? { values } : {}),
+    ...(Object.keys(previews).length > 0 ? { previews } : {}),
   };
 }
 

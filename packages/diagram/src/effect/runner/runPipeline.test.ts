@@ -186,6 +186,24 @@ describe('runPipeline', () => {
     expect(dispose.mock.calls).toEqual([[2], [1]]);
   });
 
+  it('keeps a shared bitmap when a later stage cannot show all its ports', async () => {
+    const close = vi.fn();
+    const shared = { close } as unknown as ImageBitmap;
+    const run = await runPipeline({
+      stages: [stage('src', 'two'), {
+        id: 'pair', title: 'pair', type: 'pair', inputs: [num('in')],
+        outputs: [num('a'), { id: 'b', type: 'bad' }],
+      }],
+      wires: [wire('src', 'pair')],
+    }, {
+      evaluators: { ...EVAL, pair: () => ({ outputs: { a: 1, b: 2 } }) },
+      kinds: { number: { preview: () => shared }, bad: { preview: () => { throw new Error('no bitmap'); } } },
+    });
+    expect(run.stages.pair?.error).toBe('no bitmap');
+    expect(run.stages.src?.previews?.out).toBe(shared);
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it('fails a stage whose kind\'s show throws, bypassed or not', async () => {
     const p: EffectPipeline = {
       stages: [stage('src', 'two'), stage('skip', 'double', ['in'], ['out'], { bypassed: true })],

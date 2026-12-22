@@ -61,11 +61,16 @@ export interface AvoidObstacle {
   id: string;
   box: Bounds;
   kind: 'shape' | 'region' | 'label';
+  /** A container header shares its container's id and has a distinct part. */
+  part?: 'header';
   /** For a region: the shapes inside it, at any depth. */
   members?: ReadonlySet<string>;
   /** For a label: the connector it labels. */
   edge?: string;
 }
+
+/** The identity stored by the router's obstacle indexes. */
+export const obstacleKey = ({ id, part }: Pick<AvoidObstacle, 'id' | 'part'>): string => `${part ?? ''}:${id}`;
 
 /** What one update reads: every obstacle and every connector there is now. */
 export interface AvoidInput {

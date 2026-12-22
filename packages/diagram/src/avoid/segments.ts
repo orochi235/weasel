@@ -34,14 +34,29 @@ export class SegmentIndex {
   private readonly hash = new SpatialHash<RouteSegment>();
   private readonly scratch: RouteSegment[] = [];
 
+  private readonly replaceable: Map<string, RouteSegment[]> | undefined;
+
+  constructor(trackRoutes = false) {
+    if (trackRoutes) this.replaceable = new Map();
+  }
+
+  replace(edge: string, points: readonly Vec2[]): void {
+    for (const segment of this.replaceable?.get(edge) ?? []) this.hash.remove(segment, boxOf(segment));
+    this.replaceable?.delete(edge);
+    this.add(edge, points);
+  }
+
   /** File every segment of `points`, connector `edge`'s polyline. */
   add(edge: string, points: readonly Vec2[]): void {
     const runEnds = simplifyStops(points);
+    const tracked = this.replaceable === undefined ? undefined : this.replaceable.get(edge) ?? [];
+    if (tracked !== undefined) this.replaceable!.set(edge, tracked);
     for (let i = 0; i + 1 < runEnds.length; i++) {
       const a = runEnds[i]!;
       const b = runEnds[i + 1]!;
       const s = { edge, x0: a.x, y0: a.y, x1: b.x, y1: b.y };
       this.hash.insert(s, boxOf(s));
+      tracked?.push(s);
     }
   }
 

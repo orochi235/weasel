@@ -14,7 +14,7 @@ import { portSitesOf, portsOf } from '../ports';
 import { diagramNodeOf } from '../trait';
 import { specWorldPoses } from '../specWorld';
 import { createAvoidRouter } from './router';
-import { facingPorts, headerIdOf } from './sceneInput';
+import { facingPorts } from './sceneInput';
 import type { AvoidEdge, AvoidLabel, AvoidObstacle, AvoidOptions } from './types';
 
 /** The obstacles specs make, as `avoidSceneInput` reads a scene: a shape's box; a
@@ -49,7 +49,7 @@ function obstaclesOf(specs: readonly DiagramSpec[], world: ReadonlyMap<string, R
     if (diagramNodeOf(node) === null && container?.role !== 'lane') continue;
     const box = world.get(node.id) ?? (spec.pose as RectPose);
     const header = container === null ? null : headerBox(box, regionHeaderOf(spec));
-    if (header !== null) out.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
+    if (header !== null) out.push({ id: node.id, part: 'header', kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     out.push(container === null && !cluster
       ? { id: node.id, kind: 'shape', box: axisAlignedBounds(box) }

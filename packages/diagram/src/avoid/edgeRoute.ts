@@ -10,7 +10,7 @@ import type { ObstacleIndex } from './obstacles';
 import { ENCLOSED, searchLeg, type LegResult, type LegSource, type LegTarget } from './search';
 import type { SegmentIndex } from './segments';
 import { dirOf, type Dir } from './turns';
-import { blocks, type AvoidEdge, type AvoidEnd, type AvoidPort, type Box, type ResolvedAvoidOptions } from './types';
+import { blocks, obstacleKey, type AvoidEdge, type AvoidEnd, type AvoidPort, type Box, type ResolvedAvoidOptions } from './types';
 
 /** What routing one connector reads besides the connector. */
 export interface EdgeRouteContext {
@@ -22,7 +22,7 @@ export interface EdgeRouteContext {
   crossings?: SegmentIndex | undefined;
 }
 
-function exitOf(port: AvoidPort, clearance: number, box: Box | undefined): Vec2 {
+export function exitOf(port: AvoidPort, clearance: number, box: Box | undefined): Vec2 {
   const len = Math.hypot(port.normal.x, port.normal.y) || 1;
   const dx = port.normal.x / len;
   const dy = port.normal.y / len;
@@ -40,14 +40,15 @@ function exitOf(port: AvoidPort, clearance: number, box: Box | undefined): Vec2 
 }
 
 function exitsOf(end: AvoidEnd, edge: AvoidEdge, ctx: EdgeRouteContext) {
-  const own = ctx.index.get(end.node)?.box;
+  const ownKey = obstacleKey({ id: end.node });
+  const own = ctx.index.get(ownKey)?.box;
   const exits = end.ports.map((port) => ({ port, point: exitOf(port, ctx.options.clearance, own) }));
   if (exits.length < 2) return exits;
   const clear = exits.filter(({ port, point }) => {
     const a = port.point;
     const probe = { x: Math.min(a.x, point.x), y: Math.min(a.y, point.y), width: Math.abs(a.x - point.x), height: Math.abs(a.y - point.y) };
     return !ctx.index.near(probe).some(({ obstacle }) =>
-      obstacle.id !== end.node && blocks(obstacle, edge) && entersBox(a, point, obstacle.box));
+      obstacleKey(obstacle) !== ownKey && blocks(obstacle, edge) && entersBox(a, point, obstacle.box));
   });
   return clear.length === 0 ? exits : clear;
 }

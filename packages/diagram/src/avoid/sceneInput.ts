@@ -32,9 +32,6 @@ export interface AvoidSceneOptions<TPose> extends PortsOptions<TPose> {
 
 type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
 
-/** The id of a container's header obstacle. */
-export const headerIdOf = (id: string): string => `${id}/header`;
-
 /** The ports of `ports` that face a direction, as the router takes them. */
 export const facingPorts = (ports: readonly Port[]): AvoidPort[] =>
   ports.flatMap((p) => (p.normal === null ? [] : [{ point: p.point, normal: p.normal }]));
@@ -104,7 +101,7 @@ export function avoidSceneInput<TPose>(
     const worldPose = pose(node);
     const box = poseDescriptor.getBounds(worldPose);
     const header = container === null ? null : headerBox(box, regionHeaderOf(node));
-    if (header !== null) obstacles.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
+    if (header !== null) obstacles.push({ id: node.id, part: 'header', kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     const region = container !== null || diagramClusterOf(node) !== null;
     obstacles.push(region

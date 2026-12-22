@@ -96,7 +96,7 @@ export type {
   AvoidEdge, AvoidEnd, AvoidInput, AvoidLabel, AvoidObstacle, AvoidOptions, AvoidPort, AvoidRouter, AvoidRoutes, AvoidUpdateOptions,
   HeldEnd, ResolvedAvoidOptions,
 } from './avoid';
-export { avoidSceneInput, headerIdOf } from './avoid/sceneInput';
+export { avoidSceneInput } from './avoid/sceneInput';
 export type { AvoidSceneOptions } from './avoid/sceneInput';
 export { installAvoidRouting, routeDataOps } from './avoid/install';
 export { DIAGRAM_PASS_ORDER } from './passOrder';
