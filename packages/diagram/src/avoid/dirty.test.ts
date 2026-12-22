@@ -1,3 +1,4 @@
+import { obstacleKey } from './types';
 import { describe, expect, it } from 'vitest';
 import { edgeBetween, rectShape } from './avoidFixture';
 import { changedObstacles, dirtyEdges, fullRoute, stopsKey } from './dirty';
@@ -42,7 +43,7 @@ describe('dirtyEdges', () => {
 
 it('detects when a label changes which connector it exempts', () => {
   const label = { ...a, kind: 'label' as const, edge: 'ab' };
-  expect(changedObstacles(new Map([[label.id, label]]), [{ ...label, edge: 'bc' }]).ids).toEqual(new Set([label.id]));
+  expect(changedObstacles(new Map([[obstacleKey(label), label]]), [{ ...label, edge: 'bc' }]).ids).toEqual(new Set([obstacleKey(label)]));
 });
 
 it('indexes the visible horizontal leg of an orthogonal fallback', () => {

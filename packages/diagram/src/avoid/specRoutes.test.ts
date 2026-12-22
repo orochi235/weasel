@@ -68,6 +68,18 @@ describe('createSpecRouter', () => {
     expect(edgeOf(second, CD).route).not.toEqual(edgeOf(first, CD).route);
   });
 
+  it('emits a separate header part beside an authored header-like id', () => {
+    createSpecRouter()(diagramScene({
+      ...DATA,
+      nodes: [...DATA.nodes, { id: 'k/header', lines: ['node'], at: { x: 800, y: 800 }, width: 100 }],
+      containers: [{ id: 'k', role: 'container', label: 'K', members: ['a'], box: { x: 0, y: -100, width: 240, height: 240 }, pinned: true }],
+    }, { layout: 'none' }));
+    expect(seen.at(-1)?.obstacles).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'k', part: 'header', kind: 'shape' }),
+      expect.objectContaining({ id: 'k/header', kind: 'shape' }),
+    ]));
+  });
+
   it('routes around a region neither end is in, and into one an end is in, clear of its header', () => {
     const data: DiagramData = {
       nodes: [

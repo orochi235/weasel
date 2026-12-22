@@ -1557,6 +1557,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- Ruled 2026-12-22 (fixer's call): an avoid obstacle for a container header carries the container's id
+  and `part: 'header'`. Authored ids may have any suffix or prefix, so a derived string id cannot reserve
+  a namespace. `headerIdOf` is removed.
+
 - Ruled 2026-12-22 (fixer's call): an effect runner acknowledges the oldest pending reset on
   `drawn(undefined)`. Callers acknowledge displayed states in order, once each. A skipped clear can keep
   previews alive until a later draw or disposal. A reset token would identify skipped clears but change the API.

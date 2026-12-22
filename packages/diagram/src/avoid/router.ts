@@ -12,7 +12,7 @@ import { routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { nudge, type NudgeRoute } from './nudge';
 import { inflatedBox, ObstacleIndex } from './obstacles';
 import { SegmentIndex } from './segments';
-import { AVOID_DEFAULTS, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidOptions, type Box } from './types';
+import { AVOID_DEFAULTS, obstacleKey, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidOptions, type Box } from './types';
 
 /** How one {@link AvoidRouter.update} runs. */
 export interface AvoidUpdateOptions {
@@ -108,7 +108,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   /** Index what `input`, as committed, holds now, for the drag frames that follow. */
   function indexForDrag(input: AvoidInput, supplied: readonly AvoidObstacle[]): void {
     const routes = new Map(input.edges.map((e) => [e.id, routeOf(e)]));
-    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin, new Set(supplied.map((o) => o.id)));
+    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin, new Set(supplied.map(obstacleKey)));
     positions = new Map(input.edges.map((e, k) => [e.id, k]));
   }
 
@@ -163,7 +163,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
     }
     const edges = input.edges.map((e) => withRoute(e, out));
     const settled = [...input.obstacles, ...labelObstacles(edges, routeOf)];
-    committed = new Map(settled.map((o) => [o.id, o]));
+    committed = new Map(settled.map((o) => [obstacleKey(o), o]));
     indexForDrag({ obstacles: settled, edges }, input.obstacles);
     return out;
   }
@@ -171,7 +171,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   return {
     seed(input) {
       const obstacles = [...input.obstacles, ...labelObstacles(input.edges, fullRoute)];
-      committed = new Map(obstacles.map((o) => [o.id, o]));
+      committed = new Map(obstacles.map((o) => [obstacleKey(o), o]));
       keys.clear();
       raw.clear();
       shown.clear();
@@ -241,7 +241,7 @@ function routeDirty(dirty: readonly AvoidEdge[], ctx: EdgeRouteContext & { cross
       const line = full ?? fullRoute(unrouted(edge));
       for (const label of edge.labels) {
         const o = labelObstacle(edge.id, label, line);
-        if (o === null) ctx.index.delete(label.id);
+        if (o === null) ctx.index.delete(obstacleKey(label));
         else ctx.index.replace(o);
       }
       moves++;

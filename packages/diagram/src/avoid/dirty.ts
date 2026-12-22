@@ -8,7 +8,7 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { rectsEqual } from '@weasel-js/geom';
 import { avoid } from '../routers';
 import { SegmentIndex } from './segments';
-import { type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
+import { obstacleKey, type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
 
 export function sameObstacle(a: AvoidObstacle, b: AvoidObstacle): boolean {
   if (a.kind !== b.kind || a.edge !== b.edge || !rectsEqual(a.box, b.box)) return false;
@@ -31,10 +31,11 @@ export function changedObstacles(
   const boxes: Box[] = [];
   const seen = new Set<string>();
   for (const o of now) {
-    seen.add(o.id);
-    const was = before.get(o.id);
+    const key = obstacleKey(o);
+    seen.add(key);
+    const was = before.get(key);
     if (was !== undefined && sameObstacle(was, o)) continue;
-    ids.add(o.id);
+    ids.add(key);
     boxes.push(inflate(o));
     if (was !== undefined) boxes.push(inflate(was));
   }
@@ -107,7 +108,7 @@ export function dirtyEdges(
   }
   const rest: AvoidEdge[] = [];
   for (const e of edges) {
-    const attached = changed.ids.has(e.from.node) || changed.ids.has(e.to.node);
+    const attached = changed.ids.has(obstacleKey({ id: e.from.node })) || changed.ids.has(obstacleKey({ id: e.to.node }));
     if (attached || keys.get(e.id) !== stopsKey(e) || (e.route === undefined && !pathless.has(e.id))) first.push(e);
     else if (meeting.has(e.id) || (pathless.has(e.id) && changed.ids.size > 0)) rest.push(e);
   }

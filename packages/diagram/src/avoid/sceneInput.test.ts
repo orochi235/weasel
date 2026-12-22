@@ -62,6 +62,17 @@ describe('avoidSceneInput', () => {
     expect(box).toMatchObject({ x: 340, y: 310 });
   });
 
+  it('keeps a container header distinct from a node with a header-like id', () => {
+    const scene = nested();
+    scene.add(box('box/header', 700, 800) as never);
+    const stored = scene.get('box' as never)!.pose as RectPose;
+    const input = avoidSceneInput(scene, {}, new Map([['box', { ...stored, x: stored.x + 100 }]]));
+    expect(input.obstacles).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'box', part: 'header', box: expect.objectContaining({ x: 400 }) }),
+      expect.objectContaining({ id: 'box/header', box: expect.objectContaining({ x: 700 }) }),
+    ]));
+  });
+
   it('moves what a dragged container holds with it', () => {
     const scene = nested();
     const stored = scene.get('box' as never)!.pose as RectPose;

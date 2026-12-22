@@ -1,3 +1,4 @@
+import { obstacleKey } from './types';
 import { describe, expect, it } from 'vitest';
 import { ObstacleIndex } from './obstacles';
 import type { AvoidObstacle } from './types';
@@ -12,7 +13,7 @@ describe('ObstacleIndex', () => {
   const view = index.forEdge(ends('x', 'y'));
 
   it('inflates each obstacle by the clearance', () => {
-    expect(index.get('a')!.box).toEqual({ x: -10, y: -10, width: 120, height: 80 });
+    expect(index.get(obstacleKey({ id: 'a' }))!.box).toEqual({ x: -10, y: -10, width: 120, height: 80 });
   });
 
   it('finds a point inside an inflated obstacle, but not one on its edge', () => {
