@@ -157,7 +157,7 @@ export type TabProps = Omit<RACTabProps, 'className' | 'children' | 'isDisabled'
 };
 
 /** One tab button. Its `id` selects the {@link TabPanel} it reveals. */
-export function Tab({ children, className, disabled, disabledReason, ...rest }: TabProps) {
+export function Tab({ children, className, disabled, disabledReason, href, ...rest }: TabProps) {
   const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : String(rest.id));
   const el = useRef<HTMLElement | null>(null);
   // React Aria disables a tab only by passing over it; this marks it held, read back by `isHeldKey`.
@@ -174,14 +174,14 @@ export function Tab({ children, className, disabled, disabledReason, ...rest }: 
   );
   if (slot === undefined) {
     return (
-      <RACTab {...rest} {...held} className={[s.tab, className].filter(Boolean).join(' ')}>
+      <RACTab {...rest} href={disabled ? undefined : href} {...held} className={[s.tab, className].filter(Boolean).join(' ')}>
         {body}
       </RACTab>
     );
   }
   const { className: _, style: __, ...at } = slot;
   return (
-    <RACTab {...rest} {...held} {...at} className={slotClass(slot, [s.tab, className].filter(Boolean).join(' '))} style={slotStyle(slot, rest.style)}>
+    <RACTab {...rest} href={disabled ? undefined : href} {...held} {...at} className={slotClass(slot, [s.tab, className].filter(Boolean).join(' '))} style={slotStyle(slot, rest.style)}>
       {body}
     </RACTab>
   );
