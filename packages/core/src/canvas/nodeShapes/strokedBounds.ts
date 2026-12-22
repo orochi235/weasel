@@ -45,11 +45,14 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
     const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
     for (let i = 0; i + 1 < v.length; i += 2) box.add(v[i]! + ox, v[i + 1]! + oy, tolerance.pad);
   }
-  for (const { entry, path: head, size } of markerHeads(path, sized, width, tolerance.flatten, spaces)) {
+  for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance.flatten, spaces)) {
     const b = boundsOfPath(head);
     const pad = entry.outline ? (entry.outline.width * size) / 2 : 0;
-    box.add(b.x, b.y, pad);
-    box.add(b.x + b.width, b.y + b.height, pad);
+    const metric = space?.metric;
+    const padX = metric ? pad * Math.hypot(metric.r, metric.q) : pad;
+    const padY = metric ? pad * Math.hypot(metric.q, metric.p) : pad;
+    box.add(b.x, b.y, padX, padY);
+    box.add(b.x + b.width, b.y + b.height, padX, padY);
   }
   return box.bounds();
 }
@@ -102,11 +105,11 @@ class Box {
   private y0 = Infinity;
   private x1 = -Infinity;
   private y1 = -Infinity;
-  add(x: number, y: number, pad: number): void {
-    this.x0 = Math.min(this.x0, x - pad);
-    this.y0 = Math.min(this.y0, y - pad);
-    this.x1 = Math.max(this.x1, x + pad);
-    this.y1 = Math.max(this.y1, y + pad);
+  add(x: number, y: number, padX: number, padY = padX): void {
+    this.x0 = Math.min(this.x0, x - padX);
+    this.y0 = Math.min(this.y0, y - padY);
+    this.x1 = Math.max(this.x1, x + padX);
+    this.y1 = Math.max(this.y1, y + padY);
   }
   bounds(): Bounds | null {
     return this.x0 === Infinity ? null : { x: this.x0, y: this.y0, width: this.x1 - this.x0, height: this.y1 - this.y0 };
