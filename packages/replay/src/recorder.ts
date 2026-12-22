@@ -52,6 +52,14 @@ const originOf = (canvas: Element | null): Pick<Recording, 'origin'> => {
   return { origin: { left, top } };
 };
 
+function captureOrigin(rec: RecordedEvent, canvas: () => Element | null, previous: Recording['origin']): Recording['origin'] {
+  if (rec.type === 'keydown' || rec.type === 'keyup') return previous;
+  const current = originOf(canvas()).origin;
+  if (!current || (current.left === previous?.left && current.top === previous?.top)) return previous;
+  rec.origin = current;
+  return current;
+}
+
 const viewportNow = (view?: Window | null): Recording['viewport'] => ({
   width: view?.innerWidth ?? 0,
   height: view?.innerHeight ?? 0,
@@ -145,13 +153,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   const changed = createEmitter();
   const add = (rec: RecordedEvent): void => {
     keys.decide(false);
-    if (rec.type !== 'keydown' && rec.type !== 'keyup') {
-      const current = originOf(opts.canvas()).origin;
-      if (current && (current.left !== lastOrigin?.left || current.top !== lastOrigin?.top)) {
-        rec.origin = current;
-        lastOrigin = current;
-      }
-    }
+    lastOrigin = captureOrigin(rec, opts.canvas, lastOrigin);
     events.push(rec);
     changed.emit();
   };
