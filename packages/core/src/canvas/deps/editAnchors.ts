@@ -85,9 +85,10 @@ export function useEditAnchorsDepSource(
     const ad = adapterRef.current;
     const state = stateRef.current;
     const effectiveId = state.getEditingId();
-    const storedId = state.getStoredId();
+    // The path this dep's anchor writes belong to: the one it resolved on, or the one it opened since.
+    let ownedId = state.getStoredId();
     const ownsEdit = (live: EditAnchorsStateRef, clearing: boolean): boolean =>
-      storedId !== '' && live.getStoredId() === storedId && (clearing || live.getEditingId() === storedId);
+      ownedId !== '' && live.getStoredId() === ownedId && (clearing || live.getEditingId() === ownedId);
     // Anchor selection and the marquee belong to one specific edited node, so never
     // hand them out alongside an empty id.
     const selectedAnchors = effectiveId ? state.getSelectedAnchors() : EMPTY_ANCHOR_SELECTION;
@@ -114,6 +115,7 @@ export function useEditAnchorsDepSource(
           live.setMarquee(null);
         }
         live.setEditingId(id);
+        ownedId = next;
       },
       selectedAnchors,
       setSelectedAnchors(next: Iterable<number>) {
