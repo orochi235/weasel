@@ -9,7 +9,7 @@ import { Dialog } from './Dialog';
 import { inertOutside } from './ContainedModal';
 
 /** A page with chrome outside a box that stands in for the viewport, the way a workshop holds one story. */
-function Page({ open, onOpenChange, keep }: { open: boolean; onOpenChange?: (open: boolean) => void; keep?: (el: Element) => boolean }) {
+function Page({ open, onOpenChange, keep, handleTab }: { open: boolean; onOpenChange?: (open: boolean) => void; keep?: (el: Element) => boolean; handleTab?: boolean }) {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   return (
     <>
@@ -22,7 +22,9 @@ function Page({ open, onOpenChange, keep }: { open: boolean; onOpenChange?: (ope
           <OverlayPortalProvider container={box} contained>
             <Dialog open={open} onOpenChange={onOpenChange} title="Prefs"
               {...(keep ? { dismissable: true, shouldCloseOnInteractOutside: keep } : {})}>
-              <button type="button">inside</button>
+              <button type="button" onKeyDown={(event) => {
+                if (handleTab && event.key === 'Tab') event.preventDefault();
+              }}>inside</button>
             </Dialog>
           </OverlayPortalProvider>
         ) : null}
@@ -93,6 +95,14 @@ describe('Dialog in a contained portal', () => {
     act(() => chrome.focus());
     await act(() => new Promise((r) => setTimeout(r, 20)));
     expect(document.activeElement).toBe(chrome);
+  });
+
+  it('keeps focus on a control that handles Tab', () => {
+    renderWithIcons(<Page open handleTab />);
+    const inside = screen.getByRole('button', { name: 'inside' });
+    act(() => inside.focus());
+    fireEvent.keyDown(inside, { key: 'Tab' });
+    expect(document.activeElement).toBe(inside);
   });
 
   it('closes from its own close button', () => {

@@ -108,7 +108,7 @@ export function inertOutside(root: Element, keep: Element): () => void {
 const CyclingBox = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function CyclingBox(props, ref) {
   const manager = useFocusManager();
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !manager) return;
+    if (e.defaultPrevented || e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !manager) return;
     // A popover portaled from inside the modal bubbles here through React, and keeps its own Tab.
     if (!e.currentTarget.contains(e.target as Node)) return;
     e.preventDefault();
