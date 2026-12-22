@@ -740,6 +740,12 @@ these entries are what is left of them.
   resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
   entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
   reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
+- **(P3) [agent] [scour] WebGPU charges every binding to both shader stages (renderer.gpu.webgpu.device D26).**
+  `layoutEntry` (wgpuProgram.ts) makes every binding visible to vertex and fragment, so a valid module with 10
+  vertex-only and 10 fragment-only textures is refused at the default 16 per stage; `layout: 'auto'` is out because the
+  uniform ring needs dynamic offsets. Once the WGSL parser above lands, have it also report which module variables each
+  entry point reaches through its calls, and set each layout entry's visibility from that. Closes when that module draws
+  on a device with the default limits and the kit programs' parity tests still pass.
 
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
@@ -871,6 +877,19 @@ these entries are what is left of them.
 ## Scour filings (2026-12-20)
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
+
+- **(P2) [agent] Pick inside nested isolated groups by the chain of composites they land through (scour
+  renderer.draw.effects D23, D27).** `composeMapping` collapses enclosing isolated groups into one matrix and one alpha,
+  but what is drawn is a chain (per level: 0 stays 0, matrix, clamp, opacity), so intermediate clamps are lost (D23) and
+  `outer.alpha * inner.alpha` moves the inner opacity past the outer matrix's alpha row and bias (D27). Make
+  `IdFrame.owed` an ordered list of levels, and have one evaluator per language, shared by the id output
+  (shaders/idOutput.ts, `weasel_out`) and both id composites, apply each level in turn. Fold two levels on the CPU only
+  where exact (identity inner matrix folds into the outer matrix's alpha column scaled by the inner opacity; identity
+  outer matrix multiplies its opacity onto the inner), and decide what happens past the levels a uniform array holds.
+  Replace the idFrame.test.ts case that pins the collapsed form. Adds uniforms and fragment work to every id-writing
+  program, so it ships with before/after numbers for ordinary and id frames. Closes when a property test over random
+  nests of isolated groups with alpha matrices, biases, and opacities claims an id exactly where the drawn alpha reaches
+  minAlpha, on both backends.
 
 - **(P2) [agent] Scope a paint kind's shader programs to its registration (scour renderer.paints D34, D35).** Program
   ids are one global table, so a kind and the override covering it cannot each keep their own source for an id. Reachable
