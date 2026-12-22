@@ -37,7 +37,6 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   setLayout(id: string, layout: LayoutStrategy<TPose> | string | null): void;
   /** The strategy `key` names in the scene's `registry.layout`. */
   resolveLayout(key: string): LayoutStrategy<TPose> | undefined;
-  getLayoutKey?(layout: LayoutStrategy<TPose>): string | undefined;
   /** What a `setHidden` op writes through. */
   setHidden(id: string, hidden: boolean): void;
   /** What a `setLocked` op writes through. */
@@ -53,7 +52,9 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
 ): SceneMutators<TData, TLayer, TPose> {
   const getChildren = (parentId: string | null): string[] =>
     (parentId === null ? [...scene.roots] : [...scene.childrenOf(asNodeId(parentId))]);
-  return {
+  const adapter: SceneMutators<TData, TLayer, TPose> & {
+    getLayoutKey(layout: LayoutStrategy<TPose>): string | undefined;
+  } = {
     getNode: (id) => scene.get(asNodeId(id)),
     getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
     getChildren,
@@ -104,6 +105,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
       });
     },
   };
+  return adapter;
 }
 
 /** The pose and node-list reads of an adapter ops commit through: the document,
