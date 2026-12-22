@@ -45,13 +45,17 @@ export interface LensSourceHandle<C> {
   detach(): void;
 }
 
-interface LensSourceBase<C> {
+/** What every lens source has, whatever it produces. */
+export interface LensSourceBase<C> {
   readonly kind: LensSourceKind;
   /** Shown on the lens chrome: "Live", "Pixels 2×". */
   label(request: LensSourceRequest<C>): string;
   status(): LensSourceStatus;
   subscribe(listener: () => void): () => void;
   attach(slot: HTMLElement, request: LensSourceRequest<C>): LensSourceHandle<C>;
+  /** Required when `produces` is `'pixels'`. Answers why when there is no capture to give. The bitmap stays the
+   *  source's; see `LensCapture`. */
+  capture?(request: LensSourceRequest<C>): Promise<LensCapture | { reason: string }>;
   /** The color the source shows at `client` (client px) as `#rrggbb`, or null where it shows nothing or cannot say:
    *  what the eyedropper picks. A source with none leaves the eyedropper to its host. */
   sample?(client: LoupePoint): string | null;
@@ -60,14 +64,11 @@ interface LensSourceBase<C> {
   refresh?(): void;
 }
 
-/** Answers why when there is no capture to give. The bitmap stays the source's. */
-type Capture<C> = (request: LensSourceRequest<C>) => Promise<LensCapture | { reason: string }>;
-
 /** What renders a lens's patch: a Live render into the interior, or pixels captured elsewhere. */
 export type LensSource<C> = LensSourceBase<C> &
   (
-    | { readonly produces: 'dom'; capture?: Capture<C> }
-    | { readonly produces: 'pixels'; capture: Capture<C> }
+    | { readonly produces: 'dom' }
+    | { readonly produces: 'pixels'; capture: NonNullable<LensSourceBase<C>['capture']> }
   );
 
 /** The sources a host offers its lenses, by kind. */
