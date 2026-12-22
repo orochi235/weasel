@@ -22,7 +22,6 @@ export const GRAB_SEQUENCE_ACTION_ID = 'diagram.sequence.grab';
 /** What a drag captured at its press, read-only after. */
 interface Press {
   scratch: SequenceScratch;
-  scene: AnyScene;
   root: PlacedSequence;
   data: SequenceData;
   start: Vec2;
@@ -50,13 +49,11 @@ function carries(s: SequenceScratch, part: NonNullable<ReturnType<typeof sequenc
   return s.part === 'end' && part.part === 'message' && part.id === s.id;
 }
 
-function pressOf(ctx: InvocationCtx): Press | null {
-  const scratch = sequenceScratchOf(ctx.drag?.affordance);
-  const scene = ctx.deps.scene as AnyScene | undefined;
+function pressOf(scene: AnyScene | undefined, scratch: SequenceScratch, start: Vec2): Press | null {
   const node = scratch === null ? undefined : scene?.get(scratch.root as never);
   const held = node === undefined ? null : sequenceRootOf(node);
-  const root = scene === undefined || held === null ? undefined : placedSequences(scene).find((p) => p.id === scratch!.root);
-  if (scratch === null || scene === undefined || held === null || root === undefined) return null;
+  const root = scene === undefined || held === null ? undefined : placedSequences(scene).find((p) => p.id === scratch.root);
+  if (scene === undefined || held === null || root === undefined) return null;
   const carried = new Map<string, RectPose>();
   const steps = scratch.part === 'step' ? stepsMoved(held.sequence, scratch.id) : new Set<string>();
   for (const id of scene.childrenOf(scratch.root as never)) {
@@ -64,7 +61,7 @@ function pressOf(ctx: InvocationCtx): Press | null {
     const part = sequencePartOf(child);
     if (part !== null && carries(scratch, part, steps)) carried.set(id, child.pose as RectPose);
   }
-  return { scratch, scene, root, data: held.sequence, start: ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y }, carried };
+  return { scratch, root, data: held.sequence, start, carried };
 }
 
 /** The nearest of `xs` to `x`, by index. */
@@ -126,7 +123,11 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx): OngoingHandle {
-        const p = pressOf(ctx);
+        const scratch = sequenceScratchOf(ctx.drag?.affordance);
+        if (scratch === null) return {};
+        const start = ctx.drag?.start ?? { x: ctx.world.x, y: ctx.world.y };
+        const read = (live: InvocationCtx) => pressOf((live.deps.scene ?? ctx.deps.scene) as AnyScene | undefined, scratch, start);
+        let p = read(ctx);
         if (p === null) return {};
         // Null until the pointer moves, so a still click commits nothing.
         let at: Vec2 | null = null;
@@ -134,18 +135,21 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
         return {
           kind: 'diagram-sequence-drag',
           onMove(move: InvocationCtx): void {
+            p = read(move);
             at = { x: move.world.x, y: move.world.y };
           },
-          previewIds: () => (open && at !== null ? [...p.carried.keys()] : null),
+          previewIds: () => (open && at !== null && p !== null ? [...p.carried.keys()] : null),
           previewPose: (id) => {
-            const pose = p.carried.get(id);
-            return open && at !== null && pose !== undefined ? previewOf(p, id, pose, at) : null;
+            const pose = p?.carried.get(id);
+            return open && at !== null && p !== null && pose !== undefined ? previewOf(p, id, pose, at) : null;
           },
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || at === null) return;
-            const next = proposed(p, { x: end.world.x, y: end.world.y });
-            if (next.data !== p.data) commit({ id: p.scratch.root, data: next.data, label: next.label }, { deps: { ...ctx.deps, scene: p.scene as never } });
+            const live = read(end);
+            if (live === null) return;
+            const next = proposed(live, { x: end.world.x, y: end.world.y });
+            if (next.data !== live.data) commit({ id: scratch.root, data: next.data, label: next.label }, { deps: { ...ctx.deps, ...end.deps } });
           },
         };
       },
