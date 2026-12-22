@@ -297,7 +297,7 @@ export interface SpritesDrawCommand {
 
 /**
  * Custom shader draw command. The renderer generates a quad over `bounds`
- * and dispatches the consumer's fragment shader with the kit's vertex prelude.
+ * and runs the consumer's fragment shader. A program can supply its own vertex shader.
  *
  * `uniforms` keys must match active uniforms in either shader stage.
  * The kit automatically sets `u_bounds`, `u_view`, `u_proj`,
@@ -315,7 +315,7 @@ export interface ShaderDrawCommand {
   kind: 'shader';
   program: ShaderProgramHandle;
   uniforms: Record<string, ShaderUniform>;
-  /** Screen-space bounding rect in CSS pixels, which the kit's vertex shader
-   *  covers and nothing outside it. */
+  /** Screen-space bounds in CSS pixels. The built-in vertex shader limits
+   *  coverage to this rect. A custom vertex shader controls its own coverage. */
   bounds: Rect;
 }
