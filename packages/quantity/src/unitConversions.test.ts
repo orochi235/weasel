@@ -46,3 +46,10 @@ it('retains exact values at equal scales and decimal halves across offsets', () 
   expect(qty(tag(274.155, unit(), 'K')).to('degC', system).value).toBe(1.005);
   expect(resolveUnit({ value: 1.005, unit: 'degC' }, system)).toBe(274.155);
 });
+
+it('keeps the previously displayed unit available as input', () => {
+  const feet = qty(18, unit('in', { accepts: { ft: 12 } })).to('ft', IMPERIAL_INCHES);
+  expect(feet.parse('18in')).toBe(1.5);
+  expect(feet.parse('1.5ft')).toBe(1.5);
+  expect(qty(18, unit('in')).to('ft', IMPERIAL_INCHES).parse('18in')).toBe(1.5);
+});

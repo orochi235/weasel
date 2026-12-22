@@ -1,4 +1,3 @@
-import { setOwn } from '@weasel-js/registry';
 import { textOf, type Part } from './kind';
 import type { UnitTable } from './number';
 import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './present';
@@ -75,12 +74,15 @@ export class QuantityView<Q extends Quantity = Quantity> {
       if (d?.tones !== undefined) d = { ...d, tones: rescaledTones(d.tones, convert, from.factor / to.factor < 0) };
       if (d?.kind !== 'unit') return d;
       const accepts = d['accepts'] as UnitTable | undefined;
+      const name = (d['unit'] as Unit | undefined) ?? this.unit;
       // Spoken names belong to the unit they name.
       const { spoken: _spoken, ...rest } = d;
       return {
         ...(sameUnit ? d : rest),
         ...(d['unit'] === undefined ? {} : { unit: target }),
-        ...(accepts === undefined ? {} : { accepts: rescaled(accepts, from, to, Object.hasOwn(accepts, source) ? target : undefined) }),
+        ...(sameUnit
+          ? {}
+          : { accepts: rescaled(name === undefined ? accepts ?? {} : { [name]: 1, ...accepts }, from, to) }),
       };
     };
     const own = typeof this.raw === 'number' ? undefined : this.raw.display;
@@ -95,17 +97,15 @@ export class QuantityView<Q extends Quantity = Quantity> {
 }
 
 /** `accepts`, whose entries convert into a unit at `from`, converting into the one at `to` instead; with
- *  `target`, the unit at `to`, accepted too, so text written in it reads back as the source's did. */
-function rescaled(accepts: UnitTable, from: Required<UnitScale>, to: Required<UnitScale>, target?: Unit): UnitTable {
-  const out: UnitTable = Object.fromEntries(Object.entries(accepts).map(([name, entry]) => {
+ *  each accepted unit retaining its conversion. */
+function rescaled(accepts: UnitTable, from: Required<UnitScale>, to: Required<UnitScale>): UnitTable {
+  return Object.fromEntries(Object.entries(accepts).map(([name, entry]) => {
     const { factor, offset } = entryScale(entry);
     return [name, {
       factor: (factor * from.factor) / to.factor,
-      offset: (offset * from.factor + from.offset - to.offset) / to.factor,
+      offset: convertUnitValue(offset, from, to),
     }];
   }));
-  if (target !== undefined && !Object.hasOwn(out, target)) setOwn(out, target, 1);
-  return out;
 }
 
 /** Wraps `q` for display: `qty(band.from, fraction()).text`. `fallback` is the
