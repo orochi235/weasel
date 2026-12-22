@@ -94,7 +94,7 @@ export function SliderArcView({ config, onPreset }: { config: SliderArcConfig; o
         <Presets presets={SLIDER_ARC_PRESETS} onLoad={onPreset} />
       </div>
       <div className={`${lab.stack} ${lab.side}`}>
-        <Readouts title="Twins" rows={[{ id: 'agree', label: 'same values', value: agree ? 'yes' : 'no', bad: !agree }, { id: 'run', label: 'arc length', value: `${num(shape.length)} px` }]} />
+        <Readouts title="Twins" rows={[{ id: 'agree', label: 'same values', value: agree ? 'yes' : 'no', bad: config.values.link && !agree }, { id: 'run', label: 'arc length', value: `${num(shape.length)} px` }]} />
         <Readouts title="Curved" rows={rows(curved, 'curved')} />
         <Readouts title="Straight" rows={rows(straight, 'straight')} />
       </div>
