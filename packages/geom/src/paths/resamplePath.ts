@@ -14,14 +14,14 @@ import { fitCubicWithTangents } from './schneiderFit';
 
 /** Options for {@link resamplePath}. */
 export interface ResamplePathOptions {
-  /** How many anchors the result holds across all its subpaths, at most
-   *  10,000. Default, and for a count that is not a finite number: as many as
-   *  `path` has. Ignored when `spacing` is given. */
+  /** Target anchor count across all subpaths, capped at 10,000. Defaults to the
+   *  source count for an omitted or nonfinite value. Ignored when positive
+   *  `spacing` is given. Fixed corners, open ends, and subpaths with no
+   *  segments are kept even above the cap, and tolerance can add anchors. */
   count?: number;
-  /** The distance along the path between neighboring anchors, in path units.
-   *  Each run between fixed anchors is cut into the whole number of equal
-   *  pieces nearest this. A spacing that would place more than 10,000 anchors
-   *  places 10,000, spread by length. */
+  /** Target distance in path units between neighboring anchors. Each run
+   *  between fixed anchors is cut into the nearest whole number of equal
+   *  pieces. A request above 10,000 uses the same capped target as `count`. */
   spacing?: number;
   /** Keep every corner anchor (`isAnchorSmooth` false) where it is, with its
    *  corner, and resample the runs between. Default `true`. Open ends are

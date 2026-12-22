@@ -160,3 +160,9 @@ it.each([
     Array.from({ length: source.coords.length / 2 }, (_, i) => i),
   );
 });
+
+it('retains fixed corners beyond the spacing budget', () => {
+  const points = Array.from({ length: 10_001 }, (_, i) => `${i} ${i % 2}`);
+  const source = polygon(`M${points.join(' L')}`);
+  expect(resamplePath(source, { spacing: 0.1 }).coords).toEqual(source.coords);
+});
