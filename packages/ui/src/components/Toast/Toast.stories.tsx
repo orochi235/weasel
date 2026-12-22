@@ -12,9 +12,10 @@ export default meta;
 
 type Story = StoryObj<typeof ToastRegion>;
 
-/** The demo's buttons and region, on a queue of its own each time the story mounts. */
+/** The demo's buttons and region, with a fresh queue when none is supplied. */
 function InteractiveDemo(args: ToastRegionProps) {
-  const [queue] = useState(createToastQueue);
+  const [fallbackQueue] = useState(createToastQueue);
+  const queue = args.queue ?? fallbackQueue;
   return (
     <>
       <div className={st.buttons}>
