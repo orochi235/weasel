@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_INK_EXTENTS, type Bounds, type NodeId } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
-import { captureBox } from './capture';
+import { captureBox, captureTargets } from './capture';
 
 type Custom = { left: number; top: number; w: number; h: number; geometry: { angle: number } };
 const A = 'a' as NodeId;
@@ -54,4 +54,14 @@ describe('captureBox', () => {
     expect(box.rotation).toBeCloseTo(Math.PI / 2);
     expect(box.transform).toEqual(transform);
   });
+});
+
+it('gives resize expansion a mutable copy of the selection', () => {
+  const ids = Object.freeze([B, A]);
+  const scene = { get: () => undefined } as unknown as Parameters<typeof captureTargets>[0];
+  captureTargets(scene, ids, (expanded) => {
+    expect(expanded.sort()).toEqual([A, B]);
+    return [];
+  });
+  expect(ids).toEqual([B, A]);
 });
