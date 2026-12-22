@@ -335,3 +335,28 @@ describe('rulerTicks', () => {
     expect(new Set(ticks.map((t) => t.at)).size).toBe(ticks.length);
   });
 });
+
+it('keeps an implicit span after a predecessor clipped by the window', () => {
+  const spans = [{ id: 'a', label: 'a', start: 0, ms: 100 }, { id: 'b', label: 'b', ms: 200 }];
+  expect(placeSpans(spans, { from: 150, to: 400 }).map(({ start, end }) => [start, end])).toEqual([[0, 100], [100, 300]]);
+});
+
+it('closes labels over occupied stripes and outside the window', () => {
+  const spans = [
+    { id: 'base', label: 'Base', start: 100, ms: 900 },
+    { id: 'overlay', label: 'Overlay', start: 200, ms: 40, trackSpan: 2 },
+    { id: 'before', label: 'Before', start: 90, ms: 10, track: 2 },
+    { id: 'point', label: 'Point', start: 300, ms: 0, track: 2 },
+    { id: 'after', label: 'After', start: 1000, ms: 10, track: 3 },
+  ];
+  expect(placeSpans(spans, { from: 100, to: 1000 }).map((span) => span.open)).toEqual([true, false, false, true, false]);
+});
+
+it('announces the topmost span on the first occupied stripe', () => {
+  const spans = [
+    { id: 'base', label: 'Base', start: 0, ms: 1000, track: 1 },
+    { id: 'overlay', label: 'Overlay', start: 250, ms: 500, trackSpan: 2 },
+    { id: 'other', label: 'Other', start: 0, ms: 1000, track: 2 },
+  ];
+  expect(spanAt(placeSpans(spans, { from: 0, to: 1000 }), 500)?.id).toBe('overlay');
+});

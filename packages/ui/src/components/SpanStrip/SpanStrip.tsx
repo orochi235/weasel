@@ -17,6 +17,8 @@ export interface SpanStripProps {
   /** Given, the strip is a slider: a press or drag seeks with `held` true, and letting go seeks with it false.
    *  Not given, it only shows where `at` is. */
   onSeek?: (ms: number, held: boolean) => void;
+  /** The identity of what is being sought. Changing it cancels an active seek on the previous owner. */
+  owner?: unknown;
   'aria-label': string;
   /** What a screen reader says of `at`. Default: the span it is in, and how far along the strip. */
   valueText?: string;
@@ -27,13 +29,13 @@ export interface SpanStripProps {
  * Spans of time on one track, with a playhead: the stretch behind the playhead is filled in each span's own color,
  * and a dotted seam marks where each span ends. A meter, or with `onSeek` a slider.
  */
-export function SpanStrip({ spans, window, at, onSeek, 'aria-label': label, valueText, className }: SpanStripProps): ReactElement {
+export function SpanStrip({ spans, window, at, onSeek, owner, 'aria-label': label, valueText, className }: SpanStripProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const win = stripWindow(spans, window);
   const placed = placeSpans(spans, win);
   const fraction = atFraction(win, at);
   useLayoutEffect(() => { ref.current?.style.setProperty('--at', fraction.toFixed(5)); }, [fraction]);
-  const seek = useSpanSeek(ref, win, at, onSeek);
+  const seek = useSpanSeek(ref, win, at, onSeek, owner);
   return (
     <div
       ref={ref}

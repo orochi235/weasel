@@ -36,7 +36,10 @@ function StripWithField({ args, palettes }: { args: Story['args']; palettes: rea
   return (
     <RecentColorsProvider store={store}>
       <ColorField value={fill ?? undefined} unset={fill === null} alpha onChange={setFill} aria-label="Fill" />
-      <SwatchStrip {...args} value={fill} onSelect={setFill} palettes={palettes} />
+      <SwatchStrip {...args} value={fill} onSelect={(color, option) => {
+        setFill(color);
+        args?.onSelect?.(color, option);
+      }} palettes={palettes} />
     </RecentColorsProvider>
   );
 }

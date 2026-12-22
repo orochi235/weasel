@@ -20,3 +20,23 @@ test('lines up the figures of a row whose words wrap to different heights', () =
   expect(long.getBoundingClientRect().height).toBeGreaterThan(short.getBoundingClientRect().height);
   expect(screen.getByText('7').getBoundingClientRect().top).toBeCloseTo(screen.getByText('42').getBoundingClientRect().top, 0);
 });
+
+test('holds a short clock to the width of a long one', () => {
+  render(<StatRow aria-label="Glance" stats={[
+    { label: 'a', value: '0:05', tone: 'clock' },
+    { label: 'b', value: '10:00:00', tone: 'clock' },
+  ]} />);
+  const width = (text: string) => screen.getByText(text).getBoundingClientRect().width;
+  expect(width('0:05')).toBeCloseTo(width('10:00:00'), 0);
+});
+
+test('keeps an unbroken word inside a row narrower than it', () => {
+  render(
+    <div style={{ width: 120 }}>
+      <StatRow aria-label="Glance" stats={[{ label: 'renderer.pipeline.composite.linearize', value: '7' }]} />
+    </div>,
+  );
+  const row = screen.getByRole('group', { name: 'Glance' });
+  expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+  expect(screen.getByText('renderer.pipeline.composite.linearize').getBoundingClientRect().width).toBeLessThanOrEqual(120);
+});
