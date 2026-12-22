@@ -67,7 +67,7 @@ export function SceneView({ client, rootId }: DevtoolsViewProps): ReactElement {
         <Tree
           aria-label="Scene nodes"
           nodes={toNodes(tree.levels, '')}
-          empty={<p className={s.note}>{tree.error ?? 'The scene is empty.'}</p>}
+          empty={<p className={s.note}>{tree.error ?? (tree.levels.has('') ? 'The scene is empty.' : 'Loading scene…')}</p>}
           expandedIds={tree.expanded}
           onExpandedChange={tree.setExpanded}
           selectionMode="single" pressFolds={false}
