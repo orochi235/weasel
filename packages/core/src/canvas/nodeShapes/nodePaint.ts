@@ -90,13 +90,19 @@ export function withAnimatedVertexColors(cmds: DrawCommand[], ctx: NodePaintCtx 
   const paint = body.fill?.paint;
   const fill = paint !== undefined ? resolve('fill', body.vertexColors) : undefined;
   const stroke = body.stroke ? resolve('stroke', body.stroke.vertexColors) : undefined;
-  const fillChanged = fill?.length === expected && fill !== body.vertexColors;
-  const strokeChanged = stroke?.length === expected && stroke !== body.stroke?.vertexColors;
+  const fillChanged = paint !== undefined && fill !== body.vertexColors && (fill === undefined || fill.length === expected);
+  const strokeChanged = stroke !== body.stroke?.vertexColors && (stroke === undefined || stroke.length === expected);
   if (!fillChanged && !strokeChanged) return cmds;
-  const next: PathDrawCommand = fillChanged && paint !== undefined
-    ? { ...body, fill: { ...body.fill, paint }, vertexColors: fill as number[] }
+  const { vertexColors: _oldFill, ...plain } = body;
+  const next: PathDrawCommand = fillChanged
+    ? fill !== undefined && paint !== undefined
+      ? { ...plain, fill: { ...body.fill, paint }, vertexColors: fill as number[] }
+      : plain
     : { ...body };
-  if (strokeChanged && body.stroke) next.stroke = { ...body.stroke, vertexColors: stroke as number[] };
+  if (strokeChanged && body.stroke) {
+    const { vertexColors: _oldStroke, ...rest } = body.stroke;
+    next.stroke = stroke === undefined ? rest : { ...rest, vertexColors: stroke as number[] };
+  }
   return [next, ...cmds.slice(1)];
 }
 
