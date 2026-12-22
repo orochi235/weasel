@@ -6387,3 +6387,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): When another `runStory` starts in the same document, the earlier run rejects and
   releases its host. Resolving the earlier run would let a test pass even if its play or check never finished.
+
+## Audit scour fix 951: d3 animation geometry
+
+- 2026-12-22 (the fixer's call): an animated `d3Bind` for non-rect poses requires an explicit
+  `poseDescriptor`. Bindings without an animator can omit it, and animated rect bindings keep
+  the rectangle default (d3 D40).

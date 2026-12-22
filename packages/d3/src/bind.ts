@@ -54,7 +54,7 @@ export function d3Bind<
 >(
   scene: Scene<TPayload, TLayer, TPose>,
   data: readonly TData[],
-  options: D3BindOptions<TData, TPose>,
+  options: D3BindOptions<TData, NoInfer<TPose>>,
 ): D3Binding<TData, TPose, TPayload> {
   const mappers: JoinMappers<TData, TPose, TPayload> = { pose: null, payload: null, enterFrom: null };
   let exitFn: ((exit: D3Selection<TPayload, TPose>) => void) | null = null;

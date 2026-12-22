@@ -35,7 +35,7 @@ are d3-force's, with nothing from this package. The direct mutators a join write
 d3Bind<TData, TLayer extends string, TPose, TPayload = Record<string, unknown>>(
   scene: Scene<TPayload, TLayer, TPose>,
   data: readonly TData[],
-  options: D3BindOptions<TData, TPose>,
+  options: D3BindOptions<TData, NoInfer<TPose>>,
 ): D3Binding<TData, TPose, TPayload>
 ```
 
@@ -48,7 +48,7 @@ Returns a builder and writes nothing. `TPayload` is the scene's node data type, 
 | `key` | required | `(d, i) => string`: the node id for each datum. The join diffs by it. |
 | `layer` | the first of `scene.layers`, user or system | The layer the binding enters, updates, and exits marks on. |
 | `animator` | none | The `Animator` that transitions run on. Only `.transition()` needs it. |
-| `poseDescriptor` | `RECT_POSE_DESCRIPTOR` | A `PoseDescriptor` whose `lerp` tweens poses. Pass `pathPoseDescriptor`, or one of your own, for poses that are not rects. |
+| `poseDescriptor` | `RECT_POSE_DESCRIPTOR` for rect poses | A `PoseDescriptor` whose `lerp` tweens poses. Required when passing an animator for non-rect poses. |
 
 ### `D3Binding`
 
