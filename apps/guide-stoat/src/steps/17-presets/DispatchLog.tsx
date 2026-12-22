@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useDepRegistry, type DispatchRecord, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { useDepRegistry, type DispatchRecord, type DispatchTrace, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 
 /** How many records the log keeps. An older one drops off the bottom. */
@@ -72,19 +72,21 @@ export function DispatchLog() {
   const trace = useSyncExternalStore(deps.subscribe ?? noSubscribe, () => deps.get('dispatchTrace') ?? null);
   const [records, setRecords] = useState<readonly { key: number; record: DispatchRecord }[]>([]);
   const nextKey = useRef(0);
+  const cursors = useRef(new WeakMap<DispatchTrace, number>());
   useEffect(() => {
     if (!trace) return;
     // A dev build records anyway; watching makes the trace record in any build.
     const release = trace.watch();
-    let cursor = trace.since(0).cursor;
-    const stop = trace.subscribe(() => {
-      const read = trace.since(cursor);
-      cursor = read.cursor;
+    const drain = () => {
+      const read = trace.since(cursors.current.get(trace) ?? 0);
+      cursors.current.set(trace, read.cursor);
       // An input no binding matched, such as the press under a click, has nothing to show.
       const fresh = read.entries.filter(isDispatch).filter((r) => r.matched.length > 0).reverse()
         .map((record) => ({ key: nextKey.current++, record }));
       if (fresh.length > 0) setRecords((rows) => [...fresh, ...rows].slice(0, LOG_LIMIT));
-    });
+    };
+    const stop = trace.subscribe(drain);
+    drain();
     return () => {
       stop();
       release();
