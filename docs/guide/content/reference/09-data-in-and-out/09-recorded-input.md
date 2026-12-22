@@ -279,7 +279,7 @@ the element as both `canvas` and `surface`, so input on the app's chrome is left
 
 | `RecordingSession` | Rule |
 |---|---|
-| `attach(surface)` | Binds the session to `() => Element | null`. Returns the teardown, which drops a recording in flight (calling `changed`) and stops a replay. A teardown does nothing once a later `attach` has replaced it. |
+| `attach(surface)` | Binds the session to `() => Element | null`. Replacing or tearing down the attachment drops its recording (calling `changed`) and stops its replay. The returned teardown does nothing after replacement. |
 | `recordKey` | The option, when given. |
 | `recording`, `playing` | Whether a recording, or a replay, is in flight. |
 | `toggle()` | Starts a recording, or stops the one in flight, serializes it, and saves it as `<filePrefix>-<startedAt>.json.gz` (`.json` when not gzipped), the timestamp's `:` and `.` turned into `-`. Does nothing while a replay plays or with no element attached. |

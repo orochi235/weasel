@@ -35,9 +35,8 @@ export interface RecordingSessionOptions {
 
 /** Records input on an attached element into a file, and replays a picked file over it. */
 export interface RecordingSession {
-  /** Bind to the element whose input is recorded and replayed. Returns the
-   *  teardown, which drops a recording in flight and stops a replay; once a later
-   *  `attach` has replaced this one, it does nothing. */
+  /** Bind to the element whose input is recorded and replayed. Replacing or tearing down
+   *  an attachment drops its recording and stops its replay. A superseded teardown does nothing. */
   attach(surface: () => Element | null): () => void;
   /** The key that starts and stops a recording, when the session has one. */
   readonly recordKey?: string;
@@ -70,20 +69,24 @@ export function createRecordingSession<TView = unknown>(
     ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => matchKeyEvent(e, recordKey) }),
   });
 
+  function endAttachment(): boolean {
+    attachment = null;
+    surface = () => null;
+    const wasRecording = recorder.isRecording();
+    if (wasRecording) recorder.stop();
+    replay?.abort();
+    return wasRecording;
+  }
+
   return {
     attach(next) {
+      const droppedRecording = endAttachment();
       const own = {};
       attachment = own;
       surface = next;
+      if (droppedRecording) host.changed();
       return () => {
-        if (attachment !== own) return;
-        attachment = null;
-        if (recorder.isRecording()) {
-          recorder.stop();
-          host.changed();
-        }
-        replay?.abort();
-        surface = () => null;
+        if (attachment === own && endAttachment()) host.changed();
       };
     },
     ...(recordKey === undefined ? {} : { recordKey }),
