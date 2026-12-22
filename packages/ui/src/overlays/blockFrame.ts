@@ -17,6 +17,8 @@ export interface BlockFrame {
   /** Client px per px of the block, on each axis. 1 and 1 when nothing above the block resizes it. */
   readonly scaleX: number;
   readonly scaleY: number;
+  readonly skewX?: number;
+  readonly skewY?: number;
   /** The block's border and scroll offset, in its own px: what lies between its corner and where `top: 0` sits. */
   readonly insetLeft: number;
   readonly insetTop: number;
@@ -54,6 +56,8 @@ export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
     ...own,
     scaleX: own.scaleX * between,
     scaleY: own.scaleY * between,
+    skewX: (own.skewX ?? 0) * between,
+    skewY: (own.skewY ?? 0) * between,
     insetLeft: own.insetLeft / between,
     insetTop: own.insetTop / between,
   };
@@ -61,14 +65,50 @@ export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
 
 function drawnFrame(block: HTMLElement): BlockFrame {
   const rect = realRect(block);
-  return {
-    left: rect.left,
-    top: rect.top,
-    scaleX: scaleOf(rect.width, block.offsetWidth),
-    scaleY: scaleOf(rect.height, block.offsetHeight),
-    insetLeft: block.clientLeft - block.scrollLeft,
-    insetTop: block.clientTop - block.scrollTop,
-  };
+  const matrix = drawnTransform(block);
+  const zoom = cssZoomOf(block);
+  const scaleX = (matrix?.a ?? 1) * zoom;
+  const scaleY = (matrix?.d ?? 1) * zoom;
+  const skewX = (matrix?.c ?? 0) * zoom;
+  const skewY = (matrix?.b ?? 0) * zoom;
+  const insetLeft = block.clientLeft - block.scrollLeft;
+  const insetTop = block.clientTop - block.scrollTop;
+  if (scaleX * scaleY === skewX * skewY) return { ...UNSCALED, left: rect.left, top: rect.top, insetLeft, insetTop };
+
+  // The client rect reports the visual minimum, which can be a different corner on each axis.
+  const left = rect.left - (skewX === 0 ? Math.min(0, Math.sign(scaleX)) * rect.width
+    : Math.min(0, scaleX * block.offsetWidth) + Math.min(0, skewX * block.offsetHeight));
+  const top = rect.top - (skewY === 0 ? Math.min(0, Math.sign(scaleY)) * rect.height
+    : Math.min(0, skewY * block.offsetWidth) + Math.min(0, scaleY * block.offsetHeight));
+  return { left, top, scaleX, scaleY, skewX, skewY, insetLeft, insetTop };
+}
+
+function drawnTransform(block: Element): DOMMatrix | undefined {
+  const view = block.ownerDocument.defaultView;
+  if (!view?.DOMMatrix) return undefined;
+  let matrix = new view.DOMMatrix();
+  for (let at: Element | null = block; at; at = drawnParentOf(at)) {
+    const style = view.getComputedStyle(at);
+    if (style.display === 'contents') continue;
+    const local = style.transform && style.transform !== 'none' ? new view.DOMMatrix(style.transform) : new view.DOMMatrix();
+    const scale = style.getPropertyValue('scale');
+    if (scale && scale !== 'none') {
+      const [x = 1, y = x, z = 1] = scale.split(/\s+/).map((value) =>
+        Number.parseFloat(value) / (value.endsWith('%') ? 100 : 1));
+      local.preMultiplySelf(new view.DOMMatrix().scaleSelf(x, y, z));
+    }
+    const rotate = style.getPropertyValue('rotate');
+    if (rotate && rotate !== 'none') {
+      const parts = rotate.split(/\s+/);
+      const angle = Number.parseFloat(parts.pop() ?? '0');
+      const axis = parts.join(' ');
+      const [x = 0, y = 0, z = 1] = axis === 'x' ? [1, 0, 0]
+        : axis === 'y' ? [0, 1, 0] : parts.map(Number);
+      local.preMultiplySelf(new view.DOMMatrix().rotateAxisAngleSelf(x, y, z, angle));
+    }
+    matrix = matrix.preMultiplySelf(local);
+  }
+  return matrix;
 }
 
 /** The `zoom` the browser reports `el` drawn at, its own and its ancestors' together, or 1 where it reports none. */
@@ -92,29 +132,40 @@ export function zoomOf(el: Element): number {
   return isHtmlElement(el) ? scaleOf(realRect(el).width, el.offsetWidth) : 1;
 }
 
-export const isScaled = (frame: BlockFrame): boolean => frame.scaleX !== 1 || frame.scaleY !== 1;
+export const isScaled = (frame: BlockFrame): boolean =>
+  frame.scaleX !== 1 || frame.scaleY !== 1 || !!frame.skewX || !!frame.skewY;
+
+function inverseOffset(x: number, y: number, frame: BlockFrame): { x: number; y: number } {
+  const skewX = frame.skewX ?? 0;
+  const skewY = frame.skewY ?? 0;
+  const determinant = frame.scaleX * frame.scaleY - skewX * skewY;
+  return { x: (frame.scaleY * x - skewX * y) / determinant, y: (frame.scaleX * y - skewY * x) / determinant };
+}
 
 /** A client point as the `left` and `top` that put a positioned child of the frame's block on it. */
 export function clientToBlock(point: { x: number; y: number }, frame: BlockFrame): { x: number; y: number } {
-  return {
-    x: (point.x - frame.left) / frame.scaleX - frame.insetLeft,
-    y: (point.y - frame.top) / frame.scaleY - frame.insetTop,
-  };
+  const own = inverseOffset(point.x - frame.left, point.y - frame.top, frame);
+  return { x: own.x - frame.insetLeft, y: own.y - frame.insetTop };
 }
 
-/**
- * A client rect, shrunk about the block's corner into the block's own px but still written as client
- * coordinates: so that subtracting the block's client corner from it, as React Aria's placement does, gives the
- * rect's offset from that corner in the block's px.
- */
+/** The bounds of a client rect mapped into block px, relative to the supplied origin. */
+export function rectInLocalUnits(rect: DOMRectReadOnly, x: number, y: number, frame: BlockFrame): DOMRect {
+  const origin = inverseOffset(rect.left - x, rect.top - y, frame);
+  const across = inverseOffset(rect.width, 0, frame);
+  const down = inverseOffset(0, rect.height, frame);
+  return new DOMRect(
+    origin.x + Math.min(0, across.x) + Math.min(0, down.x),
+    origin.y + Math.min(0, across.y) + Math.min(0, down.y),
+    Math.abs(across.x) + Math.abs(down.x),
+    Math.abs(across.y) + Math.abs(down.y),
+  );
+}
+
+/** A client rect in block px, anchored at the client's visual border-box minimum for React Aria. */
 export function inBlockUnits(rect: DOMRectReadOnly, frame: BlockFrame): DOMRect {
   if (!isScaled(frame)) return DOMRect.fromRect(rect);
-  return new DOMRect(
-    frame.left + (rect.left - frame.left) / frame.scaleX,
-    frame.top + (rect.top - frame.top) / frame.scaleY,
-    rect.width / frame.scaleX,
-    rect.height / frame.scaleY,
-  );
+  const local = rectInLocalUnits(rect, frame.left, frame.top, frame);
+  return new DOMRect(frame.left + local.x, frame.top + local.y, local.width, local.height);
 }
 
 /**
@@ -123,5 +174,13 @@ export function inBlockUnits(rect: DOMRectReadOnly, frame: BlockFrame): DOMRect 
  * returned as given.
  */
 export function targetInBlockUnits(rect: DOMRectReadOnly, overlay: HTMLElement | null): DOMRect {
-  return overlay ? inBlockUnits(rect, blockFrame(containingBlock(overlay), overlay)) : DOMRect.fromRect(rect);
+  if (!overlay) return DOMRect.fromRect(rect);
+  const block = containingBlock(overlay);
+  const frame = blockFrame(block, overlay);
+  const local = inBlockUnits(rect, frame);
+  if (block === block.ownerDocument.documentElement) return local;
+  const bounds = realRect(block);
+  local.x += bounds.left - frame.left;
+  local.y += bounds.top - frame.top;
+  return local;
 }

@@ -53,28 +53,23 @@ describe('containingBlock across a shadow root', () => {
 });
 
 describe('blockFrame', () => {
-  it('reads a host drawn at scale(0) as unscaled, so a point maps to finite px', () => {
+  it('maps points to finite px where layout is unavailable', () => {
     const host = document.createElement('div');
     document.body.append(host);
-    // jsdom draws every box at 0 by 0; this one has a size of its own, as a box mid scale-in does.
-    Object.defineProperty(host, 'offsetWidth', { value: 200 });
-    Object.defineProperty(host, 'offsetHeight', { value: 100 });
     const frame = blockFrame(host);
     expect([frame.scaleX, frame.scaleY]).toEqual([1, 1]);
     const at = clientToBlock({ x: 10, y: 20 }, frame);
     expect(Number.isFinite(at.x) && Number.isFinite(at.y)).toBe(true);
   });
 
-  it("reads the scale of a host in a same-origin iframe, whose elements are another window's", () => {
+  it("reads the client origin of a host in a same-origin iframe, whose elements are another window's", () => {
     const iframe = document.createElement('iframe');
     document.body.append(iframe);
     const host = iframe.contentDocument!.createElement('div');
     iframe.contentDocument!.body.append(host);
-    Object.defineProperty(host, 'offsetWidth', { value: 100 });
-    Object.defineProperty(host, 'offsetHeight', { value: 50 });
     const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 200, 100));
     try {
-      expect(blockFrame(host)).toMatchObject({ left: 10, top: 20, scaleX: 2, scaleY: 2 });
+      expect(blockFrame(host)).toMatchObject({ left: 10, top: 20, scaleX: 1, scaleY: 1 });
     } finally {
       rect.mockRestore();
     }
