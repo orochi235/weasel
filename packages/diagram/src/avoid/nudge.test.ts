@@ -42,6 +42,13 @@ describe('nudge', () => {
     expect(crossings([...out.values()])).toBe(0);
   });
 
+  it('preserves a diagonal port stub when neighboring runs share its channel', () => {
+    const a = route([0, 0], [11, 11], [100, 11], [100, 100]);
+    const b = route([50, 0], [50, 11], [150, 11], [150, 100]);
+    const out = nudge(new Map([['a', a], ['b', b]]), 8, open);
+    expect(out.get('a')?.[1]).toEqual({ x: 11, y: 11 });
+  });
+
   it('orders three runs so none crosses another', () => {
     const routes = new Map([
       ['r1', route([50, 0], [50, 100], [300, 100], [300, 200])],
