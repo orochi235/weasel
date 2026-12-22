@@ -1,10 +1,10 @@
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, prefObjectField, prefTaggedAs, type PrefUnion } from '../index';
 import { aliasesOf, moveProblem, planMove } from './moveRules';
-import { checkKey, checkMemberKeys, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey } from './schemaKeys';
+import { checkKey, checkMemberKeys, holdsValue, keysTakenAt, panelScopeAt, takesDottedKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, isUnder, joinPath, keyOf, nodeAt, outermost, parentPath,
-  type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
+  type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from './schemaTree';
 import { rebaseValuePaths, valueMoves, valueRootsAt } from './valuePaths';
 
