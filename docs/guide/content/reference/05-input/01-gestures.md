@@ -107,9 +107,9 @@ element's content box, through `view` when one is given.
 |---|---|---|
 | `initScratch` | `{}` | Builds the per-gesture `scratch` value. |
 | `onStart`, `onMove`, `onCancel` | none | Lifecycle callbacks, each given the live ctx. |
-| `onEnd` | none | Given the end ctx; returning `false` means not committed. |
+| `onEnd` | none | Given the end ctx. A pending release commits only when this returns `true`. An active release commits unless this returns `false`. |
 | `onGestureStart`, `onGestureEnd(committed)` | none | Once per gesture. A `start()` during a live gesture replaces it as the same gesture: `onGestureStart` does not fire again, and the replaced one gets no `onCancel` or `onEnd`. |
-| `thresholdReached` (`useDragGesture`) | none: active at `start()` | Asked on each move while `'pending'`; `true` makes it `'active'` and fires `onActivate` before that move's `onMove`. The end ctx's `wasSubThreshold` says it never got there. |
+| `thresholdReached` (`useDragGesture`) | none: active at `start()` | Asked on each move while `'pending'`; `true` or removal of the predicate makes it `'active'` and fires `onActivate` before that move's `onMove`. The end ctx's `wasSubThreshold` says it never got there. |
 | `minBounds` (`useDragRect`) | `{ width: 0, height: 0 }` | The end ctx's `isSubThreshold` is true when the box is at or below it on either axis. |
 | `minRadius` (`useDragRadial`) | 0 | The same for the radius. |
 

@@ -97,6 +97,7 @@ export function useDragRect<TScratch = unknown>(
 
   const [overlay, setOverlay] = useState<DragRectController['overlay']>(null);
 
+  const pressRef = useRef<{ point: DragRectPoint; modifiers: ModifierState }>(null);
   const scratchRef = useRef<DragRectScratch<TScratch> | null>(null);
 
   const writeOverlay = useCallback(() => {
@@ -110,39 +111,38 @@ export function useDragRect<TScratch = unknown>(
   }, []);
 
   const buildConsumerCtx = useCallback(
-    (): DragRectCtx<TScratch> => rectCtx(scratchRef.current!, writeOverlay),
+    (s: DragRectScratch<TScratch>): DragRectCtx<TScratch> => rectCtx(s, writeOverlay),
     [writeOverlay],
   );
 
   const gesture = useDragGesture<DragRectScratch<TScratch>>({
     initScratch: () => {
+      const { point, modifiers } = pressRef.current!;
       const init = optsRef.current.initScratch
         ? optsRef.current.initScratch()
         : ({} as TScratch);
-      return {
-        start: { x: 0, y: 0 },
-        current: { x: 0, y: 0 },
-        modifiers: { shift: false, alt: false, meta: false, ctrl: false },
+      const scratch: DragRectScratch<TScratch> = {
+        start: point,
+        current: point,
+        modifiers,
         consumer: init,
       };
+      scratchRef.current = scratch;
+      return scratch;
     },
     onStart: (ctx) => {
       const opts = optsRef.current;
-      const p: DragRectPoint = { x: ctx.start.worldX, y: ctx.start.worldY };
+      const p = ctx.scratch.start;
       dlog('drag-rect', 'start', p);
-      ctx.scratch.start = p;
-      ctx.scratch.current = p;
-      scratchRef.current = ctx.scratch;
-      ctx.scratch.modifiers = ctx.modifiers;
       setOverlay({ start: p, current: p, bounds: { x: p.x, y: p.y, width: 0, height: 0 } });
-      opts.onStart?.(buildConsumerCtx());
+      opts.onStart?.(buildConsumerCtx(ctx.scratch));
     },
     onMove: (ctx) => {
       const opts = optsRef.current;
       ctx.scratch.current = { x: ctx.current.worldX, y: ctx.current.worldY };
       ctx.scratch.modifiers = ctx.modifiers;
       writeOverlay();
-      opts.onMove?.(buildConsumerCtx());
+      opts.onMove?.(buildConsumerCtx(ctx.scratch));
     },
     onEnd: (ctx) => {
       const opts = optsRef.current;
@@ -169,7 +169,7 @@ export function useDragRect<TScratch = unknown>(
     onCancel: (ctx) => {
       dlog('drag-rect', 'cancel');
       try {
-        optsRef.current.onCancel?.(buildConsumerCtx());
+        optsRef.current.onCancel?.(buildConsumerCtx(ctx.scratch));
       } finally {
         if (scratchRef.current === ctx.scratch) {
           scratchRef.current = null;
@@ -182,6 +182,7 @@ export function useDragRect<TScratch = unknown>(
   });
 
   const start = useCallback((worldX: number, worldY: number, modifiers: ModifierState) => {
+    pressRef.current = { point: { x: worldX, y: worldY }, modifiers };
     gesture.start({ worldX, worldY, clientX: worldX, clientY: worldY }, modifiers);
   }, [gesture]);
 

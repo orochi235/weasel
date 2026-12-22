@@ -239,3 +239,19 @@ describe('useDragRect — abandoned render', () => {
     expect(onStartB).not.toHaveBeenCalled();
   });
 });
+
+it.each(['cancel', 'end'] as const)('uses the press when onGestureStart calls %s', (method) => {
+  const finish = vi.fn();
+  const modifiers = { shift: true, alt: false, meta: false, ctrl: false };
+  const { result } = renderHook(() => useDragRect({
+    onGestureStart: (): void => result.current[method](),
+    onCancel: finish,
+    onEnd: finish,
+  }));
+  act(() => result.current.start(120, 80, modifiers));
+  expect(finish).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    start: { x: 120, y: 80 },
+    modifiers,
+  }));
+  expect(result.current.overlay).toBeNull();
+});
