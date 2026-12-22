@@ -20,9 +20,14 @@ export function recordVertexState() {
   let vao: object | null = null;
   const defaultLayout = new Map<number, { buffer: object; stride: number }>();
   const layouts = new WeakMap<object, typeof defaultLayout>();
-  const strides = new WeakMap<object, number>();
   let pending = new WeakMap<object, RecordedUpload[]>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
+
+  const boundBuffers = () => {
+    const buffers = new Map<object, number>();
+    for (const attribute of layout().values()) buffers.set(attribute.buffer, attribute.stride);
+    return buffers;
+  };
 
   return {
     clearLog() { pending = new WeakMap(); },
@@ -49,9 +54,8 @@ export function recordVertexState() {
         case 'vertexAttribPointer': {
           if (!buffer) break;
           const stride = (args[4] as number) / Float32Array.BYTES_PER_ELEMENT || (args[1] as number);
-          strides.set(buffer, stride);
           layout().set(args[0] as number, { buffer, stride });
-          for (const upload of pending.get(buffer) ?? []) upload.stride = stride;
+          for (const upload of pending.get(buffer) ?? []) upload.stride ??= boundBuffers().get(buffer);
           break;
         }
         case 'bufferData':
@@ -61,7 +65,7 @@ export function recordVertexState() {
           if (!(data instanceof Float32Array)) break;
           const offset = Number(args[3] ?? 0);
           const length = Number(args[4] ?? 0) || data.length - offset;
-          const upload = { buffer, data: data.subarray(offset, offset + length), stride: buffer ? strides.get(buffer) : undefined };
+          const upload = { buffer, data: data.subarray(offset, offset + length), stride: buffer ? boundBuffers().get(buffer) : undefined };
           uploads.set(call, upload);
           if (buffer) {
             const prior = pending.get(buffer);
@@ -74,8 +78,7 @@ export function recordVertexState() {
         case 'drawArrays':
         case 'drawElementsInstanced':
         case 'drawArraysInstanced': {
-          const buffers = new Map<object, number>();
-          for (const attribute of layout().values()) buffers.set(attribute.buffer, attribute.stride);
+          const buffers = boundBuffers();
           for (const [handle, stride] of buffers) {
             for (const upload of pending.get(handle) ?? []) upload.stride = stride;
             pending.delete(handle);
