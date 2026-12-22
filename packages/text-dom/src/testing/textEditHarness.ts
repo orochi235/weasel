@@ -12,17 +12,19 @@ export function makeHarness(initial: Record<string, string>) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const commits: Array<{ id: string; text: string }> = [];
-  const opts: UseTextEditOptions = {
-    container,
-    getText: (id) => (Object.hasOwn(texts, id) ? texts[id] : ''),
-    getStyle: () => ({ fontSize: 16 }),
-    getScreenPose: (id) => (Object.hasOwn(texts, id) ? { x: 0, y: 0, width: 200, height: 40, fontSize: 16 } : null),
-    setText: (id, text) => {
-      texts[id] = text;
-      commits.push({ id, text });
+  const options: { opts: UseTextEditOptions } = {
+    opts: {
+      container,
+      getText: (id) => (Object.hasOwn(texts, id) ? texts[id] : ''),
+      getStyle: () => ({ fontSize: 16 }),
+      getScreenPose: (id) => (Object.hasOwn(texts, id) ? { x: 0, y: 0, width: 200, height: 40, fontSize: 16 } : null),
+      setText: (id, text) => {
+        texts[id] = text;
+        commits.push({ id, text });
+      },
     },
   };
-  return { opts, container, commits, texts };
+  return { ...options, container, commits, texts };
 }
 
 export function getOverlay(container: HTMLElement): HTMLDivElement | null {
@@ -45,16 +47,18 @@ export function makeRichHarness(initial: Record<string, { text: string; runs?: S
   document.body.appendChild(container);
   const textCommits: Array<{ id: string; text: string }> = [];
   const runCommits: Array<{ id: string; runs: StyledRun[] }> = [];
-  const opts: UseTextEditOptions = {
-    container,
-    getText: (id) => data[id]?.text ?? '',
-    getStyle: () => ({ fontSize: 16 }),
-    getScreenPose: (id) => (Object.hasOwn(data, id) ? { x: 0, y: 0, width: 200, height: 40, fontSize: 16 } : null),
-    setText: (id, text) => { data[id] = { ...data[id], text }; textCommits.push({ id, text }); },
-    getRuns: (id) => data[id]?.runs,
-    setRuns: (id, runs) => { data[id] = { ...data[id], runs }; runCommits.push({ id, runs }); },
+  const options: { opts: UseTextEditOptions } = {
+    opts: {
+      container,
+      getText: (id) => data[id]?.text ?? '',
+      getStyle: () => ({ fontSize: 16 }),
+      getScreenPose: (id) => (Object.hasOwn(data, id) ? { x: 0, y: 0, width: 200, height: 40, fontSize: 16 } : null),
+      setText: (id, text) => { data[id] = { ...data[id], text }; textCommits.push({ id, text }); },
+      getRuns: (id) => data[id]?.runs,
+      setRuns: (id, runs) => { data[id] = { ...data[id], runs }; runCommits.push({ id, runs }); },
+    },
   };
-  return { opts, container, data, textCommits, runCommits };
+  return { ...options, container, data, textCommits, runCommits };
 }
 
 export function selectChars(overlay: HTMLElement, start: number, end: number): void {
@@ -134,16 +138,18 @@ export function makeTrackingHarness(
   const container = document.createElement('div');
   document.body.appendChild(container);
   const runCommits: Array<{ id: string; runs: StyledRun[] }> = [];
-  const opts: UseTextEditOptions = {
-    container,
-    getText: () => runs.map((r) => r.text).join(''),
-    getStyle: () => style,
-    getScreenPose: () => ({ x: 0, y: 0, width: 200, height: 40, fontSize: screenFontSize }),
-    setText: () => {},
-    getRuns: () => runs,
-    setRuns: (id, next) => { runCommits.push({ id, runs: next }); },
+  const options: { opts: UseTextEditOptions } = {
+    opts: {
+      container,
+      getText: () => runs.map((r) => r.text).join(''),
+      getStyle: () => style,
+      getScreenPose: () => ({ x: 0, y: 0, width: 200, height: 40, fontSize: screenFontSize }),
+      setText: () => {},
+      getRuns: () => runs,
+      setRuns: (id, next) => { runCommits.push({ id, runs: next }); },
+    },
   };
-  return { opts, container, runCommits };
+  return { ...options, container, runCommits };
 }
 
 /**

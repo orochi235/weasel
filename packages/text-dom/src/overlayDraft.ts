@@ -6,7 +6,7 @@
 import { hasStyledRun, runsToPlainText, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { domToRuns, type OverlayRunBase } from './domRuns';
 import { seedOverlay, type CaretHolder } from './overlaySeed';
-import type { TextEditCommit, TextEditDraft, UseTextEditOptions } from './textEditTypes';
+import type { TextEditCommit, TextEditDraft, TextEditWriters, UseTextEditOptions } from './textEditTypes';
 
 /**
  * `read` — the overlay's runs as `domToRuns` gives them — less its caret
@@ -38,13 +38,13 @@ export function draftChanged(sent: { current: string }, draft: TextEditDraft): b
 
 /** Write a finished edit through `opts`: its `onChange` where there is one, else each setter it has. */
 export function writeEdit(
-  opts: Pick<UseTextEditOptions, 'onChange' | 'setRuns' | 'setStyle' | 'setText'>,
+  opts: TextEditWriters & Pick<UseTextEditOptions, 'setRuns' | 'setStyle'>,
   id: string,
   edit: TextEditCommit,
 ): void {
-  if (opts.onChange) return opts.onChange(id, edit);
+  if (opts.onChange !== undefined) return opts.onChange(id, edit);
   if (edit.style) opts.setStyle?.(id, edit.style);
-  opts.setText?.(id, edit.text);
+  opts.setText(id, edit.text);
   if (opts.setRuns && edit.runs) opts.setRuns(id, edit.runs);
 }
 
