@@ -32,3 +32,26 @@ it('keeps painting a continuous cell after a paint throws', () => {
   frames.shift()?.();
   expect(paint).toHaveBeenCalledTimes(2);
 });
+
+it('replaces the previous canvas in the same slot', () => {
+  const slot = document.createElement('div');
+  const first = attachFrameCell(
+    slot,
+    request,
+    () => {},
+    () => {},
+    () => true,
+  );
+  const second = attachFrameCell(
+    slot,
+    request,
+    () => {},
+    () => {},
+    () => true,
+  );
+  expect(slot.children).toHaveLength(1);
+  first.detach();
+  expect(slot.children).toHaveLength(1);
+  second.detach();
+  expect(slot.children).toHaveLength(0);
+});

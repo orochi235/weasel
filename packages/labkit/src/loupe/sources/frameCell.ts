@@ -8,6 +8,8 @@ export function clearCell(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
+const owners = new WeakMap<HTMLElement, () => void>();
+
 /** One lens slot's canvas, painted by `paint` on the next visible frame after each request, and on every frame after
  *  that while `continuous` says so. */
 export function attachFrameCell<C>(
@@ -16,9 +18,11 @@ export function attachFrameCell<C>(
   onFrame: (run: () => void) => void,
   paint: (ctx: CanvasRenderingContext2D, request: LensSourceRequest<C>) => void,
   continuous: () => boolean,
+  release: () => void = () => {},
 ): LensSourceHandle<C> {
   const canvas = slot.ownerDocument.createElement('canvas');
   canvas.className = 'lk-loupe__canvas';
+  owners.get(slot)?.();
   slot.append(canvas);
   let request = first;
   let live = true;
@@ -38,17 +42,28 @@ export function attachFrameCell<C>(
       if (continuous()) onFrame(run);
     }
   };
-  size();
-  onFrame(run);
+  const detach = () => {
+    if (!live) return;
+    live = false;
+    owners.delete(slot);
+    canvas.remove();
+    release();
+  };
+  owners.set(slot, detach);
+  try {
+    size();
+    onFrame(run);
+  } catch (error) {
+    detach();
+    throw error;
+  }
   return {
     update(next) {
+      if (!live) return;
       request = next;
       size();
       onFrame(run);
     },
-    detach() {
-      live = false;
-      canvas.remove();
-    },
+    detach,
   };
 }

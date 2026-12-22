@@ -116,7 +116,7 @@ export function createPixelSource<C>({
     },
     attach(slot, request) {
       reading.count(1);
-      const cell = attachFrameCell(
+      return attachFrameCell(
         slot,
         request,
         onFrame,
@@ -134,17 +134,8 @@ export function createPixelSource<C>({
           });
         },
         () => true,
+        () => reading.count(-1),
       );
-      let attached = true;
-      return {
-        update: cell.update,
-        detach() {
-          if (!attached) return;
-          attached = false;
-          cell.detach();
-          reading.count(-1);
-        },
-      };
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
       const src = reading.holdAwhile();
