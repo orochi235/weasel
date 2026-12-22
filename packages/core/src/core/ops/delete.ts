@@ -149,7 +149,8 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
       const parentId = treeParent(a, node);
       const observed = captureSlot(a, parentId, node.id);
       if (observed) {
-        const capturedSlot: CapturedSiblingSlot = { ...observed, parentId };
+        const capturedSlot: CapturedSiblingSlot =
+          parentId === parentOf(node) ? observed : { ...observed, parentId };
         slot = argsForSerial.slot = capturedSlot;
       }
       a.removeNode(node.id);
