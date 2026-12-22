@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
 import { reconcileSpecs } from './reconcileSpecs';
+import { derivedPose } from './effectivePose';
 import { asNodeId, type AddNodeSpec, type RectPose } from './types';
 
 type D = { label?: string };
@@ -182,4 +183,13 @@ it('keeps a node’s live pose, stacking, and scene-authored connections when it
   expect(scene.childrenOf(id('a'))).toEqual(['child']);
   expect(scene.get(id('edge'))?.dependsOn).toEqual(['a']);
   expect(scene.get(id('a'))).toMatchObject({ pickable: false, data: { label: 'changed' }, pose: { x: 90 } });
+});
+
+it('refreshes derived geometry when reconciliation replaces its callbacks', () => {
+  const before = box('a', 0, { derivePose: () => box('a', 5).pose });
+  const scene = sceneOf([before]);
+  const node = scene.get(id('a'))!;
+  expect(derivedPose(scene, node)!.x).toBe(5);
+  reconcileSpecs(scene, [before], [{ ...before, derivePose: () => box('a', 9).pose }]);
+  expect(derivedPose(scene, node)!.x).toBe(9);
 });
