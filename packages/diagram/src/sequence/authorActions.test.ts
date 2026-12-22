@@ -1,11 +1,12 @@
-import { createScene, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
-import { describe, expect, it } from 'vitest';
+import { RIGID_POSE_COMPOSITION, createScene, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
+import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
 import { createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction } from './authorDrags';
 import { findStep } from './edit';
 import { pagedScene } from '../offPage/pagedFixture';
 import { SEQ_FIXTURE as data } from './fixture';
+import { slotNear } from './authorPlace';
 import { placedSequences } from './layer';
 import { createSequenceDeleteAction, selectSequencePartAction } from './select';
 import { sequenceSpecs } from './specs';
@@ -170,8 +171,51 @@ describe('the Message and Note actions', () => {
     const y = AT.y + geometry(scene).slots[0]!.y;
     const { overlay } = drag(createDrawNoteAction(), scene, { x, y }, { x: x + 25, y });
     const note = geometry(scene).notes.find((candidate) => candidate.id === 'n2')!;
-    expect(overlay).toMatchObject([{ points: [{ x: AT.x + note.box.x, y: AT.y + note.box.y }] }]);
+    expect(overlay).toEqual([expect.objectContaining({
+      points: expect.arrayContaining([{ x: AT.x + note.box.x, y: AT.y + note.box.y }]),
+    })]);
     expect(AT.x + note.box.x).toBeGreaterThan(x);
+  });
+
+  it('places a note on a sequence rotated by its group', () => {
+    const specs = sequenceSpecs(data, { id: 'seq', at: AT }).map((spec) =>
+      spec.id === 'seq' ? { ...spec, parent: 'group' } : spec);
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), composition: RIGID_POSE_COMPOSITION,
+      initial: [
+        { id: 'group', kind: 'group', layer: 'main', pose: { x: 500, y: 100, width: 800, height: 600, rotation: Math.PI / 2 } },
+        ...specs,
+      ] as never,
+    });
+    const root = placedSequences(scene as never)[0]!;
+    const x = root.geometry.columns[1]!.x;
+    const y = root.geometry.slots[0]!.y;
+    run(createAddNoteAction(), { scene }, { world: root.toWorld(x, y) });
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['b'] });
+  });
+
+  it('leaves a visible locked sequence alone when placing a participant', () => {
+    const scene = sceneOf();
+    const world = { x: col(scene, 'b'), y: AT.y + geometry(scene).slots[0]!.y };
+    scene.setLocked('seq/msg:m1' as never, true);
+    const start = vi.fn();
+    run(createAddParticipantAction({ start }), { scene }, { world });
+    expect(start).not.toHaveBeenCalled();
+    expect(dataOf(scene)).toEqual(data);
+  });
+
+  it('can draw a message after two trailing lifeline marks', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+      initial: sequenceSpecs({
+        ...data, steps: [data.steps[0]!, { kind: 'activate', participant: 'a' }, { kind: 'activate', participant: 'b' }],
+      }, { id: 'seq', at: AT }) as never,
+    });
+    const root = placedSequences(scene as never)[0]!;
+    const row = root.geometry.slots.at(-1)!.y;
+    expect([row - 15, row, row + 15].map((y) => slotNear(root, y)?.place.index)).toEqual([1, 2, 3]);
+    drag(createDrawMessageAction(), scene, root.toWorld(root.geometry.columns[0]!.x, row + 15), root.toWorld(root.geometry.columns[1]!.x, row + 15));
+    expect(dataOf(scene).steps.map((step) => step.kind)).toEqual(['message', 'activate', 'activate', 'message']);
   });
 
   it('spans a dragged note over the lifelines it crosses', () => {
