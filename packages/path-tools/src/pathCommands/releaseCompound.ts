@@ -33,7 +33,7 @@ function subpathOrigins(whole: PolygonPath, pieces: readonly PolygonPath[]): (Po
       if (cmd === PATH_Z) return;
       const p = (ci + pathCommandCoordCount(cmd) - 2) >> 1;
       if (p >= added) out[p] = { a: base + p, b: base + p, t: 0 };
-    });
+    }, { x: 0, y: 0 });
     points += out.length - added;
     commands += piece.commands.length - added;
     return out;
@@ -47,7 +47,7 @@ function isCompound(path: PolygonPath): boolean {
   forEachSegment(path.commands, path.coords, (cmd, _ci, _px, _py, i, opens) => {
     if (i > 0 && (cmd === PATH_M || opens)) found = true;
     return !found;
-  });
+  }, { x: 0, y: 0 });
   return found;
 }
 

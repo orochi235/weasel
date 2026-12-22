@@ -27,7 +27,7 @@ function worstDeviation(path: ReturnType<typeof spiroToPath>['path'], contour: S
       for (const p of dense) near = Math.min(near, Math.hypot(p.x - q.x, p.y - q.y));
       worst = Math.max(worst, near);
     }
-  });
+  }, { x: 0, y: 0 });
   if (cubics === 0) throw new Error('no cubics to measure');
   return worst;
 }

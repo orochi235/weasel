@@ -17,7 +17,7 @@ function anchorOfPoint(path: PolygonPath): Int32Array {
     if (cmd === PATH_Z) return;
     const n = cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2;
     owner[(ci + n - 2) >> 1] = anchor++;
-  });
+  }, { x: 0, y: 0 });
   return owner;
 }
 

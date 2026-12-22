@@ -69,7 +69,7 @@ function stopsOf(d: string, name: string, warn: Warn): Stop[] | null {
       prev.out = minus(toward(prev.at, q, 2 / 3), prev.at);
       stops.push({ at: end, in: minus(toward(end, q, 2 / 3), end), jump: false });
     }
-  });
+  }, { x: 0, y: 0 });
   return stops.length > 0 ? stops : null;
 }
 

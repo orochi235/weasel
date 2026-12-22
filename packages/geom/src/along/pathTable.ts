@@ -35,7 +35,7 @@ function controlsByAnchor(path: PolygonPath): (number[] | null)[] {
     if (cmd === PATH_M || cmd === PATH_L) out.push(null);
     else if (cmd === PATH_Q) out.push([coords[ci], coords[ci + 1]]);
     else if (cmd === PATH_C) out.push([coords[ci], coords[ci + 1], coords[ci + 2], coords[ci + 3]]);
-  });
+  }, { x: 0, y: 0 });
   return out;
 }
 

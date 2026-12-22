@@ -37,7 +37,7 @@ function curvedPerimeter(p: Path): number {
       sum += Math.hypot(p.coords[ci + k]! - x, p.coords[ci + k + 1]! - y);
       x = p.coords[ci + k]!; y = p.coords[ci + k + 1]!;
     }
-  });
+  }, { x: 0, y: 0 });
   return curved ? sum : 0;
 }
 

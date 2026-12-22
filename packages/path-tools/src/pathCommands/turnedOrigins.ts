@@ -27,6 +27,6 @@ export function turnedOrigins(
     if (cmd === PATH_Z) return;
     const n = cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2;
     for (let k = 0; k < n; k += 2) subOf[(ci + k) >> 1] = sub;
-  });
+  }, { x: 0, y: 0 });
   return origins.map((o) => (o && turned.has(subOf[o.a]!) ? { ...o, reversed: true as const } : o));
 }

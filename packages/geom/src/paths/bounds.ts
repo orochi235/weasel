@@ -74,7 +74,7 @@ export function drawnBoundsOf(path: Path): RectPath | null {
       default:
         throw new Error(`boundsOfPath: unknown command ${cmd}`);
     }
-  });
+  }, { x: 0, y: 0 });
 
   if (!seen) return null;
   return {

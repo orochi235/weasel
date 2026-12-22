@@ -72,9 +72,10 @@ export function pathToMultiPolygonAbout(
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
   const rings: Ring[] = [];
   let current: Ring | null = null;
-  let cx = 0, cy = 0;
+  const origin = originOf(path);
+  let cx = origin.x - (about?.x ?? 0), cy = origin.y - (about?.y ?? 0);
   // Where `Z` returns the pen, and so where a command after it starts.
-  let startX = 0, startY = 0;
+  let startX = cx, startY = cy;
   let ci = 0;
   const { commands } = path;
   const coords = coordsAbout(path, about);

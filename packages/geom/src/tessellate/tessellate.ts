@@ -156,7 +156,7 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
       default:
         throw new Error(`tessellate: unknown command code ${cmd}`);
     }
-  });
+  }, { x: 0, y: 0 });
 
   return { coords: out, contourStarts, anchorA, anchorB, anchorT };
 }

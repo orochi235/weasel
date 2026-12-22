@@ -213,7 +213,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
       default:
         throw new Error(`extractPolylines: unknown command code ${cmd}`);
     }
-  });
+  }, { x: 0, y: 0 });
 
   return b.finish();
 }
