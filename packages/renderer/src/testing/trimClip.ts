@@ -301,7 +301,7 @@ const ROUND_CLIP = pathFromD('M 100 10 C 160 10 190 50 190 80 C 190 120 150 150 
 const SECOND_CLIP = pathFromD('M 0 0 L 150 0 C 170 60 170 100 150 160 L 0 160 Z');
 
 /** Wrappers around a drawing, each one something else in the renderer that holds the stencil. */
-const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[]][] = [
+const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], probes?: [number, number][]][] = [
   ['a curved clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children }]],
   ['two nested curved clips', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', clip: SECOND_CLIP, children }] }]],
   ['an isolated group under a clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', isolate: true, children }] }]],
@@ -310,12 +310,12 @@ const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[]][] = [
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 20 L 180 20 L 180 70 L 20 70 Z')), fill: { paint: { color: '#20c060', opacity: 0.5 } } },
     ...children,
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 90 L 180 90 L 180 140 L 20 140 Z')), fill: { paint: { color: '#c02060', opacity: 0.5 } } },
-  ]],
+  ], [[30, 30], [30, 130]]],
 ];
 
 /** A translucent trimmed stroke inside each stencil user, against the stroke painted once inside the same. */
 export function stencilCases(antialias: boolean): void {
-  for (const [name, wrap] of STENCIL_USERS) {
+  for (const [name, wrap, probes = []] of STENCIL_USERS) {
     it(`marks and covers inside ${name}${antialias ? ', multisampled' : ''}`, () => {
       for (const trim of TRIMS) {
         const stroke: CommandStroke = { width: 9, cap: 'round', join: 'round', paint: { color: '#ffb000', opacity: 0.5 }, trim };
@@ -325,6 +325,11 @@ export function stencilCases(antialias: boolean): void {
         expect(rebuilt.programs).toBe(0);
         expect(clipped.programs, JSON.stringify(trim)).toBe(1);
         expect(inked(clipped.px)).toBeGreaterThan(0);
+        for (const [x, y] of probes) {
+          const alpha = ((H - 1 - y) * W + x) * 4 + 3;
+          expect(clipped.px[alpha], `fill at ${x},${y}`).toBeGreaterThan(0);
+          expect(rebuilt.px[alpha], `reference fill at ${x},${y}`).toBeGreaterThan(0);
+        }
         const near = antialias ? 0.75 : 1 / 16;
         const off = offCuts(clipped.px, rebuilt.px, cutsOf(zigzag, trim), edgesOf(zigzag, stroke), near, 0, 1);
         expect(off.slice(0, 8).map((at) => `${at} ${pixelAt(clipped.px, at)} vs ${pixelAt(rebuilt.px, at)}`), JSON.stringify(trim)).toEqual([]);
