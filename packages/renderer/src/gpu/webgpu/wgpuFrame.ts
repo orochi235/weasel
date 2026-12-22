@@ -126,7 +126,8 @@ export class Frame implements ResourceHost {
     if (this.pass) this.end();
     target.markUsed(this.serial);
     const pass: OpenPass = {
-      desc, target, encoder: null as unknown as GPURenderPassEncoder, viewport: desc.viewport, scissor: desc.scissor ?? null,
+      desc, target, encoder: null as unknown as GPURenderPassEncoder,
+      viewport: { ...desc.viewport }, scissor: desc.scissor ? { ...desc.scissor } : null,
       ndc: new Float32Array([1, 1, 0, 0]), ndcOffset: 0, ndcLap: -1, skip: false, pipeline: null,
     };
     const full = covers(desc.scissor, target.width, target.height);

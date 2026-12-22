@@ -167,14 +167,14 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setViewport(rect: GpuRect): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.viewport = rect;
+    pass.viewport = { ...rect };
     this.frame.applyViewport(pass);
   }
 
   setScissor(rect: GpuRect | null): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.scissor = rect;
+    pass.scissor = rect && { ...rect };
     this.frame.applyScissor(pass);
   }
 
