@@ -41,7 +41,7 @@ export function validKey(key: string): string {
 
 /** `key` with `_` before a leading digit, which no key may start with. */
 export function undigit(key: string): string {
-  return /^\d/.test(key) ? `_${key}` : key;
+  return /^\p{Nd}/u.test(key) ? `_${key}` : key;
 }
 
 /** `base`, or `base` with the first number from 2 that no key of `kids` holds. */
