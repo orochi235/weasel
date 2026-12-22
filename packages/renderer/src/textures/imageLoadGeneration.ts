@@ -1,20 +1,20 @@
-const loads = new WeakMap<HTMLImageElement, { count: number }>();
+import { createPart } from '@weasel-js/registry';
+
 let generation = 0;
 
 export function imageLoadGeneration(): number {
   return generation;
 }
 
+const loadsOf = createPart((image: HTMLImageElement) => {
+  const loads = { count: 0 };
+  image.addEventListener('load', () => {
+    loads.count++;
+    generation++;
+  }, { capture: true });
+  return loads;
+});
+
 export function imageLoadCount(image: HTMLImageElement): number {
-  let state = loads.get(image);
-  if (state === undefined) {
-    const watched = { count: 0 };
-    image.addEventListener('load', () => {
-      watched.count++;
-      generation++;
-    }, { capture: true });
-    loads.set(image, watched);
-    state = watched;
-  }
-  return state.count;
+  return loadsOf(image).count;
 }
