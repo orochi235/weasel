@@ -3,6 +3,7 @@ import { formatUnit, IMPERIAL_INCHES, resolveUnit, systemNameOf } from './units'
 import { qty } from './view';
 import { tag } from './quantity';
 import { unit } from './kinds/measure';
+import { rescaledTones, toneAt, type Tones } from './tones';
 import { scaleBar } from './scaleBar';
 
 const axes = { base: 'up', units: { up: 1, down: -1 } };
@@ -20,3 +21,20 @@ it('includes round lengths at an exact decimal fit', () => {
   expect(scaleBar({ scopes, pxPerUnit: 100, maxPx: 2 }).px).toBe(2);
   expect(scaleBar({ scopes, pxPerUnit: 100, maxPx: 1.99 }).px).toBe(1);
 });
+
+const stops = [
+  { from: 0, data: { color: '#0000ff', name: 'cold' } },
+  { from: 10, data: { color: '#ff0000', name: 'hot' } },
+];
+it.each<Tones>([{ stops }, { stops, blend: true }, { stops, over: [10, 10] }])(
+  'preserves tone ownership and color across a reversing conversion (%j)',
+  (tones) => {
+    const convert = (n: number) => 273.15 - n;
+    const mapped = rescaledTones(tones, convert, true);
+    const restored = rescaledTones(mapped, convert, true);
+    for (const n of [-1, 0, 1, 5, 9, 9.999, 10, 10.001, 11]) {
+      expect(toneAt(mapped, convert(n))).toEqual(toneAt(tones, n));
+      expect(toneAt(restored, n)).toEqual(toneAt(tones, n));
+    }
+  },
+);
