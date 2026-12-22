@@ -71,61 +71,66 @@ export class WeaselRenderer {
   constructor(opts: WeaselRendererOptions) {
     const { device, lossTarget } = opts.gpu ? { ...openWebGPU(opts.gpu), lossTarget: null } : openWebGL(opts);
     this.gpu = device;
-    this.effectTargets = new EffectTargets(this.gpu);
-    this.programs = new CustomPrograms(this.gpu);
-    this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
-    this.tileTextures = new TileTextures(this.gpu);
-    this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
-      () => {
-        this.beginFrame();
-        this.res.textLayers.beginBake();
-        this.effectTargets.beginBake();
-        this.res.imageCache.beginOffscreen();
-      },
-      (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
-        flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
-      () => {
-        this.res.imageCache.endOffscreen();
-        this.res.meshCache.freeTransient();
-        this.res.textLayers.endBake();
-        this.effectTargets.endBake();
-      });
-    this.paintScratch = new PaintScratch(this.gpu);
+    try {
+      this.effectTargets = new EffectTargets(this.gpu);
+      this.programs = new CustomPrograms(this.gpu);
+      this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
+      this.tileTextures = new TileTextures(this.gpu);
+      this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
+        () => {
+          this.beginFrame();
+          this.res.textLayers.beginBake();
+          this.effectTargets.beginBake();
+          this.res.imageCache.beginOffscreen();
+        },
+        (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
+          flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
+        () => {
+          this.res.imageCache.endOffscreen();
+          this.res.meshCache.freeTransient();
+          this.res.textLayers.endBake();
+          this.effectTargets.endBake();
+        });
+      this.paintScratch = new PaintScratch(this.gpu);
 
-    // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
-    // strokes, bits 1-7 for clip depth (`renderer/draw.ts`). Without a stencil
-    // buffer both render wrong rather than not at all, so refuse the context
-    // instead of painting a plausible lie. A stub that cannot answer is not a
-    // stencil-less context — only an explicit `false` is.
-    if (this.gpu.limits.stencil === false) {
-      throw new Error(
-        'WeaselRenderer: the supplied WebGL2 context has no stencil buffer. '
-        + 'Create it with { stencil: true } — clips and even-odd fills need one.',
-      );
+      // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
+      // strokes, bits 1-7 for clip depth (`renderer/draw.ts`). Without a stencil
+      // buffer both render wrong rather than not at all, so refuse the context
+      // instead of painting a plausible lie. A stub that cannot answer is not a
+      // stencil-less context — only an explicit `false` is.
+      if (this.gpu.limits.stencil === false) {
+        throw new Error(
+          'WeaselRenderer: the supplied WebGL2 context has no stencil buffer. '
+          + 'Create it with { stencil: true } — clips and even-odd fills need one.',
+        );
+      }
+
+      this.widthCss = opts.width;
+      this.heightCss = opts.height;
+      this.dpr = opts.dpr;
+      this.imageMinification = opts.imageMinification ?? 'auto';
+      this.flattenTolerance = opts.flattenTolerance;
+      this.bakeBudget = opts.bakeBudget ?? DEFAULT_BAKE_BUDGET;
+      this.textOutlineMinScreenSize = opts.textOutlineMinScreenSize ?? OUTLINE_MIN_SCREEN_PX;
+
+      this.canvas = opts.gpu?.canvas ?? opts.canvas ?? null;
+      if (this.canvas) sizeCanvas(this.canvas, opts.width, opts.height, opts.dpr);
+      this.gpu.beginFrame();
+
+      const res = new ContextResources(this.gpu, this.imageMinification);
+      this.res = res;
+      registerRendererParts(this, () => ({
+        drawBatch: res.drawBatch, batchVariants: res.batchVariants, meshCache: res.meshCache,
+        textureCache: res.textureCache, imageCache: res.imageCache, gradRamps: res.gradRamps,
+        groupState: this.groupState,
+      }));
+      // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
+      // A context lost before this was built sent its loss event to no one.
+      this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
+    } catch (error) {
+      device.dispose?.();
+      throw error;
     }
-
-    this.widthCss = opts.width;
-    this.heightCss = opts.height;
-    this.dpr = opts.dpr;
-    this.imageMinification = opts.imageMinification ?? 'auto';
-    this.flattenTolerance = opts.flattenTolerance;
-    this.bakeBudget = opts.bakeBudget ?? DEFAULT_BAKE_BUDGET;
-    this.textOutlineMinScreenSize = opts.textOutlineMinScreenSize ?? OUTLINE_MIN_SCREEN_PX;
-
-    this.canvas = opts.gpu?.canvas ?? opts.canvas ?? null;
-    if (this.canvas) sizeCanvas(this.canvas, opts.width, opts.height, opts.dpr);
-    this.gpu.beginFrame();
-
-    const res = new ContextResources(this.gpu, this.imageMinification);
-    this.res = res;
-    registerRendererParts(this, () => ({
-      drawBatch: res.drawBatch, batchVariants: res.batchVariants, meshCache: res.meshCache,
-      textureCache: res.textureCache, imageCache: res.imageCache, gradRamps: res.gradRamps,
-      groupState: this.groupState,
-    }));
-    // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
-    // A context lost before this was built sent its loss event to no one.
-    this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
   }
 
   /**
