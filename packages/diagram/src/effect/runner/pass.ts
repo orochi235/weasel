@@ -3,7 +3,7 @@ import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../dr
 import type { EffectPipeline, EffectPort, EffectRun, EffectStage, EffectStageRun } from '../types';
 import { runOrder } from './order';
 import { paramValues } from './params';
-import { closeBitmaps } from './previews';
+import { createPreviewLedger } from './previews';
 import type { EffectEvaluator, EffectEvaluators, EffectValueKind, EffectValueKinds } from './types';
 
 /** Options for `runPipeline` and `createEffectRunner`. */
@@ -38,6 +38,13 @@ export interface EffectPass {
 
 /** A pass over `pipeline` that has evaluated nothing yet. */
 export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): EffectPass {
+  return createOwnedPass(pipeline, opts, createPreviewLedger(), false);
+}
+
+export function createOwnedPass(
+  pipeline: EffectPipeline, opts: RunPipelineOptions, ledger: ReturnType<typeof createPreviewLedger>, releasePreviews = true,
+): EffectPass {
+  const held = ledger.hold();
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const queue = runOrder(pipeline).order;
   // The outputs of each stage that ran, which feed the stages after it.
@@ -56,6 +63,7 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   const shown = async (stage: EffectStage, inputs: Readonly<Record<string, unknown>>, outputs: Readonly<Record<string, unknown>>) => {
     const values: Record<string, string> = {};
     const previews: Record<string, ImageBitmap> = {};
+    const added: ImageBitmap[] = [];
     try {
       for (const port of shownPorts(stage)) {
         const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
@@ -66,10 +74,13 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
           .filter((text) => text !== undefined);
         if (texts.length > 0) setOwn(values, port.id, texts.join(', '));
         const preview = opts.previews === false || items.length !== 1 ? undefined : await kind?.preview?.(items[0], size);
-        if (preview !== undefined) setOwn(previews, port.id, preview);
+        if (preview !== undefined) {
+          if (held.add(preview)) added.push(preview);
+          setOwn(previews, port.id, preview);
+        }
       }
     } catch (err) {
-      closeBitmaps(Object.values(previews));
+      for (const bitmap of added) held.remove(bitmap);
       throw err;
     }
     return {
@@ -127,6 +138,7 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   let disposed = false;
 
   const release = () => {
+    if (releasePreviews) held.release();
     disposeOutputs(owned, sources, kindOf);
     made.clear();
     owned.length = 0;

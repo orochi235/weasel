@@ -21,7 +21,7 @@ const EVAL: EffectEvaluators = {
 
 /** A stand-in bitmap that records being closed. */
 const bitmap = () => {
-  const b = { closed: false, close: () => { b.closed = true; } };
+  const b = { closed: false, close: vi.fn(() => { b.closed = true; }) };
   return b as unknown as ImageBitmap & { closed: boolean };
 };
 const PREVIEWED: EffectValueKinds = { number: { preview: () => bitmap() } };
@@ -144,6 +144,73 @@ describe('createEffectRunner', () => {
     expect(current.closed).toBe(false);
     runner.dispose();
     expect(current.closed).toBe(true);
+  });
+
+  it('keeps previews shared by a run newer than the drawn run', async () => {
+    const a = bitmap();
+    const b = bitmap();
+    let current = a;
+    const runner = createEffectRunner({
+      pipeline: PIPELINE, evaluators: EVAL, kinds: { number: { preview: () => current } },
+    });
+    await runner.run();
+    current = b;
+    await runner.run();
+    const middle = runner.state.run;
+    current = a;
+    await runner.run();
+    runner.drawn(middle);
+    expect(a.closed).toBe(false);
+    runner.dispose();
+    expect(a.closed).toBe(true);
+    expect(b.closed).toBe(true);
+  });
+
+  it('keeps a published bitmap when dropping an active step pass that also uses it', async () => {
+    const shared = bitmap();
+    const runner = createEffectRunner({
+      pipeline: PIPELINE, evaluators: EVAL, kinds: { number: { preview: () => shared } },
+    });
+    await runner.run();
+    let ready!: () => void;
+    let resume!: () => void;
+    const started = new Promise<void>((resolve) => { ready = resolve; });
+    const paused = new Promise<void>((resolve) => { resume = resolve; });
+    runner.setOptions({ kinds: { number: { preview: async () => {
+      ready();
+      await paused;
+      return shared;
+    } } } });
+    const step = runner.step();
+    await started;
+    runner.reset();
+    resume();
+    await step;
+    expect(shared.close).not.toHaveBeenCalled();
+    runner.dispose();
+    expect(shared.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('acknowledges delayed clears in order across multiple resets', async () => {
+    const runner = createEffectRunner({ pipeline: PIPELINE, evaluators: EVAL, kinds: PREVIEWED });
+    const publish = async () => {
+      await runner.run();
+      return runner.state.run!.stages.t!.previews!.out as ReturnType<typeof bitmap>;
+    };
+    const first = await publish();
+    runner.reset();
+    const second = await publish();
+    runner.reset();
+    const third = await publish();
+    runner.drawn(undefined);
+    expect(first.closed).toBe(true);
+    expect(second.closed).toBe(false);
+    expect(third.closed).toBe(false);
+    runner.drawn(undefined);
+    expect(second.closed).toBe(true);
+    expect(third.closed).toBe(false);
+    runner.dispose();
+    expect(third.closed).toBe(true);
   });
 
   it('keeps the previews a step run carries forward from one step to the next', async () => {

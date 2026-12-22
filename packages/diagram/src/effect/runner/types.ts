@@ -40,7 +40,8 @@ export interface EffectValueKind {
   /** The value as text for a value row. Default `String(value)` for a
    *  number, string, or boolean, and nothing for anything else. */
   show?(value: unknown): string;
-  /** The value as a picture of `size`, for a preview slot. */
+  /** The value as a picture of `size`, for a preview slot. The runner closes the bitmap once
+   * no run holds it. A kind may return the same bitmap again while a run still holds it. */
   preview?(value: unknown, size: { width: number; height: number }): ImageBitmap | Promise<ImageBitmap> | undefined;
   /** Frees what the value holds, once nothing reads it again. */
   dispose?(value: unknown): void;

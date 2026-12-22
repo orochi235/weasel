@@ -1557,6 +1557,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- Ruled 2026-12-22 (fixer's call): an effect runner acknowledges the oldest pending reset on
+  `drawn(undefined)`. Callers acknowledge displayed states in order, once each. A skipped clear can keep
+  previews alive until a later draw or disposal. A reset token would identify skipped clears but change the API.
+
 - 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
   Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays
   quiet while it keeps that size. Where the box stands is never reported: an empty one dragged elsewhere says nothing.
