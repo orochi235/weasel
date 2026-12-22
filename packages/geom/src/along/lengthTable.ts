@@ -35,7 +35,8 @@ export interface LengthSpan {
 
 /** A path's arc length in pen order: subpaths in order, the lift between them covering no distance. */
 export interface LengthTable<Dim extends 2 | 3 = 2 | 3> {
-  readonly [INTERNALS]: LengthTableInternals;
+  /** Held by a table `lengthTable` built, and opaque. */
+  readonly [INTERNALS]: object;
   readonly dim: Dim;
   readonly runs: readonly LengthRun[];
   /** Pen-order length, closing edges included. */
@@ -118,7 +119,7 @@ export function segmentArc(t: LengthTable, r: number, i: number): SegmentArc | n
 
 /** @internal */
 export function tableInternals(t: LengthTable): LengthTableInternals {
-  const hit = t[INTERNALS];
+  const hit = t[INTERNALS] as LengthTableInternals | undefined;
   if (!hit) throw new Error('LengthTable: not built by lengthTable(); build one with it rather than by hand');
   return hit;
 }
