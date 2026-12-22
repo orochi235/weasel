@@ -138,4 +138,4 @@ export type {
   TextOutlineSource, TextNodeSource, TextPaintPath, TextToPathOptions, TextOutlinesFailure,
 } from './textToPath';
 
-export { rejoinSplitPairs } from './runs/codePointCuts';
+export { rejoinSplitPairs, type PairRun } from './runs/codePointCuts';
