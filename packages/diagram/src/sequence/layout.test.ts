@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEQ_FIXTURE as data } from './fixture';
+import { messageReach } from './layer';
 import { sequenceLayout } from './layout';
 import { SEQ } from './metrics';
 import type { SequenceData } from './types';
@@ -162,7 +163,7 @@ it('contains nested fragments and activations in the root bounds', () => {
     participants,
     steps: Array.from({ length: 14 }, () => ({ kind: 'activate', participant: 'a' })),
   });
-  expect(Math.min(...fragments.fragments.map((f) => f.box.x))).toBeGreaterThanOrEqual(0);
+  expect.soft(Math.min(...fragments.fragments.map((f) => f.box.x))).toBeGreaterThanOrEqual(0);
   expect(Math.max(...bars.activations.map((a) => a.box.x + a.box.width))).toBeLessThanOrEqual(bars.width);
 });
 
@@ -180,4 +181,14 @@ it('keeps the number badge clear of a self-message label', () => {
   const layout = sequenceLayout({ participants: [{ id: 'a' }], autonumber: 100, steps: [msg('m', 'a', 'a', 'retry')] });
   const { number, text } = layout.messages[0]!;
   expect(text!.y + text!.height).toBeLessThanOrEqual(number!.box.y);
+});
+
+it('includes the entire autonumber badge in the message grip', () => {
+  const layout = sequenceLayout({ participants: [{ id: 'a' }, { id: 'b' }], autonumber: 1, steps: [msg('m', 'a', 'b')] });
+  const message = layout.messages[0]!;
+  const grip = messageReach(message);
+  const badge = message.number!.box;
+  expect(grip.x).toBeLessThanOrEqual(badge.x);
+  expect(grip.y).toBeLessThanOrEqual(badge.y);
+  expect(grip.y + grip.height).toBeGreaterThanOrEqual(badge.y + badge.height);
 });
