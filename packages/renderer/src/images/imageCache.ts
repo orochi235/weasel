@@ -256,8 +256,11 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   if (wanted === undefined) return;
   const grow = wanted > v.scale;
   if (grow && v.shrunkTo === v.scale) v.floor = Math.max(v.floor, wanted);
-  const target = grow ? wanted : Math.max(wanted, v.floor);
-  if (!grow && target * SHRINK_SLACK > v.scale) return;
+  const side = maxImageTextureSide();
+  const bitmap = entry.bitmap;
+  const exceedsSide = bitmap !== undefined && Math.max(bitmap.width, bitmap.height) > side;
+  const target = grow || exceedsSide ? wanted : Math.max(wanted, v.floor);
+  if (!grow && !exceedsSide && target * SHRINK_SLACK > v.scale) return;
   if (v.failed.has(target)) return;
 
   v.pending = target;
