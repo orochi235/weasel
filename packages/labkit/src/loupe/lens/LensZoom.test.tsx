@@ -44,3 +44,10 @@ test('another pointer lifting does not end the press', async () => {
   await Promise.resolve();
   expect(onRelease).not.toHaveBeenCalled();
 });
+
+test.each([1, 2])('a non-primary button (%i) does not hand the keys back', (button) => {
+  const { onRelease, thumb } = mount();
+  fireEvent.pointerDown(thumb, { pointerId: 3, button });
+  fireEvent.pointerUp(document, { pointerId: 3, button });
+  expect(onRelease).not.toHaveBeenCalled();
+});

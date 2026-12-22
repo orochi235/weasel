@@ -1,6 +1,6 @@
 import { multiplier, qty } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
-import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { isPrimaryPress, openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
 import {
@@ -63,7 +63,7 @@ export function LensZoom<C>({
   };
   const watchPress = (down: ReactPointerEvent) => {
     // A second pointer leaves the first in charge.
-    if (press.current?.active) return;
+    if (!isPrimaryPress(down) || press.current?.active) return;
     // The slider runs the drag and takes its Escape: this only hears the press end, which a press that moved nothing
     // tells the slider's callbacks nothing of.
     press.current = openPointerSession(
