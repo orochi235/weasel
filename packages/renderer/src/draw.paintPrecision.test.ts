@@ -43,6 +43,7 @@ const SQUARE: PolygonPath = stencilledEvenOdd({
 /** What the link reports for the mesh gradient's program, as far as these tests read it. */
 const MESH_UNIFORMS = [
   { name: 'u_model', type: 0x8B5B, size: 1 },
+  { name: 'u_origin', type: 0x8B50, size: 1 },
   { name: 'u_worldInv', type: 0x8B5B, size: 1 },
   { name: 'u_meshSize', type: 0x8B50, size: 1 },
 ];
