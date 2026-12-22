@@ -234,3 +234,14 @@ describe('schema descriptions', () => {
     ]);
   });
 });
+
+it('evaluates sibling visibility inside a group whose key contains a backslash', () => {
+  const key = 'tools\\draft';
+  const schema = f.schema({
+    [key]: f.group({
+      enabled: f.boolean(true),
+      size: f.number(1).showIf({ path: 'enabled' }),
+    }),
+  });
+  expect(answerSchema(schema, schema.defaults()).hidden).toEqual([]);
+});
