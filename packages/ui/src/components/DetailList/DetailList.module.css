@@ -80,6 +80,13 @@
   overflow-wrap: normal;
 }
 
+/* Keep figure spacing, but let narrow stacked rows break before digits can be clipped. */
+.list[data-layout='block'] .figures {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .dot {
   flex: none;
   align-self: center;
