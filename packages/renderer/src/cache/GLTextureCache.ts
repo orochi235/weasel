@@ -108,8 +108,9 @@ export class GLTextureCache {
       // A draw can name an id the registry dropped after this frame's sweep; the next sweep must judge it.
       this.sweptVersion = -1;
     }
+    const uploaded = this.ensure(id, source, wrap, true);
     this.drew?.(source);
-    return this.ensure(id, source, wrap, true);
+    return uploaded;
   }
 
   /** Whether `uploadRegistered(id, source)` would send new pixels to a

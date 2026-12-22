@@ -132,7 +132,10 @@ export class GLImageCache {
   /** Count `key` as drawn this frame though another cache holds its texture: a registered
    *  texture's source, which is the image cache's own bitmap for an image pattern. */
   noteDrawn(key: object): void {
-    if (this.offscreenDepth === 0) this.drawn.at.set(key, this.drawn.frame);
+    if (this.offscreenDepth === 0) {
+      live.add(this.ref);
+      this.drawn.at.set(key, this.drawn.frame);
+    }
   }
 
   /** Delete the textures of sources collected since the last call. */
@@ -142,19 +145,19 @@ export class GLImageCache {
     this.pendingDeletes.length = 0;
   }
 
-  /** Delete `key`'s texture, if it has one. */
+  /** Forget the draw record and delete any texture owned for `key`. */
   release(key: object): void {
+    this.drawn.at.delete(key);
     const tex = this.map.get(key);
     if (!tex) return;
     this.gpu.deleteTexture(tex);
     this.textures.delete(tex);
     this.finalizer.unregister(key);
     this.map.delete(key);
-    this.drawn.at.delete(key);
     this.mipped.delete(key);
   }
 
-  /** Delete every texture this cache uploaded, forget them, and, until it uploads again, stop answering
+  /** Delete every texture this cache uploaded, forget them, and, until it uploads or records a draw again, stop answering
    *  {@link releaseImageSource} and {@link maxImageTextureSide}. Idempotent. */
   dispose(): void {
     for (const tex of this.textures) this.gpu.deleteTexture(tex);
@@ -175,9 +178,11 @@ export class GLImageCache {
   }
 
   upload(key: object, source: TexSource): GpuTexture {
-    this.noteDrawn(key);
     const existing = this.map.get(key);
-    if (existing) return existing;
+    if (existing) {
+      this.noteDrawn(key);
+      return existing;
+    }
 
     const tex = this.gpu.createTexture('rgba8', { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' },
       { source, premultiply: true });
@@ -191,6 +196,7 @@ export class GLImageCache {
     // A disposed cache uploading again answers the module-level queries again.
     live.add(this.ref);
     this.finalizer.register(key, tex, key);
+    this.noteDrawn(key);
     return tex;
   }
 
