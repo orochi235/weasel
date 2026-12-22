@@ -10,7 +10,7 @@
  * generation, the marker refs and whatever fields each head declares it reads.
  * A head that does not declare them may read any field, so for it the stroke
  * as the command carried it — before any `{ px }` length was resolved — joins
- * the key by identity. The trim is not in the key: it only moves the heads.
+ * the key by identity, alongside the resolved dash lengths and offset. The trim only moves the heads.
  * Paint is applied over the cached geometry, so a new paint reuses the shapes.
  */
 
@@ -116,7 +116,7 @@ export function cachedMarkerHeads(
     refKey(stroke.markerStart),
     refKey(stroke.markerMid),
     refKey(stroke.markerEnd),
-    reads ?? '',
+    reads ?? [stroke.dash, stroke.dashOffset],
     screenSpaceKey(spaces.start),
     screenSpaceKey(spaces.mid),
     screenSpaceKey(spaces.end),
