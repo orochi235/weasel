@@ -12,7 +12,7 @@
 
 import { after } from '@weasel-js/registry';
 import { moveEndsPress } from './moveSampler';
-import { keyReleases, physicalKeyOf } from './eventRecords';
+import { keyReleases, physicalKeyOf, type RecordedKey } from './eventRecords';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
@@ -79,11 +79,8 @@ function shiftOf(rec: Recording, canvas: Element): Shift {
 }
 
 /** `rec`'s position, moved with the canvas. */
-function clientOf(rec: RecordedEvent, shift: Shift): { clientX?: number; clientY?: number } {
-  return {
-    ...(rec.clientX === undefined ? {} : { clientX: rec.clientX + shift.dx }),
-    ...(rec.clientY === undefined ? {} : { clientY: rec.clientY + shift.dy }),
-  };
+function clientOf(rec: Extract<RecordedEvent, { clientX: number }>, shift: Shift): { clientX: number; clientY: number } {
+  return { clientX: rec.clientX + shift.dx, clientY: rec.clientY + shift.dy };
 }
 
 function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
@@ -98,7 +95,7 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
  * A recorded move leaves out the fields its press already carries; `press` supplies them.
  * `primary` is whether the event's pointer is its type's primary one.
  */
-function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
+function buildPointerEvent(rec: Extract<RecordedEvent, { clientX: number }>, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
   const from = rec.type === 'pointermove' && press ? press : rec;
   return new PointerEvent(rec.type, {
     bubbles: rec.type !== 'pointerleave',
@@ -122,7 +119,7 @@ function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined,
 /** The presses held at each point of a replay, by pointer, in the order they went down, each with whether its pointer
  *  was primary. */
 class HeldPresses {
-  private readonly byId = new Map<number, { press: RecordedEvent; primary: boolean }>();
+  private readonly byId = new Map<number, { press: Extract<RecordedEvent, { clientX: number }>; primary: boolean }>();
 
   /** The press a pointer event belongs to: its own pointer's, or for a move that names
    *  none, the latest held. */
@@ -163,7 +160,7 @@ class HeldPresses {
 
 /** The keys a replay holds down, by physical key. */
 class HeldKeys {
-  private readonly byKey = new Map<string, RecordedEvent>();
+  private readonly byKey = new Map<string, RecordedKey>();
 
   track(rec: RecordedEvent): void {
     const physical = physicalKeyOf(rec);
@@ -177,7 +174,7 @@ class HeldKeys {
   }
 }
 
-function buildWheelEvent(rec: RecordedEvent, shift: Shift): WheelEvent {
+function buildWheelEvent(rec: Extract<RecordedEvent, { clientX: number }>, shift: Shift): WheelEvent {
   return new WheelEvent('wheel', {
     bubbles: true,
     cancelable: true,
@@ -190,12 +187,12 @@ function buildWheelEvent(rec: RecordedEvent, shift: Shift): WheelEvent {
   });
 }
 
-function buildKeyboardEvent(rec: RecordedEvent): KeyboardEvent {
+function buildKeyboardEvent(rec: Extract<RecordedEvent, { key: string }>): KeyboardEvent {
   return new KeyboardEvent(rec.type, {
     bubbles: true,
     cancelable: true,
     composed: true,
-    key: rec.key ?? '',
+    key: rec.key,
     code: rec.code ?? '',
     repeat: rec.repeat ?? false,
     ...decodeModifiers(rec),

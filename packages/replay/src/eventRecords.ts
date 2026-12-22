@@ -1,5 +1,5 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
-import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type RecordedEvent } from './recording';
+import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type PointerType, type RecordedEvent } from './recording';
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
  *  changes the `key` its release reports. */
@@ -27,7 +27,7 @@ export function penOf(pe: PointerEvent): Pick<RecordedEvent, 'pressure' | 'tiltX
 }
 
 /** A press, release or cancel, with everything a replay needs to rebuild it. */
-export function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number, target: Target): RecordedEvent {
+export function pressRecordOf(type: PointerType, pe: PointerEvent, t: number, target: Target): RecordedEvent {
   return {
     type,
     t,
@@ -97,7 +97,7 @@ export function wheelRecordOf(we: WheelEvent, t: number, target: Target): Record
   };
 }
 
-export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, target: Target): RecordedEvent {
+export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, target: Target): RecordedKey {
   return {
     type,
     t,
@@ -109,7 +109,9 @@ export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: num
   };
 }
 
-export function keyReleases(held: Iterable<RecordedEvent>): RecordedEvent[] {
+export type RecordedKey = Extract<RecordedEvent, { key: string }>;
+
+export function keyReleases(held: Iterable<RecordedKey>): RecordedKey[] {
   const remaining = new Set(held);
   return [...remaining].map((down) => {
     remaining.delete(down);
@@ -123,7 +125,10 @@ export function keyReleases(held: Iterable<RecordedEvent>): RecordedEvent[] {
         case 'AltGraph': m |= MOD_ALTGRAPH; break;
       }
     }
-    const { repeat, altKey, ctrlKey, metaKey, shiftKey, m: previous, ...identity } = down;
-    return { ...identity, type: 'keyup', ...(m ? { m } : {}) };
+    return {
+      type: 'keyup', key: down.key, t: down.t, target: down.target,
+      ...(down.code ? { code: down.code } : {}),
+      ...(m ? { m } : {}),
+    };
   });
 }

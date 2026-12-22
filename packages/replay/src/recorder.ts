@@ -5,9 +5,9 @@
  */
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
-import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
+import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
-import { KEY_TYPES, POINTER_TYPES, type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile } from './recording';
+import { KEY_TYPES, POINTER_TYPES, type PointerType, type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile } from './recording';
 
 export {
   decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
@@ -115,7 +115,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
 
   const pointers = new PointerLog(add);
-  const handlePointer = (type: RecordedEvent['type']) => (e: Event): void => {
+  const handlePointer = (type: PointerType) => (e: Event): void => {
     const pe = e as PointerEvent;
     if (type === 'pointermove') pointers.move(pe, now(), classifyTarget(pe.target));
     else if (type === 'pointerleave') {
@@ -141,7 +141,7 @@ export function createInputRecorder<TView = unknown>(opts: {
     add(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
   };
   /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
-  const keysDown = new Map<string, RecordedEvent>();
+  const keysDown = new Map<string, RecordedKey>();
   const chords = createFieldChords((rec, addedKey) => {
     const at = events.indexOf(rec);
     if (at >= 0) events.splice(at, 1);

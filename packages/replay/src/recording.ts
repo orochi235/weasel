@@ -40,9 +40,10 @@ export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointe
 export const KEY_TYPES = ['keydown', 'keyup'] as const;
 export const MOUSE_TYPES = ['wheel', 'contextmenu'] as const;
 
-/** One input event as recorded: its type, its time since `start()`, and the fields replay needs to fire it again. */
-export interface RecordedEvent {
-  type: (typeof POINTER_TYPES | typeof KEY_TYPES | typeof MOUSE_TYPES)[number];
+export type PointerType = (typeof POINTER_TYPES)[number];
+export type KeyType = (typeof KEY_TYPES)[number];
+
+interface EventFields {
   /** Milliseconds since `start()`. Monotonic; first event is near 0. */
   t: number;
   clientX?: number;
@@ -84,6 +85,12 @@ export interface RecordedEvent {
    *  document, or "other" (replay falls back to the canvas). */
   target: 'canvas' | 'document' | 'other';
 }
+
+/** Positioned events require client coordinates. Keyboard events require the key reported by the browser. */
+export type RecordedEvent = EventFields & (
+  | { type: PointerType | (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
+  | { type: KeyType; key: string }
+);
 
 /** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.
  *  Falls back to the deprecated boolean fields so legacy recordings still replay. */

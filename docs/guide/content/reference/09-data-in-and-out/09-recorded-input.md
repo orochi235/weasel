@@ -75,6 +75,8 @@ is what checks the scene and view.
 
 ### Events
 
+Positioned events require both client coordinates, and keyboard events require a key.
+
 `RecordedEvent` holds one event: its `type`, its time `t`, its `target`, and the fields replay needs to fire it
 again. A field the event did not have, or that holds its default, is omitted, so a file stays small.
 
@@ -83,7 +85,7 @@ again. A field the event did not have, or that holds its default, is omitted, so
 | `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
-| `clientX`, `clientY` | pointer, wheel | Client pixels. |
+| `clientX`, `clientY` | pointer, wheel, context menu | Client pixels. |
 | `button`, `buttons` | presses; moves that change buttons | A move carries them only when its buttons differ from its press's or changed on this move. |
 | `pointerType`, `pointerId` | presses; some moves | [How moves are recorded](#how-moves-are-recorded). |
 | `isPrimary` | presses | `false` for a pointer that was not its type's primary one, such as a second finger; omitted when it was. |
