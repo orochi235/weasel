@@ -123,7 +123,7 @@ describe('captureHost', () => {
     expect(doc.documentElement.getAttribute('height')).toBe('900');
     expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 320 900');
     // The host is the size container a story's `100cqb` reads, so its copy keeps the host's size for cells to lay out as live.
-    const css = doc.getElementsByTagName('style')[0]?.textContent ?? '';
+    const css = Array.from(doc.getElementsByTagName('style'), (sheet) => sheet.textContent).join('\n');
     expect(css).toContain('[data-fg-capture] > .fg-story{width:320px;height:200px;contain:none;overflow:visible}');
     expect(css).toContain('[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}');
   });
@@ -162,6 +162,32 @@ describe('captureHost', () => {
     const options = doc.getElementsByTagName('option');
     expect([options[0]?.hasAttribute('selected'), options[1]?.hasAttribute('selected')]).toEqual([false, true]);
     expect(text!.getAttribute('value')).toBe('default');
+  });
+
+  it('flattens shadow hosts after a select whose live selection is empty', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<select><option>One</option></select><div class="component"></div><p>Following</p>';
+    host.querySelector('select')!.selectedIndex = -1;
+    const shadow = host.querySelector('.component')!.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<span>Shadow content</span>';
+    document.body.append(host);
+    cleanups.push(() => host.remove());
+
+    const copy = parse(captureHost(host).markup);
+    expect(copy.querySelector('select option[disabled]')?.textContent).toBe('');
+    expect(copy.querySelector('.component span')?.textContent).toBe('Shadow content');
+    expect(copy.querySelector('p')?.textContent).toBe('Following');
+  });
+
+  it('copies mixed checkbox selectors without changing quoted CSS text', () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = 'input:indeterminate::before { content: ":indeterminate"; }';
+    document.head.append(sheet);
+    cleanups.push(() => sheet.remove());
+
+    const markup = captureHost(document.createElement('div')).markup;
+    expect(markup).toContain('input:is(:indeterminate, [data-fg-indeterminate])::before');
+    expect(markup).toContain('content: ":indeterminate"');
   });
 
   it("pictures each canvas by its pixels, keeping the canvas so its rules and box hold", () => {

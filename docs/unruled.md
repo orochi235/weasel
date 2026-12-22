@@ -6306,3 +6306,10 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 819: text run grammars
 
 - 2026-12-22 (the fixer's call): The Markdown reader and writer reject duplicate marker spellings in a run grammar. Each delimiter and repeat count identifies one marker.
+
+## Audit scour fix 851: forge global pins
+
+- 2026-12-22 (the fixer's call): `defineShellConfig` rejects a global name containing a dot. The lab uses dots to
+  separate path segments, so such a name cannot identify a single global pin.
+- 2026-12-22 (the fixer's call): `defineShellConfig` rejects duplicate option values within a global. A pin stores
+  the value alone, so every option in the same global needs its own value.

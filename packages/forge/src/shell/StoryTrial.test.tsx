@@ -200,7 +200,7 @@ describe('StoryTrial', () => {
     const entry = { id: 'test-seeded--seeded', title: 'Test/Seeded', name: 'Seeded', exportName: 'Seeded', file: '/seeded.stories.tsx' };
     const globals = { mode: { label: 'Mode', default: 'light', options: [{ value: 'light', label: 'Light' }] } };
     const instrument = documentInstrument({ entry, loaded: { kind: 'story', story: seeded! }, setup: {}, globals });
-    instrument.initialState(defaultConfigOf(instrument));
+    expect(instrument.initialState(defaultConfigOf(instrument))).toBeUndefined();
     expect(seen).toHaveBeenCalledWith({ n: 1 });
   });
 

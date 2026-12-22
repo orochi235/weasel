@@ -5,11 +5,14 @@ import type { MountedWorkshop } from './mountWorkshop';
 /** The part of vite's `import.meta.hot` the workshop listens on. */
 export interface HotEvents {
   on(event: string, listener: (data: never) => void): void;
+  off(event: string, listener: (data: never) => void): void;
 }
 
 /** What the shell entry hands an accepted importers module to. */
 export interface FollowedEdits {
   importers(next: FrameImporters | undefined): void;
+  /** Stops hot updates before the workshop unmounts. */
+  dispose(): void;
   /** Hands the workshop the graph `deps.js` first loaded with, unless a newer one was already pushed. */
   dependencies(initial: ComponentGraph): void;
 }
@@ -23,25 +26,35 @@ export interface FollowedEdits {
 export function followEdits(hot: HotEvents | undefined, workshop: MountedWorkshop): FollowedEdits {
   const stale = new Set<string>();
   let pushed = false;
-  hot?.on('forge:index', (next: readonly IndexEntry[]) => workshop.setIndex(next));
-  hot?.on('forge:deps', (next: ComponentGraph) => {
-    pushed = true;
-    workshop.setDependencies(next);
-  });
-  hot?.on('forge:story', ({ file }: { file: string }) => {
-    stale.add(file);
-    workshop.revise();
-  });
-  hot?.on('vite:beforeUpdate', () => workshop.revise());
+  let disposed = false;
+  const listeners = [
+    ['forge:index', (next: readonly IndexEntry[]) => workshop.setIndex(next)],
+    ['forge:deps', (next: ComponentGraph) => {
+      pushed = true;
+      workshop.setDependencies(next);
+    }],
+    ['forge:story', ({ file }: { file: string }) => {
+      stale.add(file);
+      workshop.revise();
+    }],
+    ['vite:beforeUpdate', () => workshop.revise()],
+  ] as const;
+  for (const [event, listener] of listeners) hot?.on(event, listener);
   return {
     importers(next) {
-      if (!next) return;
+      if (disposed || !next) return;
       workshop.setImporters(next);
       for (const file of stale) workshop.reloadStory(file);
       stale.clear();
     },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const [event, listener] of listeners) hot?.off(event, listener);
+      stale.clear();
+    },
     dependencies(initial) {
-      if (!pushed) workshop.setDependencies(initial);
+      if (!disposed && !pushed) workshop.setDependencies(initial);
     },
   };
 }

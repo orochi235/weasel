@@ -40,6 +40,12 @@ export const varsReported = (frame: TrialFrame): boolean => frame.vars !== UNREP
 
 const NO_FRAME: TrialFrame = { send: null, vars: UNREPORTED, audit: null, a11y: null };
 
+const clearAudits = new WeakMap<TrialFrames, (trialId: string) => void>();
+
+export function clearFrameAudit(frames: TrialFrames | null, trialId: string): void {
+  if (frames) clearAudits.get(frames)?.(trialId);
+}
+
 export function createTrialFrames(): TrialFrames {
   const frames = new Map<string, TrialFrame>();
   const connections = new Map<string, object>();
@@ -51,7 +57,7 @@ export function createTrialFrames(): TrialFrames {
     frames.set(trialId, { ...frame, ...next });
     changed();
   };
-  return {
+  const registry: TrialFrames = {
     connect(trialId, calls) {
       // Its own token, not its calls, which a newer connection may reuse.
       const connection = {};
@@ -70,6 +76,8 @@ export function createTrialFrames(): TrialFrames {
     get: (trialId) => frames.get(trialId) ?? NO_FRAME,
     subscribe: changes.subscribe,
   };
+  clearAudits.set(registry, (trialId) => patch(trialId, { a11y: null }));
+  return registry;
 }
 
 /** The workshop's `TrialFrames`; `null` outside a `Workshop`. */

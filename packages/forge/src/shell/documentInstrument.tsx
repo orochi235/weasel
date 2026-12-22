@@ -37,7 +37,7 @@ export function documentInstrument(options: DocumentInstrumentOptions): Instrume
     ...crumbTitle(entry),
     config,
     ...(loaded.kind === 'story' && loaded.story.answers ? { answers: loaded.story.answers } : {}),
-    initialState: (c) => initialState?.(storyConfig(c)) ?? null,
+    initialState: (c) => initialState ? initialState(storyConfig(c)) : null,
     render: (ctx) => (
       <>
         {loaded.kind === 'story' ? (
