@@ -9,6 +9,7 @@ import {
 import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
+import { fragmentHasPositionInput } from './gpu/webgpu/wgslEntries';
 import { stripWgslComments } from './gpu/webgpu/wgslLexical';
 import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
 import { textBox, textLayerBox } from './textBounds';
@@ -91,12 +92,15 @@ function wgslBounded(wgsl: ShaderSource | undefined): boolean {
 }
 
 function glslRawFragPosition(glsl: ShaderSource): boolean {
-  return /\bgl_FragCoord\b/.test(glsl.frag) && !/\bu_fragOrigin\b/.test(glsl.frag);
+  const frag = glsl.frag.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, ' ');
+  const code = frag.replace(/\buniform\b[^;]*;/g, ' ');
+  return /\bgl_FragCoord\b/.test(code) && !/\bu_fragOrigin\b/.test(code);
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
 function wgslRawFragPosition(wgsl: ShaderSource): boolean {
   const frag = stripWgslComments(wgsl.frag);
+  if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
   return /\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag);
 }
 

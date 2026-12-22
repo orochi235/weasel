@@ -222,9 +222,15 @@ function createChanges(
   return { notify, subscribe };
 }
 
+/** The registry {@link createExtensionRegistry} makes, which also tells its owner who else holds an id. */
+export interface OwnedExtensionRegistry<V> extends ExtensionRegistry<V> {
+  /** Whether a local registration has a live hold outside the supplied disposers. */
+  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
+}
+
 /** Make an {@link ExtensionRegistry}: one per host that should keep its extensions to itself, or one
  *  shared by hosts that should not. */
-export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): ExtensionRegistry<V> {
+export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>): OwnedExtensionRegistry<V> {
   const { kind } = options;
   const parent = options.parent ?? null;
   const same = options.same ?? Object.is;
@@ -293,11 +299,14 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     return out;
   };
 
+  const releaseHoldings = new WeakMap<() => void, Holding>();
+
   function createRelease(id: string, holding: Holding): () => void {
     let done = false;
-    return () => {
+    const release = () => {
       if (done) return;
       done = true;
+      releaseHoldings.delete(release);
       const leaning = held.get(id)?.token !== holding.token;
       if (leaning && leans?.get(id)?.holding !== holding) return;
       if (--holding.count > 0) return;
@@ -308,9 +317,11 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       if (live) store.release(id, live);
       freeing.free(id);
     };
+    releaseHoldings.set(release, holding);
+    return release;
   }
 
-  const registry: ExtensionRegistry<V> = {
+  const registry: OwnedExtensionRegistry<V> = {
     name: kind,
     parent,
     own: store.reflection,
@@ -329,6 +340,12 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     },
     subscribe,
     getVersion,
+    hasOtherHolders(id, owners) {
+      const holding = held.get(id) ?? leans?.get(id)?.holding;
+      if (!holding) return get(id) !== undefined;
+      const owned = new Set(owners.filter((release) => releaseHoldings.get(release) === holding));
+      return holding.count > owned.size;
+    },
     register(id, value, opts = {}) {
       if (value === undefined) throw new TypeError(`${kind} "${id}" cannot be registered as undefined, which reads as no registration`);
       const have = get(id);

@@ -8,7 +8,7 @@
  */
 
 import { createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection } from '@weasel-js/registry';
-import { programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
+import { programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
 import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
 import type { PaintDrawKind } from './paintKindTypes';
 
@@ -41,7 +41,7 @@ function holdPrograms(entry: PaintDrawKind): void {
       if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
     }
     const have = programSourceRegistry.get(id);
-    if (have && !sameProgramSource(have, paintProgramSource(declared)) && !heldByKind(id, have)) {
+    if (have && !sameProgramSource(have, paintProgramSource(declared)) && programHasOtherHolders(id, programHolds(id))) {
       throw new ExtensionConflictError('shader program', id);
     }
   }
@@ -54,13 +54,13 @@ function holdPrograms(entry: PaintDrawKind): void {
   if (releases.size > 0) PROGRAMS_HELD.set(entry, releases);
 }
 
-/** Whether some registered kind declares `source` under `id`. */
-function heldByKind(id: string, source: ProgramSource): boolean {
-  for (const held of PROGRAMS_HELD.keys()) {
-    const theirs = held.programs ? getOwn(held.programs, id) : undefined;
-    if (theirs && sameProgramSource(paintProgramSource(theirs), source)) return true;
+function programHolds(id: string): (() => void)[] {
+  const holds: (() => void)[] = [];
+  for (const releases of PROGRAMS_HELD.values()) {
+    const release = releases.get(id);
+    if (release) holds.push(release);
   }
-  return false;
+  return holds;
 }
 
 function releasePrograms(entry: PaintDrawKind): void {
@@ -175,18 +175,20 @@ export function registerPaintDrawKindLoader(
   const loader: Loader = { load, register, has, disposed: false };
   const was = LOADERS.get(id);
   const dropLoader = LOADERS.push(id, loader, { fallback: options.fallback });
-  if (was && LOADERS.get(id) === loader && was.drop) {
-    was.drop();
-    was.drop = undefined;
-    was.started = undefined;
-  }
+  if (was && LOADERS.get(id) === loader) leaveLoader(was);
   return () => {
     if (loader.disposed) return;
     loader.disposed = true;
     dropLoader();
-    loader.drop?.();
-    loader.drop = undefined;
+    leaveLoader(loader);
   };
+}
+
+function leaveLoader(loader: Loader): void {
+  const drop = loader.drop;
+  loader.drop = undefined;
+  loader.started = undefined;
+  drop?.();
 }
 
 function startLoad(id: string): Promise<void> {
@@ -199,14 +201,14 @@ function startLoad(id: string): Promise<void> {
     pending = Promise.reject(err);
   }
   const from = generation;
-  const done = pending.then(
+  const done: Promise<void> = pending.then(
     (entry) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader ? land(id, loader, entry) : handOn(id, loader);
+      return LOADERS.get(id) === loader && loader.started === done ? land(id, loader, entry) : handOn(id);
     },
     (err: unknown) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader ? failed(id, err) : handOn(id, loader);
+      return LOADERS.get(id) === loader && loader.started === done ? failed(id, err) : handOn(id);
     },
   );
   loader.started = done;
@@ -223,7 +225,10 @@ function land(id: string, loader: Loader, entry: PaintDrawKind): void {
   // Another registration holds the id: forget this load, so the kind loads again once that one is disposed.
   if (loader.has(id)) { loader.started = undefined; return; }
   try {
-    loader.drop = loader.register(entry);
+    const started = loader.started;
+    const drop = loader.register(entry);
+    if (LOADERS.get(id) === loader && loader.started === started) loader.drop = drop;
+    else drop();
   } catch (err) {
     failed(id, err);
   }
@@ -231,8 +236,7 @@ function land(id: string, loader: Loader, entry: PaintDrawKind): void {
 
 /** A load that settled after its loader was displaced or disposed, whatever its outcome: the live loader answers
  *  instead, and this one loads again should it be uncovered. */
-function handOn(id: string, loader: Loader): Promise<void> | void {
-  loader.started = undefined;
+function handOn(id: string): Promise<void> | void {
   const live = LOADERS.get(id);
   if (live) return live.has(id) ? undefined : startLoad(id);
   if (!KINDS.has(id)) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
@@ -254,7 +258,7 @@ export function isPaintKindKnown(id: string): boolean {
  */
 export function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
   const ids = kinds ?? LOADERS.entries().map((e) => e.key);
-  const loads: Promise<void>[] = [];
+  const pending: string[] = [];
   for (const id of ids) {
     const loader = LOADERS.get(id);
     if (loader ? loader.has(id) : KINDS.has(id)) continue;
@@ -263,9 +267,9 @@ export function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
         `weasel warmPaintKinds: "${id}" is neither registered nor loadable.`,
       ));
     }
-    loads.push(startLoad(id));
+    pending.push(id);
   }
-  return Promise.all(loads).then(() => undefined);
+  return Promise.all(pending.map(startLoad)).then(() => undefined);
 }
 
 /** @internal Test helper — do not call from product code. */

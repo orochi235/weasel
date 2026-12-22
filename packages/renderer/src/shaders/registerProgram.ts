@@ -36,7 +36,7 @@ export interface ShaderProgramHandle {
  * `uniform*v` call chosen by the declared element type (`vec3` →
  * `uniform3fv`, `ivec2` → `uniform2iv`, `mat4` → `uniformMatrix4fv`, …).
  * Its length must be a whole number of elements and at most the declared
- * size; a shorter value leaves the remaining slots as they were. Per-slot
+ * size; a shorter value fills the remaining slots with zeros. Per-slot
  * keys (`u_ripples[2]`) keep working and take the table above.
  */
 export type ShaderUniform =
@@ -89,6 +89,9 @@ const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program'
 /** Every registered program's source, keyed by program id. `register` on it returns the release
  *  `registerProgram` does not. */
 export const programSourceRegistry: ProgramSourceRegistry = registry;
+
+/** @internal Whether another owner holds the shader source. */
+export const programHasOtherHolders = registry.hasOtherHolders;
 
 /** @internal Test helper — do not call from product code. */
 export function _resetProgramRegistryForTests(): void {

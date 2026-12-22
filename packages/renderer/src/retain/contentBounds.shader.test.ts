@@ -36,6 +36,15 @@ describe('contentBounds for a custom shader', () => {
     expect(bound(shader('frag-coord', '', frag))).toEqual({ x: 0, y: 0, width: W, height: H });
   });
 
+  it.each(['// u_fragOrigin', 'uniform vec2 u_fragOrigin;'])(
+    'keeps full-buffer coordinates with an unused origin mention (%s)',
+    (mention) => {
+      const cmd = shader('unused-origin', '', `${mention}\nout vec4 o; void main() { o = vec4(gl_FragCoord.x); }`);
+      expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+      expect(holdsRawFragShader([cmd])).toBe(true);
+    },
+  );
+
   it('bounds a program reading gl_FragCoord through u_fragOrigin', () => {
     const frag = 'uniform vec2 u_fragOrigin; out vec4 o; void main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }';
     expect(bound(shader('frag-origin', '', frag)).width).toBeLessThan(100);
@@ -54,4 +63,15 @@ describe('holdsRawFragShader', () => {
     expect(holdsRawFragShader([{ kind: 'group', children: [raw] }])).toBe(true);
     expect(holdsRawFragShader([origin, shader('plain-frag', '', FILL)])).toBe(false);
   });
+});
+
+it('recognizes a renamed fragment position in a WGSL module', () => {
+  const cmd = shader('wgsl-position-base', '', FILL);
+  const program = registerProgram('wgsl-position', { wgsl: { frag: `
+    @vertex fn vs() -> @builtin(position) vec4f { return vec4f(0); }
+    @fragment fn fs(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
+      return vec4f(pixel.x);
+    }
+  ` } });
+  expect(holdsRawFragShader([{ ...cmd, program }])).toBe(true);
 });
