@@ -11,6 +11,7 @@
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
+import { recordVertexState } from './recordedVertices';
 import { NOT_METHODS } from './standInKeys';
 
 /** One recorded call on the context: its name, its arguments, and what it returned. */
@@ -173,9 +174,16 @@ function snapshot(value: unknown): unknown {
     : value;
 }
 
+function namesOf(table: Map<unknown, Map<string, number>>, program: unknown): Map<string, number> {
+  let names = table.get(program);
+  if (!names) table.set(program, names = new Map());
+  return names;
+}
+
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
+  const vertices = recordVertexState();
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const liveTextures = new WeakSet<object>();
@@ -183,11 +191,6 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // a lookup otherwise picks the lowest free one for, and a uniform's location.
   const attributes = new Map<unknown, Map<string, number>>();
   const uniforms = new Map<unknown, Map<string, number>>();
-  const namesOf = (table: Map<unknown, Map<string, number>>, program: unknown): Map<string, number> => {
-    let names = table.get(program);
-    if (!names) table.set(program, names = new Map());
-    return names;
-  };
   const {
     drawingBufferWidth = 800,
     drawingBufferHeight = 600,
@@ -265,7 +268,10 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       default:
         result = undefined;
     }
-    calls.push({ name, args: args.map(snapshot), result });
+    if (calls.length === 0) vertices.clearLog();
+    const call = { name, args: args.map(snapshot), result };
+    vertices.record(call);
+    calls.push(call);
     return result;
   };
 
@@ -287,6 +293,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
     calls,
     reset() {
       calls.length = 0;
+      vertices.clearLog();
     },
   };
 }

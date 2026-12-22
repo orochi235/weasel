@@ -7,12 +7,12 @@
  * one on the chord beside it, so pixels beside the chord a cut lands on may
  * differ too. Nothing else may.
  */
-import { afterEach, expect, it } from 'vitest';
-import { countPathAnchors, mat3, pathFromD, pointAlongPath, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
-import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, type StrokeMetric } from '@weasel-js/stroke';
-import { quantizeStrokeScale } from '../cache/strokeMeshCache';
+import { expect, it } from 'vitest';
+import { countPathAnchors, mat3, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
+import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
+import { resolveStrokeLengths } from '../strokeLengths';
 import { stencilledEvenOdd } from './stencilledEvenOdd';
-import type { CommandPaint, CommandStroke, Stroke, StrokeTrim } from '@weasel-js/paint';
+import type { CommandPaint, CommandStroke, StrokeTrim } from '@weasel-js/paint';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import type { DrawCommand } from '../DrawCommand';
 import { glProgramHandle } from '../gpu/webgl/GlProgram';
@@ -22,19 +22,6 @@ const W = 200;
 const H = 160;
 const TOLERANCE = 0.25;
 
-const painted: { renderer: WeaselRenderer; gl: WebGL2RenderingContext }[] = [];
-
-/** Disposes every renderer `paint` made, after each test of the file that calls it, and lets go of its
- *  context now rather than at collection: a page holds only so many. */
-export function disposeAfterEach(): void {
-  afterEach(() => {
-    for (const { renderer, gl } of painted.splice(0)) {
-      renderer.dispose();
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-  });
-}
-
 interface Frame { px: Uint8Array; programs: number }
 
 export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean): Frame {
@@ -42,17 +29,27 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
   canvas.width = W;
   canvas.height = H;
   const gl = canvas.getContext('webgl2', { stencil: true, preserveDrawingBuffer: true, antialias })!;
-  const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
-  painted.push({ renderer: r, gl });
-  if (!clip) Object.defineProperty(rendererParts(r).batchVariants, 'trimClip', { value: false });
-  let used = 0;
-  const select = gl.useProgram.bind(gl);
-  const trimmed = glProgramHandle(rendererParts(r).batchVariants.trimmedRibbon());
-  gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
-  r.render(commands);
-  const px = new Uint8Array(W * H * 4);
-  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  return { px, programs: used };
+  try {
+    const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
+    try {
+      const variants = rendererParts(r).batchVariants;
+      if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
+      let used = 0;
+      if (clip) {
+        const select = gl.useProgram.bind(gl);
+        const trimmed = glProgramHandle(variants.trimmedRibbon());
+        gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
+      }
+      r.render(commands);
+      const px = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return { px, programs: used };
+    } finally {
+      r.dispose();
+    }
+  } finally {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
 }
 
 /** The stroke alone: with nothing staged before it, any ribbon past the batch's smallest cap clips. */
@@ -71,8 +68,15 @@ export const TRIMS: StrokeTrim[] = [{ end: 0.23 }, { start: 0.31, end: 0.67 }, {
 
 /** Where each cut a trim makes lands on the path. */
 export function cutsOf(path: Path, trim: StrokeTrim): { x: number; y: number }[] {
-  return [trim.start, trim.end].filter((t): t is number => typeof t === 'number' && t > 0 && t < 1)
-    .map((t) => pointAlongPath(path, t)!.point);
+  const span = trimSpan(path, trim);
+  if (!span) return [];
+  const table = pathLengthTable(path);
+  return [span.from, span.to].flatMap((at) => {
+    const length = lengthAtCurve(table, at);
+    if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
+    const { point: [x, y] } = pointAtLength(table, length);
+    return [{ x: x + (table.origin?.x ?? 0), y: y + (table.origin?.y ?? 0) }];
+  });
 }
 
 /** Every triangle edge of either build of `stroke` along `path`, as x0, y0, x1, y1, on
@@ -81,21 +85,23 @@ export function edgesOf(
   path: Path, stroke: CommandStroke, insets: { start?: number; end?: number } = {},
   metric?: StrokeMetric, view: Affine = [1, 0, 0, 1, 0, 0], seam = 1,
 ): number[] {
-  const { trim, ...untrimmed } = stroke as Stroke;
-  const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric };
+  const resolved = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
+  const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
+  const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
-  const meshes = [tessellateStroke(path, stroke as Stroke, opts), ribbon.mesh, clipWindow(ribbon, path, trim, seam)?.ends];
+  const meshes = [tessellateStroke(path, { ...untrimmed, trim }, opts), ribbon.mesh, clipWindow(ribbon, path, trim, seam)?.ends];
   const out: number[] = [];
   const [a, b, c, d, e, f] = view;
   const push = (x: number, y: number) => out.push(a * x + c * y + e, b * x + d * y + f);
   for (const mesh of meshes) {
     if (!mesh) continue;
     const v = mesh.vertices, idx = mesh.indices;
+    const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
     for (let t = 0; t < idx.length; t += 3) {
       for (let k = 0; k < 3; k++) {
         const p = idx[t + k] * 2, q = idx[t + (k + 1) % 3] * 2;
-        push(v[p], v[p + 1]);
-        push(v[q], v[q + 1]);
+        push(v[p] + ox, v[p + 1] + oy);
+        push(v[q] + ox, v[q + 1] + oy);
       }
     }
   }
@@ -230,7 +236,7 @@ const STRETCH: Affine = [0.8, 0, 0.25, 0.95, 0, 0];
 /** One test per shape, translucent and opaque, each against every trim, in a stretched view. */
 export function metricCases(antialias: boolean): void {
   const [a, b, c, d] = STRETCH;
-  const { scale, metric } = strokeMetricOf(a, b, c, d);
+  const { metric } = strokeMetricOf(a, b, c, d);
   const px = 9;
   const seam = 1 / Math.sqrt(Math.abs(a * d - b * c));
   for (const [name, path, curved] of SHAPES) {
@@ -244,8 +250,7 @@ export function metricCases(antialias: boolean): void {
           const rebuilt = paint(opacity < 1 ? [{ kind: 'group', isolate: true, alpha: opacity, children: once }] : once, antialias, false);
           expect(clipped.programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
-          const width = px / quantizeStrokeScale(px, scale);
-          const edges = edgesOf(path, { ...stroke, width }, {}, metric ?? undefined, STRETCH, seam);
+          const edges = edgesOf(path, stroke, {}, metric ?? undefined, STRETCH, seam);
           const cuts = cutsOf(path, trim).map(({ x, y }) => ({ x: a * x + c * y, y: b * x + d * y }));
           const near = antialias ? 0.75 : 1 / 16;
           const off = offCuts(clipped.px, rebuilt.px, cuts, edges, near, curved ? 14 : 0, 1);
