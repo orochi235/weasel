@@ -373,8 +373,11 @@ export function argsToSchema(
     if (own && Object.hasOwn(own, arg)) return getOwn(own, arg);
     const held = getOwn(config, arg);
     const original = getOwn(args, arg);
+    if (held === undefined) return original;
+    const choice = getOwn(choices, arg);
+    if (choice) return choiceValue(choice, held);
     const base = restoreBase?.(arg, trialId);
-    return held === undefined ? original : withUnsent(choiceValue(getOwn(choices, arg), held), base ? base.value : original);
+    return withUnsent(held, base ? base.value : original);
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
     if (!isConfigSegment(key)) continue;

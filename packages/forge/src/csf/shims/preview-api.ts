@@ -53,10 +53,11 @@ export function useArgs(): [
       const controlled = Object.hasOwn(defaults, key);
       if (!controlled && getOwn(config, key) === undefined && !pending.has(key)) continue;
       const covers = cover(key);
+      const target = controlled ? getOwn(defaults, key) : undefined;
       if (!controlled || pending.has(key)) {
-        setOwn(entries, key, { overlay: { value: getOwn(original, key), covers } });
+        setOwn(entries, key, { overlay: { value: getOwn(original, key), covers, resetTo: coverOf(target) } });
       }
-      send(key, controlled ? getOwn(defaults, key) : undefined);
+      send(key, target);
     }
     setLocal((prev) => ({ ...(argNames ? without(prev, keys) : {}), ...entries }));
   };

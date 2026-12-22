@@ -7,6 +7,7 @@ import {
   type SetStateAction,
   useContext,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
 import { DEFAULT_LAYOUT, type StoryGlobals, type StoryLayout, type StoryViewport } from '../protocol/messages';
@@ -160,18 +161,26 @@ function Scoped({
   useLayoutEffect(() => (reports ? () => holder.drop(trialId, render) : undefined), [reports, trialId, render, holder]);
   const [scope, context] = build(shared);
   const { config } = scope;
+  const previous = useRef(config);
+  const prune = setLocal;
   useLayoutEffect(() => {
     if (!owns) return;
     for (const [key, writes] of pending) {
-      const at = writes.lastIndexOf(coverOf(getOwn(config, key)));
-      if (at === writes.length - 1) pending.delete(key);
+      const current = coverOf(getOwn(config, key));
+      const at = writes.lastIndexOf(current);
+      if (at === writes.length - 1 || (at < 0 && current !== coverOf(getOwn(previous.current, key)))) {
+        pending.delete(key);
+      }
       else if (at >= 0) pending.set(key, writes.slice(at + 1));
     }
-    setLocal((prev) => {
+    previous.current = config;
+    prune((prev) => {
       let changed = false;
       const next: LocalArgs = {};
       for (const [key, entry] of Object.entries(prev)) {
-        const at = entry.overlay?.covers.lastIndexOf(coverOf(getOwn(config, key))) ?? 0;
+        const current = coverOf(getOwn(config, key));
+        const reset = entry.overlay?.resetTo === current && !pending.has(key);
+        const at = reset ? -1 : entry.overlay?.covers.lastIndexOf(current) ?? 0;
         if (at === 0) setOwn(next, key, entry);
         else {
           changed = true;
@@ -182,7 +191,7 @@ function Scoped({
       }
       return changed ? next : prev;
     });
-  }, [config, owns, pending]);
+  }, [config, owns, pending, prune]);
   return createElement(
     LocalArgsContext.Provider,
     { value: shared },
@@ -241,9 +250,10 @@ export function loadCsfModule(
     const withArgs = (config: Args, local: LocalArgs): Args =>
       Object.fromEntries(
         Object.entries(withoutUndefined(config)).map(([key, held]) => {
-          const value = choiceValue(getOwn(choices, key), held);
+          const choice = getOwn(choices, key);
+          if (choice) return [key, choiceValue(choice, held)];
           const base = getOwn(local, key)?.base;
-          return [key, withUnsent(value, base ? base.value : getOwn(args, key))];
+          return [key, withUnsent(held, base ? base.value : getOwn(args, key))];
         }),
       );
     const csfContext = (config: unknown, globals: StoryGlobals, local: LocalArgs = {}): CsfContext => ({

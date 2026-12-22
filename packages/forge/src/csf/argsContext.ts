@@ -5,13 +5,13 @@ import { configKey } from '../protocol/messages';
 type Args = Record<string, unknown>;
 
 export interface LocalArg {
-  overlay?: { value: unknown; covers: readonly string[] };
+  overlay?: { value: unknown; covers: readonly string[]; resetTo?: string };
   base?: { value: unknown };
 }
 
 export type LocalArgs = Record<string, LocalArg>;
 
-/** A config value in the form `LocalArg.over` records. */
+/** A config value in the form a local overlay records. */
 export const coverOf = (value: unknown): string => configKey(value);
 
 /** The frame-local values that still apply over `config`. */
