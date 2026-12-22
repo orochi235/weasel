@@ -1,0 +1,1027 @@
+{
+ "area": "renderer.paints",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/paintKinds.ts",
+  "packages/renderer/src/paintResources.ts",
+  "packages/renderer/src/paintScratch.ts",
+  "packages/renderer/src/paintToLocalUnits.ts",
+  "packages/renderer/src/paintedBounds.ts",
+  "packages/renderer/src/patterns-builtin.ts",
+  "packages/renderer/src/patterns/commandPaint.ts",
+  "packages/renderer/src/patterns/imagePatternId.ts",
+  "packages/renderer/src/patterns/index.ts",
+  "packages/renderer/src/patterns/patterns-builtin.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2454212,
+   "minutes": 0.07296666666666667,
+   "at": "2026-12-20T05:02:09.821Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4548363,
+   "minutes": 1.4962833333333334,
+   "at": "2026-12-20T05:03:40.816Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.448642,
+   "minutes": 1.1627166666666668,
+   "at": "2026-12-20T05:04:52.015Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3725014,
+   "minutes": 0.9938666666666667,
+   "at": "2026-12-20T05:05:52.914Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A 'bounds' paint of a lazily loaded kind passes through unconverted until the kind loads, and memoized commands keep the unconverted paint",
+   "where": "packages/renderer/src/paintToLocalUnits.ts:24 (paintToLocalUnits), :58 (paintToBoundsUnits)",
+   "severity": "medium",
+   "scenario": "a kind declared with `registerPaintDrawKindLoader` and a node filled `{ kind: 'mykind', units: 'bounds', ... }`. The first `commandPaint` runs before the load lands: `getPaintDrawKind` starts the load and returns `undefined`, so `toLocalUnits` is skipped and the paint comes back still in `'bounds'` units, 0..1 fractions. A painter that memoizes its commands keeps that command. Once the kind lands, its `bind` receives a paint whose geometry is box fractions read as local coordinates, so it draws squeezed into a 1×1 unit square at the origin instead of across the node. It should draw at the node's box. The same happens in reverse in `paintToBoundsUnits`, where an editor normalizing a paint gets back the local paint unchanged.",
+   "fix": [
+    "packages/renderer/src/paintToLocalUnits.ts",
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/patterns/commandPaint.ts"
+   ],
+   "size": "design",
+   "cause": "frame conversion silently skipped for a known-but-unloaded kind",
+   "confidence": "likely",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D13",
+    "sightings": [
+     6,
+     9,
+     10,
+     14
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "_resetPaintDrawKindsForTests leaves the programs of registered kinds in the program registry",
+   "where": "packages/renderer/src/paintKinds.ts:371 (_resetPaintDrawKindsForTests)",
+   "severity": "low",
+   "scenario": "a test registers kind `x` declaring program `p`, then calls the reset. `PROGRAMS_HELD` is cleared but `p` stays in `programSourceRegistry`. A later test registering kind `x` with different source for `p` throws `ExtensionConflictError`, because `heldByKind` no longer knows a kind holds `p`. Whether it throws depends on test order, unless every caller also resets the program registry.",
+   "size": "line",
+   "cause": "the reset drops the bookkeeping without running the releases",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A displaced loader's failed load rejects warmPaintKinds even though the live loader would load the kind",
+   "where": "packages/renderer/src/paintKinds.ts:303 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('x', L1)`; `warmPaintKinds(['x'])` starts L1's load. Before it settles, `registerPaintDrawKindLoader('x', L2)` overrides it. If L1 then resolves, the success handler sees it was displaced and chains `startLoad` onto L2, so the warm resolves once L2 lands. If L1 rejects instead, the rejection handler (`failed`) only logs and rethrows: the warm rejects, `console.error` reports a failure for a loader nothing uses any more, and L1's `started` keeps the rejection. So if L2 is later disposed and L1 uncovered, L1 is never tried again. The doc promises that a load the old loader finishes afterward is ignored, but this path decides displacement only on success.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displacement check only in the fulfilled branch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D9",
+    "sightings": [
+     3,
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "shaderBox bounds a custom shader from its GLSL alone, so a WGSL program with its own vertex stage is under-bounded on WebGPU",
+   "where": "packages/renderer/src/paintedBounds.ts:61 (shaderBox)",
+   "severity": "medium",
+   "scenario": "a program registered with `glsl: { frag }` (no `vert`) and `wgsl: { vert, frag }`, drawn by a renderer on WebGPU. `shaderBox` reads only `glsl`, sees no `vert`, and returns `cmd.bounds`; but the WebGPU backend draws the WGSL `vertex`, which can place geometry anywhere. Culling (`cullDrawCommands`), retained-surface bounds (`contentBox`) and tile culling then drop or clip pixels the shader really paints. Likewise a WGSL fragment reading `@builtin(position)` without the frag-origin uniform is never caught. A WGSL-only program (no `glsl`) goes to ANYWHERE, so the question \"can this shader paint outside `bounds`?\" is answered from one language whatever backend draws it. Should answer for the backend in use, or conservatively for either language (any `vert` in either → null).",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "bound decided from GLSL only",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A paint-kind loader that throws synchronously escapes getPaintDrawKind on every lookup",
+   "where": "packages/renderer/src/paintKinds.ts:316 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', () => { throw new Error('x') })` (or any non-async loader that throws before returning a promise). `getPaintDrawKind('k')` calls `void startLoad(id).catch(() => {})`; `loader.load()` throws before `.then`, so the throw propagates out of `startLoad` and out of `getPaintDrawKind` into the painter/renderer, and `loader.started` is never set, so every later lookup (every frame) throws again. Should be caught as a failed load (`Promise.resolve().then(() => loader.load())`), logged once and cached like an async rejection.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "sync loader throw not wrapped in the promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D12",
+    "sightings": [
+     5,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A second paint-kind loader declared after the first loader's kind has loaded is never called, contrary to its doc",
+   "where": "packages/renderer/src/paintKinds.ts:248 (registerPaintDrawKindLoader doc), :220 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup loads A and registers its draw half. Then `registerPaintDrawKindLoader('k', loadB)`. The doc says \"Declaring a second loader for an id overrides the first, whether or not the first has started or failed: the next lookup calls the new one\". But `getPaintDrawKind` finds A's entry in `KINDS` and never calls `startLoad`, and `warmPaintKinds(['k'])` skips it because `loader.has('k')` is true, so B never runs and A's draw half keeps drawing. Either the doc should say a landed first loader keeps its kind until disposed, or declaring B should drop the kind A registered.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "doc and lookup disagree on an override after a landed load",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D14",
+    "sightings": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "warmPaintKinds resolves without the kind registered when its loader is disposed while the load is in flight",
+   "where": "packages/renderer/src/paintKinds.ts:300 (startLoad)",
+   "severity": "low",
+   "scenario": "`warmPaintKinds(['k'])` starts loader L. Before L resolves, its disposer runs with no other loader for `'k'`. In the `then`, `LOADERS.get(id) !== loader`, `live` is undefined, and the callback returns `undefined`, so the warm promise fulfills. `warmPaintKinds` documents that it \"resolves once every kind is registered\" and rejects for a kind that is \"neither registered nor loadable\". Here `'k'` is neither, and the caller is told it is ready.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displaced-loader branch treats \"no live loader\" as success",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D17",
+    "sightings": [
+     7,
+     8,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An empty group running an unbounded effect is bounded as empty, so culling drops it",
+   "where": "packages/renderer/src/paintedBounds.ts:63 (grown), via commandBox :35",
+   "severity": "low",
+   "scenario": "a group whose children paint nothing (an empty list, or text that lays out no glyph) runs an effect with `reach` unset, such as a generator pass that paints the whole buffer. `listBox` gives `EMPTY`, and `grown(EMPTY, Infinity)` returns `EMPTY` before it checks `Number.isFinite(by)`. `cullDrawCommands`, tile culling and retained `contentBox` therefore treat the group as painting nothing. The documented rule is that a group with an effect of unknown reach is bounded only by its clips, so the result should be `ANYWHERE`.",
+   "size": "line",
+   "cause": "EMPTY short-circuit ahead of the infinite-reach check",
+   "confidence": "likely",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D18",
+    "sightings": [
+     9,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "getPaintDrawKind never starts a loader whose `has` answers for its own registry when the kind's draw half is registered elsewhere",
+   "where": "packages/renderer/src/paintKinds.ts:250 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`@weasel-js/paint-kinds` declares a loader for `'x'` with `has: (k) => KINDS.has(k)` over its own registry, and the draw half for `'x'` is registered directly with `registerPaintDrawKind`. `PaintDrawKindLoaderOptions.has` says \"a draw half registered elsewhere still loads it\", and `warmPaintKinds` does consult `loader.has`. But `getPaintDrawKind` starts a load only when `KINDS.get(id)` misses, so the first-use lookup never loads the full kind. Its paint-kinds half (its value conversion, etc.) stays absent until someone calls `warmPaintKinds`. The two paths answer \"does this kind need loading\" two different ways.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "lookup tests KINDS, not loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D20",
+    "sightings": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A 'bounds' conic gradient keeps its angle unchanged when mapped onto a non-square box, so its sweep is skewed",
+   "where": "packages/renderer/src/paintToLocalUnits.ts:47 (paintToLocalUnits), :79 (paintToBoundsUnits)",
+   "severity": "low",
+   "scenario": "take a conic gradient with `units: 'bounds'` and `angle: π/4` on a 200×100 box. In the box's own frame (SVG objectBoundingBox), its start ray points along bounds direction (1, 1), which is local direction (200, 100), about 26.6°. `paintToLocalUnits` copies `angle` through unchanged, so the gradient starts at 45°: the start ray sits about 18° off from where it should be, and it moves again whenever the box's aspect ratio changes. Linear gradients get the same treatment through `keepBands`, and radial radii are scaled, but a conic's angle is never mapped (`atan2(h·sin a, w·cos a)` going in, and the inverse coming back).",
+   "fix": [
+    "packages/renderer/src/paintToLocalUnits.ts"
+   ],
+   "size": "line",
+   "cause": "conic angle not transformed by the box scale",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D21",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A paint-kind loader whose load fails while another loader displaces it is never retried after it becomes the live loader again",
+   "where": "packages/renderer/src/paintKinds.ts:296 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup starts A's load. Then `registerPaintDrawKindLoader('k', loadB)` displaces A, and A's import rejects. When it succeeds while displaced, the `.then` branch clears `loader.started` so that A \"loads again should it be uncovered\". The rejection goes straight to `failed`, though: it logs `paint kind \"k\" failed to load` for a loader nobody is using, and `A.started` stays a rejected promise. Dispose B, and A is live again. Every `getPaintDrawKind('k')` and `warmPaintKinds(['k'])` gets that rejected promise back, so the kind never draws, although A was never asked to load while it was live. A `warmPaintKinds` started before the displacement also rejects, even though B (the live loader) loads fine. The success path and the failure path answer the displaced case two different ways.",
+   "size": "function",
+   "cause": "displaced check only on the fulfilled branch",
+   "confidence": "sure",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D22",
+    "sightings": [
+     13,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "getPaintDrawKind starts a loader's load even when that loader's own `has` reports the kind is not needed",
+   "where": "packages/renderer/src/paintKinds.ts:228 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "A package registers a loader with a custom `register`/`has` pair, which fills its own registry. `has('k')` returns true, but no draw half is in `KINDS`. Every lookup sees `!entry && LOADERS.has(id)` and calls `startLoad`, which runs `loader.load()`, importing the chunk. Only after that does it notice `loader.has(id)` and register nothing. `warmPaintKinds` asks the same question through `loader.has(id)` and skips the load. So whether the kind \"has landed\" gets two different answers on the two paths, and the loader runs although its docs say \"Whether the kind has landed, so needs no load\".",
+   "size": "line",
+   "cause": "lookup tests KINDS instead of loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D23",
+    "sightings": [
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.meshPaint",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "_resetPaintDrawKindsForTests leaves the programs of registered kinds in the program registry",
+   "where": "packages/renderer/src/paintKinds.ts:371 (_resetPaintDrawKindsForTests)",
+   "severity": "low",
+   "scenario": "a test registers kind `x` declaring program `p`, then calls the reset. `PROGRAMS_HELD` is cleared but `p` stays in `programSourceRegistry`. A later test registering kind `x` with different source for `p` throws `ExtensionConflictError`, because `heldByKind` no longer knows a kind holds `p`. Whether it throws depends on test order, unless every caller also resets the program registry.",
+   "size": "line",
+   "cause": "the reset drops the bookkeeping without running the releases",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D8",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A displaced loader's failed load rejects warmPaintKinds even though the live loader would load the kind",
+   "where": "packages/renderer/src/paintKinds.ts:303 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('x', L1)`; `warmPaintKinds(['x'])` starts L1's load. Before it settles, `registerPaintDrawKindLoader('x', L2)` overrides it. If L1 then resolves, the success handler sees it was displaced and chains `startLoad` onto L2, so the warm resolves once L2 lands. If L1 rejects instead, the rejection handler (`failed`) only logs and rethrows: the warm rejects, `console.error` reports a failure for a loader nothing uses any more, and L1's `started` keeps the rejection. So if L2 is later disposed and L1 uncovered, L1 is never tried again. The doc promises that a load the old loader finishes afterward is ignored, but this path decides displacement only on success.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displacement check only in the fulfilled branch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D9",
+      "sightings": [
+       3,
+       16
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A paint-kind loader that throws synchronously escapes getPaintDrawKind on every lookup",
+   "where": "packages/renderer/src/paintKinds.ts:316 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', () => { throw new Error('x') })` (or any non-async loader that throws before returning a promise). `getPaintDrawKind('k')` calls `void startLoad(id).catch(() => {})`; `loader.load()` throws before `.then`, so the throw propagates out of `startLoad` and out of `getPaintDrawKind` into the painter/renderer, and `loader.started` is never set, so every later lookup (every frame) throws again. Should be caught as a failed load (`Promise.resolve().then(() => loader.load())`), logged once and cached like an async rejection.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "sync loader throw not wrapped in the promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D12",
+      "sightings": [
+       5,
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A second paint-kind loader declared after the first loader's kind has loaded is never called, contrary to its doc",
+   "where": "packages/renderer/src/paintKinds.ts:248 (registerPaintDrawKindLoader doc), :220 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup loads A and registers its draw half. Then `registerPaintDrawKindLoader('k', loadB)`. The doc says \"Declaring a second loader for an id overrides the first, whether or not the first has started or failed: the next lookup calls the new one\". But `getPaintDrawKind` finds A's entry in `KINDS` and never calls `startLoad`, and `warmPaintKinds(['k'])` skips it because `loader.has('k')` is true, so B never runs and A's draw half keeps drawing. Either the doc should say a landed first loader keeps its kind until disposed, or declaring B should drop the kind A registered.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "doc and lookup disagree on an override after a landed load",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D14",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "warmPaintKinds resolves without the kind registered when its loader is disposed while the load is in flight",
+   "where": "packages/renderer/src/paintKinds.ts:300 (startLoad)",
+   "severity": "low",
+   "scenario": "`warmPaintKinds(['k'])` starts loader L. Before L resolves, its disposer runs with no other loader for `'k'`. In the `then`, `LOADERS.get(id) !== loader`, `live` is undefined, and the callback returns `undefined`, so the warm promise fulfills. `warmPaintKinds` documents that it \"resolves once every kind is registered\" and rejects for a kind that is \"neither registered nor loadable\". Here `'k'` is neither, and the caller is told it is ready.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displaced-loader branch treats \"no live loader\" as success",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D17",
+      "sightings": [
+       7,
+       8,
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "getPaintDrawKind never starts a loader whose `has` answers for its own registry when the kind's draw half is registered elsewhere",
+   "where": "packages/renderer/src/paintKinds.ts:250 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`@weasel-js/paint-kinds` declares a loader for `'x'` with `has: (k) => KINDS.has(k)` over its own registry, and the draw half for `'x'` is registered directly with `registerPaintDrawKind`. `PaintDrawKindLoaderOptions.has` says \"a draw half registered elsewhere still loads it\", and `warmPaintKinds` does consult `loader.has`. But `getPaintDrawKind` starts a load only when `KINDS.get(id)` misses, so the first-use lookup never loads the full kind. Its paint-kinds half (its value conversion, etc.) stays absent until someone calls `warmPaintKinds`. The two paths answer \"does this kind need loading\" two different ways.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "lookup tests KINDS, not loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D20",
+      "sightings": [
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A paint-kind loader whose load fails while another loader displaces it is never retried after it becomes the live loader again",
+   "where": "packages/renderer/src/paintKinds.ts:296 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup starts A's load. Then `registerPaintDrawKindLoader('k', loadB)` displaces A, and A's import rejects. When it succeeds while displaced, the `.then` branch clears `loader.started` so that A \"loads again should it be uncovered\". The rejection goes straight to `failed`, though: it logs `paint kind \"k\" failed to load` for a loader nobody is using, and `A.started` stays a rejected promise. Dispose B, and A is live again. Every `getPaintDrawKind('k')` and `warmPaintKinds(['k'])` gets that rejected promise back, so the kind never draws, although A was never asked to load while it was live. A `warmPaintKinds` started before the displacement also rejects, even though B (the live loader) loads fine. The success path and the failure path answer the displaced case two different ways.",
+   "size": "function",
+   "cause": "displaced check only on the fulfilled branch",
+   "confidence": "sure",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D22",
+      "sightings": [
+       13,
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "getPaintDrawKind starts a loader's load even when that loader's own `has` reports the kind is not needed",
+   "where": "packages/renderer/src/paintKinds.ts:228 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "A package registers a loader with a custom `register`/`has` pair, which fills its own registry. `has('k')` returns true, but no draw half is in `KINDS`. Every lookup sees `!entry && LOADERS.has(id)` and calls `startLoad`, which runs `loader.load()`, importing the chunk. Only after that does it notice `loader.has(id)` and register nothing. `warmPaintKinds` asks the same question through `loader.has(id)` and skips the load. So whether the kind \"has landed\" gets two different answers on the two paths, and the loader runs although its docs say \"Whether the kind has landed, so needs no load\".",
+   "size": "line",
+   "cause": "lookup tests KINDS instead of loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.meshPaint",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "renderer.paints",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "renderer.part2",
+      "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+      "id": "D23",
+      "sightings": [
+       16
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Overriding a paint-kind loader that has already failed leaves its rejection cached, so it is not retried once it is restored as the live loader",
+   "where": "packages/renderer/src/paintKinds.ts:178 (registerPaintDrawKindLoader)",
+   "severity": "medium",
+   "scenario": "A lazy import fails transiently, then an application installs a replacement loader for the same id and later disposes it. The original loader has no disposer, so installing the replacement never clears its settled promise. The next lookup or warm-up reuses the original rejection instead of loading again as documented.",
+   "size": "function",
+   "cause": "loader reset depends on successful registration",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/paintKinds.loaders.test.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Warming an unknown paint kind can leave an earlier kind's load rejection unhandled",
+   "where": "packages/renderer/src/paintKinds.ts:262 (warmPaintKinds)",
+   "severity": "medium",
+   "scenario": "Warm a list from a document with a known lazy paint first and an unknown kind second. Catching the returned unknown-kind error does not catch a later import failure for the first kind, because the loop returns before attaching Promise.all to the promise it started.",
+   "size": "function",
+   "cause": "early return abandons started promises",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/paintKinds.loaders.test.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Retained WGSL shaders can restart fragment coordinates at each tile",
+   "where": "packages/renderer/src/paintedBounds.ts:98 (wgslRawFragPosition)",
+   "severity": "medium",
+   "scenario": "A registered whole-module WGSL shader takes a fragment parameter declared as @builtin(position) pixel and uses pixel.x to draw screen-aligned bands. The detector looks for a struct member named position, so it allows the retained scratch path and the bands restart at each tile's buffer origin instead of using drawing-buffer coordinates.",
+   "size": "function",
+   "cause": "position detection only recognizes the prelude's varying spelling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/contentBounds.shader.test.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A mention of the origin can incorrectly make a raw GLSL shader eligible for cropped rendering",
+   "where": "packages/renderer/src/paintedBounds.ts:93 (glslRawFragPosition)",
+   "severity": "medium",
+   "scenario": "A fragment computes its color from gl_FragCoord.x and keeps a comment about u_fragOrigin or an unused declaration of that uniform. Both bounds and retained rendering treat the shader as origin-adjusted, so it reads scratch-buffer coordinates and shifts its pattern relative to direct rendering.",
+   "size": "function",
+   "cause": "token presence stands in for coordinate adjustment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/contentBounds.shader.test.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A paint kind override discards an independent registration of its original shader",
+   "where": "packages/renderer/src/paintKinds.ts:50 (holdPrograms)",
+   "severity": "medium",
+   "scenario": "An application registers program P independently and registers a paint kind that shares P's identical source. A temporary override of that kind supplies a different source for P. The replacement invalidates both original program holds. Disposing the override briefly removes P and restores it with only the original kind's hold. Disposing the original kind then removes P even though the application's independent registration is still live.",
+   "fix": [
+    "packages/registry/src/extensionRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "destructive program replacement discards shared ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Disposing a loader while it is registering its loaded kind leaves that kind installed",
+   "where": "packages/renderer/src/paintKinds.ts:226 (land)",
+   "severity": "medium",
+   "scenario": "An application subscribes to paintDrawKindRegistry and disposes its lazy loader once the kind appears, for example when a pending plugin activation is no longer wanted. The registry notifies synchronously inside loader.register. The disposer sees no loader.drop yet, and land stores the disposer after the loader is gone. The kind stays installed, along with its program holds.",
+   "size": "function",
+   "cause": "registration disposer published after synchronous notification",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The tile factory's documented failure conditions omit sizes that round to zero",
+   "where": "packages/renderer/src/patterns/index.ts:28 (createTilePattern)",
+   "severity": "low",
+   "scenario": "A zoom-dependent pattern passes a positive size of 0.4 canvas pixels. Even with an available OffscreenCanvas and 2D context, the function returns null without invoking draw. Its public documentation says null only means the canvas or context could not be acquired, so a caller following that contract cannot distinguish the unsupported size from missing canvas support.",
+   "size": "line",
+   "cause": "incomplete public return contract",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part2",
+ "carried": {
+  "area": "renderer.part2",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1810394,
+    "minutes": 0.2009,
+    "at": "2026-11-26T05:22:25.900Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.6262013999999998,
+    "minutes": 4.666366666666667,
+    "at": "2026-11-26T13:36:32.677Z",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.4735464,
+    "minutes": 5.6485666666666665,
+    "at": "2026-11-26T13:42:11.804Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.3403739999999997,
+    "minutes": 5.43275,
+    "at": "2026-11-26T13:47:38.180Z",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0886202,
+    "minutes": 4.433166666666667,
+    "at": "2026-11-26T13:52:04.443Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.184072,
+    "minutes": 4.7457666666666665,
+    "at": "2026-11-26T13:56:49.546Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9944752,
+    "minutes": 3.6811000000000003,
+    "at": "2026-11-26T14:00:30.900Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7335657999999998,
+    "minutes": 6.046866666666667,
+    "at": "2026-11-26T14:06:34.015Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8739632,
+    "minutes": 3.9273833333333332,
+    "at": "2026-11-26T14:10:29.876Z",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9600594,
+    "minutes": 3.8155666666666668,
+    "at": "2026-11-26T14:14:19.075Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7506667999999999,
+    "minutes": 2.934266666666667,
+    "at": "2026-11-26T14:17:15.347Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0922901999999999,
+    "minutes": 5.34185,
+    "at": "2026-11-26T14:22:36.055Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2847298000000003,
+    "minutes": 5.024866666666667,
+    "at": "2026-11-26T14:27:37.727Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.831847,
+    "minutes": 3.6428833333333333,
+    "at": "2026-11-26T14:31:16.506Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.4540152000000002,
+    "minutes": 5.3256000000000006,
+    "at": "2026-11-26T14:36:36.363Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.0273124000000002,
+    "minutes": 4.342499999999999,
+    "at": "2026-11-26T14:40:57.226Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.9136824,
+    "minutes": 7.084783333333334,
+    "at": "2026-11-26T14:48:02.517Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3785
+ },
+ "firstArea": "renderer.part2_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.915
+  }
+ ],
+ "lines": 997
+}
