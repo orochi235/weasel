@@ -21,7 +21,7 @@ import type { TestContext } from 'vitest';
 import type { GlMat3 } from '@weasel-js/geom';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
-import { requestRendererDevice } from '../gpu/webgpu/requestRendererDevice';
+import { forgetRendererDevice, requestRendererDevice } from '../gpu/webgpu/requestRendererDevice';
 import { BufferUsage, MapMode } from '../gpu/webgpu/flags';
 import { readRgba } from '../gpu/webgl/glTargets';
 import { configureCanvas } from '../gpu/webgpu/openWebGPU';
@@ -55,26 +55,27 @@ export interface Diff {
   readonly first: readonly string[];
 }
 
-let device: Promise<GPUDevice> | null = null;
+let device: { opening: Promise<GPUDevice>; request: Promise<GPUDevice | null> } | null = null;
 const errors: string[] = [];
 
 /** The shared device, every uncaptured error it raises collected for `takeErrors`,
  *  and requested again once it is lost. */
 export function parityDevice(): Promise<GPUDevice> {
-  if (device) return device;
-  const forget = (): void => { if (device === opening) device = null; };
-  const opening: Promise<GPUDevice> = openDevice(forget).catch((err: unknown) => {
+  if (device) return device.opening;
+  const request = requestRendererDevice();
+  const forget = (): void => { if (device?.opening === opening) device = null; };
+  const opening = openDevice(request, forget).catch((err: unknown) => {
     forget();
     throw err;
   });
-  device = opening;
+  device = { opening, request };
   return opening;
 }
 
 /** `forget` drops this open's promise from the cache once its device is lost,
  *  and only that promise: a later open may hold the cache by then. */
-async function openDevice(forget: () => void): Promise<GPUDevice> {
-  const gpu = await requestRendererDevice();
+async function openDevice(request: Promise<GPUDevice | null>, forget: () => void): Promise<GPUDevice> {
+  const gpu = await request;
   if (!gpu) throw new Error('no WebGPU device: the browser project launches Chromium with --enable-unsafe-webgpu');
   gpu.addEventListener('uncapturederror', (e) => errors.push(`uncaptured: ${(e as GPUUncapturedErrorEvent).error.message}`));
   void gpu.lost.then((info) => {
@@ -189,7 +190,9 @@ export function closeBackends(): void {
 export function releaseDevice(): void {
   const held = device;
   device = null;
-  void held?.then((gpu) => gpu.destroy(), () => {});
+  if (!held) return;
+  forgetRendererDevice(held.request);
+  void held.opening.then((gpu) => gpu.destroy(), () => {});
 }
 
 function readGl(gl: WebGL2RenderingContext, width: number, height: number): Uint8Array {

@@ -1,16 +1,23 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice, type FakeGpuDevice } from './fakeGpuDevice';
 import { createGLRecorder } from './glRecorder';
 import { WeaselRenderer } from '../WeaselRenderer';
 
 const requested: FakeGpuDevice[] = [];
-vi.mock('../gpu/webgpu/requestRendererDevice', () => ({
-  requestRendererDevice: async () => {
-    const fake = fakeGpuDevice();
-    requested.push(fake);
-    return fake.device;
-  },
-}));
+beforeEach(() => {
+  vi.stubGlobal('navigator', {
+    gpu: {
+      requestAdapter: async () => ({
+        limits: { maxTextureDimension2D: 8192 },
+        requestDevice: async () => {
+          const fake = fakeGpuDevice();
+          requested.push(fake);
+          return fake.device;
+        },
+      }),
+    },
+  });
+});
 
 const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped, takeErrors } = await import('./parityHarness');
 
@@ -18,6 +25,7 @@ afterEach(() => {
   releaseDevice();
   requested.length = 0;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('parityDevice', () => {
@@ -39,7 +47,7 @@ describe('parityDevice', () => {
     const released = parityDevice();
     releaseDevice();
     const kept = await parityDevice();
-    await released;
+    expect(await released).not.toBe(kept);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(await parityDevice()).toBe(kept);
     expect(requested).toHaveLength(2);
