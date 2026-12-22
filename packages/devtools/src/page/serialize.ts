@@ -192,7 +192,12 @@ export function serialize(value: unknown, limits: SerializeLimits = {}): Seriali
           : Set.prototype.values.call(obj as Set<unknown>);
         const entries: SerializedValue[] = [];
         for (let step = iter.next(); !step.done && entries.length < items; step = iter.next()) {
-          entries.push(walk(step.value, level + 1));
+          if (kind === 'Map') {
+            const [key, value] = step.value as [unknown, unknown];
+            entries.push(level + 1 >= depth
+              ? tagged({ $type: 'depth' })
+              : [walk(key, level + 2), walk(value, level + 2)]);
+          } else entries.push(walk(step.value, level + 1));
         }
         if (size > items) entries.push(more(size));
         return tagged({ $type: kind, size, entries });
