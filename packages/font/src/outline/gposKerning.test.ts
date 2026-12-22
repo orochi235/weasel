@@ -286,3 +286,21 @@ it('applies GDEF mark filtering to adjacent glyph pairs', () => {
     expect(gposPairKerning(bytes.buffer)?.(1, 2)).toBe(expected);
   }
 });
+
+it('takes the first matching feature substitution at the face coordinates', () => {
+  const base = [...kernExtension(8), ...pairPos(2, -50)];
+  const variations = [
+    ...u32(0x00010000), ...u32(2), ...u32(24), ...u32(38), ...u32(0), ...u32(54),
+    ...u16(1), ...u32(6), ...u16(1), ...u16(0), ...u16(8192), ...u16(16384),
+    ...u32(0x00010000), ...u16(1), ...u16(0), ...u32(12), ...u16(0), ...u16(0),
+    ...u32(0x00010000), ...u16(0),
+  ];
+  const bytes = sfntWithGpos([
+    ...u32(0x00010001), ...u16(0), ...u16(14), ...u16(28), ...u32(base.length + 4), ...base.slice(10), ...variations,
+  ]);
+  expect(gposPairKerning(bytes)?.(1, 2)).toBe(-50);
+  expect(gposPairKerning(bytes, null, [0.5])).toBeNull();
+  expect(gposPairKerning(bytes, null, [-0.5])?.(1, 2)).toBe(-50);
+  new DataView(bytes).setInt16(28 + base.length + 4 + 34, 0);
+  expect(gposPairKerning(bytes)).toBeNull();
+});

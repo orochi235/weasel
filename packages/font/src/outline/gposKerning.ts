@@ -1,4 +1,5 @@
 import { classOf, coverageIndex, pairValue } from './gposPairValue.ts';
+import { substitutionAt } from './variation/featureSubstitution.ts';
 
 /**
  * Pair kerning read straight from a font's GPOS `kern` feature.
@@ -32,16 +33,20 @@ export type ValueDelta = (outer: number, inner: number) => number;
  * the default one without it. `null` when the font has no GPOS table, no `kern` feature, no
  * pair lookup under one, or lists naming more lookups than its size allows — the caller then falls back to the legacy `kern` table.
  */
-export function gposPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null = null): PairKerning | null {
+export function gposPairKerning(
+  bytes: ArrayBuffer, deltaOf: ValueDelta | null = null, coords?: readonly number[],
+): PairKerning | null {
   try {
-    return readPairKerning(bytes, deltaOf);
+    return readPairKerning(bytes, deltaOf, coords);
   } catch (err) {
     if (err instanceof OverBudget) return null;
     throw err;
   }
 }
 
-function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKerning | null {
+function readPairKerning(
+  bytes: ArrayBuffer, deltaOf: ValueDelta | null, coords: readonly number[] | undefined,
+): PairKerning | null {
   const sfnt = new DataView(bytes);
   // A WOFF's tables are compressed; opentype.js reads those, this does not.
   const version = sfnt.byteLength >= 12 ? tag(sfnt, 0) : '';
@@ -51,6 +56,10 @@ function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKe
   const featureList = v.getUint16(6);
   const lookupList = v.getUint16(8);
   const spend = workBudget(sfnt.byteLength);
+  const swaps = inRange(() => {
+    const variations = v.getUint32(0) === 0x00010001 ? v.getUint32(10) : 0;
+    return variations ? substitutionAt(v, variations, coords, spend)?.swaps : undefined;
+  });
   const kernLookups = new Map<number, number[]>();
   const lookupsAt = new Map<number, number[]>();
   const featureCount = inRange(() => v.getUint16(featureList)) ?? 0;
@@ -58,7 +67,7 @@ function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKe
     inRange(() => {
       const rec = featureList + 2 + i * 6;
       if (tag(v, rec) !== 'kern') return;
-      const feature = featureList + v.getUint16(rec + 4);
+      const feature = swaps?.get(i) ?? featureList + v.getUint16(rec + 4);
       let indexes = lookupsAt.get(feature);
       if (!indexes) {
         const count = v.getUint16(feature + 2);

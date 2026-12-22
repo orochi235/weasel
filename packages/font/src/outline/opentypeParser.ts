@@ -271,7 +271,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
       ? requireInstanceCoordinates(font, single, postScriptName)
       : null;
     const instance = coordinates && openInstance(single, coordinates, postScriptName!);
-    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta), single, instance, Path as PathClass);
+    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta, instance?.normalized), single, instance, Path as PathClass);
   };
 }
 

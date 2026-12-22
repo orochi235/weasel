@@ -2,6 +2,7 @@
 
 import { tagAt } from '../tag';
 import { inRange } from './inRange';
+import { substitutionAt } from './featureSubstitution';
 
 const HEADER = 10;
 
@@ -16,7 +17,10 @@ export function withFeaturesAt(layout: Uint8Array, coords: readonly number[]): U
   const v = new DataView(layout.buffer, layout.byteOffset, layout.byteLength);
   const variations = inRange(() => v.getUint32(0) === 0x00010001 ? v.getUint32(10) : 0);
   if (!variations) return layout;
-  const match = inRange(() => substitutionAt(v, variations, coords));
+  let left = 4 * v.byteLength;
+  const match = inRange(() => substitutionAt(v, variations, coords, (steps) => {
+    if ((left -= steps) < 0) throw new RangeError('feature variation conditions exceed the table budget');
+  }));
   if (!match) {
     v.setUint32(10, 0);
     return layout;
@@ -28,32 +32,6 @@ export function withFeaturesAt(layout: Uint8Array, coords: readonly number[]): U
   v.setUint32(variations + 8, 0);
   v.setUint32(variations + 12, match.offset);
   return layout;
-}
-
-/** The substitutions named by the first matching record. */
-function substitutionAt(v: DataView, at: number, coords: readonly number[]) {
-  for (let i = 0; i < v.getUint32(at + 4); i++) {
-    const conditions = v.getUint32(at + 8 + i * 8);
-    if (conditions !== 0 && !meets(v, at + conditions, coords)) continue;
-    const offset = v.getUint32(at + 12 + i * 8);
-    const swap = at + offset;
-    const count = v.getUint16(swap + 4);
-    const swaps = new Map(Array.from({ length: count }, (_, s) =>
-      [v.getUint16(swap + 6 + s * 6), swap + v.getUint32(swap + 8 + s * 6)] as const));
-    return { offset, swaps };
-  }
-  return null;
-}
-
-function meets(v: DataView, set: number, coords: readonly number[]): boolean {
-  for (let i = 0; i < v.getUint16(set); i++) {
-    const condition = set + v.getUint32(set + 2 + i * 4);
-    const coord = coords[v.getUint16(condition + 2)];
-    // A condition of a format not known here cannot be said to hold.
-    if (v.getUint16(condition) !== 1 || coord === undefined) return false;
-    if (coord < v.getInt16(condition + 4) / 16384 || coord > v.getInt16(condition + 6) / 16384) return false;
-  }
-  return true;
 }
 
 function readFeatures(v: DataView, list: number, swaps: ReadonlyMap<number, number>): Feature[] {
