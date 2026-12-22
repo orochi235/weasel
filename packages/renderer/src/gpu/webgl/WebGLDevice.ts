@@ -21,6 +21,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   /** One transparent texel, sampled where a program has no texture it can sample, as WebGPU's dummy is. */
   private unset: res.GlTexture | null = null;
   private renderers = 0;
+  private watchingRestore = false;
+  private readonly onRestore = () => { this.parallel = completionStatusOf(this.gl); };
 
   readonly limits: GpuLimits;
   private parallel: number | null;
@@ -29,8 +31,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.cache = new GlCache(gl);
     this.parallel = completionStatusOf(gl);
     // A restored context keeps this object but has every extension disabled again.
-    const canvas = gl.canvas as Partial<EventTarget> | undefined;
-    canvas?.addEventListener?.('webglcontextrestored', () => { this.parallel = completionStatusOf(gl); });
+    this.watchRestore();
     this.limits = {
       get maxTextureSize(): number | undefined {
         const reported: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -242,12 +243,25 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   /** One more renderer draws through this device; its `dispose` is the release. */
   retain(): void {
+    if (!this.watchingRestore) {
+      this.onRestore();
+      this.watchRestore();
+    }
     this.renderers++;
+  }
+
+  private watchRestore(): void {
+    const canvas = this.gl.canvas as Partial<EventTarget> | undefined;
+    canvas?.addEventListener?.('webglcontextrestored', this.onRestore);
+    this.watchingRestore = true;
   }
 
   dispose(): void {
     if (--this.renderers > 0) return;
     this.renderers = 0;
+    const canvas = this.gl.canvas as Partial<EventTarget> | undefined;
+    canvas?.removeEventListener?.('webglcontextrestored', this.onRestore);
+    this.watchingRestore = false;
     if (this.unset) res.deleteTexture(this.gl, this.cache, this.unset);
     this.unset = null;
   }
