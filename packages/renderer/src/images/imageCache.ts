@@ -12,12 +12,13 @@
  */
 
 import { createEmitter } from '@weasel-js/registry';
-import { imageSourceInLatestFrame, maxImageTextureSide, releaseImageSource } from '../cache/GLImageCache';
+import { imageSourceInLatestFrame, releaseImageSource } from '../cache/GLImageCache';
 import { _resetBitmapHoldsForTests, closeDropped, closeUnlessOwned, holdImageBitmaps, owned } from './bitmapHolds';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
-import { MAX_VECTOR_RASTER_PIXELS, decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import { decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import { rasterTarget, type VectorRaster } from './vectorRaster';
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId } from '../patterns/imagePatternId';
 import { unregisterTexture } from '../textures/registerTexture';
@@ -56,25 +57,6 @@ export interface ImageRasterSize {
   height: number;
 }
 
-/** A vector source's raster bookkeeping. `scale` is the current raster's size
- *  over the natural one, always a power of two unless a cap cut it short. */
-interface VectorRaster {
-  natural: ImageRasterSize;
-  rasterize: (size: ImageRasterSize) => Promise<ImageBitmap>;
-  scale: number;
-  pending?: number;
-  /** Settles when the re-raster `pending` names lands or fails. */
-  pendingDone?: Promise<unknown>;
-  failed: Set<number>;
-  /** The scale the last shrink left, until something asks for more. */
-  shrunkTo?: number;
-  /** The largest scale a shrunk raster was asked to grow back to. One raster
-   *  serves every size a source is drawn at, so that request may be a second
-   *  consumer the shrink starved; shrinking below it again would loop. */
-  floor: number;
-  floorAskedAt: number;
-}
-
 interface Entry {
   status: ImageStatus;
   bitmap?: ImageBitmap;
@@ -85,10 +67,6 @@ interface Entry {
   readAt: number;
 }
 
-/** A raster is only shrunk once it is this many times larger than needed, so
- *  zooming back and forth across a bucket edge does not re-raster each way. */
-const SHRINK_SLACK = 4;
-const FLOOR_IDLE_PASSES = 8;
 let budgetPass = 0;
 
 /** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
@@ -202,6 +180,7 @@ async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?:
       failed: new Set(),
       floor: 0,
       floorAskedAt: budgetPass,
+      smallerReads: 0,
     },
   };
 }
@@ -244,34 +223,11 @@ function startLoad(src: string): void {
   );
 }
 
-/** The raster scale `drawnAt` calls for: the next power of two at or above the
- *  natural-to-drawn ratio, capped by texture size and the pixel ceiling. */
-function rasterScaleFor(natural: ImageRasterSize, drawnAt: ImageRasterSize): number | undefined {
-  const need = Math.max(drawnAt.width / natural.width, drawnAt.height / natural.height);
-  if (!(need > 0) || !Number.isFinite(need)) return undefined;
-  const side = maxImageTextureSide();
-  const cap = Math.min(
-    side / natural.width,
-    side / natural.height,
-    Math.sqrt(MAX_VECTOR_RASTER_PIXELS / (natural.width * natural.height)),
-  );
-  return Math.min(2 ** Math.ceil(Math.log2(need)), cap);
-}
-
 function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize): void {
   if (v.pending !== undefined) return;
-  const wanted = rasterScaleFor(v.natural, drawnAt);
-  if (wanted === undefined) return;
-  const grow = wanted > v.scale;
-  if (budgetPass - v.floorAskedAt >= FLOOR_IDLE_PASSES) v.floor = 0;
-  if (grow && v.shrunkTo === v.scale) v.floor = Math.max(v.floor, wanted);
-  if (wanted >= v.floor) v.floorAskedAt = budgetPass;
-  const side = maxImageTextureSide();
-  const bitmap = entry.bitmap;
-  const exceedsSide = bitmap !== undefined && Math.max(bitmap.width, bitmap.height) > side;
-  const target = grow || exceedsSide ? wanted : Math.max(wanted, v.floor);
-  if (!grow && !exceedsSide && target * SHRINK_SLACK > v.scale) return;
-  if (v.failed.has(target)) return;
+  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass);
+  if (target === undefined) return;
+  const grow = target > v.scale;
 
   v.pending = target;
   const size = {
