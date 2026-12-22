@@ -88,17 +88,15 @@ export interface UseDragGestureOptions<TScratch = unknown> {
   onActivate?: (ctx: DragGestureCtx<TScratch>) => void;
   /** Fires every move() call after start(), regardless of phase. */
   onMove?: (ctx: DragGestureCtx<TScratch>) => void;
-  /** Fires at end() if a gesture was in flight. Return false to mark the
-   *  gesture uncommitted (onGestureEnd receives committed=false); any other
-   *  return value (including void) marks committed. */
+  /** Fires at end() if a gesture was in flight. A pending release commits
+   *  only when this returns true. An active release commits unless this returns false. */
   onEnd?: (ctx: DragGestureEndCtx<TScratch>) => boolean | void;
   /** Fires at cancel() if a gesture was in flight. */
   onCancel?: (ctx: DragGestureCtx<TScratch>) => void;
   /** Fires once at start() (paired with onGestureEnd). Wrappers use this for
    *  side effects that need start/end pairing regardless of commit outcome. */
   onGestureStart?: () => void;
-  /** Fires once at end() or cancel(). committed=true only when onEnd returned
-   *  non-false. Always fires (try/finally), even if onEnd throws. */
+  /** Fires once at end() or cancel(). The commit flag follows the onEnd contract. Always fires (try/finally), even if onEnd throws. */
   onGestureEnd?: (committed: boolean) => void;
 }
 
@@ -143,7 +141,7 @@ export function useDragGesture<TScratch = unknown>(
 - `end()`:
   - If `phase === 'idle'`, fires `onGestureEnd(false)` and returns.
   - Builds end-ctx with `wasSubThreshold = phase === 'pending'`.
-  - Calls `onEnd(endCtx)` inside a try/finally; `committed = onEnd's return !== false`.
+  - Calls `onEnd(endCtx)` inside a try/finally; a pending release requires an explicit true, and an active release commits unless onEnd returns false.
   - Resets state in finally; fires `onGestureEnd(committed)`.
 - `cancel()`:
   - If a gesture was in flight, calls `onCancel(ctx)`, then resets state, then fires `onGestureEnd(false)`.
@@ -168,7 +166,7 @@ The `options` object is held in an `optsRef` and refreshed on every render, so c
 let committed = false;
 try {
   const r = optsRef.current.onEnd?.(endCtx);
-  committed = r !== false;
+  committed = endCtx.wasSubThreshold ? r === true : r !== false;
 } finally {
   stateRef.current = null;
   optsRef.current.onGestureEnd?.(committed);

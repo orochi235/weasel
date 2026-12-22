@@ -46,6 +46,7 @@ export interface UseDragGestureOptions<TScratch = unknown> {
   onStart?: (ctx: DragGestureCtx<TScratch>) => void;
   onActivate?: (ctx: DragGestureCtx<TScratch>) => void;
   onMove?: (ctx: DragGestureCtx<TScratch>) => void;
+  /** A pending release commits only when this returns true. An active release commits unless it returns false. */
   onEnd?: (ctx: DragGestureEndCtx<TScratch>) => boolean | void;
   onCancel?: (ctx: DragGestureCtx<TScratch>) => void;
   /** Fired when a gesture opens. A `start()` during a live gesture replaces
@@ -152,7 +153,7 @@ export function useDragGesture<TScratch = unknown>(
     let committed = false;
     try {
       const r = opts.onEnd?.(endCtx);
-      committed = r !== false;
+      committed = endCtx.wasSubThreshold ? r === true : r !== false;
     } finally {
       if (!stateRef.current) bumpPhase();
       opts.onGestureEnd?.(committed);

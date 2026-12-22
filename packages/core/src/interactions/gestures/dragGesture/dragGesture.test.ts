@@ -366,3 +366,15 @@ it.each(['end', 'cancel'] as const)('reports idle inside %s and allows a new ges
   finish.mockImplementation(() => {});
   act(() => result.current.cancel());
 });
+
+it.each([undefined, false, true])('reports a pending release with onEnd returning %s', (value) => {
+  const onGestureEnd = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: () => false,
+    onEnd: () => value,
+    onGestureEnd,
+  }));
+  act(() => result.current.start(P(1, 2), NO_MODS));
+  act(() => result.current.end());
+  expect(onGestureEnd).toHaveBeenCalledWith(value === true);
+});
