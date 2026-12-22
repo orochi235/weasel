@@ -28,8 +28,7 @@ await replayRecording(recording, { canvas, mode: 'flush' });
 
 Pointer and wheel input is heard on `surface` (or the canvas's document), keys on that document's
 window, all in the capture phase. A key typed into an editable field is left out, unless it is a chord a
-binding may take there (Ctrl or Cmd with a key, or a function key) and a binding took it, preventing its
-default; the release of a key whose press was recorded is kept. A held press ends at its release wherever it lands, or cancels
+binding may take there (Ctrl or Cmd with a key, or a function key) and a dispatcher binding took it. Chords handled only by custom field listeners are omitted. The release of a key whose press was recorded is kept. A held press ends at its release wherever it lands, or cancels
 when the window loses focus, and any held keys are released. All profiles keep context menus and exits for pointers already recorded on the canvas. The full profile keeps every canvas exit. The profile says which pointer moves are kept, beyond the ones that press or
 release a second button mid-drag, which the browser reports as moves and every profile keeps:
 

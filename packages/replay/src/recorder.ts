@@ -3,7 +3,7 @@
  *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
-import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
+import { eventTaken, fieldChord, focusedControlOwnsKey, isEditableTarget, isNode, menuOwnsKeys } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
@@ -19,7 +19,7 @@ const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
 /** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
  *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
 function ownerOf(e: KeyboardEvent): 'focus' | 'page' | 'binding' {
-  if (focusedControlOwnsKey(e) || (isElement(e.target) && e.target.closest('[role="menu"]') !== null)) return 'focus';
+  if (focusedControlOwnsKey(e) || menuOwnsKeys(e.target)) return 'focus';
   if (!isEditableTarget(e.target)) return 'page';
   return fieldChord(e) ? 'binding' : 'focus';
 }
@@ -65,8 +65,8 @@ const viewportNow = (view?: Window | null): Recording['viewport'] => ({
   height: view?.innerHeight ?? 0,
 });
 
-/** Chords typed in a text field, recorded before the dispatcher decides on them: each stays once its dispatch has
- *  ended prevented, as a binding taking it leaves it, and is handed to `drop` otherwise, as the field's own. */
+/** Chords typed in a text field, recorded before the dispatcher decides on them: each stays if a binding handled
+ *  it and is handed to `drop` otherwise. */
 function createFieldChords(drop: (rec: RecordedEvent, addedKey: string | undefined) => void) {
   const undecided: Array<{ rec: RecordedEvent; e: KeyboardEvent; addedKey: string | undefined }> = [];
   return {
@@ -77,7 +77,7 @@ function createFieldChords(drop: (rec: RecordedEvent, addedKey: string | undefin
         const { rec, e, addedKey } = undecided[i];
         if (!all && e.eventPhase !== Event.NONE) continue;
         undecided.splice(i, 1);
-        if (!e.defaultPrevented) drop(rec, addedKey);
+        if (!eventTaken(e)) drop(rec, addedKey);
       }
     },
   };

@@ -3,6 +3,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, SceneCanvas, createScene } from '@weasel-js/core';
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { createRecordingContribution, REPLAY_PLAY_ID, REPLAY_RECORD_ID } from './canvas';
+import { createInputRecorder } from './recorder';
 import type { RecordingSession } from './session';
 
 beforeAll(() => {
@@ -24,14 +25,14 @@ function fakeSession(state: { recording?: boolean; playing?: boolean; recordKey?
   return { session, detach };
 }
 
-function mount(session: RecordingSession) {
+function mount(session: RecordingSession, actions: Action[] = []) {
   const scene = createScene<{ kind: 'rect' }, 'main', { x: number; y: number; width: number; height: number }>(
     { systemLayers: [{ id: 'main' }] },
   );
   return render(
     <DepRegistryProvider>
       <ActionsProvider>
-        <SceneCanvas scene={scene} layers={{}} width={64} height={64} ambient={[createRecordingContribution(session)]} />
+        <SceneCanvas scene={scene} layers={{}} width={64} height={64} ambient={[createRecordingContribution(session), { id: 'test.actions', eligibility: { always: true }, actions }]} />
       </ActionsProvider>
     </DepRegistryProvider>,
   );
@@ -65,6 +66,39 @@ describe('recording contribution', () => {
     });
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' })); });
     expect(session.toggle).toHaveBeenCalledOnce();
+  });
+
+  it('records field chords only when a binding takes them', () => {
+    const help = vi.fn();
+    const canvas = mount(fakeSession().session, [{
+      id: 'test.help',
+      label: 'Help',
+      defaultBinding: [{ spec: { kind: 'key', key: 'F2' }, opts: { inFields: true } }],
+      invoker: { timing: 'immediate', run: () => help() },
+    }]).container.querySelector('canvas')!;
+    act(() => {
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { button: 1, bubbles: true }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { button: 1, bubbles: true }));
+    });
+    const field = document.body.appendChild(document.createElement('input'));
+    field.addEventListener('keydown', (e) => { if (e.ctrlKey) e.preventDefault(); });
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start();
+    const type = (key: string, init: KeyboardEventInit = {}) => {
+      for (const phase of ['keydown', 'keyup']) {
+        field.dispatchEvent(new KeyboardEvent(phase, { bubbles: true, cancelable: true, key, ...init }));
+      }
+    };
+    act(() => {
+      field.focus();
+      type('F2', { code: 'F2' });
+      type('z', { code: 'KeyZ', ctrlKey: true });
+      type('d', { code: 'KeyD' });
+    });
+    const { events } = recorder.stop();
+    field.remove();
+    expect(help).toHaveBeenCalledOnce();
+    expect(events.map((event) => `${event.type}:${event.key}`)).toEqual(['keydown:F2', 'keyup:F2']);
   });
 
   it("toggles once for a held record key, not on each of its autorepeats", () => {

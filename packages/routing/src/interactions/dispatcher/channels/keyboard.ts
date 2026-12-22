@@ -1,6 +1,5 @@
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { focusedElementOf } from '@weasel-js/gestures';
-import { flatParentOf } from '../../elementAt';
+import { focusedElementOf, menuOwnsKeys } from '@weasel-js/gestures';
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
@@ -19,12 +18,6 @@ const TEXT_MODS = { altKey: false, ctrlKey: false };
 const NONE_ENGAGED: ReadonlySet<string> = new Set();
 
 const typedMods = (e: KeyboardEvent) => ({ altKey: e.altKey, ctrlKey: e.ctrlKey });
-
-/** True inside an open ARIA menu, which owns every key typed in it, a shadow root's host counting as around it. */
-function inMenu(t: Element | null): boolean {
-  for (let el = t; el; el = flatParentOf(el)) if (el.matches('[role="menu"]')) return true;
-  return false;
-}
 
 /** How `e` went down, for the pointer's arrival to press it again the same way. */
 function downOf(e: KeyboardEvent): DownKey {
@@ -95,7 +88,7 @@ export function keyboardInput(
     if (e.key === 'Meta') keys.cmdDown();
     // A key that something focused or modal owns is not this page's to press again when the pointer arrives.
     const focused = focusedElementOf(e.target);
-    if (inMenu(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
+    if (menuOwnsKeys(focused) || focusedControlOwnsKey(e) || (isEditableTarget(e.target) && !fieldChord(e))) return;
     if (inModalOver(focused, core.canvas)) return;
     // A key a focused widget handled is its own; one another surface's dispatcher took is still down.
     if (e.defaultPrevented && !eventTaken(e)) return;

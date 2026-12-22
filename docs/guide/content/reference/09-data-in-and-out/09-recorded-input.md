@@ -162,7 +162,7 @@ A buttonless move ends a hold whose press reported buttons. Replay delivers that
 |---|---|
 | Matched by `skipKey` | Never. |
 | On a control the key activates, or inside a `[role="menu"]` | No. |
-| Typed in an editable field | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless something prevented its default, as a binding taking it does. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
+| Typed in an editable field | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless a dispatcher binding handled it. Chords handled only by custom field listeners are dropped. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
 | Anywhere else | Yes. |
 | The release of a key whose press was recorded | Always, wherever it lands. Keys are matched by `code`, else by `key` lowercased, since Shift pressed mid-hold changes the `key` a release reports. |
 
