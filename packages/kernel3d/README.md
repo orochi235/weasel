@@ -221,11 +221,12 @@ pass.draw(
   places it, through geom's length table and stroke's `resolveTrim`, as a 2D
   stroke's is. It is applied when packing, so an animated trim repacks.
 - **A head caps each open run's end**: `HEAD` by default, a `HeadShape` to set
-  one, `null` for none. It is capped at a share of its run's length on screen,
-  summed over every segment, and the shaft narrows by what the cap took. It is aimed at the tip from the
-  point a head's length back along the run, so at a bend near the tip it
-  covers the bend and meets the shaft, where a 2D marker follows the last
-  segment alone. A closed subpath, or a run cut from one, has no head.
+  one, `null` for none. Its screen length is capped by a share of the visible
+  tip piece's length and by that piece's farthest point from the tip. The
+  shaft narrows with the head. The head's base lands on the path one head
+  length from the tip in a straight line, and the shaft stops just inside
+  the triangle or at the base if a bend takes it outside. A closed subpath,
+  or a run cut from one, has no head.
 - **A segment crossing the near plane is cut there**, and only its stretch in
   front of the eye is drawn, never a line across the screen; a segment wholly
   behind the near plane is dropped.

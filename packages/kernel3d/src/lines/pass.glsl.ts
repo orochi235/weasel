@@ -1,5 +1,5 @@
 import { LOG_DEPTH_GLSL } from '../logDepth';
-import { HEAD_MIN_PX, HEAD_OVERDRAW } from './head';
+import { HEAD_OVERDRAW } from './head';
 import { ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP } from './pack';
 
 /**
@@ -8,14 +8,8 @@ import { ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP } from './pack';
  * camera. Every vertex carries both ends of its segment, which is what gives
  * it a direction on screen.
  *
- * A head is laid out by lengths along its run on screen, which no one segment
- * can sum, so the pass measures them each frame and hands every vertex its
- * run's length, capping the head, and how far its segment's ends lie back from
- * the tip. The shaft stops under the head a screen distance back from the tip,
- * so it is cut where it lies. The head is aimed at the tip from the point a
- * head's length back along the run, so it covers a bend and meets its shaft;
- * that point is found by the segment holding it, each segment carrying the
- * head's vertices, so no vertex interpolates past its own segment's ends.
+ * The pass finds the base and shaft cutoff by straight screen distance to the tip, then supplies their offsets
+ * along the visible tip piece. Each segment draws only the vertices it owns at those offsets.
  * Within a segment perspective is inverted exactly, from the clip w at its ends.
  */
 export const LINE_VS = `#version 300 es
@@ -27,14 +21,15 @@ layout(location = 3) in vec2 a_corner;
 layout(location = 4) in vec4 a_shape;
 layout(location = 5) in vec3 a_apex;
 layout(location = 6) in vec4 a_color;
-/* The run's length on screen, then how far back along it from the tip this segment's end and start lie, in pixels. */
+/* Head length, then the segment's end and start offsets along the path from the tip, in pixels. */
 layout(location = 7) in vec3 a_screen;
+/* Path offsets from the tip to the head base and shaft cutoff. */
+layout(location = 8) in vec2 a_headOffsets;
 uniform mat4 u_viewProjection;
 /* Half the viewport in CSS pixels: ndc times this is pixels. */
 uniform vec2 u_halfViewport;
 out vec4 v_color;
 const float OVERDRAW = ${HEAD_OVERDRAW.toFixed(3)};
-const float MIN_HEAD = ${HEAD_MIN_PX.toFixed(3)};
 /* How far a bisector may stretch before the corner is let go for a bevel; a hairpin would run to infinity. */
 const float MITER_LIMIT = 4.0;
 const vec4 CULLED = vec4(0.0, 0.0, 2.0, 1.0);
@@ -63,8 +58,7 @@ vec4 pointBack(vec4 ca, vec4 cb, float d, float px) {
   return mix(cb, ca, s * cb.w / (ca.w * (1.0 - s) + s * cb.w));
 }
 
-/* How the visible piece containing the tip splits between shaft and head, as in layoutLine in head.ts. Earlier
-   pieces carry zero length and draw only the shaft. */
+/* Earlier pieces carry zero head length and draw only the shaft. */
 struct Layout {
   vec4 tip;
   float headPx;
@@ -84,22 +78,19 @@ Layout layoutOf() {
   l.headHalf = 0.0;
   l.shaft = shaftHalf;
   l.cutPx = 0.0;
-  float capped = tipSeen && wanted > 0.0 && a_screen.x > 0.0 ? min(wanted, a_shape.z * a_screen.x) : 0.0;
-  if (capped >= MIN_HEAD) {
-    l.headPx = capped;
+  if (tipSeen && wanted > 0.0 && a_shape.z > 0.0 && a_screen.x > 0.0) {
+    l.headPx = a_screen.x;
     l.headHalf = l.headPx * a_shape.w;
     l.shaft = min(shaftHalf * (l.headPx / wanted), l.headHalf * (1.0 - OVERDRAW));
-    l.cutPx = l.headPx * (1.0 - OVERDRAW);
+    l.cutPx = a_headOffsets.y;
   }
   return l;
 }
 
-/* A head vertex. Every segment of a headed run carries the head's three; the one holding the point a head's length
-   back along the run on screen draws them, aimed from that point at the tip, so a head covers a bend and meets its
-   shaft. A head longer than its run is aimed from the run's start. */
+/* The segment holding the head base draws the triangle. */
 vec4 headVertex(Layout l, vec4 ca0, vec4 cb0, bool isTip, float side) {
   if (l.headPx <= 0.0) return CULLED;
-  float back = min(l.headPx, a_screen.x);
+  float back = a_headOffsets.x;
   if (!(a_screen.y < back && back <= a_screen.z)) return CULLED;
   if (isTip) return l.tip;
   vec4 ca;
@@ -109,10 +100,9 @@ vec4 headVertex(Layout l, vec4 ca0, vec4 cb0, bool isTip, float side) {
   if (!visibleOf(ca0, cb0, ca, cb, cutFrom, cutTo)) return CULLED;
   /* The base takes the depth of the run where it stands, so the head is hidden only where the arrow is. */
   vec4 cBack = pointBack(ca, cb, back - a_screen.y, a_screen.z - a_screen.y);
-  vec2 st = screenOf(l.tip);
-  vec2 v = st - screenOf(cBack);
-  vec2 aim = length(v) > 0.0 ? normalize(v) : vec2(1.0, 0.0);
-  vec2 base = st - aim * l.headPx + vec2(-aim.y, aim.x) * side * l.headHalf;
+  vec2 center = screenOf(cBack);
+  vec2 aim = normalize(screenOf(l.tip) - center);
+  vec2 base = center + vec2(-aim.y, aim.x) * side * l.headHalf;
   return vec4(base / u_halfViewport * cBack.w, cBack.z, cBack.w);
 }
 
@@ -134,7 +124,7 @@ vec4 shaftVertex(Layout l, vec4 ca0, vec4 cb0, bool atEnd, float side) {
   vec2 dir = L > 0.0 ? d / L : vec2(1.0, 0.0);
   vec2 perp = vec2(-dir.y, dir.x);
 
-  bool cut = l.cutPx > a_screen.y;
+  bool cut = l.cutPx > 0.0 && l.cutPx >= a_screen.y;
   vec4 c = !atEnd ? ca : cut ? pointBack(ca, cb, l.cutPx - a_screen.y, a_screen.z - a_screen.y) : cb;
   vec2 miter = perp;
   float stretch = 1.0;
@@ -178,7 +168,7 @@ vec4 joinVertex(Layout l, vec4 cp, vec4 cj, float side) {
   float np = cp.z + cp.w;
   float nj = cj.z + cj.w;
   float nn = cn.z + cn.w;
-  if (nj < 0.0 || l.cutPx > a_screen.y) return CULLED;
+  if (nj < 0.0 || (l.cutPx > 0.0 && l.cutPx >= a_screen.y)) return CULLED;
   if (np < 0.0) cp = mix(cp, cj, np / (np - nj));
   if (nn < 0.0) cn = mix(cj, cn, nj / (nj - nn));
   if (cp.w <= 0.0 || cj.w <= 0.0 || cn.w <= 0.0) return CULLED;
