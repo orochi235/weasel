@@ -1,5 +1,6 @@
 const VAR_REF = /var\(\s*(--[\w-]+)/g;
-const CUSTOM_DECL = /(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;]*)/g;
+const CUSTOM_DECL = /^\s*(--[\w-]+)\s*:/;
+const DECLARATION_TOKEN = /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|[()[\]{};]/g;
 // A selector naming a pseudo-element, or a state the pointer or focus has to be in, matches no element at rest.
 const RESTLESS = /::?(?:before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button)\b|::[\w-]+(?:\([^)]*\))?|:(?:hover|active|focus-visible|focus-within|focus|visited|target)\b/g;
 const STYLE_RULE = 1;
@@ -27,14 +28,32 @@ function reach(selector: string, root: Element): Reach {
   }
 }
 
+function* declarations(block: string): Iterable<string> {
+  let depth = 0;
+  let start = 0;
+  for (const token of block.matchAll(DECLARATION_TOKEN)) {
+    const [value] = token;
+    if (value === '(' || value === '[' || value === '{') depth++;
+    else if (value === ')' || value === ']' || value === '}') depth--;
+    else if (value === ';' && depth === 0) {
+      yield block.slice(start, token.index);
+      start = token.index + 1;
+    }
+  }
+  yield block.slice(start);
+}
+
 /** A declaration block split into what it defines and the custom properties its other declarations read. */
 function readBlock(block: string, defs: Map<string, Set<string>>, seeds: Set<string> | null): void {
-  for (const [, name, value] of block.matchAll(CUSTOM_DECL)) {
-    const refs = defs.get(name!) ?? new Set<string>();
-    varRefs(value!, refs);
-    defs.set(name!, refs);
+  for (const declaration of declarations(block)) {
+    const match = CUSTOM_DECL.exec(declaration);
+    if (match) {
+      const name = match[1]!;
+      const refs = defs.get(name) ?? new Set<string>();
+      varRefs(declaration.slice(match[0].length), refs);
+      defs.set(name, refs);
+    } else if (seeds) varRefs(declaration, seeds);
   }
-  if (seeds) varRefs(block.replace(CUSTOM_DECL, ''), seeds);
 }
 
 function blockOf(rule: CSSRule): string {
