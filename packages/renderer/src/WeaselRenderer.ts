@@ -194,7 +194,7 @@ export class WeaselRenderer {
    * Draw one frame.
    *
    * `viewMatrix` is the frame's world→screen transform. It is only consulted
-   * by `units: 'world'` gradients, which fall back to screen space without
+   * by `units: 'world'` gradients and patterns, which fall back to screen space without
    * it — every other command carries its own transform in the stream, so
    * callers with no view concept can keep calling `render(commands)`.
    */
