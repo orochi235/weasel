@@ -72,7 +72,7 @@ export const CUSTOM_ATTRIBUTES = ['a_position', 'a_uv'] as const;
 
 /**
  * Kit-managed uniform names for custom shader programs.
- * These are set per-draw by drawShader(); consumers must NOT redeclare them.
+ * The renderer supplies these values. Each shader stage declares the uniforms it reads.
  */
 export const CUSTOM_KIT_UNIFORMS = ['u_bounds', 'u_view', 'u_proj', 'u_screenToLocal', 'u_worldOrigin'] as const;
 
