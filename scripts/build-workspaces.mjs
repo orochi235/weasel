@@ -81,10 +81,11 @@ export async function buildAll(graph, build, jobs) {
   return failed;
 }
 
-const npmBuild = (name, total, built) => {
+/** Runs `npm run <args>`, its output shown only if it fails, and a line on how it went, counted in `built`, of `total`. Answers its exit code. */
+export const npmRun = (name, args, total, built) => {
   const started = Date.now();
   return new Promise((done) => {
-    const child = spawn('npm', ['run', 'build', '-w', name], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('npm', ['run', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     const chunks = [];
     child.stdout.on('data', (chunk) => chunks.push(chunk));
     child.stderr.on('data', (chunk) => chunks.push(chunk));
@@ -110,7 +111,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const graph = buildGraph(publishableWorkspaces().map(({ manifest }) => manifest));
   const jobs = Number(process.env.WEASEL_BUILD_JOBS) || Math.min(6, availableParallelism());
   const built = { count: 0 };
-  const failed = await buildAll(graph, (name) => npmBuild(name, graph.size, built), jobs);
+  const failed = await buildAll(graph, (name) => npmRun(name, ['build', '-w', name], graph.size, built), jobs);
   if (failed) {
     console.error(`\n[build] ${failed.name} failed (exit ${failed.code}); started nothing after it.`);
     process.exit(failed.code);

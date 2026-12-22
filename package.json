@@ -37,6 +37,7 @@
     "dev:ui-lab": "vite --config apps/ui-lab/vite.config.ts",
     "build": "node scripts/build-workspaces.mjs",
     "build:demo": "vite build && npm run build:api",
+    "build:apps": "node scripts/build-apps.mjs",
     "build:draw": "vite build --config apps/draw/vite.config.ts",
     "build:chart": "vite build --config apps/chart/vite.config.ts",
     "build:forge": "vite build --config apps/forge/vite.config.ts",
