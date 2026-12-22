@@ -386,7 +386,7 @@ function announceBytes(slot: FaceSlot, bytes: ArrayBuffer): void {
 function readSlot(slot: FaceSlot): Promise<ArrayBuffer> {
   if (slot.readTaken) return readSource(slot.source);
   if (slot.read) return slot.read;
-  const read = readSource(slot.source);
+  const read = Promise.resolve().then(() => readSource(slot.source));
   read.catch(() => { if (slot.read === read) slot.read = null; });
   slot.read = read;
   return read;
