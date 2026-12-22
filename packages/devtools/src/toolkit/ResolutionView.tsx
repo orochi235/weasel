@@ -97,6 +97,7 @@ export function ResolutionView({
   [gesture, target, mods, direction, button, key]);
   const [liveCandidates, setLiveCandidates] = useState<ResolvedCandidate[]>([]);
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The canvas publishes its context at commit.
     if (resolve) setLiveCandidates(resolve(input));
   }, [resolve, input, actions, activeToolId, hotkeyStack, tools, bindingOverrides]);
 

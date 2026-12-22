@@ -96,6 +96,7 @@ describe('ResolutionView', () => {
           depRegistry: { register: () => () => {}, get: () => undefined },
           entriesById: new Map([['viewport', liveTool]]),
           activeToolId: 'select',
+          hotkeyStack: [],
           apple: false,
         })} />,
     );
