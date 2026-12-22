@@ -69,6 +69,7 @@ describe('resolveCursor', () => {
 
   it('refuses an undrawable glyph or mark on the painted tier as on the baked one', () => {
     for (const spec of [{ worldRadius: 5 }, { size: CURSOR_MAX_CSS_PX + 1 }, {}]) {
+      // @ts-expect-error Exercise an untyped invalid mark on both tiers.
       expect(() => resolveCursor({ glyph: 'pencil', mark: 'rect', ...spec })).toThrow(/no slot/);
       expect(() => resolveCursor({ glyph: 'nope' as 'pencil', ...spec })).toThrow(/unknown cursor glyph/);
     }
@@ -102,10 +103,19 @@ describe('a turned glyph', () => {
     for (const spec of [{ glyph: 'crosshair', mark: 'rect' }, { glyph: 'eyedropper' }] as const) {
       expect(() => resolveCursor({ ...spec, angle: Math.PI / 4 })).toThrow(RangeError);
       expect(() => resolveCursor({ ...spec, angle: Math.PI / 4, worldRadius: 10 })).toThrow(RangeError);
-      expect(() => cursorFor(spec.glyph, { ...spec, angle: Math.PI / 4 })).toThrow(RangeError);
+      expect(() => spec.mark === undefined ? cursorFor(spec.glyph, { angle: Math.PI / 4 }) : cursorFor(spec.glyph, { mark: spec.mark, angle: Math.PI / 4 })).toThrow(RangeError);
       expect(resolveCursor({ ...spec, angle: 0.01 }).kind).toBe('css');
     }
     expect(resolveCursor({ glyph: 'resize', angle: Math.PI / 4 }).kind).toBe('css');
   });
 });
 
+
+it('rejects incompatible cursor fields', () => {
+  // @ts-expect-error Resize has no mark slot.
+  expect(() => resolveCursor({ glyph: 'resize', mark: 'add' })).toThrow(/no slot/);
+  // @ts-expect-error The fixed and world sizing modes are exclusive.
+  expect(resolveCursor({ glyph: 'brush', size: 48, worldRadius: 10 })).toEqual(
+    resolveCursor({ glyph: 'brush', worldRadius: 10 }),
+  );
+});

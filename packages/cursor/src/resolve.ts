@@ -1,7 +1,7 @@
 import { bakeFallback, paintAngleFor } from './bake';
 import { worldCursorPx } from './paint';
 import { cursorFor, cursorGlyph } from './registry';
-import type { CursorGlyphName, CursorMarkName } from './glyphs';
+import type { CursorGlyphSelection } from './glyphs';
 import { CURSOR_MAX_CSS_PX } from './types';
 
 /**
@@ -12,26 +12,27 @@ import { CURSOR_MAX_CSS_PX } from './types';
  */
 export type CursorSpec = string | CursorGlyphSpec;
 
+type CursorSizing =
+  | {
+      /** Rendered size in CSS px. Defaults to 24 for a nonpositive or nonfinite value. Infinity throws. */
+      readonly size?: number;
+      readonly worldRadius?: undefined;
+    }
+  | {
+      readonly size?: undefined;
+      /** World radius, scaled by zoom. A finite positive radius forces painting and takes precedence over
+       *  an untyped caller's fixed size. Infinity and a radius whose drawn size overflows throw. */
+      readonly worldRadius: number;
+    };
+
 /** The glyph form of a {@link CursorSpec}. */
-export interface CursorGlyphSpec {
-  readonly glyph: CursorGlyphName;
-  /** A mark set in the glyph's slot, saying what the tool does: `{ glyph: 'crosshair', mark: 'rect' }`. */
-  readonly mark?: CursorMarkName;
-  /** Rendered size in CSS px. Default 24, also for one that is not a finite positive number; `Infinity` throws. */
-  readonly size?: number;
-  /**
-   * Size in world units instead of `size`, so the glyph tracks zoom — a brush
-   * radius ring. Forces the painted tier at every zoom level, because a baked
-   * image would have to be rebuilt on every wheel tick. Ignored unless a finite positive number; `Infinity`, or one
-   * whose drawn size at a zoom of 1 overflows, throws.
-   */
-  readonly worldRadius?: number;
+export type CursorGlyphSpec = CursorGlyphSelection & CursorSizing & {
   /** Clockwise rotation in radians, quantized to 22.5° at bake. Only a glyph that fits its box at every rotation, as
    *  `resize` and `rotate` do, takes one. */
   readonly angle?: number;
   /** Keyword drawn if the browser rejects the image. Default 'default', also for a blank one. */
   readonly fallback?: string;
-}
+};
 
 /**
  * Which tier a spec reaches the screen through.
@@ -42,18 +43,12 @@ export interface CursorGlyphSpec {
  */
 export type ResolvedCursor =
   | { readonly kind: 'css'; readonly css: string }
-  | {
+  | (CursorGlyphSelection & CursorSizing & {
       readonly kind: 'painted';
-      readonly glyph: CursorGlyphName;
-      readonly mark?: CursorMarkName;
       readonly angle: number;
-      /** CSS px, when the spec fixed one. */
-      readonly size?: number;
-      /** World units; the painter scales this by the live view. */
-      readonly worldRadius?: number;
       /** The CSS cursor shown where no painted layer draws it. Default 'default'. */
       readonly fallback?: string;
-    };
+    });
 
 /** `n` when it is a finite positive number; a size that is not draws at the default instead of not at all. */
 const positive = (n: number | undefined): number | undefined =>
@@ -77,8 +72,8 @@ export function resolveCursor(spec: CursorSpec): ResolvedCursor {
   }
   const size = positive(spec.size);
   const worldRadius = positive(spec.worldRadius);
-  const marked = mark === undefined ? {} : { mark };
-  const named = cursorGlyph(glyph, marked);
+  const selection: CursorGlyphSelection = mark === undefined ? { glyph } : { glyph: spec.glyph, mark };
+  const named = mark === undefined ? cursorGlyph(glyph) : cursorGlyph(spec.glyph, { mark });
   if (worldRadius !== undefined && !Number.isFinite(worldCursorPx(named, worldRadius, 1))) {
     throw new RangeError(`cursor world radius ${worldRadius} overflows when drawn`);
   }
@@ -89,19 +84,15 @@ export function resolveCursor(spec: CursorSpec): ResolvedCursor {
   );
   const fallbackCss = bakeFallback(fallback);
   if (worldRadius !== undefined) {
-    return { kind: 'painted', glyph, ...marked, angle, worldRadius, fallback: fallbackCss };
+    return { kind: 'painted', ...selection, angle, worldRadius, fallback: fallbackCss };
   }
   if (size !== undefined && size > CURSOR_MAX_CSS_PX) {
-    return { kind: 'painted', glyph, ...marked, angle, size, fallback: fallbackCss };
+    return { kind: 'painted', ...selection, angle, size, fallback: fallbackCss };
   }
+  const options = { ...(size === undefined ? {} : { size }), fallback: fallbackCss, angle };
   return {
     kind: 'css',
-    css: cursorFor(glyph, {
-      ...marked,
-      ...(size !== undefined ? { size } : {}),
-      ...(fallback !== undefined ? { fallback } : {}),
-      angle,
-    }),
+    css: mark === undefined ? cursorFor(glyph, options) : cursorFor(spec.glyph, { ...options, mark }),
   };
 }
 

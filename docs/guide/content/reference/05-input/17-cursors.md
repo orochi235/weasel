@@ -113,17 +113,14 @@ shows its fallback.
 
 ```ts
 type CursorSpec = string | CursorGlyphSpec;
-interface CursorGlyphSpec {
-  glyph: CursorGlyphName;
-  mark?: CursorMarkName;
-  size?: number;
-  worldRadius?: number;
-  angle?: number;
-  fallback?: string;
-}
+type CursorGlyphSpec = CursorGlyphSelection & (
+  | { size?: number; worldRadius?: undefined }
+  | { worldRadius: number; size?: undefined }
+) & { angle?: number; fallback?: string };
 ```
 
-A bare string is a CSS cursor value and passes through untouched.
+A bare string is a CSS cursor value and passes through untouched. A mark requires a glyph with a mark slot.
+Choose either a fixed size or a world radius. For untyped callers, a valid world radius takes precedence.
 
 | Field | Default | Rule |
 |---|---|---|

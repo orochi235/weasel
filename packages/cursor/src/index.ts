@@ -15,7 +15,7 @@ export {
 } from './paint';
 export type { CursorMatrix, CursorPaintOp, PaintOptions, PaintPlacement } from './paint';
 export { GLYPHS, MARKS } from './glyphs';
-export type { CursorGlyphName, CursorMarkName } from './glyphs';
+export type { CursorGlyphName, CursorGlyphSelection, CursorMarkName, SlottedCursorGlyphName } from './glyphs';
 export {
   CURSOR_ANGLE_STEPS,
   CURSOR_HALO,

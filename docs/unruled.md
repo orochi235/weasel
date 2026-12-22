@@ -1890,6 +1890,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   before the next layer, and a composed mark occupies the last layer.
 - 2026-12-22 (cursor audit 1018): Baked glyphs with fixed chrome line weight get whole-pixel padding when
   their paint extends beyond the box. The image and viewBox grow together to preserve the glyph scale.
+- 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
+  size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
+  a valid world radius precedence over a fixed size.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.

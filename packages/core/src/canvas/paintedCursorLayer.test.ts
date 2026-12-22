@@ -47,6 +47,7 @@ describe('createPaintedCursorLayer', () => {
     const marked = layer.draw(null, VIEW(), DIMS);
     state.setBase({ kind: 'painted', glyph: 'crosshair', angle: 0, size: 200 });
     expect(JSON.stringify(marked).length).toBeGreaterThan(JSON.stringify(layer.draw(null, VIEW(), DIMS)).length);
+    // @ts-expect-error Exercise an untyped invalid mark.
     state.setBase({ kind: 'painted', glyph: 'pencil', mark: 'add', angle: 0, size: 200 });
     expect(layer.draw(null, VIEW(), DIMS)).toEqual([]);
   });
@@ -60,6 +61,7 @@ describe('createPaintedCursorLayer', () => {
       state.setBase({ kind: 'painted', glyph: 'crosshiar', angle: 0, size: 200 } as unknown as PaintedCursor);
       expect(layer.draw(null, VIEW(), DIMS)).toEqual([]);
       expect(layer.draw(null, VIEW(), DIMS)).toEqual([]);
+      // @ts-expect-error Exercise an untyped invalid mark.
       state.setBase({ kind: 'painted', glyph: 'pencil', mark: 'add', angle: 0, size: 200 });
       expect(layer.draw(null, VIEW(), DIMS)).toEqual([]);
       expect(warn).toHaveBeenCalledTimes(1);

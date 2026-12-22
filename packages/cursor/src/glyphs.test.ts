@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GLYPHS, MARKS } from './glyphs';
+import { GLYPHS, MARKS, type SlottedCursorGlyphName } from './glyphs';
 import { cursorGlyph } from './registry';
 import { haloFitsInBox, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
@@ -12,7 +12,7 @@ const SILHOUETTE = ['pencil', 'pen', 'eyedropper', 'resize', 'rotate', 'swap'] a
 
 /** Every glyph with a slot, with every mark: what a tool can ask for. */
 const MARKED = (Object.keys(GLYPHS) as (keyof typeof GLYPHS)[])
-  .filter((g) => 'mark' in GLYPHS[g])
+  .filter((g): g is SlottedCursorGlyphName => 'mark' in GLYPHS[g])
   .flatMap((g) => (Object.keys(MARKS) as (keyof typeof MARKS)[]).map((m) => [g, m] as const));
 
 /** The glyphs the affordance layer bakes at an angle. */
@@ -74,6 +74,7 @@ describe('GLYPHS', () => {
   });
 
   it('refuses a mark on a glyph with no slot', () => {
+    // @ts-expect-error Untyped callers still get a useful error.
     expect(() => cursorGlyph('pencil', { mark: 'add' })).toThrow(/no slot/);
   });
 });

@@ -249,6 +249,8 @@
     "CursorCoordsHudProps": "type",
     "CursorGlyph": "type",
     "CursorGlyphName": "type",
+    "CursorGlyphSelection": "type",
+    "SlottedCursorGlyphName": "type",
     "CursorGlyphSpec": "type",
     "CursorSink": "type",
     "CursorSinkTarget": "type",

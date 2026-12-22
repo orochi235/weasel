@@ -48,7 +48,9 @@ describe('cursorFor, through any sequence of calls', () => {
           ...(c.angle !== undefined ? { angle: c.angle } : {}),
           ...(c.fallback !== undefined ? { fallback: c.fallback } : {}),
         };
+        // @ts-expect-error Exercise invalid untyped calls.
         const fresh = outcome(() => bakeCursor(cursorGlyph(c.name, { mark: opts.mark }), opts));
+        // @ts-expect-error Exercise invalid untyped calls.
         expect(outcome(() => cursorFor(c.name, opts))).toEqual(fresh);
         t.count('threw' in fresh ? 'threw' : 'baked');
       }

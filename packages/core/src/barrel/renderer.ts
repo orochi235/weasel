@@ -127,6 +127,8 @@ export type {
   CursorSpec,
   CursorGlyphSpec,
   CursorGlyphName,
+  CursorGlyphSelection,
+  SlottedCursorGlyphName,
   CursorGlyph,
   ResolvedCursor,
   BakeOptions,
