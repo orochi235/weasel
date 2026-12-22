@@ -33,7 +33,7 @@ export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
   if (path.kind === 'rect') {
     const { x, y, width: w, height: h } = path;
     const p = [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
-    return [{ segs: p.map((q, i) => [q, p[(i + 1) % 4]]), closed: true }];
+    return [{ segs: p.map((q, i) => i === 3 ? closingEdge(q, p[0]) : [q, p[i + 1]]), closed: true }];
   }
   const out: Subpath[] = [];
   let cur: Contour = [];
@@ -42,7 +42,7 @@ export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
   let pen: Point = start;
   const finish = (closed: boolean) => {
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {
-      cur.push([pen, start]);
+      cur.push(closingEdge(pen, start));
     }
     if (cur.length > 0) out.push({ segs: cur, closed });
     cur = [];
@@ -76,6 +76,10 @@ export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
   }
   finish(false);
   return out;
+}
+
+function closingEdge(pen: Point, start: Point) {
+  return Object.assign([pen, start], { syntheticClose: true as const });
 }
 
 /** Whether any contour crosses another or itself, judged on a flattening. */

@@ -6,7 +6,7 @@ import type { Point } from '../paths/cubicMath';
 import { nearestOnCubic, nearestOnQuadratic, nearestOnSegment, type CurveNearest } from '../nearest';
 
 /** A Bézier segment by its control points: 2 = line, 3 = quadratic, 4 = cubic. */
-export type Seg = Point[];
+export type Seg = Point[] & { readonly syntheticClose?: true };
 export type Contour = Seg[];
 
 /** A point on a contour: segment index and parameter. */
