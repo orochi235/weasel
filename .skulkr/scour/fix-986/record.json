@@ -1,0 +1,325 @@
+{
+ "run": 986,
+ "areas": [
+  {
+   "area": "audio.testing",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/workletHarness.ts",
+        "packages/audio/src/testing/fakeWorklet.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/fakeWorklet.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/fakeWorklet.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/workletHarness.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/workletHarness.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/workletHarness.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/workletHarness.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/spectrum.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/spectrum.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/spectrum.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/fakeAudioContext.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/fakeAudioContext.ts",
+        "packages/audio/src/testing/fakeNode.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/fakeProcessor.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/audio/src/testing/fakeProcessor.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/graphHarness.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/graphHarness.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Processor starts at frame zero on an advanced clock (scour) · fixed `4008e2bc02`, `59f49a3190`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Worklet restore leaves the context loader installed (scour) · fixed `ca827a81dc`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Worklet restore recreates absent globals (scour) · fixed `ca827a81dc`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Failed harness setup leaks worklet stubs (scour) · fixed `17d6f31ee6`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] A second timer replaces the scheduler pass (scour) · fixed `3db043f2f1`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Engine options override harness-owned infrastructure (scour) · fixed `49b0e0baca`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] A partial run advances a full pass (scour) · fixed `3db043f2f1`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] A short nonzero clip reports a silent spectrum (scour) · fixed `b886cb4fc3`. The helper rejects clips shorter than one window, as recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Spectral centroid excludes DC power (scour) · fixed `61327a7ef7`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Peak detection skips the highest bin (scour) · fixed `24bb8a26f9`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] A second fake context can reroute a media element (scour) · fixed `482ce72ea8`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Playback rate changes rewrite elapsed buffer playback (scour) · fixed `fe2d2d4b62`. The playhead rules are recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Partial clock advances render unfinished quanta (scour) · fixed `4008e2bc02`, `59f49a3190`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Disposed mixer voices still count as sounding (scour) · fixed `3e335b2371`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] The graph fixture loses `__proto__` inputs (scour) · fixed `ab29f3ddc2`, `983e42b4e5`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Duplicate fixture ports leave connected gains behind (scour) · fixed `ab29f3ddc2`, `983e42b4e5`. Duplicate names are rejected before creating nodes, as recorded in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour986-audio.testing-b1",
+     "verify": {
+      "ok": true,
+      "files": 16,
+      "testFiles": {
+       "failed": 0,
+       "passed": 72,
+       "total": 72
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.40944880000000006,
+     "minutes": 14.779283333333334
+    },
+    {
+     "n": 2,
+     "on": "66d9f3e1751d2b4a4f0757821313ca53e669383c",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/renderEngine.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/renderEngine.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/fakeSources.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/audio/src/testing/fakeWorker.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Pause validation uses the requested duration (scour) | fixed `0e617000a4`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Offline rendering ignores async callbacks (scour) | fixed `ccca397b8d`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "not a defect",
+       "line": "[D5] Past starts end immediately (scour) | not a defect (no longer applies). The fake source clamps its effective start to the current clock and tracks elapsed playback with a playhead.",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "not a defect",
+       "line": "[D13] Worker restore leaves absent URL methods present (scour) | not a defect (no longer applies). The shared stub helper restores original descriptors and deletes properties that were originally absent.",
+       "sha": null
+      }
+     ],
+     "commits": 2,
+     "branch": "scour986-audio.testing-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 16,
+      "testFiles": {
+       "failed": 0,
+       "passed": 72,
+       "total": 72
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.48885219999999996,
+     "minutes": 2.7979666666666665
+    }
+   ]
+  }
+ ],
+ "commit": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+ "on": "main",
+ "started": "2026-12-22T21:46:51.699Z"
+}
