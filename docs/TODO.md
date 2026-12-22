@@ -1118,3 +1118,13 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   register work to run when the outermost batch commits and work to run when it is reverted; d3's `join` then cancels
   pending exits on commit only. Closes when a join inside a batch that throws leaves the exit running and still
   removing its node, with a core test of both hooks under nesting.
+- **(P2) [agent] [scour] A composite animation (`stagger`, `loop`) passes its pause and rate down through the child's
+  own `pause`/`resume`/`setTimeScale`, so whichever wrote last wins: a child scaled 2 under a composite at 0.5 runs at
+  0.5, and the composite's resume resumes a child its caller had paused.** (2026-12-22; scour area animator.rig, D9.)
+  An animation holds one `paused` and one `timeScale` (`packages/animator/src/engine/context.ts`). Give each entry an
+  inherited pause and rate beside its own, combined (multiplied, as the global scale already is) where the rate is
+  read (`rateOf` in `engine/schedule.ts`, the frame's scale in `engine/frame.ts`) and passed on through `onRate` so
+  nested composites and handed-off runs follow it; stagger and loop set only the inherited part. `timeScale()` and
+  `isPaused()` keep reporting the animation's own values, as documented. Build the composition in blits first if it
+  lacks it (animator runs on blits). Closes when an item or pass scaled 2 under a composite at 0.5 runs at 1, stays
+  paused through the composite's resume if its caller paused it, and both hold for a nested composite.
