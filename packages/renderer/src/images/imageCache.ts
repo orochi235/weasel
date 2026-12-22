@@ -139,8 +139,14 @@ const bytesOf = (bitmap: ImageBitmap | undefined): number =>
  * that never draws through GL would reload on every pass.
  */
 function enforceBudget(landed: string): void {
+  const aliases = new Map<ImageBitmap, number>();
   let total = 0;
-  for (const entry of cache.values()) total += bytesOf(entry.bitmap);
+  for (const { bitmap } of cache.values()) {
+    if (!bitmap) continue;
+    const count = aliases.get(bitmap) ?? 0;
+    if (count === 0) total += bytesOf(bitmap);
+    aliases.set(bitmap, count + 1);
+  }
   if (total > budgetBytes) {
     const idle = [...cache].filter(([src, entry]) =>
       src !== landed && entry.bitmap !== undefined && entry.readAt <= readsAtLastPass
@@ -148,7 +154,11 @@ function enforceBudget(landed: string): void {
     idle.sort((a, b) => a[1].readAt - b[1].readAt);
     for (const [src, entry] of idle) {
       if (total <= budgetBytes) break;
-      total -= bytesOf(entry.bitmap);
+      const { bitmap } = entry;
+      if (!bitmap) continue;
+      const count = aliases.get(bitmap)! - 1;
+      if (count === 0) total -= bytesOf(bitmap);
+      aliases.set(bitmap, count);
       releaseImage(src);
     }
   }
