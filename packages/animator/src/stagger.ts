@@ -286,7 +286,7 @@ function runStagger<TItem>(
       } catch (err) {
         // An item that cannot start ends the stagger, the items started before it with it: left
         // registered, it would wait on that item for good.
-        composite.cancel();
+        try { composite.cancel(); } catch { /* Preserve the factory error. */ }
         throw err;
       }
       if (!supervisor.owns(child)) {
