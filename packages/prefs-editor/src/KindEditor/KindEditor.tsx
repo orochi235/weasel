@@ -108,7 +108,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
         <KindList runs={runs} selected={choiceOf(leaf)} onSelect={pick} />
         <ResizeHandle className={s.listHandle} {...listWidth} {...PANE_RANGE.list} aria-label="Resize kinds" />
         <div className={s.attributes}>
-          <AttributesPane schema={attributeRoot} paths={[SAMPLE_KEY]} onChange={editLeaf} onRename={ignore} onNotice={ignore}
+          <AttributesPane schema={attributeRoot} paths={[SAMPLE_KEY]} onChange={editLeaf} onNotice={ignore}
             kinds={kindList} custom={kinds} types={types} renderers={renderers} />
         </div>
         <ResizeHandle className={s.attributesHandle} {...attrWidth} {...PANE_RANGE.attributes} aria-label="Resize attributes" />
