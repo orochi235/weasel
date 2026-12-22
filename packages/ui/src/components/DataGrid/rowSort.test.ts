@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { sortedRows } from './rowSort';
 
@@ -58,6 +59,26 @@ it('orders mixed number and version strings independently of input order', () =>
       expect(order(permutation as string[])).toEqual(expected);
     }
   }
+});
+
+it('keeps a transitive ordering across numbers and text', () => {
+  const affix = fc.constantFrom('', 'item ', '$', 'kg', '%');
+  const value = fc.oneof(
+    fc.constantFrom('item', 'Item 2.9.0', '1.9.0', '1.10', '1.9'),
+    fc.tuple(affix, fc.integer({ min: -20, max: 20 }), fc.integer({ min: 0, max: 99 }), affix)
+      .map(([prefix, whole, fraction, suffix]) => `${prefix}${whole}.${fraction}${suffix}`),
+  );
+  const compare = (a: string, b: string) => {
+    if (a === b) return 0;
+    const [forward] = order([a, b]);
+    const [backward] = order([b, a]);
+    return forward !== backward ? 0 : forward === a ? -1 : 1;
+  };
+  fc.assert(fc.property(value, value, value, (a, b, c) => {
+    const ab = compare(a, b);
+    expect(ab + compare(b, a)).toBe(0);
+    if (ab <= 0 && compare(b, c) <= 0) expect(compare(a, c)).toBeLessThanOrEqual(0);
+  }));
 });
 
 it('reads decimals and grouped numbers in the grid locale', () => {
