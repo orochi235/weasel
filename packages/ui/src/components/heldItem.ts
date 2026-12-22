@@ -75,10 +75,10 @@ export function keyIn(collection: Walkable, key: Key): Key {
 
 /** Where a change of value from `from` to the held row `to` lands instead: on the first free row past `to` the way it
  *  was going, as a closed select's arrow keys pass over a held row, or null for none. */
-export function pastHeld(collection: Walkable, from: Key | null, to: Key): Key | null {
+export function pastHeld(collection: Walkable, from: Key | null, to: Key, skip?: ReadonlySet<Key>): Key | null {
   const keys = [...collection.getKeys()];
   const dir = from === null || keys.indexOf(to) > keys.indexOf(from) ? 1 : -1;
-  return freeKeyFrom(collection, to, dir);
+  return freeKeyFrom(collection, to, dir, skip);
 }
 
 /** Keeps `intoRef` on the React Aria state `context` provides where this renders, for a handler above it to read. */
@@ -95,18 +95,16 @@ export function StateProbe<S>({ context, intoRef }: { context: Context<S | null>
  *  `picked` read as the collection's key ({@link keyIn}): itself; when it is held, the first free row past it the way
  *  it was going if an arrow key on `trigger` made the pick ({@link pastHeld}); or `undefined` for none, as for a held
  *  row typeahead lands on. */
-export function useHeldPick<S extends { collection: Walkable }>(context: Context<S | null>, trigger: RefObject<HTMLElement | null>): {
+export function useHeldPick<S extends { collection: Walkable; disabledKeys: ReadonlySet<Key> }>(context: Context<S | null>, trigger: RefObject<HTMLElement | null>): {
   probe: ReactElement;
   pick(from: Key | null, picked: Key | null): Key | null | undefined;
 } {
   const stateRef = useRef<S | null>(null);
-  const lastKey = useRef('');
+  const keyEvent = useRef<KeyboardEvent | null>(null);
   useEffect(() => {
     const el = trigger.current;
-    // Forgotten once the event is handled, so a later change from elsewhere, as autofill makes, is not read as a step.
     const note = (e: KeyboardEvent): void => {
-      lastKey.current = e.key;
-      queueMicrotask(() => { lastKey.current = ''; });
+      keyEvent.current = e;
     };
     // Capturing, so the key is noted before React Aria changes the value from it.
     el?.addEventListener('keydown', note, true);
@@ -115,11 +113,15 @@ export function useHeldPick<S extends { collection: Walkable }>(context: Context
   return {
     probe: createElement(StateProbe<S>, { context, intoRef: stateRef }),
     pick(from, given) {
-      const coll = stateRef.current?.collection;
+      const state = stateRef.current;
+      const coll = state?.collection;
       const picked = given === null || !coll ? given : keyIn(coll, given);
-      if (picked === null || !coll || !isHeldKey(coll, picked)) return picked;
-      const step = lastKey.current === 'ArrowLeft' || lastKey.current === 'ArrowRight';
-      return step ? (pastHeld(coll, from, picked) ?? undefined) : undefined;
+      if (picked === null || !state) return picked;
+      if (state.disabledKeys.has(picked)) return undefined;
+      if (!isHeldKey(state.collection, picked)) return picked;
+      const event = keyEvent.current;
+      const step = event && event.eventPhase !== 0 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+      return step ? (pastHeld(state.collection, from, picked, state.disabledKeys) ?? undefined) : undefined;
     },
   };
 }
