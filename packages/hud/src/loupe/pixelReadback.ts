@@ -1,4 +1,4 @@
-import { createCanvasReader, regionOnCanvas } from '@weasel-js/core';
+import { canvasPaintsWith, createCanvasReader, regionOnCanvas } from '@weasel-js/core';
 import { releaseImageSource, type DrawCommand } from '@weasel-js/core/renderer';
 import { createSampler } from '@weasel-js/loupe';
 import type { HudContentCtx } from '../widget';
@@ -42,6 +42,8 @@ export interface PixelReadback {
   draw(ctx: HudContentCtx, backdrop: DrawCommand): DrawCommand[];
   /** The framebuffer's RGBA at `at`, or `null` when it cannot answer. */
   pixel(at: Point): ArrayLike<number> | null;
+  /** Refreshes the one-pixel cache on an asynchronous framebuffer. */
+  readColor(at: Point, ready: () => void): boolean;
   /** A paint has landed: from now the framebuffer answers for this frame. */
   land(): void;
   /** Color at a fractional position in the last drawn picture. */
@@ -138,6 +140,16 @@ export function createPixelReadback(
     pixel(at) {
       const crop = cropAt(at, 1, 1, 1);
       return crop?.place.source.width && crop.place.source.height ? reader.pixel(crop.region) : null;
+    },
+    readColor(at, ready) {
+      if (canvasPaintsWith(canvas) !== 'webgpu') return false;
+      const crop = cropAt(at, 1, 1, 1);
+      if (!crop?.place.source.width || !crop.place.source.height) return false;
+      const data = reader.region(crop.region);
+      if (!(data instanceof Promise)) return false;
+      const settle = () => { if (!disposed) ready(); };
+      void data.then(settle, settle);
+      return true;
     },
     pick(at) { return sample.sample(at) as string | null; },
     land() { landed = true; },

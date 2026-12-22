@@ -244,6 +244,8 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   let drewThrough: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const watch = createContentWatch(opts.contentVersion ?? host?.getPaintedVersion);
   let refreshAsked = false;
+  let colorWanted = true;
+  let colorPending = false;
 
   const content = (ctx: HudContentCtx): DrawCommand[] => {
     watch.drew(ctx.view);
@@ -266,6 +268,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   // subscriber below, on the frame that painted.
   const scheduleRefresh = () => {
     if (model.mode === 'pixel') pixels.want();
+    else colorWanted = true;
   };
 
   const colors = createLoupeColors({
@@ -295,7 +298,19 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
       scheduleRefresh();
       model.resample();
     }
-    if (win.hidden || model.mode !== 'pixel') return;
+    if (win.hidden) return;
+    if (model.mode === 'vector') {
+      if (!opts.source && colorWanted && !colorPending && !surface.covers(model.aim)) {
+        colorWanted = false;
+        colorPending = pixels.readColor(model.aim, () => {
+          colorPending = false;
+          if (model.mode !== 'vector' || win.hidden) return;
+          if (colorWanted) requestRedraw();
+          else model.resample();
+        });
+      }
+      return;
+    }
     const rect = win.contentRect;
     if (capturedSize?.width !== rect.width || capturedSize.height !== rect.height) pixels.want();
     if (!pixels.due()) return;
