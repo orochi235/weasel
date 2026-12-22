@@ -43,9 +43,9 @@ function imageOfArea(area: HTMLElement): HTMLElement | null {
   const map = area.closest('map');
   const name = map?.getAttribute('name') || map?.id;
   if (!name) return null;
-  const ref = `#${name}`.toLowerCase();
+  const ref = `#${name}`;
   for (const img of (area.getRootNode() as ParentNode).querySelectorAll<HTMLElement>('img[usemap]')) {
-    if (img.getAttribute('usemap')!.toLowerCase() === ref) return img;
+    if (img.getAttribute('usemap') === ref) return img;
   }
   return null;
 }

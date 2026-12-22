@@ -88,3 +88,8 @@ it('keeps descendants that inherit their visibility from a hidden roving root', 
   expect(isRendered(inherited!, root)).toBe(true);
   expect(isRendered(collapsed!, root)).toBe(false);
 });
+
+it('matches image map names by case', () => {
+  const root = mount('<map name="route"><area href="#stop"></map><img usemap="#Route"><img usemap="#route" hidden>');
+  expect(isRendered(root.querySelector('area')!)).toBe(false);
+});
