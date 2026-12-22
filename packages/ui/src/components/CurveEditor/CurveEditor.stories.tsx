@@ -78,6 +78,7 @@ const meta: Meta<typeof Interactive> = {
       options: ['1d', '2d'],
     },
     interpolation: {
+      if: { arg: 'constrain', neq: 'function' },
       control: 'select',
       options: ['linear', 'catmull-rom', 'catmull-rom-uniform', 'catmull-rom-chordal', 'monotone'],
     },
