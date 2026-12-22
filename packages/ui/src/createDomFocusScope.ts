@@ -1,5 +1,6 @@
 import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
+import { drawnParentOf } from './drawnParentOf';
 import { activeNear } from './focusNear';
 import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
@@ -42,8 +43,15 @@ const tabIndexOf = (el: HTMLElement): number => {
   return el.matches('audio[controls], video[controls]') || isEditingHost(el) ? 0 : el.tabIndex;
 };
 
+const isInert = (el: Element): boolean => {
+  for (let at: Element | null = el; at; at = drawnParentOf(at)) {
+    if (at.hasAttribute('inert')) return true;
+  }
+  return false;
+};
+
 const isTabbable = (el: HTMLElement): boolean =>
-  tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden], [inert]') === null
+  tabIndexOf(el) >= 0 && !el.matches(':disabled') && el.closest('[hidden]') === null && !isInert(el)
   && (el as HTMLInputElement).type !== 'hidden' && !inClosedDetails(el) && isRendered(el);
 
 /** The place a positive `tabindex` declares in tab order, as `tabSort` reads it. */
