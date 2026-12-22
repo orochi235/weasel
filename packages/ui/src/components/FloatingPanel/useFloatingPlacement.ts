@@ -80,7 +80,7 @@ export function useFloatingPlacement({
 }: FloatingPlacementOptions): FloatingPlacementResult {
   const options = useMemo(() => ({ inset }), [inset]);
 
-  const { container, size, origin, boxes } = useFloatingBoxes(panelRef, containerRef);
+  const { container, size, origin, boxes, syncContainer } = useFloatingBoxes(panelRef, containerRef);
   // Where a drag has the box, and the placement it started from. After the release it holds until `placement` moves
   // off that one, so a host that commits a tick later never shows the box back where it was.
   const [live, setLive] = useState<{ at: FloatingPlacement; over: FloatingPlacement; dragging: boolean } | null>(null);
@@ -122,10 +122,13 @@ export function useFloatingPlacement({
     let last = press;
     const over = latest.current.placement;
     // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
-    const parent = containerRef?.current ?? boxes?.parent;
+    const parent = containerRef?.current
+      ?? (block === el?.ownerDocument.documentElement ? el?.parentElement : block)
+      ?? boxes?.parent;
     const measured = el && block && frame && parent && parent.clientWidth > 0
       ? containerInBlock({ el, block, parent }, { w: parent.clientWidth, h: parent.clientHeight }, frame)
       : null;
+    if (measured) syncContainer(measured);
     const current = latest.current;
     const from = shownPlacement(current.rest, measured ? { ...current, container: measured.size } : current);
     let at: FloatingPlacement | null = null;

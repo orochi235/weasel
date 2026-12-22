@@ -1,6 +1,6 @@
 import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, type BlockFrame } from '../../overlays/blockFrame';
 import { cssPx, watchResize } from '@weasel-js/react';
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 /** A width and a height. */
 export interface Size {
@@ -26,6 +26,7 @@ export interface FloatingBoxes {
   origin: { x: number; y: number };
   /** The elements measured, or null while either is missing. */
   boxes: FloatingElements | null;
+  syncContainer: (measurement: ReturnType<typeof containerInBlock>) => void;
 }
 
 const UNMEASURED: Size = { w: 0, h: 0 };
@@ -96,6 +97,10 @@ export function useFloatingBoxes(
   const [size, setSize] = useState(UNMEASURED);
   const [origin, setOrigin] = useState(AT_BLOCK);
   const [boxes, setBoxes] = useState<FloatingElements | null>(null);
+  const syncContainer = useCallback(({ size, origin }: ReturnType<typeof containerInBlock>) => {
+    setContainer((was) => was.w === size.w && was.h === size.h ? was : size);
+    setOrigin(movedTo(origin));
+  }, []);
 
   // No deps: a ref's target can change with the ref object the same, as when a panel mounts after the first commit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,11 +117,7 @@ export function useFloatingBoxes(
     if (!boxes) return;
     const { el, parent, block } = boxes;
     let padding = { w: parent.clientWidth, h: parent.clientHeight };
-    const measure = () => {
-      const next = containerInBlock(boxes, padding);
-      setContainer((was) => was.w === next.size.w && was.h === next.size.h ? was : next.size);
-      setOrigin(movedTo(next.origin));
-    };
+    const measure = () => syncContainer(containerInBlock(boxes, padding));
     measure();
     const onPanel = (entries: readonly ResizeObserverEntry[]) => {
       for (const entry of entries) setSize(borderBoxOf(entry));
@@ -137,7 +138,7 @@ export function useFloatingBoxes(
     return () => {
       for (const stop of stops) stop();
     };
-  }, [boxes]);
+  }, [boxes, syncContainer]);
 
-  return { container, size, origin, boxes };
+  return { container, size, origin, boxes, syncContainer };
 }
