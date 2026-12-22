@@ -138,6 +138,14 @@ export function signChanges(f: number[], zeroIsPositive: boolean): SignChange[] 
   return out;
 }
 
+/** Roots on [0, 1], including endpoints and stationary roots. */
+export function bernsteinRoots(f: number[]): number[] {
+  const scale = Math.max(...f.map(Math.abs));
+  const slack = 4 * Number.EPSILON * scale;
+  const stationary = [0, ...criticalPoints(f), 1].filter((t) => Math.abs(bernstein(f, t)) <= slack);
+  return [...stationary, ...signChanges(f, false).map(({ t }) => t)].sort((a, b) => a - b);
+}
+
 /** Roots in (0, 1) of the derivative of a Bernstein polynomial of degree ≤ 3. */
 function criticalPoints(f: number[]): number[] {
   if (f.length < 3) return [];

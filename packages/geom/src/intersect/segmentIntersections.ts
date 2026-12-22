@@ -1,7 +1,7 @@
 /** Where two Bézier segments cross, by subdivision then Newton refinement. */
 
 import type { Point } from '../paths/cubicMath';
-import { evalSeg, derivSeg, type Seg } from '../booleans/contourSegments';
+import { evalSeg, derivSeg, bernsteinRoots, sideCoeffs, type Seg } from '../booleans/contourSegments';
 import { nearlyParallel, lerp } from '../scalar';
 import { pointSegmentDistance } from '../points2';
 
@@ -156,11 +156,32 @@ function refine(a: Seg, b: Seg, ta: number, tb: number): [number, number] {
   return [ta, tb];
 }
 
+function lineCurveCrossings(line: Seg, curve: Seg, lineFirst: boolean): SegmentCrossing[] | null {
+  const [start, end] = line;
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return null;
+  const dir = { x: dx / length, y: dy / length };
+  const sides = sideCoeffs(curve, start, dir);
+  if (sides.every((s) => s === 0)) return null;
+  const hits: SegmentCrossing[] = [];
+  let last = -Infinity;
+  for (const t of bernsteinRoots(sides)) {
+    const p = evalSeg(curve, t);
+    const u = ((p.x - start.x) * dir.x + (p.y - start.y) * dir.y) / length;
+    if (u < -1e-12 || u > 1 + 1e-12 || t - last < SAME_T) continue;
+    const along = Math.min(1, Math.max(0, u));
+    hits.push({ ta: lineFirst ? along : t, tb: lineFirst ? t : along, x: p.x, y: p.y });
+    last = t;
+  }
+  return hits.sort((a, b) => a.ta - b.ta);
+}
+
 /**
  * Every point where segment `a` crosses or touches segment `b` — each a line,
  * quadratic or cubic given by its control points — with the parameter on
- * each. Two lines are solved exactly; a curve is subdivided until its pieces
- * are flat, their chords crossed, and the answer refined against the curves.
+ * each. Isolated intersections with a line are solved in parameter space.
+ * Pairs of curves are subdivided, and chord intersections are refined.
  * Segments that overlap or run nearly along each other report at most
  * `maxHits` points of the stretch. Sorted by `ta`.
  */
@@ -177,11 +198,19 @@ export function segmentCrossings(a: Point[], b: Point[], maxHits = MAX_HITS): Se
     const p = evalSeg(a, ta);
     return [{ ta, tb, x: p.x, y: p.y }];
   }
+  const exact = a.length === 2 ? lineCurveCrossings(a, b, true)
+    : b.length === 2 ? lineCurveCrossings(b, a, false) : null;
+  if (exact !== null) return exact.slice(0, maxHits);
+  const extent = (points: Seg) => {
+    const [x0, y0, x1, y1] = boxOf(points);
+    return Math.hypot(x1 - x0, y1 - y0);
+  };
+  const residual = 1e-6 * (1 + Math.max(extent(a), extent(b)));
   const out: SegmentCrossing[] = [];
   const add = (ta: number, tb: number) => {
     if (out.length >= maxHits) return;
     const pa = evalSeg(a, ta), pb = evalSeg(b, tb);
-    if (Math.hypot(pa.x - pb.x, pa.y - pb.y) > 1e-6 * (1 + Math.abs(pa.x) + Math.abs(pa.y))) return;
+    if (Math.hypot(pa.x - pb.x, pa.y - pb.y) > residual) return;
     if (out.some((h) => Math.abs(h.ta - ta) < SAME_T && Math.abs(h.tb - tb) < SAME_T)) return;
     out.push({ ta, tb, x: pa.x, y: pa.y });
   };
