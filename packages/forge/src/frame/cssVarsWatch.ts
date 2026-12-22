@@ -53,6 +53,11 @@ export function watchCssVars(
   mutations?.observe(under, { subtree: true, childList: true, characterData: true, attributes: true });
   // A media query can change a custom property's value with no mutation at all.
   const view = doc.defaultView;
+  const stylesheetLoaded = (event: Event) => {
+    const link = event.target as HTMLLinkElement | null;
+    if (link?.localName === 'link' && link.relList.contains('stylesheet')) rescanSoon();
+  };
+  doc.addEventListener('load', stylesheetLoaded, true);
   view?.addEventListener('resize', rescanSoon);
   return {
     scan,
@@ -67,6 +72,7 @@ export function watchCssVars(
     },
     dispose() {
       mutations?.disconnect();
+      doc.removeEventListener('load', stylesheetLoaded, true);
       view?.removeEventListener('resize', rescanSoon);
       clearTimeout(settle);
     },

@@ -102,10 +102,12 @@ export function mountCapture(options: MountCaptureOptions): void {
 
   window.__forgeCapture = {
     async render(payload) {
+      const request = ++renders;
+      supersede?.();
+      supersede = null;
       const subject = await subjectOf(payload.story);
       const deps = subject.kind === 'index' ? await graphOf() : null;
-      renders += 1;
-      supersede?.();
+      if (request !== renders) throw new Error(`A later capture replaced the render of "${payload.story}" before it painted`);
       await new Promise<void>((resolve, reject) => {
         const own = () => reject(new Error(`A later capture replaced the render of "${payload.story}" before it painted`));
         supersede = own;
@@ -114,7 +116,7 @@ export function mountCapture(options: MountCaptureOptions): void {
         };
         // Keyed per render, so a payload never inherits the last one's clock or state.
         root.render(
-          <CaptureBoundary key={renders} onError={(error) => {
+          <CaptureBoundary key={request} onError={(error) => {
             done();
             reject(error);
           }}>

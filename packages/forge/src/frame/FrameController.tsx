@@ -98,12 +98,16 @@ export function startFrame({ story, channel, container, setup = {} }: StartFrame
   });
 
   return () => {
-    off();
-    session.dispose();
-    globalsTarget.dispose();
-    services.dispose();
-    root.unmount();
-    wrapper.remove();
+    const errors: unknown[] = [];
+    for (const release of [off, session.dispose, globalsTarget.dispose, services.dispose, () => root.unmount(), () => wrapper.remove()]) {
+      try {
+        release();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) throw new AggregateError(errors, 'Frame disposal failed');
   };
 }
 

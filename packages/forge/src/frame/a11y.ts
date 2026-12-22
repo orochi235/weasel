@@ -143,7 +143,11 @@ function recheckContrast(axe: AxeModule, root: Element, result: AxeResult): AxeR
     { ...review, impact: 'serious', ...failing, nodes: [...(failing?.nodes ?? []), ...failed] },
   ];
   const incomplete = kept.length === 0 ? others(result.incomplete) : result.incomplete.map((f) => (f === review ? { ...f, nodes: kept } : f));
-  const passes = passed && !result.passes.some((p) => p.id === 'color-contrast') ? [...result.passes, { id: 'color-contrast' }] : result.passes;
+  const passes = failing || failed.length > 0 || kept.length > 0
+    ? result.passes.filter((p) => p.id !== 'color-contrast')
+    : passed && !result.passes.some((p) => p.id === 'color-contrast')
+      ? [...result.passes, { id: 'color-contrast' }]
+      : result.passes;
   return { ...result, violations, incomplete, passes };
 }
 
