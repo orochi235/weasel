@@ -280,7 +280,7 @@ it.each(['lock root', 'hide mark', 'resize pose', 'redraw resized', 'redraw them
   if (change === 'hide mark') scene.setHidden(handle.markId as NodeId, true);
   if (change.includes('resize')) scene.setPose(root, { ...scene.get(root)!.pose, height: 600 });
   if (change.startsWith('redraw')) replacePlotData(scene, root, DATA, {
-    measure, theme: { ...plotRootOf(scene.get(root))!.theme },
+    measure, theme: { ...plotRootOf(scene.get(root))!.theme, text: '#123456' },
   });
   expect(drag.previewIds?.()).toBeNull();
   drag.onEnd!(at, 'commit');

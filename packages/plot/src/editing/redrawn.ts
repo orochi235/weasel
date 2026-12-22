@@ -1,7 +1,7 @@
 /** What a redraw of a plot shows of the marks its root already has, matched by key. */
 import type { AnyScene, NodeId, ProposedNode } from '@weasel-js/core';
 import type { PlotMarkData } from '../marks/types';
-import { type markSpecs, plotMarkBlockStart, plotMarkKeyOf, plotMarkOf, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { plotMarkBlockStart, plotMarkKeyOf, plotMarkOf, type PlotSceneData, type PlotSpec } from '../plotScene';
 
 /** What a redraw shows of root `rootId`'s marks, by the scene's ids. */
 export interface RedrawnMarks {
@@ -34,7 +34,7 @@ function orderedSurvivors(candidates: ReadonlyMap<string, number>): Set<string> 
   return kept;
 }
 
-/** What `redrawn`, root `rootId`'s marks as {@link markSpecs} names them, shows of the marks the root has. */
+/** What `redrawn`, root `rootId`'s marks as `markSpecs` names them, shows of the marks the root has. */
 export function redrawnMarks(scene: AnyScene, rootId: string, redrawn: readonly PlotSpec<string>[]): RedrawnMarks {
   const rankOf = new Map(redrawn.map((spec, i) => [(spec.data as PlotMarkData).plotMark.key, i]));
   const children = scene.childrenOf(rootId as NodeId);
