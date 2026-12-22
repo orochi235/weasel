@@ -43,7 +43,7 @@ export function toSkinPolygon(path: Path): PolygonPath {
   const origin = originFor(world);
   return {
     kind: 'polygon',
-    commands: RECT_COMMANDS,
+    commands: RECT_COMMANDS.slice(),
     coords: coordsFrom(origin, world),
     fillRule: 'nonzero',
     ...(origin ? { origin } : {}),
