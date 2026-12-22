@@ -82,16 +82,6 @@ export function MenuButton<T extends string = string>({
   const held = useButtonAccess({ disabled, disabledReason, holdsValue: current === true }).state !== 'enabled';
   // A row runs the `onAction` of the latest render, not the one the menu opened under.
   const latestAction = useLatest(onAction);
-  const triggerButtonRef = trigger.button;
-  const setButton = useCallback(
-    (el: HTMLButtonElement | null) => {
-      triggerButtonRef.current = el;
-      if (!el) return undefined;
-      const detach = attachRef(ref, el);
-      return () => { triggerButtonRef.current = null; detach(); };
-    },
-    [triggerButtonRef, ref],
-  );
   const fromItems = useMemo(
     (): MenuEntry[] | null => items ? items.map((item) => ({
       kind: 'item',
@@ -109,6 +99,16 @@ export function MenuButton<T extends string = string>({
   );
   const staticEntries = typeof entries === 'function' ? undefined : entries ?? fromItems ?? EMPTY_ENTRIES;
   const trigger = useMenuTrigger(portalContainer, held, staticEntries);
+  const triggerButtonRef = trigger.button;
+  const setButton = useCallback(
+    (el: HTMLButtonElement | null) => {
+      triggerButtonRef.current = el;
+      if (!el) return undefined;
+      const detach = attachRef(ref, el);
+      return () => { triggerButtonRef.current = null; detach(); };
+    },
+    [triggerButtonRef, ref],
+  );
   const build = (): ReadonlyArray<MenuEntry> => typeof entries === 'function' ? entries() : staticEntries ?? EMPTY_ENTRIES;
   return (
     <>
