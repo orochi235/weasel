@@ -1,4 +1,5 @@
 import type { CanvasSource } from '@weasel-js/loupe';
+import { createPart } from '@weasel-js/registry';
 import { type LoupeSource, resolveLoupeSource } from '../sourceLens';
 import { createRelay } from './relay';
 
@@ -6,12 +7,14 @@ import { createRelay } from './relay';
  *  no lens attached: what Difference, the pixel grid, and the eyedropper read between their asks. */
 export const CAPTURE_HOLD_MS = 1000;
 
+const feedFor = createPart((src: CanvasSource) => (fn: () => void) => src.subscribeFrame(fn));
+
 /**
  * Who is reading the canvas `source` names now, and the retain that keeps a captured one copying frames while they
  * do: the lens cells attached, and anything that asked within {@link CAPTURE_HOLD_MS}. Frame listeners follow the
  * canvas the getter names now.
  */
-export function createCanvasHold(source: LoupeSource) {
+export function createCanvasHold(source: LoupeSource, isShown: (src: CanvasSource) => boolean) {
   let cells = 0;
   let briefly = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -19,7 +22,13 @@ export function createCanvasHold(source: LoupeSource) {
   let held: { source: CanvasSource; release: () => void } | null = null;
   const frames = createRelay(() => {
     const src = resolveLoupeSource(source);
-    return src ? { owner: src, subscribe: (fn: () => void) => src.subscribeFrame(fn) } : null;
+    return src
+      ? {
+          owner: src,
+          presentation: isShown(src),
+          subscribe: feedFor(src),
+        }
+      : null;
   });
 
   const hold = (src: CanvasSource | null) => {

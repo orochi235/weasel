@@ -337,3 +337,13 @@ it('reports a hidden canvas unavailable', () => {
   source.box = () => ({ x: 0, y: 0, width: 0, height: 0 });
   expect(createPixelSource({ source, onFrame: () => {} }).status()).toBe(NOT_SHOWN);
 });
+
+it('notifies existing listeners when a new subscription finds a canvas', () => {
+  let current: CanvasSource | null = null;
+  const pixels = createPixelSource({ source: () => current, onFrame: () => {} });
+  const listener = vi.fn();
+  pixels.subscribe(listener);
+  current = fakeSource().source;
+  pixels.subscribe(() => {});
+  expect(listener).toHaveBeenCalledOnce();
+});

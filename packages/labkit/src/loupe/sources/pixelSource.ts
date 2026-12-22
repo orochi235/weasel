@@ -88,13 +88,13 @@ export function createPixelSource<C>({
   host = () => null,
   onFrame,
 }: PixelSourceOptions): LensSource<C> {
-  const reading = createCanvasHold(source);
   const ready = (src: CanvasSource | null) => {
     if (!src) return { reason: NO_CANVAS } as const;
     const el = host();
     const box = sourceBoxIn(src, el);
     return hasArea(box) ? { src, el, box } : ({ reason: NOT_SHOWN } as const);
   };
+  const reading = createCanvasHold(source, (src) => !('reason' in ready(src)));
   const sides = createCaptureSides();
   const sampler = createSampler(() => {
     const src = resolveLoupeSource(source);

@@ -72,10 +72,12 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
   // A stack's repaints change the color under a still reticle. Read from the stack there is now, which can mount,
   // re-layer or gain a timed layer after a listener subscribed; a stack assembled by hand reports only its ticks.
   const repaints = createRelay(() => {
-    const surface = stack()?.surface;
+    const ready = readyStack(stack());
+    if (!ready) return null;
+    const { surface, el } = ready;
     const feed =
       surface?.paints ?? (surface?.layers.some((l) => l.timed) ? surface.ticks : undefined);
-    return feed ? { owner: feed, subscribe: feed } : null;
+    return { owner: el, presentation: surface.layers, subscribe: feed };
   });
   const sampler = createSampler(() => {
     const surface = stack()?.surface;

@@ -275,6 +275,24 @@ describe('createStackSource', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('notifies readers when a static stack mounts, hides a layer, and detaches', () => {
+    let stack: CanvasStackContextValue | null = null;
+    const source = createStackSource({ onFrame: () => {}, stack: () => stack, mode: 'pixel' });
+    const heard = vi.fn();
+    source.subscribe(heard);
+    stack = stackAt(0, 0);
+    const surface = stack.surface!;
+    source.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(1);
+    surface.layers = surface.layers.map((layer) => ({ ...layer, visible: false }));
+    source.refresh?.();
+    expect(heard).toHaveBeenCalledTimes(2);
+    surface.element.current = null;
+    source.refresh?.();
+    expect(source.status()).toBe('no canvas stack here');
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
+
   it('says why when there is no stack', () => {
     const source = createStackSource<null>({
       onFrame: () => {},
