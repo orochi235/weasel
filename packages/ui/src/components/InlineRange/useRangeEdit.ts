@@ -61,7 +61,6 @@ interface RangeSession {
 function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, start: () => { drawn: number; mixed: boolean }): RangeSession {
   // One closed under a press, by a hold, stays until the press is over, so the browser's later inputs open no other.
   let edit: Edit<number> | null = null;
-  let last = 0;
   let press: PointerSession | null = null;
   // Whether the press was canceled with its button still down, so the browser drags on and nothing it sends counts.
   let dead = false;
@@ -70,7 +69,7 @@ function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, s
   let released = false;
 
   const commit = (): void => {
-    edit?.commit(last);
+    edit?.commit();
     edit = null;
   };
   const onInput = (): void => {
@@ -78,8 +77,7 @@ function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, s
     if (dead) return;
     if (edit?.open === false && press === null) edit = null;
     edit ??= edits.begin(undefined, start());
-    last = Number(el.value);
-    edit?.input(last);
+    edit?.input(Number(el.value));
   };
   const onChange = (): void => {
     if (dead) return;

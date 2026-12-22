@@ -44,6 +44,18 @@ describeEditProtocol<number>('OpacityRange', {
 });
 
 describe('OpacityRange', () => {
+  it('clears a commit-only draft when the owner changes alpha within the same percent', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<OpacityRange aria-label="Fill" value={127 / 255} onChange={onChange} />);
+    fireEvent.pointerDown(range());
+    slide(70);
+    expect(range().value).toBe('70');
+    rerender(<OpacityRange aria-label="Fill" value={128 / 255} onChange={onChange} />);
+    expect(range().value).toBe('50');
+    fireEvent.pointerUp(range());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('shows the drag in its readout and commits the alpha once at the end', () => {
     const onChange = vi.fn();
     const { container } = render(<OpacityRange aria-label="Fill" value={0.4} onChange={onChange} />);
