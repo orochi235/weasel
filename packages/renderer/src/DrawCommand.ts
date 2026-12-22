@@ -271,7 +271,8 @@ export const SPRITE_STRIDE = 9;
  * Draw many quads sampling one bitmap — an atlas, a sprite sheet, a wall of
  * thumbnails. The same picture as a run of `ImageDrawCommand`s the renderer
  * would coalesce anyway, handed over already packed so it never walks a
- * command object per quad. Reach for it past a few thousand sprites: at
+ * command object per quad. Sprites never sample mipmaps, so a whole bitmap
+ * drawn at half size or smaller can alias. Reach for it past a few thousand sprites: at
  * 20,000 the object walk is about half the frame.
  *
  * The sprites are one run: they share a texture, a filter, and whatever group

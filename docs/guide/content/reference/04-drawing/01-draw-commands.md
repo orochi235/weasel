@@ -254,7 +254,7 @@ a `columns` that is not a positive whole number or an `index` that is not a whol
 The destination is in the group's space and the source in bitmap pixels, as an image's `source`. A negative
 `sw` or `sh` mirrors that axis within the source rect. A trailing partial sprite is ignored. The sprites are one
 run: they share the texture, the filter, and whatever transform, alpha, color matrix, and clip are live, so
-anything that varies per sprite has to be in the array. It draws what a run of image commands would, without
+anything that varies per sprite has to be in the array. Sprites never sample mipmaps, so a whole bitmap drawn at half size or smaller can alias. Packing also avoids
 walking an object per quad; the source puts the point where that matters past a few thousand sprites.
 
 ## Tile
