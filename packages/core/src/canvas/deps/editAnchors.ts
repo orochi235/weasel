@@ -159,7 +159,7 @@ export function useEditAnchorsDepSource(
 export function editablePathIn(
   sc: Scene<unknown, string, unknown>, id: string, extensions: readonly PathEditExtension[],
 ): PolygonPath | null {
-  return storesEdits(sc, sc.get(id as NodeId)) ? pathEditPathOf(shownNodeOf(sc, id), extensions) : null;
+  return storesEdits(sc, sc.get(id as NodeId)) ? pathEditPathOf(shownNodeOf(sc, id, 'document'), extensions) : null;
 }
 
 function pathAccess(
