@@ -7,7 +7,10 @@ import { requestsForSide, useLensResolution, useShownSource } from './LensSlot';
 import { LENS_ACTION_IDS } from './lensActionDefs';
 import { LensCellsContext } from './lensCells';
 import type { LensReadout, LensSourceKind, LensView } from './lensTypes';
-import { GRID_NEEDS, gridFits } from './pixelGrid';
+import { GRID_NEEDS } from './pixelGrid';
+
+const subscribeEmpty = () => () => {};
+const noGrid = () => false;
 
 const SOURCE_TOGGLES: readonly { kind: LensSourceKind; label: string; id: string }[] = [
   { kind: 'live', label: 'Live', id: LENS_ACTION_IDS.live },
@@ -70,9 +73,10 @@ export function LensChrome<C>({
     readCells ? readCells.subscribe : subscribeShown,
     readCells ? readCells.labels : shownLabels,
   );
-  // The grid has no meaning over a render of the DOM, or below 8× a captured pixel; each DPR's cell decides alone.
-  const gridOk =
-    !difference && shownRequests.some((r) => gridFits(shown.source?.kind ?? null, r.factor, r.dpr));
+  const gridOk = useSyncExternalStore(
+    readCells ? readCells.subscribe : subscribeEmpty,
+    readCells ? readCells.gridFits : noGrid,
+  );
   const readoutToggles = READOUT_TOGGLES.filter(
     (t) =>
       settings.readouts.includes(t.readout) ||

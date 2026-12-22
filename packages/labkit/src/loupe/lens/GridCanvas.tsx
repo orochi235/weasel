@@ -1,10 +1,11 @@
 import { FALLBACK_ACCENT, useDeviceProfile } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { type ThemeColorSpec, useThemeColors } from '../../canvas/useThemeColors';
 import type { LensCapture, LensSource, LensSourceRequest } from '../sources/lensSource';
-import { drawPixelGrid, readBitmap, softEdgeMask } from './pixelGrid';
+import { LensCellsContext } from './lensCells';
+import { drawPixelGrid, gridFits, readBitmap, softEdgeMask } from './pixelGrid';
 import { useCaptureDelay } from './useCaptureDelay';
 
 const GRID_COLORS: ThemeColorSpec<'line' | 'tint'> = {
@@ -28,7 +29,12 @@ interface Read<C> {
   tick: number;
 }
 
-const answers = <C>(read: Read<C>, source: LensSource<C>, request: LensSourceRequest<C>, tick: number): boolean =>
+const answers = <C,>(
+  read: Read<C>,
+  source: LensSource<C>,
+  request: LensSourceRequest<C>,
+  tick: number,
+): boolean =>
   read.source === source &&
   read.tick === tick &&
   read.asked.lensId === request.lensId &&
@@ -64,6 +70,8 @@ export function GridCanvas<C>({
   source: LensSource<C>;
   request: LensSourceRequest<C>;
 }) {
+  const cells = useContext(LensCellsContext);
+  const [id] = useState(() => Symbol());
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [mounted, setMounted] = useState<HTMLCanvasElement | null>(null);
   const colors = useThemeColors(mounted, GRID_COLORS);
@@ -115,7 +123,15 @@ export function GridCanvas<C>({
       clearTimeout(timer);
     };
   }, [source, reticle.x, reticle.y, factor, w, h, conditions, dpr, tick, latest, captureDelay]);
-  const current = read && answers(read, source, request, tick) ? read : null;
+  const current =
+    read && answers(read, source, request, tick) && gridFits(source.kind, factor, read.dpr)
+      ? read
+      : null;
+  const fits = current !== null;
+  useEffect(() => {
+    cells?.grid(id, fits);
+    return () => cells?.grid(id, false);
+  }, [cells, id, fits]);
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext('2d');

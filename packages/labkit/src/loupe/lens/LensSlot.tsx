@@ -30,7 +30,6 @@ import { paintDifference } from './difference';
 import { GridCanvas } from './GridCanvas';
 import { LensCellsContext } from './lensCells';
 import type { LensSettings, LensSourceKind } from './lensTypes';
-import { gridFits } from './pixelGrid';
 import { useCaptureDelay } from './useCaptureDelay';
 
 /** Which source a lens shows, re-resolved whenever any source's availability changes. */
@@ -295,7 +294,7 @@ export function LensSlot<C>(props: LensSlotProps<C>) {
                   key={`${source.kind}:${request.dpr}`}
                   source={source}
                   request={request}
-                  grid={wantsGrid && gridFits(source.kind, request.factor, request.dpr)}
+                  grid={wantsGrid && source.kind === 'pixels' && source.capture !== undefined}
                 />
               ))}
             </div>
