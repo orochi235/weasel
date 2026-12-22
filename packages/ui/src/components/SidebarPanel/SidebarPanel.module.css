@@ -265,7 +265,7 @@
   --_s-fill: color-mix(in oklab, var(--_s-tint) var(--_s-tint-mix), var(--_s-surface));
 }
 
-:where(:where(.panel)[data-stance]) {
+:where(:where(.panel)[data-stance]:not([data-tint-accent])) {
   --wzl-accent: var(--_s-recolor);
   --wzl-accent-base: var(--_s-recolor);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));

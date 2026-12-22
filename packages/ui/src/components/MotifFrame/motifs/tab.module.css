@@ -34,14 +34,14 @@
   padding: var(--wzl-space-1) var(--wzl-space-5);
   background: var(--_edge);
   border-radius: var(--wzl-radius-md) var(--wzl-radius-md) 0 0;
-  font-family: var(--_s-title-font);
-  font-weight: var(--_s-title-weight);
-  font-size: var(--_s-title-size);
-  line-height: 1.2;
 }
 
 /* A title with no break in it breaks anywhere, rather than running past the tab's width cap. */
 .text {
+  font-family: var(--_s-title-font);
+  font-weight: var(--_s-title-weight);
+  font-size: var(--_s-title-size);
+  line-height: 1.2;
   min-width: 0;
   overflow-wrap: anywhere;
   letter-spacing: var(--_s-title-tracking);

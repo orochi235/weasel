@@ -15,13 +15,13 @@
   align-items: center;
   gap: var(--wzl-space-3);
   padding-inline: var(--wzl-space-3);
+}
+
+.label {
   font-family: var(--_s-title-font);
   font-weight: var(--_s-title-weight);
   font-size: var(--_s-title-size);
   color: var(--_s-title-color);
-}
-
-.label {
   overflow-wrap: anywhere;
   letter-spacing: var(--_s-title-tracking);
   text-transform: var(--_s-title-case);
@@ -52,10 +52,5 @@
 
 /* The basis and alignment hooks the sheet's actions read, so content lining up with the body does here too. */
 .actions {
-  flex: 0 0 var(--wzl-prop-panel-actions-basis, auto);
-  min-width: 0;
-  display: inline-flex;
-  align-self: var(--wzl-prop-panel-actions-align, center);
-  align-items: var(--wzl-prop-panel-actions-align, center);
-  gap: var(--wzl-space-2);
+  composes: actions from './actions.module.css';
 }

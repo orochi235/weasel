@@ -364,7 +364,7 @@ a.badge:hover,
   --_s-accent: var(--wzl-tint, var(--wzl-grade));
 }
 
-:where(.badge[data-stance]) {
+:where(.badge[data-stance]:not([data-tint-accent])) {
   --wzl-accent: var(--_s-recolor);
   --wzl-accent-base: var(--_s-recolor);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));

@@ -1,6 +1,7 @@
 import { drawn, emphasisStyle, headed, withMotifClass, twistySides } from '../root';
 import type { Motif } from '../types';
 import s from './titlebar.module.css';
+import actionStyles from './actions.module.css';
 
 /**
  * A solid title strip across the top, the way a desktop window is titled. The
@@ -33,7 +34,7 @@ export function titlebar(): Motif<Record<string, never>> {
                 {drawn(inline) && <span className={s.inline}>{inline}</span>}
               </span>
               <span className={`${s.side} ${s.end}`}>
-                {actions}
+                {drawn(actions) && <span className={actionStyles.actions}>{actions}</span>}
                 {fold.end}
               </span>
             </div>

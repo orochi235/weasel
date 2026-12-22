@@ -93,6 +93,7 @@ export {
   type PrefBooleanEncoding,
   type PrefBoundAt,
   type PrefBoundReader,
+  type PrefBuiltLeaf,
   type PrefColor,
   type PrefCondition,
   type PrefConditionField,
