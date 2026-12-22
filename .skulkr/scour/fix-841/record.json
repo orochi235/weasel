@@ -1,0 +1,209 @@
+{
+ "run": 841,
+ "areas": [
+  {
+   "area": "text-dom.harness",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f4f593d8f97213d732aebcee426e1b340ed199ed",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/overlayReady.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/overlayReady.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/overlayReady.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/overlayReady.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/overlayReady.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/testing/textEditHarness.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/textEditTypes.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/useTextEdit.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/text-dom/src/editOverlay.ts",
+        "packages/text-dom/src/overlaySeed.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Noneditable descendant accepted as ready (scour) | fixed `a423c21afe`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Readiness checks the outer document’s fonts (scour) | fixed `a423c21afe`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Readiness misses pending rich-text faces (scour) | fixed `a423c21afe`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Font loading samples a space instead of the edited text (scour) | fixed `a423c21afe`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Readiness rejects unused font variants (scour) | fixed `a423c21afe`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Append edits display text instead of source text (scour) | fixed `6ac2f82a29`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Empty overlays lack an addressable caret position (scour) | fixed `6ac2f82a29`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Character offsets skip DOM line breaks (scour) | fixed `6ac2f82a29`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Harness uses the outer document’s selection (scour) | fixed `6ac2f82a29`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Synthetic typing can delete text outside the overlay (scour) | fixed `6ac2f82a29`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] Edit options permit both writers to be omitted (scour) | question (Should `UseTextEditOptions` require either `setText` or `onChange` in the next breaking release? The union narrows a published type.)",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A commit callback overwrites the next edit’s caret (scour) | fixed `91ff24647d`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "not a defect",
+       "line": "[D20] Moving an edit loses its caret-holder marker (scour) | not a defect (no longer applies). `CaretHolder.adopt` already transfers the marker and rebinds the holder to the replacement overlay.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour841-text-dom.harness-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1248,
+       "total": 1248
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3298458,
+     "minutes": 10.77975
+    }
+   ]
+  }
+ ],
+ "commit": "f4f593d8f97213d732aebcee426e1b340ed199ed",
+ "on": "main",
+ "started": "2026-12-22T12:06:32.283Z"
+}
