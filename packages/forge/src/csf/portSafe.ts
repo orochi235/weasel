@@ -119,15 +119,17 @@ function restore(sent: unknown, plan: Projection, rebuilt: Map<unknown, object>)
   rebuilt.set(plan.original, out);
   try {
     const pairs = list ? matchRows(sent, plan.value as unknown[]) : undefined;
-    for (const [key, member] of Object.entries(sent as object)) {
+    const keys = new Set([...plan.children.keys(), ...Object.keys(sent as object)]);
+    for (const key of keys) {
       const index = list && arrayIndex(key);
       const originalKey = index ? pairs?.get(Number(key)) : key;
       const child = originalKey === undefined ? undefined : plan.children.get(originalKey);
-      setOwn(out, key, child && (index || child.kind !== 'omitted') ? restore(member, child, rebuilt) : member);
-    }
-    for (const [key, child] of plan.children) {
-      if (child.kind !== 'omitted' || (list && arrayIndex(key)) || Object.hasOwn(out, key)) continue;
-      setOwn(out, key, rebuilt.get(child.original) ?? child.original);
+      if (Object.hasOwn(sent as object, key)) {
+        const member = getOwn(sent as Record<string, unknown>, key);
+        setOwn(out, key, child && (index || child.kind !== 'omitted') ? restore(member, child, rebuilt) : member);
+      } else if (!index && child?.kind === 'omitted') {
+        setOwn(out, key, rebuilt.get(child.original) ?? child.original);
+      }
     }
   } finally {
     rebuilt.delete(plan.original);
