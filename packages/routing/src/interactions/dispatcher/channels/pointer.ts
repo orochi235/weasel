@@ -348,7 +348,13 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
         onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
-      }, { capture: !late });
+      }, {
+        capture: !late,
+        missedRelease: () => {
+          routeAt(e.pointerId, e.clientX, e.clientY);
+          return opened(core, e.pointerId) || e.pointerType === 'touch' ? 'end' : 'cancel';
+        },
+      });
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));
       if (late) claims.uncaptured(press);
