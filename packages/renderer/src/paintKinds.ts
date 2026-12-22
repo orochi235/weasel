@@ -254,7 +254,7 @@ export function isPaintKindKnown(id: string): boolean {
  */
 export function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
   const ids = kinds ?? LOADERS.entries().map((e) => e.key);
-  const loads: Promise<void>[] = [];
+  const pending: string[] = [];
   for (const id of ids) {
     const loader = LOADERS.get(id);
     if (loader ? loader.has(id) : KINDS.has(id)) continue;
@@ -263,9 +263,9 @@ export function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
         `weasel warmPaintKinds: "${id}" is neither registered nor loadable.`,
       ));
     }
-    loads.push(startLoad(id));
+    pending.push(id);
   }
-  return Promise.all(loads).then(() => undefined);
+  return Promise.all(pending.map(startLoad)).then(() => undefined);
 }
 
 /** @internal Test helper — do not call from product code. */
