@@ -93,8 +93,8 @@ Rules that bite:
 - **Prior poses** are read before the batch: an updating node's pose before the join, an entering node's
   `.enterFrom()` pose, or its `.pose()` without one. The first transition on each node tweens from there; see
   "The first transition after a join".
-- **A key that comes back stops its pending removal.** After the batch, every bound and exiting key cancels any
-  `.remove()` a transition holds for it. A node still fading out of an earlier exit rebinds as an update, and its
+- **A key that comes back stops its pending removal.** After the batch, every bound and exiting key cancels the
+  removals that were pending when the join wrote its changes. A node still fading out of an earlier exit rebinds as an update, and its
   exit chain stops for that node without an interrupt.
 
 Running transitions continue writing poses across a join. To snap to the joined poses, interrupt the running
@@ -111,9 +111,9 @@ Pass the transition's name to `interrupt(name)` for a named transition.
 
 ### Exit
 
-With `.exit(fn)` the exiting marks stay in the scene, and `fn` is called inside `join()`, after the batch, with a
-selection over them. Its `data` is each node's scene data (`TPayload`), and its prior poses are where the nodes
-stand, so a transition on it moves a node only where it has `.pose()`. The usual body is
+With `.exit(fn)`, `join()` leaves exiting marks in the scene and calls `fn` after the batch with a selection
+over those that are still present. Its `data` is each node's scene data (`TPayload`). A transition on this
+selection moves a node only where it has `.pose()`. The usual body is
 `exit.transition()…remove().end()`.
 
 ## `D3Selection`
@@ -170,7 +170,8 @@ The first transition to start on a node after its join tweens it from its prior 
 without `.pose()`, to the pose the join wrote. To do that, `.end()` first writes every such node back to its
 prior pose in one `scene.batch('d3Bind.transition', …)`, one undo entry, before any delay starts, so no node
 shows the joined pose for a frame or holds it through its delay. That node's prior pose is then used up: any
-later transition tweens from where the node stands, and moves it only with `.pose()`.
+later transition tweens from where the node stands, and moves it only with `.pose()`. A later join that binds
+or exits the same mark also retires the earlier join's prior pose.
 
 - **Without a `lerp`** where this first transition would move a node, `.end()` throws and starts nothing.
 - **A scene that refuses the batch** (a locked layer) makes `.end()` throw and leaves the transition unstarted;
