@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import type { Contribution } from './types';
 
 /**
@@ -25,6 +26,7 @@ export function mergeContributions<T extends Contribution<unknown>>(
       }
       seen.add(entry.id);
       for (const dep of Object.keys(entry.deps ?? {})) {
+        if (getOwn(entry.deps, dep) === undefined) continue;
         const owner = depOwner.get(dep);
         if (owner !== undefined) {
           throw new Error(

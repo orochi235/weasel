@@ -6,7 +6,7 @@ export type { AllowedCapabilities, CapabilityPattern, CapabilityTag, CapabilityV
 export { capabilityNounOf, capabilityNounRegistry, registerCapabilityNoun } from './nouns';
 export type { CapabilityNoun } from './nouns';
 export { defaultToolOf, eligibleForMode, modeLabel, shortcutOn } from './modeDefinition';
-export type { ModeDefinition, ModeEntry, ModeShortcut, WorkspaceVisual } from './modeDefinition';
+export type { LeavingShortcut, ModeDefinition, ModeDefinitionFields, ModeEntry, ModeShortcut, WorkspaceVisual } from './modeDefinition';
 export { DEFAULT_MODES, defaultModeById, NORMAL, PATH_EDIT, FREE_TRANSFORM, TEXT_EDIT, CROP } from './presets/default';
 export { activeModeOf, createModeRegistry, createActiveModeReader } from './registry';
 export type { ModeRegistry, CreateModeRegistryOptions, ActiveMode } from './registry';

@@ -53,6 +53,14 @@ describe('useContributions', () => {
     expect(overlayIds(result.current)).toEqual(['rect', 'weasel-hud']);
   });
 
+  it('includes a scalar zero overlay handle', () => {
+    const { result } = renderHook(
+      () => useContributions({ entries: [{ id: 'zero', eligibility: { always: true }, overlay: 0 }], focused: null }),
+      { wrapper },
+    );
+    expect(result.current.overlays()).toEqual([0]);
+  });
+
   it('omits an unfocused focus-only entry entirely', () => {
     const { result } = renderHook(
       () => useContributions({ entries: [withOverlay(rect), withOverlay(hud)], focused: 'other' }),

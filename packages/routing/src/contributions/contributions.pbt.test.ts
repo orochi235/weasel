@@ -17,13 +17,19 @@ import type { Contribution, Eligibility } from './types';
 const IDS = ['a', 'b', 'c', 'd'];
 const DEPS = ['scene', 'snap', 'grid'];
 
-const eligibility: fc.Arbitrary<Eligibility> = fc.record({
-  focus: fc.boolean(), always: fc.boolean(),
-  claimed: fc.constantFrom<true | readonly string[]>(true, ['x'], ['x', 'y']),
-  offhand: fc.constantFrom('space', 'alt', 'ctrl', 'meta', 'shift', 'Shift', 'z'),
-  capabilities: fc.subarray(['c1.edit', 'c2.edit']),
-  keymap: fc.constantFrom<true | { unbound?: 'modal' | 'cascade' }>(true, { unbound: 'modal' }),
-}, { requiredKeys: [] });
+const capabilities = fc.subarray(['c1.edit', 'c2.edit'] as const);
+const eligibility: fc.Arbitrary<Eligibility> = fc.oneof(
+  fc.record({
+    focus: fc.boolean(), always: fc.boolean(),
+    claimed: fc.constantFrom<true | readonly string[]>(true, ['x'], ['x', 'y']),
+    offhand: fc.constantFrom('space', 'alt', 'ctrl', 'meta', 'shift', 'Shift', 'z'),
+    capabilities,
+  }, { requiredKeys: [] }),
+  fc.record({
+    keymap: fc.constantFrom<true | { unbound?: 'modal' | 'cascade' }>(true, { unbound: 'modal' }),
+    capabilities,
+  }, { requiredKeys: ['keymap'] }),
+);
 
 const keySpec: fc.Arbitrary<KeySpec> = fc.record({ key: fc.constantFrom('a', 'b'), mods: modSpec })
   .map(({ key, mods }) => ({ kind: 'key', key, ...(mods !== undefined ? { mods } : {}) }) as KeySpec);

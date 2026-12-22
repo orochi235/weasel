@@ -3,6 +3,8 @@
  * action its drop would run shows what that would do, through `Action.preview`.
  * A dragover never invokes the action, so this is the only place it is asked.
  */
+import type { IngestItem } from '@weasel-js/gestures';
+import { pendingKindOf } from '../../../ingestion/ingestItems';
 import { deepEqual } from '@weasel-js/registry';
 import { createActionDeps } from '../../actions/buildDeps';
 import type { DispatcherContext, ResolveOnlyResult } from '../dispatcherApi';
@@ -19,10 +21,12 @@ export interface DropPreview {
 }
 
 /** What a preview is shown with but its items, which a dragover reports afresh each time, by their types alone. */
-function shownWith(params: Record<string, unknown>): { params: Record<string, unknown>; mimes: string } {
+function shownWith(params: Record<string, unknown>) {
   const { items, ...rest } = params;
-  const mimes = Array.isArray(items) ? items.map((it: { mime?: string }) => it.mime).join(',') : '';
-  return { params: rest, mimes };
+  const flavors = Array.isArray(items)
+    ? items.map((item: IngestItem) => ({ kind: pendingKindOf(item) ?? item.kind, mime: item.mime }))
+    : [];
+  return { params: rest, flavors };
 }
 
 export function dropPreview(): DropPreview {

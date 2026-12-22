@@ -3,7 +3,7 @@
  * Items are materialized during the event, since a DataTransfer is only live
  * on the event stack; dispatch happens when materialization resolves.
  */
-import { itemsFromDataTransfer, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
+import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
 import { isNode, type IngestItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
@@ -25,6 +25,12 @@ function showDropOver(el: Element | null, owner: object, on: boolean): void {
   el.classList.toggle(DROPOVER_CLASS, owners.size > 0);
 }
 
+function allowsCopy(dt: DataTransfer): boolean {
+  const effect = dt.effectAllowed;
+  return effect === undefined || effect === 'uninitialized' || effect === 'all'
+    || effect === 'copy' || effect === 'copyLink' || effect === 'copyMove';
+}
+
 export function ingestInput(core: DispatchCore): {
   onDragOver: (e: DragEvent) => void;
   onDragEnter: (e: DragEvent) => void;
@@ -39,11 +45,11 @@ export function ingestInput(core: DispatchCore): {
   const dropOver = (on: boolean): void => { showDropOver(canvas, self, on); };
 
   // Routes to the point, so the routed view is the one under the drag after.
-  const resolveDrag = (e: DragEvent, dt: DataTransfer) => {
+  const resolveDrag = (e: DragEvent, items: readonly IngestItem[]) => {
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
     const event: Extract<InputEvent, { kind: 'drop' }> = {
-      kind: 'drop', items: itemTypesFromDataTransfer(dt),
+      kind: 'drop', items,
       x: w.x, y: w.y, clientX: e.clientX, clientY: e.clientY,
       altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
     };
@@ -57,8 +63,8 @@ export function ingestInput(core: DispatchCore): {
   const onDragOver = (e: DragEvent) => {
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
-    if (!dt || eventTaken(e)) { dropOver(false); preview.end(); return; }
-    const { event, winner, ctx } = resolveDrag(e, dt);
+    if (!dt || !allowsCopy(dt) || eventTaken(e)) { dropOver(false); preview.end(); return; }
+    const { event, winner, ctx } = resolveDrag(e, itemTypesFromDataTransfer(dt));
     dropOver(winner !== null);
     // Left alone, a drag no binding would take stays the page's: no copy
     // cursor, and no `drop` event here to swallow.
@@ -97,24 +103,22 @@ export function ingestInput(core: DispatchCore): {
   const onDrop = (e: DragEvent) => {
     leaveAll();
     const dt = e.dataTransfer;
-    if (!dt || eventTaken(e)) return;
-    // Which surface owns the drop is settled now, on the item types, as for
-    // dragover; one no binding would take stays the page's.
-    if (!resolveDrag(e, dt).winner) return;
-    e.preventDefault();
-    takeEvent(e);
-    const dropView = core.routedView();
-    const w = toWorld(e.clientX, e.clientY);
-    // Real modifiers forwarded (Option-drag is a copy-drag on macOS); the
-    // kit ingest binding declares all modifiers optional, so they can't
-    // block the default route — but a consumer binding may key on them.
-    const base = {
-      altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey,
-    };
+    // A browser never delivers a drop whose source allows nothing, so `none` here is a DataTransfer built by script,
+    // which starts out that way.
+    if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
     const failed = (err: unknown) => { console.error('weasel dispatcher: a drop failed', err); };
     let read: Promise<IngestItem[]>;
+    let dropView: string | null;
+    let landed: Extract<InputEvent, { kind: 'drop' }>;
     try {
-      read = itemsFromDataTransfer(dt);
+      const drop = captureDrop(dt);
+      const { event, winner } = resolveDrag(e, drop.items);
+      if (!winner) return;
+      e.preventDefault();
+      takeEvent(e);
+      dropView = core.routedView();
+      landed = event;
+      read = drop.read();
     } catch (err) {
       failed(err);
       return;
@@ -127,11 +131,7 @@ export function ingestInput(core: DispatchCore): {
       const routedNow = core.routedView();
       core.setRoutedView(dropView);
       try {
-        dispatch({
-          kind: 'drop', items,
-          x: w.x, y: w.y, clientX: e.clientX, clientY: e.clientY,
-          ...base,
-        });
+        dispatch({ ...landed, items });
       } finally {
         core.setRoutedView(routedNow);
       }

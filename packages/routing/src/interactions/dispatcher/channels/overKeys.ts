@@ -67,7 +67,7 @@ export function followPointer(
 } {
   let previous: { on: Dispatcher; view: string | null } | undefined;
   const route = (e: PointerEvent) => {
-    core.routeAt(null, e.clientX, e.clientY);
+    core.routeAt(e.pointerId, e.clientX, e.clientY);
     return { on: core.dispatcherNow(), view: core.routedView() };
   };
 

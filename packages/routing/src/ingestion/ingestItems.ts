@@ -59,42 +59,36 @@ export function itemsFromFiles(files: File[]): IngestItem[] {
   return files.map((file) => ({ kind: 'file', mime: normalizeMime(file.type), file }));
 }
 
-/** Materialize a drop's `DataTransfer`. MUST be called during the `drop`
- *  event dispatch (see module doc). */
-export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
-  const files: IngestItem[] = [];
-  const strings: IngestItem[] = [];
-  const reads: Promise<void>[] = [];
-
+/** Capture the readable files and string flavors while the drop event is live. */
+export function captureDrop(dt: DataTransfer): { items: readonly IngestItem[]; read: () => Promise<IngestItem[]> } {
+  const files: File[] = [];
+  const strings: { mime: string; item: DataTransferItem }[] = [];
   for (const item of Array.from(dt.items ?? [])) {
     if (item.kind === 'file') {
       const file = item.getAsFile();
-      if (file) files.push({ kind: 'file', mime: normalizeMime(file.type), file });
+      if (file) files.push(file);
     } else if (item.kind === 'string') {
       const mime = normalizeMime(item.type);
-      if (keepsString(mime)) {
-        const slot = strings.length;
-        strings.push(null as never);
-        reads.push(
-          new Promise((resolve) => {
-            item.getAsString((text) => {
-              strings[slot] = { kind: 'string', mime, text };
-              resolve();
-            });
-          }),
-        );
-      }
+      if (keepsString(mime)) strings.push({ mime, item });
     }
   }
 
-  // Some sources list files only in `files`, not `items` (older engines, jsdom).
-  if (files.length === 0) {
-    for (const file of Array.from(dt.files ?? [])) {
-      files.push({ kind: 'file', mime: normalizeMime(file.type), file });
-    }
-  }
+  const ready = itemsFromFiles(files.length > 0 ? files : Array.from(dt.files ?? []));
+  const pending = strings.map(({ mime }): PendingIngestItem => ({ pending: 'string', mime }));
+  return {
+    items: [...ready, ...pending as unknown as IngestItem[]],
+    read: () => {
+      const reads = strings.map(({ mime, item }) => new Promise<IngestItem>((resolve) => {
+        item.getAsString((text) => { resolve({ kind: 'string', mime, text }); });
+      }));
+      return Promise.all(reads).then((read) => [...ready, ...read]);
+    },
+  };
+}
 
-  return Promise.all(reads).then(() => [...files, ...strings]);
+/** Materialize a drop's `DataTransfer`. MUST be called during the `drop` event dispatch. */
+export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
+  return captureDrop(dt).read();
 }
 
 /** What a drag still in flight says of one item: whether it is a file or a

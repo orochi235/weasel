@@ -38,6 +38,15 @@ const SPACE = { key: ' ', code: 'Space' };
 const holdsSpace = (ev: InputEvent) => ev.kind === 'keyHeld' && ev.code === 'Space';
 
 describe('keyboardInput', () => {
+  it('uses the last pointer identity when routing a key under a captured pointer', () => {
+    const routes: (number | null)[] = [];
+    const { input } = channel({ over: true, core: { routeAt: (id) => { routes.push(id); } } });
+    input.at(new PointerEvent('pointermove', { pointerId: 7, clientX: 120 }));
+    routes.length = 0;
+    input.onKeyDown(keydown({ key: 'q' }));
+    expect(routes).toEqual([7]);
+  });
+
   it('hands a key pressed in a text field to only `inFields` bindings when the pointer arrives with it held', () => {
     const field = document.body.appendChild(document.createElement('input'));
     const { input, calls } = channel({ held: false, over: false, takes: () => true });

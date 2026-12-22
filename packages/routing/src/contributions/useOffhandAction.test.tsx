@@ -2,6 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
+import { capabilitiesAllowing } from '@weasel-js/modes';
+import { buildRuleCtx } from '../eligibility/ruleCtx';
 import { useRef, type ReactNode } from 'react';
 import { ActionsProvider, useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import type { ActionsRegistry } from '../interactions/actions/registry';
@@ -18,13 +20,18 @@ const LOUPE = [holds('loupe', 'l')];
 let tool: ActiveToolContextValue;
 let registry: ActionsRegistry;
 
+const LIMITED = buildRuleCtx({
+  focused: true, selection: [], multiActive: false, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+  action: { kind: null, id: null }, hover: null, mode: 'limited', allowedCapabilities: capabilitiesAllowing([]),
+});
+
 function Dispatcher(): ReactNode {
   const ref = useRef<HTMLCanvasElement | null>(null);
   registry = useActionsRegistry()!;
   tool = useActiveToolContext();
   const ctx = tool;
   useDepSource('activeTool', () => ctx);
-  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: new Map() });
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: new Map(), getRuleCtx: () => LIMITED });
   return <canvas ref={ref} />;
 }
 
@@ -86,6 +93,25 @@ describe('useOffhandAction, from several callers under one provider', () => {
   it('gives a key two of them bind to the newest', () => {
     render(<App callers={[HAND, [holds('loupe', 'space')]]} />);
     expect(heldBy(' ')).toEqual(['loupe']);
+  });
+
+  it('skips a barred tool when choosing a contested hold', () => {
+    const barred: Contribution<never> = { id: 'barred', eligibility: { offhand: 'space', capabilities: ['path.edit'] } };
+    render(<App callers={[HAND, [barred]]} />);
+    expect(heldBy(' ')).toEqual(['hand']);
+  });
+
+  it('keeps mount precedence when the older caller updates its holds', () => {
+    const loupe = [holds('loupe', 'space')];
+    const view = render(<App callers={[HAND, loupe]} />);
+    view.rerender(<App callers={[[...HAND, holds('other', 'o')], loupe]} />);
+    expect(heldBy(' ')).toEqual(['loupe']);
+    expect(heldBy('o')).toEqual(['other']);
+  });
+
+  it('lists case variants of the same hold once', () => {
+    render(<App callers={[LOUPE, [holds('loupe', 'L')]]} />);
+    expect(offhands()[0]!.defaultBinding).toHaveLength(1);
   });
 
   it('lists a hold two of them declare once', () => {

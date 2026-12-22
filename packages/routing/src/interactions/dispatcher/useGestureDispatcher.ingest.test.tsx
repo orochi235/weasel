@@ -94,6 +94,51 @@ describe('useGestureDispatcher — ingest channels', () => {
     expect(params.world).toEqual({ x: 12, y: 34 });
   });
 
+  it('lets the drop gate inspect a readable file before claiming the drop', async () => {
+    const run = vi.fn();
+    const action: Action = {
+      ...makeProbeAction({ kind: 'drop' }, run),
+      enabled: (_deps, _point, carried) => carried?.items.some((item) =>
+        item.kind === 'file' && item.file.name.endsWith('.project')) ? true : 'not-applicable',
+    };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const file = new File(['x'], 'art.project');
+    const drop = makeDropEvent({ dataTransfer: { items: [], files: [file] }, clientX: 0, clientY: 0 });
+    act(() => { canvas.dispatchEvent(drop); });
+    expect(drop.defaultPrevented).toBe(true);
+    await flushMicrotasks();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('withdraws drop acceptance when a source disallows copying', () => {
+    const action = makeProbeAction({ kind: 'drop' }, vi.fn());
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const dragOver = (effectAllowed: string) => {
+      const event = makeDropEvent({ dataTransfer: { items: [], effectAllowed } }, 'dragover');
+      act(() => { canvas.dispatchEvent(event); });
+      return event;
+    };
+    expect(dragOver('copyMove').defaultPrevented).toBe(true);
+    expect(canvas.classList.contains('weasel-dropover')).toBe(true);
+    expect(dragOver('move').defaultPrevented).toBe(false);
+    expect(canvas.classList.contains('weasel-dropover')).toBe(false);
+  });
+
+  it.each([['none', true], ['move', false]])('a drop whose source allows %s is taken: %s', async (effectAllowed, taken) => {
+    const run = vi.fn();
+    const { container } = render(<Harness><Probe actionDef={makeProbeAction({ kind: 'drop' }, run)} /></Harness>);
+    const drop = makeDropEvent({
+      dataTransfer: { items: [], files: [new File(['x'], 'a.png', { type: 'image/png' })], effectAllowed },
+      clientX: 0, clientY: 0,
+    });
+    act(() => { container.querySelector('canvas')!.dispatchEvent(drop); });
+    await flushMicrotasks();
+    expect(drop.defaultPrevented).toBe(taken);
+    expect(run).toHaveBeenCalledTimes(taken ? 1 : 0);
+  });
+
   it('dragover adds the dropover class; dragleave and drop remove it', async () => {
     const spy = vi.fn();
     const action = makeProbeAction([{ kind: 'drop' }], spy);

@@ -39,10 +39,10 @@ export interface ToolPresentation {
 }
 
 /**
- * When an entry's bindings are live. A set, not one value: the hand tool is
- * palette-selectable AND engaged by holding space, and both hold at once.
+ * Roles an entry can combine outside a keymap. The hand tool can be both
+ * palette-selectable and engaged by holding Space.
  */
-export interface Eligibility {
+export type ContributionRoles = {
   /** Selectable as the focused entry — exclusive, one at a time. */
   focus?: boolean;
   /** Also live while this key is held. */
@@ -55,13 +55,23 @@ export interface Eligibility {
    *  Input that hit no affordance, a keystroke among it, never reaches it.
    *  `always` outranks it when both are set. */
   claimed?: true | readonly string[];
-  /** Modality filter, applied wherever it would otherwise be live. */
+};
+
+/** A keymap is live only while it is the innermost one open. */
+export type Eligibility = {
+  /** Modality filter, applied wherever the entry would otherwise be live. */
   capabilities?: CapabilityTag[];
-  /** A keymap: live only while it is the innermost one open, at the hotkey
-   *  tier. `unbound` overrides the `gestures.keymapUnbound` kit setting for
-   *  this keymap. Open one with a leader (`createKeymapContribution`). */
-  keymap?: true | { unbound?: KeymapUnbound };
-}
+} & (
+  | (ContributionRoles & { keymap?: never })
+  | {
+    /** `unbound` overrides the `gestures.keymapUnbound` kit setting for this keymap. */
+    keymap: true | { unbound?: KeymapUnbound };
+    focus?: never;
+    offhand?: never;
+    always?: never;
+    claimed?: never;
+  }
+);
 
 /**
  * Where an entry's overlay sits in the layer stack, relative to the

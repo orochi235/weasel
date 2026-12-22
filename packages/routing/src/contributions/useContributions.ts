@@ -126,7 +126,7 @@ export function useContributions<TOverlay = KernelOverlay>(
     const hotkey: TOverlay[] = [];
     const ambient: TOverlay[] = [];
     for (const entry of ordered) {
-      if (!entry.overlay) continue;
+      if (entry.overlay === undefined) continue;
       if ((entry.overlayPosition ?? 'top') !== position) continue;
       const layers = Array.isArray(entry.overlay) ? entry.overlay : [entry.overlay];
       const scope = liveScope(entry.id, entry.eligibility ?? {}, state);
