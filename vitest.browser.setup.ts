@@ -15,6 +15,9 @@ beforeAll(() => commands.collectGarbage());
 
 beforeAll(() => commands.settleFrame());
 
+// The mouse stays where the tab's last file left it, hovering whatever this one draws there.
+beforeAll(() => commands.parkMouse());
+
 // macOS draws classic scrollbars while a mouse is connected and lays them over the box otherwise, so a
 // scrollbar's 15px of width came and went with the node; every node lays out as the overlay does.
 const scrollbars = document.createElement('style');
