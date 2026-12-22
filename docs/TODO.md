@@ -1132,8 +1132,15 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   curveFaces' tol and minArea, cutEdges' 100 x snap loop cutoff), so a feature small relative to the operands' spread
   is dropped silently: a thin component of a cut compound path, a small closed curve loop in union and in divide, and
   a small intact face far from a large one.** Give each test a local scale (the component's own extent or the edge's
-  local thickness) and never discard a closed component without a fallback or a reported failure. Closes when each of
-  those four scenarios keeps its small component.
+  local thickness) and never discard a closed component without a fallback or a reported failure. The same weld also
+  merges parallel edges across a real gap (scour geom.booleans.curves D12): cutContours gives cutEdges a snap of 1e-6
+  of the extent, which sharedStretch, mergeCoincident, and the Vertices grid all treat as one point, and coverEdges'
+  side probe (at least 1e-7 of the extent) steps over a narrower gap. Weld only as close as coordinate rounding
+  explains (float32 coords from the path's origin, plus curve evaluation error), keep the probe under half the distance
+  to the nearest other outline, and decline to the clipper when that can't be resolved. Closes when each of those four
+  scenarios keeps its small component, and the union of two curved shapes whose facing straight edges sit a
+  representable gap below 1e-6 of the extent apart keeps both edges and leaves the gap empty, with the coincident-outline
+  tests in curveBoolean.test.ts still keeping curves.
 - **(P3) [agent] pinWarpMesh's ringsOf (geom warp) passes a self-crossing contour straight to nesting once it exceeds
   the crossing resolver's work cap, so a large even-odd bow tie's lobes cancel and the pin warp degenerates to a
   translation.** Resolve crossings with a resolver whose cost scales (sweep based) instead of falling back to
