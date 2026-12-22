@@ -61,17 +61,17 @@ const viewportNow = (view?: Window | null): Recording['viewport'] => ({
 
 /** Chords typed in a text field, recorded before the dispatcher decides on them: each stays once its dispatch has
  *  ended prevented, as a binding taking it leaves it, and is handed to `drop` otherwise, as the field's own. */
-function createFieldChords(drop: (rec: RecordedEvent, e: KeyboardEvent) => void) {
-  const undecided: Array<{ rec: RecordedEvent; e: KeyboardEvent }> = [];
+function createFieldChords(drop: (rec: RecordedEvent, addedKey: string | undefined) => void) {
+  const undecided: Array<{ rec: RecordedEvent; e: KeyboardEvent; addedKey: string | undefined }> = [];
   return {
-    add(rec: RecordedEvent, e: KeyboardEvent): void { undecided.push({ rec, e }); },
+    add(rec: RecordedEvent, e: KeyboardEvent, addedKey: string | undefined): void { undecided.push({ rec, e, addedKey }); },
     /** Settles each chord whose dispatch has ended, or with `all` every one. */
     decide(all: boolean): void {
       for (let i = undecided.length - 1; i >= 0; i--) {
-        const { rec, e } = undecided[i];
+        const { rec, e, addedKey } = undecided[i];
         if (!all && e.eventPhase !== Event.NONE) continue;
         undecided.splice(i, 1);
-        if (!e.defaultPrevented) drop(rec, e);
+        if (!e.defaultPrevented) drop(rec, addedKey);
       }
     },
   };
@@ -133,10 +133,10 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
   /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
   const keysDown = new Set<string>();
-  const chords = createFieldChords((rec, e) => {
+  const chords = createFieldChords((rec, addedKey) => {
     const at = events.indexOf(rec);
     if (at >= 0) events.splice(at, 1);
-    keysDown.delete(physicalKeyOf(e));
+    if (addedKey !== undefined) keysDown.delete(addedKey);
   });
   const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
     chords.decide(false);
@@ -145,10 +145,11 @@ export function createInputRecorder<TView = unknown>(opts: {
     const releasing = type === 'keyup' && keysDown.delete(physical);
     const owner = releasing ? 'page' : opts.skipKey?.(ke) ? null : ownerOf(ke);
     if (owner === null || owner === 'focus' || (owner === 'binding' && type === 'keyup')) return;
-    if (type === 'keydown') keysDown.add(physical);
+    const addedKey = type === 'keydown' && !keysDown.has(physical) ? physical : undefined;
+    if (addedKey !== undefined) keysDown.add(addedKey);
     const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
+    if (owner === 'binding') chords.add(rec, ke, addedKey);
     add(rec);
-    if (owner === 'binding') chords.add(rec, ke);
   };
 
   return {
