@@ -44,9 +44,8 @@ containers in [Chapter 23](../../23-containers-layout-and-pages.md).
 - **`setClip`, `setUnits`, and `setLod` are one undo step each** (`SceneDeclaredFieldSetters`). `null`
   clears the field, and a value equal to the one held records nothing. Each throws on a locked node, and on
   an id the scene does not hold.
-- **The two function fields have no setter.** A node takes them at `add`. `reconcileSpecs` replaces a node
-  whose `clipFromPose` or `copiesFromPose` changes by identity: it removes it and adds it again, and the
-  node stays selected and scrolled.
+- **The two function fields have no setter.** A node takes them at `add`. `reconcileSpecs` updates
+  `clipFromPose` and `copiesFromPose` when their identities change, preserving the node and its connections.
 - **A function field saves by its registry key.** `toJSON` throws on a `clipFromPose` or `copiesFromPose`
   that no entry of the scene's `registry` holds. Loading a key the registry lacks throws `SnapshotKeyError`
   unless the load passes `unknownKeys: 'skip'`. An op replayed with an unknown key warns and restores the

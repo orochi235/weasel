@@ -170,3 +170,16 @@ it("preserves a scene-authored child's layer when its parent moves to a lower la
   expect(scene.get(id('layer-parent'))?.layer).toBe('low');
   expect(scene.get(id('live-layer-child'))?.layer).toBe('high');
 });
+
+it('keeps a node’s live pose, stacking, and scene-authored connections when its spec changes pickability', () => {
+  const prev = [box('a', 0), box('b', 0)];
+  const scene = sceneOf(prev);
+  scene.add(box('child', 0, { parent: id('a') }));
+  scene.add(box('edge', 0, { dependsOn: [id('a')] }));
+  scene.setPose(id('a'), { x: 90, y: 0, width: 10, height: 10 });
+  reconcileSpecs(scene, prev, [{ ...prev[0]!, pickable: false, data: { label: 'changed' } }, prev[1]!]);
+  expect(scene.roots).toEqual(['a', 'b', 'edge']);
+  expect(scene.childrenOf(id('a'))).toEqual(['child']);
+  expect(scene.get(id('edge'))?.dependsOn).toEqual(['a']);
+  expect(scene.get(id('a'))).toMatchObject({ pickable: false, data: { label: 'changed' }, pose: { x: 90 } });
+});
