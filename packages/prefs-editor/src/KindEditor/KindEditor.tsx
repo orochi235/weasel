@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from 
 import { historyKey } from '@weasel-js/core';
 import { isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs';
 import {
-  benchKinds, benchSchemas, BUILTIN_KINDS, choiceOf, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
+  benchKinds, benchSchemas, choiceOf, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup } from '@weasel-js/ui';
@@ -64,7 +64,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
     const k = benchKinds(kinds, types);
     return [{ title: 'Built in', choices: k.builtin }, { title: 'This app’s', choices: k.custom }, { title: 'Types', choices: k.types }];
   }, [kinds, types]);
-  const kindList = useMemo(() => [...BUILTIN_KINDS, ...Object.keys(kinds)], [kinds]);
+  const kindList = useMemo(() => runs.slice(0, 2).flatMap(({ choices }) => choices.map(({ value }) => value)), [runs]);
   const held = useMemo(() => new Set(holds), [holds]);
   const attributeRoot = useMemo(() => benchSchemas(leaf).form, [leaf]);
 
