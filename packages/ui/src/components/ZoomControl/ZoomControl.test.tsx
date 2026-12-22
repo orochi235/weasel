@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubRect } from '../Slider/testing/stubRect';
 import { ZoomControl } from './ZoomControl';
@@ -137,7 +137,7 @@ it.each(['escape', 'unreadable', 'untouched'])('handles a typed zoom ending with
   const change = vi.fn();
   render(<ZoomControl zoom={1} onZoomCancel={cancel} onZoomInput={input} onZoomChange={change} />);
   const editor = field();
-  fireEvent.focus(editor);
+  act(() => editor.focus());
   if (end !== 'untouched') fireEvent.change(editor, { target: { value: '150%' } });
   if (end === 'escape') {
     fireEvent.keyDown(editor, { key: 'Escape' });

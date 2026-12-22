@@ -57,33 +57,36 @@ test('and so do headers that are buttons, beside a twisty', () => {
   }
 });
 
-test.each([divider(), plaque()])('the column headers line up over their columns under the $id motif', (motif) => {
-  render(
-    <div className="lk-root">
-      <DefaultMotif panel={motif}>
-        <ControlMatrix
-          title="Looks"
-          schema={schema}
-          columns={columns}
-          rows={[{ key: 'background' }, { key: 'glow' }]}
-          config={config.defaults() as Record<string, unknown>}
-          auto={new Set()}
-          setConfig={() => {}}
-        />
-      </DefaultMotif>
-    </div>,
-  );
-  const heads = [...document.querySelectorAll('.lk-control-matrix__heads > *')];
-  const cells = [...(document.querySelector('tbody tr') as Element).querySelectorAll('td')];
-  expect(heads).toHaveLength(cells.length);
-  const center = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    return r.left + r.width / 2;
-  };
-  heads.forEach((head, i) => {
-    expect(Math.abs(center(head) - center(cells[i] as Element))).toBeLessThan(3);
-  });
-});
+test.each([divider(), plaque()])(
+  'the column headers line up over their columns under the $id motif',
+  (motif) => {
+    render(
+      <div className="lk-root">
+        <DefaultMotif panel={motif}>
+          <ControlMatrix
+            title="Looks"
+            schema={schema}
+            columns={columns}
+            rows={[{ key: 'background' }, { key: 'glow' }]}
+            config={config.defaults() as Record<string, unknown>}
+            auto={new Set()}
+            setConfig={() => {}}
+          />
+        </DefaultMotif>
+      </div>,
+    );
+    const heads = [...document.querySelectorAll('.lk-control-matrix__heads > *')];
+    const cells = [...(document.querySelector('tbody tr') as Element).querySelectorAll('td')];
+    expect(heads).toHaveLength(cells.length);
+    const center = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.left + r.width / 2;
+    };
+    heads.forEach((head, i) => {
+      expect(Math.abs(center(head) - center(cells[i] as Element))).toBeLessThan(3);
+    });
+  },
+);
 
 test('a switch turned on moves its thumb to the inline end, right to left too', () => {
   const looks = {
