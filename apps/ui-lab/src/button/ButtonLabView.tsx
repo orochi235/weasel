@@ -22,11 +22,11 @@ function Target({ config, vars, className }: { config: ButtonLabConfig; vars: CS
   if (config.target === 'segmented') {
     return (
       <div className={s.wrap} style={vars}>
-        <SegmentedBar aria-label="Sample" items={SEGMENTS} value={segment} onChange={(v) => v != null && setSegment(v)} height={config.shape.height} />
+        <SegmentedBar size="md" aria-label="Sample" items={SEGMENTS} value={segment} onChange={(v) => v != null && setSegment(v)} height={config.shape.height} />
       </div>
     );
   }
-  return <Button {...weight(config.variant)} className={className} style={vars}>{config.label}</Button>;
+  return <Button size="md" {...weight(config.variant)} className={className} style={vars}>{config.label}</Button>;
 }
 
 /** The tuned control magnified on its backdrop, its rest, hover, and disabled states at size, and the declarations to change
@@ -52,7 +52,7 @@ export function ButtonLabView({ config }: { config: ButtonLabConfig }): ReactEle
         {config.target === 'button' && (
           <>
             <Target config={config} vars={vars} className={config.variant === 'ghost' ? s.hoveredSurface : s.hovered} />
-            <Button {...weight(config.variant)} disabled style={vars}>{config.label}</Button>
+            <Button size="md" {...weight(config.variant)} disabled style={vars}>{config.label}</Button>
           </>
         )}
       </div>
