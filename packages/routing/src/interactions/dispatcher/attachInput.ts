@@ -19,7 +19,7 @@ import { joinSurface } from './channels/keyPeers';
 import { listKeymapHolder } from './channels/keymapHolders';
 import { listenerSet, type ListenerSet } from './channels/listeners';
 import { pointerInput, type PointerInput, type PointerInputOptions } from './channels/pointer';
-import { webkitPinchInput } from './channels/webkitPinch';
+import { webkitPinchInput, webkitPinchLive } from './channels/webkitPinch';
 import { wheelInput } from './channels/wheel';
 
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
@@ -124,7 +124,7 @@ export function attachInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, pinch.live, src.wheelFirst));
+  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, () => webkitPinchLive(win.document), src.wheelFirst));
   if (channels.pinch) {
     listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
     listeners.on(canvas, 'gesturechange', pinch.onGestureChange);

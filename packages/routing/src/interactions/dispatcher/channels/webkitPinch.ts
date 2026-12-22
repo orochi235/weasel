@@ -8,7 +8,9 @@ import { underPointer } from '../underPointer';
 
 // The surface that claimed the WebKit gesture in progress, which runs it to its end: surfaces nested one in another
 // all hear it, and one gesture runs on one of them.
-let gestureOwner: object | null = null;
+const gestureOwners = new WeakMap<Document, () => boolean>();
+
+export const webkitPinchLive = (page: Document): boolean => gestureOwners.get(page)?.() ?? false;
 
 /** How long after a halted pinch's last change its ctrl-wheel copies are still held from the wheel bindings. */
 const HALTED_STREAM_MS = 250;
@@ -17,9 +19,6 @@ export function webkitPinchInput(core: DispatchCore): {
   onGestureStart: (e: Event) => void;
   onGestureChange: (e: Event) => void;
   onGestureEnd: (e: Event) => void;
-  /** Whether a claimed pinch is live, or was halted and its WebKit gesture is still sending changes: either way it is the
-   *  only driver. */
-  live: () => boolean;
   /** End the dispatched pinch; the rest of its WebKit gesture, up to the next start, dispatches nothing. */
   end: () => void;
   /** Give up the WebKit gesture this surface claimed, as a surface going away: the surfaces around it may take the
@@ -27,7 +26,7 @@ export function webkitPinchInput(core: DispatchCore): {
   release: () => void;
 } {
   const { canvas, routeAt, toWorld, target, dispatch, dispatcherNow, ctxNow } = core;
-  const self = {};
+  const page = canvas?.ownerDocument ?? document;
 
   // Set on a `gesturestart` some binding claims, cleared on its end. `scale`
   // and `rotation` on a GestureEvent are cumulative from the start; these
@@ -87,6 +86,8 @@ export function webkitPinchInput(core: DispatchCore): {
   const haltedStreaming = (): boolean =>
     halted?.claimed === true && halted.heardAt !== undefined && performance.now() - halted.heardAt < HALTED_STREAM_MS;
 
+  const live = (): boolean => pinchLive || haltedStreaming();
+
   const halt = (): void => {
     halted ??= { claimed: pinchLive, heardAt: performance.now() };
     endPinch();
@@ -97,14 +98,14 @@ export function webkitPinchInput(core: DispatchCore): {
     endPinch();
     pinView = undefined;
     if (eventTaken(e)) return;
-    gestureOwner = null;
+    gestureOwners.delete(page);
     // Claimed up front, with a probe at unit scale: Safari starts its own
     // page zoom from an unprevented start, before any change arrives.
     // `direction`-filtered bindings cannot match a unit step, so they are
     // resolved per change instead and do not claim the start.
     const probe = pinchEventOf(e, 1, 0);
     if (dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
-    gestureOwner = self;
+    gestureOwners.set(page, live);
     pinchLive = true;
     takeEvent(e);
     e.preventDefault();
@@ -128,9 +129,10 @@ export function webkitPinchInput(core: DispatchCore): {
       }
       return;
     }
-    if (gestureOwner !== null && gestureOwner !== self) return;
+    const owner = gestureOwners.get(page);
+    if (owner !== undefined && owner !== live) return;
     if (dispatch(pinchEventOf(e, step, turn)) === 'handled') {
-      gestureOwner = self;
+      gestureOwners.set(page, live);
       pinchLive = true;
       takeEvent(e);
       e.preventDefault();
@@ -144,17 +146,17 @@ export function webkitPinchInput(core: DispatchCore): {
 
   const onGestureEnd = (e: Event) => {
     if (pinchLive || halted?.claimed) e.preventDefault();
-    if (gestureOwner === self) gestureOwner = null;
+    if (gestureOwners.get(page) === live) gestureOwners.delete(page);
     halted = null;
     endPinch();
     pinView = undefined;
   };
 
   const release = (): void => {
-    if (gestureOwner === self) gestureOwner = null;
+    if (gestureOwners.get(page) === live) gestureOwners.delete(page);
     halted = null;
     endPinch();
   };
 
-  return { onGestureStart, onGestureChange, onGestureEnd, live: () => pinchLive || haltedStreaming(), end: halt, release };
+  return { onGestureStart, onGestureChange, onGestureEnd, end: halt, release };
 }

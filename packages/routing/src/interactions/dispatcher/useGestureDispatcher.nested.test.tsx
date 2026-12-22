@@ -38,9 +38,9 @@ function WheelOn({ surface, run, kind, spec, wheelFirst }: {
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst, noInner }: {
+function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst, noInner, innerKind }: {
   outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
-  outerFirst?: () => boolean; noInner?: boolean;
+  outerFirst?: () => boolean; noInner?: boolean; innerKind?: Kind;
 }): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
@@ -49,7 +49,7 @@ function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst, noInner }
       <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} />
       {noInner ? null : (
         <Root>
-          <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
+          <WheelOn surface={innerRef} kind={innerKind ?? kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
           <canvas ref={innerRef} />
         </Root>
       )}
@@ -258,4 +258,18 @@ describe('a wheel over a surface nested in one that asks for it first', () => {
     wheel();
     expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 1]);
   });
+});
+
+it('suppresses an inner WebKit pinch wheel copy ahead of an outer wheel-first binding', () => {
+  const outer = vi.fn();
+  render(<Root><Nested outer={outer} inner={vi.fn()} innerKind="pinch" outerFirst={() => true} /></Root>);
+  const canvas = document.querySelector('canvas')!;
+  const copy = new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true });
+  act(() => {
+    canvas.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }));
+    canvas.dispatchEvent(copy);
+    canvas.dispatchEvent(new Event('gestureend', { bubbles: true, cancelable: true }));
+  });
+  expect(copy.defaultPrevented).toBe(true);
+  expect(outer).not.toHaveBeenCalled();
 });
