@@ -53,7 +53,7 @@ const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => P
 const FEATURES = [outline, del, duplicate, group, nudge];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+const SIDE = { min: 200, max: 480, seam: 5 };
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -125,6 +125,18 @@ function StoatEditor() {
   useCommands({ scene, canvas, group: ID.group });
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
+  const body = useRef<HTMLDivElement>(null);
+  const [bodyWidth, setBodyWidth] = useState(CANVAS.width + SIDE.seam + 260);
+  useEffect(() => {
+    const element = body.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => setBodyWidth(entry.contentRect.width));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const sideMin = Math.min(SIDE.min, Math.max(0, bodyWidth - SIDE.seam));
+  const sideMax = Math.min(SIDE.max, Math.max(sideMin, bodyWidth - CANVAS.width - SIDE.seam));
+  const sideWidth = Math.min(Math.max(sideMin, side), sideMax);
   const color = colorIndexOf(scene, ID.start);
   const canColorStart = canSetBoxColor(scene, ID.start);
   const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
@@ -189,7 +201,7 @@ function StoatEditor() {
           />
         </Field>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body} style={{ '--stoat-seam': `${SIDE.seam}px` } as CSSProperties}>
         <div className="stoat-stage">
           <SceneCanvas
             ref={setCanvas}
@@ -210,8 +222,8 @@ function StoatEditor() {
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={sideMin} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>
