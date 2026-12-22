@@ -1,8 +1,10 @@
-import { type GlMat3, mat3, type Path } from '@weasel-js/geom';
-import { type CommandFill, type CommandStroke, fillHasInk, strokeHasInk } from '@weasel-js/paint';
+import { type GlMat3, mat3, type Path, transformPath } from '@weasel-js/geom';
+import { type CommandFill, type CommandStroke, fillHasInk, strokeHasInk, type Stroke } from '@weasel-js/paint';
 import type { GroupDrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { glyphOutlineAt, glyphTurn, type PlacedGlyph, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
-import type { PageCtx } from './drawCommands';
+import { strokeToPath } from '@weasel-js/stroke';
+import type { DrawState, PageCtx } from './drawCommands';
+import { resolveStroke } from './strokeOps';
 
 const SPACE_SEPARATOR = /^\p{Zs}$/u;
 /** The one space separator that draws a mark. */
@@ -12,6 +14,12 @@ const OGHAM_SPACE_MARK = 0x1680;
  *  glyphs where the face has one, and never ink. */
 export function isSpace(cp: number): boolean {
   return cp !== OGHAM_SPACE_MARK && SPACE_SEPARATOR.test(String.fromCodePoint(cp));
+}
+
+const BLANK = /^[\s\p{Default_Ignorable_Code_Point}]$/u;
+
+export function isSilentBlank(cp: number): boolean {
+  return cp !== OGHAM_SPACE_MARK && !isSpace(cp) && BLANK.test(String.fromCodePoint(cp));
 }
 
 export function codepointLabel(cp: number): string {
@@ -65,7 +73,7 @@ function slantAt(g: PlacedGlyph, dx: number, dy: number): GlMat3 {
 
 /**
  * The glyph as a command painted as its run paints it (or only stroked), or why there is no outline for it.
- * A stroked synthetic italic glyph is its upright outline in a group that shears it.
+ * Synthetic italic shears the glyph and its ribbon in the text paint frame.
  */
 export function outlineCommand(
   ctx: PageCtx,
@@ -73,6 +81,7 @@ export function outlineCommand(
   cmd: TextDrawCommand,
   dx: number,
   dy: number,
+  state: DrawState,
   paint: 'all' | 'stroke' = 'all',
 ): PathDrawCommand | GroupDrawCommand | NoOutline {
   const run = cmd.runs[g.run];
@@ -80,12 +89,21 @@ export function outlineCommand(
   const upright = slanted ? { ...g, resolved: { ...g.resolved, synthetic: { ...g.resolved.synthetic, italic: false } } } : g;
   const path = placedOutline(ctx, upright, dx, dy);
   if (!hasOutline(path)) return path;
-  const out: PathDrawCommand = { kind: 'path', path };
+  const slant = slanted ? slantAt(g, dx, dy) : undefined;
+  const shear = slant && mat3.toAffine(slant);
+  const out: PathDrawCommand = { kind: 'path', path: shear ? transformPath(path, shear) : path };
   if (paint !== 'stroke' && fillHasInk(run.fill)) out.fill = run.fill as CommandFill;
   if (strokeHasInk(run.stroke)) {
     // The renderer strokes a glyph's outline with no heads, so none are drawn on it here either.
     const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = run.stroke as CommandStroke;
+    if (slant && shear) {
+      const transform = mat3.multiply(Float64Array.from(state.transform), slant);
+      const { stroke, spaces } = resolveStroke(path, line, { ...state, transform });
+      const ribbon = transformPath(strokeToPath(path, stroke as Stroke, { spaces }), shear);
+      const strokeInk: PathDrawCommand = { kind: 'path', path: ribbon, fill: { paint: line.paint! } };
+      return out.fill ? { kind: 'group', children: [out, strokeInk] } : strokeInk;
+    }
     out.stroke = line;
   }
-  return slanted ? { kind: 'group', transform: slantAt(g, dx, dy), children: [out] } : out;
+  return out;
 }

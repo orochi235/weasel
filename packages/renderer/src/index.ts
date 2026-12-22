@@ -118,6 +118,7 @@ export { commandFill, commandPaint, commandStroke } from './patterns/commandPain
 export { dropShadowCommand, dropShadowLayers, spreadRadius, type DropShadow, type DropShadowLayers } from './dropShadow';
 export { createTilePattern, type TilePatternOptions } from './patterns';
 export { resolvePaintPattern, resolvePatternSpec } from './patterns/resolveSpec';
+export { laidOutText, type LaidOutText } from './textLayout';
 export { textCommand, textCommandFromPose, textCommandFromRuns, textCommandFromRunsInto } from './textCommand';
 export {
   adoptBitmapSrc,

@@ -3,7 +3,7 @@ import { loadFontOutlines, registerCanvasFont, registerFontOutlines, unregisterC
 import {
   __setGlyphRasterizerForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests,
 } from '@weasel-js/font/test-seams';
-import type { DrawCommand, GroupDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
+import { type DrawCommand, type GroupDrawCommand, type TextDrawCommand, textCommandFromRuns } from '@weasel-js/renderer';
 import type { ResolvedRun } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import type { Rect } from '@weasel-js/geom';
@@ -81,6 +81,25 @@ function rastered(): { text: TextDrawCommand; clip: GroupDrawCommand['clip'] }[]
 }
 
 describe('text in a face with no font file and no outlines', () => {
+  it('marks fallback images with their own language and leaves the catalog language unset for mixed text', async () => {
+    const { s } = await render(textCmd([run('Ab', 'sans-serif', { lang: 'fr' }), run('Cd', CANVAS, { lang: 'ja' })]));
+    expect(s).toMatch(/EMC\n\/Span <<\/Lang \(ja\)>> BDC[\s\S]*? Do\n/);
+    expect(s.match(/\/Lang /g)).toHaveLength(2);
+  });
+
+  it('uses the raster hook when outline lookup throws', async () => {
+    const { bytes } = await writePdf(
+      [{ width: 300, height: 200, commands: [textCmd([run('Hi', CANVAS)])] }],
+      { fonts: { ...registryFontSource, outline: () => { throw new Error('outline failed'); } }, compress: false, rasterize: raster },
+    );
+    expect(latin1(bytes)).toContain('/Subtype /Image');
+  });
+
+  it('draws the Ogham space mark when the face draws it', async () => {
+    const { s } = await render(textCmd([run('\u1680', CANVAS)]));
+    expect(s).toContain('/Subtype /Image');
+  });
+
   it('is drawn through the raster hook as an image, and reported as drawn so', async () => {
     const { s, skipped } = await render(textCmd([run('Lane', CANVAS)]));
     expect(raster).toHaveBeenCalledTimes(1);
@@ -98,6 +117,26 @@ describe('text in a face with no font file and no outlines', () => {
     expect(only!.clip).toMatchObject({ kind: 'rect' });
     expect(s).toContain(' TJ');
     expect(skipped.map((k) => k.kind)).toEqual(['font']);
+  });
+
+  it('refreshes a bounds gradient after the text face loads', async () => {
+    const styled = [{
+      text: 'WWW', fontFamily: CANVAS, fontSize: 20,
+      fill: { paint: {
+        kind: 'linear-gradient' as const, units: 'bounds' as const, from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+        stops: [{ offset: 0, color: '#000' }, { offset: 1, color: '#fff' }],
+      } },
+    }];
+    const cmd = textCommandFromRuns(10, 30, styled);
+    const oldPaint = cmd.runs[0].fill?.paint;
+    unregisterCanvasFont(CANVAS);
+    registerFontOutlines(CANVAS, {}, interBytes());
+    await loadFontOutlines(CANVAS, {});
+    const existing = await render(cmd, null);
+    const fresh = await render(textCommandFromRuns(10, 30, styled), null);
+    expect(cmd.runs[0].fill?.paint).not.toEqual(oldPaint);
+    expect(fresh.s).toContain('/Coords');
+    expect(existing.s.match(/\/Coords \[.*?\]/)?.[0]).toBe(fresh.s.match(/\/Coords \[.*?\]/)?.[0]);
   });
 
   it('draws no underline twice: the rules are written as paths, and the raster holds none', async () => {

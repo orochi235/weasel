@@ -1,22 +1,13 @@
 import type { CommandFill } from '@weasel-js/paint';
 import { fillHasInk, strokeHasInk } from '@weasel-js/paint';
-import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
-import {
-  cachedLayoutRuns,
-  cachedPaintRuns,
-  type PlacedGlyph,
-  resolveTextStyle,
-  verticalAlignOffset,
-} from '@weasel-js/text';
+import { type DrawCommand, laidOutText, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
+import { cachedPaintRuns, type PlacedGlyph } from '@weasel-js/text';
 import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
 import { rasterText } from './groupOps';
-import { isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
+import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
 import { text as pdfText, writeDict } from './objects';
 import type { EmbeddedFont } from './fonts/embedFont';
 import { type SegmentGlyph, type TextSegment, writeSegment } from './textSegment';
-
-/** Code points that hold a slot and never ink: they advance and are left out silently. */
-const BLANK = /^[\s\p{Default_Ignorable_Code_Point}]$/u;
 
 /** Whether `g` can join `seg`: one text object holds one line, run, face, size and baseline. A
  *  turned glyph turns about its own pen, so it is a text object of its own. */
@@ -85,11 +76,14 @@ function widest(font: EmbeddedFont, glyphs: readonly { gid: number }[]): number 
 /** Glyphs of one line, side by side, that only the renderer can draw: a span of the command to raster, in its frame. */
 interface RasterSpan {
   raster: true;
+  lang: string | undefined;
   x0: number;
   y0: number;
   x1: number;
   y1: number;
 }
+
+type TextItem = TextSegment | { command: DrawCommand; lang: string | undefined } | RasterSpan;
 
 /** Says, once a document, that text in `g`'s face is drawn as an image. */
 function sayRastered(ctx: PageCtx, g: PlacedGlyph): void {
@@ -113,20 +107,9 @@ function withoutRules(cmd: TextDrawCommand): TextDrawCommand {
  * reported and left out, and the glyphs after it keep their laid-out positions.
  */
 export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawState): Promise<void> {
-  const style = resolveTextStyle(cmd.style);
-  const laid = cachedLayoutRuns(cmd.runs, {
-    maxWidth: cmd.maxWidth ?? Infinity,
-    alignWidth: cmd.width,
-    lineHeight: style.lineHeight,
-    align: cmd.align ?? style.align,
-    direction: cmd.direction ?? style.direction,
-    tabSize: style.tabSize,
-    justify: cmd.justify,
-  });
-  const dx = cmd.x;
-  const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
+  const { laid, dx, dy } = laidOutText(cmd, 'keep');
 
-  const items: (TextSegment | DrawCommand | RasterSpan)[] = [];
+  const items: TextItem[] = [];
   let seg: TextSegment | undefined;
   // Whether any of the command is written otherwise than through the raster.
   let written = false;
@@ -136,7 +119,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       // A glyph at size 0 has no ink, and a text object at that size divides by it.
       if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
       const space = isSpace(g.cp);
-      if (!space && BLANK.test(String.fromCodePoint(g.cp))) continue;
+      if (isSilentBlank(g.cp)) continue;
       // A slot the layout left empty has no width, so drawing into it would land on its neighbor. One that
       // draws no ink, as a color emoji's leading code points do, is left out though its face has the glyph.
       const empty = !g.shaped && (!box.cells[g.cell]!.drawsInk || (g.resolved.source !== 'outline' && g.glyph === null));
@@ -159,57 +142,27 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
         continue;
       }
       if (space) continue;
-      const outline = outlineCommand(ctx, g, cmd, dx, dy);
+      const outline = outlineCommand(ctx, g, cmd, dx, dy, state);
       // The glyphs after it paint over it, so they cannot join the text drawn before it.
       if ('kind' in outline) {
-        items.push(outline);
+        items.push({ command: outline, lang: run.lang });
         seg = undefined;
         written = true;
-      } else if (ctx.opts.rasterize && outline.threw === undefined) {
+      } else if (ctx.opts.rasterize) {
+        if (outline.threw !== undefined) skipNoOutline(ctx, g, outline, 'has no glyph to draw');
         sayRastered(ctx, g);
         const last = items.at(-1);
         const [x0, x1] = [g.x + dx, g.x + g.advance + dx];
-        if (last && 'raster' in last && last.y0 === box.y0 + dy) {
+        if (last && 'raster' in last && last.y0 === box.y0 + dy && last.lang?.toLowerCase() === run.lang?.toLowerCase()) {
           last.x0 = Math.min(last.x0, x0);
           last.x1 = Math.max(last.x1, x1);
-        } else items.push({ raster: true, x0, y0: box.y0 + dy, x1, y1: box.y1 + dy });
+        } else items.push({ raster: true, lang: run.lang, x0, y0: box.y0 + dy, x1, y1: box.y1 + dy });
         seg = undefined;
       } else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
     }
   }
 
-  // Consecutive text in one language other than the document's is one span marked with it.
-  let open: string | undefined;
-  const rastered = withoutRules(cmd);
-  let whole = false;
-  for (const item of items) {
-    if ('kind' in item) {
-      await writeCommands(ctx, [item], state);
-      continue;
-    }
-    if ('raster' in item) {
-      // Cut to its slots, so it draws none of what is written as text; ink reaching past its line box is cut with it.
-      if (written) {
-        const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
-        await rasterText(ctx, rastered, clip, state);
-      } else if (!whole) {
-        whole = true;
-        await rasterText(ctx, rastered, undefined, state);
-      }
-      continue;
-    }
-    const lang = cmd.runs[item.glyphs[0].g.run].lang;
-    const key = lang?.toLowerCase();
-    if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
-    const mark = lang && lang.toLowerCase() !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
-    if (mark !== open) {
-      if (open) ctx.out.op('EMC');
-      if (mark) ctx.out.op('BDC', '/Span', writeDict({ Lang: pdfText(mark) }));
-      open = mark;
-    }
-    await writeSegment(ctx, item, cmd, dx, dy, state);
-  }
-  if (open) ctx.out.op('EMC');
+  await writeTextItems(ctx, items, cmd, dx, dy, written, state);
 
   const { decorations } = cachedPaintRuns(laid, cmd.runs, {});
   const rules: PathDrawCommand[] = decorations.map((d) => ({
@@ -218,4 +171,47 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
     fill: d.fill as CommandFill,
   }));
   await writeCommands(ctx, rules, state);
+}
+
+async function writeTextItems(
+  ctx: PageCtx,
+  items: readonly TextItem[],
+  cmd: TextDrawCommand,
+  dx: number,
+  dy: number,
+  written: boolean,
+  state: DrawState,
+): Promise<void> {
+  const languageOf = (item: (typeof items)[number]) =>
+    'glyphs' in item ? cmd.runs[item.glyphs[0].g.run].lang : item.lang;
+  const languages = new Set(items.map((item) => languageOf(item)?.toLowerCase()));
+  const whole = !written && languages.size === 1;
+  const rastered = withoutRules(cmd);
+  let open: string | undefined;
+  for (const item of items) {
+    const lang = languageOf(item);
+    const key = lang?.toLowerCase();
+    const mark = key !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
+    const before = ctx.out.mark();
+    if (mark?.toLowerCase() !== open?.toLowerCase()) {
+      if (open) ctx.out.op('EMC');
+      if (mark) ctx.out.op('BDC', '/Span', writeDict({ Lang: pdfText(mark) }));
+    }
+    const ink = ctx.out.mark();
+    if ('glyphs' in item) await writeSegment(ctx, item, cmd, dx, dy, state);
+    else if ('command' in item) await writeCommands(ctx, [item.command], state);
+    else if (whole) {
+      await rasterText(ctx, rastered, undefined, state);
+    } else {
+      const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
+      await rasterText(ctx, rastered, clip, state);
+    }
+    if (ctx.out.mark() === ink) ctx.out.rollback(before);
+    else {
+      open = mark;
+      if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
+    }
+    if (whole) break;
+  }
+  if (open) ctx.out.op('EMC');
 }
