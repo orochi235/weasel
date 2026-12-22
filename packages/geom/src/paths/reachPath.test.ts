@@ -190,3 +190,11 @@ it.each([
 ] as const)('ignores a full turn back to its own %s end beyond a zero-extent cubic', (end, d) => {
   expect(reachToMeet(pathFromD(d), [], { sub: 0, end }, { mode: 'curvature' })).toBeNull();
 });
+
+it('measures and caps the drawn length of a quarter turn', () => {
+  const source = pathFromD('M-30 1.5 C-20 1.5 -10 0 0 0');
+  const wall = pathFromD('M90 100 H110');
+  const end = { sub: 0, end: 'last' } as const;
+  expect(reachToMeet(source, [wall], end, { mode: 'curvature' })?.distance).toBeCloseTo(157.102, 2);
+  expect(reachToMeet(source, [wall], end, { mode: 'curvature', maxDistance: 157.09 })).toBeNull();
+});

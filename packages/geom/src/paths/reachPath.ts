@@ -12,11 +12,12 @@ import type { AnchorSet } from './anchorEdits';
 import { resolveCorners } from './corners';
 import { extendPathEnd, tugPathEnd, pathEndFrame, pathEndTrailingCurves } from './tugPathEnd';
 import {
-  easeLength, endBends, extensionPieces, pieceLengthAt, type EaseOptions, type ExtensionPiece, type TugMode,
+  easeLength, endBends, extensionPieces, type EaseOptions, type ExtensionPiece, type TugMode,
 } from './pathEndExtension';
 import { splitCubicPoints, type Point } from './cubicMath';
 import { originOf } from './pathOrigin';
 import { lerp } from '../scalar';
+import { flatPoints, segmentLength } from './segmentLength';
 
 /** One end of an open subpath. `sub` counts subpaths as the path's anchor set
  *  (`pathToAnchors`) does, a bare `M` included. */
@@ -67,7 +68,7 @@ function piecesTo(pieces: readonly ExtensionPiece[], i: number, t: number): Exte
   const cut = piece.pts.length === 2
     ? [p0, t === 1 ? p1 : { x: lerp(p0.x, p1.x, t), y: lerp(p0.y, p1.y, t) }]
     : splitCubicPoints(p0, p1, p2, p3, t).left;
-  return [...pieces.slice(0, i), { pts: cut, length: pieceLengthAt(piece, t) }];
+  return [...pieces.slice(0, i), { pts: cut, length: segmentLength(flatPoints(cut), 2) }];
 }
 
 /**
@@ -135,26 +136,28 @@ function crossingPieces(
     }
     // A curve bends away before it runs straight: let the straight run cover the reach on its own.
     if (mode === 'eased') reach += Math.min(easeLength(frame, opts), reach);
-    // An arc stops itself at one full turn; a straight end has no turn to stop it.
-    if (mode === 'curvature' && endBends(frame, reach)) reach = Infinity;
   }
   if (!(reach > 0)) return null;
   // A stored pose is float32 from the path's origin: an end left on a stroke by the last extension sits a few ulps off it.
   const o = originOf(path);
   const touching = Math.max(1e-6, 1e-6 * Math.max(Math.abs(frame.point.x - o.x), Math.abs(frame.point.y - o.y)));
-  const pieces = extensionPieces(frame, reach, mode, opts);
+  const bends = endBends(frame, reach);
+  const extent = bends && mode === 'curvature' ? Infinity
+    : bends && mode === 'eased' ? Math.max(reach, easeLength(frame, opts)) : reach;
+  const pieces = extensionPieces(frame, extent, mode, opts);
   let best: { d: number; i: number; t: number } | null = null;
   let walked = 0;
   for (let i = 0; i < pieces.length && best === null; i++) {
+    const coords = flatPoints(pieces[i].pts);
     for (const s of all) {
       for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
         // The end's own segment meets the extension where it leaves, and a full turn back there: only a crossing elsewhere counts.
         if (frameStroke && own.includes(s) && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(frameStroke, touching)) continue;
-        const d = walked + pieceLengthAt(pieces[i], h.ta);
-        if (d > touching && (best === null || d < best.d)) best = { d, i, t: h.ta };
+        const d = walked + segmentLength(coords, 2, 0, h.ta);
+        if (d <= limit && d > touching && (best === null || d < best.d)) best = { d, i, t: h.ta };
       }
     }
-    walked += pieces[i].length;
+    walked += segmentLength(coords, 2);
   }
   if (best === null) return null;
   // The end goes where the search met the stroke: the same pieces, cut at the crossing, not a curve redrawn for its length.
