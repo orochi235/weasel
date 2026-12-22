@@ -14,7 +14,7 @@ import {
   type ConfigShape,
   type NodeOptions,
 } from '@weasel-js/labkit/config';
-import { isPrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf } from '@weasel-js/prefs-schema';
 import { isPlainObject } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
