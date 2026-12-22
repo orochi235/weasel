@@ -36,8 +36,8 @@ export interface LensZoomProps<C> {
 
 /**
  * A lens body's zoom: a slider across the bottom of its rim, stopping at the factors the zoom keys step through. It
- * writes the factor as those keys do, so the reticle resizes with it. A whole drag is one undo entry, and a canceled one
- * leaves none.
+ * writes the factor as those keys do, so the reticle resizes with it. A whole drag is one undo entry, and canceling restores the
+ * starting factor while preserving other scene edits.
  * Only its band and thumb take presses; a press anywhere else on the body reaches the body. A press reaches neither the
  * lens canvas's input element nor its dispatcher, so `onRelease` hands both back when it ends; the arrow keys on a
  * thumb reached by Tab keep it.
