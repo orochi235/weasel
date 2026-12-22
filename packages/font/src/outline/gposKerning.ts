@@ -63,9 +63,10 @@ function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKe
       let indexes = lookupsAt.get(feature);
       if (!indexes) {
         const count = v.getUint16(feature + 2);
+        if (feature + 4 + count * 2 > v.byteLength) return;
+        spend(count);
         indexes = [];
         for (let j = 0; j < count; j++) indexes.push(v.getUint16(feature + 4 + j * 2));
-        spend(count);
         lookupsAt.set(feature, indexes);
       }
       kernLookups.set(i, indexes);
@@ -117,8 +118,9 @@ function lookupIndexSets(
     const required = v.getUint16(at + 2);
     if (required !== 0xffff) features.push(required);
     const featureCount = v.getUint16(at + 4);
-    for (let k = 0; k < featureCount; k++) features.push(v.getUint16(at + 6 + k * 2));
+    if (at + 6 + featureCount * 2 > v.byteLength) return [];
     spend(featureCount);
+    for (let k = 0; k < featureCount; k++) features.push(v.getUint16(at + 6 + k * 2));
     return features;
   }) ?? [];
 
@@ -186,13 +188,14 @@ function scriptsOf(v: DataView, gpos: number, spend: (steps: number) => void): S
         let defaultAt = defaultOffset !== 0 ? script + defaultOffset : null;
         const languagesAt: number[] = [];
         const langSysCount = v.getUint16(script + 2);
+        if (script + 4 + langSysCount * 6 > v.byteLength) return;
+        spend(langSysCount);
         for (let j = 0; j < langSysCount; j++) {
           const langSysRec = script + 4 + j * 6;
           const at = script + v.getUint16(langSysRec + 4);
           if (defaultAt === null && tag(v, langSysRec) === 'dflt') defaultAt = at;
           else languagesAt.push(at);
         }
-        spend(langSysCount);
         scripts.set(script, { rank, defaultAt, languagesAt });
       });
     }
@@ -230,6 +233,7 @@ function pairSubtables(
     walked.set(lookup, subtables);
     const type = v.getUint16(lookup);
     const count = v.getUint16(lookup + 4);
+    if (lookup + 6 + count * 2 > v.byteLength) return;
     spend(count);
     for (let j = 0; j < count; j++) {
       let sub = lookup + v.getUint16(lookup + 6 + j * 2);
