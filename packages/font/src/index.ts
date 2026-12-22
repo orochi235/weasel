@@ -97,6 +97,7 @@ export {
   parseFontStyle,
 } from './outline/localFonts';
 export type {
+  HeldLocalFontOutlines,
   LocalFontOutlinesOptions,
   LocalFontOutlinesResult,
 } from './outline/localFonts';

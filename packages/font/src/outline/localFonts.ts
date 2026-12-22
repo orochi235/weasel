@@ -172,10 +172,10 @@ export async function enableLocalFontOutlines(
   return (await registerLocalFontOutlines(opts)).result;
 }
 
-/** What {@link registerLocalFontOutlines} registered, and the release of those registrations. */
+/** The outline faces one request registered or shares, and the release of its hold on them. */
 export interface HeldLocalFontOutlines {
   readonly result: LocalFontOutlinesResult;
-  /** Drops each face this call registered that nothing has registered over since. */
+  /** Lets go of this request's faces. Each is dropped once nothing else holds it, unless something has registered over it since. */
   release(): void;
 }
 
