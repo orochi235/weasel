@@ -73,9 +73,15 @@ export function valueMoves(before: SchemaRoot, from: string, after: SchemaRoot, 
   if (!node) return [];
   if (!isPrefSection(node)) return [[valuePathOf(before, from), valuePathOf(after, to), valueless(node)]];
   const is = rootNodesAt(after, to, nodeAt(after, to) ?? node);
-  const byNode = new Map<SchemaNode, string>();
-  for (const [at, , held] of is) if (!byNode.has(held)) byNode.set(held, at);
-  return rootNodesAt(before, from, node).map(([was, exact, held], i): ValueMove => [was, byNode.get(held) ?? is[i]?.[0] ?? was, exact]);
+  const byNode = new Map<SchemaNode, string[]>();
+  for (const [at, , held] of is) {
+    const paths = byNode.get(held) ?? [];
+    paths.push(at);
+    byNode.set(held, paths);
+  }
+  return rootNodesAt(before, from, node).map(([was, exact, held], i): ValueMove => [
+    was, byNode.get(held)?.shift() ?? is[i]?.[0] ?? was, exact,
+  ]);
 }
 
 /** The fields of an `object` leaf made from a named type, which the tree draws as one row. */
