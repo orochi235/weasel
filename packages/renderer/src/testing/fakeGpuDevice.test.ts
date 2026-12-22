@@ -70,3 +70,11 @@ it('decodes dictionary and iterable texture extents', () => {
     expect([texture.width, texture.height, texture.depthOrArrayLayers]).toEqual([64, 32, 2]);
   }
 });
+
+it('expires the current texture on reconfiguration', () => {
+  const fake = fakeGpuDevice();
+  const first = fake.context.getCurrentTexture();
+  fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+  expect(fake.textures[0].destroyed).toBe(true);
+  expect(fake.context.getCurrentTexture()).not.toBe(first);
+});

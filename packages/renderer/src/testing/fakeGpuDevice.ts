@@ -152,7 +152,10 @@ function fakeContexts(make: (width: number, height: number) => Made) {
     const state = {
       canvas,
       configured: false,
-      configure() { state.configured = true; },
+      configure() {
+        drop();
+        state.configured = true;
+      },
       unconfigure() {
         state.configured = false;
         drop();
