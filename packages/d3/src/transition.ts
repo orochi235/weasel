@@ -1,5 +1,6 @@
 import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
 import type { Animator, EasingFn } from '@weasel-js/animator';
+import { ownsJoinPose, takeJoinPose, type JoinPose } from './joinPoses';
 import { transitionCancelKey } from './cancelKey';
 import { createTransitionHandle, type StageSettings } from './transitionHandle';
 import { createTransitionProgress, type TransitionProgress } from './transitionProgress';
@@ -14,10 +15,7 @@ interface TransitionCtx<TData, TPose> {
   geometry: PoseDescriptor<TPose>;
   ids: readonly NodeId[];
   data: readonly TData[];
-  /** Each node's pose before the join, shared by the selection and every one filtered from it.
-   *  The first transition to start on a node takes its entry, so a later one tweens from where
-   *  the node stands. */
-  priorPoses: Map<NodeId, TPose>;
+  joinPoses: ReadonlyMap<NodeId, JoinPose<TPose>>;
   /** `scene.incarnation` of each id when the selection was made: the nodes
    *  this transition belongs to, as opposed to later ones reusing an id. */
   incarnations: ReadonlyMap<NodeId, number | undefined>;
@@ -43,7 +41,7 @@ interface Stage {
 /**
  * A transition is *lazy*: tweens don't spawn until `.end()` is called on it or
  * on a transition chained to it. The first transition to start on a node after
- * its join tweens it from `priorPoses[id]` → the joined pose (or its `.pose()`
+ * its join tweens it from the prior pose to the joined pose (or its `.pose()`
  * target), and takes that entry; any other tweens from wherever the node stands,
  * and only when it has a `.pose()`. {@link transitionCancelKey} names its tweens.
  */
@@ -53,54 +51,28 @@ export function createTransition<TData, TPose>(
   return makeStage(ctx, null, { duration: 250, easing: undefined }).handle;
 }
 
-/** Where the first transition on a node after its join tweens it: from its prior pose, by
- *  default to its joined one. */
-interface Seed<TPose> {
-  from: TPose;
-  joined: TPose;
-}
-
-/**
- * The first transition on a node after its join heads by default for the post-join pose: take
- * the node's prior pose, record the joined one, then write the prior pose before any tween
- * spawns, or non-delayed tweens flash one frame of the joined pose and delayed ones hold it for
- * the whole delay. The writes are one batch, one undo entry: a scene subscriber hears them only
- * once all have landed, so none can reach a node it replaced in between.
- */
-function seedFromPoses<TPose>(
+function collectSeeds<TPose>(
   scene: Scene<unknown, string, TPose>,
   ids: readonly NodeId[],
-  priorPoses: Map<NodeId, TPose>,
+  joinPoses: ReadonlyMap<NodeId, JoinPose<TPose>>,
   present: (i: number) => boolean,
-): Map<NodeId, Seed<TPose>> {
-  const seeds = new Map<NodeId, Seed<TPose>>();
-  const taken: NodeId[] = [];
+): Map<NodeId, JoinPose<TPose>> {
+  const seeds = new Map<NodeId, JoinPose<TPose>>();
   ids.forEach((id, i) => {
-    const from = priorPoses.get(id);
-    if (from === undefined || !present(i)) return;
-    taken.push(id);
-    // One already at its prior pose, as an exiting node is, has no move to make.
-    const joined = scene.get(id)!.pose;
-    if (from !== joined) seeds.set(id, { from, joined });
-  });
-  scene.batch('d3Bind.transition', () => {
-    for (const [id, { from }] of seeds) scene.setPose(id, from);
-    for (const id of taken) priorPoses.delete(id);
+    const pose = joinPoses.get(id);
+    if (pose && present(i) && ownsJoinPose(scene, id, pose)) seeds.set(id, pose);
   });
   return seeds;
 }
 
-/** Whether the first transition on these nodes would tween one: some node waiting to be
- *  seeded stands somewhere other than its prior pose. */
-function seedsAny<TPose>(
+function seedFromPoses<TPose>(
   scene: Scene<unknown, string, TPose>,
-  ids: readonly NodeId[],
-  priorPoses: ReadonlyMap<NodeId, TPose>,
-  present: (i: number) => boolean,
-): boolean {
-  return ids.some((id, i) => {
-    const from = priorPoses.get(id);
-    return from !== undefined && present(i) && from !== scene.get(id)!.pose;
+  seeds: ReadonlyMap<NodeId, JoinPose<TPose>>,
+): void {
+  if (seeds.size === 0) return;
+  scene.batch('d3Bind.transition', () => {
+    for (const [id, { from }] of seeds) scene.setPose(id, from);
+    for (const [id, pose] of seeds) takeJoinPose(scene, id, pose);
   });
 }
 
@@ -121,7 +93,7 @@ function itemEnds<TData, TPose>(
   ctx: TransitionCtx<TData, TPose>,
   i: number,
   poseFn: ((d: TData, i: number) => TPose) | null,
-  seeds: ReadonlyMap<NodeId, Seed<TPose>>,
+  seeds: ReadonlyMap<NodeId, JoinPose<TPose>>,
   active: () => boolean,
 ): { from: TPose; to: TPose | undefined } | null {
   const id = ctx.ids[i];
@@ -215,7 +187,7 @@ function createItemRunner<TData, TPose>(
   progress: TransitionProgress,
   runs: ItemRuns,
   root: () => Stage,
-  seeds: () => ReadonlyMap<NodeId, Seed<TPose>>,
+  seeds: () => ReadonlyMap<NodeId, JoinPose<TPose>>,
 ): { runItem(i: number): void } {
   /** The scene can lose a node mid-tween (an undo, any outside `remove`), or
    *  swap in another under the same id. Stop the item through the whole chain,
@@ -258,7 +230,7 @@ function makeStage<TData, TPose>(
   parent: Stage | null,
   inherited: { duration: number; easing: EasingFn | undefined },
 ): { handle: D3Transition<TData, TPose>; stage: Stage } {
-  const { scene, ids, priorPoses, name } = ctx;
+  const { scene, ids, joinPoses, name } = ctx;
   const settings: StageSettings<TData, TPose> = {
     duration: inherited.duration, easing: inherited.easing, delay: null, pose: null, tweens: [], remove: false,
   };
@@ -266,7 +238,7 @@ function makeStage<TData, TPose>(
   const children: Stage[] = [];
   let scheduled = false;
   /** The nodes this transition is the first to start on since their join. */
-  let seeds = new Map<NodeId, Seed<TPose>>();
+  let seeds = new Map<NodeId, JoinPose<TPose>>();
   const keys = ids.map((id) => transitionCancelKey(scene, name, id));
   // Interrupted on a node: this transition and those chained after it, not a sibling chained off the same one.
   const stops = ids.map((_, i) => (): void => {
@@ -294,7 +266,10 @@ function makeStage<TData, TPose>(
     schedule(deferReady = false) {
       if (scheduled || progress.ended) return;
       // Before anything changes, so a refused transition can be started again and refused again.
-      if (!parent && seedsAny(scene, ids, priorPoses, canSeed)) refuseWithoutLerp(ctx.geometry as PoseDescriptor<unknown>);
+      if (!parent) {
+        seeds = collectSeeds(scene, ids, joinPoses, canSeed);
+        if (seeds.size > 0) refuseWithoutLerp(ctx.geometry as PoseDescriptor<unknown>);
+      }
       if (parent) {
         // Can refuse, and schedules its children, this one among them.
         parent.schedule();
@@ -307,7 +282,7 @@ function makeStage<TData, TPose>(
       // Seed writes notify subscribers, which may interrupt the tracked items.
       if (!parent) {
         try {
-          seeds = seedFromPoses(scene, ids, priorPoses, canSeed);
+          seedFromPoses(scene, seeds);
         } catch (err) {
           for (let i = 0; i < ids.length; i++) runs.untrack(i);
           scheduled = false;

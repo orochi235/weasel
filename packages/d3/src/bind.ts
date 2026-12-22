@@ -1,5 +1,6 @@
 import { asNodeId, insertLayerOf } from '@weasel-js/core';
 import type { NodeId, Scene } from '@weasel-js/core';
+import { captureJoinPoses } from './joinPoses';
 import { snapshotPendingRemovals } from './pendingRemovals';
 import { createSelection } from './selection';
 import type {
@@ -88,10 +89,11 @@ export function d3Bind<
       // interpolate from prior → new.
       const priorPoses = priorPosesOf(scene, diff, values);
       const touched = [...diff.keys, ...diff.exit];
-      const { incarnations, cancelRemovals } = applyJoin(scene, diff, layer, values, exitFn === null, () => ({
-        incarnations: new Map(touched.map((id) => [id, scene.incarnation(id)])),
-        cancelRemovals: snapshotPendingRemovals(scene, touched),
-      }));
+      const { incarnations, cancelRemovals, poses } = applyJoin(scene, diff, layer, values, exitFn === null, () => {
+        const incarnations = new Map(touched.map((id) => [id, scene.incarnation(id)]));
+        const cancelRemovals = snapshotPendingRemovals(scene, touched);
+        return { incarnations, cancelRemovals, ...captureJoinPoses(scene, touched, priorPoses) };
+      });
       cancelRemovals();
       if (exitFn) exitFn(exitSelection(scene, diff.exit, incarnations, options));
 
@@ -99,7 +101,7 @@ export function d3Bind<
         scene,
         diff.keys,
         present,
-        priorPoses,
+        poses,
         options.animator,
         options.poseDescriptor,
         incarnations,
@@ -187,7 +189,7 @@ function priorPosesOf<TPose, TPayload>(
 }
 
 /** Add the entering marks, write the updating ones, and remove the exiting ones when `removeExits`, in one batch. */
-function applyJoin<TLayer extends string, TPose, TPayload, TRecord>(
+function applyJoin<TLayer extends string, TPose, TPayload, TRecord extends { rollback: () => void }>(
   scene: Scene<TPayload, TLayer, TPose>,
   diff: JoinDiff,
   layer: TLayer,
@@ -195,22 +197,29 @@ function applyJoin<TLayer extends string, TPose, TPayload, TRecord>(
   removeExits: boolean,
   capture: () => TRecord,
 ): TRecord {
-  return scene.batch('d3Bind.join', () => {
-    diff.enter.forEach((i, k) => {
-      const { pose, payload } = values.enter[k];
-      scene.add({ id: diff.keys[i], kind: 'mark', layer, pose, data: payload });
+  let record: TRecord | undefined;
+  try {
+    return scene.batch('d3Bind.join', () => {
+      diff.enter.forEach((i, k) => {
+        const { pose, payload } = values.enter[k];
+        scene.add({ id: diff.keys[i], kind: 'mark', layer, pose, data: payload });
+      });
+      diff.update.forEach((i, k) => {
+        const id = diff.keys[i];
+        const { pose, payload } = values.update[k];
+        if (pose) scene.setPose(id, pose[0]);
+        if (payload) scene.update(id, { data: payload[0] });
+      });
+      if (removeExits) {
+        for (const id of diff.exit) scene.remove(id);
+      }
+      record = capture();
+      return record;
     });
-    diff.update.forEach((i, k) => {
-      const id = diff.keys[i];
-      const { pose, payload } = values.update[k];
-      if (pose) scene.setPose(id, pose[0]);
-      if (payload) scene.update(id, { data: payload[0] });
-    });
-    if (removeExits) {
-      for (const id of diff.exit) scene.remove(id);
-    }
-    return capture();
-  });
+  } catch (err) {
+    record?.rollback();
+    throw err;
+  }
 }
 
 /** The exiting marks as a selection over their scene payloads, posed where they stand. */
@@ -221,20 +230,18 @@ function exitSelection<TPayload, TPose>(
   options: Pick<D3BindOptions<unknown, TPose>, 'animator' | 'poseDescriptor'>,
 ): D3Selection<TPayload, TPose> {
   const surviving: NodeId[] = [];
-  const exitPoses = new Map<NodeId, TPose>();
   const exitData: TPayload[] = [];
   for (const id of exitIds) {
     const node = scene.get(id);
     if (!node || scene.incarnation(id) !== incarnations.get(id)) continue;
     surviving.push(id);
-    exitPoses.set(id, node.pose);
     exitData.push(node.data as TPayload);
   }
   return createSelection<TPayload, TPose>(
     scene,
     surviving,
     exitData,
-    exitPoses,
+    new Map(),
     options.animator,
     options.poseDescriptor,
     incarnations,

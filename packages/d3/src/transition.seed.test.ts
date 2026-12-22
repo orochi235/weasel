@@ -132,3 +132,27 @@ it('allows a scene subscriber to interrupt while the seed is published', async (
   expect(start).not.toHaveBeenCalled();
   expect(s.animator().isActive()).toBe(false);
 });
+
+it('uses the joined pose even when an intervening edit places the mark somewhere else', async () => {
+  const s = createTransitionRig();
+  s.bind([{ id: 'a', x: 0 }]);
+  const joined = s.bind([{ id: 'a', x: 100 }]);
+  const transition = joined.transition().duration(100);
+  s.scene.current.setPose(joined.ids[0], rect(150));
+  const end = transition.end();
+  s.play(100);
+  await end;
+  expect(s.x('a')).toBe(100);
+});
+
+it('retires a prior seed when the same mark is joined again', async () => {
+  const s = createTransitionRig();
+  s.bind([{ id: 'a', x: 0 }]);
+  const prior = s.bind([{ id: 'a', x: 100 }]).filter(() => true);
+  s.bind([{ id: 'a', x: 200 }]);
+  const end = prior.transition().duration(100).end();
+  expect(s.x('a')).toBe(200);
+  s.play(100);
+  await end;
+  expect(s.x('a')).toBe(200);
+});
