@@ -57,8 +57,8 @@ export function useTextEdit(
   });
 
   const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
-    initialCaretRef.current = opts?.caret ?? 'all';
     if (liveIdRef.current !== null && liveIdRef.current !== id) commit();
+    initialCaretRef.current = opts?.caret ?? 'all';
     if (liveIdRef.current !== id) draftRef.current = null;
     setEditingId(id);
   }, [setEditingId, liveIdRef, commit]);

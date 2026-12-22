@@ -1,5 +1,8 @@
+import { runsToPlainText } from '@weasel-js/text';
+import { domToRuns } from '../domRuns';
+
 import { expect, it } from 'vitest';
-import { dispatchBeforeInput, makeHarness, makeRichHarness } from './textEditHarness';
+import { appendChar, dispatchBeforeInput, makeHarness, makeRichHarness, selectChars } from './textEditHarness';
 
 it('keeps a node whose id names an Object.prototype member as an entry of its own', () => {
   const h = makeRichHarness({});
@@ -28,4 +31,43 @@ it('types over a selection that spans the whole overlay, as a browser would', ()
   dispatchBeforeInput(overlay, 'x');
   expect(overlay.textContent).toBe('x');
   overlay.remove();
+});
+
+it('selects source offsets across a line break in an iframe', () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  try {
+    const doc = iframe.contentDocument!;
+    const overlay = doc.body.appendChild(doc.createElement('div'));
+    selectChars(overlay, 0, 0);
+    expect(doc.getSelection()?.anchorNode).toBe(overlay);
+    overlay.innerHTML = 'a<br>bc';
+    selectChars(overlay, 2, 3);
+    expect(doc.getSelection()?.toString()).toBe('b');
+    dispatchBeforeInput(overlay, 'x');
+    expect(overlay.innerHTML).toBe('a<br>xc');
+  } finally {
+    iframe.remove();
+  }
+});
+
+it('refuses to type into a selection outside the overlay', () => {
+  const overlay = document.body.appendChild(document.createElement('div'));
+  const other = document.body.appendChild(document.createElement('div'));
+  other.textContent = 'outside';
+  try {
+    const selection = document.getSelection()!;
+    selection.selectAllChildren(other);
+    expect(() => dispatchBeforeInput(overlay, 'x')).toThrow('selection inside the overlay');
+    expect(other.textContent).toBe('outside');
+  } finally {
+    overlay.remove();
+    other.remove();
+  }
+});
+
+it('appends source text after an atomic small-caps stand-in', () => {
+  const overlay = document.createElement('div');
+  overlay.innerHTML = '<span data-shows="SS"><span>ẞ</span><span>SS</span></span>';
+  appendChar(overlay, 'x');
+  expect(runsToPlainText(domToRuns(overlay))).toBe('ẞx');
 });

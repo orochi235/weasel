@@ -1,3 +1,5 @@
+import { charOffsetToDomPosition } from '../domOffsets';
+import { docOf, isText, selectionIn } from '../ownDocument';
 import { act } from '@testing-library/react';
 import type { UseTextEditOptions } from '../textEditTypes';
 import type { StyledRun } from '@weasel-js/text';
@@ -29,11 +31,11 @@ export function getOverlay(container: HTMLElement): HTMLDivElement | null {
 
 /** A keystroke at the end of the text, so the commit has something to write. */
 export function appendChar(overlay: HTMLElement, ch: string): void {
-  const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-  let last: Text | null = null;
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) last = n as Text;
-  if (last) last.data += ch;
-  else overlay.appendChild(document.createTextNode(ch));
+  const end = charOffsetToDomPosition(overlay, Infinity)!;
+  const range = docOf(overlay).createRange();
+  range.setStart(end.node, end.offset);
+  range.collapse(true);
+  insertText(range, ch);
 }
 
 export function makeRichHarness(initial: Record<string, { text: string; runs?: StyledRun[] }>) {
@@ -55,35 +57,13 @@ export function makeRichHarness(initial: Record<string, { text: string; runs?: S
   return { opts, container, data, textCommits, runCommits };
 }
 
-/**
- * The DOM position of character `offset` of the text `overlay` reads as, or `null` past its end: in the first text
- * node holding it, or beside a stand-in for text shown as other text (`data-shows`), where a browser's caret goes.
- */
-function charPosition(overlay: HTMLElement, offset: number): { node: Node; offset: number } | null {
-  let remaining = offset;
-  const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    const stand = node.parentElement?.closest('[data-shows]');
-    // Its first child is the source; the rest is what the canvas draws for it.
-    if (stand && !stand.firstChild!.contains(node)) continue;
-    const length = node.data.length;
-    if (remaining <= length) {
-      if (!stand) return { node, offset: remaining };
-      const parent = stand.parentNode!;
-      return { node: parent, offset: [...parent.childNodes].indexOf(stand) + (remaining > 0 ? 1 : 0) };
-    }
-    remaining -= length;
-  }
-  return null;
-}
-
 export function selectChars(overlay: HTMLElement, start: number, end: number): void {
-  const range = document.createRange();
-  const a = charPosition(overlay, start)!;
-  const b = charPosition(overlay, end)!;
+  const range = docOf(overlay).createRange();
+  const a = charOffsetToDomPosition(overlay, start)!;
+  const b = charOffsetToDomPosition(overlay, end)!;
   range.setStart(a.node, a.offset);
   range.setEnd(b.node, b.offset);
-  const sel = window.getSelection();
+  const sel = selectionIn(overlay);
   sel?.removeAllRanges();
   sel?.addRange(range);
 }
@@ -106,8 +86,8 @@ export function pressKey(
 }
 
 export function placeCaretAtChar(overlay: HTMLElement, charOffset: number): void {
-  const at = charPosition(overlay, charOffset);
-  if (at) window.getSelection()?.collapse(at.node, at.offset);
+  const at = charOffsetToDomPosition(overlay, charOffset);
+  if (at) selectionIn(overlay)?.collapse(at.node, at.offset);
 }
 
 // jsdom implements no contenteditable editing, so it never fires `beforeinput`
@@ -122,19 +102,26 @@ export function dispatchBeforeInput(overlay: HTMLElement, data: string): void {
     cancelable: true,
   });
   if (!overlay.dispatchEvent(ev)) return;
-  const range = window.getSelection()!.getRangeAt(0);
-  range.deleteContents();
-  let node = range.startContainer;
-  let offset = range.startOffset;
-  if (node.nodeType !== Node.TEXT_NODE) {
-    const text = document.createTextNode('');
-    range.insertNode(text);
-    node = text;
-    offset = 0;
+  const selection = selectionIn(overlay);
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (!selection || !range || !overlay.contains(range.commonAncestorContainer)) {
+    throw new Error('typing requires a selection inside the overlay');
   }
-  (node as Text).insertData(offset, data);
-  window.getSelection()!.collapse(node, offset + data.length);
+  range.deleteContents();
+  const end = insertText(range, data);
+  selection.collapse(end.node, end.offset);
   overlay.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data, bubbles: true }));
+}
+
+function insertText(range: Range, data: string): { node: Text; offset: number } {
+  const { startContainer, startOffset } = range;
+  if (isText(startContainer)) {
+    startContainer.insertData(startOffset, data);
+    return { node: startContainer, offset: startOffset + data.length };
+  }
+  const text = docOf(startContainer).createTextNode(data);
+  range.insertNode(text);
+  return { node: text, offset: data.length };
 }
 
 /** Rich harness with a caller-supplied node style and screen font size, so
@@ -181,5 +168,5 @@ export async function placeCaretAndSettle(overlay: HTMLElement, charOffset: numb
 
 /** Replace a plain-text overlay's contents with `text`, standing in for an edit. */
 export function seedPlainOverlay(overlay: HTMLElement, text: string): void {
-  overlay.replaceChildren(document.createTextNode(text));
+  overlay.replaceChildren(docOf(overlay).createTextNode(text));
 }

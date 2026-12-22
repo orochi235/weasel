@@ -15,27 +15,31 @@ import type { TextEditSelection } from './textEditTypes';
  * `@font-face`, is waited on through `doc`'s font set.
  */
 export function holdForFaces(
-  style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document,
+  style: ResolvedTextStyle, runs: readonly StyledRun[], doc: Document = document, text = '',
 ): Promise<unknown> | null {
-  const faces = new Map<string, ReturnType<typeof resolveRunFace>>();
-  for (const r of [{ text: '' }, ...runs]) {
+  const faces = new Map<string, { face: ReturnType<typeof resolveRunFace>; samples: string[] }>();
+  for (const r of [{ text: runs.length === 0 ? text : '' }, ...runs]) {
     const face = resolveRunFace(r, style);
-    faces.set(`${face.fontFamily}|${face.fontWeight}|${face.fontStyle}`, face);
+    const key = JSON.stringify([face.fontFamily, face.fontWeight, face.fontStyle]);
+    const entry = faces.get(key);
+    if (entry) entry.samples.push(r.text);
+    else faces.set(key, { face, samples: [r.text] });
   }
   const pending = [...faces.values()]
-    .map((f) => cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f))
+    .map(({ face: f, samples }) =>
+      cssFontFamilyLoading(f.fontFamily, f.fontWeight, f.fontStyle) ?? cssFaceLoading(doc, f, samples.join('')))
     .filter((p) => p !== null);
   return pending.length === 0 ? null : Promise.all(pending);
 }
 
 /** The load of a face `doc`'s CSS defines and has not loaded yet, or `null`. */
-function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>): Promise<unknown> | null {
+function cssFaceLoading(doc: Document, face: ReturnType<typeof resolveRunFace>, sample: string): Promise<unknown> | null {
   const fonts = doc.fonts as FontFaceSet | undefined;
   if (!fonts) return null;
   const font = `${face.fontStyle} ${face.fontWeight} 16px ${cssFontFamily(face.fontFamily, face.fontWeight, face.fontStyle)}`;
   try {
-    if (fonts.check(font)) return null;
-    return fonts.load(font).catch(() => {});
+    if (fonts.check(font, sample)) return null;
+    return fonts.load(font, sample);
   } catch {
     return null;
   }
