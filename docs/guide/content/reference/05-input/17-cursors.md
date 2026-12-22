@@ -170,7 +170,7 @@ The shipped glyphs are `GLYPHS` (pencil, pen, eyedropper, brush, crosshair, resi
 A cursor that says what a tool does is two glyphs: the one you aim with, and a mark in its corner naming the
 operation. A glyph that can carry one declares a `CursorMarkSlot`: the center `x`, `y` and `size` the mark's box
 is scaled to, and a `shift` that moves the glyph, hotspot included, to make room. `markedGlyph(glyph, mark)`
-returns the glyph shifted with the mark scaled into the slot as an `over` layer, so its halo separates it from
+returns the glyph shifted with the mark scaled into the slot as the last layer in the ordered `over` array, so its halo separates it from
 the glyph; a glyph with no slot throws. `placeCursorPath(d, k, dx, dy)` is the path transform it uses.
 
 ### Baking

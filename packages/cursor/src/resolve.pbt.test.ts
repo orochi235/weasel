@@ -18,8 +18,8 @@ const opt = <T>(a: fc.Arbitrary<T>) => fc.option(a, { nil: undefined });
 const glyphSpec: fc.Arbitrary<CursorGlyphSpec> = fc.record({
   v: variant,
   sizing: fc.oneof(
-    fc.oneof(anyNumber, bakedSize, fc.double({ min: 128, max: 1e4, noNaN: true })).map((size) => ({ size })),
-    anyNumber.map((worldRadius) => ({ worldRadius })),
+    fc.oneof(anyNumber, bakedSize, fc.double({ min: 128, max: 1e4, noNaN: true })).map((size) => ({ size, worldRadius: undefined })),
+    anyNumber.map((worldRadius) => ({ worldRadius, size: undefined })),
   ),
   angle: opt(fc.oneof(angle, anyNumber)),
   fallback: opt(fc.constantFrom('default', 'crosshair', 'pointer', 'none')),
