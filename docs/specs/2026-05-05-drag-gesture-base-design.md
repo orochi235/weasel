@@ -136,19 +136,19 @@ export function useDragGesture<TScratch = unknown>(
 - `move()`:
   - If `phase === 'idle'`, returns false.
   - Updates `current` and `modifiers`.
-  - If `phase === 'pending'`, calls `thresholdReached(ctx)`. If true: `phase = 'active'`, then `onActivate(ctx)`. (Always uses the live `current` from this move.)
+  - If `phase === 'pending'`, calls `thresholdReached(ctx)`. If it returns true or the predicate was removed: `phase = 'active'`, then `onActivate(ctx)`. (Always uses the live `current` from this move.)
   - Calls `onMove(ctx)`. Returns true.
 - `end()`:
-  - If `phase === 'idle'`, fires `onGestureEnd(false)` and returns.
+  - If `phase === 'idle'`, returns.
   - Builds end-ctx with `wasSubThreshold = phase === 'pending'`.
-  - Calls `onEnd(endCtx)` inside a try/finally; a pending release requires an explicit true, and an active release commits unless onEnd returns false.
-  - Resets state in finally; fires `onGestureEnd(committed)`.
+  - Clears the live state, then calls `onEnd(endCtx)` inside a try/finally. A pending release requires an explicit `true`, and an active release commits unless `onEnd` returns `false`.
+  - Fires `onGestureEnd(committed)` in finally.
 - `cancel()`:
-  - If a gesture was in flight, calls `onCancel(ctx)`, then resets state, then fires `onGestureEnd(false)`.
+  - If a gesture was in flight, clears the live state, calls `onCancel(ctx)`, and fires `onGestureEnd(false)` in finally.
 
 ### Restart-while-active
 
-If `start()` is called while `phase !== 'idle'`, the base **silently replaces state**: no `onCancel`, no `onEnd`, no `onGestureEnd` from the prior gesture. New `onGestureStart`/`onStart` fire for the new gesture.
+If `start()` is called while `phase !== 'idle'`, the base **silently replaces state**: no `onCancel`, no `onEnd`, no `onGestureEnd` from the prior gesture. `onStart` fires for the replacement.
 
 This matches today's `useDragRect` ("Restart while active replaces state silently"). Wrappers that need different semantics call `cancel()` themselves before `start()`.
 
@@ -163,12 +163,12 @@ The `options` object is held in an `optsRef` and refreshed on every render, so c
 `onEnd` is wrapped in try/finally:
 
 ```ts
+stateRef.current = null;
 let committed = false;
 try {
   const r = optsRef.current.onEnd?.(endCtx);
   committed = endCtx.wasSubThreshold ? r === true : r !== false;
 } finally {
-  stateRef.current = null;
   optsRef.current.onGestureEnd?.(committed);
 }
 ```
