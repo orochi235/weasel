@@ -56,6 +56,25 @@ describe('bakeMesh', () => {
     expect(bakeMesh([])).toBeNull();
   });
 
+  it('samples the mesh center in a one-texel bake', () => {
+    const red = squarePatch(undefined, ['#f00', '#f00', '#f00', '#f00']);
+    expect(texel(bakeMesh([red], 'rgb', 1)!, 0, 0)).toEqual([255, 0, 0, 255]);
+  });
+
+  it('returns null when every patch has an invalid color', () => {
+    const invalid = squarePatch(undefined, ['#f00', '#f00', '#f00', 'invalid-mesh-color']);
+    expect(bakeMesh([invalid])).toBeNull();
+  });
+
+  it('blends a translucent outline over another patch interior', () => {
+    const blue = squarePatch(undefined, ['#00f', '#00f', '#00f', '#00f']);
+    const red = squarePatch(
+      { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+      ['#ff000080', '#ff000080', '#ff000080', '#ff000080'],
+    );
+    expect(texel(bakeMesh([blue, red], 'rgb', 5)!, 0.25, 0.5)).toEqual([128, 0, 127, 255]);
+  });
+
   it('bakes a square bitmap at the documented size', () => {
     const baked = bakeMesh([squarePatch()])!;
     expect(baked.size).toBe(MESH_BAKE_SIZE);

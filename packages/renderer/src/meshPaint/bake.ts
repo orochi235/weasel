@@ -84,28 +84,33 @@ export function bakeMesh(
 ): BakedMesh | null {
   const box = meshBounds(patches);
   if (!box) return null;
+  const drawable = patches.flatMap((patch) => {
+    if (!isValidPatch(patch)) return [];
+    const corners = patch.colors.map((color) => tryParseColor(color));
+    const unread = patch.colors.find((_, i) => corners[i] === null);
+    if (unread !== undefined) {
+      warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
+      return [];
+    }
+    return [{ patch, rgba: corners as Rgba[] }];
+  });
+  if (drawable.length === 0) return null;
 
   const pixels = new Uint8ClampedArray(size * size * 4);
   const layer: PatchLayer = { pixels: new Uint8ClampedArray(size * size * 4), claims: new Uint8Array(size * size) };
+  const claims = new Uint8Array(size * size);
   const grid = gridFor(size);
   // The box maps onto texel *centers*, not texel edges: a corner of the mesh
   // lands at the center of the corner texel, so the outermost row and column
   // are covered rather than half-missed by a rasterizer testing centers.
+  const span = Math.max(1, size - 1);
+  const offset = (size - span) / 2;
   const toTexel = (p: { x: number; y: number }): { x: number; y: number } => ({
-    x: ((p.x - box.x) / box.width) * (size - 1) + 0.5,
-    y: ((p.y - box.y) / box.height) * (size - 1) + 0.5,
+    x: ((p.x - box.x) / box.width) * span + offset,
+    y: ((p.y - box.y) / box.height) * span + offset,
   });
 
-  for (const patch of patches) {
-    if (!isValidPatch(patch)) continue;
-    const corners = patch.colors.map((c) => tryParseColor(c));
-    const unread = patch.colors.find((_, i) => corners[i] === null);
-    if (unread !== undefined) {
-      warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
-      continue;
-    }
-    const rgba = corners as Rgba[];
-
+  for (const { patch, rgba } of drawable) {
     for (let i = 0; i < grid; i++) {
       for (let j = 0; j < grid; j++) {
         const u0 = i / grid;
@@ -126,7 +131,7 @@ export function bakeMesh(
     const b = patchBounds(patch);
     const lo = toTexel({ x: b.x, y: b.y });
     const hi = toTexel({ x: b.x + b.width, y: b.y + b.height });
-    composite(pixels, layer, size, {
+    composite({ pixels, claims }, layer, size, {
       minX: Math.max(0, Math.floor(lo.x) - 1), minY: Math.max(0, Math.floor(lo.y) - 1),
       maxX: Math.min(size - 1, Math.ceil(hi.x) + 1), maxY: Math.min(size - 1, Math.ceil(hi.y) + 1),
     });
@@ -149,21 +154,21 @@ interface TexelRegion { minX: number; minY: number; maxX: number; maxY: number }
 
 /**
  * `layer` over `pixels` inside `region`, source-over, then cleared. A texel on
- * the patch's outline replaces what is under it instead, so two translucent
- * patches sharing an edge leave no doubled seam there.
+ * both patch outlines replaces the previous claim to avoid a doubled seam.
  */
-function composite(pixels: Uint8ClampedArray, layer: PatchLayer, size: number, region: TexelRegion): void {
+function composite({ pixels, claims }: PatchLayer, layer: PatchLayer, size: number, region: TexelRegion): void {
   for (let y = region.minY; y <= region.maxY; y++) {
     for (let x = region.minX; x <= region.maxX; x++) {
       const t = y * size + x;
       const claim = layer.claims[t];
       if (claim === 0) continue;
       const k = t * 4;
-      const keep = claim === 2 ? 0 : 1 - layer.pixels[k + 3] / 255;
+      const keep = claim === 2 && claims[t] === 2 ? 0 : 1 - layer.pixels[k + 3] / 255;
       for (let ch = 0; ch < 4; ch++) {
         pixels[k + ch] = layer.pixels[k + ch] + pixels[k + ch] * keep;
         layer.pixels[k + ch] = 0;
       }
+      claims[t] = claim;
       layer.claims[t] = 0;
     }
   }

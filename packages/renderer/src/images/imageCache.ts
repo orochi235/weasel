@@ -12,12 +12,13 @@
  */
 
 import { createEmitter } from '@weasel-js/registry';
-import { imageSourceInLatestFrame, maxImageTextureSide, releaseImageSource } from '../cache/GLImageCache';
+import { imageSourceInLatestFrame, releaseImageSource } from '../cache/GLImageCache';
 import { _resetBitmapHoldsForTests, closeDropped, closeUnlessOwned, holdImageBitmaps, owned } from './bitmapHolds';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
-import { MAX_VECTOR_RASTER_PIXELS, forgetDecodedVector, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import { decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import { createVectorRaster, rasterTarget, type VectorRaster } from './vectorRaster';
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId } from '../patterns/imagePatternId';
 import { unregisterTexture } from '../textures/registerTexture';
@@ -30,9 +31,9 @@ export { bitmapSrc, holdImageBitmaps, isBitmapSrc, isVectorImageSrc };
 export interface ImageNodeData {
   image: {
     src: string;
-    /** A `src` drawn in this one's place while it decodes, so swapping a
-     *  picture does not flash the loading placeholder. Read only once it has
-     *  decoded; never loaded on its own account. */
+    /** An already decoded source drawn while the replacement is loading.
+     *  A failed replacement shows the error placeholder. The previous
+     *  source never starts a load. */
     previous?: string;
     opacity?: number;
     /** The part of the bitmap drawn into the pose rect, as fractions of the
@@ -56,23 +57,6 @@ export interface ImageRasterSize {
   height: number;
 }
 
-/** A vector source's raster bookkeeping. `scale` is the current raster's size
- *  over the natural one, always a power of two unless a cap cut it short. */
-interface VectorRaster {
-  natural: ImageRasterSize;
-  scale: number;
-  pending?: number;
-  /** Settles when the re-raster `pending` names lands or fails. */
-  pendingDone?: Promise<unknown>;
-  failed: Set<number>;
-  /** The scale the last shrink left, until something asks for more. */
-  shrunkTo?: number;
-  /** The largest scale a shrunk raster was asked to grow back to. One raster
-   *  serves every size a source is drawn at, so that request may be a second
-   *  consumer the shrink starved; shrinking below it again would loop. */
-  floor: number;
-}
-
 interface Entry {
   status: ImageStatus;
   bitmap?: ImageBitmap;
@@ -83,13 +67,13 @@ interface Entry {
   readAt: number;
 }
 
-/** A raster is only shrunk once it is this many times larger than needed, so
- *  zooming back and forth across a bucket edge does not re-raster each way. */
-const SHRINK_SLACK = 4;
+let budgetPass = 0;
 
 /** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
 const DEFAULT_BUDGET_BYTES = 256 * 1024 * 1024;
 
+const MAX_FAILED_IMAGES = 256;
+const failedImages = new Set<string>();
 const cache = new Map<string, Entry>();
 let budgetBytes = DEFAULT_BUDGET_BYTES;
 let reads = 0;
@@ -139,8 +123,14 @@ const bytesOf = (bitmap: ImageBitmap | undefined): number =>
  * that never draws through GL would reload on every pass.
  */
 function enforceBudget(landed: string): void {
+  const aliases = new Map<ImageBitmap, number>();
   let total = 0;
-  for (const entry of cache.values()) total += bytesOf(entry.bitmap);
+  for (const { bitmap } of cache.values()) {
+    if (!bitmap) continue;
+    const count = aliases.get(bitmap) ?? 0;
+    if (count === 0) total += bytesOf(bitmap);
+    aliases.set(bitmap, count + 1);
+  }
   if (total > budgetBytes) {
     const idle = [...cache].filter(([src, entry]) =>
       src !== landed && entry.bitmap !== undefined && entry.readAt <= readsAtLastPass
@@ -148,11 +138,16 @@ function enforceBudget(landed: string): void {
     idle.sort((a, b) => a[1].readAt - b[1].readAt);
     for (const [src, entry] of idle) {
       if (total <= budgetBytes) break;
-      total -= bytesOf(entry.bitmap);
+      const { bitmap } = entry;
+      if (!bitmap) continue;
+      const count = aliases.get(bitmap)! - 1;
+      if (count === 0) total -= bytesOf(bitmap);
+      aliases.set(bitmap, count);
       releaseImage(src);
     }
   }
   readsAtLastPass = reads;
+  budgetPass++;
 }
 
 /**
@@ -167,11 +162,23 @@ export function setImageCacheBudget(bytes: number): number {
   return previous;
 }
 
+async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?: VectorRaster }> {
+  if (!isVectorImageSrc(src)) return { bitmap: await load(src) };
+  const currentLoader = loader;
+  const decoded = currentLoader === loadImageBitmap ? await decodeVector(src) : undefined;
+  const natural = decoded?.natural;
+  const bitmap = decoded && natural
+    ? await decoded.rasterize(firstVectorRasterSize(natural.width, natural.height))
+    : await load(src);
+  const rasterize = decoded?.rasterize ?? ((size: ImageRasterSize) => load(src, size));
+  return { bitmap, vector: createVectorRaster(bitmap, natural, rasterize) };
+}
+
 function startLoad(src: string): void {
   const entry: Entry = { status: 'loading', readAt: ++reads };
   cache.set(src, entry);
-  entry.done = load(src).then(
-    (bitmap) => {
+  entry.done = loadInitial(src).then(
+    ({ bitmap, vector }) => {
       // The entry may have been replaced/cleared mid-flight (reset, etc.);
       // only commit if this src is still the one we started loading.
       if (cache.get(src) !== entry) {
@@ -183,9 +190,7 @@ function startLoad(src: string): void {
         status: 'ready',
         bitmap,
         readAt: entry.readAt,
-        ...(isVectorImageSrc(src)
-          ? { vector: { natural: { width: bitmap.width, height: bitmap.height }, scale: 1, failed: new Set<number>(), floor: 0 } }
-          : {}),
+        vector,
       });
       enforceBudget(src);
       notify();
@@ -194,41 +199,31 @@ function startLoad(src: string): void {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
       cache.set(src, { status: 'error', readAt: entry.readAt });
+      failedImages.add(src);
+      if (failedImages.size > MAX_FAILED_IMAGES) {
+        let oldest = src;
+        for (const failed of failedImages) {
+          if (cache.get(failed)!.readAt < cache.get(oldest)!.readAt) oldest = failed;
+        }
+        releaseImage(oldest);
+      }
       notify();
     },
   );
 }
 
-/** The raster scale `drawnAt` calls for: the next power of two at or above the
- *  natural-to-drawn ratio, capped by texture size and the pixel ceiling. */
-function rasterScaleFor(natural: ImageRasterSize, drawnAt: ImageRasterSize): number | undefined {
-  const need = Math.max(drawnAt.width / natural.width, drawnAt.height / natural.height);
-  if (!(need > 0) || !Number.isFinite(need)) return undefined;
-  const side = maxImageTextureSide();
-  const cap = Math.min(
-    side / natural.width,
-    side / natural.height,
-    Math.sqrt(MAX_VECTOR_RASTER_PIXELS / (natural.width * natural.height)),
-  );
-  return Math.min(2 ** Math.ceil(Math.log2(need)), cap);
-}
-
 function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize): void {
   if (v.pending !== undefined) return;
-  const wanted = rasterScaleFor(v.natural, drawnAt);
-  if (wanted === undefined) return;
-  const grow = wanted > v.scale;
-  if (grow && v.shrunkTo === v.scale) v.floor = Math.max(v.floor, wanted);
-  const target = grow ? wanted : Math.max(wanted, v.floor);
-  if (!grow && target * SHRINK_SLACK > v.scale) return;
-  for (const f of v.failed) if (target === f || (grow && f > v.scale && target >= f)) return;
+  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass);
+  if (target === undefined) return;
+  const grow = target > v.scale;
 
   v.pending = target;
   const size = {
     width: Math.max(1, Math.round(v.natural.width * target)),
     height: Math.max(1, Math.round(v.natural.height * target)),
   };
-  v.pendingDone = load(src, size).then(
+  v.pendingDone = v.rasterize(size).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);
@@ -289,6 +284,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
  */
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
+  failedImages.delete(src);
   const old = cache.get(src)?.bitmap;
   if (old !== bitmap) owned(bitmap);
   cache.set(src, { status: 'ready', bitmap, readAt: ++reads });
@@ -356,16 +352,16 @@ export function releaseImage(src: string): void {
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
-  forgetDecodedVector(src);
+  failedImages.delete(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   unregisterTexture({ id: imagePatternTextureId(src) });
   if (entry?.bitmap) closeDropped(entry.bitmap);
 }
 
 /** Load a `src` whose last load failed again. Does nothing for a `src` in any
- *  other state; one that failed otherwise stays `'error'` for the page's life. */
+ *  other state. Failed sources stay cached until released or evicted. */
 export function retryImage(src: string): void {
-  if (cache.get(src)?.status !== 'error') return;
+  if (!failedImages.delete(src)) return;
   startLoad(src);
   notify();
 }
@@ -386,12 +382,13 @@ export function __setImageLoaderForTests(fn: ImageLoader): void {
  *  loader. Not part of the public barrel. */
 export function _resetImageCacheForTests(): void {
   cache.clear();
+  failedImages.clear();
   _resetBitmapNamesForTests();
   ready = createEmitter();
-  forgetDecodedVector();
   loader = loadImageBitmap;
   budgetBytes = DEFAULT_BUDGET_BYTES;
   reads = 0;
   readsAtLastPass = 0;
+  budgetPass = 0;
   _resetBitmapHoldsForTests();
 }
