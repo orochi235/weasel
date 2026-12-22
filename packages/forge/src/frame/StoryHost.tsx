@@ -9,6 +9,7 @@ export interface StoryHostProps {
   decorators: readonly Decorator[];
   /** A change clears a caught error, so new input retries the render. */
   resetKey: number;
+  initializationFault?: { error: unknown } | undefined;
   onError: (error: unknown) => void;
 }
 
@@ -23,6 +24,10 @@ function Decorated({ story, ctx, decorators }: Omit<StoryHostProps, 'resetKey' |
     inner = () => decorate(wrapped, ctx);
   }
   return inner();
+}
+
+function ThrowInitializationFault({ error }: { error: unknown }): never {
+  throw error;
 }
 
 interface BoundaryState {
@@ -51,7 +56,8 @@ export class StoryHost extends Component<StoryHostProps, BoundaryState> {
       const { error } = this.state;
       return <pre className="fg-frame__fault">{error instanceof Error ? error.message : String(error)}</pre>;
     }
-    const { story, ctx, decorators } = this.props;
+    const { story, ctx, decorators, initializationFault } = this.props;
+    if (initializationFault) return <ThrowInitializationFault error={initializationFault.error} />;
     return (
       <WithStoryClock story={story} config={ctx.config}>
         <Decorated story={story} ctx={ctx} decorators={decorators} />
