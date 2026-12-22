@@ -36,7 +36,7 @@ const NEAR_MARGIN = '100%';
  */
 export function IndexStory({ story, config: over, label }: IndexStoryProps) {
   const env = useEnv();
-  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
+  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over ?? {}));
   const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
   const cell = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
