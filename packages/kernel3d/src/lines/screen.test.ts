@@ -56,6 +56,11 @@ describe('writeScreenLengths', () => {
     expect(rows[0]![0]).toBe(rows[0]![2]);
   });
 
+  it('measures the arrowhead only along the piece visible after a near-plane excursion', () => {
+    const rows = measured([arrow([v(0), v(100), v(104, 0, 2000), v(112)])], ortho(1));
+    expect(rows).toEqual([[0, 0, 0], [0, 0, 0], [4, 0, 4]]);
+  });
+
   it('leaves a headless run’s floats as they were, since nothing reads them', () => {
     const packed = packLines([{ ...arrow([v(0), v(10)]), head: null }, arrow([v(0), v(10)])]);
     const out = new Float32Array((packed.length / LINE_FLOATS) * SCREEN_FLOATS).fill(-1);

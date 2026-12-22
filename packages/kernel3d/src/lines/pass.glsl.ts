@@ -63,8 +63,8 @@ vec4 pointBack(vec4 ca, vec4 cb, float d, float px) {
   return mix(cb, ca, s * cb.w / (ca.w * (1.0 - s) + s * cb.w));
 }
 
-/* How a run splits between shaft and head on screen: layoutLine in head.ts, repeated. The same for every vertex of
-   the run, since each reads it from the run's tip and length alone. A tip past the near plane has no head. */
+/* How the visible piece containing the tip splits between shaft and head, as in layoutLine in head.ts. Earlier
+   pieces carry zero length and draw only the shaft. */
 struct Layout {
   vec4 tip;
   float headPx;
