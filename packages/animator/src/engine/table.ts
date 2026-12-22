@@ -66,6 +66,7 @@ export interface Table {
   /** How many animations no frame ticks until they are due. */
   readonly waiting: number;
   register(seed: AnimationSeed): AnimationHandle;
+  cancelStartsOnError<T>(start: () => T): T;
   /** Takes `id` off the table as finished. */
   finish(id: number): void;
   /** Takes `a` off the table with no report of its own: it ended and then threw. */
@@ -220,6 +221,23 @@ export function createTable(host: TableHost): Table {
 
   const { rerate, pace, turn } = createPace(schedule, codec, animations);
 
+  let starts: number[] | undefined;
+  const cancelStartsOnError = <T>(start: () => T): T => {
+    const outer = starts;
+    const current: number[] = [];
+    starts = current;
+    try {
+      return start();
+    } catch (error) {
+      starts = outer;
+      try { each(current, (id) => retire(id)); } catch { /* Preserve the factory error. */ }
+      throw error;
+    } finally {
+      starts = outer;
+      if (outer) for (const id of current) outer.push(id);
+    }
+  };
+
   const register = (seed: AnimationSeed): AnimationHandle => {
     const anim = seed as ActiveAnimation;
     if (seed.cancelKey != null && !seed.keepExisting) claim(cancelByKey, codec, seed.cancelKey, anim);
@@ -235,6 +253,7 @@ export function createTable(host: TableHost): Table {
       codec.ahead(anim.id, late);
     }
     roster.add(anim);
+    starts?.push(anim.id);
     if (host.direction() < 0) rerate(anim);
     if (anim.target) host.showNow(anim.target);
     if (hub.watched) hub.emit({ type: 'start', animation: infoOf(anim) });
@@ -262,6 +281,7 @@ export function createTable(host: TableHost): Table {
     get awake() { return schedule.awake; },
     get waiting() { return schedule.waiting; },
     register,
+    cancelStartsOnError,
     finish(id) {
       const a = animations.get(id);
       if (!a) return;

@@ -29,6 +29,7 @@ export interface Supervisor {
   readonly ahead: number;
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
+  cancelStartsOnError<T>(start: () => T): T;
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   /** `cb` hears the entry canceled; at once, for one canceled before `cb` was installed. */
   setOnCancel(cb: () => void): void;
@@ -70,6 +71,7 @@ export interface SupervisorHost {
   /** Runs `start`, starting what it starts at its end where `end` says, else `ahead` ms in. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   register(seed: AnimationSeed): AnimationHandle;
+  cancelStartsOnError<T>(start: () => T): T;
   /** Takes an entry off the table as finished. */
   finish(id: number): void;
   /** Leaves entry `id` unticked until its clock has run `ms` more. */
@@ -126,6 +128,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       ahead,
       owns: (handle) => host.issued(handle.id),
       starting: host.starting,
+      cancelStartsOnError: host.cancelStartsOnError,
       setOnCancel: (cb) => {
         onCancelCb = cb;
         if (canceledEarly) {

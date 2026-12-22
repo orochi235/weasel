@@ -116,6 +116,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
     ahead: ctx.ahead,
     starting: ctx.starting,
     register: table.register,
+    cancelStartsOnError: table.cancelStartsOnError,
     finish: table.finish,
     sleep: ctx.sleep,
     afterTicks: host.afterTicks,
