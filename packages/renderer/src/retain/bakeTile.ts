@@ -128,8 +128,13 @@ export class BakedTiles implements RendererTiles {
       size,
       draw: (commands) => {
         if (!live()) return false;
-        run(commands, false);
-        return true;
+        try {
+          run(commands, false);
+          return true;
+        } catch (err) {
+          cancel();
+          throw err;
+        }
       },
       finish: () => {
         try {
