@@ -175,6 +175,7 @@ it('reports a failed goto when its return replay skips the edit', () => {
     apply() {
       if (returning) return 'noop';
       cells.b = 1;
+      return undefined;
     },
     invert: () => ({
       ...setOp('b', 1, 0),
