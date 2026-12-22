@@ -71,8 +71,8 @@ export function slotNear(root: PlacedSequence, y: number, keep: (place: StepPlac
   if (y <= first) return tied[0]!;
   if (y >= last) return tied.at(-1)!;
   const index = Number.isFinite(last - first)
-    ? Math.floor((y - first) / (last - first) * tied.length)
-    : y < row ? 0 : y > row ? tied.length - 1 : Math.floor(tied.length / 2);
+    ? Math.ceil((y - first) / (last - first) * tied.length) - 1
+    : y < row ? 0 : y > row ? tied.length - 1 : Math.floor((tied.length - 1) / 2);
   return tied[index]!;
 }
 
