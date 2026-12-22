@@ -57,7 +57,7 @@ export function LensChrome<C>({
       .map((action) => action.id)
       .join('\n') ?? '';
   const registered = new Set(
-    useSyncExternalStore(registry?.subscribe ?? subscribeEmpty, actionIds).split('\n'),
+    useSyncExternalStore(registry?.subscribe ?? subscribeEmpty, actionIds, actionIds).split('\n'),
   );
   // The toggles say which source the lens is set to; the label says what it shows.
   const { source } = useLensResolution(settings.source, sources);
@@ -80,10 +80,12 @@ export function LensChrome<C>({
   const labels = useSyncExternalStore(
     readCells ? readCells.subscribe : subscribeShown,
     readCells ? readCells.labels : shownLabels,
+    shownLabels,
   );
   const gridOk = useSyncExternalStore(
     readCells ? readCells.subscribe : subscribeEmpty,
     readCells ? readCells.gridFits : noGrid,
+    noGrid,
   );
   const readoutToggles = READOUT_TOGGLES.filter(
     (t) =>
