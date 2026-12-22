@@ -244,7 +244,7 @@ it.each(['cancel', 'end'] as const)('uses the press when onGestureStart calls %s
   const finish = vi.fn();
   const modifiers = { shift: true, alt: false, meta: false, ctrl: false };
   const { result } = renderHook(() => useDragRect({
-    onGestureStart: () => result.current[method](),
+    onGestureStart: (): void => result.current[method](),
     onCancel: finish,
     onEnd: finish,
   }));
