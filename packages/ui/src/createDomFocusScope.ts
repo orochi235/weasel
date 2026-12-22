@@ -1,7 +1,7 @@
 import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
 import { drawnParentOf } from './drawnParentOf';
-import { activeNear } from './focusNear';
+import { activeNear, rootOf } from './focusNear';
 import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
 
@@ -60,21 +60,19 @@ const placeOf = (el: HTMLElement): number | undefined => (el.tabIndex > 0 ? el.t
 /** `els`, in tab order, with each named radio group down to the one radio Tab stops on: the checked one, else the
  *  first in tab order going forward and the last going back, as Shift+Tab enters it. */
 function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev'): HTMLElement[] {
-  const groups = new Map<string, HTMLInputElement[]>();
-  const keyOf = (el: HTMLElement): string | null => {
-    const r = el as HTMLInputElement;
-    if (r.localName !== 'input' || r.type !== 'radio' || r.name === '') return null;
-    return `${r.form ? [...r.ownerDocument.forms].indexOf(r.form) : -1}\u0000${r.name}`;
-  };
-  for (const el of els) {
-    const key = keyOf(el);
-    if (key !== null) groups.set(key, [...(groups.get(key) ?? []), el as HTMLInputElement]);
+  const groups = new Map<HTMLFormElement | null, Map<string, HTMLInputElement>>();
+  for (const el of direction === 'next' ? els : [...els].reverse()) {
+    if (el.localName !== 'input') continue;
+    const radio = el as HTMLInputElement;
+    if (radio.type !== 'radio' || radio.name === '') continue;
+    let names = groups.get(radio.form);
+    if (!names) groups.set(radio.form, names = new Map());
+    if (radio.checked || !names.has(radio.name)) names.set(radio.name, radio);
   }
   return els.filter((el) => {
-    const key = keyOf(el);
-    if (key === null) return true;
-    const group = groups.get(key)!;
-    return el === (group.find((r) => r.checked) ?? (direction === 'next' ? group[0] : group[group.length - 1]));
+    if (el.localName !== 'input') return true;
+    const radio = el as HTMLInputElement;
+    return radio.type !== 'radio' || radio.name === '' || groups.get(radio.form)?.get(radio.name) === radio;
   });
 }
 
@@ -97,10 +95,15 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     el.focus({ focusVisible: visible });
     return activeNear(root) === el;
   };
-  const orderFor = (direction: 'next' | 'prev') => oneRadioPerGroup(
-    tabSort([...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable), placeOf),
-    direction,
-  );
+  const orderFor = (direction: 'next' | 'prev') => {
+    const local = [...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable);
+    if (!local.some((el) => el.localName === 'input' && (el as HTMLInputElement).type === 'radio')) {
+      return tabSort(local, placeOf);
+    }
+    const outside = [...rootOf(root).querySelectorAll('input')].filter(isHtmlElement).filter((el) =>
+      !root.contains(el) && (el as HTMLInputElement).type === 'radio' && isTabbable(el));
+    return oneRadioPerGroup(tabSort([...local, ...outside], placeOf), direction).filter(isTarget);
+  };
 
   return {
     get focused() { return focusedIn(); },
