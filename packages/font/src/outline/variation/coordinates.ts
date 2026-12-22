@@ -49,7 +49,7 @@ function readAvar(avar: DataView, axisCount: number, coords: readonly number[]):
       return deltaSetIndexes(avar, map, axis);
     });
     if (store === 0) return mapped;
-    const delta = itemVariationStore(avar, store, mapped);
+    const delta = itemVariationStore(avar, store, mapped, true);
     if (!delta) return null;
     return mapped.map((coord, axis) => {
       const [outer, inner] = indexes[axis]!;
