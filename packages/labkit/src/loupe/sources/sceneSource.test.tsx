@@ -80,14 +80,17 @@ describe('createSceneSource', () => {
   it('is unavailable while its spec has no scene, so a lens falls back', () => {
     let spec: SceneViewSource<unknown, string, unknown> | null = null;
     for (const onFrame of [undefined, () => {}]) {
+      let host: HTMLElement | null = null;
       const source = createSceneSource<null, unknown, string, unknown>({
         spec: () => spec,
-        host: () => null,
+        host: () => host,
         onFrame,
       });
       spec = null;
       expect(source.status()).toBe(NO_SCENE);
       spec = specOf(outer);
+      expect(source.status()).toBe(NO_SCENE);
+      host = hostAt(0, 0);
       expect(source.status()).toBe(true);
     }
   });

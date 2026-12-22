@@ -26,16 +26,21 @@ function aimIn(el: HTMLElement, reticle: LoupePoint): LoupePoint {
   return { x: (reticle.x - box.left) / box.scale.x, y: (reticle.y - box.top) / box.scale.y };
 }
 
-/** The stack's presented pixels under a lens's patch, every visible layer composited, as a `LensCapture`. */
-async function captureStack<C>(
-  s: CanvasStackContextValue | null,
-  request: LensSourceRequest<C>,
-  sides: ReturnType<typeof createCaptureSides>,
-): Promise<LensCapture | { reason: string }> {
+function readyStack(s: CanvasStackContextValue | null) {
   const surface = s?.surface;
   const el = surface?.element.current;
   const canvases = surface?.canvases.current;
-  if (!surface || !el || !canvases) return { reason: NO_STACK };
+  return s && surface && el && canvases ? { s, surface, el, canvases } : null;
+}
+
+/** The stack's presented pixels under a lens's patch, every visible layer composited, as a `LensCapture`. */
+async function captureStack<C>(
+  ready: ReturnType<typeof readyStack>,
+  request: LensSourceRequest<C>,
+  sides: ReturnType<typeof createCaptureSides>,
+): Promise<LensCapture | { reason: string }> {
+  if (!ready) return { reason: NO_STACK };
+  const { surface, el, canvases } = ready;
   const aim = aimIn(el, request.reticle);
   const images = surface.layers
     .filter((l) => l.visible)
@@ -80,7 +85,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
     kind: vector ? 'live' : 'pixels',
     produces: vector ? 'dom' : 'pixels',
     label: () => (vector ? 'Live' : `Pixels ${stack()?.surface?.size.dpr ?? 1}×`),
-    status: () => (stack()?.surface ? true : NO_STACK),
+    status: () => (readyStack(stack()) ? true : NO_STACK),
     subscribe: repaints.subscribe,
     refresh: repaints.refresh,
     sample(client) {
@@ -97,11 +102,9 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
         onFrame,
         (ctx, r) => {
           repaints.refresh();
-          const s = stack();
-          const surface = s?.surface;
-          const el = surface?.element.current;
-          const canvases = surface?.canvases.current;
-          if (!s || !surface || !el || !canvases) return clearCell(ctx);
+          const ready = readyStack(stack());
+          if (!ready) return clearCell(ctx);
+          const { s, surface, el, canvases } = ready;
           drawCanvasLens(ctx, {
             aim: aimIn(el, r.reticle),
             factor: r.factor,
@@ -124,7 +127,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
   if (!vector)
     source.capture = (request) => {
       repaints.refresh();
-      return captureStack(stack(), request, sides);
+      return captureStack(readyStack(stack()), request, sides);
     };
   return source;
 }

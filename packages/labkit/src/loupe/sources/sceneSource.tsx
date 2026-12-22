@@ -68,10 +68,15 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
   host,
   onFrame,
 }: SceneSourceOptions<TData, TLayer, TPose>): RenderSource<C> {
-  const source = createRenderSource<C>((request) => {
+  const ready = () => {
     const s = spec();
     const el = host();
-    if (!s || !el) return null;
+    return s && el ? { s, el } : null;
+  };
+  const source = createRenderSource<C>((request) => {
+    const current = ready();
+    if (!current) return null;
+    const { s, el } = current;
     const { width, height } = request.size;
     return (
       <SceneViewCanvas
@@ -87,8 +92,7 @@ export function createSceneSource<C, TData, TLayer extends string, TPose>({
       />
     );
   });
-  // A spec that is null while the scene loads leaves a lens to fall back to another source.
-  const status = () => (spec() ? true : NO_SCENE);
+  const status = () => (ready() ? true : NO_SCENE);
   if (!onFrame) return { ...source, status };
   let seen: View | null = null;
   // Runs while any lens is attached, whatever the spec holds now: it can turn back into a camera thunk later.

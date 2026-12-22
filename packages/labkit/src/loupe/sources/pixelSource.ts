@@ -54,11 +54,10 @@ const densityOf = (src: CanvasSource, box: Rect) =>
 async function capturePixels<C>(
   src: CanvasSource,
   el: HTMLElement | null,
+  box: Rect,
   request: LensSourceRequest<C>,
   sides: ReturnType<typeof createCaptureSides>,
 ): Promise<LensCapture | { reason: string }> {
-  const box = sourceBoxIn(src, el);
-  if (!hasArea(box)) return { reason: NOT_SHOWN };
   const frame = src.frame();
   if (!frame) return { reason: NO_FRAME };
   const aim = aimIn(el, request.reticle);
@@ -90,6 +89,12 @@ export function createPixelSource<C>({
   onFrame,
 }: PixelSourceOptions): LensSource<C> {
   const reading = createCanvasHold(source);
+  const ready = (src: CanvasSource | null) => {
+    if (!src) return { reason: NO_CANVAS } as const;
+    const el = host();
+    const box = sourceBoxIn(src, el);
+    return hasArea(box) ? { src, el, box } : ({ reason: NOT_SHOWN } as const);
+  };
   const sides = createCaptureSides();
   const sampler = createSampler(() => {
     const src = resolveLoupeSource(source);
@@ -103,7 +108,7 @@ export function createPixelSource<C>({
       const k = src ? densityOf(src, sourceBoxIn(src, host())) : 1;
       return `Pixels ${Math.round(k * 100) / 100}×`;
     },
-    status: () => (resolveLoupeSource(source) ? true : NO_CANVAS),
+    status: () => ready(resolveLoupeSource(source)).reason ?? true,
     subscribe: reading.subscribe,
     refresh() {
       reading.resolve();
@@ -121,16 +126,16 @@ export function createPixelSource<C>({
         request,
         onFrame,
         (ctx, r) => {
-          const src = reading.resolve();
-          if (!src) return clearCell(ctx);
-          const el = host();
+          const current = ready(reading.resolve());
+          if ('reason' in current) return clearCell(ctx);
+          const { src, el, box } = current;
           drawSourceLens(ctx, {
             aim: aimIn(el, r.reticle),
             factor: r.factor,
             diameter: r.size,
             dpr: r.dpr,
             source: src,
-            box: sourceBoxIn(src, el),
+            box,
           });
         },
         () => true,
@@ -138,9 +143,9 @@ export function createPixelSource<C>({
       );
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
-      const src = reading.holdAwhile();
-      if (!src) return { reason: NO_CANVAS };
-      return capturePixels(src, host(), request, sides);
+      const current = ready(reading.holdAwhile());
+      if ('reason' in current) return current;
+      return capturePixels(current.src, current.el, current.box, request, sides);
     },
   };
 }
