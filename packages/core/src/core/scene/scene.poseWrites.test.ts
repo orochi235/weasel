@@ -23,6 +23,17 @@ function setup() {
 }
 
 describe('Scene.onPoseWrite', () => {
+  it('captures the departing pose before its writer reuses the buffer', () => {
+    const { scene, removed } = setup();
+    const pose = at(3);
+    scene.overrides.set(A, { pose });
+    scene.batch('Remove', () => {
+      scene.remove(A);
+      pose.x = 50;
+    });
+    expect(removed[0]?.[0]?.pose).toEqual(at(3));
+  });
+
   it('reports a bare setPose as a call, with the pose it left', () => {
     const { scene, seen } = setup();
     scene.setPose(A, at(5));
