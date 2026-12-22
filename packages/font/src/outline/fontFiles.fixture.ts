@@ -2,6 +2,8 @@
  * Font files built for tests: a collection over a real font, a resource fork, and the smallest sfnt.
  */
 
+import { tablesOf } from '../pbt.fixture';
+
 /**
  * Build a two-member collection out of one real font, by writing a `ttcf`
  * header in front of two copies of its table directory that both point at the
@@ -41,6 +43,37 @@ export function synthesizeCollection(single: ArrayBuffer): ArrayBuffer {
   return out;
 }
 
+/** The sum of `data`'s big-endian 32-bit words, its last one padded with zeros: an sfnt checksum. */
+function wordSum(data: Uint8Array): number {
+  let sum = 0;
+  for (let i = 0; i < data.length; i++) sum = (sum + data[i]! * 2 ** (24 - 8 * (i % 4))) >>> 0;
+  return sum;
+}
+
+/**
+ * Every checksum `font` records wrongly: a table's by its tag, and the whole file's as `file`. A `head` table is
+ * summed with its `checkSumAdjustment` as zero, and that field makes the file sum to 0xB1B0AFBA.
+ */
+export function wrongChecksums(font: ArrayBuffer): string[] {
+  const view = new DataView(font);
+  const wrong = tablesOf(font).filter(({ tag, offset, length }, i) => {
+    const data = new Uint8Array(font, offset, length).slice();
+    if (tag === 'head') data.fill(0, 8, 12);
+    return wordSum(data) !== view.getUint32(12 + i * 16 + 4);
+  }).map((t) => t.tag);
+  if (wordSum(new Uint8Array(font)) !== 0xb1b0afba) wrong.push('file');
+  return wrong;
+}
+
+/** `font`'s table bytes by tag, `head`'s `checkSumAdjustment` zeroed: it sums the whole file, so it moves with the layout. */
+export function tablesUnadjusted(font: ArrayBuffer): Map<string, Uint8Array> {
+  return new Map(tablesOf(font).map(({ tag, offset, length }) => {
+    const data = new Uint8Array(font, offset, length).slice();
+    if (tag === 'head') data.fill(0, 8, 12);
+    return [tag, data];
+  }));
+}
+
 /** The smallest sfnt that can be told apart: one `name` table holding a
  *  Macintosh-encoded PostScript name. */
 export function tinyFont(postScriptName: string): Uint8Array {
@@ -58,6 +91,7 @@ export function tinyFont(postScriptName: string): Uint8Array {
   view.setUint16(28 + 6 + 6, 6);        // nameID 6
   view.setUint16(28 + 6 + 8, postScriptName.length);
   [...postScriptName].forEach((ch, i) => view.setUint8(28 + 18 + i, ch.charCodeAt(0)));
+  view.setUint32(12 + 4, wordSum(out.subarray(28)));
   return out;
 }
 
