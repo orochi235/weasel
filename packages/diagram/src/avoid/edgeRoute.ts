@@ -28,7 +28,9 @@ function exitOf(port: AvoidPort, clearance: number, box: Box | undefined): Vec2 
   const dy = port.normal.y / len;
   const { x, y } = port.point;
   let distance = clearance + 1;
-  if (box !== undefined) {
+  const exit = { x: x + dx * distance, y: y + dy * distance };
+  if (box !== undefined && exit.x >= box.x && exit.x <= box.x + box.width
+    && exit.y >= box.y && exit.y <= box.y + box.height) {
     const tx = dx === 0 ? Infinity : ((dx > 0 ? box.x + box.width : box.x) - x) / dx;
     const ty = dy === 0 ? Infinity : ((dy > 0 ? box.y + box.height : box.y) - y) / dy;
     const leave = Math.min(tx, ty);
