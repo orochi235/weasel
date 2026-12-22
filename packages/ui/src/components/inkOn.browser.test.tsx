@@ -22,3 +22,15 @@ it.each(GROUNDS)('a plaque tinted %s draws its title in opaque ink', (tint) => {
   const title = document.getElementById(screen.getByRole('group', { name: 'View' }).getAttribute('aria-labelledby')!)!;
   expect(alphaOf(getComputedStyle(title).color)).toBe(1);
 });
+
+it.each([
+  ['#e60000', 'white'],
+  ['#00cc00', 'black'],
+])('uses the higher-contrast ink on %s', (ground, expected) => {
+  render(<div data-testid="on" className={ink.inkOn} style={{ '--wzl-ink-ground': ground, color: 'var(--wzl-ink-on)' } as CSSProperties} />);
+  const reference = document.createElement('span');
+  reference.style.color = `oklch(${expected === 'white' ? 1 : 0} 0 0)`;
+  const element = screen.getByTestId('on');
+  element.append(reference);
+  expect(getComputedStyle(element).color).toBe(getComputedStyle(reference).color);
+});
