@@ -1,0 +1,170 @@
+{
+ "run": 816,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels_2",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/overKeys.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/recognizer/pointerRecognizer.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Wheel copy immediately after pinch blur (scour) | fixed `2bb1737599`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Second blur discards the pinch claim (scour) | fixed `2bb1737599`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Outer wheel-first surface handles an inner pinch copy (scour) | fixed `573fc3db0e`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Yielded pointer survives release outside the surface (scour) | fixed `68beff7e72`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Throwing release handler leaves the view pinned (scour) | fixed `2f8daf4753`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Canvasless shortcuts run behind a shadow-root modal (scour) | fixed `cdc0ab7b4b`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A released press consumes another pointer’s menu (scour) | fixed `063e409410`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A down key is skipped when the pointer crosses views (scour) | fixed `b5fbd4485f`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A missed release synthesizes a click on return (scour) | fixed `37d23fc499`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A canceled wheel still runs a surface binding (scour) | fixed `37f2743145`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour816-routing.interactions.dispatcher.channels_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 26,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3575,
+       "total": 3575
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.1357323,
+     "minutes": 15.738533333333333
+    }
+   ]
+  }
+ ],
+ "commit": "e614d6a4b52778a1677f9762e08b1f56c24c8f00",
+ "on": "main",
+ "started": "2026-12-22T09:25:15.953Z"
+}
