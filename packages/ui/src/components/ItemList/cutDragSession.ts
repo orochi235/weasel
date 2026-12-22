@@ -1,9 +1,9 @@
 /**
- * One drag of a cut, apart from the gestures that drive it. The drag holds only the cut it moves and the gap the
- * pointer names; everything else (the rows, the other cuts, whether the list is held) is read from its list at each
+ * One drag of a cut, apart from the gestures that drive it. The drag holds only the cut it moves and the last
+ * pointer position; everything else (the rows, the other cuts, whether the list is held) is read from its list at each
  * step, so a change the owner makes mid-drag is kept, and a cut removed or a list held mid-drag ends it.
  */
-import { gapAt, withCutMoved, type CutRules, type RowSpan } from '@weasel-js/ui-logic';
+import { cutRangeIn, gapAt, withCutMoved, type CutRules, type RowSpan } from '@weasel-js/ui-logic';
 
 /** A cut drag in progress: the cuts as it would leave them, and the slot of the one it moves. */
 export interface CutPreview {
@@ -40,12 +40,16 @@ export interface CutDrag {
 /** Whether two arrays of cuts hold the same cuts in the same slots. */
 export const sameCuts = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((c, i) => c === b[i]);
 
+export function canDragCut(host: CutDragHost, cut: string): boolean {
+  return host.movable && cutRangeIn(host.ids, host.cuts, cut, host.rules) !== null;
+}
+
 /**
  * Starts dragging `cut`, one of the host's cuts.
  * Under `rtl` a horizontal list's rows run right to left, so positions along it are read mirrored.
  */
 export function startCutDrag(host: () => CutDragHost, cut: string, dir: 'ltr' | 'rtl'): CutDrag {
-  let gap: number | null = null;
+  let pointer: { x: number; y: number } | null = null;
   let shown: CutPreview | null = null;
   let over = false;
 
@@ -57,7 +61,8 @@ export function startCutDrag(host: () => CutDragHost, cut: string, dir: 'ltr' | 
   const placed = (): CutPreview | null => {
     const h = host();
     const at = h.cuts.indexOf(cut);
-    if (!h.movable || at < 0) return null;
+    if (!canDragCut(h, cut)) return null;
+    const gap = pointer === null ? null : gapAt(spans(), along(pointer));
     return { cuts: gap === null ? h.cuts : withCutMoved(h.ids, h.cuts, cut, gap, h.rules), slot: at };
   };
 
@@ -76,7 +81,7 @@ export function startCutDrag(host: () => CutDragHost, cut: string, dir: 'ltr' | 
     get over() { return over; },
     follow(pt) {
       if (over || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
-      gap = gapAt(spans(), along(pt));
+      pointer = pt;
       show();
     },
     sync() {

@@ -5,7 +5,7 @@ import {
 } from './measure';
 import { cutPlacesIn, groupsOf, type CutGroup, type CutPlace, type RowSpan } from './cuts';
 import {
-  cutBarSize, cutPartMetrics, headContent, placeCutBar, wrapWords,
+  cutBarSize, cutPartMetrics, headContent, placeCutBar, listContent,
   type CutBarBox, type CutBarFace, type CutPartMetrics, type GroupHeadBox, type RowListHeadFace,
 } from './rowListParts';
 
@@ -65,7 +65,7 @@ export interface RowListCutsFace {
 export interface RowListFace {
   readonly rows: readonly RowFace[];
   /** Shown in place of the rows when there are none. Default an em dash, as ui's `ItemList` shows. */
-  readonly empty?: string;
+  readonly empty?: RowListHeadFace;
   /** Which way the rows run: `y` stacks them, each as wide as the list; `x` lays them in a line, each as wide as its
    *  content. Default `y`. */
   readonly axis?: 'x' | 'y';
@@ -210,18 +210,25 @@ function rowBoxOf(r: RowFace, box: Rect, m: RowListMetrics): RowBox {
 
 /** The empty state: its message wrapped in the padded box. */
 function measureEmpty(face: RowListFace, c: Constraints, env: MeasureEnv, m: RowListMetrics): Measured<RowListLayout> {
-  const message = collapseLabelWhitespace(face.empty ?? '—');
-  const t = env.text(message, m.emptyFont);
-  const line = m.lineHeight;
-  const width = clamp(t.width + m.padX * 2, c.minWidth, c.maxWidth);
+  const message = face.empty ?? '—';
+  const natural = listContent(message, m.emptyFont, m.lineHeight, env, Infinity);
+  const width = clamp(natural.width + m.padX * 2, c.minWidth, c.maxWidth);
   const lineWidth = Math.max(0, width - m.padX * 2);
-  const emptyLines = wrapWords(message, m.emptyFont, lineWidth, env);
-  const contentHeight = line * emptyLines.length;
-  const height = clamp(contentHeight + m.emptyPadY * 2, c.minHeight, c.maxHeight);
-  const empty = { x: m.padX, y: m.emptyPadY, width: lineWidth, height: contentHeight };
+  const content = natural.width > lineWidth && typeof message === 'string'
+    ? listContent(message, m.emptyFont, m.lineHeight, env, lineWidth)
+    : natural;
+  const height = clamp(content.height + m.emptyPadY * 2, c.minHeight, c.maxHeight);
+  const empty = { x: m.padX, y: m.emptyPadY, width: typeof message === 'string' ? lineWidth : content.width, height: content.height };
+  const firstLine = content.lines?.[0];
+  const baseline = firstLine === undefined
+    ? height
+    : m.emptyPadY + centeredBaseline(m.lineHeight, m.lineHeight, env.text(firstLine, m.emptyFont));
   return {
-    width, height, baseline: m.emptyPadY + centeredBaseline(line, line, t),
-    layout: { axis: face.axis ?? 'y', direction: env.direction?.() ?? 'ltr', rows: [], cuts: [], heads: [], empty, emptyLines, metrics: m },
+    width, height, baseline,
+    layout: {
+      axis: face.axis ?? 'y', direction: env.direction?.() ?? 'ltr', rows: [], cuts: [], heads: [], empty,
+      ...(content.lines ? { emptyLines: content.lines } : {}), metrics: m,
+    },
   };
 }
 

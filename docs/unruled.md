@@ -6375,3 +6375,15 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): Drape measures and draws along the expanded outline, with the position
   of a cut anchor at the arc-length midpoint of its corner. Each half-cut and trimmed run maps to its
   corresponding part on the live outline.
+
+## Audit scour fix 946 (2026-12-22)
+
+- 2026-12-22 (the fixer's call): the DOM ItemList adapter accepts an explicit empty message size inside its padding,
+  as it does for group heads. A size override covers line breaks, icons, and custom components without having
+  measurement infer their layout from a React node. Null and undefined still select the default dash.
+- 2026-12-22 (the fixer's call): an ItemList overlay is container content and remains mounted when the last row
+  disappears. A caller can use it to offer a drop into an empty list.
+- 2026-12-22 (the fixer's call): the first pointer to press a movable cut owns the list's drag until it releases or
+  cancels. A simultaneous press on another cut cannot replace its preview.
+- 2026-12-22 (the fixer's call): a horizontal ItemList draws the drop seam just inside the marked row at its
+  logical edge. The seam follows the list's CSS direction and stays visible at either end of the scrollport.

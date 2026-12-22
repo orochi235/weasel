@@ -143,3 +143,13 @@ describe('measureRowList with cuts and group heads', () => {
     expect(rowSpansOf(m.layout)[1]).toEqual({ start: 69, end: 110 });
   });
 });
+
+it('measures suppressed and sized empty messages without a text line', () => {
+  const blank = measureRowList({ rows: [], empty: '' }, UNBOUNDED, env);
+  const sized = measureRowList({ rows: [], empty: { width: 100, height: 24 } }, UNBOUNDED, env);
+  expect(blank.layout.emptyLines).toEqual([]);
+  expect(blank.layout.empty?.height).toBe(0);
+  expect(sized.layout.emptyLines).toBeUndefined();
+  expect(sized.layout.empty).toMatchObject({ width: 100, height: 24 });
+  expect(sized.height - blank.height).toBe(24);
+});

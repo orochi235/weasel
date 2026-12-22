@@ -149,6 +149,18 @@ describe('a chosen row still reads as chosen', () => {
     const row = (name: string) => screen.getByRole('option', { name });
     expect(bg(row('A'))).not.toBe(canvas());
   });
+
+  test('a disabled selected item keeps the system text color for its fill', () => {
+    render(
+      <ItemList disabled selectionMode="single" rows={[{ id: 'a', label: 'A', selected: true, muted: true }]} />,
+    );
+    const label = screen.getByText('A');
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.setAttribute('style', 'forced-color-adjust: none; color: HighlightText');
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    expect(getComputedStyle(label).color).toBe(expected);
+  });
 });
 
 describe('a list keeps its marks', () => {

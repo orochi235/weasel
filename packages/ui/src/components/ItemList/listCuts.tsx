@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, t
 import {
   LIST_END, cutPlacesIn, cutRangeIn, groupsOf, withCut, withCutMoved, withoutCut, type CutGroup, type CutPlace,
 } from '@weasel-js/ui-logic';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import type { CutKey } from '@weasel-js/ui-input';
 import { CutBar } from './CutBar';
@@ -77,8 +78,9 @@ function Standing({ grid, className, children }: { grid: boolean; className: str
 export function useListCuts(o: ListCutsInput): ListCuts {
   const { ids, axis, onCutsChange, renderGroup, cutLabel } = o;
   const [preview, setPreview] = useState<CutPreview | null>(null);
+  const cancelDrag = useRef<(() => void) | null>(null);
   const bars = useRef(new Map<number, HTMLDivElement>());
-  const refocus = useRef<{ slot: number; cuts: readonly string[] } | null>(null);
+  const refocus = useRef<{ slot: number; before: readonly string[]; cuts: readonly string[] } | null>(null);
   const cuts = preview?.cuts ?? o.cuts ?? [];
   const rules = { minGroup: o.minGroup ?? 1 };
   const editable = onCutsChange !== undefined;
@@ -89,11 +91,14 @@ export function useListCuts(o: ListCutsInput): ListCuts {
   useLayoutEffect(() => {
     const pending = refocus.current;
     if (pending === null) return;
-    refocus.current = null;
-    if (!sameCuts(o.cuts ?? [], pending.cuts)) return;
     const el = bars.current.get(pending.slot);
-    const active = el?.ownerDocument.activeElement;
-    if (el && (!active || active === el.ownerDocument.body)) el.focus();
+    const given = o.cuts ?? [];
+    if (sameCuts(given, pending.cuts)) {
+      refocus.current = null;
+      if (el && focusIsNowhere(el)) el.focus();
+    } else if (!el || !sameCuts(given, pending.before) || activeNear(el) !== el) {
+      refocus.current = null;
+    }
   });
 
   if (!editable && !o.cuts?.length && !renderGroup) return { before: () => [], dragger: null, cutAbove: undefined };
@@ -112,6 +117,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     // Mid-drag the bars show the drag's cuts; a key edits the owner's cut in the same slot, which ends the drag.
     const cut = given[place.slot];
     if (cut === undefined) return;
+    cancelDrag.current?.();
     if (key.kind === 'remove') {
       onCutsChange?.([...withoutCut(given, cut)]);
       o.focusRow(cut === LIST_END ? ids.at(-1)! : cut);
@@ -119,7 +125,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     }
     const next = withCutMoved(ids, given, cut, key.gap, rules);
     if (next === given) return;
-    refocus.current = { slot: place.slot, cuts: next };
+    refocus.current = { slot: place.slot, before: given, cuts: next };
     onCutsChange?.([...next]);
   };
 
@@ -164,6 +170,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
   const dragger = editable ? (
     <CutDragger
       rootRef={o.rootRef}
+      cancelRef={cancelDrag}
       ids={ids}
       cuts={o.cuts ?? []}
       rules={rules}
