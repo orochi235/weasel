@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { edgeBetween, entersBox, rectShape } from './avoidFixture';
+import { edgeBetween, rectShape } from './avoidFixture';
 import { changedObstacles, dirtyEdges, fullRoute, stopsKey } from './dirty';
+import { entersBox } from './segmentBox';
 
 const a = rectShape('a', 0, 0);
 const b = rectShape('b', 400, 0);
