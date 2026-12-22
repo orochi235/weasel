@@ -147,7 +147,7 @@ export function createRoutedSource<C>(
       return {
         update(next) {
           cell.request = next;
-          place(cell);
+          if (place(cell)) rerouted.emit();
         },
         detach() {
           if (!cells.delete(cell)) return;

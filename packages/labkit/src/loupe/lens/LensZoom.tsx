@@ -1,6 +1,6 @@
 import { multiplier, qty } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
-import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { isPrimaryPress, openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
 import {
@@ -36,8 +36,8 @@ export interface LensZoomProps<C> {
 
 /**
  * A lens body's zoom: a slider across the bottom of its rim, stopping at the factors the zoom keys step through. It
- * writes the factor as those keys do, so the reticle resizes with it. A whole drag is one undo entry, and a canceled one
- * leaves none.
+ * writes the factor as those keys do, so the reticle resizes with it. A whole drag is one undo entry, and canceling restores the
+ * starting factor while preserving other scene edits.
  * Only its band and thumb take presses; a press anywhere else on the body reaches the body. A press reaches neither the
  * lens canvas's input element nor its dispatcher, so `onRelease` hands both back when it ends; the arrow keys on a
  * thumb reached by Tab keep it.
@@ -63,7 +63,7 @@ export function LensZoom<C>({
   };
   const watchPress = (down: ReactPointerEvent) => {
     // A second pointer leaves the first in charge.
-    if (press.current?.active) return;
+    if (!isPrimaryPress(down) || press.current?.active) return;
     // The slider runs the drag and takes its Escape: this only hears the press end, which a press that moved nothing
     // tells the slider's callbacks nothing of.
     press.current = openPointerSession(

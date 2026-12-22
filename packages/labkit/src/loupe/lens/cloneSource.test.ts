@@ -154,6 +154,16 @@ describe('a clone source', () => {
     expect(copied?.checked).toBe(true);
   });
 
+  it('mirrors a programmatic input value change without a DOM event', () => {
+    const { root, slot } = setup('<input value="before">');
+    createCloneSource<null>({ onFrame }).attach(slot, request());
+    const input = root.querySelector('input') as HTMLInputElement;
+    frame();
+    input.value = 'after';
+    frame();
+    expect(slot.querySelector('input')?.value).toBe('after');
+  });
+
   it('keeps a copied control that names the trial’s form by id out of that form', () => {
     const { slot } = setup(
       '<p class="probe"><input name="q" value="x" form="f"><form id="f"></form></p>',

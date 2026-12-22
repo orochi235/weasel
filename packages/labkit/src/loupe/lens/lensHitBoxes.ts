@@ -63,6 +63,16 @@ export function boxContains(box: LensHitBox, x: number, y: number): boolean {
   return !box.round || inEllipse(rect, x, y);
 }
 
+export function pressableLensBoxes<C>(
+  scene: LensScene<C>,
+  boxes: readonly LensHitBox[],
+  rider: string | null,
+): readonly LensHitBox[] {
+  return rider === null
+    ? boxes
+    : boxes.filter((box) => scene.get(box.nodeId as never)?.data.lensId !== rider);
+}
+
 const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /** Every body and reticle's box, through `view`, in paint order, with a split

@@ -196,16 +196,16 @@ describe('the seam', () => {
       },
     ]);
     if (action.invoker?.timing !== 'ongoing') throw new Error('the seam is a drag');
-    const handle = action.invoker.start(ctxAt(LEFT + BODY_SIZE / 2, lensId));
-    handle.onMove?.(ctxAt(LEFT + BODY_SIZE * 0.75));
+    const handle = action.invoker.start(ctxAt(LEFT + BODY_SIZE / 2 + 3, lensId));
+    handle.onMove?.(ctxAt(LEFT + BODY_SIZE * 0.75 + 3));
     expect(preview.get(lensId)).toBeCloseTo(0.75);
     expect(settingsOf(api.scene, lensId)?.seam).toBe(0.5);
     expect(applied).toEqual([]);
-    handle.onEnd?.(ctxAt(LEFT + BODY_SIZE * 0.75), 'commit');
+    handle.onEnd?.(ctxAt(LEFT + BODY_SIZE * 0.8 + 3), 'commit');
     expect(applied).toHaveLength(1);
     expect(applied[0]).toHaveLength(1);
     expect(applied[0]?.[0]?.name).toBe('setData');
-    expect(settingsOf(api.scene, lensId)?.seam).toBeCloseTo(0.75);
+    expect(settingsOf(api.scene, lensId)?.seam).toBeCloseTo(0.8);
     expect(preview.get(lensId)).toBeUndefined();
   });
 

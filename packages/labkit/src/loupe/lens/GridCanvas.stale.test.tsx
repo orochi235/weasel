@@ -48,6 +48,7 @@ const source: LensSource<null> = {
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 
 test.each([
+  ['a new reticle position', { reticle: { x: 1, y: 0 } }],
   ['a new factor', { factor: 16 }],
   ['a new size', { size: { width: 80, height: 40 } }],
 ])(

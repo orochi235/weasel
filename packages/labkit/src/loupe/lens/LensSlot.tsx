@@ -3,6 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import {
   type CSSProperties,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -27,8 +28,8 @@ import {
 import { type LensSide, lensSides, splitRects } from './compare';
 import { paintDifference } from './difference';
 import { GridCanvas } from './GridCanvas';
+import { LensCellsContext } from './lensCells';
 import type { LensSettings, LensSourceKind } from './lensTypes';
-import { gridFits } from './pixelGrid';
 import { useCaptureDelay } from './useCaptureDelay';
 
 /** Which source a lens shows, re-resolved whenever any source's availability changes. */
@@ -61,6 +62,10 @@ export function useShownSource<C>(
   return shownSource(settings, sources);
 }
 
+export function requestsForSide<C>(requests: readonly LensSourceRequest<C>[], side: LensSide) {
+  return side === 'base' ? requests.map((request) => ({ ...request, conditions: null })) : requests;
+}
+
 function LensCell<C>({
   source,
   request,
@@ -70,6 +75,8 @@ function LensCell<C>({
   request: LensSourceRequest<C>;
   grid: boolean;
 }) {
+  const cells = useContext(LensCellsContext);
+  const [id] = useState(() => Symbol());
   const el = useRef<HTMLDivElement | null>(null);
   const handle = useRef<LensSourceHandle<C> | null>(null);
   const latest = useLatest(request);
@@ -79,17 +86,36 @@ function LensCell<C>({
     if (!el.current) return;
     attached.current = latest.current;
     handle.current = source.attach(el.current, latest.current);
+    const publish = () => cells?.label(id, source.label(attached.current ?? latest.current));
+    const unsubscribe = cells ? source.subscribe(publish) : undefined;
+    publish();
     return () => {
+      unsubscribe?.();
+      cells?.label(id, undefined);
       handle.current?.detach();
       handle.current = null;
     };
-  }, [source, latest]);
+  }, [source, latest, cells, id]);
   const { reticle, factor, size, conditions, dpr } = request;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `request` is a new object every render, so its fields are the signal; the effect reads `latest`
   useEffect(() => {
     if (latest.current === attached.current) return;
+    attached.current = latest.current;
     handle.current?.update(latest.current);
-  }, [reticle.x, reticle.y, factor, size.width, size.height, conditions, dpr, latest]);
+    cells?.label(id, source.label(latest.current));
+  }, [
+    reticle.x,
+    reticle.y,
+    factor,
+    size.width,
+    size.height,
+    conditions,
+    dpr,
+    latest,
+    cells,
+    id,
+    source,
+  ]);
   return (
     <div ref={el} className="lk-lens-cell" data-dpr={request.dpr}>
       {grid ? <GridCanvas source={source} request={request} /> : null}
@@ -253,8 +279,7 @@ export function LensSlot<C>(props: LensSlotProps<C>) {
   const wantsGrid = settings.readouts.includes('grid');
   const split = sides.length > 1;
   const { seamX } = splitRects({ x: 0, y: 0, ...size }, settings.seam);
-  const sideRequests = (side: LensSide) =>
-    side === 'base' ? requests.map((r) => ({ ...r, conditions: null })) : requests;
+  const sideRequests = (side: LensSide) => requestsForSide(requests, side);
   return (
     <div
       className="lk-lens-slot"
@@ -269,7 +294,7 @@ export function LensSlot<C>(props: LensSlotProps<C>) {
                   key={`${source.kind}:${request.dpr}`}
                   source={source}
                   request={request}
-                  grid={wantsGrid && gridFits(source.kind, request.factor, request.dpr)}
+                  grid={wantsGrid && source.kind === 'pixels' && source.capture !== undefined}
                 />
               ))}
             </div>

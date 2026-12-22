@@ -20,11 +20,16 @@ export interface CloneSource<C> extends Extract<LensSource<C>, { produces: 'dom'
 interface Placement {
   root: HTMLElement;
   framed: FramedRoot | null;
+  selected?: HTMLElement;
 }
 
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
  *  copy on every frame; found with the lens layer stood down. A frame on top hands over its whole document. */
-function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placement | null {
+function rootAt(
+  slot: HTMLElement,
+  client: LoupePoint,
+  selector: string | undefined,
+): Placement | null {
   const stack = probeUnderLens(
     slot,
     'beneath',
@@ -33,17 +38,30 @@ function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placem
   for (const el of stack) {
     if (el.closest(`[${LENS_COPY_ATTR}]`)) continue;
     const framed = framedRootAt(el, client);
-    if (framed) return { root: framed.root, framed };
-    const root = el.closest<HTMLElement>(selector);
+    if (framed) {
+      if (selector === undefined) return { root: framed.root, framed };
+      const selected = framed.hit.closest<HTMLElement>(selector);
+      if (selected) return { root: framed.root, framed, selected };
+    }
+    const root = el.closest<HTMLElement>(selector ?? '.lk-trial__body');
     if (root && !root.contains(slot)) return { root, framed: null };
   }
   return null;
 }
 
+function matching<K extends keyof HTMLElementTagNameMap>(
+  root: Element,
+  selector: K,
+): HTMLElementTagNameMap[K][];
+function matching(root: Element, selector: string): Element[];
+function matching(root: Element, selector: string): Element[] {
+  return [...(root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)];
+}
+
 /** Paints each canvas in `copy` with what the canvas at the same place in `root` shows now. */
 function copyCanvases(root: HTMLElement, copy: Element): void {
-  const from = root.querySelectorAll('canvas');
-  const to = copy.querySelectorAll('canvas');
+  const from = matching(root, 'canvas');
+  const to = matching(copy, 'canvas');
   from.forEach((source, i) => {
     const target = to[i];
     if (!target || source.width === 0 || source.height === 0) return;
@@ -74,29 +92,44 @@ const isOption = (el: Element): el is HTMLOptionElement => el.localName === 'opt
 /** Gives each element in `copy` the scroll offsets, control state and popover state of the element at the same place
  *  in `root`: none of these is in the markup a clone copies, and none of them changes it. */
 function mirrorState(root: Element, copy: Element): void {
-  const from = [root, ...root.querySelectorAll('*')];
-  const to = [copy, ...copy.querySelectorAll('*')];
+  const from = matching(root, '*');
+  const to = matching(copy, '*');
   from.forEach((source, i) => {
     const target = to[i];
     if (!target) return;
     if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
     if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
-    target.toggleAttribute(
-      POPOVER_OPEN_ATTR,
-      source.hasAttribute('popover') && popoverOpen(source),
-    );
-    // By tag, not `instanceof`: a root in a story's frame holds that frame's window's elements.
-    if (isInput(source) && isInput(target)) {
-      if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
-        target.value = source.value;
-      target.checked = source.checked;
-      target.indeterminate = source.indeterminate;
-    } else if (isTextArea(source) && isTextArea(target)) {
-      if (target.value !== source.value) target.value = source.value;
-    } else if (isOption(source) && isOption(target)) {
-      target.selected = source.selected;
-    }
+    const popover = source.getAttribute('popover');
+    const showing = popover !== null && popoverOpen(source);
+    target.toggleAttribute(POPOVER_OPEN_ATTR, showing);
+    if (showing) target.removeAttribute('popover');
+    else if (popover !== null && target.getAttribute('popover') !== popover)
+      target.setAttribute('popover', popover);
   });
+}
+
+const CONTROLS = 'input, textarea, option';
+
+function controlMirror(root: Element, copy: Element): (() => void) | null {
+  const sources = matching(root, CONTROLS);
+  if (!sources.length) return null;
+  const targets = matching(copy, CONTROLS);
+  return () =>
+    sources.forEach((source, i) => {
+      const target = targets[i];
+      if (!target) return;
+      if (isInput(source) && isInput(target)) {
+        if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
+          target.value = source.value;
+        if (target.checked !== source.checked) target.checked = source.checked;
+        if (target.indeterminate !== source.indeterminate)
+          target.indeterminate = source.indeterminate;
+      } else if (isTextArea(source) && isTextArea(target)) {
+        if (target.value !== source.value) target.value = source.value;
+      } else if (isOption(source) && isOption(target)) {
+        if (target.selected !== source.selected) target.selected = source.selected;
+      }
+    });
 }
 
 /** Events after which a root's scroll offsets, control state or popover state may differ from its copy's. */
@@ -110,10 +143,10 @@ const STATE_EVENTS = ['scroll', 'input', 'change', 'toggle'] as const;
  * a second time.
  */
 function stillCopy(copy: Element): void {
-  for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
-  for (const el of [copy, ...copy.querySelectorAll('[name]')])
+  for (const el of matching(copy, '[id]')) el.removeAttribute('id');
+  for (const el of matching(copy, '[name]'))
     if (el.localName !== 'slot') el.removeAttribute('name');
-  for (const control of copy.querySelectorAll('[form]')) control.removeAttribute('form');
+  for (const control of matching(copy, '[form]')) control.removeAttribute('form');
   stillLoads(copy);
 }
 
@@ -144,7 +177,9 @@ class CloneCell {
   private root: HTMLElement | null = null;
   /** Where the root lies when it is a frame's document. */
   private framed: FramedRoot | null = null;
+  private selected: HTMLElement | undefined;
   private copy: Element | null = null;
+  private controls: (() => void) | null = null;
   private readonly watch =
     typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => this.schedule());
   private readonly sizes =
@@ -160,7 +195,7 @@ class CloneCell {
   constructor(
     private readonly slot: HTMLElement,
     private request: LensSourceRequest<unknown>,
-    private readonly selector: string,
+    private readonly selector: string | undefined,
     /** Asks the source for a frame, on which it calls {@link frame}. */
     private readonly want: () => void,
   ) {
@@ -181,6 +216,12 @@ class CloneCell {
   place(): void {
     const found = rootAt(this.slot, this.request.reticle, this.selector);
     const root = found?.root ?? null;
+    const selected = found?.selected;
+    if (root === this.root && selected !== this.selected) {
+      if (this.selected && this.selected !== root) this.sizes?.unobserve(this.selected);
+      if (selected && selected !== root) this.sizes?.observe(selected);
+    }
+    this.selected = selected;
     if (root !== this.root) {
       this.unwatch();
       this.root = root;
@@ -193,6 +234,7 @@ class CloneCell {
           characterData: true,
         });
         this.sizes?.observe(root);
+        if (selected && selected !== root) this.sizes?.observe(selected);
         if (this.framed) this.sizes?.observe(this.framed.frame);
         for (const type of STATE_EVENTS)
           this.stateTarget()?.addEventListener(type, this.onState, true);
@@ -207,6 +249,7 @@ class CloneCell {
     this.unwatch();
     this.root = null;
     this.copy = null;
+    this.controls = null;
     this.box.remove();
   }
 
@@ -225,6 +268,7 @@ class CloneCell {
   private position(): void {
     const root = this.root;
     if (!root) return;
+    const selected = this.selected?.getBoundingClientRect();
     const { local, scale, width, height } = this.framed
       ? framedView(this.framed)
       : rootView(root, this.request.reticle);
@@ -240,6 +284,10 @@ class CloneCell {
     set('--lk-copy-y', size.height / 2 - local.y * ky);
     this.box.style.setProperty('--lk-copy-kx', String(kx));
     this.box.style.setProperty('--lk-copy-ky', String(ky));
+    const clip = selected
+      ? `inset(${selected.top}px ${width - selected.right}px ${height - selected.bottom}px ${selected.left}px)`
+      : '';
+    this.box.style.clipPath = clip;
   }
 
   private recopy(): void {
@@ -251,12 +299,14 @@ class CloneCell {
       if (this.copy) stillCopy(this.copy);
       this.box.replaceChildren(...(this.copy ? [this.copy] : []));
     }
+    this.controls = root && this.copy ? controlMirror(root, this.copy) : null;
     this.drifted = false;
     // Sized first: a scroll offset clamps to the copy's size when it is set.
     this.position();
     if (root && this.copy) {
       copyCanvases(root, this.copy);
       mirrorState(root, this.copy);
+      this.controls?.();
     }
     this.want();
   }
@@ -271,7 +321,10 @@ class CloneCell {
   wants(): boolean {
     return (
       this.copy !== null &&
-      (this.stale || this.drifted || this.copy.querySelector('canvas') !== null)
+      (this.stale ||
+        this.drifted ||
+        this.controls !== null ||
+        matching(this.copy, 'canvas').length > 0)
     );
   }
 
@@ -279,8 +332,10 @@ class CloneCell {
     if (this.stale) this.recopy();
     else if (this.root && this.copy) {
       copyCanvases(this.root, this.copy);
+      this.controls?.();
       if (this.drifted) {
         this.drifted = false;
+        if (this.selected) this.position();
         mirrorState(this.root, this.copy);
       }
     }
@@ -293,7 +348,7 @@ class CloneCell {
  * blocky, and a WebGL canvas that does not preserve its drawing buffer copies blank.
  */
 export function createCloneSource<C>(options: CloneSourceOptions): CloneSource<C> {
-  const selector = options.root ?? '.lk-trial__body';
+  const selector = options.root;
   const cells = new Set<CloneCell>();
   const flush = () => {
     for (const cell of cells) if (cell.wants()) cell.frame();
