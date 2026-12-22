@@ -25,6 +25,8 @@ export interface OutwardInput {
   /** Nodes that must stay where they are. */
   pinned: ReadonlySet<string>;
   hops: readonly Hop[];
+  /** Each labeled placeholder’s wire offset across the rank. */
+  wires?: ReadonlyMap<string, number>;
 }
 
 /** How far past the drawing a placeholder may sit before its rank is reordered. */
@@ -64,7 +66,10 @@ export function turnOutward(input: OutwardInput): Rows | undefined {
       const node = order[k];
       if (k === 0 || node === undefined || isPlaceholder(node.id) || !free(node)) continue;
       const run = order.slice(0, k);
-      if (!run.every((p) => reach(p) - (high ? hull[1] : -hull[0]) > SLACK)) continue;
+      if (!run.every((p) => {
+        const wire = lo(p) + (input.wires?.get(p.id) ?? size(p) / 2);
+        return (high ? wire - hull[1] : hull[0] - wire) > SLACK;
+      })) continue;
       if (run.some((p) => kin(p.id, node.id))) continue;
       if (best === undefined || reach(node) > best.by) best = { r, k, by: reach(node) };
     }

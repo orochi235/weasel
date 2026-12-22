@@ -102,3 +102,15 @@ describe('buildGraph', () => {
     expect(graph.outgoing('a').map((e) => e.id)).toEqual(['e2', 'e1']);
   });
 });
+
+it('keeps authored ports and leaves layout-owned ports for the next layout to choose', () => {
+  const graph = buildGraph(source([
+    { node: participant('a'), pose: box(0, 0) },
+    { node: participant('b'), pose: box(200, 0) },
+    {
+      node: { ...edge('e1', 'a', 'b'), data: { diagram: { from: { port: 's', laidOut: 's' }, to: { port: 'w' } } } },
+      pose: degenerate,
+    },
+  ]));
+  expect(graph.edges).toEqual([{ id: 'e1', from: 'a', to: 'b', toPort: 'w' }]);
+});

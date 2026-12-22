@@ -22,7 +22,8 @@ import { createPart } from '@weasel-js/registry';
 import { keyedIndex } from '../keyedIndex';
 import { sequenceRootOf, type SequenceGeometry } from './trait';
 import { payloadOf } from '../payload';
-import type { Rect } from '@weasel-js/geom';
+import { unionRects, type Rect } from '@weasel-js/geom';
+import { SEQ } from './metrics';
 
 /** The layer id the sequence regions are composed into. */
 export const SEQUENCE_LAYER_ID = 'diagram-sequence';
@@ -88,15 +89,12 @@ const REACH = 6;
 /** Half an end handle's side. */
 const END = 7;
 
-/** The rect a message takes a press in: its line, its loop, and its text. */
+/** The rect a message takes a press in: its line, loop, text, and number. */
 export function messageReach(m: SequenceGeometry['messages'][number]): Rect {
   const x0 = Math.min(m.x1, m.x2);
-  const x1 = m.loopY !== undefined ? m.x1 + 32 : Math.max(m.x1, m.x2);
-  const y1 = (m.loopY ?? m.y) + REACH;
-  const top = Math.min(m.y - REACH, m.text?.y ?? Infinity);
-  const left = Math.min(x0, m.text?.x ?? Infinity);
-  const right = Math.max(x1, m.text ? m.text.x + m.text.width : -Infinity);
-  return { x: left, y: top, width: right - left, height: y1 - top };
+  const x1 = m.loopY !== undefined ? m.x1 + SEQ.loopWidth : Math.max(m.x1, m.x2);
+  const line = { x: x0, y: m.y - REACH, width: x1 - x0, height: (m.loopY ?? m.y) - m.y + REACH * 2 };
+  return unionRects([line, ...(m.text ? [m.text] : []), ...(m.number ? [m.number.box] : [])])!;
 }
 
 function region(id: string, r: Rect, offset: Vec2, scratch: SequenceScratch, cursor: string): AffordanceRegion {
