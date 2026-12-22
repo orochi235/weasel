@@ -14,7 +14,7 @@ import { tagOf } from './svgTag';
 import { conditionsHold } from './conditional';
 import { contentPaintFrom, type GroupPaintFrom } from './groupPaint';
 import type { GradientTable } from './readGradients';
-import { enterUse, isDrawingUse, leaveUse } from './useInstances';
+import { enterUse, isDrawingUse, isInstanceAncestor, leaveUse } from './useInstances';
 
 /** Lowers one element drawn in a copy, taking from its group the paint `from` says. */
 type Draw = (target: Element, ctm: Matrix, style: StyleContext, from: GroupPaintFrom) => SvgNode | SvgNode[] | null;
@@ -63,7 +63,7 @@ export function parseUse(
     onWarn(`<use> references ${href ?? 'nothing'}, which the document does not define`);
     return null;
   }
-  if (isDrawingUse(el) || target.contains(el)) {
+  if (isDrawingUse(el) || target.contains(el) || isInstanceAncestor(target, el)) {
     onWarn(`<use> referencing #${target.id} is part of a reference cycle; it is not drawn`);
     return null;
   }
@@ -74,11 +74,11 @@ export function parseUse(
   // `draw` drops or keeps a hidden or failing target as it would any element; a symbol's children are drawn without it, so here.
   const symbol = tagOf(target) === 'symbol';
   if (symbol && !conditionsHold(target)) return null;
-  const hiddenSymbol = symbol && ownOf(target, 'symbol', 'display') === 'none';
-  if (hiddenSymbol && !at.keepHidden) return null;
-  if (!spend(el.ownerDocument, target, onWarn)) return null;
   enterUse(el, target);
   try {
+    const hiddenSymbol = symbol && ownOf(target, 'symbol', 'display') === 'none';
+    if (hiddenSymbol && !at.keepHidden) return null;
+    if (!spend(el.ownerDocument, target, onWarn)) return null;
     if (!symbol) return draw(target, m, inner, from);
     const drawn = drawSymbol(target, m, inner, from, at, draw, onWarn);
     if (hiddenSymbol) for (const n of drawn) n.hidden = true;

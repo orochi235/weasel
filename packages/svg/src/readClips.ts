@@ -12,6 +12,7 @@ import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
 import { isStrokeOutline } from './strokeOutlineSvg';
+import { noteDropped } from './dropped';
 import { tagOf } from './svgTag';
 
 /** Element-id → the outline of a `<clipPath>` def, in the document's own
@@ -62,6 +63,8 @@ function lowerClipPath(
   const shape = soleShape(id, el, onWarn);
   if (shape === null) return NO_CLIP_AREA;
   if (!shape) return undefined;
+  noteDropped(el, 'clipPath');
+  noteDropped(shape, 'clipShape');
   const local = multiply(
     transformOf(el, onWarn),
     transformOf(shape, onWarn),

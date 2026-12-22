@@ -177,3 +177,27 @@ describe('svg export: a path written as parts', () => {
     expect(serializeSvg([node(OPEN, { stroke: STROKE, inherits: { fill: true } }, 'none')])).toContain('fill="none"');
   });
 });
+
+it('keeps open subpaths outside a clip that fills closed subpaths only', () => {
+  const clip = node(MIXED, {}, 'none').path;
+  const xml = serializeSvg([{ kind: 'group', clip, children: [node(OPEN)] }]);
+  const d = /<clipPath[^>]*><path d="([^"]*)"/.exec(xml)?.[1];
+  expect(d).toMatch(/^M0.*Z$/);
+  expect(d).not.toContain('20');
+});
+
+it('keeps the first stroke piece unfilled under a group fill', () => {
+  const child = node(`${OPEN} M20 0L30 0L30 10`, {
+    inherits: { fill: true }, stroke: { ...STROKE, markerMid: 'square' },
+  }, 'none');
+  const xml = serializeSvg([{ kind: 'group', fill: RED, children: [child] }]);
+  expect(xml.match(/<path d="M0 0L10 0L10 10"[^>]*>/)?.[0]).toContain('fill="none"');
+});
+
+it('keeps a reframed gradient on a closed fill piece', () => {
+  const fill = (parse('<defs><linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/>').nodes[0] as SvgPathNode).fill;
+  const child = node(MIXED, { fill, inherits: { fill: true }, stroke: { ...STROKE, markerEnd: 'arrow' } }, 'none');
+  const xml = serializeSvg([{ kind: 'group', fill, children: [child] }]);
+  expect(xml.match(/<path d="M0 0L10 0L10 10Z"[^>]*>/)?.[0]).toMatch(/fill="url\(#grad\d+\)"/);
+  expect(xml).toContain('gradientUnits="userSpaceOnUse"');
+});

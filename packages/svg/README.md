@@ -228,7 +228,7 @@ Any entry with a nonzero inset adds `wzl:inset` in marker units, and the root
 declares the `wzl` namespace whenever one of these attributes appears. `orient`
 is `auto-start-reverse`, because the kit turns every start head around, or an
 entry's fixed angle in degrees. An entry with its own `toSvg` writes its own
-def and gets none of the `wzl` attributes (a sized reference to one warns). A
+def and gets `wzl:key` when its exported ID differs from its key (a sized reference to one warns). A
 reference to a key nothing registered, with no drawing of its own, writes no
 attribute. Two markers under one key get a def each, the second under a key
 with a hash of what it draws.

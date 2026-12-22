@@ -75,7 +75,7 @@ export function shortHash(s: string): string {
 }
 
 /** What an attribute and an unquoted `url(#…)` both hold as written: no space, quote, markup, or bracket. */
-const SAFE_ID = /^[^\s"'&<>()#\\]+$/;
+const SAFE_ID = /^[^\s"'&<>()#%\\]+$/;
 
 /** The ids `PaintServerRegistry` and the aligned text stroke mint for their own defs. */
 const MINTED_ID = /^(?:grad|pat|clip|textcut)\d+$/;

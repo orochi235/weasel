@@ -28,3 +28,12 @@ export function instanceParentOf(el: Element): Element | null {
   const at = targets.lastIndexOf(el);
   return at >= 0 ? drawing[at] : el.parentElement;
 }
+
+/** Whether referencing `target` would put an element above itself in the instance tree. */
+export function isInstanceAncestor(target: Element, use: Element): boolean {
+  if (!insideUse()) return false;
+  for (let at: Element | null = use; at; at = instanceParentOf(at)) {
+    if (at === target) return true;
+  }
+  return false;
+}

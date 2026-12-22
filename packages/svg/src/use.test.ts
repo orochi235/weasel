@@ -15,6 +15,30 @@ describe('<use>', () => {
     expect(rect.fill).toEqual({ kind: 'solid', color: '#ff0000' });
   });
 
+  it.each([
+    ['a shape', '<rect id="target" width="10" height="10" opacity="inherit" clip-path="inherit"/>'],
+    ['a symbol child', '<symbol id="target" opacity="inherit" clip-path="inherit"><rect width="10" height="10" opacity="inherit" clip-path="inherit"/></symbol>'],
+    ['nested references', '<use id="target" href="#r" opacity="inherit" clip-path="inherit"/><rect id="r" width="10" height="10" opacity="inherit" clip-path="inherit"/>'],
+  ])('resolves explicit opacity and clip inheritance on %s', (_kind, target) => {
+    const out = parse(
+      '<defs><clipPath id="c"><rect width="4" height="4"/></clipPath>' + target + '</defs>'
+      + '<use href="#target" opacity="0.5" clip-path="url(#c)"/>',
+    );
+    expect(out.warnings).toEqual([]);
+    const clip = { kind: 'rect', x: 0, y: 0, width: 4, height: 4 };
+    const shape = { kind: 'group', clip, children: [{ kind: 'path', opacity: 0.5 }] };
+    const instance = target.startsWith('<rect') ? shape : { kind: 'group', opacity: 0.5, clip, children: [shape] };
+    expect(out.nodes).toMatchObject([{ kind: 'group', opacity: 0.5, clip, children: [instance] }]);
+  });
+
+  it("resolves a symbol's explicit display inheritance before drawing its children", () => {
+    const out = parse(
+      '<defs display="none"><symbol id="s" display="inherit"><rect width="2" height="2" display="inherit"/></symbol></defs>'
+      + '<use href="#s" display="inline"/>',
+    );
+    expect(out.nodes.map((node) => node.kind)).toEqual(['path']);
+  });
+
   it('reads xlink:href, and draws a <symbol>\'s children, which draw nothing in place', () => {
     const out = parse('<symbol id="s"><rect width="1" height="1"/><circle r="1"/></symbol><use xlink:href="#s"/>');
     expect(out.nodes.map((n) => n.kind)).toEqual(['path', 'path']);
@@ -61,6 +85,15 @@ describe('<use>', () => {
     expect(out.warnings.some((w) => w.includes('reference cycle'))).toBe(true);
     expect(out.warnings).toContain('<use> references #none, which the document does not define');
   });
+  it('stops an indirect reference cycle before resolving inherited display', () => {
+    const out = parse(
+      '<defs><g id="a" display="inherit"><use href="#b" display="inherit"/></g>'
+      + '<g id="b" display="inherit"><use href="#a" display="inherit"/></g></defs>'
+      + '<use href="#a" display="inherit"/>',
+    );
+    expect(out.warnings).toContain('<use> referencing #a is part of a reference cycle; it is not drawn');
+  });
+
   it('counts a chain of references toward the nesting limit', () => {
     const n = 2000;
     const uses = Array.from({ length: n }, (_, i) => `<use id="u${i}" href="#u${i + 1}"/>`).join('');
