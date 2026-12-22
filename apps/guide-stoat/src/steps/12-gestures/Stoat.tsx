@@ -19,7 +19,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
+import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -128,7 +128,7 @@ function StoatEditor() {
     label: 'Add box',
     icon: icon('ui:add'),
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
