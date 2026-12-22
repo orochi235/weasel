@@ -101,14 +101,14 @@ export function keyboardInput(
 
   // Where the pointer last was on the surface: what an `over` key resolves under, though a timer or another pointer
   // has routed elsewhere since.
-  let pointerAt: { x: number; y: number } | null = null;
+  let pointerAt: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'> | null = null;
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
     if (!reach.over || pointerAt === null) {
       considerHere(e, reach);
       return;
     }
     const routed = core.routedView();
-    core.routeAt(null, pointerAt.x, pointerAt.y);
+    core.routeAt(pointerAt.pointerId, pointerAt.clientX, pointerAt.clientY);
     try {
       considerHere(e, reach);
     } finally {
@@ -159,7 +159,7 @@ export function keyboardInput(
       leave();
     },
     at: (e) => {
-      pointerAt = { x: e.clientX, y: e.clientY };
+      pointerAt = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
       if (core.pointerOver()) cross(e);
     },
   };

@@ -71,7 +71,7 @@ export function followPointer(
       if (only && !only.has(physical)) continue;
       const holding = held.get(physical);
       if (holding !== undefined && stillHeld(holding)) continue;
-      core.routeAt(null, e.clientX, e.clientY);
+      core.routeAt(e.pointerId, e.clientX, e.clientY);
       const on = core.dispatcherNow();
       const codeField = code !== undefined ? { code } : {};
       const reach = field ? { ...OVER_ONLY, field } : OVER_ONLY;
@@ -104,7 +104,7 @@ export function followPointer(
   const cross = (e: PointerEvent): void => {
     if (held.size === 0) return;
     const routed = core.routedView();
-    core.routeAt(null, e.clientX, e.clientY);
+    core.routeAt(e.pointerId, e.clientX, e.clientY);
     const on = core.dispatcherNow();
     const view = core.routedView();
     core.setRoutedView(routed);
