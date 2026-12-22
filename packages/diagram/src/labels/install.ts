@@ -126,7 +126,7 @@ function changesOf(scene: Reading, summary: SceneEditSummary, seen: Seen) {
   }
   const shapes: Bounds[] = [];
   for (const s of scene.shapes) {
-    if (!touched(s.id)) continue;
+    if (!changed.has(s.id)) continue;
     shapes.push(s.box);
     const was = seen.shapes.get(s.id);
     if (was !== undefined) shapes.push(was);
