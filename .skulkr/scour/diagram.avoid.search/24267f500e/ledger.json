@@ -6,6 +6,7 @@
   "packages/diagram/src/avoid/sceneInput.ts",
   "packages/diagram/src/avoid/scenes.fixture.ts",
   "packages/diagram/src/avoid/search.ts",
+  "packages/diagram/src/avoid/segmentBox.ts",
   "packages/diagram/src/avoid/segments.ts",
   "packages/diagram/src/avoid/specRoutes.ts",
   "packages/diagram/src/avoid/stateTable.ts",
@@ -388,13 +389,20 @@
  },
  "lines": 1493,
  "firstArea": "diagram.avoid_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
  "fixMoves": [
   {
    "run": 603,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
+   "changed": true
+  },
+  {
+   "run": 867,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
    "changed": true
   }
  ],

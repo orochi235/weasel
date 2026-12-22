@@ -338,13 +338,20 @@
  },
  "lines": 833,
  "firstArea": "diagram.sequence_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "c0685a2d4cc305160ac005b5a3c0c51039fdf946",
  "fixMoves": [
   {
    "run": 620,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  },
+  {
+   "run": 873,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "c0685a2d4cc305160ac005b5a3c0c51039fdf946",
    "changed": true
   }
  ],

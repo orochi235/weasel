@@ -1,10 +1,10 @@
 # diagram.avoid.search: saturation
 
-Repeated blind reviews of the area `diagram.avoid.search` (11 files, 1493 lines) at the frozen commit
+Repeated blind reviews of the area `diagram.avoid.search` (12 files, 1493 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
 Not stopped yet. The next defect should cost about $0.10. `skulkr scour report diagram.avoid.search` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         2 |       11 |       11.6 |    0.6 |     4.9% |       – |
 | all sources | Chao2     |         4 |       13 |        3.0 |    1.9 |    16.9% |       – |
 
 ## Defects
