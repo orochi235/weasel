@@ -16,23 +16,27 @@ export const USAGE = `usage: weaselforge dev [--config <vite config>]
 const usage = (error: string): Cli => ({ command: 'usage', error });
 
 export function parseCli(argv: string[]): Cli {
+  const options = {
+    config: { type: 'string' },
+    out: { type: 'string' },
+    help: { type: 'boolean', short: 'h' },
+  } as const;
+  const { tokens } = parseArgs({ args: argv, strict: false, tokens: true, options: { help: options.help } });
+  if (tokens.some((token) => token.kind === 'option' && token.name === 'help' && token.value === undefined)) {
+    return { command: 'help' };
+  }
   let parsed;
   try {
     parsed = parseArgs({
       args: argv,
       allowPositionals: true,
       strict: true,
-      options: {
-        config: { type: 'string' },
-        out: { type: 'string' },
-        help: { type: 'boolean', short: 'h' },
-      },
+      options,
     });
   } catch (err) {
     return usage(messageOf(err));
   }
   const { values, positionals } = parsed;
-  if (values.help) return { command: 'help' };
   const [command, ...rest] = positionals;
   if (command === undefined) return usage('no command given');
   if (command !== 'dev' && command !== 'build') return usage(`unknown command: ${command}`);
