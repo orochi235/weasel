@@ -26,10 +26,18 @@ export function addedBoxesOf(scene: StoatScene): NodeId[] {
   return scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' && SLOT_IDS.has(n.id) ? [n.id] : []));
 }
 
+const nextSlot = (scene: StoatScene) =>
+  Array.from({ length: ROW_SLOTS }, (_, n) => n).find((n) => scene.get(slotId(n)) === undefined);
+
+export function canAddBox(scene: StoatScene): true | string {
+  if (scene.layers.some((layer) => layer.id === 'boxes' && layer.locked)) return 'The boxes layer is locked';
+  return nextSlot(scene) !== undefined || 'The row is full';
+}
+
 /** Adds a box and its label in the lowest free slot, as one undo entry built from mutator calls. */
 export function addBox(scene: StoatScene): void {
-  const slot = Array.from({ length: ROW_SLOTS }, (_, n) => n).find((n) => scene.get(slotId(n)) === undefined);
-  if (slot === undefined) return;
+  if (canAddBox(scene) !== true) return;
+  const slot = nextSlot(scene)!;
   const paint = SLOT_PAINT[slot];
   scene.batch('Add box', () => {
     const id = scene.add({
