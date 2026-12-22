@@ -10,7 +10,7 @@ import { lbxConfig, writeLbx } from './writeLbx';
 const tape = tapeForWidthMm(12)!;
 const page = (commands: DrawCommand[]) => ({ length: 144, tape, commands });
 
-const rect = (x: number, y: number, width: number, height: number, extra: Partial<Extract<DrawCommand, { kind: 'path' }>> = {}): DrawCommand => ({
+const rect = (x: number, y: number, width: number, height: number, extra: Pick<Extract<DrawCommand, { kind: 'path' }>, 'fill' | 'stroke'> = {}): DrawCommand => ({
   kind: 'path',
   path: { kind: 'rect', x, y, width, height },
   ...extra,

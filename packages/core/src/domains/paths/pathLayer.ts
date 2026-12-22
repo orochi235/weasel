@@ -188,13 +188,10 @@ export function createPathLayer<T>(opts: CreatePathLayerOptions<T>): RenderLayer
 
         if (fill == null && stroke == null) continue;
 
-        children.push({
-          kind: 'path',
-          path,
-          ...(fill != null ? { fill } : {}),
-          ...(stroke != null ? { stroke } : {}),
-          ...(useVColors != null ? { vertexColors: useVColors as number[] } : {}),
-        });
+        const command = { kind: 'path' as const, path, ...(stroke != null ? { stroke } : {}) };
+        children.push(useVColors != null && fill?.paint !== undefined
+          ? { ...command, fill: { ...fill, paint: fill.paint }, vertexColors: useVColors as number[] }
+          : { ...command, ...(fill != null ? { fill } : {}) });
       }
       [warned, meeting] = [meeting, warned];
       meeting.clear();

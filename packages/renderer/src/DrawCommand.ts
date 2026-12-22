@@ -21,27 +21,27 @@ export type DrawCommand =
 
 /** Draw a path, filled and/or stroked. The workhorse command: every shape the
  *  kit draws that is not text, an image, or a custom shader is one of these. */
-export interface PathDrawCommand {
+export type PathDrawCommand = {
   kind: 'path';
   path: Path;
-  /** Solid, pattern, or gradient (linear/radial/conic), resolved for the
-   *  renderer: `commandPaint` makes one from a node's `Paint`. */
-  fill?: CommandFill;
   /** Stroke spec. Its `paint` takes what `fill` does. */
   stroke?: CommandStroke;
+} & ({
+  /** Solid, pattern, or gradient, resolved for the renderer. */
+  fill?: CommandFill;
+  vertexColors?: undefined;
+} | {
+  fill: CommandFill & { paint: NonNullable<CommandFill['paint']> };
   /**
    * Optional flat RGBA-per-path-anchor color array (length =
    * `4 × countPathAnchors(path)`, floats in 0..1), arc-length-interpolated
    * across the mesh between consecutive anchors.
    *
-   * **`fill` must also be set when using `vertexColors`.** The renderer
-   * only enters the per-vertex shader path when the command has a fill
-   * (the fill provides the opacity uniform). A solid fill's color multiplies
-   * the per-vertex colors, so `{ paint: { color: '#fff' } }` leaves them as
-   * given; a gradient or pattern fill gives only its opacity.
+   * The fill supplies opacity. A solid paint multiplies the vertex colors,
+   * so white preserves them. Gradient and pattern paints use the fill's opacity.
    */
-  vertexColors?: number[];
-}
+  vertexColors: number[];
+});
 
 /** Draw a list of commands under a shared transform, opacity, color matrix
  *  and clip. Groups nest, and transform, opacity, color matrix, and clip
@@ -238,8 +238,8 @@ export interface ImageDrawCommand {
    *  samples outside [0..1], which CLAMP_TO_EDGE smears. With
    *  `sampling: 'linear'` the filter reaches half a texel beyond `source`, so
    *  atlas frames need a gutter (see `SpriteSheet.spacing`) or `'nearest'`.
-   *  A draw with `source` never samples mipmaps, so a frame drawn small aliases
-   *  rather than blending in its neighbors. */
+   *  A draw that samples a subset of the bitmap skips mipmaps to avoid
+   *  blending neighboring pixels. A full-image source can sample mipmaps. */
   source?: Rect;
   /** Mirror the sampled region within the destination rect. The quad does not
    *  move — a flipped draw covers exactly the pixels an unflipped one does. */
@@ -297,9 +297,9 @@ export interface SpritesDrawCommand {
 
 /**
  * Custom shader draw command. The renderer generates a quad over `bounds`
- * and dispatches the consumer's fragment shader with the kit's vertex prelude.
+ * and runs the consumer's fragment shader. A program can supply its own vertex shader.
  *
- * `uniforms` keys must match names declared in the consumer's fragment shader.
+ * `uniforms` keys must match active uniforms in either shader stage.
  * The kit automatically sets `u_bounds`, `u_view`, `u_proj`,
  * `u_screenToLocal`, `u_worldOrigin` and, where the shader declares it,
  * `u_fragOrigin` (see `registerProgram`) — do not declare those in `uniforms`.
@@ -315,7 +315,7 @@ export interface ShaderDrawCommand {
   kind: 'shader';
   program: ShaderProgramHandle;
   uniforms: Record<string, ShaderUniform>;
-  /** Screen-space bounding rect in CSS pixels, which the kit's vertex shader
-   *  covers and nothing outside it. */
+  /** Screen-space bounds in CSS pixels. The built-in vertex shader limits
+   *  coverage to this rect. A custom vertex shader controls its own coverage. */
   bounds: Rect;
 }

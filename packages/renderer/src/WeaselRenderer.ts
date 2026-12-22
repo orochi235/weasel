@@ -14,7 +14,6 @@ import { drawInPass, drawStream, now } from './drawStream';
 import { drawIdFrame } from './draw/idRender';
 import { readPixels, readPixelsSync } from './readPixels';
 import { createIdComposite } from './draw/idComposite';
-import { registerRendererParts } from './rendererParts';
 import type { ShaderProgramHandle } from './shaders/registerProgram';
 import { CustomPrograms } from './shaders/CustomPrograms';
 import { EffectTargets } from './effects/EffectTargets';
@@ -71,51 +70,62 @@ export class WeaselRenderer {
   constructor(opts: WeaselRendererOptions) {
     const { device, lossTarget } = opts.gpu ? { ...openWebGPU(opts.gpu), lossTarget: null } : openWebGL(opts);
     this.gpu = device;
-    this.effectTargets = new EffectTargets(this.gpu);
-    this.programs = new CustomPrograms(this.gpu);
-    this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
-    this.tileTextures = new TileTextures(this.gpu);
-    this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
-      () => { this.beginFrame(); this.res.textLayers.beginBake(); this.effectTargets.beginBake(); },
-      (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
-        flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
-      () => { this.res.meshCache.freeTransient(); this.res.textLayers.endBake(); this.effectTargets.endBake(); });
-    this.paintScratch = new PaintScratch(this.gpu);
+    try {
+      this.effectTargets = new EffectTargets(this.gpu);
+      this.programs = new CustomPrograms(this.gpu);
+      this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
+      this.tileTextures = new TileTextures(this.gpu);
+      this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
+        () => {
+          this.beginFrame();
+          this.res.textLayers.beginBake();
+          this.effectTargets.beginBake();
+          this.res.imageCache.beginOffscreen();
+        },
+        (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
+          flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
+        () => {
+          this.res.imageCache.endOffscreen();
+          this.res.meshCache.freeTransient();
+          this.res.textLayers.endBake();
+          this.effectTargets.endBake();
+        });
+      this.paintScratch = new PaintScratch(this.gpu);
 
-    // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
-    // strokes, bits 1-7 for clip depth (`renderer/draw.ts`). Without a stencil
-    // buffer both render wrong rather than not at all, so refuse the context
-    // instead of painting a plausible lie. A stub that cannot answer is not a
-    // stencil-less context — only an explicit `false` is.
-    if (this.gpu.limits.stencil === false) {
-      throw new Error(
-        'WeaselRenderer: the supplied WebGL2 context has no stencil buffer. '
-        + 'Create it with { stencil: true } — clips and even-odd fills need one.',
-      );
+      // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
+      // strokes, bits 1-7 for clip depth (`renderer/draw.ts`). Without a stencil
+      // buffer both render wrong rather than not at all, so refuse the context
+      // instead of painting a plausible lie. A stub that cannot answer is not a
+      // stencil-less context — only an explicit `false` is.
+      if (this.gpu.limits.stencil === false) {
+        throw new Error(
+          'WeaselRenderer: the supplied WebGL2 context has no stencil buffer. '
+          + 'Create it with { stencil: true } — clips and even-odd fills need one.',
+        );
+      }
+
+      this.widthCss = opts.width;
+      this.heightCss = opts.height;
+      this.dpr = opts.dpr;
+      this.imageMinification = opts.imageMinification ?? 'auto';
+      this.flattenTolerance = opts.flattenTolerance;
+      this.bakeBudget = opts.bakeBudget ?? DEFAULT_BAKE_BUDGET;
+      this.textOutlineMinScreenSize = opts.textOutlineMinScreenSize ?? OUTLINE_MIN_SCREEN_PX;
+
+      this.canvas = opts.gpu?.canvas ?? opts.canvas ?? null;
+      if (this.canvas) sizeCanvas(this.canvas, opts.width, opts.height, opts.dpr);
+      this.gpu.beginFrame();
+
+      const res = new ContextResources(this.gpu, this.imageMinification);
+      this.res = res;
+      res.registerParts(this, this.groupState);
+      // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
+      // A context lost before this was built sent its loss event to no one.
+      this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
+    } catch (error) {
+      device.dispose?.();
+      throw error;
     }
-
-    this.widthCss = opts.width;
-    this.heightCss = opts.height;
-    this.dpr = opts.dpr;
-    this.imageMinification = opts.imageMinification ?? 'auto';
-    this.flattenTolerance = opts.flattenTolerance;
-    this.bakeBudget = opts.bakeBudget ?? DEFAULT_BAKE_BUDGET;
-    this.textOutlineMinScreenSize = opts.textOutlineMinScreenSize ?? OUTLINE_MIN_SCREEN_PX;
-
-    this.canvas = opts.gpu?.canvas ?? opts.canvas ?? null;
-    if (this.canvas) sizeCanvas(this.canvas, opts.width, opts.height, opts.dpr);
-    this.gpu.beginFrame();
-
-    const res = new ContextResources(this.gpu, this.imageMinification);
-    this.res = res;
-    registerRendererParts(this, () => ({
-      drawBatch: res.drawBatch, batchVariants: res.batchVariants, meshCache: res.meshCache,
-      textureCache: res.textureCache, imageCache: res.imageCache, gradRamps: res.gradRamps,
-      groupState: this.groupState,
-    }));
-    // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
-    // A context lost before this was built sent its loss event to no one.
-    this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
   }
 
   /**
@@ -149,8 +159,8 @@ export class WeaselRenderer {
 
   getTarget(): RenderTarget | null { return this.target; }
 
-  /** A WebGL context says so by event; a WebGPU device is asked, since it does not come back. */
-  isContextLost(): boolean { return this.loss?.lost === true || (this.backend === 'webgpu' && this.gpu.isContextLost()); }
+  /** Whether the backend reports a loss or WebGL restoration is still pending. */
+  isContextLost(): boolean { return this.loss?.lost === true || this.gpu.isContextLost(); }
 
   /** The GPU API this renderer draws with. */
   get backend(): RendererBackend { return this.gpu.language === 'wgsl' ? 'webgpu' : 'webgl2'; }
@@ -194,7 +204,7 @@ export class WeaselRenderer {
    * Draw one frame.
    *
    * `viewMatrix` is the frame's world→screen transform. It is only consulted
-   * by `units: 'world'` gradients, which fall back to screen space without
+   * by `units: 'world'` gradients and patterns, which fall back to screen space without
    * it — every other command carries its own transform in the stream, so
    * callers with no view concept can keep calling `render(commands)`.
    */
@@ -209,8 +219,6 @@ export class WeaselRenderer {
     this.beginFrame();
     this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, this.flattenTolerance, this.widthCss, this.heightCss,
       this.dpr, this.imageMinification]));
-    // New frame: refill the dynamic-glyph synchronous bake budget.
-    resetBakeBudget(this.bakeBudget);
     // The effect buffer a frame that threw was drawing into, and whichever
     // offscreen buffer it had bound, are still out on loan.
     this.effectTargets.reclaim();
@@ -222,14 +230,14 @@ export class WeaselRenderer {
     const ctx = this.frameContext(viewMatrix, opts?.screen, counters, {
       retained: this.retained, renderTarget: null, fragOrigin: [own.x, own.y], canvasPass: canvas,
     });
-    drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
-    // Free transient resources allocated during this frame (e.g. per-frame
-    // stroke ribbons from tessellateStroke). Done after all draws complete
-    // so we never delete a buffer that's still bound to a pending draw.
-    this.res.meshCache.freeTransient();
-    this.res.textLayers.endFrame();
     const retained = this.retained;
-    retained.endFrame();
+    try {
+      drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
+    } finally {
+      this.res.meshCache.freeTransient();
+      this.res.textLayers.endFrame();
+      retained.endFrame();
+    }
     this.stats.retained = {
       composited: retained.composited, redrawn: retained.redrawn,
       declined: retained.declined, bytes: retained.bytes,
@@ -287,10 +295,12 @@ export class WeaselRenderer {
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
     this.effectTargets.reclaim();
+    res.imageCache.beginOffscreen();
     try {
       return drawIdFrame(gpu, this.effectTargets, res.idComposite, spec, commands, (renderTarget, ids, culled) => drawStream(
         this.frameContext(viewMatrix, opts.screen, undefined, { renderTarget, fragOrigin: [0, 0], ids }), culled, [], [], { drawCalls: 0 }), sync);
     } finally {
+      res.imageCache.endOffscreen();
       // A throw must not leave a shared context bound to a target back in the pool.
       res.meshCache.freeTransient();
       res.textLayers.endIdFrame();
@@ -301,7 +311,10 @@ export class WeaselRenderer {
   }
 
   /** What every frame does before it draws: see `startFrame`. */
-  private beginFrame(): void { startFrame(this.res, this.programs, this.groupState); }
+  private beginFrame(): void {
+    resetBakeBudget(this.bakeBudget);
+    startFrame(this.res, this.programs, this.groupState);
+  }
 
   /** The draw context of one frame; `target` says where it draws. */
   private frameContext(
@@ -310,28 +323,9 @@ export class WeaselRenderer {
     target: Pick<DrawContext, 'renderTarget' | 'fragOrigin' | 'retained' | 'ids' | 'canvasPass'>,
   ): DrawContext {
     const device = this.deviceRect();
-    const res = this.res;
-    const { pathFill, pathFillVColor, gradFill, patternFill, glyphPaintPrograms, glyphLayerPrograms } = res;
-    return {
-      gpu: this.gpu,
-      get pathFill() { return pathFill.get(); },
-      get pathFillVColor() { return pathFillVColor.get(); },
-      batchFill: res.batchFill,
-      batchVariants: res.batchVariants,
-      get gradFill() { return gradFill.get(); },
-      get patternFill() { return patternFill.get(); },
-      meshCache: res.meshCache,
-      textureCache: res.textureCache,
-      imageCache: res.imageCache,
-      gradRamps: res.gradRamps,
+    return this.res.drawContext({
       programRegistry: this.programs.registry,
       ensureProgram: (id) => (this.disposed ? null : this.programs.ensure(id)),
-      glyphPaintProgram: (kind) => glyphPaintPrograms[kind].get(),
-      glyphLayerProgram: (area) => glyphLayerPrograms[Number(area)].get(),
-      textLayers: res.textLayers,
-      quad: res.quad,
-      drawBatch: res.drawBatch,
-      whiteTexture: res.whiteTexture,
       state: this.groupState,
       widthCss: this.widthCss,
       heightCss: this.heightCss,
@@ -344,11 +338,10 @@ export class WeaselRenderer {
       paintScratch: this.paintScratch,
       deviceWidth: device.width,
       deviceHeight: device.height,
-      paintResources: res.paintResources,
       tiles: this.tileTextures,
       stats,
       ...target,
-    };
+    });
   }
 
   /** Tiles baked for `TileDrawCommand`s: see `RendererTiles`. */
@@ -384,6 +377,7 @@ export class WeaselRenderer {
   }
 
   resize(dims: { width: number; height: number; dpr: number }): void {
+    if (this.disposed) return;
     this.widthCss = dims.width;
     this.heightCss = dims.height;
     this.dpr = dims.dpr;

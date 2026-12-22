@@ -87,16 +87,16 @@ export function withAnimatedVertexColors(cmds: DrawCommand[], ctx: NodePaintCtx 
   const body = cmds[0];
   if (resolve === undefined || body?.kind !== 'path') return cmds;
   const expected = 4 * countPathAnchors(body.path);
-  const fill = body.fill ? resolve('fill', body.vertexColors) : undefined;
+  const paint = body.fill?.paint;
+  const fill = paint !== undefined ? resolve('fill', body.vertexColors) : undefined;
   const stroke = body.stroke ? resolve('stroke', body.stroke.vertexColors) : undefined;
   const fillChanged = fill?.length === expected && fill !== body.vertexColors;
   const strokeChanged = stroke?.length === expected && stroke !== body.stroke?.vertexColors;
   if (!fillChanged && !strokeChanged) return cmds;
-  const next: PathDrawCommand = {
-    ...body,
-    ...(fillChanged ? { vertexColors: fill as number[] } : {}),
-    ...(strokeChanged ? { stroke: { ...body.stroke!, vertexColors: stroke as number[] } } : {}),
-  };
+  const next: PathDrawCommand = fillChanged && paint !== undefined
+    ? { ...body, fill: { ...body.fill, paint }, vertexColors: fill as number[] }
+    : { ...body };
+  if (strokeChanged && body.stroke) next.stroke = { ...body.stroke, vertexColors: stroke as number[] };
   return [next, ...cmds.slice(1)];
 }
 
@@ -160,11 +160,8 @@ export function pathCommand(
 ): DrawCommand {
   const drawnFill = fill && commandFill(fill, box);
   const drawnStroke = stroke && commandStroke(stroke, box);
-  return {
-    kind: 'path',
-    path,
-    ...(drawnFill ? { fill: drawnFill } : {}),
-    ...(drawnFill && vertexColors ? { vertexColors: vertexColors as number[] } : {}),
-    ...(drawnStroke ? { stroke: drawnStroke } : {}),
-  };
+  const command = { kind: 'path' as const, path, ...(drawnStroke ? { stroke: drawnStroke } : {}) };
+  return drawnFill?.paint !== undefined && vertexColors
+    ? { ...command, fill: { ...drawnFill, paint: drawnFill.paint }, vertexColors: vertexColors as number[] }
+    : { ...command, ...(drawnFill ? { fill: drawnFill } : {}) };
 }

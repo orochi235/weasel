@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { PathBuilder, withCorner, type PolygonPath } from '@weasel-js/geom';
 import type { PathDrawCommand } from '../DrawCommand';
 import { strokeMesh } from '../cache/strokeMeshCache';
@@ -22,4 +22,11 @@ describe('withCornersResolved', () => {
     expect(second.stroke!.vertexColors).toBe(first.stroke!.vertexColors);
     expect(strokeMesh(second.path, second.stroke!, undefined)).toBe(strokeMesh(first.path, first.stroke!, undefined));
   });
+});
+
+it('requires a painted fill for path vertex colors', () => {
+  type Colored = { kind: 'path'; path: PolygonPath; vertexColors: number[] };
+  expectTypeOf<Colored>().not.toExtend<PathDrawCommand>();
+  expectTypeOf<Colored & { fill: { paint?: undefined } }>().not.toExtend<PathDrawCommand>();
+  expectTypeOf<Colored & { fill: { paint: { color: string } } }>().toExtend<PathDrawCommand>();
 });

@@ -13,7 +13,8 @@ import { GLMeshCache } from './cache/GLMeshCache';
 import { GLTextureCache } from './cache/GLTextureCache';
 import { GLImageCache, type ImageMinification } from './cache/GLImageCache';
 import { GradientRampAtlas } from './cache/GradientRampAtlas';
-import type { GlyphPaintKind } from './draw';
+import type { DrawContext, GlyphPaintKind } from './draw';
+import { registerRendererParts } from './rendererParts';
 import { DrawBatch } from './drawBatch';
 import { QUAD_VERTICES, QUAD_INDICES } from './shaders/customPrelude';
 import { createWhiteTexture } from './cache/whiteTexture';
@@ -56,6 +57,43 @@ export class ContextResources {
   paintResources: OwnedPaintResources = createPaintResources();
   /** From a context loss until its restore. */
   private lost = false;
+
+  registerParts(renderer: object, groupState: GroupState): void {
+    registerRendererParts(renderer, () => ({
+      drawBatch: this.drawBatch, batchVariants: this.batchVariants, meshCache: this.meshCache,
+      textureCache: this.textureCache, imageCache: this.imageCache, gradRamps: this.gradRamps,
+      groupState,
+    }));
+  }
+
+  drawContext(frame: Omit<DrawContext, keyof ReturnType<ContextResources['drawResources']>>): DrawContext {
+    return Object.assign(this.drawResources(), frame);
+  }
+
+  private drawResources() {
+    const res = this;
+    const { pathFill, pathFillVColor, gradFill, patternFill, glyphPaintPrograms, glyphLayerPrograms } = res;
+    return {
+      gpu: this.gpu,
+      get pathFill() { return pathFill.get(); },
+      get pathFillVColor() { return pathFillVColor.get(); },
+      batchFill: res.batchFill,
+      batchVariants: res.batchVariants,
+      get gradFill() { return gradFill.get(); },
+      get patternFill() { return patternFill.get(); },
+      meshCache: res.meshCache,
+      textureCache: res.textureCache,
+      imageCache: res.imageCache,
+      gradRamps: res.gradRamps,
+      glyphPaintProgram: (kind: GlyphPaintKind) => glyphPaintPrograms[kind].get(),
+      glyphLayerProgram: (area: boolean) => glyphLayerPrograms[Number(area)].get(),
+      textLayers: res.textLayers,
+      quad: res.quad,
+      drawBatch: res.drawBatch,
+      whiteTexture: res.whiteTexture,
+      paintResources: res.paintResources,
+    };
+  }
 
   constructor(gpu: GpuDevice, imageMinification: ImageMinification) {
     this.gpu = gpu;

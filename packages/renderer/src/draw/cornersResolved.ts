@@ -23,8 +23,9 @@ export function withCornersResolved(cmd: PathDrawCommand): PathDrawCommand {
   if (cmd.path.kind !== 'polygon') return cmd;
   const { path, anchorSources: src } = resolveCornersWithSources(cmd.path);
   if (path === cmd.path) return cmd;
-  const out: PathDrawCommand = { ...cmd, path };
-  if (src && cmd.vertexColors) out.vertexColors = remapped(cmd.vertexColors, src, 4);
+  const out: PathDrawCommand = src && cmd.vertexColors
+    ? { ...cmd, path, vertexColors: remapped(cmd.vertexColors, src, 4) }
+    : { ...cmd, path };
   if (src && cmd.stroke && (cmd.stroke.vertexColors || cmd.stroke.vertexWidths)) {
     const { vertexColors, vertexWidths } = cmd.stroke;
     out.stroke = {
