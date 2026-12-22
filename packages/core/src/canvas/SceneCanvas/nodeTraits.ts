@@ -57,7 +57,7 @@ export function nodeTraitsOf(features: readonly FeaturePreset[] | undefined, bas
 
 /** What {@link createNodeKindPreset} builds a preset from: one kind's traits under one name, beside
  *  any other preset role. */
-interface NodeKindPresetTraits extends Omit<FeaturePreset, 'routing' | 'insertNodeFactories' | 'shapes' | 'properties'> {
+export type NodeKindPresetSpec = Omit<FeaturePreset, 'routing' | 'insertNodeFactories' | 'shapes' | 'properties'> & {
   /** The kind's name: its routing kind, its properties entry's name, and the insert kind its
    *  factory answers. */
   readonly kind: string;
@@ -67,14 +67,13 @@ interface NodeKindPresetTraits extends Omit<FeaturePreset, 'routing' | 'insertNo
   readonly shape?: NodeShapeEntry<never, never> | PresetNodeShape;
   /** What a properties panel edits on it. */
   readonly properties?: Omit<NodePropertiesEntry, 'name'>;
-}
-
-type NodeKindPresetInsert = {
-  [K in keyof InsertNodeFactories]-?: { readonly kind: K; readonly insert: NonNullable<InsertNodeFactories[K]> };
-}[keyof InsertNodeFactories];
-
-export type NodeKindPresetSpec = NodeKindPresetTraits &
-  (NodeKindPresetInsert | { readonly insert?: undefined });
+} & ({
+  [K in keyof InsertNodeFactories]-?: {
+    readonly kind: K;
+    /** Builds an insert of `kind`, from the extras `InsertExtrasByKind` declares for it. */
+    readonly insert: NonNullable<InsertNodeFactories[K]>;
+  };
+}[keyof InsertNodeFactories] | { readonly insert?: undefined });
 
 /**
  * A preset teaching a canvas one node kind: its routing, painter, insert
