@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useScaleStage, type FitScale, type FitScaleOptions } from './fitScale';
-import { forgetRoom, prepareRoom, releaseRoom, settleSpent, type FitRoom } from './fitRoom';
+import { forgetRoom, inlineClientSize, overflowsInline, prepareRoom, releaseRoom, settleSpent, type FitRoom } from './fitRoom';
 import { useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 
 /**
@@ -52,8 +52,6 @@ function useFontLoads(el: HTMLElement | null, onLoad: (el: HTMLElement) => void)
   }, [el, onLoad]);
 }
 
-const overflowsBox = (el: Element): boolean => el.scrollWidth > el.clientWidth;
-
 /**
  * Steps a scope's labels again whenever its element is resized. Only the element is observed: its parent can be
  * resized by any observer deeper in the page, which turns watching it into a ResizeObserver loop. A step leaves the
@@ -74,7 +72,7 @@ function useRoomObserver(
     const room = roomRef.current;
     return watchResize(el, () => {
       const at = room.steppedAt;
-      if (depth >= 2 && at !== null && el.clientWidth > at + 0.5) {
+      if (depth >= 2 && at !== null && inlineClientSize(el) > at + 0.5) {
         room.steppedAt = null;
         flushSync(() => setOwn(0));
       } else if (depth >= 2 && shouldStep()) {
@@ -91,14 +89,14 @@ function useRoomObserver(
  * Every label steps down together, one form at a time, until `ref`'s element
  * no longer overflows or no label has a shorter form left. Each label takes its
  * form at the step, or its last where it has fewer. The element growing past
- * the width it had when a step was taken starts again from the full forms, and
+ * the inline size it had when a step was taken starts again from the full forms, and
  * so does a web font finishing loading.
  *
  * Only the element is measured, never its parent, so its box has to take the
  * shape of its room whatever forms it shows: it fills the room, or it is
  * clamped to it. While it holds labels the element carries `data-fit-room`, and
- * `--fit-natural` holds its width at the full forms, for the component's
- * CSS to keep a box sized to its content at that width within its room as the
+ * `--fit-natural` holds its inline size at the full forms, for the component's
+ * CSS to keep a box sized to its content at that size within its room as the
  * labels shorten: `min-inline-size: min(var(--fit-natural, 0px), 100%)`
  * beside `max-inline-size: 100%`.
  *
@@ -116,13 +114,13 @@ function useRoomObserver(
  * `scale.property`. A nested scope without one passes its outer scope's on.
  *
  * `overflows` says whether the element's content overflows it, for content its box does not hold, such as items laid
- * along a curve. Default: its scroll width past its client width.
+ * along a curve. Default: its scroll inline size past its client inline size.
  */
 export function useFitScope(
   ref: RefObject<HTMLElement | null>,
   { scale: scaleOptions, overflows: overflowsOption }: { scale?: FitScaleOptions; overflows?: (el: HTMLElement) => boolean } = {},
 ): FitScopeValue {
-  const overflows = useLatest(overflowsOption ?? overflowsBox);
+  const overflows = useLatest(overflowsOption ?? overflowsInline);
   const outer = useContext(FitContext);
   const scale = useScaleStage(ref, scaleOptions) ?? outer?.scale ?? null;
   const [own, setOwn] = useState(0);
@@ -165,7 +163,7 @@ export function useFitScope(
   /** Whether the element overflows and a label has a shorter form left; records the room if so. */
   const shouldStep = useCallback((): boolean => {
     if (!el || ownRef.current >= depth - 1 || !overflows.current(el)) return false;
-    roomRef.current.steppedAt = el.clientWidth;
+    roomRef.current.steppedAt = inlineClientSize(el);
     return true;
   }, [el, depth, overflows]);
 
