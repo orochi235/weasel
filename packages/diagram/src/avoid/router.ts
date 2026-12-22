@@ -122,9 +122,10 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
     const start = now();
     const spent = () => now() - start > budgetMs;
     if (drag === null) {
-      const index = new ObstacleIndex([...input.obstacles, ...labelObstacles(input.edges, routeOf)], opts.clearance, opts.labelClearance);
+      const obstacles = [...input.obstacles, ...labelObstacles(input.edges, routeOf)];
+      const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
       const byId = new Map(input.edges.map((e) => [e.id, e]));
-      const frame = { index, dirty: [...byId.keys()], limit: limitOf(input, opts.margin) };
+      const frame = { index, dirty: [...byId.keys()], limit: limitOf({ ...input, obstacles }, opts.margin) };
       return previewFrame(frame, (id) => byId.get(id), previews, opts, spent);
     }
     const frame = drag.frame(input.obstacles);
@@ -137,14 +138,14 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   function commit(input: AvoidInput, dirty: AvoidEdge[], obstacles: readonly AvoidObstacle[]): AvoidRoutes {
     previews.clear();
     const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
-    const limit = limitOf(input, opts.margin);
+    const limit = limitOf({ ...input, obstacles }, opts.margin);
     const dirtyIds = new Set(dirty.map((e) => e.id));
     const crossings = new SegmentIndex();
     const clean = new SegmentIndex();
     for (const e of input.edges) {
       if (dirtyIds.has(e.id)) continue;
       crossings.add(e.id, routeOf(e));
-      clean.add(e.id, rawOf(e));
+      if (e.route !== undefined && e.locked !== true) clean.add(e.id, rawOf(e));
     }
     const fresh = routeDirty(dirty, { index, options: opts, limit, crossings });
     for (const edge of dirty) keys.set(edge.id, stopsKey(edge));
@@ -174,7 +175,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       keys.clear();
       raw.clear();
       shown.clear();
-      for (const e of input.edges) keys.set(e.id, stopsKey(e));
+      for (const e of input.edges) if (e.locked !== true) keys.set(e.id, stopsKey(e));
       pathless.clear();
       previews.clear();
       indexForDrag({ obstacles, edges: input.edges }, input.obstacles);

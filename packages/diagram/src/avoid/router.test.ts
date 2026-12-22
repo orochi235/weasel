@@ -269,3 +269,34 @@ it('uses a clear alternative to a stub that crosses another connector’s label'
   expect(route?.[0]?.x).toBe(50);
   expect(route?.[0]?.y).toBeLessThan(0);
 });
+
+it('reroutes a connector unlocked immediately after seeding', () => {
+  const router = createAvoidRouter();
+  const edge = { ...edgeBetween('top', shapes.a, shapes.b, 'e', 'w'), route: [{ x: 200, y: 150 }] };
+  router.seed(scene([shapes.a, shapes.b], [{ ...edge, locked: true }]));
+  expect(router.update(scene([shapes.a, shapes.b], [edge])).get(edge.id)).toEqual([]);
+});
+
+it('searches beyond a tall attached label in a commit and an unseeded preview', () => {
+  const top = edgeBetween('top', shapes.a, shapes.b, 'e', 'w');
+  const labeled = {
+    ...top,
+    id: 'labeled',
+    locked: true,
+    route: [],
+    labels: [{ id: 'tag', placement: { at: 'mid' as const }, size: { width: 40, height: 1000 } }],
+  };
+  const input = scene([shapes.a, shapes.b], [labeled, top]);
+  for (const preview of [false, true]) {
+    expect(createAvoidRouter().update(input, { preview }).get(top.id)?.length).toBeGreaterThan(0);
+  }
+});
+
+it('finds a detour when aligned ports face the same direction in open space', () => {
+  const edge: AvoidEdge = {
+    id: 'aligned',
+    from: { node: 'a', ports: [{ point: { x: 0, y: 0 }, normal: { x: 1, y: 0 } }] },
+    to: { node: 'b', ports: [{ point: { x: 100, y: 0 }, normal: { x: 1, y: 0 } }] },
+  };
+  expect(createAvoidRouter().update({ edges: [edge], obstacles: [] }).get(edge.id)?.length).toBeGreaterThan(0);
+});

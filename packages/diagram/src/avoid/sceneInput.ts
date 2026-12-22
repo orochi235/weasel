@@ -80,13 +80,12 @@ export function avoidSceneInput<TPose>(
   const edgeNodes: SceneNode[] = [];
   const labels = new Map<string, AvoidLabel[]>();
   const labelNodes = new Map<string, SceneNode[]>();
-  /** Connectors the router does not route, split or on another router: their labels stand where they are. */
-  const unrouted: string[] = [];
+  const connectorIds = new Set<string>();
   for (const node of routedNodes(sc, opts.read)) {
     const edge = diagramEdgeOf(node);
     if (edge !== null) {
       if (edge.router === key && edge.offPage === undefined) edgeNodes.push(node);
-      else unrouted.push(node.id);
+      connectorIds.add(node.id);
       continue;
     }
     const label = diagramLabelOf(node);
@@ -113,10 +112,6 @@ export function avoidSceneInput<TPose>(
       : { id: node.id, kind: 'shape', box: visualBoundsViaDescriptor(worldPose, poseDescriptor) });
   }
 
-  for (const id of unrouted) {
-    for (const node of labelNodes.get(id) ?? []) obstacles.push({ id: node.id, kind: 'label', edge: id, box: poseDescriptor.getBounds(pose(node)) });
-  }
-
   const edges: AvoidEdge[] = [];
   for (const node of edgeNodes) {
     const edge = diagramEdgeOf(node)!;
@@ -131,6 +126,7 @@ export function avoidSceneInput<TPose>(
     const from = portsAt(a, edge.from.port);
     const to = portsAt(b, edge.to.port);
     if (from.length === 0 || to.length === 0) continue;
+    connectorIds.delete(node.id);
     edges.push({
       id: node.id,
       from: { node: a.id, ports: from },
@@ -140,6 +136,9 @@ export function avoidSceneInput<TPose>(
       ...(sc.isLocked(node.id as never) ? { locked: true } : {}),
       ...(labels.has(node.id) ? { labels: labels.get(node.id)! } : {}),
     });
+  }
+  for (const id of connectorIds) {
+    for (const node of labelNodes.get(id) ?? []) obstacles.push({ id: node.id, kind: 'label', edge: id, box: poseDescriptor.getBounds(pose(node)) });
   }
   return { obstacles, edges };
 }

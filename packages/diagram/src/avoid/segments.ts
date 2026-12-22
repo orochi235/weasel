@@ -4,6 +4,7 @@
  * meets.
  */
 import type { Vec2 } from '@weasel-js/core/math';
+import { simplifyStops } from '../polyline';
 import { SpatialHash } from './hash';
 import type { Box } from './types';
 import { rectsIntersect } from '@weasel-js/geom';
@@ -35,9 +36,10 @@ export class SegmentIndex {
 
   /** File every segment of `points`, connector `edge`'s polyline. */
   add(edge: string, points: readonly Vec2[]): void {
-    for (let i = 0; i + 1 < points.length; i++) {
-      const a = points[i]!;
-      const b = points[i + 1]!;
+    const runEnds = simplifyStops(points);
+    for (let i = 0; i + 1 < runEnds.length; i++) {
+      const a = runEnds[i]!;
+      const b = runEnds[i + 1]!;
       const s = { edge, x0: a.x, y0: a.y, x1: b.x, y1: b.y };
       this.hash.insert(s, boxOf(s));
     }
