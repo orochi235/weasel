@@ -99,11 +99,10 @@ export function messageReach(m: SequenceGeometry['messages'][number]): Rect {
 }
 
 function region(id: string, r: Rect, placed: PlacedSequence, scratch: SequenceScratch, cursor: string): AffordanceRegion {
-  const { x, y, width, height } = r;
-  const { toWorld } = placed;
-  const points = [toWorld(x, y), toWorld(x + width, y), toWorld(x + width, y + height), toWorld(x, y + height)];
   return {
-    id, targetId: null, shape: { kind: 'polygon', points }, cursor: cursor as never,
+    id, targetId: placed.id,
+    shape: { kind: 'rect', x: placed.pose.x + r.x, y: placed.pose.y + r.y, width: r.width, height: r.height },
+    cursor: cursor as never,
     strength: 'exclusive', claimedKinds: ['pointer'], bind: () => ({ initialScratch: scratch }),
   };
 }
