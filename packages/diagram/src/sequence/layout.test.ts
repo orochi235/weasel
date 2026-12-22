@@ -149,3 +149,19 @@ it('measures all mandatory line breaks as separate label lines', () => {
     expect(measure(`one${separator}two`)).toEqual(measure('one\ntwo'));
   }
 });
+
+it('contains nested fragments and activations in the root bounds', () => {
+  const participants = [{ id: 'a' }];
+  const fragments = sequenceLayout({
+    participants,
+    steps: [{ kind: 'fragment', type: 'region', id: 'outer', sections: [{ steps: [
+      { kind: 'fragment', type: 'region', id: 'inner', sections: [{ steps: [msg('m', 'a', 'a')] }] },
+    ] }] }],
+  });
+  const bars = sequenceLayout({
+    participants,
+    steps: Array.from({ length: 14 }, () => ({ kind: 'activate', participant: 'a' })),
+  });
+  expect(Math.min(...fragments.fragments.map((f) => f.box.x))).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...bars.activations.map((a) => a.box.x + a.box.width))).toBeLessThanOrEqual(bars.width);
+});
