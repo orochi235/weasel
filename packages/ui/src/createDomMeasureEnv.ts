@@ -28,7 +28,11 @@ export function createDomMeasureEnv(element: Element): MeasureEnv {
     text(text, font) {
       const context = measureContextIn(element.ownerDocument);
       if (!context) return { width: 0, ascent: font.size * 0.8, descent: font.size * 0.2 };
-      context.font = `${font.style ?? 'normal'} ${font.weight ?? 400} ${font.size}px ${serializeFontFamilies(font.family ?? '') || 'sans-serif'}`;
+      const prefix = `${font.style ?? 'normal'} ${font.weight ?? 400} ${font.size}px`;
+      const family = serializeFontFamilies(font.family ?? '') || 'sans-serif';
+      context.font = '10px sans-serif';
+      context.font = `${prefix} sans-serif`;
+      if (family !== 'sans-serif') context.font = `${prefix} ${family}`;
       const m = context.measureText(text);
       const extent = { width: m.width, ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent };
       return trimsToCaps(element) ? { ...extent, capHeight: context.measureText('H').actualBoundingBoxAscent } : extent;
