@@ -1,5 +1,7 @@
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import {
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useLayoutEffect,
@@ -229,18 +231,49 @@ export function useFitScale(): FitScale | null {
   return useContext(FitContext)?.scale ?? null;
 }
 
+function sameProps(a: object, b: object, plainDepth: number): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length
+    && keys.every((key) => Object.hasOwn(b, key) && sameContent(getOwn(a, key), getOwn(b, key), plainDepth));
+}
+
+function sameContent(a: unknown, b: unknown, plainDepth: number): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length
+      && a.every((item, index) => sameContent(item, b.at(index), plainDepth));
+  }
+  if (isValidElement<object>(a) || isValidElement<object>(b)) {
+    return isValidElement<object>(a) && isValidElement<object>(b) && a.type === b.type && a.key === b.key
+      && sameProps(a.props, b.props, 1);
+  }
+  if (isPlainObject(a) || isPlainObject(b)) {
+    return isPlainObject(a) && isPlainObject(b) && (plainDepth === 0 || sameProps(a, b, plainDepth - 1));
+  }
+  return (typeof a === 'function' && typeof b === 'function')
+    || (a !== null && b !== null && typeof a === 'object' && typeof b === 'object');
+}
+
 /**
  * One label that shortens to fit: the form at the enclosing {@link FitScope}'s
  * step, or its last where it has fewer. Outside any scope it shows the first.
+ * Use a new key to refit changes hidden in component state, callbacks, or class instances.
  */
 export function FitLabel({ forms }: { forms: readonly ReactNode[] }) {
   const scope = useContext(FitContext);
   const register = scope?.register;
   const depth = forms.length;
-  // Text forms re-register as their text changes, so the scope fits the new text from its full forms; forms holding
-  // elements count only how many there are.
-  const content = forms.every((f) => typeof f === 'string' || typeof f === 'number') ? forms.join('\u0000') : depth;
-  useLayoutEffect(() => register?.(depth), [register, depth, content]);
+  const active = useRef<{ forms: readonly ReactNode[]; register: typeof register; release?: () => void } | null>(null);
+  useLayoutEffect(() => {
+    const previous = active.current;
+    if (previous?.register === register && sameContent(previous?.forms, forms, 1)) return;
+    previous?.release?.();
+    active.current = { forms, register, release: register?.(depth) };
+  });
+  useLayoutEffect(() => () => {
+    active.current?.release?.();
+    active.current = null;
+  }, []);
   const step = scope?.step ?? 0;
   return <>{forms[Math.min(step, depth - 1)]}</>;
 }
