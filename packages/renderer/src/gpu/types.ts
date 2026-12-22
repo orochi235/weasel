@@ -312,7 +312,7 @@ export interface GpuDevice {
   beginPass(desc: GpuPassDesc): void;
   endPass(): void;
   /** Restore shared canvas framebuffer state after offscreen drawing. */
-  restoreCanvasBinding?(viewport: GpuRect, scissor: GpuRect | null): void;
+  restoreCanvasBinding?(desc: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void;
   setViewport(rect: GpuRect): void;
   setScissor(rect: GpuRect | null): void;
   /** Zero the stencil bits `mask` holds, inside the scissor. */

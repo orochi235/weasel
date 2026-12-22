@@ -167,11 +167,11 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     deleteTarget(this.gl, this.cache, target as GlTarget);
   }
 
-  restoreCanvasBinding(viewport: GpuPassDesc['viewport'], scissor: NonNullable<GpuPassDesc['scissor']> | null): void {
+  restoreCanvasBinding({ viewport, scissor }: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void {
     this.beginFrame();
     this.cache.bindFramebuffer(null);
     this.cache.setViewport(viewport);
-    this.cache.setScissor(scissor);
+    this.cache.setScissor(scissor ?? null);
   }
 
   beginPass(desc: GpuPassDesc): void {

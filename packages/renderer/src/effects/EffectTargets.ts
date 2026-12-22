@@ -2,8 +2,8 @@
  * Offscreen color buffers for effect passes, pooled per renderer by size.
  * Nothing is allocated until a group with effects asks for one. A group's
  * buffer covers only what its effects read and change inside the target it
- * joins (`effectsWindow`), so sizes vary from group to group; a size no group
- * borrowed in a frame is freed at the start of the next.
+ * joins (`effectsWindow`), so sizes vary from group to group. A buffer stays
+ * pooled while either kind of frame still uses it.
  *
  * Clips and even-odd fills live in the stencil buffer, and an offscreen target
  * does not share the canvas's, so every target here has a stencil of its own.
@@ -62,7 +62,7 @@ export class EffectTargets {
 
   /** At the start of a frame: take back every target still out on loan — a
    *  frame that threw inside a group with effects never released the one it
-   *  was drawing into — and free every one the last frame did not borrow. */
+   *  was drawing into — and retire targets neither kind of recent frame borrowed. */
   reclaim(frame: FrameKind = 'color'): void {
     this.idIdle = frame === 'id' ? 0 : this.idIdle + 1;
     const kept: Pooled[] = [];
