@@ -6,7 +6,7 @@ import {
   type AnchorSet, type ReachToMeetOptions, type OpenPathEnd, type PenAnchor, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
-import { anchorDataPatch, commitOps, type Op, type PathNode, reshapeOps, operandPathNodes, pathOperationTags } from '@weasel-js/core';
+import { anchorDataPatch, commitOps, type Op, type PathNode, reshapeOps, operandPathNodes, pathNodesOf, type AnyScene, pathOperationTags } from '@weasel-js/core';
 import {
   outlinesBesides, pressOf, scenePathNodes, strokeOutlines, strokeReachPref, type StrokePress, type StrokePressParams,
 } from '../shared/scenePaths';
@@ -111,12 +111,15 @@ function extendEnds(
 /** What Reach would make of each node it reaches. */
 function planExtend(deps: ActionDeps | undefined, params?: Readonly<ReachToMeetParams>): Map<string, Extended> {
   const out = new Map<string, Extended>();
-  const all = scenePathNodes(deps);
   const editing = deps?.editAnchors?.editingId;
   const press = deps ? pressOf(deps, params) : null;
   const opts = extendOptions(params);
-  const subjects = press ? endNearPress(all, press) : editing
-    ? all.filter((n) => n.id === editing).map((node) => ({ node, ends: endsAt(node.path, deps!.editAnchors!.selectedAnchors) }))
+  const scene = deps?.scene as AnyScene | undefined;
+  const edited = editing && deps?.editAnchors?.getEditablePath(editing);
+  const subjects = press ? endNearPress(scenePathNodes(deps), press) : editing
+    ? (scene && edited && edited.kind === 'polygon' ? pathNodesOf(scene, [editing]).map((node) => ({
+      node: { ...node, path: edited }, ends: endsAt(edited, deps!.editAnchors!.selectedAnchors),
+    })) : [])
     : operandPathNodes(deps).map((node) => ({ node, ends: openPathEnds(node.path) }));
   const outlines = subjects.length > 0 ? strokeOutlines(deps) : new Map<string, never>();
   for (const { node, ends } of subjects) {
