@@ -1,6 +1,6 @@
 import { setOwn } from '@weasel-js/registry';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefAlias } from '../index';
-import { claimSectionKey, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
+import { claimLeafKeys, claimSectionKey, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, rekeyMembers, uniqueKey, uniqueLeafKey, validKey } from './schemaKeys';
 import {
   checkFits, childrenOf, editChildren, insertAt, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf,
   type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
