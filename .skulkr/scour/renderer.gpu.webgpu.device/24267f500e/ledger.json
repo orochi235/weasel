@@ -3,6 +3,7 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+  "packages/renderer/src/gpu/webgpu/canvasClaims.ts",
   "packages/renderer/src/gpu/webgpu/deviceLoss.ts",
   "packages/renderer/src/gpu/webgpu/flags.ts",
   "packages/renderer/src/gpu/webgpu/openWebGPU.ts",
@@ -79,6 +80,61 @@
    "at": "2026-12-20T04:51:54.209Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.381519,
+   "minutes": 1.8204333333333333,
+   "at": "2026-12-22T16:42:37.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3866814,
+   "minutes": 1.8828166666666668,
+   "at": "2026-12-22T16:44:34.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3621033,
+   "minutes": 1.5110999999999999,
+   "at": "2026-12-22T16:46:06.332Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.39289419999999997,
+   "minutes": 2.1988666666666665,
+   "at": "2026-12-22T16:48:21.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3570082,
+   "minutes": 1.7624,
+   "at": "2026-12-22T16:50:10.342Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -234,7 +290,9 @@
     "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
     "packages/renderer/src/shaders/CustomPrograms.ts",
     "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
-    "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts"
+    "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
+    "packages/renderer/src/draw/retained.ts"
    ],
    "size": "design",
    "cause": "viewport compensation depends on an optional shader binding",
@@ -245,7 +303,11 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
@@ -253,7 +315,11 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -469,6 +535,252 @@
      4
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "A failed device request can hand callers an already-lost device",
+   "where": "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts:36 (open)",
+   "severity": "medium",
+   "scenario": "The adapter becomes invalid between `requestAdapter` and `requestDevice`, such as during a GPU restart. WebGPU can fulfill the device request with an already-lost device. The loss reaction clears the shared slot, but the current callers still receive the dead device and select WebGPU instead of falling back. A subsequent request can succeed while a renderer already built on the dead device stays blank.",
+   "size": "function",
+   "cause": "loss observation invalidates the cache without checking the opening result",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A documented texture uniform can overwrite a different texture via the array naming convention",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:214 (textureName)",
+   "severity": "low",
+   "scenario": "A custom program declares and uses independent `detail_0` and `detail_1` textures, each with its own matching sampler, as allowed by the documented WGSL texture naming rules. If a draw still supplies a registered texture under the old uniform name `detail` after a shader re-registration, `has('detail')` accepts it and `setTexture` writes `detail_0`. GLSL ignores the undeclared `detail` name, and on WGSL the extra uniform can overwrite an explicitly supplied `detail_0`, depending on object entry order.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslNames.ts"
+   ],
+   "size": "design",
+   "cause": "numeric suffixes implicitly introduce public sampler names",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Nested uniform arrays advertise a smaller flat input than they consume",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:67 (glslType)",
+   "severity": "low",
+   "scenario": "A custom WGSL shader has a group-1 uniform member `weights: array<array<vec4f, 2>, 2>` and a draw supplies its sixteen components in a Float32Array. Reflection reports `vec4[2]` because it takes the outer count and recursively drops the inner count. `draw/customShader.ts` rejects the valid sixteen numbers against an eight-number limit. Supplying eight numbers passes that check but fills only the first of the two outer entries.",
+   "fix": [
+    "packages/renderer/src/draw/customShader.ts"
+   ],
+   "size": "design",
+   "cause": "recursive array reflection discards inner dimensions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Texture setters write uniforms the caller never looked up",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:300 (setTexture)",
+   "severity": "medium",
+   "scenario": "A caller creating a GpuProgram looks up only the uniforms it intends to set, then calls the same texture-binding code for multiple shader variants. A declared sampler excluded from lookup still receives a texture on WGSL, even though `has` returns false and the GpuProgram contract says that names omitted from lookup are ignored by every setter. The equivalent GL call ignores the assignment.",
+   "size": "function",
+   "cause": "texture setters bypass the lookup guard",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.test.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Reflected sampler arrays can advertise slots that silently ignore textures set on them",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:174 (collectTextureArrays)",
+   "severity": "low",
+   "scenario": "A registered shader retains u_tex_0 and u_tex_2 after removing the middle sample. Reflection advertises a three-element sampler array. A caller supplying three textures can write indices 0 and 2, while index 1 is silently ignored because the slot is missing and the bounds check still accepts 1. Either the array representation should reject the hole or the lookup should expose the actual supported indices.",
+   "size": "function",
+   "cause": "maximum suffix treated as a dense binding count",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Registering a WGSL shader can return successfully for a compile failure the caller was told it could catch",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:236 (settle)",
+   "severity": "medium",
+   "scenario": "Call WeaselRenderer.registerProgram inside a try/catch with a new WGSL program whose reflected declarations are valid but whose fragment function returns an undefined name. The documented call goes through compileCustomProgram to settle before getCompilationInfo has resolved. Registration returns normally, the program is installed, and after the async diagnostic draws silently skip it apart from a console error. The public API needs a way to await the ShaderCompileError it promises callers can catch.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts",
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous settlement treats pending WebGPU diagnostics as success",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Canvas readback can return a frame from before the drawing buffer was resized",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:266 (readCanvas)",
+   "severity": "medium",
+   "scenario": "Render into a 640 by 480 canvas, resize it to 800 by 600, then resize it back to 640 by 480 before rendering again. The canvas's own drawing buffer has been reset, but readCanvas returns the old pixels because the private frame texture survived and its dimensions again match. The same stale frame can survive into a subsequent pass that loads rather than clears its color.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "design",
+   "cause": "dimensions used as a proxy for canvas resize history",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Disposing an old GPU wrapper twice revokes its replacement's canvas",
+   "where": "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:274 (dispose)",
+   "severity": "medium",
+   "scenario": "Open a canvas through openWebGPU, dispose the returned device, open a replacement on the same canvas, then call the first device's dispose again from a second cleanup path. The old device unconfigures the replacement's context and erases its claim, so the replacement cannot present and a third open can take the canvas. Disposing a released wrapper should leave the current owner alone.",
+   "size": "function",
+   "cause": "teardown lacks an ownership or disposed check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A queue flush can change the active viewport and scissor without a setter call",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuFrame.ts:129 (begin), packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:166 (setViewport), packages/renderer/src/gpu/webgpu/WebGPUDevice.ts:173 (setScissor)",
+   "severity": "low",
+   "scenario": "Begin a pass with a reusable rect covering the left half, issue a draw, then update that rect to describe the right half for a future pass. A write to a buffer used by the first draw flushes and resumes the current pass. The resumed pass picks up the right-half rect, while the first draw used the left half and no viewport or scissor setter ran in between. The pass should retain the values passed when its state was set.",
+   "size": "function",
+   "cause": "pass state keeps caller-owned rectangles by reference",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Bindings are charged to both shader stages regardless of where they are used",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuProgram.ts:371 (layoutEntry)",
+   "severity": "low",
+   "scenario": "A documented complete WGSL module uses nine distinct texture/sampler pairs for vertex displacement via textureSampleLevel and eight other pairs for fragment shading, in distinct bindings across groups 0 and 1. Each stage is within WebGPU's default limit of sixteen sampled textures and sixteen samplers. The explicit layout marks every pair visible to both stages, so layout creation exceeds both limits and the shader cannot draw.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslReflect.ts"
+   ],
+   "size": "design",
+   "cause": "unconditional vertex and fragment visibility",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A large canvas can render successfully but read back transparent pixels",
+   "where": "packages/renderer/src/gpu/webgpu/requestRendererDevice.ts:36 (open)",
+   "severity": "low",
+   "scenario": "On an adapter exposing a 16384-pixel texture limit, render a 10240 × 10240 backing canvas, such as a 5120 × 5120 canvas at 2× DPR, then capture the full canvas through readCanvasPixels. Device creation requests the larger texture limit while leaving maxBufferSize at its 256 MiB default. Readback creates one staging buffer of 400 MiB, so buffer validation fails and the map failure returns an all-zero image instead of the rendered pixels.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "function",
+   "cause": "staging allocation exceeds the device's buffer limit",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -491,13 +803,20 @@
   "lines": 3304
  },
  "firstArea": "renderer.gpu.webgpu_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "2241175b7d5b06b1efd9897d28107b5535625910",
  "fixMoves": [
   {
    "run": 713,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  },
+  {
+   "run": 775,
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "52408d5c484eb7ee61864de33e080568a4c0127e",
    "changed": true
   }
  ],
@@ -508,7 +827,33 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.997,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "41fe058caacafa330b6283510702e6af7ca39870",
+   "to": "2241175b7d5b06b1efd9897d28107b5535625910",
+   "kept": 0.985
   }
  ],
- "lines": 1040
+ "lines": 1040,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "52408d5c484eb7ee61864de33e080568a4c0127e",
+   "to": "41fe058caacafa330b6283510702e6af7ca39870",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "41fe058caacafa330b6283510702e6af7ca39870",
+   "to": "41fe058caacafa330b6283510702e6af7ca39870",
+   "changed": false
+  }
+ ]
 }

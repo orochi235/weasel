@@ -7,6 +7,7 @@
   "packages/renderer/src/gpu/samplerIndex.ts",
   "packages/renderer/src/gpu/samplingMerge.ts",
   "packages/renderer/src/gpu/textureSize.ts",
+  "packages/renderer/src/gpu/textureWrite.ts",
   "packages/renderer/src/gpu/types.ts",
   "packages/renderer/src/gpu/uniformTypes.ts",
   "packages/renderer/src/gpu/vertexLayout.ts",
@@ -117,6 +118,73 @@
    "at": "2026-11-29T05:47:59.885Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1504122,
+   "minutes": 0.0797,
+   "at": "2026-12-22T15:56:57.220Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.341982,
+   "minutes": 1.43335,
+   "at": "2026-12-22T15:58:25.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3277342,
+   "minutes": 1.3353000000000002,
+   "at": "2026-12-22T15:59:48.494Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.37365780000000004,
+   "minutes": 1.5608166666666667,
+   "at": "2026-12-22T16:01:24.501Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3773288,
+   "minutes": 1.8514666666666668,
+   "at": "2026-12-22T16:03:18.385Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.32641809999999993,
+   "minutes": 1.3904999999999998,
+   "at": "2026-12-22T16:04:45.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -139,6 +207,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D1"
    }
   },
   {
@@ -160,6 +232,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D2"
    }
   },
   {
@@ -186,7 +262,11 @@
      4
     ]
    },
-   "confidence": "likely"
+   "confidence": "likely",
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D3"
+   }
   },
   {
    "id": "D4",
@@ -211,6 +291,10 @@
      2,
      6
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D4"
    }
   },
   {
@@ -233,6 +317,10 @@
     "claude": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D5"
    }
   },
   {
@@ -287,6 +375,10 @@
      4,
      6
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D6"
    }
   },
   {
@@ -312,6 +404,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D7"
    }
   },
   {
@@ -331,6 +427,10 @@
     "claude": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D8"
    }
   },
   {
@@ -356,6 +456,10 @@
      5,
      9
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D9"
    }
   },
   {
@@ -379,6 +483,10 @@
     "claude": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D10"
    }
   },
   {
@@ -403,7 +511,11 @@
    },
    "fix": [
     "packages/renderer/src/gpu/webgl/GlProgram.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D11"
+   }
   },
   {
    "id": "D13",
@@ -426,8 +538,624 @@
     "claude": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Canvas readback on a caller-supplied WebGL context created without preserveDrawingBuffer only warns and still reads the framebuffer, so it can return zeroed pixels instead of the visible frame",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:270",
+   "severity": "",
+   "scenario": "A caller supplies a WebGL context lacking preserveDrawingBuffer and reads the canvas back after the browser has discarded its contents; the read returns zeroed pixels instead of the visible frame",
+   "cause": "readback proceeds with only a warning when the supplied context does not preserve its drawing buffer",
+   "recurs": "D11",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Packed texture uploads reject byte views that the GPU API accepts",
+   "where": "packages/renderer/src/gpu/webgl/glResources.ts:143 (upload)",
+   "severity": "medium",
+   "scenario": "Upload RGBA8 from a Uint32Array of packed pixels, or patch it with the same view. The declared packed-byte API accepts the view and the subtexture length check passes, but WebGL requires an unsigned byte view for UNSIGNED_BYTE and rejects the upload. Whole writes can still update the tracked dimensions after the rejected call.",
+   "size": "function",
+   "cause": "upload forwards the original view instead of its bytes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Setting a declared sampler-array element can throw after link optimization",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:276 (setTexture)",
+   "severity": "medium",
+   "scenario": "Declare a four-element sampler array and only sample element zero in the shader. GL can report an active length of one. A caller using the declared array metadata can set element one, but the eager assignment makes the setter throw instead of ignoring the optimized-out element.",
+   "size": "function",
+   "cause": "active sampler length used as declared length",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A sampler can be set without its name being looked up",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:276 (setTexture)",
+   "severity": "medium",
+   "scenario": "Look up only one of two active sampler names, then call setTexture on the other. It changes the second sampler because link reflection prepopulated samplerUnits, although the GPU program contract says setters ignore names left out of lookup.",
+   "size": "function",
+   "cause": "reflected units bypass lookup filtering",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Pick attachment mipmaps survive a clear or draw of new ids, leaving stale mip levels",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:176 (beginPass)",
+   "severity": "medium",
+   "scenario": "Generate mipmaps for an id target's exposed ids texture, then clear or redraw that target and sample the ids texture minified in a later pass. The higher levels still contain the old ids. The pass invalidates only the color texture's mip chain.",
+   "size": "function",
+   "cause": "only the first attachment has its mipmaps invalidated",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Frame reset preserves stale draw-buffer settings for pick targets",
+   "where": "packages/renderer/src/gpu/webgl/glCache.ts:40 (reset)",
+   "severity": "medium",
+   "scenario": "On a shared GL context, another renderer binds the existing pick framebuffer and disables its second attachment between frames. The next beginFrame resets most cached state, but a color clear or draw requesting both attachments skips drawBuffers if the last cached setting was both. Pick pixels remain stale.",
+   "size": "function",
+   "cause": "per-framebuffer draw-buffer cache survives shared-context reset",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Canvas readback reads through a default framebuffer read buffer that has been disabled",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:276 (readCanvasSync)",
+   "severity": "low",
+   "scenario": "A shared-context caller sets the default framebuffer's read buffer to NONE. Reading a painted renderer canvas then binds the default framebuffer but leaves NONE selected. GL rejects readPixels, so the returned array is transparent black even on a preserved canvas.",
+   "size": "line",
+   "cause": "readback resets pack state but inherits read-buffer selection",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Multisample target bytes are computed from the requested sample count instead of the allocated storage",
+   "where": "packages/renderer/src/gpu/webgl/glTargets.ts:48 (createTarget)",
+   "severity": "medium",
+   "scenario": "Request a two-sample target on a device that allocates four samples for RGBA8. GL rounds the renderbuffer allocation up, but target.samples reports two and target.bytes counts half of the color storage actually allocated.",
+   "size": "function",
+   "cause": "requested sample count reused as actual renderbuffer count",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An ImageBitmap from another window bypasses the alpha conversion",
+   "where": "packages/renderer/src/gpu/webgl/bitmapCanvas.ts:30 (withFlagHonoringSource)",
+   "severity": "low",
+   "scenario": "Pass a straight-alpha bitmap made by a same-origin iframe as an ImageBitmap source for a premultiplied texture. It can fail the current window's instanceof check and be uploaded directly. The bitmap upload ignores WebGL's premultiply flag, so ordinary translucent pixels stay straight and blend too brightly.",
+   "size": "function",
+   "cause": "realm-specific bitmap detection",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Deleting the current program leaves its GL resources bound",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:106 (deleteProgram)",
+   "severity": "low",
+   "scenario": "Dispose the last renderer after a draw while the application retains the canvas and GL context. Deleting the current program forgets the cache entry and flags the program for deletion, but GL keeps the program and attached shaders alive until another program is bound. No subsequent draw is required after disposal.",
+   "size": "function",
+   "cause": "deletion does not release the current program binding",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glCache.ts"
+   ],
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Sampler array element names allocate duplicate texture units",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:276 (setTexture)",
+   "severity": "medium",
+   "scenario": "Look up tex[0] and tex[1] in an active sampler array, set the first by setTexture('tex[0]', first), then replace it by setTexture('tex', replacement, 0). The first call reassigns element zero to a newly allocated unit. The second changes the originally reserved unit, so the shader still samples first. Repeated aliases across a shader already using every available unit can also allocate a unit beyond the device limit.",
+   "size": "function",
+   "cause": "sampler aliases allocate independently of reflected array bindings",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Disposing the last renderer leaves the device's context-restore listener installed",
+   "where": "packages/renderer/src/gpu/webgl/WebGLDevice.ts:30 (constructor)",
+   "severity": "low",
+   "scenario": "Create and dispose the last renderer on a retained canvas. Its WebGLDevice still has a restore callback on that canvas, and that callback still reacquires the parallel-compile extension even with no renderer using it. A canvas retained after teardown also retains the device through the closure. A subsequently retained renderer needs the listener again.",
+   "size": "function",
+   "cause": "anonymous restore listener has no teardown",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Frame reset does not restore color output that other code on a shared context disabled, so the renderer's color output stays off across frames",
+   "where": "packages/renderer/src/gpu/webgl/glCache.ts:36 (GlCache.reset)",
+   "severity": "medium",
+   "scenario": "A client sharing the WebGL context disables draw outputs with drawBuffers after a renderer frame. For the default framebuffer, the next frame never selects BACK again, so its clear and color draws disappear. For an id framebuffer left bound after endPass, a changed draw buffer can also survive reset because the per-framebuffer cache keeps its old entry and skips reapplying the same requested routing.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "function",
+   "cause": "draw-buffer routing is excluded from shared-context state restoration",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Explicit picking outputs are reported as absent",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:66 (constructor)",
+   "severity": "medium",
+   "scenario": "A custom GLSL program writes the pick color at location 1 and uses the documented ids:false option → writesIds is false because injection was skipped, so the renderer can omit its pick output.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "design",
+   "cause": "output capability inferred from source rewriting",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A failed packed whole-image write records the requested size",
+   "where": "packages/renderer/src/gpu/webgl/glResources.ts:221 (writeTexture)",
+   "severity": "medium",
+   "scenario": "Replace an 8×8 RGBA8 texture with a 16×16 image backed by a 256-byte view after forgetting to grow the upload buffer → GL rejects texImage2D and keeps the 8×8 image, while the wrapper records 16×16. A subsequent patch at x=8 passes wrapper validation and is dropped by GL.",
+   "fix": [
+    "packages/renderer/src/gpu/textureWrite.ts",
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "function",
+   "cause": "whole upload lacks byte-length validation before metadata updates",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The intermediate MSAA blit still resolves a partial rectangle",
+   "where": "packages/renderer/src/gpu/webgl/glTargets.ts:117 (resolve)",
+   "severity": "medium",
+   "scenario": "Resolve an edge tile smaller than the retained scratch target on ANGLE Metal → the first blit still requests the partial multisample resolve that the rendering traps guide says is unreliable. The staged path is supposed to resolve the whole scratch target first and crop only the single-sampled copy.",
+   "size": "line",
+   "cause": "cropped dimensions used in the multisample leg",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Target creation reports success for incomplete framebuffers",
+   "where": "packages/renderer/src/gpu/webgl/glTargets.ts:48 (createTarget)",
+   "severity": "medium",
+   "scenario": "Allocate a stencil target at a sample count taken from the canvas on a device where RGBA8 and DEPTH24_STENCIL8 round that request to different supported counts → the framebuffer is incomplete, but the caller gets a target and its subsequent clears and draws fail. TileTextures requests color and stencil with the same canvas-derived count.",
+   "size": "function",
+   "cause": "attachment sample counts and framebuffer completeness go unchecked",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An unloaded image is sized from its layout box",
+   "where": "packages/renderer/src/gpu/textureSize.ts:6 (textureSize)",
+   "severity": "low",
+   "scenario": "Assign a URL to an HTMLImageElement created with new Image(64, 64) and submit it before decoding finishes. Its natural dimensions are zero but its configured width and height are 64. The helper reports a 64×64 source even though there are no decoded texels, allowing the attachment-size check to accept a replacement that cannot upload.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "line",
+   "cause": "zero intrinsic size treated as absent",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Raw integer writes can disconnect a sampler from its assigned texture unit",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:237 (set1i)",
+   "severity": "low",
+   "scenario": "A caller looks up two samplers, uses the conventional GLSL uniform1i-style set1i call to select unit 0 on the second, then assigns each sampler a different texture with setTexture. setTexture trusts the previous reflected assignment and leaves the second shader uniform pointing at unit 0. Both samplers read the first texture.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "design",
+   "cause": "generic integer setter and texture setter share sampler state without coordination",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Deferred uniform lookup keeps the caller's list by reference, so later mutations to a scratch list change which uniforms are looked up",
+   "where": "packages/renderer/src/gpu/webgl/GlProgram.ts:155 (lookupUniforms)",
+   "severity": "low",
+   "scenario": "A caller reuses a string array to look up the uniforms of two programs, clearing and refilling it after each call. A synchronous link records the names present at each call. With parallel compile, the first pending lookup retains the scratch array and reads the second program's names when it settles, so the first program's setters silently stop working. lookupUniformArrays likewise retains the caller's map and declaration records.",
+   "size": "function",
+   "cause": "deferred lookup retains caller-owned mutable inputs",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "createTexture keeps the caller's sampling options object by reference, so mutating it makes a later explicit setSampling have no effect",
+   "where": "packages/renderer/src/gpu/webgl/glResources.ts:193 (createTexture)",
+   "severity": "medium",
+   "scenario": "Create a texture with a mutable options object whose min filter is nearest. Change that object's min filter to linear and call setSampling with the updated object. The texture's cached sampling was aliased to the input, so the equality test says nothing changed and GL continues using nearest.",
+   "size": "line",
+   "cause": "cached GL state aliases caller-owned sampling options",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   },
+   "movedTo": {
+    "area": "renderer.gpu.webgl",
+    "id": "D32"
    }
   }
  ],
- "lines": 1674
+ "lines": 1674,
+ "reviewAt": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+ "fixMoves": [
+  {
+   "run": 125,
+   "after": 9,
+   "from": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "kept": 0.974,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "moved",
+   "after": 15,
+   "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "moved",
+   "after": 15,
+   "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "moved",
+   "after": 15,
+   "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "changed": false
+  }
+ ]
 }

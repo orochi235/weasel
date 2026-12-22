@@ -69,6 +69,50 @@
    "at": "2026-12-05T23:38:20.979Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4040853,
+   "minutes": 1.8210499999999998,
+   "at": "2026-12-22T16:23:42.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3780221,
+   "minutes": 1.6244333333333334,
+   "at": "2026-12-22T16:25:23.961Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.42883990000000005,
+   "minutes": 1.9682166666666667,
+   "at": "2026-12-22T16:27:29.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.44411,
+   "minutes": 2.0646166666666668,
+   "at": "2026-12-22T16:29:35.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -450,6 +494,155 @@
      5
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Resolving into a multisampled destination throws after encoding a render pass",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:242 (encodeResolve)",
+   "severity": "medium",
+   "scenario": "Create two 4× offscreen targets and call the typed resolve API with the second as destination and a nonempty in-bounds rectangle. The source resolve pass is encoded, then dropMips dereferences the destination's null color. The API should reject the unsupported destination before recording commands or express the single-sampled destination requirement in its types.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "design",
+   "cause": "destination sample count is unconstrained",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Canvas pixels from before a resize can reappear",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:178 (CanvasTarget.frameTexture)",
+   "severity": "medium",
+   "scenario": "Draw on a canvas, resize it while the renderer is idle, read the canvas, then restore its original dimensions before the next draw. The first read returns zeros but leaves the old attachments alive. The second read returns the pre-resize frame because its dimensions match again. A resize should clear the preserved frame.",
+   "size": "design",
+   "cause": "size mismatch leaves the previous frame eligible for reuse",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/targetRect.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Empty targets can report zero bytes for allocated attachments",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:100 (createTarget)",
+   "severity": "low",
+   "scenario": "Create the 0×10 multisampled stencil target exercised by WebGPUDevice.test.ts. Both native textures are 1×10 and use four samples per pixel, but target.bytes reports zero. Single-sampled color and ID textures have the same accounting discrepancy at level zero.",
+   "size": "function",
+   "cause": "memory accounting uses logical dimensions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A fully clipped resolve allocates a full-size intermediate texture",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:226 (encodeResolve)",
+   "severity": "low",
+   "scenario": "Resolve a 4× multisampled 2048×2048 source into a single-sampled target with x at the destination's right edge. The copy rectangle is empty, but the source gains a 16 MiB resolved texture that stays allocated until target deletion, and the encoder records an MSAA resolve. Clipping can establish that there is no work before either operation.",
+   "size": "function",
+   "cause": "multisample resolve precedes rectangle clipping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A semicolon inside a WGSL directive comment breaks shader assembly",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:105 (assembleCustomWgsl), packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts:39 (assembleEffectWgsl)",
+   "severity": "low",
+   "scenario": "Start a registered shader's WGSL with `diagnostic(off, /* compatibility; see shader notes */ derivative_uniformity);` followed by the required fragment or effect function. The directive is legal WGSL, but liftDirectives cuts it at the semicolon in the comment. The generated prelude is inserted inside that comment and the rest of the directive appears after the prelude, so the shader fails to compile.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts"
+   ],
+   "size": "function",
+   "cause": "directive terminator matched inside comments",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A valid WGSL stage attribute written with spaces is not recognized as an entry point, so a complete custom module is sent through the snippet wrapper",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:92 (declaresEntryPoints)",
+   "severity": "low",
+   "scenario": "Register a complete module through the documented wgsl.frag form, with `@ vertex fn vs` and its own fragment entry point. The WGSL attribute grammar allows whitespace between the @ token and the name. The detector requires them to be adjacent, so assembly appends entry points which call snippet functions the program never supplied. The complete module should be passed through and its stage declarations reflected.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgslLexical.ts",
+    "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+   ],
+   "size": "function",
+   "cause": "stage detection treats two WGSL tokens as one",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -468,8 +661,38 @@
     "at": "2026-11-26T05:21:43.597Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3304
  },
  "lines": 1142,
- "firstArea": "renderer.gpu.webgpu_2"
+ "firstArea": "renderer.gpu.webgpu_2",
+ "reviewAt": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+ "fixMoves": [
+  {
+   "run": 376,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "to": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d876da8094fc59da73811cd15f44cb159f40b435",
+   "to": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+   "kept": 0.922
+  }
+ ]
 }
