@@ -418,7 +418,7 @@ describe('loadCsfModule', () => {
       const stories = loadCsfModule(
         {
           default: {},
-          Defaulted: { render: (args: Record<string, unknown> = {}) => (args ? null : null) },
+          Defaulted: { render: (/* default */ args: Record<string, unknown> = {} /* args */) => (args ? null : null) },
           Rest: { render: (...a: unknown[]) => (a ? null : null) },
           Method: { render(args: unknown = {}) { return args ? null : null; } },
           __forgeArgTypes,
