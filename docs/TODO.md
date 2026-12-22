@@ -1138,3 +1138,10 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   `measure` parameter; apps/chart's `endTextEdit` (`ChartWorkspace.tsx`) passes it to both. Reading it back from
   history is not sound (an open journal's edits, a zero history limit, a restyle). Closes when neither fold function
   infers a write from text, with a test where the text differs from a fresh compile but the editor did not write.
+- **(P2) [agent] [scour] A scoped unit's offset is added to sizes as well as positions: `resolveScoped`
+  (`packages/quantity/src/scope.ts`) and `resolveUnit` always add the offset, and prefs' `unitScopedPrefUnit` adds it
+  to every `measure: 'length'` leaf, width as well as x.** (2026-12-22; scour area quantity.units, D52.) Add a length
+  counterpart in quantity (the unit's factor times `lengthInRoot`, no offset), document `resolveScoped` as for
+  positions only and correct the `scopesOf` doc, and let a prefs length leaf say whether it is a position or a size so
+  only positions take the offset. Closes when a scoped width and a scoped x resolve differently by exactly the offset,
+  in quantity and in a prefs form.
