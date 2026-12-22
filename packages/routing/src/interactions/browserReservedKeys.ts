@@ -8,7 +8,7 @@
  * the union across Chrome, Safari, Firefox and Edge on macOS, Windows and
  * Linux, and errs toward listing a chord.
  */
-import { isApplePlatform, type KeySpec } from '@weasel-js/gestures';
+import { isApplePlatform, matchKey, type KeySpec } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import { usKeysTyping } from './layoutKeys';
 
@@ -94,10 +94,10 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
 const codeKey = (code: string): string | undefined =>
   getOwn(CODE_KEYS, code) ?? /^(?:Key|Digit|Numpad)(.)$/.exec(code)?.[1]?.toLowerCase() ?? (/^[A-Z]/.test(code) ? code.toLowerCase() : undefined);
 
-/** The keys a spec fires on: its `key`s, a non-Latin letter also as the US-layout keys it is typed on, and each
+/** Additional keys a spec fires on: a non-Latin letter as the US-layout keys it is typed on, and each
  *  `code` as the US-layout key it names. */
-const keysOf = (spec: KeySpec): string[] => [
-  ...lower(spec.key).flatMap((k) => [k, ...usKeysTyping(k)]),
+const alternateKeysOf = (spec: KeySpec): string[] => [
+  ...lower(spec.key).flatMap(usKeysTyping),
   ...(spec.code === undefined ? [] : (typeof spec.code === 'string' ? [spec.code] : [...spec.code]).flatMap((c) => codeKey(c) ?? [])),
 ];
 
@@ -111,11 +111,11 @@ const stronger = (a: Policy, b: Policy): Policy =>
  *  `null` when none. `mod` and the key it stands for there (Meta on Apple, Ctrl elsewhere) are one
  *  key, as in `matchModifiers`. Off Apple, Meta is the Windows or Super key the desktop keeps. */
 export function browserReservedChord(spec: KeySpec, apple = isApplePlatform()): ReservedChord | null {
-  const keys = keysOf(spec);
+  const keys = alternateKeysOf(spec);
   const m = spec.mods ?? {};
   const mod = stronger(m.mod, apple ? m.meta : m.ctrl);
   for (const c of BROWSER_RESERVED_CHORDS) {
-    if (!keys.includes(c.key) || c.platform === (apple ? 'other' : 'apple')) continue;
+    if (!(matchKey(c.key, spec.key) || keys.includes(c.key)) || c.platform === (apple ? 'other' : 'apple')) continue;
     const mods = apple
       ? allows(mod, c.mod === true) && allows(m.ctrl, c.ctrl === true)
       : allows(mod, c.mod === true || c.ctrl === true) && allows(m.meta, c.meta === true);

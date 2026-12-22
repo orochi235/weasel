@@ -166,3 +166,8 @@ describe('browserReservedChord', () => {
     expect(browserReservedChord({ kind: 'key', key: 'l', mods: { meta: true, alt: true } }, false)).toBeNull();
   });
 });
+
+it('recognizes reserved chords written with key aliases', () => {
+  expect(browserReservedChord({ kind: 'key', key: 'Esc', mods: { mod: true, shift: true } }, false)?.use).toMatch(/Task Manager/);
+  expect(browserReservedChord({ kind: 'key', key: 'Space', mods: { mod: true } }, true)?.use).toMatch(/Spotlight/);
+});
