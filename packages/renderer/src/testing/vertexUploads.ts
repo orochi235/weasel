@@ -24,7 +24,7 @@ export function createUploadTracker(recorder: GLRecorder): UploadTracker {
         if (upload.stride === undefined) {
           throw new Error('vertexUploads: no vertexAttribPointer was recorded for the uploaded buffer.');
         }
-        return [{ stride: upload.stride, data: upload.data }];
+        return [{ stride: upload.stride, data: upload.data.slice() }];
       });
     },
   };

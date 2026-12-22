@@ -92,3 +92,14 @@ it('restores the default layout when the bound vertex array is deleted', () => {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   expect(createUploadTracker(recorder).uploads()[0].stride).toBe(2);
 });
+
+it('gives each reader its own copy of uploaded vertices', () => {
+  const recorder = createGLRecorder();
+  const { gl } = recorder;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([1, 2]), gl.STATIC_DRAW);
+  const tracker = createUploadTracker(recorder);
+  tracker.uploads()[0].data.fill(0);
+  expect(tracker.uploads()[0].data).toEqual(new Float32Array([1, 2]));
+});
