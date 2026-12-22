@@ -20,6 +20,7 @@ const ALLOWED = new Map([
   ['packages/react/src/scheduledFrame.ts', ['the gate itself: `useVisibleRaf` schedules each loop\'s frame here, on its target\'s window', 2]],
   ['packages/forge/src/test/runStory.tsx', 'not a loop: a story test waits for one painted frame before checking faults'],
   ['packages/forge/src/frame/afterPaint.ts', 'not a loop: a story waits for one painted frame after its fonts settle before announcing it rendered'],
+  ['packages/forge/src/frame/a11yHighlight.ts', 'not a loop, and not React-owned: a layout change re-places the accessibility outlines one frame later, so a burst of changes measures once'],
   ['packages/text-dom/src/testing/overlayReady.ts', 'test helper, not a loop: waits a bounded number of frames for the edit overlay to mount and settle'],
   ['packages/react/src/testing/renderSettled.tsx', ['test helper, not a loop: swaps the frame functions to hold the frames an async act would otherwise never outlast, and puts them back', 6]],
   ['packages/react/src/testing/leakProbe.ts', ['test helper, not a loop: wraps the frame and interval functions to count what a tree leaves scheduled, and puts them back', 4]],
