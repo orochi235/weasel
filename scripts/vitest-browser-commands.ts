@@ -168,6 +168,12 @@ const pointer: BrowserCommand<[steps: PointerStep[]]> = async (ctx, steps) => {
   }
 };
 
+/** Take the real mouse off the page. One tab runs many files and the mouse stays where the last left it, so
+ *  whatever a later file draws under it is hovered: a menu bar with a menu open switches to the title there. */
+const parkMouse: BrowserCommand<[]> = async (ctx) => {
+  await ctx.page.mouse.move(-1, -1);
+};
+
 /** Two clicks at a client point of the test's frame, the first release's
  *  handling followed by a `stallMs` long task: the second click happens on time
  *  and is handled once the stall ends. */
@@ -235,7 +241,7 @@ const renderInNode: BrowserCommand<[renders: object[], page?: string]> = async (
 export const browserCommands = {
   renderInNode,
   grantClipboard, holdClipboard, dropClipboard, armDownload, takeDownload, collectGarbage, settleFrame,
-  watchRequests, pointer, clickAcrossStall, forcedColors, reducedMotion,
+  watchRequests, pointer, parkMouse, clickAcrossStall, forcedColors, reducedMotion,
 };
 
 declare module 'vitest/browser' {
@@ -249,6 +255,7 @@ declare module 'vitest/browser' {
     settleFrame: () => Promise<void>;
     watchRequests: () => Promise<void>;
     pointer: (steps: PointerStep[]) => Promise<void>;
+    parkMouse: () => Promise<void>;
     clickAcrossStall: (at: [x: number, y: number], stallMs: number) => Promise<void>;
     renderInNode: (renders: object[], page?: string) => Promise<NodeRenders>;
     forcedColors: (mode: 'active' | 'none') => Promise<void>;

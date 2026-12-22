@@ -39,7 +39,7 @@ export function MenuRow(props: {
   /** A click the browser follows itself, such as a new-tab one: only the menu closes. */
   onLeave(): void;
   /** A primary-button release over the row; `modified` for a link released with Meta, Ctrl or Shift held. */
-  onRelease(modified: boolean): void;
+  onRelease(modified: boolean, pointerId: number): void;
   /** A color row's picker is open. */
   picking: boolean;
   onPicked(): void;
@@ -76,7 +76,7 @@ export function MenuRow(props: {
     'aria-expanded': e.kind === 'submenu' ? expanded : picks ? props.picking : undefined,
     'aria-controls': e.kind === 'submenu' && expanded ? props.controls : undefined,
     onPointerMove: (ev: PointerEvent) => { if (onRow(ev)) props.onHover(ev); },
-    onPointerUp: (ev: PointerEvent) => { if (ev.button === 0 && !e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev)); },
+    onPointerUp: (ev: PointerEvent) => { if (ev.button === 0 && !e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev), ev.pointerId ?? 0); },
     onClick,
   };
   const content = (

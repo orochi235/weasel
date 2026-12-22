@@ -101,7 +101,7 @@ describe('a row released over while a release runs it', () => {
       <OpenPanels
         open={{ seq: 1, entries: [{ kind: 'item', key: 'a', label: 'A', run: ran }], client: { x: 0, y: 0 }, source: 'pointer' }}
         close={() => {}}
-        releaseRuns
+        releasePointer={0}
       />,
     );
     fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'A' }), { button: 1 });

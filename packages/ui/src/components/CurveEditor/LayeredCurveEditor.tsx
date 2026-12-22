@@ -104,7 +104,10 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
   const { register, layers, onLeaveRef } = useLayerRegistry();
   const plotRef = useRef<Plot2DHandle | null>(null);
-  useEffect(watchMenuKeys, []);
+  useEffect(() => {
+    const view = plotRef.current?.svg?.ownerDocument.defaultView;
+    return view ? watchMenuKeys(view) : undefined;
+  }, []);
 
   const { snapshot, record, undo, redo } = useLayerHistory(layers);
 

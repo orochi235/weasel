@@ -68,7 +68,7 @@ function Target({ openOnMount }: { openOnMount?: boolean }) {
     <div>
       <RegisterActions actions={actions} />
       <ContextMenuHost />
-      <div className={s.target} onContextMenu={onContextMenu}>Right-click here</div>
+      <div className={s.target} tabIndex={0} onContextMenu={onContextMenu}>Right-click here or press Shift+F10</div>
       <p>Last ran: {last ?? 'nothing yet'}</p>
     </div>
   );

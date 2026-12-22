@@ -62,3 +62,20 @@ it('leaves focus where it went when it left the menu before the menu closed', ()
   expect(screen.queryByRole('menu')).toBeNull();
   expect(document.activeElement).toBe(elsewhere);
 });
+
+it('leaves focus in another menu when the context menu closes', () => {
+  render(<App />);
+  act(() => { trigger().focus(); });
+  openMenu();
+  const other = document.createElement('div');
+  other.setAttribute('role', 'menu');
+  other.tabIndex = -1;
+  document.body.append(other);
+  try {
+    act(() => { other.focus(); });
+    act(() => { host!.close(); });
+    expect(document.activeElement).toBe(other);
+  } finally {
+    other.remove();
+  }
+});

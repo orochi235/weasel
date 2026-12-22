@@ -18,10 +18,12 @@ it('a redraw of the same menu keeps the highlight and an open submenu', () => {
   const { rerender } = render(<OpenPanels open={opened([item('a'), sub('more', [item('x'), item('y')])])} close={close} />);
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' });
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowRight' });
-  fireEvent.keyDown(screen.getAllByRole('menu')[1]!, { key: 'End' });
+  const submenu = screen.getAllByRole('menu')[1]!;
+  fireEvent.keyDown(submenu, { key: 'End' });
   rerender(<OpenPanels open={opened([item('new'), item('a'), sub('more', [item('x'), item('y'), item('z')])])} close={close} />);
   const menus = screen.getAllByRole('menu');
   expect(menus).toHaveLength(2);
+  expect(menus[1]).toBe(submenu);
   expect(active(menus[0]!)).toBe(screen.getByRole('menuitem', { name: 'more' }).id);
   expect(active(menus[1]!)).toBe(screen.getByRole('menuitem', { name: 'y' }).id);
   expect(screen.getByRole('menuitem', { name: 'z' })).toBeTruthy();
@@ -73,4 +75,13 @@ it('the host redrawing its open menu when a def of its id comes keeps the highli
   act(() => { host!.define({ id: 'm', menu: pref.group('', { paste: pref.action('paste') }) }); });
   expect(screen.getByRole('menuitem', { name: 'Paste' })).toBeTruthy();
   expect(active(screen.getByRole('menu'))).toBe(screen.getByRole('menuitem', { name: 'Copy' }).id);
+});
+
+it('recovers panel focus when a redraw removes the focused field', () => {
+  const close = vi.fn();
+  const text: MenuEntry = { kind: 'text', key: 'name', label: 'Name', value: 'Layer', set: vi.fn() };
+  const { rerender } = render(<OpenPanels open={opened([text, item('keep')])} close={close} />);
+  act(() => { screen.getByRole('textbox', { name: 'Name' }).focus(); });
+  rerender(<OpenPanels open={opened([item('keep')])} close={close} />);
+  expect(document.activeElement).toBe(screen.getByRole('menu'));
 });

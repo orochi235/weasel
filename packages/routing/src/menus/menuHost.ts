@@ -20,11 +20,14 @@ export interface MenuOpenRequest {
   world?: Point;
   params?: Record<string, unknown>;
   source?: 'pointer' | 'keyboard';
+  /** The opener’s reading direction, when known. */
+  dir?: 'ltr' | 'rtl';
 }
 
 /** The menu on screen. `seq` changes on every open, so a renderer remounts. */
 export interface OpenMenu {
   seq: number;
+  label?: string;
   entries: readonly MenuEntry[];
   client: Point;
   under?: MenuRect;
@@ -32,6 +35,7 @@ export interface OpenMenu {
   side?: MenuSide;
   world?: Point;
   source: 'pointer' | 'keyboard';
+  dir?: MenuOpenRequest['dir'];
 }
 
 /** Holds the declared menus and the one open menu. */
@@ -53,7 +57,7 @@ interface MenuStore {
   readonly listeners: ReturnType<typeof createEmitter>;
   open: OpenMenu | null;
   /** The id of the menu open and how to resolve it again, so a def of that id coming or going redraws it. */
-  shown: { id: string; resolve(): readonly MenuEntry[] } | null;
+  shown: { id: string; resolve(): Pick<OpenMenu, 'label' | 'entries'> | undefined } | null;
   seq: number;
 }
 
@@ -99,19 +103,19 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     return def ? resolveMenu(def, src, req.world, req.params) : [];
   };
   /** The menu of `id` resolved again for `req`, or none once a menu opened from a hit no longer answers it. */
-  const resolveAgain = (id: string, req: MenuOpenRequest): readonly MenuEntry[] => {
+  const resolveAgain = (id: string, req: MenuOpenRequest) => {
     const def = mergeMenuDefs(defs, src.activeTool()).find((d) => d.id === id);
-    if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return [];
-    return resolveMenu(def, src, req.world, req.params);
+    if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return undefined;
+    return { label: def.menu.name, entries: resolveMenu(def, src, req.world, req.params) };
   };
 
   /** Redraws the open menu when a def of its id comes or goes, closing it when nothing is left to show. */
   const changed = (id: string) => {
     const { open, shown } = store;
     if (!open || shown?.id !== id) return;
-    const entries = shown.resolve();
-    if (!entries.length) return close();
-    store.open = { ...open, entries };
+    const resolved = shown.resolve();
+    if (!resolved?.entries.length) return close();
+    store.open = { ...open, ...resolved };
     emit();
   };
 
@@ -136,9 +140,10 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
       }
       store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req) };
       store.open = {
-        seq: ++store.seq, entries, client: req.client, world: req.world,
+        seq: ++store.seq, label: def.menu.name, entries, client: req.client, world: req.world,
         ...(req.under ? { under: req.under } : {}),
         ...(req.side ? { side: req.side } : {}),
+        ...(req.dir ? { dir: req.dir } : {}),
         source: req.source ?? 'pointer',
       };
       emit();
