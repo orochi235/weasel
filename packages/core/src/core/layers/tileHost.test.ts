@@ -4,6 +4,7 @@ import type { View } from 'core/viewport/view';
 import { drawLayers, type RenderLayer } from './render';
 import { createTileHost, type TileBaker } from './tileHost';
 import { GUTTER } from './tileSplit';
+import type { LayerDims } from './dims';
 import type { TileOptions } from './tiles';
 
 const DIMS = { width: 400, height: 300, dpr: 1 };
@@ -338,4 +339,25 @@ it('excludes planning and live drawing from the shared bake allowance', () => {
   host.endFrame();
   expect(host.stats().baked).toBe(2);
   expect(host.stats().bakeMs).toBe(0);
+});
+
+it('passes the plane flag to split and whole bakes', () => {
+  const baker = fakeBaker();
+  const begin = vi.spyOn(baker, 'begin');
+  const whole = vi.spyOn(baker, 'bake');
+  const host = createTileHost(baker, { ms: Infinity, tiles: 4 }, () => 0);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  for (const inPlane of [true, undefined] as const) {
+    const draws = vi.fn((_view: View, _dims: LayerDims): DrawCommand[] => []);
+    const dims = inPlane ? { ...DIMS, inPlane } : DIMS;
+    host.layerFrame('layer', { tilePx: 64 }, view, dims, draws, [inPlane]);
+    host.endFrame();
+    expect(draws).toHaveBeenCalled();
+    for (const [, bakeDims] of draws.mock.calls) {
+      expect(bakeDims).toMatchObject({ bake: true });
+      expect('inPlane' in bakeDims ? bakeDims.inPlane : undefined).toBe(inPlane);
+    }
+  }
+  expect(begin).toHaveBeenCalled();
+  expect(whole).toHaveBeenCalled();
 });
