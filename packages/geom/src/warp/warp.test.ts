@@ -137,3 +137,10 @@ describe('path warps', () => {
     close(finer.mesh.points[12], { x: 60, y: 35 }, 1e-9);
   });
 });
+
+it('warps the closing cubic of a single-anchor loop', () => {
+  const loop = new PathBuilder().moveTo(0, 0).curveTo(100, 0, 0, 100, 0, 0).close().build();
+  expect(pathToAnchors(loop).anchors[0]).toHaveLength(1);
+  const warped = warpPath(loop, ({ x, y }) => ({ x, y }));
+  expect(Array.from(warped.commands)).toContain(PATH_C);
+});
