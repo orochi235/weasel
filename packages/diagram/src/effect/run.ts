@@ -90,6 +90,7 @@ export function paintRun(
     }
     return next;
   });
+  let world: ReturnType<typeof worldPosesOf>;
   const used = new Set(specs.map((spec) => spec.id as string));
   for (const spec of specs) {
     const id = spec.id as string;
@@ -98,7 +99,8 @@ export function paintRun(
     if (note === undefined) continue;
     const labelId = freshId(`${id}/cost`, used, { bare: true });
     used.add(labelId);
-    out.push(costSpec(labelId, spec, specs.filter((s) => owner(s) === id), stages.get(id)!, note, entry?.error !== undefined));
+    world ??= worldPosesOf(specs, RIGID_POSE_COMPOSITION);
+    out.push(costSpec(labelId, spec, specs.filter((s) => owner(s) === id), world, stages.get(id)!, note, entry?.error !== undefined));
   }
   return out;
 }
@@ -159,7 +161,7 @@ function dimmed(data: DiagramSpec['data']): DiagramSpec['data'] {
  *  title's face a size down and its title's color, or `PROBLEM_COLOR` for an
  *  error: its first row, or for a symbol with no rows, the first text
  *  anchored to it. */
-function costSpec(id: string, stage: DiagramSpec, own: readonly DiagramSpec[], of: EffectStage, text: string, problem: boolean): DiagramSpec {
+function costSpec(id: string, stage: DiagramSpec, own: readonly DiagramSpec[], world: ReadonlyMap<string, unknown>, of: EffectStage, text: string, problem: boolean): DiagramSpec {
   const title = own.find((s) => s !== stage && (s.data as { text?: string }).text !== undefined);
   const titleData = (title?.data ?? {}) as { style?: { fontFamily: string; fontSize: number }; fill?: unknown };
   const fontSize = Math.round((titleData.style?.fontSize ?? 12) * COST_SCALE);
@@ -168,7 +170,6 @@ function costSpec(id: string, stage: DiagramSpec, own: readonly DiagramSpec[], o
   const width = estimatedWidth(text, style);
   const height = Math.ceil(fontSize * 1.2);
   // In world: the cost sits at the top level, and the stage's own text is stored in its frame.
-  const world = worldPosesOf([stage, ...own], RIGID_POSE_COMPOSITION);
   const box = world.get(stage.id as string) as { x: number; y: number; width: number };
   // Above the stage's own text standing over the box too, as a symbol's title does with control from below.
   const top = Math.min(box.y, minOf(own.flatMap((s) => {
