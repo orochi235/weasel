@@ -6384,3 +6384,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): When another `runStory` starts in the same document, the earlier run rejects and
   releases its host. Resolving the earlier run would let a test pass even if its play or check never finished.
+
+## Shared tile bake budget
+
+- 2026-12-22 (the fixer's call): Layers waiting for the shared bake budget take turns with the first bake allowance, in the order they started waiting.

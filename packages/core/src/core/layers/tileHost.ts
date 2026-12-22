@@ -156,6 +156,8 @@ export function createTileHost(
   let opened = false;
   /** Bakes asked for this frame, finished or not, which the tile budget counts. */
   let asked = 0;
+  const waiting = new Set<string>();
+  let reserved: string | undefined;
   /** Each damage feed's boxes this frame: `since()` drains a feed, so layers sharing one read it once. */
   const damageRead = new Map<TileDamage, ReturnType<TileDamage['since']>>();
   const damageOf = (feed: TileDamage) => damageRead.get(feed) ?? damageRead.set(feed, feed.since()).get(feed)!;
@@ -165,6 +167,7 @@ export function createTileHost(
     opened = true;
     owes = false;
     asked = 0;
+    reserved = waiting.values().next().value;
     damageRead.clear();
     stats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
     // Every texture went with the context: start over.
@@ -194,7 +197,12 @@ export function createTileHost(
         stats.liveDraws++;
         return draw(view, dims);
       };
-      if (l.backdrop) return drawLive();
+      const hasTurn = reserved === layerId;
+      if (hasTurn) reserved = undefined;
+      if (l.backdrop) {
+        waiting.delete(layerId);
+        return drawLive();
+      }
 
       const scheme = pyramid.cache.scheme;
       const box = worldBox(view, dims);
@@ -220,10 +228,13 @@ export function createTileHost(
       const frame = runTilePyramid(l, { box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
         ms: Infinity, clock,
         get tiles() {
-          return layerAsked + (share.paused || remainingMs() <= 0 ? 0 : share.tiles - asked);
+          if (share.paused || remainingMs() <= 0 || (reserved !== undefined && share.ms !== Infinity)) return layerAsked;
+          return layerAsked + Math.max(0, share.tiles - asked - (reserved === undefined ? 0 : 1));
         },
       });
+      if (hasTurn || !frame?.pending) waiting.delete(layerId);
       if (!frame) return drawLive();
+      if (frame.pending > 0 && (hasTurn || layerAsked === 0)) waiting.add(layerId);
       if (layerAsked > 0 || frame.pending === 0) l.bakes.prune(++l.bakeFrame);
       if (frame.fading || (!share.paused && (frame.pending > 0 || l.bakes.inFlight))) owes = true;
       if (frame.live) return drawLive();
@@ -245,6 +256,7 @@ export function createTileHost(
         if (!l.seen) {
           clearLayer(l);
           layers.delete(id);
+          waiting.delete(id);
           continue;
         }
         l.seen = false;

@@ -1109,11 +1109,12 @@ the tile and records nothing for the view (its level-of-detail record, for one).
 
 **A frame.** The level is the coarsest at least as sharp as the screen, `ceil(log2(px per unit))`,
 held until `log2` passes a boundary by 1/16. A frame bakes, under the canvas's budget (10 ms and 4
-tiles, always at least one), the floor, then missing tiles on screen nearest the center, then stale
+tiles, always at least one when baking is enabled), the floor, then missing tiles on screen nearest the center, then stale
 ones, then the level a zoom out lands on and a ring past the screen leaning the way the view moves. A
 missing tile is drawn from the nearest held tile up to 8 levels above, sampling its part, with held
 tiles up to 2 levels below drawn over that. When the screen and the floor would break the byte bound,
-the screen drops a level. While anything is wanted or fading, the host asks for another frame.
+the screen drops a level. Layers waiting for bake time take turns receiving the first bake allowance.
+While tiles are wanted and baking is enabled, or while tiles are fading, the host asks for another frame.
 
 **A change of level.** The level on screen stays, its tiles resampled, until every tile of the next one
 that was on screen when the zoom asked for it is in; then the whole view fades from one to the other, so

@@ -312,3 +312,18 @@ it('uses the default count when the tile count is explicitly undefined', () => {
   frame(tiledLayer({ tilePx: 64 }, []), host, { x: 0, y: 0, scale: { x: 1, y: 1 } });
   expect(baker.baked).toBe(4);
 });
+
+it.each([2, 3])('shares a single bake slot across %i busy layers', (count) => {
+  const host = createTileHost(fakeBaker(), { tiles: 1 }, () => 0);
+  const layers = Array.from({ length: count }, () => [] as string[]);
+  for (let f = 0; f < count; f++) {
+    layers.forEach((draws, i) => {
+      const layer = tiledLayer({ tilePx: 64, fadeMs: 0 }, draws);
+      host.layerFrame(String(i), layer.tiles!, { x: 0, y: 0, scale: { x: 1, y: 1 } }, DIMS,
+        (view, dims) => layer.draw(null, view, dims), undefined);
+    });
+    host.endFrame();
+    expect(host.stats().baked).toBe(1);
+  }
+  expect(layers.map((draws) => draws.filter((draw) => draw === 'bake').length)).toEqual(layers.map(() => 4));
+});
