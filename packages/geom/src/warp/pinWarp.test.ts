@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withCorner } from '../paths/cornerSpec';
 import { PathBuilder } from '../paths/builder';
 import type { Point } from '../paths/cubicMath';
 import { addSymmetric, factorSymmetric, symmetricRows } from './profileCholesky';
@@ -260,4 +261,33 @@ describe('pinWarpMesh', () => {
     }
     expect(even / (T.length / 3)).toBeGreaterThan(0.6);
   });
+});
+
+it('keeps inspection edits out of later solves', () => {
+  const shape = square();
+  const pins = [{ from: { x: 10, y: 10 }, to: { x: 20, y: 20 } }];
+  const first = pinWarpSolve(shape, pins)!;
+  const original = {
+    vertices: first.mesh.vertices.slice(),
+    triangles: first.mesh.triangles.slice(),
+    pinVertex: first.mesh.pinVertex.slice(),
+  };
+  first.mesh.vertices.fill(0);
+  first.mesh.triangles.fill(0);
+  first.mesh.pinVertex.fill(-1);
+  expect(pinWarpSolve(shape, pins)?.mesh).toEqual(original);
+});
+
+it('lands a dragged pin just inside the fill at its target', () => {
+  const from = { x: 50, y: 1 }, to = { x: 60, y: 1 };
+  const center = { x: 50, y: 50 };
+  const map = pinWarpMap(square(), [{ from: center, to: center }, { from, to }]);
+  close(map(from), to);
+});
+
+it('snaps a pin outside the visible rounded corner to the outline', () => {
+  const shape = withCorner(square(), 0, { shape: 'round', radius: 30 });
+  const mesh = pinWarpMesh(shape, [{ x: 2, y: 2 }]);
+  const i = 2 * mesh.pinVertex[0];
+  expect(mesh.vertices[i] + mesh.vertices[i + 1]).toBeCloseTo(60 - 30 * Math.SQRT2, 0);
 });

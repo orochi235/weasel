@@ -5,7 +5,7 @@
  * weights, extended past its edge.
  */
 import type { ArapMesh } from './arap';
-import { pointSegmentDistance2 } from '../points2';
+import { pointSegmentDistance2, segmentT } from '../points2';
 
 /** A triangle and a point's weights on its three corners. */
 export interface MeshSpot {
@@ -13,6 +13,7 @@ export interface MeshSpot {
   w0: number;
   w1: number;
   w2: number;
+  boundary?: [number, number, number];
 }
 
 const EPS = 1e-9;
@@ -33,14 +34,24 @@ function weights(V: Float64Array, T: Uint32Array, t: number, x: number, y: numbe
 /** How far outside its triangle a spot lies, in weight terms; 0 inside. */
 const outside = (s: MeshSpot) => Math.max(0, -s.w0, -s.w1, -s.w2);
 
-/** The squared distance from `(x, y)` to triangle `t`'s edges. */
-function edgeDistance2(V: Float64Array, T: Uint32Array, t: number, x: number, y: number): number {
-  let d = Infinity;
+function nearestEdge(V: Float64Array, T: Uint32Array, t: number, x: number, y: number): { edge: number; distance: number } {
+  let edge = 0, distance = Infinity;
   for (let e = 0; e < 3; e++) {
     const a = T[3 * t + e], b = T[3 * t + (e + 1) % 3];
-    d = Math.min(d, pointSegmentDistance2(x, y, V[2 * a], V[2 * a + 1], V[2 * b], V[2 * b + 1]));
+    const d = pointSegmentDistance2(x, y, V[2 * a], V[2 * a + 1], V[2 * b], V[2 * b + 1]);
+    if (d < distance) { distance = d; edge = e; }
   }
-  return d;
+  return { edge, distance };
+}
+
+function projectOntoEdge(V: Float64Array, T: Uint32Array, spot: MeshSpot, edge: number, x: number, y: number): MeshSpot {
+  const end = (edge + 1) % 3;
+  const a = T[3 * spot.tri + edge], b = T[3 * spot.tri + end];
+  const t = segmentT(x, y, V[2 * a], V[2 * a + 1], V[2 * b], V[2 * b + 1]);
+  const boundary: [number, number, number] = [0, 0, 0];
+  boundary[edge] = 1 - t;
+  boundary[end] = t;
+  return { ...spot, boundary };
 }
 
 /** A lookup of the spot each point of the plane takes in `mesh`, through a bucket grid. */
@@ -71,7 +82,7 @@ export function meshLocator(mesh: ArapMesh): (x: number, y: number) => MeshSpot 
   return (x, y) => {
     const ci = cell(x, x0, cw), cj = cell(y, y0, ch);
     let best: MeshSpot | null = null;
-    let bestD = Infinity, bestOut = Infinity;
+    let bestD = Infinity, bestOut = Infinity, bestEdge = 0;
     // Widen the search ring by ring until a triangle holds the point, or the
     // nearest found is no farther than any triangle not yet met can be.
     for (let r = 0; r < side; r++) {
@@ -83,16 +94,22 @@ export function meshLocator(mesh: ArapMesh): (x: number, y: number) => MeshSpot 
             const s = weights(V, T, t, x, y);
             if (!s) continue;
             const o = outside(s);
-            if (o <= EPS) return s;
-            const d = edgeDistance2(V, T, t, x, y);
-            if (d < bestD || (d === bestD && o < bestOut)) { bestD = d; bestOut = o; best = s; }
+            if (o === 0) return s;
+            const { edge, distance } = nearestEdge(V, T, t, x, y);
+            if (o <= EPS) return projectOntoEdge(V, T, s, edge, x, y);
+            if (distance < bestD || (distance === bestD && o < bestOut)) {
+              bestD = distance;
+              bestOut = o;
+              bestEdge = edge;
+              best = s;
+            }
           }
         }
       }
       // A triangle first met past ring r lies wholly in cells at least r cells from this one.
-      if (best && bestD <= (r * step) ** 2) return best;
+      if (best && bestD <= (r * step) ** 2) break;
     }
-    return best;
+    return best && projectOntoEdge(V, T, best, bestEdge, x, y);
   };
 }
 

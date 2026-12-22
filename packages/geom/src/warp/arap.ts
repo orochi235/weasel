@@ -14,7 +14,7 @@
  */
 import { buildPiece, placePiece, rigidRound, similaritySolve, type Piece } from './arapPiece';
 import { energyAt, leastOf, nextEps, restEnergy, startingEps, turnedOver, untangleEnergy, untangleRound } from './injective';
-import { stepMemory } from './lbfgs';
+import { forget, stepMemory } from './lbfgs';
 
 /** A triangle mesh at rest: interleaved `x, y` vertices and vertex-index triples. */
 export interface ArapMesh {
@@ -191,7 +191,9 @@ export function createArapSolver(mesh: ArapMesh, pinned: readonly number[]): Ara
             const settled = step.moved <= SETTLED * piece.size || s.energy - step.energy <= SETTLED_ENERGY * (step.energy - s.rest);
             s.pos = step.pos;
             if (s.eps > 0) {
-              s.eps = nextEps(leastOf(step.terms), s.eps, s.energy, step.energy);
+              const eps = nextEps(leastOf(step.terms), s.eps, s.energy, step.energy);
+              if (eps !== s.eps) forget(s.memory);
+              s.eps = eps;
               s.energy = energyAt(step.terms, s.eps);
             } else {
               s.energy = step.energy;

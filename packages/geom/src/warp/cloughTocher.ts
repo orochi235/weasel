@@ -142,7 +142,7 @@ function evaluate(o: Float64Array, base: number, w: readonly number[], d: readon
 /**
  * The smooth map carrying `mesh` onto its vertices placed at `at`, read at a
  * point's spot. A spot outside its triangle, a point off the mesh, takes the
- * value and derivative at the nearest weights inside it and steps on from
+ * value and derivative at the closest point on its edge and steps on from
  * there in a straight line, so the map runs on smoothly past the outline
  * without the cubic's growth far from it. Each triangle's
  * ordinates are built the first time a point lands in it.
@@ -157,10 +157,8 @@ export function cloughTocherMap(mesh: ArapMesh, frames: RestFrames, at: Float64A
     if (!built[t]) { buildOrdinates(V, T, at, J, t, ordinates.subarray(2 * ORDINATES * t, 2 * ORDINATES * (t + 1))); built[t] = 1; }
     const base = 2 * ORDINATES * t;
     const w = [spot.w0, spot.w1, spot.w2];
-    if (w[0] >= 0 && w[1] >= 0 && w[2] >= 0) return evaluate(ordinates, base, w);
-    const clamped = w.map((v) => Math.max(0, v));
-    const sum = clamped[0] + clamped[1] + clamped[2];
-    const near = clamped.map((v) => v / sum);
-    return evaluate(ordinates, base, near, w.map((v, i) => v - near[i]));
+    const { boundary } = spot;
+    if (!boundary) return evaluate(ordinates, base, w);
+    return evaluate(ordinates, base, boundary, w.map((v, i) => v - boundary[i]));
   };
 }

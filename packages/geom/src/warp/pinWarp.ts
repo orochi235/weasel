@@ -104,7 +104,13 @@ export function pinWarpSolve(
   if (pins.length === 0) return null;
   const rig = ensureRig(source, pins);
   const vertices = solveRig(rig, pins, opts);
-  return vertices ? { mesh: rig.mesh, vertices } : null;
+  if (!vertices) return null;
+  const mesh = {
+    vertices: rig.mesh.vertices.slice(),
+    triangles: rig.mesh.triangles.slice(),
+    pinVertex: rig.mesh.pinVertex.slice(),
+  };
+  return { mesh, vertices };
 }
 
 /** How many points a rig remembers the spot of before starting over. */
