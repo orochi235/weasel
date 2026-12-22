@@ -42,7 +42,7 @@ export interface OpsApplier {
 }
 
 /** The part of a `PathEditState` the dep reads and writes. */
-export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'getStoredId' | 'setExtensions'>;
+export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions'>;
 /** The same, with the change notice chrome reading the dep waits on. */
 export type EditAnchorsStateSource = EditAnchorsStateRef & Partial<Pick<PathEditState, 'subscribe'>>;
 
@@ -85,6 +85,9 @@ export function useEditAnchorsDepSource(
     const ad = adapterRef.current;
     const state = stateRef.current;
     const effectiveId = state.getEditingId();
+    const storedId = state.getStoredId();
+    const ownsEdit = (live: EditAnchorsStateRef, clearing: boolean): boolean =>
+      storedId !== '' && live.getStoredId() === storedId && (clearing || live.getEditingId() === storedId);
     // Anchor selection and the marquee belong to one specific edited node, so never
     // hand them out alongside an empty id.
     const selectedAnchors = effectiveId ? state.getSelectedAnchors() : EMPTY_ANCHOR_SELECTION;
@@ -96,7 +99,7 @@ export function useEditAnchorsDepSource(
       // resolved: a drag holds the dep from its press, and the edit can change under it.
       setEditingId(id: string | null) {
         const live = stateRef.current;
-        const was = live.getEditingId();
+        const was = live.getStoredId();
         const next = id ?? '';
         if (was !== next) {
           registry.get('dispatchTrace')?.recordModeSwitch(
@@ -115,15 +118,15 @@ export function useEditAnchorsDepSource(
       selectedAnchors,
       setSelectedAnchors(next: Iterable<number>) {
         const live = stateRef.current;
-        if (!live.getEditingId()) return;
         const set = new Set(next);
+        if (!ownsEdit(live, set.size === 0)) return;
         if (set.size > 0) live.setSelectedMark(null);
         live.setSelectedAnchors(set);
       },
       selectedMark: effectiveId ? state.getSelectedMark() : null,
       setSelectedMark(mark) {
         const live = stateRef.current;
-        if (!live.getEditingId()) return;
+        if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
         live.setSelectedMark(mark);
       },
@@ -131,7 +134,7 @@ export function useEditAnchorsDepSource(
       marquee,
       setMarquee(rect) {
         const live = stateRef.current;
-        if (!live.getEditingId()) return;
+        if (!ownsEdit(live, rect === null)) return;
         live.setMarquee(rect);
       },
       // A getter, for the same reason.
