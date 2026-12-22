@@ -77,7 +77,10 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
   const { scratch } = p;
   if (scratch.part === 'box' || scratch.part === 'mark') return { data: p.data, label: '' };
   if (scratch.part === 'head') {
-    const index = geometry.columns.filter((c) => c.x < local.x).length;
+    const column = geometry.columns.find((c) => c.id === scratch.id);
+    if (column === undefined) return { data: p.data, label: '' };
+    const center = column.x + (at.x - p.start.x);
+    const index = geometry.columns.filter((c) => c.x < center).length;
     return { data: moveParticipant(p.data, scratch.id, index), label: 'Move participant' };
   }
   if (scratch.part === 'end') {
