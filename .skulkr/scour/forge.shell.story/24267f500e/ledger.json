@@ -1,0 +1,221 @@
+{
+ "area": "forge.shell.story",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/forge/src/shell/Crumbs.css",
+  "packages/forge/src/shell/Crumbs.tsx",
+  "packages/forge/src/shell/FrameView.tsx",
+  "packages/forge/src/shell/GlobalsToolbar.tsx",
+  "packages/forge/src/shell/IndexTrial.tsx",
+  "packages/forge/src/shell/RouteKnobs.tsx",
+  "packages/forge/src/shell/StoryBody.tsx",
+  "packages/forge/src/shell/StoryGlobalsContext.ts",
+  "packages/forge/src/shell/StoryScroller.tsx",
+  "packages/forge/src/shell/StoryTrial.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.129524,
+   "minutes": 0.06316666666666666,
+   "at": "2026-12-05T03:09:41.397Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
+   "findings": 0
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2293696,
+   "minutes": 1.8274666666666666,
+   "at": "2026-12-20T06:05:36.656Z",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4709092,
+   "minutes": 1.72525,
+   "at": "2026-12-20T06:07:20.766Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The breadcrumb clips its own keyboard focus outline",
+   "where": "packages/forge/src/shell/Crumbs.css:6 (.fg-crumbs)",
+   "severity": "low",
+   "scenario": "Tab to the first ancestor button in a trial title. Its box starts at the clipping edge of the breadcrumb, and the positive outline offset places the left focus stroke outside that edge. The focus ring is clipped even with enough width for the entire title.",
+   "fix": [
+    "packages/forge/src/shell/Crumbs.css"
+   ],
+   "size": "line",
+   "cause": "external focus outline inside an overflow clip",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A globals change leaves a failed in-document story stuck on its error",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:44 (StoryTrial), packages/forge/src/shell/StoryBody.tsx:22 (StoryBody)",
+   "severity": "medium",
+   "scenario": "A story or decorator throws for the currently selected global, and the user changes that global to a working value. The body receives the new globals, but StoryHost still displays its caught error because the reset key advances only for config or state changes. An isolated story retries on the equivalent globals message.",
+   "fix": [
+    "packages/forge/src/shell/StoryBody.tsx",
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "the boundary's reset key omits effective globals",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An in-document story can have its first intentional null state overwritten",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:35 (StoryTrial)",
+   "severity": "medium",
+   "scenario": "Open an already loaded story with nullable state and an initializer that returns an object. The instrument initializes the state when it adds the trial. When the story later calls setState(null) to clear it, StoryTrial runs the initializer again and replaces the clear. An isolated session only seeds in init.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "live null state is mistaken for provisional state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A Live comparison stays faulted after changing the argument that caused its error",
+   "where": "packages/forge/src/shell/StoryBody.tsx:22 (StoryBody)",
+   "severity": "medium",
+   "scenario": "A lens compares an argument override that causes its copy to throw. Change that override to a working value while keeping the same Live lens and factor. StoryCopy supplies the new config, but it forwards the main trial's reset key, so the copy's boundary stays faulted until an unrelated main-trial update or a remount.",
+   "fix": [
+    "packages/forge/src/shell/loupe/LiveCopies.tsx",
+    "packages/forge/src/shell/StoryBody.tsx"
+   ],
+   "size": "function",
+   "cause": "the copy's boundary resets on the original trial's config identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A provisional inline story's initializer can fail outside its story boundary",
+   "where": "packages/forge/src/shell/StoryTrial.tsx:40 (StoryTrial)",
+   "severity": "medium",
+   "scenario": "Open a story while its instrument is still loading, then let its initialState throw, as covered for isolated stories in FrameController.test.tsx. The provisional trial's null state sends execution through this effect, and the exception bypasses StoryHost and the onError callback. A framed trial reports a fault for that same initializer failure.",
+   "fix": [
+    "packages/forge/src/shell/StoryTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "initializer runs in an unguarded effect above the story boundary",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Opening a story from a live index copy replaces the source trial",
+   "where": "packages/forge/src/shell/IndexTrial.tsx:25 (IndexTrial)",
+   "severity": "low",
+   "scenario": "Focus a plain story link in a live copy of a component index and activate it. The same open callback is shared with the source view, so the action swaps the source index trial and changes the workshop URL. An isolated index copy receives no trial id in FrameView, so its equivalent open message leaves the source trial and route alone.",
+   "fix": [
+    "packages/forge/src/shell/IndexTrial.tsx"
+   ],
+   "size": "function",
+   "cause": "source navigation callback reused for comparison copies",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "forge.shell.part1",
+ "carried": {
+  "area": "forge.shell.part1",
+  "commit": "e368628b3040756c18b348d5f430643e730b71cb",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1639334,
+    "minutes": 0.12405,
+    "at": "2026-11-25T21:18:09.344Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3015
+ },
+ "lines": 747,
+ "firstArea": "forge.shell.part1_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.948
+  }
+ ]
+}

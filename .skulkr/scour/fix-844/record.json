@@ -1,0 +1,91 @@
+{
+ "run": 844,
+ "areas": [
+  {
+   "area": "forge.shell.story",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/Crumbs.css"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/IndexTrial.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] scour — Cleared inline story state was reseeded. fixed `3ab39ec8c6`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] scour — Inline initializer errors escaped the story boundary. fixed `3ab39ec8c6`",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] scour — Breadcrumbs clipped keyboard focus rings. fixed `337c922425`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] scour — Live index copies replaced the source trial. fixed `dcad821d5b`",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour844-forge.shell.story-b1",
+     "verify": {
+      "ok": true,
+      "files": 11,
+      "testFiles": {
+       "failed": 0,
+       "passed": 277,
+       "total": 277
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5052732,
+     "minutes": 16.228133333333332
+    }
+   ]
+  }
+ ],
+ "commit": "0465dac3b6aa33d122d5cbcb483f6183bbcc7ed1",
+ "on": "main",
+ "started": "2026-12-22T12:21:21.438Z"
+}
