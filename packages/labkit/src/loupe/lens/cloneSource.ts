@@ -40,10 +40,19 @@ function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placem
   return null;
 }
 
+function matching<K extends keyof HTMLElementTagNameMap>(
+  root: Element,
+  selector: K,
+): HTMLElementTagNameMap[K][];
+function matching(root: Element, selector: string): Element[];
+function matching(root: Element, selector: string): Element[] {
+  return [...(root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)];
+}
+
 /** Paints each canvas in `copy` with what the canvas at the same place in `root` shows now. */
 function copyCanvases(root: HTMLElement, copy: Element): void {
-  const from = root.querySelectorAll('canvas');
-  const to = copy.querySelectorAll('canvas');
+  const from = matching(root, 'canvas');
+  const to = matching(copy, 'canvas');
   from.forEach((source, i) => {
     const target = to[i];
     if (!target || source.width === 0 || source.height === 0) return;
@@ -74,8 +83,8 @@ const isOption = (el: Element): el is HTMLOptionElement => el.localName === 'opt
 /** Gives each element in `copy` the scroll offsets, control state and popover state of the element at the same place
  *  in `root`: none of these is in the markup a clone copies, and none of them changes it. */
 function mirrorState(root: Element, copy: Element): void {
-  const from = [root, ...root.querySelectorAll('*')];
-  const to = [copy, ...copy.querySelectorAll('*')];
+  const from = matching(root, '*');
+  const to = matching(copy, '*');
   from.forEach((source, i) => {
     const target = to[i];
     if (!target) return;
@@ -110,10 +119,10 @@ const STATE_EVENTS = ['scroll', 'input', 'change', 'toggle'] as const;
  * a second time.
  */
 function stillCopy(copy: Element): void {
-  for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
-  for (const el of [copy, ...copy.querySelectorAll('[name]')])
+  for (const el of matching(copy, '[id]')) el.removeAttribute('id');
+  for (const el of matching(copy, '[name]'))
     if (el.localName !== 'slot') el.removeAttribute('name');
-  for (const control of copy.querySelectorAll('[form]')) control.removeAttribute('form');
+  for (const control of matching(copy, '[form]')) control.removeAttribute('form');
   stillLoads(copy);
 }
 
@@ -271,7 +280,7 @@ class CloneCell {
   wants(): boolean {
     return (
       this.copy !== null &&
-      (this.stale || this.drifted || this.copy.querySelector('canvas') !== null)
+      (this.stale || this.drifted || matching(this.copy, 'canvas').length > 0)
     );
   }
 
