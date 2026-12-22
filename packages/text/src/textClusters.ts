@@ -236,14 +236,19 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   const cut = ruleCutter(lineRules, slots);
   return slots.map(({ glyphs, left }, i): TextCluster => {
     const right = i + 1 < slots.length ? slots[i + 1]!.left : line.x1;
-    const parts: PolygonPath[][] = paints.map(() => []);
+    const parts = new Map<number, PolygonPath[]>();
     for (const g of glyphs) {
       if (g.glyph?.color || !line.cells[g.cell]!.drawsInk) continue;
       const outline = placedGlyphOutline(g, -left, -line.baselineY, 'textClusters', true);
-      if (outline) parts[paintOf[g.run]!]!.push(outline);
+      if (!outline) continue;
+      const paint = paintOf[g.run]!;
+      const bucket = parts.get(paint);
+      if (bucket) bucket.push(outline);
+      else parts.set(paint, [outline]);
     }
-    const paths: TextPaintPath[] = [];
-    parts.forEach((p, k) => { if (p.length > 0) paths.push({ ...paints[k]!, path: joinPaths(p) }); });
+    const paths: TextPaintPath[] = [...parts]
+      .sort(([a], [b]) => a - b)
+      .map(([paint, paths]) => ({ ...paints[paint]!, path: joinPaths(paths) }));
     const rules = cut(left, right, i).map(({ rule: r, x0, x1 }): TextClusterRule => ({
       kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
       fill: runs[r.run]!.fill,
