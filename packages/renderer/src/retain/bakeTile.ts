@@ -101,6 +101,7 @@ export class BakedTiles implements RendererTiles {
 
   begin(size: number, view?: GlMat3): TileBake | null {
     if (!this.usable()) return null;
+    const bakeView = view?.slice();
     const scratch = this.textures.ownScratch(size);
     const generation = this.textures.generation;
     let open = true;
@@ -108,7 +109,7 @@ export class BakedTiles implements RendererTiles {
     const run = (commands: readonly DrawCommand[], clear: boolean) => {
       this.beginFrame();
       try {
-        drawTile(this.gpu, scratch, commands, size, this.contextFor, clear, view);
+        drawTile(this.gpu, scratch, commands, size, this.contextFor, clear, bakeView);
       } finally {
         this.endFrame();
       }
