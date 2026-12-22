@@ -222,12 +222,15 @@ export function strokedPoseBox(
 }
 
 /**
- * The box `stroke` can cover along `path` under any trim, the animated one drawn bounds never see included: the
- * whole ribbon, and where the cap is round or square, a cap a trim opens anywhere along it.
+ * The whole ribbon and any round or square cap that a trim could open,
+ * with marker heads measured at the untrimmed and authored trim positions.
  */
 function drawnStrokeBounds(path: Path, stroke: Stroke, scale: number, screen: ScreenMap | undefined): Bounds | null {
   const { trim: _trim, ...whole } = stroke;
-  const box = strokedBounds(path, whole, scale, screen);
+  const wholeBox = strokedBounds(path, whole, scale, screen);
+  const hasMarker = stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined;
+  const trimmedBox = stroke.trim !== undefined && hasMarker ? strokedBounds(path, stroke, scale, screen) : null;
+  const box = wholeBox && trimmedBox ? union(wholeBox, trimmedBox) : wholeBox ?? trimmedBox;
   const capped = stroke.cap === 'round' || stroke.cap === 'square';
   if (box === null || !capped || stroke.paint == null || stroke.align === 'inner') return box;
   return union(box, capReach(path, stroke, { scale, ...(screen ? { screen } : {}) }));

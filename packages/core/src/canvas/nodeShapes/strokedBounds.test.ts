@@ -75,3 +75,11 @@ describe('strokedPosePathBounds', () => {
     expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedBounds(reshaped, stroke, 1));
   });
 });
+
+it('includes a marker placed at the authored trim endpoint', () => {
+  const path = pathFromD('M 0 50 L 50 0 L 100 50');
+  const box = strokedPosePathBounds({}, path, {
+    paint: PAINT, width: 2, markerEnd: { key: 'dot', size: 10 }, trim: { start: 0, end: 0.5 },
+  }, 1);
+  expect(box?.y).toBeLessThan(-5);
+});
