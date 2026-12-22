@@ -54,3 +54,16 @@ describe('copyOps under a container on another layer', () => {
     expect(layers).toEqual(['top', 'top']);
   });
 });
+
+it('raises nested copies to their parent layer and preserves higher layers', () => {
+  const scene = createScene<null, 'base' | 'middle' | 'top' | 'overlay', RectPose>({
+    systemLayers: [{ id: 'base' }, { id: 'middle' }, { id: 'top' }, { id: 'overlay' }],
+  });
+  const box = scene.add({ kind: 'group', layer: 'top', pose: POSE, data: null });
+  const root = scene.add({ kind: 'group', layer: 'base', pose: POSE, data: null });
+  const inner = scene.add({ kind: 'group', layer: 'middle', pose: POSE, data: null, parent: root });
+  scene.add({ kind: 'mark', layer: 'middle', pose: POSE, data: null, parent: inner });
+  scene.add({ kind: 'mark', layer: 'overlay', pose: POSE, data: null, parent: inner });
+  const { ops } = copyOps(scene as never, [root], (_id, node) => node.pose, 'Copy', box);
+  expect(ops.map((op) => (op.args as { node: { layer: string } }).node.layer)).toEqual(['top', 'top', 'top', 'overlay']);
+});
