@@ -129,5 +129,5 @@ export function usePresetShapes(enabled: EnabledPresets, scene: object): void {
 
 /** Whether an `insert` of `kind` builds a node on a canvas with these factories and presets. */
 export function insertBuilds(kind: string, factories: InsertNodeFactories | undefined, kinds: ReadonlySet<string>): boolean {
-  return (factories !== undefined && getOwn(factories, kind) !== undefined) || kinds.has(kind);
+  return (factories !== undefined && getOwn<unknown>(factories, kind) !== undefined) || kinds.has(kind);
 }

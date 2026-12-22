@@ -1,7 +1,13 @@
-import { type FeaturePreset, type InsertNodeFactory, useLatest } from '@weasel-js/core';
+import {
+  type FeaturePreset,
+  type InsertNodeFactories,
+  type InsertNodeFactory,
+  useLatest,
+} from '@weasel-js/core';
 import { KIT_TOOL_IDS, type KitToolId } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { usePencilTool } from '@weasel-js/path-tools';
+import { setOwn } from '@weasel-js/registry';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import { createTextTool } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
@@ -63,8 +69,8 @@ export const MARK_FEATURES: readonly FeaturePreset[] = [
   presets.shapeToolsOffered,
   ANNOTATION_TEXT,
 ];
-const BUILTIN_ANNOTATION_TOOLS = ANNOTATION_WEASEL_TOOLS.filter((t): t is KitToolId =>
-  (KIT_TOOL_IDS as readonly string[]).includes(t),
+const BUILTIN_ANNOTATION_TOOLS = ANNOTATION_WEASEL_TOOLS.filter(
+  (t): t is Extract<typeof t, KitToolId> => (KIT_TOOL_IDS as readonly string[]).includes(t),
 );
 
 /** One factory per weasel tool, each making the mark the rail's tool means. */
@@ -73,23 +79,26 @@ function insertFactories(
   toolRef: { readonly current: string | null },
   configRef: { readonly current: unknown },
   values: ToolOptionValues,
-): Record<string, InsertNodeFactory> {
+): InsertNodeFactories {
   const id = target.id;
-  const factories: Record<string, InsertNodeFactory> = {};
-  for (const weaselTool of ANNOTATION_WEASEL_TOOLS) {
-    factories[weaselTool] = (_bounds, extras) => {
-      const info = annotationToolInfo(toolRef.current);
-      const kind: AnnotationKind | undefined = info?.kind;
-      if (!kind) return null;
-      const seen = seenPosition(target, configRef.current);
-      const tool = toolRef.current ?? '';
-      const style = markStyleFrom(tool, annotationToolOptions(tool), values);
-      const geometry = insertedGeometry(extras as unknown as Record<string, unknown>);
-      if (!geometry)
-        return { data: { target: id, kind, ...style, ...seen } satisfies AnnotationData };
-      const data: AnnotationData = { target: id, kind, shape: geometry.shape, ...style, ...seen };
-      return { data, pose: geometry.pose };
-    };
+  const buildMark: InsertNodeFactory = (_bounds, extras) => {
+    const info = annotationToolInfo(toolRef.current);
+    const kind: AnnotationKind | undefined = info?.kind;
+    if (!kind) return null;
+    const seen = seenPosition(target, configRef.current);
+    const tool = toolRef.current ?? '';
+    const style = markStyleFrom(tool, annotationToolOptions(tool), values);
+    const geometry = insertedGeometry(extras as unknown as Record<string, unknown>);
+    if (!geometry)
+      return { data: { target: id, kind, ...style, ...seen } satisfies AnnotationData };
+    const data: AnnotationData = { target: id, kind, shape: geometry.shape, ...style, ...seen };
+    return { data, pose: geometry.pose };
+  };
+  const factories: InsertNodeFactories = {};
+  for (const kind of ANNOTATION_WEASEL_TOOLS) {
+    if (kind === 'select') continue;
+    const factory: NonNullable<InsertNodeFactories[typeof kind]> = buildMark;
+    setOwn(factories, kind, factory);
   }
   return factories;
 }

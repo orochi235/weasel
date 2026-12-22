@@ -166,7 +166,7 @@ export { KIT_SHAPE_KINDS, kitShapeKindsOf, SHAPE_KINDS } from '../core/shapeKind
 export type {
   BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere,
 } from '../core/shapeKinds';
-export type { InsertNodeFactory, InsertNodeFactories, InsertedNode, KitInsertKind, PreviewPathsDep } from '../canvas/deps';
+export type { InsertExtrasByKind, InsertNodeFactory, InsertNodeFactories, InsertedNode, KitInsertExtrasByKind, KitInsertKind, PreviewPathsDep } from '../canvas/deps';
 export { useTransformFollower } from '../canvas/deps';
 export type {
   SceneToAdapterOptions,

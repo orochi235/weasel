@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { DragSample, WorldPoint } from '@weasel-js/routing';
-import type { InsertExtras, InsertNodeFactories, InsertNodeFactory } from '@weasel-js/core';
+import { createNodeKindPreset, type InsertExtras, type InsertExtrasByKind, type InsertNodeFactories, type InsertNodeFactory } from '@weasel-js/core';
 
 // Every check here is enforced by `npm run typecheck`; the runtime body only
 // keeps vitest from reporting an empty file.
@@ -21,13 +21,14 @@ describe('InsertNodeFactories', () => {
     expect(built).toEqual({ data: { n: 2 } });
   });
 
-  it("gives a consumer kind the open shape, and takes a factory written for any extras", () => {
+  it("gives a custom kind its declared extras and accepts a factory written for any extras", () => {
     const any: InsertNodeFactory = (_bounds, extras) => ({ data: { kind: extras.kind } });
     const factories: InsertNodeFactories = {
       sticky: (_bounds, extras) => {
-        expectTypeOf(extras).toEqualTypeOf<InsertExtras>();
+        expectTypeOf(extras).toEqualTypeOf<InsertExtrasByKind['sticky']>();
         return { data: {} };
       },
+      pearl: any,
       rect: any,
       pencil: any,
     };
@@ -41,3 +42,29 @@ describe('InsertNodeFactories', () => {
     expect(factories.line).toBe(pencilOnly);
   });
 });
+
+it('rejects a factory for a different custom kind', () => {
+  const gemOnly: InsertNodeFactory<{ kind: 'memberGem'; members: readonly string[] }> =
+    (_bounds, extras) => ({ data: extras.members.length });
+  // @ts-expect-error: pearl inserts do not supply gem members
+  const factories: InsertNodeFactories = { pearl: gemOnly };
+  expect(factories).toHaveProperty('pearl', gemOnly);
+
+  // @ts-expect-error: the preset's insert factory must match its kind
+  const preset = createNodeKindPreset({ id: 'pearl', kind: 'pearl', matches: () => false, insert: gemOnly });
+  expect(preset.insertNodeFactories).toHaveProperty('pearl', gemOnly);
+});
+
+it('requires a declaration to register an insert factory', () => {
+  const open: InsertNodeFactory = () => null;
+  // @ts-expect-error: no extras are declared for this kind
+  const factories: InsertNodeFactories = { undeclared: open };
+  expect(factories).toHaveProperty('undeclared', open);
+});
+
+declare module '@weasel-js/core' {
+  interface InsertExtrasByKind {
+    memberGem: { kind: 'memberGem'; members: readonly string[] };
+    pearl: { kind: 'pearl' };
+  }
+}
