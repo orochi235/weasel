@@ -298,6 +298,7 @@ export class WgpuProgram implements GpuProgram {
   }
 
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
+    if (!this.lookedUpName(name)) return;
     const slot = this.textureName(name, index);
     if (slot !== undefined) {
       this.textures.set(slot, texture as WgpuTexture | null);

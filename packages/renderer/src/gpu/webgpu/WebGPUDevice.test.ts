@@ -481,6 +481,9 @@ describe('a WGSL program holding a texture since freed', () => {
     const texture = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 2, height: 2, data: null });
     const target = gpu.createTarget({ width: 2, height: 2 }) as WgpuTarget;
     program.setTexture('u_tex', texture);
+    expect(program.boundTextures(1, new Set())).not.toContain(texture);
+    program.lookupUniforms(['u_tex']);
+    program.setTexture('u_tex', texture);
     expect(program.boundTextures(1, new Set())).toContain(texture);
     gpu.deleteTexture(texture);
     expect(program.boundTextures(1, new Set())).not.toContain(texture);
@@ -506,6 +509,7 @@ describe('a WGSL program given a texture index outside its sampler', () => {
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const program = gpu.createProgram({ wgsl });
     const tex = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, { width: 1, height: 1, data: null });
+    program.lookupUniforms(['u_a', 'u_b']);
     program.setTexture('u_a', tex, 1);
     program.setTexture('u_b', tex);
     expect(() => program.setTexture('u_a', tex, 2)).toThrow(RangeError);

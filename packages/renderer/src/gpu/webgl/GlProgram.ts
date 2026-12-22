@@ -299,6 +299,7 @@ export class GlProgram implements GpuProgram {
   /** Each sampler uniform is written once, when its unit is given. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
     this.settle();
+    if (!this.uniforms.has(name) && !this.arrays.has(name)) return;
     let unit = this.samplerUnits.get(name);
     if (unit === undefined) {
       const loc = this.at(name);
