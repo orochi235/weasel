@@ -12,6 +12,7 @@ import type { PenAnchor } from './anchors';
 import { cubicPointAt, type Point } from './cubicMath';
 import { lerpPoint } from '../points2';
 import { lerp } from '../scalar';
+import { drapeGeometry } from './drapeGeometry';
 
 /** How influence fades from 1 at a selected anchor to 0 at the radius:
  *  `smooth` eases out and in, `linear` falls evenly, `sharp` drops fast and
@@ -33,11 +34,14 @@ export function drapeFalloff(falloff: DrapeFalloff, distance: number, radius: nu
   }
 }
 
-/** Arc length along one segment, sampled at evenly spaced curve parameters. */
+/** Arc length along one editable segment, sampled in drawing order. */
 export interface SegmentMeasure {
   /** Arc length from the subpath's start to each sample; sample `i` is at
-   *  parameter `i / (lengths.length - 1)`. */
+   *  parameter `i / (lengths.length - 1)`. For cut corners, the outgoing half-cut,
+   *  trimmed run, and incoming half-cut each occupy one third of that range. */
   lengths: Float64Array;
+  /** Whether this segment was measured in three parts. */
+  cutParts?: boolean;
 }
 
 /** Arc lengths along one subpath, as {@link measureAnchorPath} takes them. */
@@ -86,6 +90,11 @@ function isStraight(c: readonly Point[]): boolean {
   return c[1].x === c[0].x && c[1].y === c[0].y && c[2].x === c[3].x && c[2].y === c[3].y;
 }
 
+function sampleParts(parts: readonly ((t: number) => Point)[], t: number): Point {
+  const part = Math.min(2, Math.floor(t * 3));
+  return parts[part]!(t * 3 - part);
+}
+
 /** Measure the arc length along every subpath of `set`. */
 export function measureAnchorPath(set: AnchorSet, opts: MeasureAnchorPathOptions = {}): AnchorPathMeasure {
   const sx = opts.scale?.x ?? 1;
@@ -95,6 +104,7 @@ export function measureAnchorPath(set: AnchorSet, opts: MeasureAnchorPathOptions
   }
   const samples = Math.max(2, Math.round(opts.samples ?? DEFAULT_SAMPLES));
   const subpaths: AnchorSubpathMeasure[] = [];
+  const drawn = drapeGeometry(set);
   let first = 0;
   set.anchors.forEach((sub, s) => {
     const closed = set.closed[s] ?? false;
@@ -105,17 +115,19 @@ export function measureAnchorPath(set: AnchorSet, opts: MeasureAnchorPathOptions
       const c = segmentControls(sub, closed, i);
       if (!c) break;
       at[i] = run;
-      const steps = isStraight(c) ? 1 : samples;
+      const parts = drawn?.[s]?.[i];
+      const steps = parts ? 3 * samples : isStraight(c) ? 1 : samples;
       const lengths = new Float64Array(steps + 1);
       lengths[0] = run;
-      let prev = c[0];
+      let prev = parts ? sampleParts(parts, 0) : c[0];
       for (let k = 1; k <= steps; k++) {
-        const p = steps === 1 ? c[3] : cubicPointAt(c[0], c[1], c[2], c[3], k / steps);
+        const t = k / steps;
+        const p = parts ? sampleParts(parts, t) : steps === 1 ? c[3] : cubicPointAt(c[0], c[1], c[2], c[3], t);
         run += Math.hypot((p.x - prev.x) * sx, (p.y - prev.y) * sy);
         lengths[k] = run;
         prev = p;
       }
-      segments.push({ lengths });
+      segments.push(parts ? { lengths, cutParts: true } : { lengths });
     }
     // An open subpath's last anchor ends the last segment.
     if (!closed && sub.length > 0) at[sub.length - 1] = run;
@@ -187,6 +199,7 @@ export function drapeBand(
   if (!(radius > 0)) return [];
   const sel = new Set(selected);
   const runs: Point[][] = [];
+  const drawn = drapeGeometry(set);
   measure.subpaths.forEach((sub, s) => {
     const sources = sourcesOn(sub, sel);
     const anchors = set.anchors[s];
@@ -199,14 +212,20 @@ export function drapeBand(
     sub.segments.forEach((seg, i) => {
       const c = segmentControls(anchors, sub.closed, i);
       if (!c) return;
-      const at = (t: number): Point => (isStraight(c) ? lerpPoint(c[0], c[3], t) : cubicPointAt(c[0], c[1], c[2], c[3], t));
+      const straight = isStraight(c);
+      const bare = (t: number): Point => straight ? lerpPoint(c[0], c[3], t) : cubicPointAt(c[0], c[1], c[2], c[3], t);
+      const parts = drawn?.[s]?.[i];
+      const at = (t: number): Point => {
+        if (parts) return sampleParts(parts, seg.cutParts ? t : (1 + t) / 3);
+        return bare(seg.cutParts ? Math.max(0, Math.min(1, 3 * t - 1)) : t);
+      };
       const lo = seg.lengths[0]!, hi = seg.lengths.at(-1)!;
       while (interval < reach.length && reach[interval]![1] <= lo) interval++;
       const edges: number[] = [];
       for (let k = interval; k < reach.length && reach[k]![0] < hi; k++) {
         edges.push(...reach[k]!);
       }
-      const ts = bandParams(seg.lengths, edges, isStraight(c));
+      const ts = bandParams(seg.lengths, edges, straight && !parts);
       for (let j = 1; j < ts.length; j++) {
         const len = lengthAt(seg.lengths, (ts[j - 1]! + ts[j]!) / 2);
         while (interval < reach.length && reach[interval]![1] <= len) interval++;

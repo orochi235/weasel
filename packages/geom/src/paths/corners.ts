@@ -270,6 +270,23 @@ export function cornerCuts(path: PolygonPath): CornerCut[] {
   return out;
 }
 
+/** Drawn runs and corner curves in editable segment order. */
+export function cornerContourGeometry(path: PolygonPath) {
+  return decodeContours(path).map((c) => {
+    const cuts = contourCuts(path, c);
+    const spans = c.segs.map((_seg, i) => segSpan(c, cuts, i));
+    const corners = c.segs.map((_seg, i) => cutAfter(c, cuts, spans, i));
+    if (c.closed) corners.unshift(corners.pop() ?? null);
+    else corners.unshift(null);
+    return {
+      anchors: c.anchors,
+      runs: c.segs.map((seg, i) => ({ seg, span: spans[i] })),
+      corners,
+      closingAlias: c.twin !== undefined,
+    };
+  });
+}
+
 function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]): void {
   const n = c.anchors.length;
   const spans = c.segs.map((_s, k) => segSpan(c, cuts, k));

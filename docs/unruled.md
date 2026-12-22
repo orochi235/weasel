@@ -6364,3 +6364,6 @@ Calls the lanes made without a ruling:
   the other's spec. A sharp endpoint keeps its stored shape while the interpolated radius is zero.
 - 2026-12-22 (the fixer's call): `resolveCorners` preserves the path variant in its return type.
   Polygon refinements can be lost when corner expansion replaces their fields.
+- 2026-12-22 (the fixer's call): Drape measures and draws along the expanded outline, with the position
+  of a cut anchor at the arc-length midpoint of its corner. Each half-cut and trimmed run maps to its
+  corresponding part on the live outline.
