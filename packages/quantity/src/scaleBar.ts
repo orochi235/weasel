@@ -15,7 +15,8 @@ export interface ScaleBarOptions {
   /** The longest the bar may be, in screen pixels. Default 140. */
   maxPx?: number;
   /** The lengths it chooses among, in the innermost scope's units; at least one, or it throws a `RangeError`.
-   *  Default: 1, 2 and 5 of every decade of every unit that scope's system carries. */
+   *  Default: 1, 2, and 5 of every decade of the scope's forward units with no offset.
+   *  These units also work for labeling ruler steps from zero. */
   lengths?: readonly UnitValue[];
   /** BCP 47 locale the label's number is written in. Default `defaultLocale()`: the browser's, else `en-US`. */
   locale?: string;
@@ -56,7 +57,7 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const { system } = inner;
   const maxPx = opts.maxPx ?? 140;
   const magnification = magnificationOf(opts.scopes);
-  const pxPerBase = opts.pxPerUnit * lengthInRoot(opts.scopes) * magnification;
+  const pxPerBase = opts.pxPerUnit * Math.abs(lengthInRoot(opts.scopes)) * magnification;
   const units = Object.entries(system.units)
     .map(([unit, entry]) => plain(unit, entryScale(entry)))
     .filter((u) => u.offset === 0 && u.factor > 0)
@@ -79,7 +80,7 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
 function spanOf(v: UnitValue, system: UnitSystem): number {
   if (typeof v === 'number') return v;
   try {
-    return v.value * unitScale(system, v.unit).factor;
+    return v.value * Math.abs(unitScale(system, v.unit).factor);
   } catch (e) {
     throw new Error(`scaleBar: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -99,12 +100,15 @@ function longestFitting(lengths: readonly number[], fit: number): number {
 function longestNice(factors: readonly number[], fit: number): number {
   let length = SHORTEST * (factors[0] ?? 1);
   factors.forEach((factor, i) => {
-    const n = Math.min(niceStep(fit / factor, 'down'), LONGEST);
-    const exact = n * factor;
-    const rounded = Number(exact.toPrecision(12));
-    // Rounding away binary noise must not round a length that fits past `fit`.
-    const l = rounded > fit && exact <= fit ? exact : rounded;
-    if (n >= (i === 0 ? SHORTEST : 1) && l > length) length = l;
+    const rough = fit / factor;
+    for (const direction of ['up', 'down'] as const) {
+      const n = Math.min(niceStep(rough, direction), LONGEST);
+      if (n < (i === 0 ? SHORTEST : 1)) continue;
+      const exact = n * factor;
+      const rounded = Number(exact.toPrecision(12));
+      const candidate = rounded <= fit ? rounded : exact;
+      if (candidate <= fit && candidate > length) length = candidate;
+    }
   });
   return length;
 }

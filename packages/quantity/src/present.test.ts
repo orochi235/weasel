@@ -96,7 +96,7 @@ describe('quantity shape', () => {
     expect(qty(tag(12, unit('mm'), 'mm')).to('cm', METRIC_MM).text).toBe('1.2cm');
     expect(qty(12, unit('mm')).to('cm', METRIC_MM).text).toBe('1.2cm');
     expect(qty(tag(12, unit('mm', { places: 3 }), 'mm')).to('cm', METRIC_MM).raw)
-      .toEqual({ value: 1.2, unit: 'cm', display: unit('cm', { places: 3 }) });
+      .toEqual({ value: 1.2, unit: 'cm', display: unit('cm', { places: 3, accepts: { mm: { factor: 0.1, offset: 0 } } }) });
   });
 
   it('converts from the unit its display shows, when only the display names one', () => {

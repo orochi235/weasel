@@ -1,5 +1,5 @@
 import { MINUS_SIGN } from './number';
-import { unitScale, withSpellings, type Unit, type UnitSystem } from './units';
+import { convertUnitValue, entryScale, unitScale, withSpellings, type Unit, type UnitSystem } from './units';
 
 /**
  * Arithmetic over values in different units, as plain data: `50% + 2ft`
@@ -41,37 +41,51 @@ function unusualNames(names: readonly string[]): string[] {
   return names.filter((n) => /[\s\d.+\-−*×/÷()]/.test(n)).sort((a, b) => b.length - a.length);
 }
 
-/** Where `m`'s exponent starts, when a name in `names` starts there and reads at least to the exponent's end. */
-function namedExponent(m: RegExpExecArray, names: readonly string[]): number | undefined {
-  const e = m[1]!.search(/[eE]/);
-  if (e < 0 || names.length === 0) return undefined;
-  const start = m.index + m[0].indexOf(m[1]!);
-  const from = start + e;
-  const through = m[1]!.length - e;
-  return names.some((n) => n.length >= through && m.input.startsWith(n, from)) ? from : undefined;
+const COMPLETE_NUMBER = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+−]?\d+)?$/;
+const UNIT_CHAR = /[^\s\d.+\-−*×/÷()]/;
+
+function carriedUnitAt(text: string, start: number, names: readonly string[]): string | undefined {
+  return names.find((name) =>
+    text.startsWith(name, start) && !UNIT_CHAR.test(text.charAt(start + name.length)),
+  );
+}
+
+function fractionUnit(text: string, start: number, names: readonly string[]): string | undefined {
+  const named = carriedUnitAt(text, start, names);
+  if (named !== undefined) return named;
+  UNIT.lastIndex = start;
+  const lexed = UNIT.exec(text)?.[0];
+  EXPONENT.lastIndex = start;
+  return lexed === undefined || lexed.startsWith(',') || EXPONENT.test(text) ? undefined : lexed;
+}
+
+function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]): { number: string; unit?: string; end: number } {
+  const number = m[1]!;
+  const lexed = m[2];
+  const afterSpace = end - (lexed?.length ?? 0);
+  const named = carriedUnitAt(m.input, afterSpace, names);
+  if (named !== undefined) return { number, unit: named, end: afterSpace + named.length };
+
+  const start = m.index + m[0].indexOf(number);
+  if (names.length > 0) {
+    for (let split = number.length - 1; split > 0; split--) {
+      const unit = carriedUnitAt(m.input, start + split, names);
+      if (unit === undefined || split + unit.length < number.length) continue;
+      const prefix = number.slice(0, split);
+      if (COMPLETE_NUMBER.test(prefix)) return { number: prefix, unit, end: start + split + unit.length };
+    }
+  }
+  return { number, unit: lexed, end };
 }
 
 function tokenize(text: string, names: readonly string[]): Token[] {
   const tokens: Token[] = [];
   let at = 0;
   const end = text.trimEnd().length;
-  /** The unit name at `start`: the default lexing's, or a longer name the system carries there. */
-  const unitAt = (start: number, lexed: string | undefined): string | undefined =>
-    names.find((n) => n.length > (lexed?.length ?? 0) && text.startsWith(n, start)) ?? lexed;
-  /** The unit a fraction ending at `start` is written onto: a name the system carries there, else the default
-   *  lexing's, never a comma or an exponent (`4/2e3`); `undefined` when there is none, so the slash divides. */
-  const fractionUnit = (start: number): string | undefined => {
-    UNIT.lastIndex = start;
-    const lexed = UNIT.exec(text)?.[0];
-    const unit = unitAt(start, lexed);
-    if (unit !== lexed) return unit;
-    EXPONENT.lastIndex = start;
-    return lexed === undefined || lexed.startsWith(',') || EXPONENT.test(text) ? undefined : lexed;
-  };
   while (at < end) {
     FRACTION.lastIndex = at;
     const f = FRACTION.exec(text);
-    const onto = f ? fractionUnit(FRACTION.lastIndex) : undefined;
+    const onto = f ? fractionUnit(text, FRACTION.lastIndex, names) : undefined;
     if (f && onto !== undefined) {
       const d = Number(f[2]);
       if (d === 0) throw new Error(`unitExpr: cannot divide by zero, in '${text}'`);
@@ -94,23 +108,14 @@ function tokenize(text: string, names: readonly string[]): Token[] {
       tokens.push({ kind: 'op', op: Object.hasOwn(OPS, op) ? OPS[op]! : op });
       continue;
     }
-    const exponentAt = namedExponent(m, names);
-    if (exponentAt !== undefined) {
-      // A name the system carries outranks an exponent it spells: `1E3` in a unit named `E3`.
-      const unit = unitAt(exponentAt, undefined)!;
-      at = exponentAt + unit.length;
-      tokens.push({ kind: 'value', value: Number(m[1].slice(0, m[1].search(/[eE]/))), unit });
-      continue;
-    }
-    const value = Number(m[1].replace(MINUS_SIGN, '-'));
-    if (!Number.isFinite(value)) throw new Error(`unitExpr: '${m[1]}' is past the range of a number, in '${text}'`);
-    if (m[2]?.startsWith(',') && /\d/.test(text[at - m[2].length + 1] ?? '')) {
+    const literal = readLiteral(m, at, names);
+    const { unit } = literal;
+    const value = Number(literal.number.replace(MINUS_SIGN, '-'));
+    if (!Number.isFinite(value)) throw new Error(`unitExpr: '${literal.number}' is past the range of a number, in '${text}'`);
+    if (unit?.startsWith(',') && /\d/.test(text[literal.end - unit.length + 1] ?? '')) {
       throw new Error(`unitExpr: '${text}' has a comma between digits; write a decimal point as '.', with no thousands separator`);
     }
-    // A name the system carries outranks the default lexing where it reads further: `km/h`, `m2`.
-    const start = at - (m[2]?.length ?? 0);
-    const unit = unitAt(start, m[2]);
-    if (unit !== undefined) at = start + unit.length;
+    at = literal.end;
     tokens.push(unit === undefined ? { kind: 'value', value } : { kind: 'value', value, unit });
   }
   return tokens;
@@ -126,7 +131,8 @@ function tokenize(text: string, names: readonly string[]): Token[] {
  * (`1,5cm`) throws: the decimal point is `.`. Throws on text it cannot read,
  * and on a literal past the range of a number. Unit names are not checked here — resolving does that — but a
  * `unitSystem` given lets a term's unit be any name it carries, one holding a
- * `/` or a digit included: `5km/h`, `3m2`.
+ * `/` or a digit included: `5km/h`, `3m2`. A carried name at a unit boundary takes precedence over
+ * the default number and unit split. For example, `51/s` is five in `1/s` when the system carries it.
  */
 export function parseUnitExpr(text: string, unitSystem?: UnitSystem): UnitExpr {
   const tokens = tokenize(text, unitSystem ? unusualNames(Object.keys(withSpellings(unitSystem.units))) : []);
@@ -168,15 +174,13 @@ export function parseUnitExpr(text: string, unitSystem?: UnitSystem): UnitExpr {
     return left;
   };
   const unary = (): UnitExpr => {
-    if (isOp('+')) {
-      i++;
-      return deeper(unary);
-    }
-    if (!isOp('-')) return primary();
+    const minus = isOp('-');
+    if (!minus && !isOp('+')) return primary();
     i++;
+    const signsLiteral = tokens[i]?.kind === 'value';
     const of = deeper(unary);
-    // Folded into the literal so an offset unit keeps its meaning: −10degC is 263.15K.
-    return of.op === 'value' ? { ...of, value: -of.value } : { op: 'neg', of };
+    if (signsLiteral && of.op === 'value') return minus ? { ...of, value: -of.value } : of;
+    return minus ? { op: 'neg', of } : { op: 'mul', left: { op: 'value', value: 1 }, right: of };
   };
   const primary = (): UnitExpr => {
     if (isOp('(')) {
@@ -285,7 +289,7 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
   } catch (e) {
     throw new Error(`unitExpr: ${e instanceof Error ? e.message : String(e)}`);
   }
-  return { n: value * scale.factor + scale.offset, measure: true, offset: scale.offset !== 0 };
+  return { n: convertUnitValue(value, scale, entryScale(1)), measure: true, offset: scale.offset !== 0 };
 }
 
 /**

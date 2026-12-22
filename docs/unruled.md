@@ -11,6 +11,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Quantity (2026-12-22)
 
+- 2026-12-22 (the fixer's call): unit scope conversion ignores the outermost scope's scale. A nested scope
+  can be reused as a root, where its own base units define the frame and no enclosing boundary exists.
+
 - 2026-12-22 (the fixer's call): currency input accepts a complete number with an optional marker for the
   configured currency. The marker may appear on either side and can be its ISO code or its symbol in the
   current locale or en-US. Pasted expressions and unrelated text are invalid.
