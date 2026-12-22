@@ -23,22 +23,47 @@ export function baselineDrop(el: HTMLElement, style: ResolvedTextStyle, pose: Te
   return canvas > 0 && css > 0 ? canvas - css : 0;
 }
 
-const CSS_BASELINES = new Map<string, number>();
+interface BaselineCache {
+  readonly fonts: FontFaceSet | undefined;
+  readonly baselines: Map<string, number>;
+  faces: string;
+}
 
-/** The font sets whose loads clear the cache: a face replaced under the same family name measures differently. */
-const WATCHED = new WeakSet<object>();
+const CSS_BASELINES = new WeakMap<Document, BaselineCache>();
+const FACE_IDS = new WeakMap<FontFace, number>();
+let nextFaceId = 0;
 
-/** Whether the cached baselines may be read in `doc`: not while its fonts load, since a face may be changing. */
-function baselinesSettled(doc: Document): boolean {
+function faceSignature(fonts: FontFaceSet | undefined): string {
+  if (!fonts) return '';
+  return Array.from(fonts, (face) => {
+    let id = FACE_IDS.get(face);
+    if (id === undefined) {
+      id = ++nextFaceId;
+      FACE_IDS.set(face, id);
+    }
+    return [id, face.status, face.family, face.weight, face.style, face.stretch, face.unicodeRange,
+      face.ascentOverride, face.descentOverride, face.lineGapOverride];
+  }).map((face) => JSON.stringify(face)).join(',');
+}
+
+function settledBaselines(doc: Document): Map<string, number> | undefined {
   const fonts = doc.fonts as FontFaceSet | undefined;
-  if (!fonts) return true;
-  if (!WATCHED.has(fonts)) {
-    WATCHED.add(fonts);
-    const clear = () => { CSS_BASELINES.clear(); };
-    fonts.addEventListener('loadingdone', clear);
-    fonts.addEventListener('loadingerror', clear);
+  let cache = CSS_BASELINES.get(doc);
+  if (cache?.fonts !== fonts || !cache) {
+    const baselines = new Map<string, number>();
+    cache = { fonts, baselines, faces: '' };
+    CSS_BASELINES.set(doc, cache);
+    const clear = () => baselines.clear();
+    fonts?.addEventListener('loadingdone', clear);
+    fonts?.addEventListener('loadingerror', clear);
   }
-  return fonts.status !== 'loading';
+  if (fonts?.status === 'loading') return undefined;
+  const faces = faceSignature(fonts);
+  if (cache.faces !== faces) {
+    cache.faces = faces;
+    cache.baselines.clear();
+  }
+  return cache.baselines;
 }
 
 function cssBaseline(el: HTMLElement): number {
@@ -47,8 +72,8 @@ function cssBaseline(el: HTMLElement): number {
   const { fontFamily, fontWeight, fontStyle, fontSize, lineHeight, textRendering } = el.style;
   const key = [fontFamily, fontWeight, fontStyle, fontSize, lineHeight, textRendering].join('|');
   const doc = el.ownerDocument;
-  const settled = baselinesSettled(doc);
-  const cached = settled ? CSS_BASELINES.get(key) : undefined;
+  const baselines = settledBaselines(doc);
+  const cached = baselines?.get(key);
   if (cached !== undefined) return cached;
   const line = doc.createElement('div');
   Object.assign(line.style, {
@@ -68,9 +93,9 @@ function cssBaseline(el: HTMLElement): number {
   const baseline = layoutY(o.getBoundingClientRect(), ex.getBoundingClientRect(), ey.getBoundingClientRect(), mark.getBoundingClientRect());
   line.remove();
   // A web font still loading is measured as its fallback; ask again later.
-  if (baseline > 0 && settled) {
-    if (CSS_BASELINES.size >= 64) CSS_BASELINES.clear();
-    CSS_BASELINES.set(key, baseline);
+  if (baseline > 0 && baselines) {
+    if (baselines.size >= 64) baselines.clear();
+    baselines.set(key, baseline);
   }
   return baseline;
 }
