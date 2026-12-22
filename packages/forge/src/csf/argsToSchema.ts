@@ -3,7 +3,7 @@ import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { portSafePart } from './portSafe';
+import { portSafePart, withUnsent } from './portSafe';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
 export type ArgCondition = ({ arg: string } | { global: string }) & {
@@ -140,7 +140,11 @@ function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<
     const field = getOwn(m.value, key);
     return field?.name === 'enum' && field.value.length === 1 ? field.value[0] : undefined;
   };
-  const tag = Object.keys(objects[0]!.value).find((key) => objects.every((m) => pinned(m, key) !== undefined));
+  const candidates = Object.keys(objects[0]!.value).flatMap((key) => {
+    const values = new Set(objects.map((member) => pinned(member, key)));
+    return values.has(undefined) || values.size < 2 ? [] : [{ key, count: values.size }];
+  });
+  const tag = candidates.sort((a, b) => b.count - a.count)[0]?.key;
   if (tag === undefined) return null;
   const variants = new Map<string, ObjectShape>();
   for (const member of objects) {
@@ -258,7 +262,7 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
     }
     case 'range':
     case 'slider':
-      return has ? bounded(f.number(def()), control).slider() : null;
+      return has || hasRange(control) ? bounded(f.number(def()), control).slider() : null;
     case 'boolean':
       return f.boolean(def());
     case 'switch':
@@ -310,12 +314,12 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
  *  arg where config holds none — an arg with no control included. */
 type ArgReader = (config: Record<string, unknown>, arg: string, trialId: string | null) => unknown;
 
-/** The config predicate for an `if`; null for a condition on a global, which a story's config does not hold. */
-function conditionOf(condition: ArgCondition, read: ArgReader): ConfigPredicate | null {
-  if (!('arg' in condition)) return null;
-  const { arg } = condition;
+function conditionOf(condition: ArgCondition, read: ArgReader, readGlobal?: ArgReader): ConfigPredicate {
   return (config, asker) => {
-    const value = read(config, arg, asker?.trialId ?? null);
+    const trialId = asker?.trialId ?? null;
+    const value = 'arg' in condition
+      ? read(config, condition.arg, trialId)
+      : readGlobal?.(config, condition.global, trialId);
     if (condition.exists !== undefined) return (value !== undefined) === condition.exists;
     // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all.
     if (condition.eq !== undefined) return sameKnob(value, condition.eq);
@@ -334,7 +338,8 @@ export interface ControlMatchers {
 /** Storybook's rule: a string arg with no control or options whose name matches `color` gets a color picker. */
 function matched(key: string, value: unknown, argType: ArgType | undefined, matchers: ControlMatchers): Leaf | null {
   if (typeof value !== 'string' || argType?.control !== undefined || (argType?.options?.length ?? 0) > 0) return null;
-  return matchers.color?.test(key) ? f.color(value) : null;
+  const color = matchers.color;
+  return color && new RegExp(color.source, color.flags).test(key) ? f.color(value) : null;
 }
 
 /**
@@ -346,14 +351,16 @@ export function argsToSchema(
   argTypes: Readonly<Record<string, ArgType | undefined>>,
   matchers: ControlMatchers = {},
   local?: (config: Record<string, unknown>, trialId: string | null) => Readonly<Record<string, unknown>>,
+  readGlobal?: ArgReader,
 ): ConfigSchema<unknown> {
   const nodes: Record<string, Leaf> = {};
   const choices = argChoices(argTypes);
   const read: ArgReader = (config, arg, trialId) => {
     const own = local?.(config, trialId);
-    if (own && Object.hasOwn(own, arg)) return own[arg];
+    if (own && Object.hasOwn(own, arg)) return getOwn(own, arg);
     const held = getOwn(config, arg);
-    return held === undefined ? getOwn(args, arg) : choiceValue(getOwn(choices, arg), held);
+    const original = getOwn(args, arg);
+    return held === undefined ? original : withUnsent(choiceValue(getOwn(choices, arg), held), original);
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
     const has = Object.hasOwn(args, key);
@@ -372,7 +379,7 @@ export function argsToSchema(
     if (argType && (argType.control === false || argType.table?.disable)) node = node.hidden();
     if (argType?.description) node = node.describe(argType.description);
     if (argType?.name) node = node.label(argType.name);
-    const shownWhen = argType?.if ? conditionOf(argType.if, read) : null;
+    const shownWhen = argType?.if ? conditionOf(argType.if, read, readGlobal) : null;
     if (shownWhen) node = node.showIf(shownWhen);
     setOwn(nodes, key, node);
   }

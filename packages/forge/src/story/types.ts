@@ -107,6 +107,7 @@ export interface StorySpec<C = Record<string, never>, S = undefined> {
 export interface StoryAnswers {
   subscribe(trialId: string | null, listener: () => void): () => void;
   version(trialId: string | null): unknown;
+  setGlobals?(trialId: string | null, globals: StoryGlobals | undefined): void;
 }
 
 /** One story, normalized — what both the native and CSF loaders produce. */

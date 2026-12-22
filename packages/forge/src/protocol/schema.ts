@@ -110,15 +110,28 @@ const DROPPED = Symbol('dropped');
  * `encoding` stays as `null`, so a URL reader still knows the leaf stores something other than its kind. Any other
  * object a port would not deliver as itself, a class instance or a Map holding a function, is left out too.
  */
-function dataOf(value: unknown, keepsKeys = false): unknown {
+function dataOf(value: unknown, keepsKeys = false, copies = new WeakMap<object, object>()): unknown {
   if (typeof value === 'function' || typeof value === 'symbol') return DROPPED;
-  if (Array.isArray(value)) return value.map((member) => dataOf(member)).filter((member) => member !== DROPPED);
+  if (Array.isArray(value)) {
+    const copy = copies.get(value);
+    if (copy) return copy;
+    const out: unknown[] = [];
+    copies.set(value, out);
+    value.forEach((member) => {
+      const data = dataOf(member, false, copies);
+      if (data !== DROPPED) out.push(data);
+    });
+    return out;
+  }
   if (!isPlainObject(value)) return value === null || typeof value !== 'object' || isPortSafe(value) ? value : DROPPED;
   const described = keepsKeys || typeof value.kind === 'string' || 'members' in value;
   if (!described && Object.values(value).some((member) => typeof member === 'function')) return DROPPED;
+  const copy = copies.get(value);
+  if (copy) return copy;
   const out: Record<string, unknown> = {};
+  copies.set(value, out);
   for (const [key, member] of Object.entries(value)) {
-    const data = dataOf(member);
+    const data = dataOf(member, false, copies);
     if (data !== DROPPED) setOwn(out, key, data);
     else if (key === 'encoding' && typeof value.kind === 'string') setOwn(out, key, null);
   }

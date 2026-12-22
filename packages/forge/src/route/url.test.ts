@@ -107,7 +107,7 @@ describe('decodeKnob', () => {
     expect(decodeKnob('loud', leaf('enum', 'neutral', ['neutral', 'accent']))).toBeUndefined();
   });
 
-  it('reads a list and a json leaf as JSON of the default shape', () => {
+  it('checks a list shape and accepts any valid JSON for a JSON leaf', () => {
     expect(decodeKnob('["x","y"]', leaf('list', []))).toEqual({ value: ['x', 'y'] });
     expect(decodeKnob('[1]', leaf('list', []))).toBeUndefined();
   });
@@ -118,7 +118,7 @@ describe('decodeKnob', () => {
     expect(decodeKnob('["x"]', numbers)).toBeUndefined();
     expect(decodeKnob('[true]', f.list([false], f.boolean(false)))).toEqual({ value: [true] });
     expect(decodeKnob('{"a":1}', leaf('json', { a: 0 }))).toEqual({ value: { a: 1 } });
-    expect(decodeKnob('[1]', leaf('json', { a: 0 }))).toBeUndefined();
+    expect(decodeKnob('[1]', leaf('json', { a: 0 }))).toEqual({ value: [1] });
     expect(decodeKnob('{oops', leaf('json', {}))).toBeUndefined();
   });
 
@@ -186,7 +186,9 @@ describe('knobsToParams', () => {
   });
 
   it('writes a JSON knob set to null, which reads back null rather than the default', () => {
-    const json = f.schema({ flag: f.custom('json', true as unknown) });
+    const json = f.schema({ flag: f.custom('json', true as unknown), options: f.custom('json', {} as unknown) });
+    const config = { flag: 'true', options: null };
+    expect(paramsToKnobs(json, knobsToParams(json, config))).toEqual(config);
     const params = knobsToParams(json, { flag: null });
     expect(params).toEqual({ flag: 'null' });
     expect(paramsToKnobs(json, params)).toEqual({ flag: null });

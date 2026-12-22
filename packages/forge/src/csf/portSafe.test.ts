@@ -9,6 +9,13 @@ class Color {
   }
 }
 
+it('restores the surviving dated list entry after a port clone', () => {
+  const removed = { date: new Date(0), onClick: () => 'removed' };
+  const kept = { date: new Date(1), onClick: () => 'kept' };
+  const sent = structuredClone(portSafePart([kept])?.value);
+  expect(withUnsent(sent, [removed, kept])).toEqual([kept]);
+});
+
 describe('isPortSafe', () => {
   it('takes an array or a plain object made in another realm', async () => {
     const { runInNewContext } = await import('node:vm');
@@ -21,6 +28,10 @@ describe('isPortSafe', () => {
 
   it('refuses a value cloned whole that carries a field of its own, which a clone drops', () => {
     expect(isPortSafe(new Date(0))).toBe(true);
+    for (const collection of [new Map([['alice', 1]]), new Set([1])]) {
+      expect(isPortSafe(collection)).toBe(true);
+      expect(isPortSafe(Object.assign(collection, { label: 'Scores' }))).toBe(false);
+    }
     expect(isPortSafe(new Float32Array([1, 2]))).toBe(true);
     expect(isPortSafe(/a/g)).toBe(true);
     expect(isPortSafe(Object.assign(new Date(0), { label: 'epoch' }))).toBe(false);

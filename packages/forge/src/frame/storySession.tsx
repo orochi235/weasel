@@ -104,6 +104,7 @@ export function createStorySession({
     dispose: () => {
       cancelAnnounce?.();
       offStale?.();
+      story.answers?.setGlobals?.(null, undefined);
     },
     init: (msg) =>
       input(() => {
@@ -116,6 +117,7 @@ export function createStorySession({
           send({ type: 'setState', state });
         }
         applyGlobals(globals);
+        story.answers?.setGlobals?.(null, globals);
       }),
     setConfig: (next) =>
       input(() => {
@@ -129,6 +131,7 @@ export function createStorySession({
       input(() => {
         globals = { ...next, ...story.globals };
         applyGlobals(globals);
+        story.answers?.setGlobals?.(null, globals);
       }),
     runAction: (path) => {
       const run = schemaActionAt(story.config, path);

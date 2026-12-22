@@ -1,3 +1,4 @@
+import { encodeJson, encodeKnob } from './encodeKnob';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { type PrefLeaf, type PrefNumber, type PrefObject, prefClampNumber, prefSectionLeaves } from '@weasel-js/prefs-schema';
@@ -105,28 +106,6 @@ function codecOf(leaf: KnobLeaf): Codec | null {
   return Array.isArray(d) || isPlainObject(d) ? 'json' : null;
 }
 
-/** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
- *  cannot write, such as one holding itself or a BigInt. */
-export function encodeKnob(value: unknown): string | undefined {
-  switch (typeof value) {
-    case 'string':
-      return value;
-    case 'number':
-    case 'boolean':
-      return String(value);
-    case 'object':
-      if (value === null) return 'null';
-      if (!Array.isArray(value) && !isPlainObject(value)) return undefined;
-      try {
-        return JSON.stringify(value);
-      } catch {
-        return undefined;
-      }
-    default:
-      return undefined;
-  }
-}
-
 /** Whether `value` is something a leaf of kind `kind` holding `parts` could hold. A leaf of a kind it does not know
  *  holds anything; an object's or a union's field left out is at its default. */
 function holds(kind: unknown, parts: KnobParts, value: unknown): boolean {
@@ -175,6 +154,7 @@ function fits(codec: Codec, value: unknown, leaf: KnobLeaf): boolean {
   if (leaf.kind === 'list' || leaf.kind === 'map' || leaf.kind === 'object' || leaf.kind === 'union') {
     return holds(leaf.kind, leaf.annotations ?? {}, value);
   }
+  if (leaf.kind === 'json') return true;
   const d = leaf.default;
   if (Array.isArray(d)) return Array.isArray(value);
   if (isPlainObject(d)) return isPlainObject(value);
@@ -323,7 +303,7 @@ export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, conf
     }
     const value = configValueAt(config, path);
     if (value === undefined || sameKnob(value, leaf.default)) continue;
-    const encoded = encodeKnob(value);
+    const encoded = codecOf(leaf) === 'json' ? encodeJson(value) : encodeKnob(value);
     if (encoded !== undefined) setOwn(params, path, encoded);
   }
   return params;
@@ -395,3 +375,5 @@ export function paramsToPins(
   }
   return pins;
 }
+
+export { encodeKnob } from './encodeKnob';

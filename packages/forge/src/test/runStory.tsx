@@ -1,3 +1,5 @@
+import { HeldClock } from '@weasel-js/labkit';
+import { clockSpecOf } from '../timeline/clockSpec';
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { type RefObject, useEffect, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
@@ -44,7 +46,10 @@ function TestTrial({ story, setup, hostRef, onConfig, onRendered, onError }: Tes
     setConfig: (path: string, value: unknown) => setConfigState((prev: unknown) => withConfigValueAt(prev, path, value)),
     setState,
   };
-  return <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
+  const trial = <StoryTrial story={story} setup={setup} ctx={ctx} hostRef={hostRef} onRendered={onRendered} onError={onError} />;
+  const timeline = story.timeline?.(storyConfig(config), null);
+  if (!timeline) return trial;
+  return <HeldClock spec={clockSpecOf(timeline)} at={0}>{trial}</HeldClock>;
 }
 
 /** Options for `runStory`. */
@@ -92,10 +97,15 @@ export async function runStory(
   document.body.append(container);
   let root: ReturnType<typeof createKitRoot> | undefined;
   let stopped = false;
+  let markRendered: () => void = () => {};
+  const rendered = new Promise<void>((resolve) => {
+    markRendered = resolve;
+  });
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
     if (leftover === cleanup) leftover = null;
     stopped = true;
+    markRendered();
     let thrown: { error: unknown } | null = null;
     try {
       root?.unmount();
@@ -112,10 +122,6 @@ export async function runStory(
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;
   let renderError: { error: unknown } | null = null;
-  let markRendered: () => void = () => {};
-  const rendered = new Promise<void>((resolve) => {
-    markRendered = resolve;
-  });
   const fail = (error: unknown) => {
     renderError ??= { error };
     // An error the boundary could not catch leaves nothing to announce `rendered`; the check below throws instead.
@@ -150,7 +156,9 @@ export async function runStory(
       throw phased('mount', error);
     }
     await rendered;
+    if (stopped) return;
     await settle();
+    if (stopped) return;
     checkRender();
     const host = hostRef.current;
     if (!host) throw new Error('render fault: the story host never mounted');
@@ -169,6 +177,7 @@ export async function runStory(
       } catch (error) {
         throw phased('check', error);
       }
+      checkRender();
     }
   } catch (error) {
     failure = { error };

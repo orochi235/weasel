@@ -1,6 +1,6 @@
 import { isPlainObject } from '@weasel-js/core';
 import { isPlainPrototype, setOwn } from '@weasel-js/registry';
-import { sameKnob } from '../route/url';
+import { configKey } from '../protocol/messages';
 
 const g = globalThis as Record<string, unknown>;
 const CLONED_NAMES = [
@@ -71,8 +71,8 @@ export function isPortSafe(value: unknown): boolean {
     const proto = Object.getPrototypeOf(v);
     if (CLONED_WHOLE.has(proto)) return hasNoExpandos(v);
     if (proto === Map.prototype)
-      return hasOnlyClonedKeys(v) && [...(v as Map<unknown, unknown>)].every(([key, member]) => safe(key) && safe(member));
-    if (proto === Set.prototype) return hasOnlyClonedKeys(v) && [...(v as Set<unknown>)].every(safe);
+      return hasNoExpandos(v) && [...(v as Map<unknown, unknown>)].every(([key, member]) => safe(key) && safe(member));
+    if (proto === Set.prototype) return hasNoExpandos(v) && [...(v as Set<unknown>)].every(safe);
     if (!isArrayPrototype(proto) && !isPlainPrototype(proto)) return false;
     return hasOnlyClonedKeys(v) && Object.values(v).every(safe);
   };
@@ -147,12 +147,13 @@ function listWithUnsent(sent: readonly unknown[], original: readonly unknown[]):
   // A member with no part crossed as null, and an `undefined` one as itself.
   const parts = original.map((member) => {
     const kept = portSafePart(member);
-    return kept ? kept.value : null;
+    return configKey(kept ? kept.value : null);
   });
   const kept = sent.length === original.length;
   const used = new Set<number>();
   const pairs = sent.map((member, i) => {
-    const matches = parts.flatMap((part, j) => (!used.has(j) && sameKnob(part, member) ? [j] : []));
+    const key = configKey(member);
+    const matches = parts.flatMap((part, j) => (!used.has(j) && part === key ? [j] : []));
     if (matches.length === 0) return 'edited' as const;
     const j = kept && matches.includes(i) ? i : matches.length === 1 ? matches[0]! : undefined;
     if (j !== undefined) used.add(j);

@@ -26,6 +26,7 @@ import {
 } from './argsContext';
 import { type ArgType, argChoices, argsToSchema, choiceLabel, choiceValue, type ControlMatchers } from './argsToSchema';
 import { isPlainObject } from '@weasel-js/core';
+import { createGlobalAnswers } from './globalAnswers';
 import { withUnsent } from './portSafe';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { API_EXPORT } from '../story/api';
@@ -207,12 +208,15 @@ export function loadCsfModule(
     const fromProps = render === undefined || takesArgs(render) ? propArgTypes : undefined;
     const argTypes = combineParameters(fromProps, meta.argTypes, spec.argTypes) as Record<string, ArgType>;
     const holder = createLocalsHolder();
-    const config = argsToSchema(args, argTypes, isPlainObject(matchers) ? matchers : {}, (config, trialId) =>
-      appliedLocal(holder.current(trialId), config),
+    const storyGlobals = { ...meta.globals, ...spec.globals };
+    const globalAnswers = createGlobalAnswers(holder, storyGlobals);
+    const config = argsToSchema(
+      args, argTypes, isPlainObject(matchers) ? matchers : {},
+      (config, trialId) => appliedLocal(holder.current(trialId), config),
+      globalAnswers.read,
     );
     const choices = argChoices(argTypes);
     const defaults = config.defaults() as Args;
-    const storyGlobals = { ...meta.globals, ...spec.globals };
     const component = meta.component;
     const renderFn: CsfRender | undefined =
       render ?? (component ? (a) => createElement(component, a) : undefined);
@@ -287,7 +291,7 @@ export function loadCsfModule(
             play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: async (_label, fn) => fn() })
         : null,
       timeline: timelineOf(forgeParams?.timeline, (config, trialId) => csfContext(config, {}, holder.current(trialId)).args),
-      answers: { subscribe: holder.subscribe, version: holder.current },
+      answers: globalAnswers,
     });
   }
   return stories;
