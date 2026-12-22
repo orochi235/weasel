@@ -11,7 +11,7 @@
  */
 
 import { after } from '@weasel-js/registry';
-import { physicalKeyOf } from './eventRecords';
+import { keyReleases, physicalKeyOf } from './eventRecords';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
@@ -170,7 +170,7 @@ class HeldKeys {
 
   /** A `keyup` for each key still down. */
   releases(): RecordedEvent[] {
-    return [...this.byKey.values()].map((down) => ({ ...down, type: 'keyup' as const, repeat: false }));
+    return keyReleases(this.byKey.values());
   }
 }
 

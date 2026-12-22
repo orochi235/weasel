@@ -5,7 +5,7 @@
  */
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
-import { keyRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
+import { keyRecordOf, keyReleases, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
 
@@ -126,13 +126,22 @@ export function createInputRecorder<TView = unknown>(opts: {
     pointers.release(type, e as PointerEvent, now(), classifyTarget(e.target));
   };
   const handleBlur = (e: Event): void => {
-    if (e.target === doc.defaultView) pointers.cancelAll(now());
+    if (e.target !== doc.defaultView) return;
+    chords.decide(true);
+    const t = now();
+    const releases = keyReleases(keysDown.values());
+    keysDown.clear();
+    pointers.cancelAll(t);
+    for (const release of releases) {
+      if (!unlisten) break;
+      add({ ...release, t });
+    }
   };
   const handleWheel = (e: Event): void => {
     add(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
   };
   /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
-  const keysDown = new Set<string>();
+  const keysDown = new Map<string, RecordedEvent>();
   const chords = createFieldChords((rec, addedKey) => {
     const at = events.indexOf(rec);
     if (at >= 0) events.splice(at, 1);
@@ -146,8 +155,8 @@ export function createInputRecorder<TView = unknown>(opts: {
     const owner = releasing ? 'page' : opts.skipKey?.(ke) ? null : ownerOf(ke);
     if (owner === null || owner === 'focus' || (owner === 'binding' && type === 'keyup')) return;
     const addedKey = type === 'keydown' && !keysDown.has(physical) ? physical : undefined;
-    if (addedKey !== undefined) keysDown.add(addedKey);
     const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
+    if (addedKey !== undefined) keysDown.set(addedKey, rec);
     if (owner === 'binding') chords.add(rec, ke, addedKey);
     add(rec);
   };

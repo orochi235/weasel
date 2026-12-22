@@ -101,3 +101,22 @@ export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: num
     target,
   };
 }
+
+export function keyReleases(held: Iterable<RecordedEvent>): RecordedEvent[] {
+  const remaining = new Set(held);
+  return [...remaining].map((down) => {
+    remaining.delete(down);
+    let m = 0;
+    for (const key of remaining) {
+      switch (key.key) {
+        case 'Alt': m |= MOD_ALT; break;
+        case 'Control': m |= MOD_CTRL; break;
+        case 'Meta': m |= MOD_META; break;
+        case 'Shift': m |= MOD_SHIFT; break;
+        case 'AltGraph': m |= MOD_ALTGRAPH; break;
+      }
+    }
+    const { repeat, altKey, ctrlKey, metaKey, shiftKey, m: previous, ...identity } = down;
+    return { ...identity, type: 'keyup', ...(m ? { m } : {}) };
+  });
+}

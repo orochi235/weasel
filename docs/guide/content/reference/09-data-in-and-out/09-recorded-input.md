@@ -147,7 +147,7 @@ document, `pointerup` and `pointercancel` are also heard on the document, so a r
 not capture the pointer still ends its gesture; a pointer the surface never pressed stays unrecorded, and a release
 heard on both is recorded once.
 
-**Focus.** When the window loses focus, every press still held is recorded as a `pointercancel` with `buttons: 0`, as
+**Focus.** Window blur records a keyup for every held key with the remaining modifiers, and every press still held is recorded as a `pointercancel` with `buttons: 0`, as
 a live drag cancels.
 
 **Which keys are kept.** The recorder leaves out the keys the gesture dispatcher would ignore, by the same rules
