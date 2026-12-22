@@ -1,0 +1,266 @@
+{
+ "run": 848,
+ "areas": [
+  {
+   "area": "diagram.stencils",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b076547f87586ad472624ed1cf1963afadda093",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/icons.gen.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencils/c4.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/stencils/stencils.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Disk palette glyph (scour) fixed `3a5c1741d9`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] C4 component database and queue stencils (scour) fixed `16e69a8c96`",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Header and body containment in stencil fixtures (scour) fixed `b148b780e5`",
+       "sha": null
+      }
+     ],
+     "commits": 27,
+     "branch": "scour848-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 391,
+       "total": 391
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.34473566000000005,
+     "minutes": 2.524886666666667
+    }
+   ]
+  },
+  {
+   "area": "diagram.avoid.obstacles",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0b076547f87586ad472624ed1cf1963afadda093",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/avoidFixture.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/avoidFixture.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/dirty.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/dirty.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/obstacles.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/obstacles.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/install.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/install.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/nudge.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/nudge.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/routers.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/avoid/dragIndex.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Default label clearance in routing fixtures (scour) fixed `b67b954d6b`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Diagonal segment intersection in routing fixtures (scour) fixed `5d1337d7a6`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Label ownership changes invalidate routes (scour) fixed `3f698d7a8f`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Region membership changes affect drag previews (scour) fixed `3f698d7a8f`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Port exits clear rotated shapes (scour) fixed `aa9f47d0e9`, `32015f2dde`, `fd5399344b`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Port selection avoids blocked stubs (scour) fixed `aa9f47d0e9`. The ruling in `docs/unruled.md` keeps all ports eligible when every stub at an end is blocked.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Dependency-only edits trigger all four diagram passes (scour) fixed `0e49a30bf9`, `e0ad9d82aa`, `345fddbbf2`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Waypoint and data changes refresh drag previews (scour) fixed `d237ad52ab`, `e5a9a680b7`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Nudged connectors avoid other bundle members’ labels (scour) fixed `a0e128bbff`, `e5c2397d94`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Nudging preserves diagonal port stubs (scour) fixed `b23f7b36fd`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Routing indexes the visible orthogonal fallback (scour) fixed `04ff77b366`, `47c55b3dd9`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Drag previews track added and removed obstacles (scour) fixed `3f698d7a8f`",
+       "sha": null
+      }
+     ],
+     "commits": 27,
+     "branch": "scour848-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 391,
+       "total": 391
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3789426400000002,
+     "minutes": 10.099546666666669
+    }
+   ]
+  }
+ ],
+ "commit": "0b076547f87586ad472624ed1cf1963afadda093",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T12:38:08.030Z"
+}
