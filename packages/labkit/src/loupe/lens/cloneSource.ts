@@ -96,16 +96,28 @@ function mirrorState(root: Element, copy: Element): void {
     if (showing) target.removeAttribute('popover');
     else if (popover !== null && target.getAttribute('popover') !== popover)
       target.setAttribute('popover', popover);
-    // By tag, not `instanceof`: a root in a story's frame holds that frame's window's elements.
+
+  });
+}
+
+const CONTROLS = 'input, textarea, option';
+
+function controlMirror(root: Element, copy: Element): (() => void) | null {
+  const sources = matching(root, CONTROLS);
+  if (!sources.length) return null;
+  const targets = matching(copy, CONTROLS);
+  return () => sources.forEach((source, i) => {
+    const target = targets[i];
+    if (!target) return;
     if (isInput(source) && isInput(target)) {
       if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
         target.value = source.value;
-      target.checked = source.checked;
-      target.indeterminate = source.indeterminate;
+      if (target.checked !== source.checked) target.checked = source.checked;
+      if (target.indeterminate !== source.indeterminate) target.indeterminate = source.indeterminate;
     } else if (isTextArea(source) && isTextArea(target)) {
       if (target.value !== source.value) target.value = source.value;
     } else if (isOption(source) && isOption(target)) {
-      target.selected = source.selected;
+      if (target.selected !== source.selected) target.selected = source.selected;
     }
   });
 }
@@ -156,6 +168,7 @@ class CloneCell {
   /** Where the root lies when it is a frame's document. */
   private framed: FramedRoot | null = null;
   private copy: Element | null = null;
+  private controls: (() => void) | null = null;
   private readonly watch =
     typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => this.schedule());
   private readonly sizes =
@@ -218,6 +231,7 @@ class CloneCell {
     this.unwatch();
     this.root = null;
     this.copy = null;
+    this.controls = null;
     this.box.remove();
   }
 
@@ -262,12 +276,14 @@ class CloneCell {
       if (this.copy) stillCopy(this.copy);
       this.box.replaceChildren(...(this.copy ? [this.copy] : []));
     }
+    this.controls = root && this.copy ? controlMirror(root, this.copy) : null;
     this.drifted = false;
     // Sized first: a scroll offset clamps to the copy's size when it is set.
     this.position();
     if (root && this.copy) {
       copyCanvases(root, this.copy);
       mirrorState(root, this.copy);
+      this.controls?.();
     }
     this.want();
   }
@@ -282,7 +298,7 @@ class CloneCell {
   wants(): boolean {
     return (
       this.copy !== null &&
-      (this.stale || this.drifted || matching(this.copy, 'canvas').length > 0)
+      (this.stale || this.drifted || this.controls !== null || matching(this.copy, 'canvas').length > 0)
     );
   }
 
@@ -290,6 +306,7 @@ class CloneCell {
     if (this.stale) this.recopy();
     else if (this.root && this.copy) {
       copyCanvases(this.root, this.copy);
+      this.controls?.();
       if (this.drifted) {
         this.drifted = false;
         mirrorState(this.root, this.copy);
