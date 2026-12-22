@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepareRoom, type FitRoom } from './fitRoom';
+import { forgetRoom, prepareRoom, type FitRoom } from './fitRoom';
 
 describe('prepareRoom', () => {
   it('publishes the natural width in layout px inside a scaled ancestor', () => {
@@ -31,4 +31,13 @@ describe('prepareRoom', () => {
     expect(el.style.getPropertyValue('--fit-natural')).toBe('100px');
     el.remove();
   });
+});
+
+it('clears the previous natural size while an outer step prevents measuring new full forms', () => {
+  const el = document.createElement('div');
+  el.style.setProperty('--fit-natural', '220px');
+  const room: FitRoom = { steppedAt: 180, spentAt: null, measured: true };
+  forgetRoom(el, room);
+  prepareRoom(el, room, 2, false);
+  expect(el.style.getPropertyValue('--fit-natural')).toBe('');
 });

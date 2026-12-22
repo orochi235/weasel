@@ -60,6 +60,7 @@ export function forgetRoom(el: HTMLElement | null, room: FitRoom): void {
   room.spentAt = null;
   room.measured = false;
   el?.removeAttribute(SPENT);
+  el?.style.removeProperty(NATURAL);
 }
 
 /** Clears a spent mark `el` has grown out of, then marks it spent where it overflows at its labels' last forms. */
