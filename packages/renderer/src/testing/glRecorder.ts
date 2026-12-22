@@ -8,6 +8,8 @@
  * correctness check: it sees the call sequence, never a pixel.
  */
 
+import { getOwn } from '@weasel-js/registry';
+
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';

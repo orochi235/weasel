@@ -15,8 +15,6 @@ const DELTA = 'weasel_colorDelta';
 /** The color matrix's fifth column. */
 const BIAS = 'weasel_colorBias';
 
-/** The uniforms {@link withKitColor} adds, for a program to look up. */
-
 /**
  * `source` with the group's color matrix and alpha applied to its output: on straight alpha and only where it
  * painted, as an isolated group's composite does, then faded. `source` as it was where it is not a shape
