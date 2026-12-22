@@ -38,15 +38,15 @@ function WheelOn({ surface, run, kind, spec, wheelFirst }: {
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst, noInner, innerKind }: {
-  outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
+function Nested({ outer, inner, kind = 'wheel', innerSpec, outerSpec, outerFirst, noInner, innerKind }: {
+  outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding']; outerSpec?: Action['defaultBinding'];
   outerFirst?: () => boolean; noInner?: boolean; innerKind?: Kind;
 }): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
   return (
     <div ref={outerRef}>
-      <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} />
+      <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} {...(outerSpec ? { spec: outerSpec } : {})} />
       {noInner ? null : (
         <Root>
           <WheelOn surface={innerRef} kind={innerKind ?? kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
@@ -262,7 +262,11 @@ describe('a wheel over a surface nested in one that asks for it first', () => {
 
 it('suppresses an inner WebKit pinch wheel copy ahead of an outer wheel-first binding', () => {
   const outer = vi.fn();
-  render(<Root><Nested outer={outer} inner={vi.fn()} innerKind="pinch" outerFirst={() => true} /></Root>);
+  render(
+    <Root>
+      <Nested outer={outer} inner={vi.fn()} innerKind="pinch" outerFirst={() => true} outerSpec={{ kind: 'wheel', mods: { ctrl: true } }} />
+    </Root>,
+  );
   const canvas = document.querySelector('canvas')!;
   const copy = new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true });
   act(() => {
@@ -272,6 +276,8 @@ it('suppresses an inner WebKit pinch wheel copy ahead of an outer wheel-first bi
   });
   expect(copy.defaultPrevented).toBe(true);
   expect(outer).not.toHaveBeenCalled();
+  canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true }));
+  expect(outer).toHaveBeenCalledOnce();
 });
 
 it('leaves a direct wheel that an ancestor already canceled', () => {
