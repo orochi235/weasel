@@ -120,7 +120,8 @@ export function createViewportLayer<TData, TSource = TData>(
     },
     resolveAt(outer, dims, x, y) {
       const candidate = frame(outer, dims);
-      if (viewContains(candidate, x, y)) return { id, ...candidate, view: viewAt(outer, dims) };
+      if (!viewContains(candidate, x, y)) return undefined;
+      return { id, ...candidate, view: viewAt(outer, dims) };
     },
     content: (data, outer, dims) => contentAt(data, outer, dims, bounds(outer, dims)),
     draw: (data, outerView, dims): DrawCommand[] => {
