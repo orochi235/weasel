@@ -332,3 +332,16 @@ describe('useTextEdit — commit routes on the styling the edit produced', () =>
     expect(h.textCommits).toEqual([{ id: 'a', text: 'a\nbc' }]);
   });
 });
+
+it('uses the requested caret when a commit callback starts another edit', () => {
+  const h = makeHarness({ a: 'first', b: 'second', c: 'third' });
+  const { result } = renderHook(() => useTextEdit(h.opts));
+  h.opts.onChange = () => result.current.startEdit('c');
+  act(() => result.current.startEdit('a'));
+  appendChar(getOverlay(h.container)!, '!');
+  act(() => result.current.startEdit('b', { caret: 'end' }));
+  expect(result.current.editingId).toBe('b');
+  const selection = h.container.ownerDocument.getSelection()!;
+  expect(selection.isCollapsed).toBe(true);
+  expect(selection.anchorOffset).toBe('second'.length);
+});

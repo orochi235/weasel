@@ -10,8 +10,12 @@
 }
 
 /* The straight twin, as long as the arc the curved one lies along. */
+.straightSection {
+  min-width: min-content;
+}
+
 .line {
   width: var(--run);
-  max-width: 100%;
+
   padding-block: var(--wzl-space-4);
 }

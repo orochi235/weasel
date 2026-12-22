@@ -95,8 +95,8 @@ type Look = 'segmented' | ButtonLabConfig['variant'];
 const UNREAD: Record<Look, readonly string[]> = {
   segmented: ['variant', 'label', 'shape.radius', 'shape.padx', 'shape.fontweight'],
   confirm: [],
-  solid: ['body.topAlpha', 'body.upperAlpha', 'body.equatorTint', 'body.baseTint'],
-  ghost: ['body', 'gloss', 'depth'],
+  solid: ['accent', 'body.topAlpha', 'body.upperAlpha', 'body.equatorTint', 'body.baseTint'],
+  ghost: ['accent', 'body', 'gloss', 'depth'],
 };
 
 /** Whether the look `c` previews reads the knob at `path`: the lab disables one it does not, and exports nothing for it. */

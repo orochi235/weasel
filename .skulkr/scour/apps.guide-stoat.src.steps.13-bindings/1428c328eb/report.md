@@ -1,11 +1,11 @@
 # apps.guide-stoat.src.steps.13-bindings: saturation
 
-Repeated blind reviews of the area `apps.guide-stoat.src.steps.13-bindings` (15 files, 1049 lines) at the frozen commit
+Repeated blind reviews of the area `apps.guide-stoat.src.steps.13-bindings` (16 files, 1049 lines) at the frozen commit
 `1428c328eb`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: fewer than 1 defect per thousand lines estimated unseen (0.48). The next defect should cost about $0.10. `skulkr scour report apps.guide-stoat.src.steps.13-bindings` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report apps.guide-stoat.src.steps.13-bindings` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       13 |       13.5 |    0.5 |     3.7% |       – |
 | all sources | Chao2     |         3 |       13 |        3.0 |    0.5 |     3.7% |       – |
 
 ## Defects

@@ -1,0 +1,288 @@
+{
+ "run": 834,
+ "areas": [
+  {
+   "area": "quantity.kinds",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/numeral.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/plain.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/measure.ts",
+        "packages/quantity/src/kinds/numeral.ts",
+        "packages/quantity/src/kinds/proportion.ts",
+        "packages/quantity/src/kinds/scientific.ts",
+        "packages/quantity/src/present.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/proportion.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/scientific.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/kinds/scientific.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Displayed unit with alternative inputs (scour) | fixed 58c87e907a, 6fbe077790",
+       "sha": "58c87e907a"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Decimal ties in durations (scour) | fixed c86719a673",
+       "sha": "c86719a673"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Uppercase fractional duration units (scour) | fixed e93ea74ddf, 399d0a731c",
+       "sha": "e93ea74ddf"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Byte promotion at decimal ties, reproduced at seven places (scour) | fixed c86719a673",
+       "sha": "c86719a673"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Uppercase English ordinal locale tags (scour) | fixed b3e4db501b",
+       "sha": "b3e4db501b"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Conflicting decimal precision options (scour) | fixed a1636d64fa",
+       "sha": "a1636d64fa"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Localized minus signs in speech (scour) | fixed 6e2cfd390c",
+       "sha": "6e2cfd390c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Repeated percent signs (scour) | fixed d7feb88524",
+       "sha": "d7feb88524"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Quadratic whitespace parsing in diagonal fractions, verified with a throwaway probe (scour) | fixed 54b7fe2387",
+       "sha": "54b7fe2387"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Named constants in mixed fractions (scour) | fixed 455e4ea6a4",
+       "sha": "455e4ea6a4"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Localized scientific exponents in fractions counted in Euler’s constant (scour) | fixed 455e4ea6a4",
+       "sha": "455e4ea6a4"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Conflicting multiplier precision options (scour) | fixed a1636d64fa",
+       "sha": "a1636d64fa"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Turkish percent input in zoom fields (scour) | fixed d7feb88524",
+       "sha": "d7feb88524"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Signed powers with implicit mantissas (scour) | fixed 0f4ae0709e",
+       "sha": "0f4ae0709e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Arabic scientific MathML minus signs (scour) | fixed 8d347bc246",
+       "sha": "8d347bc246"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour834-quantity.kinds-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4509,
+       "total": 4509
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.4682092,
+     "minutes": 4.926683333333333
+    },
+    {
+     "n": 2,
+     "on": "1cbd5abdf7d46b3740dcade2e3877054a4f9083f",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/number.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/number.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Currency parsing accepts pasted expressions (scour) | fixed `5732b46ea2`. Regression tests cover rejected expressions. The accepted currency markers are recorded in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "[D14] Compact display misses promotion at the rounding boundary (scour) | not a defect (no longer applies). Verified that `999.95` displays as `1.00K` and is spoken as “1 thousand.”",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour834-quantity.kinds-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4509,
+       "total": 4509
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.5051107,
+     "minutes": 2.6820166666666667
+    }
+   ]
+  }
+ ],
+ "commit": "e3877c75b6dedbef9a5e47adbe9821bd812edfc3",
+ "on": "main",
+ "started": "2026-12-22T11:29:37.750Z"
+}

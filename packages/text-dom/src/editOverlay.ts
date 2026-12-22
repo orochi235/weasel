@@ -11,6 +11,8 @@ import { mountOverlayBoxes, placeOverlay, type OverlayBoxes } from './overlayPla
 import { applyOverlayStyle } from './overlayStyle';
 import type { TextEditClipRect, TextEditScreenPose, TextEditSelection } from './textEditTypes';
 
+export const OVERLAY_FACE_STATUS = 'data-weasel-edit-face-status';
+
 let OVERLAY_SEQ = 0;
 
 /** What an edit opens on: the node's text and runs, and its resolved style. */
@@ -65,7 +67,10 @@ export function openEditOverlay(
     draft.holder.adopt(overlay);
   }
   applyOverlayStyle(overlay, style);
-  const hold = holdFor > 0 ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument) : null;
+  const hold = holdFor > 0
+    ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument, node.text)
+    : null;
+  if (!hold) overlay.setAttribute(OVERLAY_FACE_STATUS, holdFor > 0 ? 'loaded' : 'unverified');
   if (hold) overlay.style.opacity = '0';
   const styleEl = installSelectionStyle(container.ownerDocument, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
@@ -83,16 +88,17 @@ export function openEditOverlay(
   }
   // Measured again on release: the first `place` ran in the fallback face.
   let held = hold !== null;
-  const onLoad: { current: (() => void) | null } = { current: null };
-  const release = () => {
+  const onLoad: { current: ((status: 'loaded' | 'fallback') => void) | null } = { current: null };
+  const release = (status: 'loaded' | 'fallback') => {
     if (!held) return;
     held = false;
     onLoad.current = null;
     cancelHold();
     place();
     overlay.style.opacity = '';
+    overlay.setAttribute(OVERLAY_FACE_STATUS, status);
   };
-  const cancelHold = held ? timerScheduler.set(release, holdFor) : () => {};
+  const cancelHold = held ? timerScheduler.set(() => release('fallback'), holdFor) : () => {};
   if (hold) {
     onLoad.current = release;
     releaseOnLoad(hold, onLoad);
@@ -122,6 +128,6 @@ export function openEditOverlay(
 
 /** Run `onLoad`'s callback once `hold` settles. Made apart from the overlay's scope, so a load that stalls holds only
  *  the box, which the overlay empties when its hold ends, and not the overlay. */
-function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: (() => void) | null }): void {
-  void hold.then(() => onLoad.current?.());
+function releaseOnLoad(hold: Promise<unknown>, onLoad: { readonly current: ((status: 'loaded' | 'fallback') => void) | null }): void {
+  void hold.then(() => onLoad.current?.('loaded'), () => onLoad.current?.('fallback'));
 }
