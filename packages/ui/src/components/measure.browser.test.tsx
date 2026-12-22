@@ -287,7 +287,7 @@ describe('a DOM menu panel is the box measureMenuPanel gives, as the HUD menu dr
     const { layout } = measureMenuPanel({ rows: [{ kind: 'row', label: 'Name', trailing }] }, exactly(500, 100), env);
     const row = layout.rows[0]!;
     if (row.kind !== 'row') throw new Error('a row');
-    const text = panel.querySelector(`.${menu.shortcut} > span`)!;
+    const text = panel.querySelector(`.${menu.shortcut!.split(' ').join('.')} > span`)!;
     const renderedWidth = text.getBoundingClientRect().width;
     expect(renderedWidth).toBeGreaterThan(env.text(trailing, { family, size: 32 }).width + 1);
     near(renderedWidth, row.trailing!.width);
