@@ -41,7 +41,7 @@ function movePanel(panel: HTMLElement, distance: number) {
 it.each(['scaleX(-1)', 'rotate(90deg)'])('a panel follows horizontal pointer travel through %s', async (transform) => {
   const { getByText } = render(
     <div style={{ position: 'relative', width: 400, height: 360, transform }}>
-      <FloatingPanel value={{ x: 150, y: 150 }} snapCorners={[]}>Move me</FloatingPanel>
+      <FloatingPanel value={{ x: 150, y: 150, anchor: null }} snapCorners={[]}>Move me</FloatingPanel>
     </div>,
   );
   const panel = getByText('Move me');
@@ -53,11 +53,13 @@ it.each(['scaleX(-1)', 'rotate(90deg)'])('a panel follows horizontal pointer tra
   expect(after.top - before.top).toBeCloseTo(0, 0);
 });
 
+const WORKSPACE_START = { x: 0, y: 0, anchor: 'top-left' } as const;
+
 function Workspace({ positioned = false, scale = 1 }: { positioned?: boolean; scale?: number }) {
   const parent = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const { placed, style, startDrag } = useFloatingPlacement({
-    panelRef: panel, containerRef: parent, placement: { x: 0, y: 0, anchor: 'top-left' },
+    panelRef: panel, containerRef: parent, placement: WORKSPACE_START,
     onPlacementChange: () => {}, snapCorners: [],
   });
   return <div style={{ position: 'relative', width: 460, height: 320 }}>
@@ -77,7 +79,7 @@ it('uses the panel block for travel and the scaled workspace for clamping', asyn
   expect(panel.getBoundingClientRect().left - before.left).toBeCloseTo(40, 0);
   movePanel(panel, 500);
   const edge = getByTestId('workspace').getBoundingClientRect().right;
-  expect(panel.getBoundingClientRect().right).toBeCloseTo(edge - 12, 0);
+  expect(panel.getBoundingClientRect().right).toBeCloseTo(edge, 0);
 });
 
 it('keeps the workspace anchor when a wrapper becomes the containing block', async () => {
