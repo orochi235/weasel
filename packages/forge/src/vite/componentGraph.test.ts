@@ -247,13 +247,16 @@ describe('createComponentGraph', () => {
   it('keeps the files reached by overlapping builds', async () => {
     const ws = workspace(FILES);
     const deps = createComponentGraph({ root: ROOT, read: ws.read });
-    const gate = Promise.withResolvers<void>();
+    let open = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
     const first = deps.build(ENTRIES.slice(0, 2), async (spec, importer) => {
-      await gate.promise;
+      await gate;
       return ws.resolve(spec, importer);
     });
     await deps.build(ENTRIES.slice(2), ws.resolve);
-    gate.resolve();
+    open();
     await first;
     expect(deps.invalidate(ws.abs('stories/Button.stories.tsx'))).toBe(true);
     expect(deps.invalidate(ws.abs('stories/Dialog.stories.tsx'))).toBe(true);
