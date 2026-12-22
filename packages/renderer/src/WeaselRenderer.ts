@@ -232,14 +232,14 @@ export class WeaselRenderer {
     const ctx = this.frameContext(viewMatrix, opts?.screen, counters, {
       retained: this.retained, renderTarget: null, fragOrigin: [own.x, own.y], canvasPass: canvas,
     });
-    drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
-    // Free transient resources allocated during this frame (e.g. per-frame
-    // stroke ribbons from tessellateStroke). Done after all draws complete
-    // so we never delete a buffer that's still bound to a pending draw.
-    this.res.meshCache.freeTransient();
-    this.res.textLayers.endFrame();
     const retained = this.retained;
-    retained.endFrame();
+    try {
+      drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
+    } finally {
+      this.res.meshCache.freeTransient();
+      this.res.textLayers.endFrame();
+      retained.endFrame();
+    }
     this.stats.retained = {
       composited: retained.composited, redrawn: retained.redrawn,
       declined: retained.declined, bytes: retained.bytes,
