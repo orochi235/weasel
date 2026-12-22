@@ -96,11 +96,12 @@ export function edgesOf(
   for (const mesh of meshes) {
     if (!mesh) continue;
     const v = mesh.vertices, idx = mesh.indices;
+    const ox = mesh.origin?.x ?? 0, oy = mesh.origin?.y ?? 0;
     for (let t = 0; t < idx.length; t += 3) {
       for (let k = 0; k < 3; k++) {
         const p = idx[t + k] * 2, q = idx[t + (k + 1) % 3] * 2;
-        push(v[p], v[p + 1]);
-        push(v[q], v[q + 1]);
+        push(v[p] + ox, v[p + 1] + oy);
+        push(v[q] + ox, v[q + 1] + oy);
       }
     }
   }
