@@ -73,6 +73,7 @@ export interface ArgsScope {
   defaults: Args;
   /** The story's own args, before config and the frame-local ones. */
   original: Args;
+  encode: (key: string, value: unknown) => unknown;
   setConfig: (path: string, value: unknown) => void;
   /** Args a MessagePort would not deliver intact, kept in the frame because config crosses one. */
   setLocal: Dispatch<SetStateAction<LocalArgs>>;

@@ -15,7 +15,7 @@ const without = (local: LocalArgs, keys: string[]): LocalArgs =>
 /**
  * Storybook's `useArgs`, writing through the trial's config. Stands in for `storybook/preview-api`.
  * A value a MessagePort would not deliver intact, such as a function, a React element or a class
- * instance, stays in the frame, as does an `undefined`, which clears the arg, and a key forge keeps for itself
+ * instance, stays in the frame, as does a clear without an explicit choice, and a key forge keeps for itself
  * (`$globals`), which the workshop does not take from a story.
  */
 export function useArgs(): [
@@ -25,13 +25,13 @@ export function useArgs(): [
 ] {
   const scope = useContext(ArgsContext);
   if (!scope) throw new Error('useArgs must be called inside a CSF story loaded by forge');
-  const { args, config, defaults, original, setConfig, setLocal } = scope;
+  const { args, config, defaults, original, encode, setConfig, setLocal } = scope;
   const updateArgs = (patch: Args) => {
     const sent: [string, unknown][] = [];
     const kept: LocalArgs = {};
     for (const [key, value] of Object.entries(patch)) {
-      // A config `undefined` means the story's own arg, so a cleared arg stays in the frame, as Storybook drops it.
-      if (value !== undefined && isConfigArg(key) && isPortSafe(value)) sent.push([key, value]);
+      const encoded = encode(key, value);
+      if (encoded !== undefined && isConfigArg(key) && isPortSafe(encoded)) sent.push([key, encoded]);
       else setOwn(kept, key, { value, over: coverOf(getOwn(config, key)) });
     }
     setLocal((prev) => ({ ...without(prev, Object.keys(patch)), ...kept }));

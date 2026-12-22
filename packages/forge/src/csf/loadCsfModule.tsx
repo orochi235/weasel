@@ -248,7 +248,8 @@ export function loadCsfModule(
             config: ctx.config as Args,
             defaults,
             original: args,
-            setConfig: (path, value) => ctx.setConfig(path, choiceLabel(getOwn(choices, path), value)),
+            encode: (key, value) => choiceLabel(getOwn(choices, key), value),
+            setConfig: ctx.setConfig,
             setLocal,
           };
           return [scope, context];
