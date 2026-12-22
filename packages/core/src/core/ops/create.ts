@@ -1,9 +1,11 @@
+import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { createDeleteOp, type PlacedNode } from './delete';
 import { registerKitOpFactory } from './registry';
 import { parentOf, resolveSlot, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
 
 interface InsertAdapter<TNode> extends OrderedReader {
+  removeNode(id: string): void;
   getNode(id: string): TNode | undefined;
   /** When `index` is supplied, insert at that position; an adapter that
    *  ignores the second arg falls back to its default placement (typically
@@ -47,13 +49,14 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
         a.insertNode(node, resolveSlot(a.getChildren(parentOf(node)), slot));
       };
       if (!cascaded || cascaded.length === 0) return insertRoot();
-      for (const entry of cascaded) {
-        // An adapter whose removeNode doesn't cascade never lost the
-        // children — re-inserting them would duplicate them.
-        if (a.getNode(entry.node.id)) continue;
-        if (entry.node.id === node.id) insertRoot();
-        else a.insertNode(entry.node, entry.index);
-      }
+      writeWithRollback((onRollback) => {
+        for (const entry of cascaded) {
+          if (a.getNode(entry.node.id)) continue;
+          if (entry.node.id === node.id) insertRoot();
+          else a.insertNode(entry.node, entry.index);
+          onRollback(() => { if (a.getNode(entry.node.id)) a.removeNode(entry.node.id); });
+        }
+      });
     },
     invert() {
       return createDeleteOp({ node, label, slot, ...(cascaded ? { cascaded } : {}) });
