@@ -1,7 +1,7 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { unitTexts } from './catalog';
-import { decimalPlaces, fixedTo, roundToPlaces } from './places';
+import { decimalPlaces, fixedTo } from './places';
 
 /**
  * Units — a tiny customizable unit system.
@@ -156,14 +156,12 @@ export function formatUnit(
   const value = convertUnitValue(baseValue, BASE_SCALE, scale);
   if (!Number.isFinite(value)) return Number.isNaN(value) ? 'NaN' : value > 0 ? '∞' : '-∞';
   const suffix = opts?.suffix ?? true;
-  // Rounded as written, a half away from zero, as `Intl` rounds for the `unit` kind: 1.005 is 1.01, not 1.00.
-  // Shifted past a double's whole numbers, it has nothing at `places` to round, and the shift can overflow.
-  const display = roundToPlaces(value, places);
-  let s = display.toFixed(places);
-  if (Number(s) === 0) s = s.replace(/^-/, '');
-  if (!opts?.pad && s.includes('.') && !s.includes('e')) {
-    s = s.replace(/0+$/, '').replace(/\.$/, '');
-  }
+  const s = Math.abs(value) >= 1e21 ? String(value) : new Intl.NumberFormat('en-US', {
+    useGrouping: false,
+    maximumFractionDigits: places,
+    minimumFractionDigits: opts?.pad ? places : 0,
+    signDisplay: 'negative',
+  }).format(value);
   return suffix ? `${s}${displayUnit}` : s;
 }
 

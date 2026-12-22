@@ -70,3 +70,8 @@ it('formats infinite coordinates in the direction of the display axis', () => {
   expect(formatUnit(Infinity, 'down', axes)).toBe('-∞');
   expect(formatUnit(-Infinity, 'down', axes)).toBe('∞');
 });
+
+it('pads the shortest decimal representation with zeros', () => {
+  expect(formatUnit(0.1, 'in', IMPERIAL_INCHES, { places: 20, pad: true })).toBe('0.10000000000000000000in');
+  expect(formatUnit(0.1, 'in', IMPERIAL_INCHES, { places: 20 })).toBe('0.1in');
+});
