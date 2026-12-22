@@ -66,8 +66,8 @@ export function peakWeights(skin: Skin, count: number): Float64Array {
  * Bend `path` by linear blend skinning: each point goes where its joints' motions since the
  * bind pose would carry it, averaged by weight. `path` is the shape at the bind pose, in the
  * space `motions` are in; it is not modified. A point no joint weighs stays where it is. Throws
- * for a joint that weighs some point above 0 and has no motion; one that weighs none needs none. A
- * result with no origin that lands past `ORIGIN_THRESHOLD` is measured from one `originFor` picks.
+ * for a joint that weighs some point above 0 and has no motion; one that weighs none needs none. The
+ * result is measured from an origin chosen for the moved points.
  */
 export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, GlMat3>): PolygonPath {
   const rest = toSkinPolygon(path);
@@ -100,6 +100,24 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
     moved[2 * i] = t > 0 ? sum[2 * i] / t : from[2 * i];
     moved[2 * i + 1] = t > 0 ? sum[2 * i + 1] / t : from[2 * i + 1];
   }
-  const origin = rest.origin ?? originFor(moved);
-  return { ...rest, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
+  return rebaseSkin(rest, moved);
+}
+
+function rebaseSkin({ origin: bindOrigin, ...path }: PolygonPath, moved: Float64Array): PolygonPath {
+  const origin = originFor(moved);
+  const rebased = { ...path, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
+  const x = bindOrigin?.x ?? 0;
+  const y = bindOrigin?.y ?? 0;
+  if (x === (origin?.x ?? 0) && y === (origin?.y ?? 0)) return rebased;
+  const first = path.commands.findIndex((command) => command !== PATH_Z);
+  if (first < 0 || path.commands[first] === PATH_M) return rebased;
+
+  const commands = new Uint8Array(path.commands.length - first + 1);
+  commands[0] = PATH_M;
+  commands.set(path.commands.subarray(first), 1);
+  const coords = new Float32Array(moved.length + 2);
+  coords.set(coordsFrom(origin, [x, y]));
+  coords.set(rebased.coords, 2);
+  const corners = path.corners && [null, ...path.corners];
+  return { ...rebased, commands, coords, ...(corners ? { corners } : {}) };
 }
