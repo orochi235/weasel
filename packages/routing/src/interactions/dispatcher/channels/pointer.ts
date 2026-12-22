@@ -227,6 +227,7 @@ function pressClaims(canvas: Element | null, dragPx: () => number | undefined, f
     uncaptured: (press: PointerSample): void => { uncaptured.set(press.pointerId, press); },
     /** It is captured, or is not to be. */
     captured: (pointerId: number): void => { uncaptured.delete(pointerId); },
+    clearTaken: (): void => { takenOnMove.clear(); },
     drop: (pointerId: number): void => { uncaptured.delete(pointerId); takenOnMove.delete(pointerId); },
     tookOnMove: (pointerId: number): void => { takenOnMove.add(pointerId); },
     /** Whether a release on `pointerId` lets go of a press an item took on a move. */
@@ -330,6 +331,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   return {
     onPointerDown(e) {
       doubles.pressed();
+      claims.releasesTaken(e.pointerId);
       if (!canvas) return;
       const taken = takesPress(e, canvas, opts);
       if (!taken) return;
@@ -373,7 +375,9 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       if (landedNestedIn(canvas, e)) opts.hover.onLeave(e);
       else onMove(e);
     },
-    onHoverUp: (e) => { if (claims.releasesTaken(e.pointerId)) opts.hover.released(e); },
+    onHoverUp: (e) => {
+      if (claims.releasesTaken(e.pointerId) && canvas && e.composedPath().includes(canvas)) opts.hover.released(e);
+    },
     onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
@@ -384,6 +388,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       return recognizer.takeHold(id);
     },
     cancelHeld() {
+      claims.clearTaken();
       for (const session of [...sessions.values()]) session.cancel();
     },
     cancel: (id) => { sessions.get(id)?.cancel(); },
@@ -394,6 +399,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     neverCapture: claims.captured,
     ...heldMoves(lastSample, (s) => { routeAt(s.pointerId, s.clientX, s.clientY); recognizer.move(s); }),
     dispose() {
+      claims.clearTaken();
       recognizer.reset();
       for (const [id, session] of sessions) { session.cancel(); routeRelease(id); }
       sessions.clear();

@@ -30,15 +30,16 @@ function yieldedPress() {
   const itemSession = openPointerSession(item, down, { onMove: () => {}, onEnd: () => {}, onCancel: () => {} }, { capture: false });
   document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, buttons: 1, pointerType: 'mouse', clientX: 40, bubbles: true }));
   itemSession.cancel();
-  return { input, released };
+  return { input, released, surface };
 }
 
 const ended = (type: string) => new PointerEvent(type, { pointerId: 7, pointerType: 'mouse', bubbles: true });
 
 describe('a press an item inside the surface took on a move', () => {
   it('is let go of by its release on the surface', () => {
-    const { input, released } = yieldedPress();
-    input.onHoverUp(ended('pointerup'));
+    const { input, released, surface } = yieldedPress();
+    surface.addEventListener('pointerup', input.onHoverUp);
+    surface.dispatchEvent(ended('pointerup'));
     expect(released).toHaveBeenCalledOnce();
   });
 
@@ -48,4 +49,16 @@ describe('a press an item inside the surface took on a move', () => {
     input.onHoverUp(ended('pointerup'));
     expect(released).not.toHaveBeenCalled();
   });
+});
+
+it('forgets a yielded pointer released outside the surface', () => {
+  const { input, released, surface } = yieldedPress();
+  document.addEventListener('pointerup', input.onHoverUp, true);
+  try {
+    document.body.dispatchEvent(ended('pointerup'));
+    surface.dispatchEvent(ended('pointerup'));
+    expect(released).not.toHaveBeenCalled();
+  } finally {
+    document.removeEventListener('pointerup', input.onHoverUp, true);
+  }
 });

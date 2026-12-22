@@ -191,8 +191,8 @@ function listenPointer(listeners: ListenerSet, canvas: HTMLElement | null, win: 
   listeners.on(canvas, 'pointerleave', (e: PointerEvent) => { hover.onLeave(e); });
   listeners.on(canvas, 'pointerdown', pointer.onPointerDown);
   listeners.on(canvas, 'pointermove', pointer.onHoverMove);
-  listeners.on(canvas, 'pointerup', pointer.onHoverUp);
-  listeners.on(canvas, 'pointercancel', pointer.onHoverCancel);
+  listeners.on(canvas?.ownerDocument, 'pointerup', pointer.onHoverUp, true);
+  listeners.on(canvas?.ownerDocument, 'pointercancel', pointer.onHoverCancel, true);
   listeners.on(canvas, 'dblclick', pointer.onNativeDoubleClick);
 }
 
