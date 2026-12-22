@@ -170,7 +170,7 @@ export function panelCommands(
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
     const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
-    if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, values.locale, (s) => lineOf(s).width));
+    if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, values.locale, lineOf));
     if (e.kind === 'color') drawn.push(...colorCommands(rb, r, e, m, ink));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;

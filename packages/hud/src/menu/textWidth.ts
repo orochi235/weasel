@@ -149,10 +149,10 @@ const ELLIPSIS = '…';
 
 /** `text` held to one line of `maxWidth` px at `fontSize` in `fontFamily`, as CSS `text-overflow: ellipsis` holds a
  *  label: whole when it fits, else cut at a grapheme cluster and ended with `…`, and empty when not even `…` fits. */
-export function ellipsize(text: string, maxWidth: number, fontSize: number, fontFamily: string): string {
-  const line = textLine(text, fontSize, fontFamily);
+export function ellipsize(text: string, maxWidth: number, fontSize: number, fontFamily: string, measure: TextMeasure = textLine): string {
+  const line = measure(text, fontSize, fontFamily);
   if (line.width <= maxWidth) return text;
-  if (!(textWidth(ELLIPSIS, fontSize, fontFamily) <= maxWidth)) return '';
+  if (!(measure(ELLIPSIS, fontSize, fontFamily).width <= maxWidth)) return '';
   // The longest prefix, in whole clusters, that fits with the ellipsis after it. Kerning or shaping against the
   // ellipsis moves a prefix by less than the ellipsis is wide, so a prefix wider than `maxWidth` alone cannot fit,
   // and each one narrower is laid out with its ellipsis, longest first: kerning can let a longer prefix fit where a
@@ -164,7 +164,7 @@ export function ellipsize(text: string, maxWidth: number, fontSize: number, font
   for (let k = stops.length - 2; k > 0; k--) {
     if (before[stops[k]!]! > maxWidth) continue;
     const cut = chars.slice(0, stops[k]).join('').trimEnd() + ELLIPSIS;
-    if (textWidth(cut, fontSize, fontFamily) <= maxWidth) return cut;
+    if (measure(cut, fontSize, fontFamily).width <= maxWidth) return cut;
   }
   return ELLIPSIS;
 }

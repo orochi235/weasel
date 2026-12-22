@@ -84,16 +84,16 @@ export interface ValueInk { fg: string; muted: string; border: string; font: { f
  *  to step to is muted, as is all of a disabled row. `measure` gives the width of a run of the row's text. */
 export function numberCommands(
   b: WidgetBounds, r: { y: number; height: number }, e: MenuNumberEntry, value: number | undefined, m: MenuPanelMetrics, ink: ValueInk,
-  locale?: string, measure?: (text: string) => number,
+  locale?: string, lineOf?: (text: string) => TextLine,
 ): DrawCommand[] {
-  const { minus, value: cell, plus } = numberChips(b.width, m, numberCell(e, m, measure));
+  const { minus, value: cell, plus } = numberChips(b.width, m, numberCell(e, m, lineOf && ((text) => lineOf(text).width)));
   const cy = b.y + r.y + r.height / 2;
   const color = (live: boolean) => (live && !e.disabled ? ink.fg : ink.muted);
   const cx = (s: Span) => b.x + s.x + s.width / 2;
   const low = !menuNumberCanStep(e, value, -1);
   const high = !menuNumberCanStep(e, value, 1);
   const full = menuNumberText(value, e, locale);
-  const text = !measure || measure(full) <= cell.width ? full : ellipsize(full, cell.width, ink.font.fontSize, ink.font.fontFamily);
+  const text = ellipsize(full, cell.width, ink.font.fontSize, ink.font.fontFamily, lineOf);
   return [
     mark(`M ${cx(minus) - 4} ${cy} L ${cx(minus) + 4} ${cy}`, color(!low)),
     textCommandFromRuns(
