@@ -4,9 +4,14 @@
   width: var(--box);
   height: var(--box);
   flex: none;
-  border: 1px dashed var(--wzl-border);
-  border-radius: 50%;
   color: var(--wzl-fg);
   font-size: var(--wzl-font-size-lg);
   line-height: 1;
+}
+
+.guide {
+  position: absolute;
+  border: 1px dashed var(--wzl-border);
+  border-radius: 50%;
+  pointer-events: none;
 }

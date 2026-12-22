@@ -83,3 +83,23 @@ test('Tab steps through the stops in the order the lab lists them, each focus lo
   expect(visited).toEqual(names);
   expect(logged().filter((l) => l.type === 'keydown').length).toBe(names.length - 1);
 });
+
+test('removing Zoom updates the listed stops without a stage event', async () => {
+  await page.viewport(1200, 900);
+  const view = renderWithIcons(<InputTraceView config={CONFIG} />);
+  await settle();
+  expect(stops().map((li) => li.textContent)).toContain('slider "Zoom"');
+  view.rerender(<InputTraceView config={{ ...CONFIG, slider: false }} />);
+  await settle();
+  expect(stops().map((li) => li.textContent)).not.toContain('slider "Zoom"');
+});
+
+test('the focused stop follows focus with both logging filters off', async () => {
+  await mount({ ...CONFIG, log: { ...CONFIG.log, focus: false, keys: false } });
+  screen.getByRole('button', { name: 'After' }).focus();
+  await settle();
+  expect(stops().find((li) => li.hasAttribute('data-focused'))?.textContent).toBe('button "After"');
+  screen.getByRole('button', { name: 'Clear' }).focus();
+  await settle();
+  expect(stops().some((li) => li.hasAttribute('data-focused'))).toBe(false);
+});

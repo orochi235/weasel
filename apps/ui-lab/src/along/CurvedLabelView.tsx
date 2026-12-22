@@ -22,6 +22,7 @@ export function CurvedLabelView({ config }: { config: CurvedLabelConfig }): Reac
     <div className={lab.lab}>
       {(['top', 'bottom'] as const).map((name) => (
         <div key={name} className={s.box} style={{ '--box': `${config.size}px` } as CSSProperties}>
+          <div aria-hidden="true" className={s.guide} style={{ inset: LABEL_ARCS[name].inset }} />
           <Along arc={LABEL_ARCS[name]} align={config.align}>
             <CurvedLabel text={config.text} />
           </Along>

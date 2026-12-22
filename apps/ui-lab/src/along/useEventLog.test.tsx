@@ -86,3 +86,33 @@ test('the tab order skips what a disabled fieldset or inert disables, and takes 
   document.body.append(root);
   expect(tabOrder(root).map((el) => el.id)).toEqual(['a', 'g1']);
 });
+
+test('the keys trace includes a release', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const hook = renderHook(() => useEventLog({ current: root }, ['keys']));
+  act(() => {
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    root.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight' }));
+  });
+  expect(hook.result.current.log.map(({ type }) => type)).toEqual(['keyup', 'keydown']);
+});
+
+test('focus departures name the destination and arrivals name the source', () => {
+  const root = document.createElement('div');
+  const before = document.createElement('button');
+  const after = document.createElement('button');
+  before.textContent = 'Before';
+  after.textContent = 'After';
+  root.append(before, after);
+  document.body.append(root);
+  const hook = renderHook(() => useEventLog({ current: root }, ['focus']));
+  act(() => {
+    before.focus();
+    after.focus();
+  });
+  expect(hook.result.current.log.slice(0, 2).map(({ detail }) => detail)).toEqual([
+    'from button "Before"',
+    'to button "After"',
+  ]);
+});
