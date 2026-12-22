@@ -15,7 +15,8 @@ export interface ScaleBarOptions {
   /** The longest the bar may be, in screen pixels. Default 140. */
   maxPx?: number;
   /** The lengths it chooses among, in the innermost scope's units; at least one, or it throws a `RangeError`.
-   *  Default: 1, 2 and 5 of every decade of every unit that scope's system carries. */
+   *  Default: 1, 2, and 5 of every decade of the scope's forward units with no offset.
+   *  These units also work for labeling ruler steps from zero. */
   lengths?: readonly UnitValue[];
   /** BCP 47 locale the label's number is written in. Default `defaultLocale()`: the browser's, else `en-US`. */
   locale?: string;
