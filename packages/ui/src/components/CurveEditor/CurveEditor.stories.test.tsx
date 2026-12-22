@@ -3,7 +3,11 @@ import { expect, it } from 'vitest';
 import meta, { TwoDimPath } from './CurveEditor.stories';
 
 const Interactive = meta.component!;
-const xs = () => Array.from(document.querySelectorAll('[data-anchor-index]'), (el) => Number(el.getAttribute('cx')));
+const xs = () => Array.from(document.querySelectorAll('[data-anchor-index]'), (el) => (
+  el.hasAttribute('cx')
+    ? Number(el.getAttribute('cx'))
+    : Number(el.getAttribute('x')) + Number(el.getAttribute('width')) / 2
+));
 const story = (constrain: 'none' | 'function', initial = TwoDimPath.args!.initial!) => (
   <Interactive
     initial={initial}
@@ -44,4 +48,8 @@ it('orders points restored by undo while the function constraint is enabled', ()
   expect(fireEvent.keyDown(svg, { key: 'z', ctrlKey: true })).toBe(false);
   expect(xs()[2]).toBeCloseTo(320);
   expect(xs()[1]).toBeCloseTo(280);
+});
+
+it('hides interpolation when the function constraint controls it', () => {
+  expect(meta.argTypes!.interpolation!.if).toMatchObject({ arg: 'constrain', neq: 'function' });
 });

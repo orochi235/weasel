@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState, type ReactElement } from 'react';
 import { fireEvent, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { Button } from '../Button';
 import { CurveEditor, type ControlPoint } from './CurveEditor';
 import { CustomLayer } from './CustomLayer';
@@ -206,4 +207,27 @@ it('cancels a read-only drag when the plot becomes disabled', () => {
   fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
   expect(onCancel).toHaveBeenCalledTimes(1);
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it('routes keyboard menus on anchors in an iframe portal', () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  try {
+    const body = frame.contentDocument!.body;
+    const { unmount } = render(createPortal(<Controlled />, body));
+    try {
+      const marks = () => body.querySelectorAll('[data-anchor-index]');
+      const target = marks()[1];
+      expect(target instanceof Element).toBe(false);
+      target.getBoundingClientRect = () => new DOMRect(96, 46, 8, 8);
+      const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      Object.defineProperty(menu, 'pointerType', { value: '' });
+      fireEvent(target, menu);
+      expect(marks()).toHaveLength(2);
+    } finally {
+      unmount();
+    }
+  } finally {
+    frame.remove();
+  }
 });
