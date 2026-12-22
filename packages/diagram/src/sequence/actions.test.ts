@@ -5,7 +5,7 @@ import { createSequenceDragAction } from './actions';
 import { findStep } from './edit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { SEQUENCE_AFFORDANCE_KIND, placedSequences, type SequenceScratch } from './layer';
-import type { SequenceEdit } from './commit';
+import { commitSequence, type SequenceEdit } from './commit';
 import { sequenceSpecs } from './specs';
 import { sequenceRootOf } from './trait';
 
@@ -108,6 +108,27 @@ describe('createSequenceDragAction', () => {
     const press = { x: AT.x + head.box.x + head.box.width / 2, y: AT.y + head.box.y + 5 };
     drag(scene, press, { part: 'head', id: 'a' }).to({ x: AT.x + g.columns[1]!.x + 10, y: press.y });
     expect(dataOf(scene).participants.map((p) => p.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('uses the carried center when a participant head is grabbed off-center', () => {
+    const scene = sceneOf();
+    const [first, second] = geometry(scene).columns;
+    const press = { x: AT.x + first!.x + 20, y: AT.y + geometry(scene).heads[0]!.box.y + 5 };
+    drag(scene, press, { part: 'head', id: 'a' }).to({ ...press, x: AT.x + second!.x + 5 });
+    expect(dataOf(scene).participants.map((participant) => participant.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('preserves an intervening label edit when reconnecting a message', () => {
+    const scene = sceneOf();
+    const m = geometry(scene).messages.find((message) => message.id === 'm2')!;
+    const y = AT.y + m.y;
+    const { to } = drag(scene, { x: AT.x + m.x2, y }, { part: 'end', id: m.id, end: 'to' });
+    commitSequence(scene as never, 'seq', {
+      ...data, participants: data.participants.map((p) => p.id === 'c' ? { ...p, label: 'Casey' } : p),
+    }, 'Rename participant');
+    to({ x: AT.x + geometry(scene).columns[2]!.x, y });
+    expect(dataOf(scene).participants[2]?.label).toBe('Casey');
+    expect(findStep(dataOf(scene).steps, 'm2')).toMatchObject({ to: 'c' });
   });
 
   it('drags a message end onto another lifeline', () => {

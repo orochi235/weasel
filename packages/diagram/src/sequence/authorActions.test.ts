@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
 import { createDrawMessageAction, createDrawNoteAction, createWrapFragmentAction } from './authorDrags';
+import { commitSequence } from './commit';
 import { findStep } from './edit';
 import { pagedScene } from '../offPage/pagedFixture';
 import { SEQ_FIXTURE as data } from './fixture';
@@ -165,6 +166,24 @@ describe('the Message and Note actions', () => {
     expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'note', over: ['b'], side: 'right' });
   });
 
+  it('preserves an intervening label edit when drawing a message', () => {
+    const scene = sceneOf();
+    const y = AT.y + geometry(scene).slots[0]!.y;
+    const press = { x: col(scene, 'a'), y };
+    const ctxAt = (world: Vec2) => ({ world, screen: world, modifiers: KEYS, deps: { scene } }) as unknown as InvocationCtx;
+    const invoker = createDrawMessageAction().invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('Expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(press), undefined);
+    commitSequence(scene as never, 'seq', {
+      ...data, participants: data.participants.map((p) => p.id === 'c' ? { ...p, label: 'Casey' } : p),
+    }, 'Rename participant');
+    const end = ctxAt({ x: col(scene, 'b'), y });
+    handle.onMove?.(end);
+    handle.onEnd?.(end, 'commit');
+    expect(dataOf(scene).participants[2]?.label).toBe('Casey');
+    expect(dataOf(scene).steps[0]).toMatchObject({ kind: 'message', from: 'a', to: 'b' });
+  });
+
   it('previews a side note beside its lifeline', () => {
     const scene = sceneOf();
     const x = col(scene, 'b');
@@ -177,13 +196,16 @@ describe('the Message and Note actions', () => {
     expect(AT.x + note.box.x).toBeGreaterThan(x);
   });
 
-  it('places a note on a sequence rotated by its group', () => {
+  it.each([
+    ['rotated', { rotation: Math.PI / 2 }],
+    ['mirrored', { transform: [-1, 0, 0, 1] }],
+  ])('places a note on a sequence in a %s group', (_name, frame) => {
     const specs = sequenceSpecs(data, { id: 'seq', at: AT }).map((spec) =>
       spec.id === 'seq' ? { ...spec, parent: 'group' } : spec);
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), composition: RIGID_POSE_COMPOSITION,
       initial: [
-        { id: 'group', kind: 'group', layer: 'main', pose: { x: 500, y: 100, width: 800, height: 600, rotation: Math.PI / 2 } },
+        { id: 'group', kind: 'group', layer: 'main', pose: { x: 500, y: 100, width: 800, height: 600, ...frame } },
         ...specs,
       ] as never,
     });
