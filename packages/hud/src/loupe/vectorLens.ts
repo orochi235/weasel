@@ -1,6 +1,6 @@
 import {
   createViewportLayer, viewScreenToWorld,
-  type CanvasViewHandle, type RenderLayer, type SceneCanvasApi, type View, type ViewAt,
+  type CanvasViewHandle, type LayerSampleArgs, type RenderLayer, type SceneCanvasApi, type View, type ViewAt,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { loupeInnerView } from '@weasel-js/loupe';
@@ -29,6 +29,7 @@ function lensCamera(
 export interface VectorLens {
   /** The view under the aim, the lens's own aside; null where none is or the host cannot say. */
   aimedView(): ViewAt | null;
+  exactAt(at: { x: number; y: number }): LayerSampleArgs | null;
   /** The lens interior. */
   draw(ctx: HudContentCtx): DrawCommand[];
   /** Takes the lens's view off its canvas. */
@@ -68,9 +69,25 @@ export function createVectorLens(setup: VectorLensSetup): VectorLens {
     ...(source ? { layers: () => source } : {}),
   }) : null;
 
+  let frame: HudContentCtx | undefined;
   return {
     aimedView,
+    exactAt(at) {
+      if (!source || !frame) return null;
+      const { rect, view, data, dims } = frame;
+      const stack = lens?.content(data, view, dims);
+      if (host && !stack) return null;
+      const center = aim();
+      return {
+        layers: stack?.layers ?? source,
+        data: stack ? stack.data : data,
+        view: stack?.view ?? innerView(view, rect),
+        dims: { width: stack?.size.width ?? rect.width, height: stack?.size.height ?? rect.height, dpr: dims.dpr },
+        point: { x: rect.width / 2 + (at.x - center.x) * factor(), y: rect.height / 2 + (at.y - center.y) * factor() },
+      };
+    },
     draw(ctx) {
+      frame = ctx;
       if (host) return lens ? [backdrop(ctx), ...lens.draw(ctx.data, ctx.view, ctx.dims)] : [backdrop(ctx)];
       // A fresh lens per frame: CreateViewportLayerOptions.view is static, and the
       // inner view moves with the pointer.

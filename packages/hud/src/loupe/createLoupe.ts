@@ -248,7 +248,6 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   const content = (ctx: HudContentCtx): DrawCommand[] => {
     watch.drew(ctx.view);
     drewThrough = ctx.view;
-    colors.drew(ctx);
     const picture = model.mode === 'vector' ? vector.draw(ctx) : pixels.draw(ctx, backdrop(ctx));
     // See-through while it moves, so what it is moved over shows, and while it has nothing under its aim to show.
     return win.moving || model.color === null ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
@@ -271,7 +270,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
 
   const colors = createLoupeColors({
     pixel: pixels.pixel,
-    layers: () => (model.mode === 'vector' && vector.aimedView()?.id == null ? opts.source ?? null : null),
+    exactAt: (at) => model.mode === 'vector' ? vector.exactAt(at) : null,
   });
 
   const win = lensWindow(opts, interactive, content, scheduleRefresh, (p) => { pick(p); });
