@@ -48,6 +48,8 @@ interface EventFields {
   t: number;
   clientX?: number;
   clientY?: number;
+  /** The canvas corner when it changed since the previous positioned event. */
+  origin?: Recording['origin'];
   button?: number;
   buttons?: number;
   key?: string;
@@ -86,9 +88,12 @@ interface EventFields {
   target: 'canvas' | 'document' | 'other';
 }
 
+export type RecordedPointer = EventFields & { type: PointerType; clientX: number; clientY: number };
+
 /** Positioned events require client coordinates. Keyboard events require the key reported by the browser. */
 export type RecordedEvent = EventFields & (
-  | { type: PointerType | (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
+  | RecordedPointer
+  | { type: (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
   | { type: KeyType; key: string }
 );
 
@@ -129,9 +134,8 @@ export interface Recording<TView = unknown> {
   profile?: RecordingProfile;
   /** Viewport size at record time. Kept for a reader of the file; replay does not read it. */
   viewport: { width: number; height: number };
-  /** Where the canvas's top-left corner was in the window at record time, in client pixels. Replay moves each
-   *  event's position by how far the canvas has moved since. Absent from files saved before 2026-12-06, which
-   *  replay at their recorded positions. */
+  /** Where the canvas's top-left corner was at recording start, in client pixels. An event's origin
+   *  takes effect for that event and the following events, until another origin appears. */
   origin?: { left: number; top: number };
   /** Baseline scene captured at `start()`, for replay to restore before the first event.
    *  Null if the caller didn't pass a snapshot fn. */

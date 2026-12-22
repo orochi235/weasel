@@ -72,10 +72,10 @@ function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefine
 interface Shift { dx: number; dy: number }
 
 /** The canvas's move since `rec` was recorded: none for a recording that does not say where it was. */
-function shiftOf(rec: Recording, canvas: Element): Shift {
-  if (!rec.origin) return { dx: 0, dy: 0 };
+function shiftOf(origin: Recording['origin'], canvas: Element): Shift {
+  if (!origin) return { dx: 0, dy: 0 };
   const { left, top } = canvas.getBoundingClientRect();
-  return { dx: left - rec.origin.left, dy: top - rec.origin.top };
+  return { dx: left - origin.left, dy: top - origin.top };
 }
 
 /** `rec`'s position, moved with the canvas. */
@@ -141,13 +141,13 @@ class HeldPresses {
   }
 
   /** Track `rec`, once its event has been built. */
-  track(rec: RecordedEvent): void {
+  track(rec: RecordedEvent, origin: Recording['origin']): void {
     const press = this.of(rec);
     const id = rec.pointerId ?? press?.pointerId ?? 1;
     if (rec.type === 'pointerdown') {
       const primary = this.isPrimary(rec, undefined);
       this.byId.delete(id);
-      this.byId.set(id, { press: rec, primary });
+      this.byId.set(id, { press: { ...rec, origin }, primary });
     } else if (rec.type === 'pointerup' || rec.type === 'pointercancel' ||
       (rec.type === 'pointermove' && moveEndsPress(press?.buttons, rec.buttons))) this.byId.delete(id);
   }
@@ -232,13 +232,14 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
     await untilAborted(opts.beforeFirstEvent(), signal);
     if (signal?.aborted) return;
   }
-  const shift = shiftOf(rec, opts.canvas);
+  let origin = rec.origin;
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
   const keys = new HeldKeys();
-  const fire = (ev: RecordedEvent): void => {
+  const fire = (ev: RecordedEvent, eventOrigin: Recording['origin']): void => {
+    const shift = shiftOf(ev.type === 'keydown' || ev.type === 'keyup' ? undefined : eventOrigin, opts.canvas);
     const native = buildEvent(ev, held, shift);
-    held.track(ev);
+    held.track(ev, eventOrigin);
     keys.track(ev);
     pickTarget(ev, opts.canvas).dispatchEvent(native);
   };
@@ -252,10 +253,11 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
       if (signal?.aborted) return;
-      fire(ev);
+      origin = ev.origin ?? origin;
+      fire(ev, origin);
     }
   } finally {
     // A replay stopped, or a recording ended, mid-gesture: let go of what it holds, or the next real press lands in it.
-    for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev);
+    for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev, ev.origin);
   }
 }

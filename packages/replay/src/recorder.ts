@@ -97,6 +97,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   let profile: RecordingProfile = 'gesture-only';
   let viewport = { width: 0, height: 0 };
   let origin: Pick<Recording, 'origin'> = {};
+  let lastOrigin: Recording['origin'];
   /** The document of the surface recorded, which may be a frame's. */
   let doc: Document = document;
 
@@ -110,6 +111,13 @@ export function createInputRecorder<TView = unknown>(opts: {
   const changed = createEmitter();
   const add = (rec: RecordedEvent): void => {
     chords.decide(false);
+    if (rec.type !== 'keydown' && rec.type !== 'keyup') {
+      const current = originOf(opts.canvas()).origin;
+      if (current && (current.left !== lastOrigin?.left || current.top !== lastOrigin?.top)) {
+        rec.origin = current;
+        lastOrigin = current;
+      }
+    }
     events.push(rec);
     changed.emit();
   };
@@ -172,6 +180,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       pointers.reset(profile, startOpts?.throttleMs ?? 16);
       startedAt = new Date().toISOString();
       origin = originOf(opts.canvas());
+      lastOrigin = origin.origin;
       scene = startOpts?.snapshotScene?.() ?? null;
       const surface = opts.surface?.() ?? opts.canvas()?.ownerDocument ?? document;
       doc = documentOf(surface);

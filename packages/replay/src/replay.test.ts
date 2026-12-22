@@ -114,6 +114,26 @@ describe('replayRecording', () => {
     expect(recorder.stop().viewport).toEqual({ width: 400, height: 300 });
   });
 
+  it.each([0, 60])('replays canvas-local positions when playback shifts by %i pixels', async (playbackShift) => {
+    let left = 20;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(left, 0));
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start();
+    canvas.dispatchEvent(new WheelEvent('wheel', { clientX: left + 10 }));
+    left += 60;
+    canvas.dispatchEvent(new WheelEvent('wheel', { clientX: left + 10 }));
+    const recording = recorder.stop();
+
+    left = 120;
+    const positions: number[] = [];
+    canvas.addEventListener('wheel', (event) => {
+      positions.push(event.clientX - left);
+      if (positions.length === 1) left += playbackShift;
+    });
+    await replayRecording(recording, { canvas });
+    expect(positions).toEqual([10, 10]);
+  });
+
   describe('pacing', () => {
     const events: Recording['events'] = [
       { type: 'pointerdown', t: 0,   clientX: 0, clientY: 0, target: 'canvas' },

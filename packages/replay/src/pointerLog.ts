@@ -1,13 +1,13 @@
 import { moveRecordOf, pressRecordOf, type Target } from './eventRecords';
 import { MoveSampler, moveEndsPress } from './moveSampler';
-import type { PointerType, RecordedEvent, RecordingProfile } from './recording';
+import type { PointerType, RecordedEvent, RecordedPointer, RecordingProfile } from './recording';
 
 /** The pointer side of a recording: which moves it keeps, and the presses held, each recorded once
  *  and ended once, by its release, its cancel, or the window losing focus. */
 export class PointerLog {
   private readonly moves = new MoveSampler();
   /** The recorded press of each pointer still held. */
-  private readonly presses = new Map<number, RecordedEvent & { type: PointerType; clientX: number; clientY: number }>();
+  private readonly presses = new Map<number, RecordedPointer>();
   /** Releases already recorded from the document, which the surface then hears too. */
   private readonly heardOnDocument = new WeakSet<Event>();
 
@@ -78,7 +78,7 @@ export class PointerLog {
     this.emit(rec);
   }
 
-  private record(rec: RecordedEvent): void {
+  private record(rec: RecordedPointer): void {
     const id = rec.pointerId ?? 1;
     this.moves.track(rec.type, id, rec.buttons ?? 0);
     if (rec.type === 'pointerdown') this.presses.set(id, rec);

@@ -86,6 +86,7 @@ again. A field the event did not have, or that holds its default, is omitted, so
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
 | `clientX`, `clientY` | pointer, wheel, context menu | Client pixels. |
+| `origin` | pointer, wheel, context menu | The canvas corner when it changes between positioned events. |
 | `button`, `buttons` | presses; moves that change buttons | A move carries them only when its buttons differ from its press's or changed on this move. |
 | `pointerType`, `pointerId` | presses; some moves | [How moves are recorded](#how-moves-are-recorded). |
 | `isPrimary` | presses | `false` for a pointer that was not its type's primary one, such as a second finger; omitted when it was. |
@@ -235,7 +236,7 @@ recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) des
 
 | Built field | From |
 |---|---|
-| `clientX`, `clientY` | The recorded position, moved by how far the canvas's corner has moved since `origin`. A recording without `origin` replays at its recorded positions. |
+| `clientX`, `clientY` | The recorded position shifted from the latest recorded canvas corner to the current corner. Until a recording supplies an origin, replay uses its recorded positions. |
 | A move's `button` | Its own, else `-1`, as a live move that changes no button reports. |
 | A move's `buttons`, `pointerType`, `pointerId` | Its own, else its press's: the press of the pointer it names, or the latest held when it names none. With no press, `buttons` 0, `'mouse'`, and pointer 1. |
 | `isPrimary` | As the pointer's press recorded it, through its release. A press that does not say is primary when no other pointer of its type is held. |

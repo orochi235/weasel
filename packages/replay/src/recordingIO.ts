@@ -24,10 +24,16 @@ const number = (name: string) => optional(required(Number.isFinite, `has a ${nam
 const string = (name: string) => optional(required(text, `has a ${name} that is not text`));
 const flag = (name: string) => optional(required((value) => typeof value === 'boolean', `has a ${name} that is not true or false`));
 
+/** Whether `o` is a canvas origin: a finite `left` and `top`. */
+function isOrigin(o: unknown): boolean {
+  return isObject(o) && Number.isFinite((o as { left?: unknown }).left) && Number.isFinite((o as { top?: unknown }).top);
+}
+
 const EVENT_FIELDS = {
   type: required((value) => EVENT_TYPES.has(value), 'is not a pointer, wheel or key event'),
   t: required(Number.isFinite, 'has no time'),
   target: required((value) => TARGETS.has(value), 'has no target'),
+  origin: optional(required(isOrigin, 'has an invalid canvas origin')),
   clientX: number('clientX'), clientY: number('clientY'), key: string('key'),
   button: number('button'), buttons: number('buttons'),
   deltaX: number('deltaX'), deltaY: number('deltaY'), deltaMode: number('deltaMode'),
@@ -64,10 +70,6 @@ const isSceneSnapshot = (s: unknown): boolean => {
   const b = s as { version?: unknown; scene?: unknown; view?: unknown; tool?: unknown };
   return b.version === 2 && 'scene' in b && 'view' in b && (b.tool === undefined || typeof b.tool === 'string');
 };
-
-/** Whether `o` is a canvas origin: a finite `left` and `top`. */
-const isOrigin = (o: unknown): boolean =>
-  isObject(o) && Number.isFinite((o as { left?: unknown }).left) && Number.isFinite((o as { top?: unknown }).top);
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */
 const GZIP_MAGIC_0 = 0x1f;

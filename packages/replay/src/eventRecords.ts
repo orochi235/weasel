@@ -1,5 +1,5 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
-import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type PointerType, type RecordedEvent } from './recording';
+import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type PointerType, type RecordedEvent, type RecordedPointer } from './recording';
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
  *  changes the `key` its release reports. */
@@ -27,7 +27,7 @@ export function penOf(pe: PointerEvent): Pick<RecordedEvent, 'pressure' | 'tiltX
 }
 
 /** A press, release or cancel, with everything a replay needs to rebuild it. */
-export function pressRecordOf(type: PointerType, pe: PointerEvent, t: number, target: Target): RecordedEvent {
+export function pressRecordOf(type: PointerType, pe: PointerEvent, t: number, target: Target): RecordedPointer {
   return {
     type,
     t,
