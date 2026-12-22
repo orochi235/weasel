@@ -40,9 +40,11 @@ describe('plotSchemaOf', () => {
     it(`authors a ${kind}: every field and cell set, every table grown, reordered and shrunk, still compiling`, () => {
       const schema = plotSchemaOf(sample);
       let data: PlotData = sample;
+      // Each number field gets a value of its own: an axis refuses equal ends.
+      let number = 3;
       for (const field of schema.fields) {
         if (field.applies?.(data) === false) continue;
-        const next = field.set(data, field.type.kind === 'boolean' ? !field.get(data) : field.type.kind === 'enum' ? field.type.options.at(-1) : field.type.kind === 'number' ? 3 : 'Named');
+        const next = field.set(data, field.type.kind === 'boolean' ? !field.get(data) : field.type.kind === 'enum' ? field.type.options.at(-1) : field.type.kind === 'number' ? number++ : 'Named');
         expect(next.kind).toBe(kind);
         compiles(next);
         data = next;
