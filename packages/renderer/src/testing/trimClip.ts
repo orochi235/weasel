@@ -30,6 +30,7 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
   canvas.height = H;
   const gl = canvas.getContext('webgl2', { stencil: true, preserveDrawingBuffer: true, antialias })!;
   try {
+    if (antialias) expect(gl.getParameter(gl.SAMPLES), 'drawing buffer sample count').toBeGreaterThan(1);
     const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
     try {
       const variants = rendererParts(r).batchVariants;

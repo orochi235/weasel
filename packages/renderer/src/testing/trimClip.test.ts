@@ -10,9 +10,11 @@ beforeAll(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
     const { gl } = createGLRecorder();
     return new Proxy(gl, {
-      get: (target, prop) => (prop === 'getExtension'
-        ? (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null)
-        : Reflect.get(target, prop)),
+      get(target, prop) {
+        if (prop === 'getExtension') return (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null);
+        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : undefined);
+        return Reflect.get(target, prop);
+      },
     }) as never;
   });
 });
@@ -23,6 +25,12 @@ it('releases each context as soon as its pixels have been copied', () => {
   expect(lost).toBe(1);
   paint([], false, true);
   expect(lost).toBe(2);
+});
+
+it('rejects a single-sampled drawing buffer for a multisample comparison', () => {
+  const before = lost;
+  expect(() => paint([], true, true)).toThrow('drawing buffer sample count');
+  expect(lost).toBe(before + 1);
 });
 
 
