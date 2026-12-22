@@ -1,4 +1,4 @@
-import { createClaims, createEmitter } from '@weasel-js/registry';
+import { createClaims, createEmitter, createPart } from '@weasel-js/registry';
 import {
   createContext,
   useCallback,
@@ -28,18 +28,18 @@ export interface LabLoupeSwitch {
   subscribe(fn: () => void): () => void;
 }
 
-const loupeGenerations = new WeakMap<LabLoupeSwitch, () => number>();
+/** How many times a lab's last loupe has gone. */
+const emptiedOf = createPart((_lab: LabLoupeSwitch) => ({ count: 0 }));
 
 /** A lab's loupe switch, off, with no loupe mounted. */
 export function createLabLoupeSwitch(): LabLoupeSwitch {
   const changes = createEmitter();
   const mounts = createClaims<LoupeSampler | undefined>();
   let on = false;
-  let generation = 0;
   mounts.subscribe(() => {
     if (mounts.all().length === 0) {
       on = false;
-      generation += 1;
+      emptiedOf(lab).count += 1;
     }
     changes.emit();
   });
@@ -62,7 +62,6 @@ export function createLabLoupeSwitch(): LabLoupeSwitch {
     },
     subscribe: (fn) => changes.subscribe(fn),
   };
-  loupeGenerations.set(lab, () => generation);
   return lab;
 }
 
@@ -92,10 +91,10 @@ export function useLoupeSwitch(): { loupeSwitch: LoupeSwitch; loupeBindings?: Lo
   const lab = useContext(LabLoupeSwitchContext) ?? own;
   const on = useSyncExternalStore(lab.subscribe, lab.on, lab.on);
   const mounted = useSyncExternalStore(lab.subscribe, lab.mounted, lab.mounted);
-  const generationOf = loupeGenerations.get(lab) ?? (() => 0);
-  const generation = useSyncExternalStore(lab.subscribe, generationOf, generationOf);
-  const [armed, setArmed] = useState<{ lab: LabLoupeSwitch; generation: number } | null>(null);
-  const dropper = mounted && armed?.lab === lab && armed.generation === generation;
+  const emptiedCount = useCallback(() => emptiedOf(lab).count, [lab]);
+  const emptied = useSyncExternalStore(lab.subscribe, emptiedCount, emptiedCount);
+  const [armed, setArmed] = useState<{ lab: LabLoupeSwitch; emptied: number } | null>(null);
+  const dropper = mounted && armed?.lab === lab && armed.emptied === emptied;
   if (armed && !dropper) setArmed(null);
   const [picked, setPicked] = useState<string | null>(null);
   const loupeSwitch = useMemo(
@@ -104,8 +103,8 @@ export function useLoupeSwitch(): { loupeSwitch: LoupeSwitch; loupeBindings?: Lo
   );
   const toggle = useCallback(() => lab.setOn(!lab.on()), [lab]);
   const toggleDropper = useCallback(
-    () => setArmed((current) => (current ? null : { lab, generation: generationOf() })),
-    [lab, generationOf],
+    () => setArmed((current) => (current ? null : { lab, emptied: emptiedCount() })),
+    [lab, emptiedCount],
   );
   const loupeBindings = useMemo(
     () => ({ on, toggle, dropper, toggleDropper, picked }),
