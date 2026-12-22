@@ -186,27 +186,34 @@ function diagonals(s: number, width: number, color: string, backward: boolean): 
 export function drawTileShapes(
   oc: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, geometry: TileGeometry,
 ): void {
-  for (const shape of geometry.shapes) {
-    if (shape.kind === 'line') {
-      oc.strokeStyle = shape.color;
-      oc.lineWidth = shape.width;
+  oc.save();
+  try {
+    oc.setLineDash([]);
+    oc.lineCap = 'butt';
+    for (const shape of geometry.shapes) {
+      if (shape.kind === 'line') {
+        oc.strokeStyle = shape.color;
+        oc.lineWidth = shape.width;
+        oc.beginPath();
+        oc.moveTo(shape.x1, shape.y1);
+        oc.lineTo(shape.x2, shape.y2);
+        oc.stroke();
+        continue;
+      }
+      oc.fillStyle = shape.color;
+      if (shape.kind === 'rect') {
+        oc.fillRect(shape.x, shape.y, shape.width, shape.height);
+        continue;
+      }
       oc.beginPath();
-      oc.moveTo(shape.x1, shape.y1);
-      oc.lineTo(shape.x2, shape.y2);
-      oc.stroke();
-      continue;
+      if (shape.kind === 'circle') {
+        oc.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
+      } else {
+        oc.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation, 0, Math.PI * 2);
+      }
+      oc.fill();
     }
-    oc.fillStyle = shape.color;
-    if (shape.kind === 'rect') {
-      oc.fillRect(shape.x, shape.y, shape.width, shape.height);
-      continue;
-    }
-    oc.beginPath();
-    if (shape.kind === 'circle') {
-      oc.arc(shape.cx, shape.cy, shape.r, 0, Math.PI * 2);
-    } else {
-      oc.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, shape.rotation, 0, Math.PI * 2);
-    }
-    oc.fill();
+  } finally {
+    oc.restore();
   }
 }
