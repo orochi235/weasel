@@ -159,7 +159,8 @@ export function getProgramSource(id: string): ProgramSource | null {
  * Nothing compiles here. A renderer compiles the source the first time it
  * draws with it and reports a failure to the console, drawing nothing for
  * that command; `WeaselRenderer.registerProgram()` compiles ahead of that and
- * throws `ShaderCompileError`.
+ * throws `ShaderCompileError` for GLSL failures. WGSL compilation failures are logged asynchronously.
+ * Missing registrations or source for the active backend throw immediately.
  */
 export function registerProgram(id: string, source: ProgramSource, options?: ExtensionRegisterOptions): ShaderProgramHandle {
   if (!source.glsl && !source.wgsl) {

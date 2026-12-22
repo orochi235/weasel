@@ -75,7 +75,7 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 | `renderIdsAsync(commands, viewMatrix?, opts?)` | The same, as a promise. |
 | `readPixels(rect)` | `Promise<Uint8Array>`: the canvas's pixels in `rect` as the last frame left them, RGBA, premultiplied, rows top-down. |
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
-| `registerProgram(handle)` | Compiles a registered program now rather than on its first draw, throwing `ShaderCompileError` on failure. Throws when the id has no registered source. |
+| `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
 | `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits. |
 | `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`; `null` gives the whole buffer back. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |

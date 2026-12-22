@@ -129,11 +129,13 @@ export class WeaselRenderer {
   }
 
   /**
-   * Compile a consumer-registered shader program against this renderer's GL context.
+   * Start compiling a consumer-registered shader program on this renderer.
    *
    * Optional: a program compiles on the first frame that draws with it. Call
    * this after the module-level `registerProgram()` to pay for the compile
-   * before that frame, or to catch the `ShaderCompileError` it throws.
+   * before that frame. Missing registrations or source for the active backend throw
+   * immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL
+   * compilation failures are logged asynchronously.
    *
    * A source replaced in the module-level registry (`replace: true`) recompiles on the next frame.
    */
