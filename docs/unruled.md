@@ -6388,3 +6388,7 @@ Calls the lanes made without a ruling:
 ## Shared tile bake budget
 
 - 2026-12-22 (the fixer's call): Layers waiting for the shared bake budget take turns with the first bake allowance, in the order they started waiting.
+
+## Scrolled pose adapters
+
+- 2026-12-22 (the fixer's call): `viewPoseAdapter` returns the `PoseAdapter` interface. Consumers can keep the original adapter to call subtype-specific methods.

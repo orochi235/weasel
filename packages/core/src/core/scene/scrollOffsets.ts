@@ -120,9 +120,8 @@ export function scrolledFrames<TPose>(
   };
 }
 
-/** `adapter` read as the view shows it: with `scene`'s scrolled frames as its
- *  `childFrame`. The same adapter when nothing can scroll. */
-export function viewPoseAdapter<TPose, A extends PoseAdapter<TPose>>(scene: ScrollSource<TPose>, adapter: A): A {
+/** Read an unscrolled adapter through the view, applying scroll offsets to its child frames. */
+export function viewPoseAdapter<TPose>(scene: ScrollSource<TPose>, adapter: PoseAdapter<TPose>): PoseAdapter<TPose> {
   const childFrame = scrolledFrames(scene);
   if (childFrame === undefined) return adapter;
   // A spread alone drops the methods a class instance holds on its prototype, so the adapter's own are bound in.
@@ -132,6 +131,6 @@ export function viewPoseAdapter<TPose, A extends PoseAdapter<TPose>>(scene: Scro
     getPose: (id: string) => adapter.getPose(id),
     getParent: (id: string) => adapter.getParent(id),
     ...(definesFrame === undefined ? {} : { definesFrame: (id: string) => definesFrame.call(adapter, id) }),
-    childFrame,
+    childFrame: (id, world) => childFrame(id, adapter.childFrame ? adapter.childFrame(id, world) : world),
   };
 }
