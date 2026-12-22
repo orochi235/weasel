@@ -1,3 +1,4 @@
+import { createPart, identityKeyOf } from '@weasel-js/registry';
 import { layoutTextPose, type ResolvedTextStyle } from '@weasel-js/text';
 import type { TextEditScreenPose } from './textEditTypes';
 
@@ -24,39 +25,28 @@ export function baselineDrop(el: HTMLElement, style: ResolvedTextStyle, pose: Te
 }
 
 interface BaselineCache {
-  readonly fonts: FontFaceSet | undefined;
   readonly baselines: Map<string, number>;
   faces: string;
 }
 
-const CSS_BASELINES = new WeakMap<Document, BaselineCache>();
-const FACE_IDS = new WeakMap<FontFace, number>();
-let nextFaceId = 0;
+/** The baselines measured against a font set, or against a document that has none. */
+const baselineCacheOf = createPart((owner: FontFaceSet | Document): BaselineCache => {
+  const baselines = new Map<string, number>();
+  const clear = () => baselines.clear();
+  owner.addEventListener('loadingdone', clear);
+  owner.addEventListener('loadingerror', clear);
+  return { baselines, faces: '' };
+});
 
 function faceSignature(fonts: FontFaceSet | undefined): string {
   if (!fonts) return '';
-  return Array.from(fonts, (face) => {
-    let id = FACE_IDS.get(face);
-    if (id === undefined) {
-      id = ++nextFaceId;
-      FACE_IDS.set(face, id);
-    }
-    return [id, face.status, face.family, face.weight, face.style, face.stretch, face.unicodeRange,
-      face.ascentOverride, face.descentOverride, face.lineGapOverride];
-  }).map((face) => JSON.stringify(face)).join(',');
+  return Array.from(fonts, (face) => JSON.stringify([identityKeyOf(face), face.status, face.family, face.weight,
+    face.style, face.stretch, face.unicodeRange, face.ascentOverride, face.descentOverride, face.lineGapOverride])).join(',');
 }
 
 function settledBaselines(doc: Document): Map<string, number> | undefined {
   const fonts = doc.fonts as FontFaceSet | undefined;
-  let cache = CSS_BASELINES.get(doc);
-  if (cache?.fonts !== fonts || !cache) {
-    const baselines = new Map<string, number>();
-    cache = { fonts, baselines, faces: '' };
-    CSS_BASELINES.set(doc, cache);
-    const clear = () => baselines.clear();
-    fonts?.addEventListener('loadingdone', clear);
-    fonts?.addEventListener('loadingerror', clear);
-  }
+  const cache = baselineCacheOf(fonts ?? doc);
   if (fonts?.status === 'loading') return undefined;
   const faces = faceSignature(fonts);
   if (cache.faces !== faces) {
