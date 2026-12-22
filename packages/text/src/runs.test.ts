@@ -308,3 +308,18 @@ it('writes the bold preset only when the explicit weight can be represented by i
     { text: ' bold', fontWeight: 700 },
   ])).toBe('regular heavy** bold**');
 });
+
+it('never adds styling to a span to retain styling on a longer span', () => {
+  const grammar: RunGrammar = {
+    markers: [
+      { delimiter: '*', repeat: 1, flags: ['italic'] },
+      { delimiter: '*', repeat: 2, flags: ['bold'] },
+      { delimiter: '*', repeat: 3, flags: ['underline'] },
+    ],
+  };
+  const input = [{ text: 'a' }, { text: 'b'.repeat(100), bold: true, italic: true }, { text: 'c', italic: true }];
+  const output = markdownToRuns(runsToMarkdown(input, grammar), grammar);
+  expect(output.map((r) => r.text).join('')).toBe(input.map((r) => r.text).join(''));
+  expect(output[0]).toEqual({ text: 'a' });
+  expect(output.every((r) => !r.underline)).toBe(true);
+});
