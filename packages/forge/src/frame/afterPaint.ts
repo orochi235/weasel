@@ -7,6 +7,7 @@ export function afterPaint(host: HTMLElement, done: () => void): () => void {
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const doc = host.ownerDocument;
+  const view = doc.defaultView;
   const finish = () => {
     if (canceled) return;
     canceled = true;
@@ -15,18 +16,18 @@ export function afterPaint(host: HTMLElement, done: () => void): () => void {
   };
   const onHide = () => {
     if (doc.visibilityState !== 'hidden') return;
-    cancelAnimationFrame(frame);
+    view?.cancelAnimationFrame(frame);
     finish();
   };
   const { fonts } = doc;
-  if (!fonts) finish();
+  if (!fonts || !view) finish();
   else {
     // A frame callback runs before that frame paints; a task it posts runs after.
     const waitFrame = () => {
       if (canceled) return;
       if (doc.visibilityState === 'hidden') return finish();
       doc.addEventListener('visibilitychange', onHide);
-      frame = requestAnimationFrame(() => {
+      frame = view.requestAnimationFrame(() => {
         timer = setTimeout(finish, 0);
       });
     };
@@ -34,7 +35,7 @@ export function afterPaint(host: HTMLElement, done: () => void): () => void {
   }
   return () => {
     canceled = true;
-    cancelAnimationFrame(frame);
+    view?.cancelAnimationFrame(frame);
     clearTimeout(timer);
     doc.removeEventListener('visibilitychange', onHide);
   };
