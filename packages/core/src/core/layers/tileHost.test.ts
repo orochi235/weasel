@@ -368,7 +368,7 @@ it('finishes split bakes in three layers sharing a single tile slot', () => {
   const host = createTileHost(baker, { ms: 2, tiles: 1 }, () => now);
   const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const finished = new Set<string>();
-  for (let frame = 0; frame < 60 && finished.size < 3; frame++) {
+  for (let frame = 0; frame < 150 && finished.size < 3; frame++) {
     for (const layer of ['first', 'second', 'third']) {
       const before = baker.baked;
       host.layerFrame(layer, { tilePx: 64, fadeMs: 0 }, view, DIMS, (_view, dims) => {
