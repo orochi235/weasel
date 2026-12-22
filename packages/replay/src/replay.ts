@@ -11,7 +11,8 @@
  */
 
 import { after } from '@weasel-js/registry';
-import { physicalKeyOf } from './eventRecords';
+import { moveEndsPress } from './moveSampler';
+import { keyReleases, physicalKeyOf, type RecordedKey } from './eventRecords';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
@@ -63,6 +64,7 @@ function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefine
     const done = () => { signal.removeEventListener('abort', done); resolve(); };
     signal.addEventListener('abort', done);
     work.then(done, (err: unknown) => { signal.removeEventListener('abort', done); reject(err); });
+    if (signal.aborted) done();
   });
 }
 
@@ -70,18 +72,15 @@ function untilAborted(work: Promise<void> | void, signal: AbortSignal | undefine
 interface Shift { dx: number; dy: number }
 
 /** The canvas's move since `rec` was recorded: none for a recording that does not say where it was. */
-function shiftOf(rec: Recording, canvas: Element): Shift {
-  if (!rec.origin) return { dx: 0, dy: 0 };
+function shiftOf(origin: Recording['origin'], canvas: Element): Shift {
+  if (!origin) return { dx: 0, dy: 0 };
   const { left, top } = canvas.getBoundingClientRect();
-  return { dx: left - rec.origin.left, dy: top - rec.origin.top };
+  return { dx: left - origin.left, dy: top - origin.top };
 }
 
 /** `rec`'s position, moved with the canvas. */
-function clientOf(rec: RecordedEvent, shift: Shift): { clientX?: number; clientY?: number } {
-  return {
-    ...(rec.clientX === undefined ? {} : { clientX: rec.clientX + shift.dx }),
-    ...(rec.clientY === undefined ? {} : { clientY: rec.clientY + shift.dy }),
-  };
+function clientOf(rec: Extract<RecordedEvent, { clientX: number }>, shift: Shift): { clientX: number; clientY: number } {
+  return { clientX: rec.clientX + shift.dx, clientY: rec.clientY + shift.dy };
 }
 
 function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
@@ -96,12 +95,12 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
  * A recorded move leaves out the fields its press already carries; `press` supplies them.
  * `primary` is whether the event's pointer is its type's primary one.
  */
-function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
+function buildPointerEvent(rec: Extract<RecordedEvent, { clientX: number }>, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
   const from = rec.type === 'pointermove' && press ? press : rec;
   return new PointerEvent(rec.type, {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
+    bubbles: rec.type !== 'pointerleave',
+    cancelable: rec.type !== 'pointerleave',
+    composed: rec.type !== 'pointerleave',
     ...clientOf(rec, shift),
     // A move changes no button unless it says which: -1, as a live one reports.
     button: rec.button ?? (rec.type === 'pointermove' ? -1 : 0),
@@ -120,7 +119,7 @@ function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined,
 /** The presses held at each point of a replay, by pointer, in the order they went down, each with whether its pointer
  *  was primary. */
 class HeldPresses {
-  private readonly byId = new Map<number, { press: RecordedEvent; primary: boolean }>();
+  private readonly byId = new Map<number, { press: Extract<RecordedEvent, { clientX: number }>; primary: boolean }>();
 
   /** The press a pointer event belongs to: its own pointer's, or for a move that names
    *  none, the latest held. */
@@ -142,13 +141,15 @@ class HeldPresses {
   }
 
   /** Track `rec`, once its event has been built. */
-  track(rec: RecordedEvent): void {
-    const id = rec.pointerId ?? 1;
+  track(rec: RecordedEvent, origin: Recording['origin']): void {
+    const press = this.of(rec);
+    const id = rec.pointerId ?? press?.pointerId ?? 1;
     if (rec.type === 'pointerdown') {
       const primary = this.isPrimary(rec, undefined);
       this.byId.delete(id);
-      this.byId.set(id, { press: rec, primary });
-    } else if (rec.type === 'pointerup' || rec.type === 'pointercancel') this.byId.delete(id);
+      this.byId.set(id, { press: { ...rec, origin }, primary });
+    } else if (rec.type === 'pointerup' || rec.type === 'pointercancel' ||
+      (rec.type === 'pointermove' && moveEndsPress(press?.buttons, rec.buttons))) this.byId.delete(id);
   }
 
   /** A `pointercancel` for each press still held, in the order they went down. */
@@ -159,7 +160,7 @@ class HeldPresses {
 
 /** The keys a replay holds down, by physical key. */
 class HeldKeys {
-  private readonly byKey = new Map<string, RecordedEvent>();
+  private readonly byKey = new Map<string, RecordedKey>();
 
   track(rec: RecordedEvent): void {
     const physical = physicalKeyOf(rec);
@@ -169,11 +170,11 @@ class HeldKeys {
 
   /** A `keyup` for each key still down. */
   releases(): RecordedEvent[] {
-    return [...this.byKey.values()].map((down) => ({ ...down, type: 'keyup' as const, repeat: false }));
+    return keyReleases(this.byKey.values());
   }
 }
 
-function buildWheelEvent(rec: RecordedEvent, shift: Shift): WheelEvent {
+function buildWheelEvent(rec: Extract<RecordedEvent, { clientX: number }>, shift: Shift): WheelEvent {
   return new WheelEvent('wheel', {
     bubbles: true,
     cancelable: true,
@@ -186,12 +187,12 @@ function buildWheelEvent(rec: RecordedEvent, shift: Shift): WheelEvent {
   });
 }
 
-function buildKeyboardEvent(rec: RecordedEvent): KeyboardEvent {
+function buildKeyboardEvent(rec: Extract<RecordedEvent, { key: string }>): KeyboardEvent {
   return new KeyboardEvent(rec.type, {
     bubbles: true,
     cancelable: true,
     composed: true,
-    key: rec.key ?? '',
+    key: rec.key,
     code: rec.code ?? '',
     repeat: rec.repeat ?? false,
     ...decodeModifiers(rec),
@@ -203,10 +204,16 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event 
     case 'pointerdown':
     case 'pointermove':
     case 'pointerup':
-    case 'pointercancel': {
+    case 'pointercancel':
+    case 'pointerleave': {
       const press = held.of(rec);
       return buildPointerEvent(rec, press, held.isPrimary(rec, press), shift);
     }
+    case 'contextmenu':
+      return new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, composed: true, ...clientOf(rec, shift),
+        button: rec.button, buttons: rec.buttons, ...decodeModifiers(rec),
+      });
     case 'wheel':
       return buildWheelEvent(rec, shift);
     case 'keydown':
@@ -225,13 +232,14 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
     await untilAborted(opts.beforeFirstEvent(), signal);
     if (signal?.aborted) return;
   }
-  const shift = shiftOf(rec, opts.canvas);
+  let origin = rec.origin;
   /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
   const held = new HeldPresses();
   const keys = new HeldKeys();
-  const fire = (ev: RecordedEvent): void => {
+  const fire = (ev: RecordedEvent, eventOrigin: Recording['origin']): void => {
+    const shift = shiftOf(ev.type === 'keydown' || ev.type === 'keyup' ? undefined : eventOrigin, opts.canvas);
     const native = buildEvent(ev, held, shift);
-    held.track(ev);
+    held.track(ev, eventOrigin);
     keys.track(ev);
     pickTarget(ev, opts.canvas).dispatchEvent(native);
   };
@@ -245,10 +253,11 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
       if (signal?.aborted) return;
       opts.onEvent?.(ev, i);
       if (signal?.aborted) return;
-      fire(ev);
+      origin = ev.origin ?? origin;
+      fire(ev, origin);
     }
   } finally {
     // A replay stopped, or a recording ended, mid-gesture: let go of what it holds, or the next real press lands in it.
-    for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev);
+    for (const ev of [...held.cancels(), ...keys.releases()]) fire(ev, ev.origin);
   }
 }

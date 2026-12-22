@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { RecordedPointer } from './recording';
 import { replayRecording } from './replay';
 import { createInputRecorder, type RecordedEvent } from './recorder';
 
@@ -11,7 +12,7 @@ describe('replayed pointers', () => {
     document.body.innerHTML = '';
   });
 
-  const touch = (type: RecordedEvent['type'], pointerId: number, extra: Partial<RecordedEvent> = {}): RecordedEvent =>
+  const touch = (type: RecordedPointer['type'], pointerId: number, extra: Partial<RecordedPointer> = {}): RecordedEvent =>
     ({ type, t: 0, clientX: 0, clientY: 0, pointerType: 'touch', pointerId, buttons: 1, target: 'canvas', ...extra });
 
   it('records a press that is not its pointer type\'s primary as such, and leaves the field off a primary one', () => {

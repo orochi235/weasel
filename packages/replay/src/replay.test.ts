@@ -71,6 +71,122 @@ describe('replayRecording', () => {
     ]);
   });
 
+  it('settles when preparation aborts before returning its pending promise', async () => {
+    const controller = new AbortController();
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    const play = replayRecording(baseRecording([]), {
+      canvas,
+      signal: controller.signal,
+      beforeFirstEvent: () => {
+        controller.abort();
+        return pending;
+      },
+    });
+    try {
+      const result = await Promise.race([play.then(() => 'finished'), new Promise((resolve) => setTimeout(resolve, 30, 'pending'))]);
+      expect(result).toBe('finished');
+    } finally {
+      finish();
+    }
+  });
+
+  it('preserves an unheld non-primary touch move', async () => {
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start({ profile: 'full' });
+    canvas.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, pointerType: 'touch', pointerId: 2, isPrimary: false,
+    }));
+    const seen = vi.fn();
+    canvas.addEventListener('pointermove', (event) => seen(event.isPrimary));
+    await replayRecording(recorder.stop(), { canvas });
+    expect(seen).toHaveBeenCalledWith(false);
+  });
+
+  it('records the viewport of the input document', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const frameCanvas = frame.contentDocument!.createElement('canvas');
+    Object.defineProperty(frame.contentWindow, 'innerWidth', { value: 400 });
+    Object.defineProperty(frame.contentWindow, 'innerHeight', { value: 300 });
+    const recorder = createInputRecorder({ canvas: () => frameCanvas });
+    recorder.start();
+    expect(recorder.stop().viewport).toEqual({ width: 400, height: 300 });
+  });
+
+  it.each([0, 60])('replays canvas-local positions when playback shifts by %i pixels', async (playbackShift) => {
+    let left = 20;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => new DOMRect(left, 0));
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start();
+    canvas.dispatchEvent(new WheelEvent('wheel', { clientX: left + 10 }));
+    left += 60;
+    canvas.dispatchEvent(new WheelEvent('wheel', { clientX: left + 10 }));
+    const recording = recorder.stop();
+
+    left = 120;
+    const positions: number[] = [];
+    canvas.addEventListener('wheel', (event) => {
+      positions.push(event.clientX - left);
+      if (positions.length === 1) left += playbackShift;
+    });
+    await replayRecording(recording, { canvas });
+    expect(positions).toEqual([10, 10]);
+  });
+
+  it('replays canvas exits and context menus and resets hover sampling on exit', async () => {
+    const recorder = createInputRecorder({ canvas: () => canvas, surface: () => canvas, clock: () => 0 });
+    recorder.start({ profile: 'full' });
+    const hover = () => new PointerEvent('pointermove', { pointerId: 7, pointerType: 'pen' });
+    canvas.dispatchEvent(hover());
+    canvas.dispatchEvent(new PointerEvent('pointerleave', { pointerId: 7, pointerType: 'pen' }));
+    canvas.dispatchEvent(hover());
+    canvas.dispatchEvent(new MouseEvent('contextmenu', { button: 2, clientX: 25, ctrlKey: true }));
+    const recording = recorder.stop();
+    expect(recording.events.map((event) => event.type)).toEqual(['pointermove', 'pointerleave', 'pointermove', 'contextmenu']);
+    const exit = vi.fn();
+    const menu = vi.fn();
+    canvas.addEventListener('pointerleave', (event) => exit(event.bubbles));
+    document.body.addEventListener('contextmenu', (event) => menu(event.button, event.clientX, event.ctrlKey, event.cancelable), { once: true });
+    await replayRecording(recording, { canvas });
+    expect(exit).toHaveBeenCalledWith(false);
+    expect(menu).toHaveBeenCalledWith(2, 25, true, true);
+  });
+
+  it('records off-canvas moves through a missed release and replays the hold ending there', async () => {
+    const recorder = createInputRecorder({ canvas: () => canvas, surface: () => canvas });
+    const move = (target: EventTarget, buttons: number) => target.dispatchEvent(
+      new PointerEvent('pointermove', { bubbles: true, pointerId: 3, buttons }),
+    );
+    recorder.start({ throttleMs: 0 });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, buttons: 1 }));
+    move(canvas, 1);
+    move(document.body, 1);
+    move(canvas, 0);
+    move(canvas, 0);
+    const recording = recorder.stop();
+    expect(recording.events.map((event) => event.type)).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointermove']);
+    const seen = vi.fn();
+    canvas.addEventListener('pointermove', (event) => seen(event.pointerId, event.buttons));
+    canvas.addEventListener('pointercancel', () => seen('cancel'));
+    await replayRecording(recording, { canvas });
+    expect(seen.mock.calls).toEqual([[3, 1], [3, 1], [3, 0]]);
+  });
+
+  it.each([true, false])('releases modifier state on blur or replay cleanup (blur=%s)', async (blur) => {
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start();
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Shift', code: 'ShiftLeft', shiftKey: true }));
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'A', code: 'KeyA', shiftKey: true }));
+    if (blur) window.dispatchEvent(new Event('blur'));
+    const recording = recorder.stop();
+    expect(recording.events.filter((event) => event.type === 'keyup')).toHaveLength(blur ? 2 : 0);
+    const seen = vi.fn();
+    canvas.addEventListener('keyup', (event) => seen(event.key, event.shiftKey, event.repeat));
+    await replayRecording(recording, { canvas });
+    expect(seen.mock.calls).toEqual([['Shift', false, false], ['A', false, false]]);
+  });
+
   describe('pacing', () => {
     const events: Recording['events'] = [
       { type: 'pointerdown', t: 0,   clientX: 0, clientY: 0, target: 'canvas' },
@@ -236,8 +352,8 @@ describe('replayRecording', () => {
     const modes: number[] = [];
     canvas.addEventListener('wheel', (e) => modes.push((e as WheelEvent).deltaMode));
     await replayRecording(baseRecording([
-      { type: 'wheel', t: 0, deltaY: 3, deltaMode: 1, target: 'canvas' },
-      { type: 'wheel', t: 0, deltaY: 40, target: 'canvas' },
+      { type: 'wheel', t: 0, clientX: 0, clientY: 0, deltaY: 3, deltaMode: 1, target: 'canvas' },
+      { type: 'wheel', t: 0, clientX: 0, clientY: 0, deltaY: 40, target: 'canvas' },
     ]), { canvas, mode: 'flush' });
     expect(modes).toEqual([1, 0]);
   });

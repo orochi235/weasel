@@ -75,15 +75,18 @@ is what checks the scene and view.
 
 ### Events
 
+Positioned events require both client coordinates, and keyboard events require a key.
+
 `RecordedEvent` holds one event: its `type`, its time `t`, its `target`, and the fields replay needs to fire it
 again. A field the event did not have, or that holds its default, is omitted, so a file stays small.
 
 | Field | On | Meaning |
 |---|---|---|
-| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
+| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
-| `clientX`, `clientY` | pointer, wheel | Client pixels. |
+| `clientX`, `clientY` | pointer, wheel, context menu | Client pixels. |
+| `origin` | pointer, wheel, context menu | The canvas corner when it changes between positioned events. |
 | `button`, `buttons` | presses; moves that change buttons | A move carries them only when its buttons differ from its press's or changed on this move. |
 | `pointerType`, `pointerId` | presses; some moves | [How moves are recorded](#how-moves-are-recorded). |
 | `isPrimary` | presses | `false` for a pointer that was not its type's primary one, such as a second finger; omitted when it was. |
@@ -143,12 +146,14 @@ function createInputRecorder<TView = unknown>(opts: {
 **Where it listens.** Every listener is in the capture phase and not passive, so it sees an event before an app
 handler can stop it, a drag's Escape among them. Pointer and wheel events are heard on the surface. Keys and the
 window's `blur` are heard on the surface's document's window, which may be a frame's. When the surface is not the
-document, `pointerup` and `pointercancel` are also heard on the document, so a release landing off a surface that did
-not capture the pointer still ends its gesture; a pointer the surface never pressed stays unrecorded, and a release
-heard on both is recorded once.
+document, moves, releases, and cancels for held pointers are also heard on the document, so a release landing off a surface that did
+not capture the pointer still ends its gesture. The document listener ignores pointers without a recorded press.
+An event heard on both is recorded once.
 
-**Focus.** When the window loses focus, every press still held is recorded as a `pointercancel` with `buttons: 0`, as
-a live drag cancels.
+A buttonless move ends a hold whose press reported buttons. Replay delivers that move as recorded.
+
+**Focus.** Window blur records a keyup for every held key with the remaining modifiers. It records a
+`pointercancel` with `buttons: 0` for each held pointer.
 
 **Which keys are kept.** The recorder leaves out the keys the gesture dispatcher would ignore, by the same rules
 (`@weasel-js/gestures`' `focusedControlOwnsKey`, `isEditableTarget`, and `fieldChord`):
@@ -157,7 +162,7 @@ a live drag cancels.
 |---|---|
 | Matched by `skipKey` | Never. |
 | On a control the key activates, or inside a `[role="menu"]` | No. |
-| Typed in an editable field | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless something prevented its default, as a binding taking it does. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
+| Typed in an editable field | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless a dispatcher binding handled it. Chords handled only by custom field listeners are dropped. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
 | Anywhere else | Yes. |
 | The release of a key whose press was recorded | Always, wherever it lands. Keys are matched by `code`, else by `key` lowercased, since Shift pressed mid-hold changes the `key` a release reports. |
 
@@ -167,7 +172,7 @@ a live drag cancels.
 type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
 ```
 
-A profile says which pointer moves are kept. Presses, releases, cancels, wheels, and keys are kept by every profile,
+A profile says which pointer moves are kept. Canvas exits are kept for pointers already recorded on the canvas, and `full` keeps every canvas exit. Presses, releases, cancels, context menus, wheels, and keys are kept by every profile,
 and so is a move that presses or releases a second button mid-drag, which the browser reports as a move in place of a
 press. Such a move also passes the throttle.
 
@@ -231,7 +236,7 @@ recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) des
 
 | Built field | From |
 |---|---|
-| `clientX`, `clientY` | The recorded position, moved by how far the canvas's corner has moved since `origin`. A recording without `origin` replays at its recorded positions. |
+| `clientX`, `clientY` | The recorded position shifted from the latest recorded canvas corner to the current corner. Until a recording supplies an origin, replay uses its recorded positions. |
 | A move's `button` | Its own, else `-1`, as a live move that changes no button reports. |
 | A move's `buttons`, `pointerType`, `pointerId` | Its own, else its press's: the press of the pointer it names, or the latest held when it names none. With no press, `buttons` 0, `'mouse'`, and pointer 1. |
 | `isPrimary` | As the pointer's press recorded it, through its release. A press that does not say is primary when no other pointer of its type is held. |
@@ -268,14 +273,14 @@ the element as both `canvas` and `surface`, so input on the app's chrome is left
 
 | `RecordingSessionOptions` | Default | Meaning |
 |---|---|---|
-| `recordKey` | none | The key that starts and stops a recording, in the form `matchKeyEvent` reads. The recorder leaves it out, or replaying a recording would end by starting another. |
+| `recordKey` | none | The key that starts and stops a recording with no other modifiers held. The recorder leaves out that shortcut so replay cannot start another recording. |
 | `filePrefix` | `'recording'` | How a saved file's name starts. |
 | `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes. |
 
 | `RecordingSession` | Rule |
 |---|---|
-| `attach(surface)` | Binds the session to `() => Element | null`. Returns the teardown, which drops a recording in flight (calling `changed`) and stops a replay. A teardown does nothing once a later `attach` has replaced it. |
-| `recordKey` | The option, when given. |
+| `attach(surface)` | Binds the session to `() => Element | null`. Replacing or tearing down the attachment drops its recording (calling `changed`) and stops its replay. The returned teardown does nothing after replacement. |
+| `recordKey` | The configured Record key, when given. |
 | `recording`, `playing` | Whether a recording, or a replay, is in flight. |
 | `toggle()` | Starts a recording, or stops the one in flight, serializes it, and saves it as `<filePrefix>-<startedAt>.json.gz` (`.json` when not gzipped), the timestamp's `:` and `.` turned into `-`. Does nothing while a replay plays or with no element attached. |
 | `play(mode = 'realtime')` | While a replay plays, stops it. Otherwise asks `pick` for a file, reads it, and replays it over the attached element, restoring its baseline first. Does nothing while recording, while a picker is open, or with no element attached; and plays nothing if, by the time the file arrives, a replay or recording has started or the attachment or element has changed. |

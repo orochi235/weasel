@@ -1,5 +1,5 @@
 import { isOneChar } from '@weasel-js/registry';
-import { isHtmlElementNamed, isInputElement } from './domNode';
+import { composedParentOf, isHtmlElementNamed, isInputElement } from './domNode';
 import { focusedElementOf } from './eventElement';
 import { isApplePlatform } from './platform';
 
@@ -90,4 +90,12 @@ function selectOwnsKey(e: KeyboardEvent): boolean {
  */
 export function focusedControlOwnsKey(e: KeyboardEvent): boolean {
   return activatesFocusedControl(e) || selectOwnsKey(e) || stepperOwnsKey(e);
+}
+
+/** Whether the key target is inside an ARIA menu, including across slots and shadow roots. */
+export function menuOwnsKeys(target: EventTarget | null): boolean {
+  for (let el = focusedElementOf(target); el; el = composedParentOf(el)) {
+    if (el.matches('[role="menu"]')) return true;
+  }
+  return false;
 }

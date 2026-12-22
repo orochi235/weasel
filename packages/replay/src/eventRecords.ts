@@ -1,5 +1,5 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
-import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type RecordedEvent } from './recording';
+import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type PointerType, type RecordedEvent, type RecordedPointer } from './recording';
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
  *  changes the `key` its release reports. */
@@ -27,7 +27,7 @@ export function penOf(pe: PointerEvent): Pick<RecordedEvent, 'pressure' | 'tiltX
 }
 
 /** A press, release or cancel, with everything a replay needs to rebuild it. */
-export function pressRecordOf(type: RecordedEvent['type'], pe: PointerEvent, t: number, target: Target): RecordedEvent {
+export function pressRecordOf(type: PointerType, pe: PointerEvent, t: number, target: Target): RecordedPointer {
   return {
     type,
     t,
@@ -70,8 +70,16 @@ export function moveRecordOf(pe: PointerEvent, t: number, target: Target, at: Mo
     ...modifiersOf(pe),
     ...penOf(pe),
     ...(!at.held && pe.pointerType !== 'mouse' ? { pointerType: pe.pointerType } : {}),
+    ...(!at.held && (!pe.isPrimary || at.latest !== undefined) ? { isPrimary: pe.isPrimary } : {}),
     ...(named ? { pointerId: pe.pointerId } : {}),
     target,
+  };
+}
+
+export function menuRecordOf(e: MouseEvent, t: number, target: Target): RecordedEvent {
+  return {
+    type: 'contextmenu', t, target, clientX: e.clientX, clientY: e.clientY,
+    button: e.button, buttons: e.buttons, ...modifiersOf(e),
   };
 }
 
@@ -89,7 +97,7 @@ export function wheelRecordOf(we: WheelEvent, t: number, target: Target): Record
   };
 }
 
-export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, target: Target): RecordedEvent {
+export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: number, target: Target): RecordedKey {
   return {
     type,
     t,
@@ -99,4 +107,28 @@ export function keyRecordOf(type: 'keydown' | 'keyup', ke: KeyboardEvent, t: num
     ...modifiersOf(ke),
     target,
   };
+}
+
+export type RecordedKey = Extract<RecordedEvent, { key: string }>;
+
+export function keyReleases(held: Iterable<RecordedKey>): RecordedKey[] {
+  const remaining = new Set(held);
+  return [...remaining].map((down) => {
+    remaining.delete(down);
+    let m = 0;
+    for (const key of remaining) {
+      switch (key.key) {
+        case 'Alt': m |= MOD_ALT; break;
+        case 'Control': m |= MOD_CTRL; break;
+        case 'Meta': m |= MOD_META; break;
+        case 'Shift': m |= MOD_SHIFT; break;
+        case 'AltGraph': m |= MOD_ALTGRAPH; break;
+      }
+    }
+    return {
+      type: 'keyup', key: down.key, t: down.t, target: down.target,
+      ...(down.code ? { code: down.code } : {}),
+      ...(m ? { m } : {}),
+    };
+  });
 }
