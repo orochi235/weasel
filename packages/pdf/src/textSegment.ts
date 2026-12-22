@@ -249,7 +249,7 @@ async function paintOutlines(
 ): Promise<void> {
   for (const { g } of seg.glyphs) {
     if (isSpace(g.cp)) continue;
-    const outline = outlineCommand(ctx, g, cmd, dx, dy, paint);
+    const outline = outlineCommand(ctx, g, cmd, dx, dy, state, paint);
     if ('kind' in outline) await writeCommands(ctx, [outline], state);
     else skipNoOutline(ctx, g, outline, 'has no outline to paint its ink with');
   }

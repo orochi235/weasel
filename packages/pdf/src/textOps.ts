@@ -159,7 +159,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
         continue;
       }
       if (space) continue;
-      const outline = outlineCommand(ctx, g, cmd, dx, dy);
+      const outline = outlineCommand(ctx, g, cmd, dx, dy, state);
       // The glyphs after it paint over it, so they cannot join the text drawn before it.
       if ('kind' in outline) {
         items.push({ command: outline, lang: run.lang });
