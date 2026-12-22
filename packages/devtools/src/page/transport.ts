@@ -29,8 +29,10 @@ export interface DevtoolsEnvelope {
 
 /** Whether a posted message's `data` is devtools traffic. */
 export function isDevtoolsEnvelope(data: unknown): data is DevtoolsEnvelope {
-  return typeof data === 'object' && data !== null
-    && (data as { source?: unknown }).source === DEVTOOLS_ENVELOPE;
+  if (typeof data !== 'object' || data === null) return false;
+  const { source, side, message } = data as Partial<DevtoolsEnvelope>;
+  return source === DEVTOOLS_ENVELOPE && (side === 'page' || side === 'panel')
+    && typeof message === 'object' && message !== null;
 }
 
 /** Whether `e` was posted by `target` itself rather than by another frame. Every real sender, the page and an
