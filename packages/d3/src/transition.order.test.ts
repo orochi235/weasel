@@ -153,3 +153,26 @@ it('leaves a replacement transition alone when a tween value callback replaces t
   expect(apply).not.toHaveBeenCalled();
   expect(replacementEnd).toHaveBeenCalledOnce();
 });
+
+it('leaves a replacement tween alone when an interpolator factory replaces the mark', async () => {
+  const s = createTransitionRig();
+  const selection = s.bind([{ id: 'a', x: 0 }]);
+  const replacementEnd = vi.fn();
+  const end = selection.transition().duration(100).tween({
+    name: 'custom',
+    from: () => 0,
+    to: () => 1,
+    interpolate: () => {
+      s.scene.current.remove(selection.ids[0]);
+      const replacement = s.bind([{ id: 'a', x: 50 }]);
+      void replacement.transition().duration(100)
+        .tween({ name: 'custom', from: () => 0, to: () => 1, apply: () => {} })
+        .on('end', replacementEnd).end();
+      return (t) => t;
+    },
+    apply: () => {},
+  }).end();
+  s.play(100);
+  await end;
+  expect(replacementEnd).toHaveBeenCalledOnce();
+});

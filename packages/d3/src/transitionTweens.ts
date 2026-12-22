@@ -57,14 +57,14 @@ export function poseTweenJob<TPose>(
   });
 }
 
-/** The job running custom tween `ct` from `from` to `to`, calling `onTick` with each value. */
-export function customTweenJob<TData>(
+/** A custom tween from `from` to `to`, calling `onTick` with each value. */
+export function customTweenJob(
   animator: Animator,
   timing: TweenTiming,
   cancelKey: string,
-  ct: CustomTween<TData>,
   from: unknown,
   to: unknown,
+  interpolate: ((t: number) => unknown) | undefined,
   onTick: (value: unknown) => void,
 ): TweenJob {
   return (done, canceled) => animator.tween({
@@ -74,7 +74,7 @@ export function customTweenJob<TData>(
     easing: timing.easing,
     cancelKey,
     // With none, the animator tweens a number, or a numeric array or record, itself.
-    interpolator: ct.interpolate,
+    interpolator: interpolate && (() => interpolate),
     onTick,
     onDone: done,
     onCancel: canceled,

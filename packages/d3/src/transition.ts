@@ -131,8 +131,10 @@ function itemJobs<TData, TPose>(
     if (!active()) return null;
     const to = ct.to(d, i);
     if (!active()) return null;
+    const interpolate = ct.interpolate?.(from, to);
+    if (!active()) return null;
     jobs.push(customTweenJob(
-      animator, settings, transitionCancelKey(scene, name, id, ct.name), ct, from, to,
+      animator, settings, transitionCancelKey(scene, name, id, ct.name), from, to, interpolate,
       (value) => { if (!lost()) ct.apply(d, id, value); },
     ));
   }
