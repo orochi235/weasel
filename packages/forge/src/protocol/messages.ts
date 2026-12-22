@@ -204,7 +204,7 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
       const entries: Record<string, unknown> = {};
       const held = tag('array', [v.length, entries]);
       seen.set(v, held);
-      for (const key of Object.keys(v).sort()) setOwn(entries, key, member(getOwn(v, key)));
+      for (const key of Object.keys(v).sort()) setOwn(entries, key, member(getOwn(v as unknown as Record<string, unknown>, key)));
       return held;
     }
     const out: unknown[] | Record<string, unknown> = Array.isArray(v) ? [] : {};
