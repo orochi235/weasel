@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withCorner } from '../paths/cornerSpec';
 import { PathBuilder } from '../paths/builder';
 import type { Point } from '../paths/cubicMath';
 import { addSymmetric, factorSymmetric, symmetricRows } from './profileCholesky';
@@ -282,4 +283,11 @@ it('lands a dragged pin just inside the fill at its target', () => {
   const center = { x: 50, y: 50 };
   const map = pinWarpMap(square(), [{ from: center, to: center }, { from, to }]);
   close(map(from), to);
+});
+
+it('snaps a pin outside the visible rounded corner to the outline', () => {
+  const shape = withCorner(square(), 0, { shape: 'round', radius: 30 });
+  const mesh = pinWarpMesh(shape, [{ x: 2, y: 2 }]);
+  const i = 2 * mesh.pinVertex[0];
+  expect(mesh.vertices[i] + mesh.vertices[i + 1]).toBeCloseTo(60 - 30 * Math.SQRT2, 0);
 });
