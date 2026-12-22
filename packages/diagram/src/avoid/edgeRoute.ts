@@ -22,7 +22,7 @@ export interface EdgeRouteContext {
   crossings?: SegmentIndex | undefined;
 }
 
-function exitOf(port: AvoidPort, clearance: number, box: Box | undefined): Vec2 {
+export function exitOf(port: AvoidPort, clearance: number, box: Box | undefined): Vec2 {
   const len = Math.hypot(port.normal.x, port.normal.y) || 1;
   const dx = port.normal.x / len;
   const dy = port.normal.y / len;

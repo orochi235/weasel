@@ -300,3 +300,32 @@ it('finds a detour when aligned ports face the same direction in open space', ()
   };
   expect(createAvoidRouter().update({ edges: [edge], obstacles: [] }).get(edge.id)?.length).toBeGreaterThan(0);
 });
+
+describe('settled connector labels', () => {
+  it.each(['dirty', 'clean', 'locked'] as const)('checks a moved label against a %s route', (state) => {
+    const c = moved(shapes.c, 0, -400);
+    const d = moved(shapes.d, 0, -400);
+    const top = { ...edgeBetween('top', shapes.a, shapes.b, 'e', 'w'), route: [], locked: state === 'locked' };
+    const bottom: AvoidEdge = {
+      ...edgeBetween('bottom', c, d, 'e', 'w'),
+      route: [{ x: 120, y: 230 }, { x: 120, y: 350 }, { x: 380, y: 350 }, { x: 380, y: 230 }],
+      labels: [{ id: 'middle', placement: { at: 0.5, offset: 190 }, size: { width: 60, height: 20 } }],
+    };
+    const input = scene([shapes.a, shapes.b, c, d], [top, bottom]);
+    const router = createAvoidRouter();
+    if (state === 'clean') {
+      router.seed(input);
+      router.forget(['bottom']);
+    }
+    const answers = router.update(input);
+    expect(answers.get('bottom')).toEqual([]);
+    if (state === 'locked') expect(answers.has('top')).toBe(false);
+    else {
+      const route = answers.get('top');
+      expect(route?.length).toBeGreaterThan(0);
+      const line = [{ x: 100, y: 30 }, ...route!, { x: 400, y: 30 }];
+      expect(line.slice(1).some((p, i) => entersBox(line[i]!, p, { x: 216, y: 16, width: 68, height: 28 }))).toBe(false);
+    }
+    expect(router.update(stored(input, answers)).size).toBe(0);
+  });
+});

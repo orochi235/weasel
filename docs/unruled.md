@@ -1557,6 +1557,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- Ruled 2026-12-22 (fixer's call): after routing and nudging, an avoid commit rechecks peer labels
+  against the final routes and tries up to three repair passes. It keeps the earliest arrangement with
+  the fewest crossings and keeps a found route if a retry fails. The fallback connector could cross
+  shapes, so a remaining label crossing takes precedence over losing the route.
+
 - Ruled 2026-12-22 (fixer's call): an avoid obstacle for a container header carries the container's id
   and `part: 'header'`. Authored ids may have any suffix or prefix, so a derived string id cannot reserve
   a namespace. `headerIdOf` is removed.

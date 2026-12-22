@@ -11,6 +11,7 @@ import { labelObstacle, labelObstacles } from './labels';
 import { routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { nudge, type NudgeRoute } from './nudge';
 import { inflatedBox, ObstacleIndex } from './obstacles';
+import { settleLabels } from './settleLabels';
 import { SegmentIndex } from './segments';
 import { AVOID_DEFAULTS, obstacleKey, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidOptions, type Box } from './types';
 
@@ -52,7 +53,7 @@ const now = (): number => globalThis.performance?.now() ?? Date.now();
 /** The box every search window may grow to: everything, with room around it.
  *  A coordinate that is not finite, a degenerate pose's, is left out, so the
  *  limit stays one a window can reach. */
-function limitOf(input: AvoidInput, margin: number): Box {
+export function limitOf(input: AvoidInput, margin: number): Box {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -160,6 +161,18 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       raw.set(id, bundle.get(id)!.points);
       shown.set(id, full);
       if (was === null || !samePoints(was, full)) out.set(id, full.slice(1, -1));
+    }
+    if (dirty.length > 0 && obstacles.some((o) => o.kind === 'label')) {
+      const held = { obstacles: input.obstacles, edges: input.edges.map((edge) => withRoute(edge, out)) };
+      const repaired = settleLabels(held, { options: opts, limit }, (edge) =>
+        edge.route === undefined ? undefined : routeOf(edge), rawOf, routeOf, bundleOf);
+      for (const [id, route] of repaired) {
+        const edge = byId.get(id)!;
+        const previous = routeOf(withRoute(edge, out));
+        raw.set(id, route.raw);
+        shown.set(id, route.full);
+        if (!samePoints(previous, route.full) || out.has(id)) out.set(id, route.full.slice(1, -1));
+      }
     }
     const edges = input.edges.map((e) => withRoute(e, out));
     const settled = [...input.obstacles, ...labelObstacles(edges, routeOf)];
