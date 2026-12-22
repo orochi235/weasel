@@ -216,7 +216,12 @@ class CloneCell {
   place(): void {
     const found = rootAt(this.slot, this.request.reticle, this.selector);
     const root = found?.root ?? null;
-    this.selected = found?.selected;
+    const selected = found?.selected;
+    if (root === this.root && selected !== this.selected) {
+      if (this.selected && this.selected !== root) this.sizes?.unobserve(this.selected);
+      if (selected && selected !== root) this.sizes?.observe(selected);
+    }
+    this.selected = selected;
     if (root !== this.root) {
       this.unwatch();
       this.root = root;
@@ -229,6 +234,7 @@ class CloneCell {
           characterData: true,
         });
         this.sizes?.observe(root);
+        if (selected && selected !== root) this.sizes?.observe(selected);
         if (this.framed) this.sizes?.observe(this.framed.frame);
         for (const type of STATE_EVENTS)
           this.stateTarget()?.addEventListener(type, this.onState, true);
@@ -329,6 +335,7 @@ class CloneCell {
       this.controls?.();
       if (this.drifted) {
         this.drifted = false;
+        if (this.selected) this.position();
         mirrorState(this.root, this.copy);
       }
     }
