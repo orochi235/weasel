@@ -78,9 +78,8 @@ function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, aft
  *  than worked out again. */
 function carried(data: ReadonlyMap<string, unknown>, input: AvoidInput): AvoidInput {
   const edges = input.edges.map((e) => {
-    const shown = data.get(e.id);
-    const waypoints = shown === undefined ? undefined : diagramEdgeOf({ data: shown })?.waypoints;
-    return waypoints === undefined ? e : { ...e, waypoints };
+    const shown = diagramEdgeOf({ data: data.get(e.id) });
+    return shown === null ? e : { ...e, waypoints: shown.waypoints ?? [] };
   });
   return { obstacles: input.obstacles, edges };
 }
