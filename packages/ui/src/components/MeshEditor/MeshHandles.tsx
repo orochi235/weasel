@@ -111,7 +111,10 @@ function handleEdit(value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: P
   place: (p: Point, from: readonly MeshPoint[]) => readonly MeshPoint[];
 } {
   const refs = meshHandlePoints(value, handle);
+  const topology = value.patches.map((patch) => patch.points.length);
   const read = (mesh: MeshGradientPaint): readonly MeshPoint[] | undefined => {
+    if (mesh.patches.length !== topology.length ||
+        mesh.patches.some((patch, i) => patch.points.length !== topology[i])) return undefined;
     const points = refs.flatMap((ref) => pointOf(mesh, ref) ?? []);
     return points.length === refs.length ? points : undefined;
   };
