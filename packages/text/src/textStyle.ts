@@ -210,9 +210,9 @@ export interface TextPaint {
    * `textOutlineMinScreenSize` too, so it is stroked wherever its face has
    * outlines (`registerFontOutlines`); a glyph in a face without them is a
    * sampled distance field with no geometry to stroke, and it renders
-   * unstroked. `width` is in world units —
-   * it does not scale with `fontSize`, though `fit: 'shrink'` scales it, and its
-   * dash, with the rest of the text.
+   * unstroked. Use a number for a world-unit width or `{ px: 2 }` for a
+   * screen-pixel width. Width is independent of `fontSize`, though
+   * `fit: 'shrink'` scales the stroke width and dashes with the text.
    */
   stroke?: Stroke | null;
 }
