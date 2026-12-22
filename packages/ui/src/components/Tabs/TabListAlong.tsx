@@ -1,5 +1,5 @@
 import { forwardRef, useContext, useLayoutEffect, useRef, type Ref } from 'react';
-import { TabList as RACTabList, TabListStateContext, TabsContext, type TabListProps as RACTabListProps } from 'react-aria-components';
+import { TabList as RACTabList, TabListStateContext, TabsContext, useSlottedContext, type TabListProps as RACTabListProps } from 'react-aria-components';
 import type { RunAlign, TrackShape } from '@weasel-js/geom';
 import { useRowRun } from '../Along/useRowRun';
 import { RunScope } from '../Run';
@@ -27,7 +27,7 @@ export const TabListAlong = forwardRef(function TabListAlong(
   const gap = useRunGap(root);
   const host = useRunSlotHost({ slots, root, run, gap, align });
   const state = useContext(TabListStateContext);
-  const tabs = useContext(TabsContext);
+  const tabs = useSlottedContext(TabsContext);
   const warnedVertical = useRef(false);
   useLayoutEffect(() => {
     if (tabs?.orientation !== 'vertical' || warnedVertical.current) return;
