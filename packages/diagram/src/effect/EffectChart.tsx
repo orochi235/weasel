@@ -64,6 +64,8 @@ let nextKey = 0;
  *  look opens fitted and laid out afresh. */
 const keyOf = createPart((_built: object): number => nextKey++);
 
+const noTypeColor = () => '';
+
 function contentOf(value: unknown): string | null {
   try {
     return JSON.stringify(value) ?? null;
@@ -97,23 +99,37 @@ export function EffectChart<TOptions = never>({
   }, [onProblemsRef, problems]);
 
   const stageIds = useMemo(() => new Set(pipeline.stages.map((s) => s.id)), [pipeline]);
-  const built = useMemo(() => {
-    const drawn = ((look ?? nodeGraph) as EffectLook<TOptions>)(pipeline, options);
-    // Only a stage is pickable: the canvas highlights whatever it picks, and
-    // a cluster box or a lane picked would stay lit while `onSelect` says none.
-    const specs = diagramScene(drawn.data, drawn.scene)
-      .map((s) => (s.pickable === false || stageIds.has(s.id as string) ? s : { ...s, pickable: false }));
-    const { pages, pageLayout } = drawn.data;
-    const placed = diagramPages({ pages, pageLayout });
-    const pageLayer = placed.length > 0 ? { placed, fill: (drawn.scene.theme ?? LOOK_THEME).page } : undefined;
-    return { specs, color: drawn.color, exits: drawn.exits, pageLayer };
+  const result = useMemo(() => {
+    try {
+      const drawn = ((look ?? nodeGraph) as EffectLook<TOptions>)(pipeline, options);
+      // Only a stage is pickable: the canvas highlights whatever it picks, and
+      // a cluster box or a lane picked would stay lit while `onSelect` says none.
+      const specs = diagramScene(drawn.data, drawn.scene)
+        .map((s) => (s.pickable === false || stageIds.has(s.id as string) ? s : { ...s, pickable: false }));
+      const { pages, pageLayout } = drawn.data;
+      const placed = diagramPages({ pages, pageLayout });
+      const pageLayer = placed.length > 0 ? { placed, fill: (drawn.scene.theme ?? LOOK_THEME).page } : undefined;
+      return { built: { specs, color: drawn.color, exits: drawn.exits, pageLayer } };
+    } catch (error) {
+      return { failure: { error } };
+    }
   }, [pipeline, look, options, stageIds]);
+  const { built, failure } = result;
+  const [reportedFailure, setReportedFailure] = useState<typeof failure>();
+  useEffect(() => {
+    if (failure === undefined) return;
+    // Let the diagnostics callback commit its recovery before surfacing the build error.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReportedFailure(failure);
+  }, [failure]);
 
-  const portOptions = useRunPortOptions(built.color, pipeline, run);
+  const portOptions = useRunPortOptions(built?.color ?? noTypeColor, pipeline, run);
 
   // Keyed by the layout alone: a run edits the scene in place.
-  const painted = useMemo(() => paintRun(pipeline, built.specs, run, built.exits), [pipeline, built, run]);
+  const painted = useMemo(() => built === undefined ? [] : paintRun(pipeline, built.specs, run, built.exits), [pipeline, built, run]);
   useReleaseReplaced(run);
+  if (failure !== undefined && (onProblems === undefined || reportedFailure === failure)) throw failure.error;
+  if (built === undefined) return null;
 
   return (
     <DiagramView

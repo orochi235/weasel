@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { useState } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface SeenProps {
@@ -224,4 +224,38 @@ it('passes a custom look’s placed pages and page fill to the view', () => {
   expect(pages).toMatchObject({ placed: [{ id: 'one' }, { id: 'two' }], fill: { color: '#123456' } });
   rerender(<EffectChart pipeline={pipeline} look={look} run={{ stages: {} }} />);
   expect(seen.at(-1)?.pages).toBe(pages);
+});
+
+it('lets a diagnostics callback recover from a look that refuses the pipeline', () => {
+  const pipeline = { stages: [{ id: '~source', title: 'Source' }], wires: [] };
+  const reported = vi.fn();
+  function Recover() {
+    const [useLanes, setUseLanes] = useState(true);
+    return <EffectChart pipeline={pipeline} {...(useLanes ? { look: lanes } : {})} onProblems={(problems) => {
+      reported(problems);
+      setUseLanes(false);
+    }} />;
+  }
+  render(<Recover />);
+  expect(reported).toHaveBeenCalledWith([expect.objectContaining({ kind: 'reserved-id' })]);
+  expect(seen.at(-1)?.specs).toEqual(expect.arrayContaining([expect.objectContaining({ id: '~source' })]));
+});
+
+it('reports diagnostics before the build failure reaches an error boundary', () => {
+  const events: string[] = [];
+  class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+    state = { failed: false };
+    static getDerivedStateFromError() {
+      return { failed: true };
+    }
+    componentDidCatch(error: Error) {
+      events.push(error.message);
+    }
+    render() {
+      return this.state.failed ? null : this.props.children;
+    }
+  }
+  render(<Boundary><EffectChart pipeline={{ stages: [{ id: '~source', title: 'Source' }], wires: [] }}
+    look={lanes} onProblems={(problems) => events.push(...problems.map((problem) => problem.kind))} /></Boundary>);
+  expect(events).toEqual(['reserved-id', expect.stringContaining('~source')]);
 });
