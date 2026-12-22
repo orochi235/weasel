@@ -8,7 +8,7 @@ type StoatScene = Scene<StoatData, StoatLayer>;
 /** Where added boxes go: a row under the others, one slot per box. */
 const ROW = { x: 40, y: 180, step: 140 };
 /** How many boxes the row holds. */
-export const ROW_SLOTS = 4;
+const ROW_SLOTS = 4;
 /** Each slot's fill and stroke, in order. */
 const SLOT_PAINT = [
   { fill: '#dadaeb', stroke: '#756bb1' },
@@ -19,17 +19,19 @@ const SLOT_PAINT = [
 
 /** The id of the box "Add box" puts in slot `n`, so the row knows which slots are taken whatever else adds boxes. */
 const slotId = (n: number): NodeId => asNodeId(`row-${n}`);
-const SLOT_IDS = new Set(Array.from({ length: ROW_SLOTS }, (_, n) => slotId(n)));
+const slots = Array.from({ length: ROW_SLOTS }, (_, n) => n);
+const freeSlot = (scene: StoatScene) => slots.find((n) => scene.get(slotId(n)) === undefined);
 
-/** The boxes "Add box" made, in paint order, grouped or not. */
-export function addedBoxesOf(scene: StoatScene): NodeId[] {
-  return scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' && SLOT_IDS.has(n.id) ? [n.id] : []));
+export function canAddBox(scene: StoatScene): true | string {
+  const layer = scene.layers.find(({ id }) => id === 'boxes');
+  if (layer?.locked) return 'The Boxes layer is locked';
+  return freeSlot(scene) !== undefined || 'The row is full';
 }
 
 /** Adds a box and its label in the lowest free slot, as one undo entry built from mutator calls. */
 export function addBox(scene: StoatScene): void {
-  const slot = Array.from({ length: ROW_SLOTS }, (_, n) => n).find((n) => scene.get(slotId(n)) === undefined);
-  if (slot === undefined) return;
+  if (canAddBox(scene) !== true) return;
+  const slot = freeSlot(scene)!;
   const paint = SLOT_PAINT[slot];
   scene.batch('Add box', () => {
     const id = scene.add({
