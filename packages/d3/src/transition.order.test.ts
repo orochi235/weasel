@@ -94,3 +94,68 @@ describe('d3Bind selection.interrupt — a stale selection', () => {
     expect(s.x('a')).toBe(300);
   });
 });
+
+it('samples the pose after the start listener writes it', async () => {
+  const s = createTransitionRig();
+  const selection = s.bind([{ id: 'a', x: 0 }]);
+  const id = selection.ids[0];
+  const end = selection.transition().duration(100).ease(linear)
+    .pose(() => ({ ...s.pose('a')!, x: 100 }))
+    .on('start', () => s.scene.current.setPose(id, { ...s.pose('a')!, x: 30 }))
+    .end();
+  s.play(50);
+  expect(s.x('a')).toBe(65);
+  s.play(50);
+  await end;
+});
+
+it('lets a transition created earlier take over from a start listener', async () => {
+  const s = createTransitionRig();
+  const selection = s.bind([{ id: 'a', x: 0 }]);
+  const older = selection.transition().duration(100).pose(() => ({ ...s.pose('a')!, x: 50 }));
+  const newer = selection.transition().duration(100).pose(() => ({ ...s.pose('a')!, x: 100 }));
+  const interrupted = vi.fn();
+  const end = newer.on('interrupt', interrupted).on('start', () => void older.end()).end();
+  s.play(100);
+  await end;
+  expect(interrupted).toHaveBeenCalledOnce();
+  expect(s.x('a')).toBe(50);
+});
+
+it('stops starting an item when an older transition interrupts it from its listener', async () => {
+  const s = createTransitionRig();
+  const selection = s.bind([{ id: 'a', x: 0 }]);
+  const next = selection.transition().duration(100).pose(() => ({ ...s.pose('a')!, x: 100 }));
+  const start = vi.fn();
+  const older = selection.transition().on('interrupt', () => next.interrupt());
+  void older.end();
+  const end = next.on('start', start).end();
+  s.play(100);
+  await end;
+  expect(start).not.toHaveBeenCalled();
+  expect(s.x('a')).toBe(0);
+});
+
+it('leaves a replacement transition alone when a tween value callback replaces the node', async () => {
+  const s = createTransitionRig();
+  const selection = s.bind([{ id: 'a', x: 0 }]);
+  const to = vi.fn(() => 1);
+  const replacementEnd = vi.fn();
+  const apply = vi.fn();
+  const end = selection.transition().tween({
+    name: 'custom',
+    from: () => {
+      s.scene.current.remove(selection.ids[0]);
+      const replacement = s.bind([{ id: 'a', x: 50 }]);
+      void replacement.transition().duration(100).on('end', replacementEnd).end();
+      return 0;
+    },
+    to,
+    apply,
+  }).end();
+  s.play(100);
+  await end;
+  expect(to).not.toHaveBeenCalled();
+  expect(apply).not.toHaveBeenCalled();
+  expect(replacementEnd).toHaveBeenCalledOnce();
+});

@@ -122,9 +122,11 @@ function itemEnds<TData, TPose>(
   i: number,
   poseFn: ((d: TData, i: number) => TPose) | null,
   seeds: ReadonlyMap<NodeId, Seed<TPose>>,
-): { from: TPose; to: TPose | undefined } {
+  active: () => boolean,
+): { from: TPose; to: TPose | undefined } | null {
   const id = ctx.ids[i];
   const target = poseFn ? poseFn(ctx.data[i], i) : undefined;
+  if (!active()) return null;
   const seed = seeds.get(id);
   const here = ctx.scene.get(id)!.pose;
   if (!seed) return { from: here, to: target };
@@ -140,8 +142,9 @@ function itemJobs<TData, TPose>(
   settings: StageSettings<TData, TPose>,
   i: number,
   ends: { from: TPose; to: TPose | undefined },
+  active: () => boolean,
   lost: () => boolean,
-): TweenJob[] {
+): readonly TweenJob[] | null {
   const { scene, animator, name } = ctx;
   const id = ctx.ids[i];
   const d = ctx.data[i];
@@ -152,8 +155,12 @@ function itemJobs<TData, TPose>(
     }));
   }
   for (const ct of settings.tweens) {
+    const from = ct.from(d, i);
+    if (!active()) return null;
+    const to = ct.to(d, i);
+    if (!active()) return null;
     jobs.push(customTweenJob(
-      animator, settings, transitionCancelKey(scene, name, id, ct.name), ct, ct.from(d, i), ct.to(d, i),
+      animator, settings, transitionCancelKey(scene, name, id, ct.name), ct, from, to,
       (value) => { if (!lost()) ct.apply(d, id, value); },
     ));
   }
@@ -221,19 +228,24 @@ function createItemRunner<TData, TPose>(
   const interrupt = (i: number): void => root().cancelItem(i, true);
   const finishItem = (i: number): void => progress.finish(i, () => runs.untrack(i));
   const runItem = (i: number): void => {
-    // Dropped already: interrupted on its node while it waited its turn on a microtask.
-    if (progress.canceled || progress.done(i) || lost(i)) return;
+    const active = (): boolean => !progress.canceled && !progress.done(i) && !lost(i);
+    if (!active()) return;
     const delayMs = orDrop(i, interrupt, () => itemDelay(settings.delay, ctx.data[i], i));
-    if (delayMs === null) return;
-    // Read when the delay ends, as d3 does: where the node stands then, and `start` only then.
-    // With nothing to tween it still starts on its node, interrupting the transition of its name there.
-    const prepare = (): readonly TweenJob[] | null => {
-      if (lost(i)) return null;
-      const jobs = orDrop(i, interrupt, () => itemJobs(ctx, settings, i, itemEnds(ctx, i, settings.pose, seeds()), () => lost(i)));
-      if (jobs) progress.start();
-      return jobs;
+    if (delayMs === null || !active()) return;
+
+    const start = (): void => {
+      if (!active()) return;
+      runs.claim(i, active);
+      if (!active()) return;
+      if (!orDrop(i, interrupt, () => { progress.start(); return true; }) || !active()) return;
+      const jobs = orDrop(i, interrupt, () => {
+        const ends = itemEnds(ctx, i, settings.pose, seeds(), active);
+        return ends && itemJobs(ctx, settings, i, ends, active, () => lost(i));
+      });
+      if (jobs && active()) runs.launch(i, jobs, () => finishItem(i));
     };
-    runs.launch(i, prepare, delayMs, () => progress.canceled || progress.done(i), () => finishItem(i));
+    if (delayMs > 0) runs.wait(i, delayMs, start);
+    else start();
   };
   return { runItem };
 }

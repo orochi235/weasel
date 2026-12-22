@@ -137,8 +137,9 @@ Every method but `transition`, `end`, and `interrupt` returns the transition.
 
 ### Items and tweens
 
-Each bound node is an **item**. When its delay is over, the item reads where its node stands and starts up to
-three kinds of `animator.tween`:
+Each bound node is an **item**. When its delay is over, the item claims its transition name on the node and fires
+`start` if it is the first item to start. It then reads the pose and tween values and starts up to three kinds of
+`animator.tween`:
 
 - **Its pose,** when it has somewhere to go: from where the node stands to `.pose()`'s target. Each frame writes
   the pose with a bare `scene.setPose`, so each frame is recorded as any bare `setPose` is, one entry unless the
@@ -194,7 +195,7 @@ it, and the item is dropped as an interrupt. `apply` is the consumer's write, an
 
 | Event | Fires |
 |---|---|
-| `'start'` | Once, when the first item starts its tweens. |
+| `'start'` | Once, after the first item claims its transition name on its node and before it reads tween values. |
 | `'end'` | Once every item is done, when none of them was interrupted. |
 | `'interrupt'` | In place of `'end'`, when any item was interrupted or the whole transition was. |
 
