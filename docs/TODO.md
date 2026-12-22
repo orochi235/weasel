@@ -582,6 +582,17 @@ only story runner in the repo.
   Closes when no two steps hold identical copies of a source file, a check fails on a new one, and the nineteen
   scenarios pass in every step that has the feature.
 
+- **(P2) [agent] [scour] `decodeSceneDocument` casts node data to the caller's `TData` unchecked, so a Stoat step's Open
+  loads foreign nodes and `addedBoxesOf` / `listedOf` throw on `n.data.role`** (scour apps.guide-stoat.src.steps
+  13-bindings D12, 12-gestures D13, 15-keys D8; engine fix approved by Mike 2026-12-20; three fix runs returned it as
+  too big). Core: two overloads, node data `unknown` without a guard, and with `(data: unknown) => data is TData` the
+  guard runs on every decoded node, absent data included, throwing `SnapshotShapeError` naming the first refused. Stoat:
+  a guard per step's own `StoatData` union (it changes at steps 18 and 23 and later, and admits `undefined` from 23),
+  passed at all 26 callers (25 `steps/*/file.ts`, `steps/51-viewer/document.ts`). Update the core and editor tests and
+  docs that call the decoder; `major` changeset. Do it after the entry above, which leaves fewer copies of `file.ts`.
+  Closes when every Stoat caller passes a guard, a refused Open leaves the scene and its history unchanged, and a file
+  saved by each step still opens there with its history restored.
+
 - **(P3) [maintainer] Ten published packages have no badge on the site's Releases chips:** `export`, `lottie`,
   `paint-kinds`, `prefs-editor`, `prefs-schema`, `replay`, `scale`, `text-tools`, `tiles`, and `ui-canvas`. `PACKAGE_ICONS`
   (`apps/site/releaseIcons.ts`) has no entry for them, so their chips draw no glyph; the badges are drawn in
