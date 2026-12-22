@@ -142,7 +142,8 @@ export interface RunMarker {
  *
  * Markers sharing a delimiter are matched longest-first, which is what lets
  * `***` mean something other than `**` followed by `*`. A backslash escapes
- * any delimiter character and itself, in both directions.
+ * any delimiter character and itself, in both directions. A delimiter and
+ * repeat count must identify exactly one marker.
  */
 export interface RunGrammar {
   markers: readonly RunMarker[];

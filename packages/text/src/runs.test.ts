@@ -289,3 +289,14 @@ describe('runsToMarkdown over a surrogate pair runs split', () => {
       .toBe('a\u{1F600}**b**');
   });
 });
+
+it('rejects two markers with the same spelling in both directions', () => {
+  const grammar: RunGrammar = {
+    markers: [
+      { delimiter: '~', repeat: 2, flags: ['strikethrough'] },
+      { delimiter: '~', repeat: 2, flags: ['underline'] },
+    ],
+  };
+  expect(() => markdownToRuns('~~a~~', grammar)).toThrow(/duplicate/i);
+  expect(() => runsToMarkdown([{ text: 'a', underline: true }], grammar)).toThrow(/duplicate/i);
+});

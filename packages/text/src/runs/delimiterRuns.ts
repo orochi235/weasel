@@ -24,7 +24,14 @@ export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]
     list.push(m);
     out.set(m.delimiter, list);
   }
-  for (const list of out.values()) list.sort((a, b) => b.repeat - a.repeat);
+  for (const [delimiter, list] of out) {
+    list.sort((a, b) => b.repeat - a.repeat);
+    for (let i = 1; i < list.length; i++) {
+      if (list[i]!.repeat === list[i - 1]!.repeat) {
+        throw new Error(`run grammar: duplicate marker for ${JSON.stringify(delimiter)} with repeat ${list[i]!.repeat}`);
+      }
+    }
+  }
   return out;
 }
 
