@@ -152,20 +152,9 @@ export function createTileBakes(
       p.frame = frame;
       let did = 0;
       while (p.todo.length > 0) {
-        const box = p.todo.pop()!;
-        const w = box[2] - box[0], h = box[3] - box[1];
-        const known = costAt(key.z);
-        const est = known === undefined ? (w > size * PROBE_PART ? Infinity : 0) : known.fixed + known.rate * w * h;
-        const left = Math.max(deadline - clock(), first && did === 0 ? FLOOR_MS : 0);
-        // A part one texel across has no middle to cut at.
-        if (est > left && w > size * MIN_PART && Math.min(w, h) > 1 && (known === undefined || worthCutting(known, w * h))) {
-          p.todo.push(...quarters(box).reverse());
-          continue;
-        }
-        if ((!first || did > 0) && est > left) {
-          p.todo.push(box);
-          break;
-        }
+        const box = nextPart(p.todo, size, costAt(key.z), () => Math.max(deadline - clock(), first && did === 0 ? FLOOR_MS : 0), first && did === 0);
+        if (!box) break;
+        const texels = (box[2] - box[0]) * (box[3] - box[1]);
         let ok: boolean;
         try {
           const bake = p.bake ??= baker.begin(size, viewToMat3(viewOf(scheme, key)));
@@ -173,7 +162,7 @@ export function createTileBakes(
             cancel();
             return null;
           }
-          ok = timed(key.z, w * h, () => bake.draw(drawn(key, draw, box)));
+          ok = timed(key.z, texels, () => bake.draw(drawn(key, draw, box)));
         } catch (error) {
           cancel();
           throw error;
@@ -212,6 +201,25 @@ export function createTileBakes(
     get inFlight() { return part !== null; },
     dispose: cancel,
   };
+}
+
+function nextPart(
+  todo: Box[], size: number, cost: Pick<Cost, 'fixed' | 'rate'> | undefined, remaining: () => number, first: boolean,
+): Box | undefined {
+  while (todo.length > 0) {
+    const box = todo.pop()!;
+    const w = box[2] - box[0], h = box[3] - box[1];
+    const est = cost === undefined ? (w > size * PROBE_PART ? Infinity : 0) : cost.fixed + cost.rate * w * h;
+    const left = remaining();
+    if (est > left && w > size * MIN_PART && Math.min(w, h) > 1 && (cost === undefined || worthCutting(cost, w * h))) {
+      todo.push(...quarters(box).reverse());
+      continue;
+    }
+    if (first || est <= left) return box;
+    todo.push(box);
+    return undefined;
+  }
+  return undefined;
 }
 
 /** A part-baked tile asked for in `frame` or the one before it. */

@@ -142,6 +142,17 @@ function runTilePyramid(layer: LayerTiles, ...args: Parameters<Pyramid['run']>):
   }
 }
 
+function paintTiledLayer(
+  layer: LayerTiles, frame: ReturnType<Pyramid['run']>, view: PlaneTileView,
+  over: Parameters<typeof tileCommandsFor>[5], live: () => DrawCommand[],
+) {
+  const { pyramid, tilePx } = layer;
+  const scheme = pyramid.cache.scheme;
+  const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { key: PlaneTileKey }[] })
+    .wanted({ ...view, ring: 0 }, frame.level).map((w) => w.key);
+  return tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, over, live);
+}
+
 /** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
  *  when something a bake could not draw, an image still loading say, has become drawable: every tile is then stale. */
 export function createTileHost(
@@ -192,7 +203,7 @@ export function createTileHost(
     layerFrame(layerId, opts, view, dims, draw, deps) {
       open();
       const l = refreshTileLayer(layers.get(layerId), () => pyramidFor(layerId, opts), opts, deps, damageOf);
-      const { pyramid, tilePx } = l;
+      const { pyramid } = l;
       const drawLive = () => {
         stats.liveDraws++;
         return draw(view, dims);
@@ -204,7 +215,6 @@ export function createTileHost(
         return drawLive();
       }
 
-      const scheme = pyramid.cache.scheme;
       const box = worldBox(view, dims);
       const motion = moveTo(l, view);
       const pxPerUnit = Math.max(Math.abs(view.scale.x), Math.abs(view.scale.y)) * dims.dpr;
@@ -240,11 +250,7 @@ export function createTileHost(
       if (layerAsked > 0 || frame.pending === 0) l.bakes.prune(++l.bakeFrame);
       if (frame.fading || (!share.paused && (frame.pending > 0 || l.bakes.inFlight))) owes = true;
       if (frame.live) return drawLive();
-      // An edit in progress draws live through the spots its stale tiles show in, while they cover little
-      // of the screen, in place of their quads, which still show what the edit moved; they rebake once it holds still.
-      const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { key: PlaneTileKey; ring?: boolean }[] })
-        .wanted({ box, pxPerUnit, ring: 0 }, frame.level).map((w) => w.key);
-      const out = tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, opts.over?.(view, dims) ?? [], () => draw(view, dims));
+      const out = paintTiledLayer(l, frame, { box, pxPerUnit }, opts.over?.(view, dims) ?? [], () => draw(view, dims));
       stats.standIns += out.standIns;
       if (out.drewLive) stats.liveDraws++;
       if (out.editing) owes = true;
