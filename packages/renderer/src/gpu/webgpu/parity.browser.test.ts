@@ -10,7 +10,7 @@ import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { registerFont } from '@weasel-js/font';
 import { registerPaintDrawKind, registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
 import { meshDrawKind, seedMeshPatch } from '@weasel-js/renderer/mesh';
-import type { Paint } from '@weasel-js/paint';
+import type { CommandPaint } from '@weasel-js/paint';
 import type { DrawCommand } from '../../DrawCommand';
 import {
   closeBackends, diff, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu,
@@ -252,7 +252,7 @@ it('applies alpha bias inside transparent mesh patches and leaves gaps empty', a
         ...patch,
         points: patch.points.map((point) => ({ x: 4 + i * 32 + point.x * 16, y: 4 + point.y * 16 })),
       }))),
-    } as unknown as Paint;
+    } as unknown as CommandPaint;
     const b = await openBackends({ width: W, height: H, dpr: 1 });
     const { gl, gpu } = await renderEach(b, [{
       kind: 'group',
