@@ -22,42 +22,37 @@ export interface XyBins {
 
 /** The finite values of a series binned `size` apart along the category axis `slots` places them on, in either order. */
 export function binXySeries(values: readonly number[], slots: XyScales['slots'], size: number): XyBins {
-  let lo = Infinity;
-  let hi = -Infinity;
+  const occupied = new Map<number, { min: number; max: number; mean: number; count: number }>();
   const n = Math.min(values.length, slots.length);
   for (let i = 0; i < n; i++) {
-    const at = Math.floor(slots[i]! / size);
-    if (!Number.isFinite(values[i]!) || !Number.isFinite(at)) continue;
-    if (at < lo) lo = at;
-    if (at > hi) hi = at;
-  }
-  const span = hi >= lo ? hi - lo + 1 : 0;
-  const min = new Float64Array(span).fill(Infinity);
-  const max = new Float64Array(span).fill(-Infinity);
-  const mean = new Float64Array(span);
-  const count = new Uint32Array(span);
-  for (let i = 0; i < n; i++) {
-    const v = values[i]!;
-    const b = Math.floor(slots[i]! / size) - lo;
-    if (!Number.isFinite(v) || !Number.isFinite(b)) continue;
-    if (v < min[b]!) min[b] = v;
-    if (v > max[b]!) max[b] = v;
-    count[b]!++;
+    const value = values[i]!;
+    const index = Math.floor(slots[i]! / size);
+    if (!Number.isFinite(value) || !Number.isFinite(index)) continue;
+    const bin = occupied.get(index);
+    if (!bin) {
+      occupied.set(index, { min: value, max: value, mean: value, count: 1 });
+      continue;
+    }
+    if (value < bin.min) bin.min = value;
+    if (value > bin.max) bin.max = value;
+    bin.count++;
     // A running mean, which a sum of huge values would overflow.
-    mean[b]! += (v - mean[b]!) / count[b]!;
+    bin.mean += (value - bin.mean) / bin.count;
   }
-  let kept = 0;
-  const start = new Float64Array(span);
-  for (let b = 0; b < span; b++) {
-    if (count[b] === 0) continue;
-    start[kept] = (lo + b) * size;
-    min[kept] = min[b]!;
-    max[kept] = max[b]!;
+  const indices = [...occupied.keys()].sort((a, b) => a - b);
+  const start = new Float64Array(occupied.size);
+  const min = new Float64Array(occupied.size);
+  const max = new Float64Array(occupied.size);
+  const mean = new Float64Array(occupied.size);
+  const count = new Uint32Array(occupied.size);
+  for (const [i, index] of indices.entries()) {
+    const bin = occupied.get(index)!;
+    start[i] = index * size;
+    min[i] = bin.min;
+    max[i] = bin.max;
     // A mean rounded a step past its own values would draw outside them.
-    mean[kept] = Math.min(max[b]!, Math.max(min[b]!, mean[b]!));
-    count[kept] = count[b]!;
-    kept++;
+    mean[i] = Math.min(bin.max, Math.max(bin.min, bin.mean));
+    count[i] = bin.count;
   }
-  const cut = <A extends Float64Array | Uint32Array>(a: A): A => a.subarray(0, kept) as A;
-  return { size, start: cut(start), min: cut(min), max: cut(max), mean: cut(mean), count: cut(count) };
+  return { size, start, min, max, mean, count };
 }

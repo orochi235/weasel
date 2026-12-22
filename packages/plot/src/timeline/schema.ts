@@ -44,8 +44,8 @@ export const timelineSchema: PlotSchema<TimelineData> = {
           key: 'text', label: 'Event', type: { kind: 'string' },
           get: (d, s, r) => periodOf(d, ...at(s))?.events[r],
           set: (d, s, r, v) => {
-            const text = textOf(v)?.trim();
-            return text ? setTimelineEvent(d, timelineFlatIndex(d, ...at(s)), r, text) : d;
+            const text = textOf(v);
+            return text !== undefined ? setTimelineEvent(d, timelineFlatIndex(d, ...at(s)), r, text) : d;
           },
         }],
         insert: (d, s, i) => insertTimelineEvent(d, ...at(s), i),
