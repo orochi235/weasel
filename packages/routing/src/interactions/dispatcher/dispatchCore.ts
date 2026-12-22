@@ -4,6 +4,7 @@
  * `dispatch` every channel sends through.
  */
 import type { DepName, DepSchema } from '../../index';
+import { getOwn } from '@weasel-js/registry';
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { flatParentOf } from '../elementAt';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
@@ -235,7 +236,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     const id = routedId;
     return {
       ...src.context(),
-      depRegistry: withViewDeps(() => src.context().depRegistry, () => targetOf(id).deps?.()),
+      depRegistry: withViewDeps(() => src.context().depRegistry, () => targetOf(id).deps?.(), canvas),
       getRuleCtx: () => targetOf(id).getRuleCtx?.(),
       viewId: targetOf(id).id,
       ...(toLocal ? { toLocal } : {}),
@@ -309,17 +310,18 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
 }
 
 /**
- * `base` with a view's own deps in front of it. Both sides are read through
- * thunks, so the result answers with what each holds when asked.
+ * The dispatch surface and the routed view's live deps, over the shared registry.
  */
 export function withViewDeps(
   base: () => DepRegistry,
   overlay: () => Partial<DepSchema> | undefined,
+  canvas: HTMLElement | null = null,
 ): DepRegistry {
   return {
     register: (name, source, options) => base().register(name, source, options),
     get: <K extends DepName>(name: K): DepSchema[K] | undefined => {
-      const own = overlay()?.[name];
+      if (name === 'inputSurface' && canvas) return canvas as DepSchema[K];
+      const own = getOwn(overlay(), name);
       if (own !== undefined) return own as DepSchema[K];
       return base().get(name);
     },

@@ -34,10 +34,10 @@ export const LOUPE_WHEEL_RATE = 0.002;
  *  registration. */
 export interface LoupeAimInput {
   /** The pointer is over the host at this client point; `held` while a button
-   *  is down on it. */
-  aimAt: (clientX: number, clientY: number, held: boolean) => void;
-  /** The pointer has left the host. */
-  leave: () => void;
+   *  is down on it. `surface` is the input element when invoked by its dispatcher. */
+  aimAt: (clientX: number, clientY: number, held: boolean, surface?: HTMLElement) => void;
+  /** The pointer has left the host. `surface` is the input element when known. */
+  leave: (surface?: HTMLElement) => void;
 }
 
 /** What every loupe action does to a live loupe, read as {@link LoupeAimInput} is. */
@@ -161,6 +161,7 @@ export function createLoupeAimActions(input: LoupeAimInput): readonly [Action, A
     id: LOUPE_AIM_ID,
     label: 'Aim (loupe)',
     group: 'loupe',
+    requires: ['inputSurface'],
     defaultBinding: [
       {
         spec: { kind: 'hover', held: 'optional', mods: ANY_MODS },
@@ -169,9 +170,9 @@ export function createLoupeAimActions(input: LoupeAimInput): readonly [Action, A
     ],
     invoker: {
       timing: 'immediate',
-      run(_deps, params) {
+      run(deps, params) {
         if (params?.clientX === undefined || params.clientY === undefined) return;
-        input.aimAt(params.clientX, params.clientY, params.held === true);
+        input.aimAt(params.clientX, params.clientY, params.held === true, deps.inputSurface);
       },
     },
   });
@@ -180,6 +181,7 @@ export function createLoupeAimActions(input: LoupeAimInput): readonly [Action, A
     id: LOUPE_LEAVE_ID,
     label: 'Put away (loupe)',
     group: 'loupe',
+    requires: ['inputSurface'],
     defaultBinding: [
       {
         spec: { kind: 'hover', motion: 'leave', mods: ANY_MODS },
@@ -188,8 +190,8 @@ export function createLoupeAimActions(input: LoupeAimInput): readonly [Action, A
     ],
     invoker: {
       timing: 'immediate',
-      run() {
-        input.leave();
+      run(deps) {
+        input.leave(deps.inputSurface);
       },
     },
   };

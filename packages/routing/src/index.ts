@@ -40,6 +40,8 @@ import type { ActionTuning } from './interactions/actions/tuning';
  * `DepSchema` from core's re-export.
  */
 export interface DepSchema {
+  /** The element whose input channel dispatched this action, when invoked by a surface. */
+  inputSurface?: HTMLElement;
   /** Currently active tool id + hotkey-hold stack. */
   activeTool: ActiveToolContextValue;
   /** Where the host keeps its tools' option values (`ToolDef.options`).
