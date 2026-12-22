@@ -94,7 +94,7 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
     () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...payload.globals, ...storyGlobals } : payload.globals),
     [payload.globals, storyGlobals],
   );
-  useHostConditions(host, { hostId: HOST_ID, globals, overrides: payload.overrides, setup });
+  useHostConditions(host, { hostId: HOST_ID, globals, overrides: payload.overrides, setup, isolate: payload.isolate });
 
   const latest = useLatest({ onRendered, host, scroll: payload.scroll });
   useLayoutEffect(() => scrollTo(host, payload.scroll), [host, payload.scroll]);

@@ -11,7 +11,11 @@ export const scopeOf = (id: string) => `[data-fg-host=${cssString(id)}]`;
 
 /** Applies `globals` to the host carrying `hostId` through `setup`; the returned function removes what it styled. */
 export function applyGlobalsTo(host: HTMLElement, hostId: string, globals: StoryGlobals, setup: FrameSetup): () => void {
-  const target = createGlobalsTarget(host, scopeOf(hostId));
+  return applyScopedGlobals(host, scopeOf(hostId), globals, setup);
+}
+
+function applyScopedGlobals(host: HTMLElement, scope: string, globals: StoryGlobals, setup: FrameSetup): () => void {
+  const target = createGlobalsTarget(host, scope);
   try {
     setup.applyGlobals?.(globals, target);
   } catch (error) {
@@ -28,26 +32,27 @@ export function applyGlobalsTo(host: HTMLElement, hostId: string, globals: Story
  */
 export function useHostConditions(
   host: HTMLElement | null,
-  opts: { hostId: string; globals: StoryGlobals; overrides: CssOverrides; setup: FrameSetup },
+  opts: { hostId: string; globals: StoryGlobals; overrides: CssOverrides; setup: FrameSetup; isolate?: boolean },
 ): RefObject<Overrides | null> {
-  const { hostId, globals, overrides: persisted, setup } = opts;
+  const { hostId, globals, overrides: persisted, setup, isolate = false } = opts;
+  const target = isolate ? (host?.ownerDocument.documentElement ?? null) : host;
+  const scope = isolate ? ':root' : scopeOf(hostId);
   const { cssVarsScope } = setup;
   const overridesRef = useRef<Overrides | null>(null);
   const applied = useRef<Record<string, string>>({});
 
   useLayoutEffect(() => {
-    if (!host) return;
-    const scope = scopeOf(hostId);
+    if (!target) return;
     applied.current = {};
     overridesRef.current = createOverrides(
-      host.ownerDocument,
-      cssVarsScope ? `${scope}, ${scope} :is(${cssVarsScope})` : scope,
+      target.ownerDocument,
+      isolate ? (cssVarsScope ?? scope) : cssVarsScope ? `${scope}, ${scope} :is(${cssVarsScope})` : scope,
     );
     return () => {
       overridesRef.current?.dispose();
       overridesRef.current = null;
     };
-  }, [host, hostId, cssVarsScope]);
+  }, [target, scope, isolate, cssVarsScope]);
 
   useLayoutEffect(() => {
     const overrides = overridesRef.current;
@@ -55,11 +60,11 @@ export function useHostConditions(
     for (const name of Object.keys(applied.current)) if (!Object.hasOwn(persisted, name)) overrides.set(name, null);
     for (const [name, value] of Object.entries(persisted)) overrides.set(name, value);
     applied.current = { ...persisted };
-  }, [host, hostId, cssVarsScope, persisted]);
+  }, [target, scope, isolate, cssVarsScope, persisted]);
 
   useLayoutEffect(
-    () => (host ? applyGlobalsTo(host, hostId, globals, setup) : undefined),
-    [host, hostId, globals, setup],
+    () => (target ? applyScopedGlobals(target, scope, globals, setup) : undefined),
+    [target, scope, globals, setup],
   );
 
   return overridesRef;
