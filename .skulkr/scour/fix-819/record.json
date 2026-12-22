@@ -1,0 +1,257 @@
+{
+ "run": 819,
+ "areas": [
+  {
+   "area": "text_3",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/delimiterRuns.ts",
+        "packages/text/src/runs.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/delimiterRuns.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Duplicate Markdown marker spellings (scour) | fixed 527ff3987e. Recorded the rejection rule in `docs/unruled.md`.",
+       "sha": "527ff3987e"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Explicit font weight in Markdown (scour) | fixed 90c5578781",
+       "sha": "90c5578781"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Markdown fallback adds styling (scour) | fixed 1b4cc76ac7",
+       "sha": "1b4cc76ac7"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour819-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4139,
+       "total": 4139
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1825662375,
+     "minutes": 7.1737062499999995
+    }
+   ]
+  },
+  {
+   "area": "text.synthetic",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/glyphOutlines.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/glyphOutlines.ts",
+        "packages/text/src/textToPath.test.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/glyphOutlines.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/glyphOutlines.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textClusters.test.ts",
+        "packages/text/src/textClusters.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textClusters.test.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textStyle.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textStyle.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textToPath.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/textToPath.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveFontVariant.ts",
+        "packages/font/src/resolveResult.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "question",
+       "line": "[D31] Outlines required for discarded wrapped lines (scour) | question (approve extending the layout result to report unresolved ink by line?) Layout currently drops runs without metrics before placing lines.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Pending atlas hides loaded outlines (scour) | question (approve an outline-specific layout mode?) The shared resolver currently returns a pending miss before layout can use the loaded outline face.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Translucent decorations merge with glyphs (scour) | fixed b134c4b20e",
+       "sha": "b134c4b20e"
+      },
+      {
+       "id": "D29",
+       "verdict": "question",
+       "line": "[D29] Preload misses per-character fallback outlines (scour) | question (approve passing the conversion box to `loadTextOutlines`?) Wrapping can introduce a visible soft hyphen, so the faces needed by the final layout can depend on the box.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Backward tracking drops rule segments (scour) | fixed 27af07baa4",
+       "sha": "27af07baa4"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Each cluster scans every paint (scour) | fixed f86606249f",
+       "sha": "f86606249f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Screen-pixel stroke width missing from docs (scour) | fixed 75cbbdf246",
+       "sha": "75cbbdf246"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Frozen resolved style typed as writable (scour) | fixed 01c2f60d13",
+       "sha": "01c2f60d13"
+      },
+      {
+       "id": "D36",
+       "verdict": "question",
+       "line": "[D36] Empty runs trigger outline loads (scour) | question (resolve with the shared outline discovery change?) The current preloader still enumerates authored runs, and the ruling calls for replacing that enumeration as part of the coordinated fix.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "question",
+       "line": "[D34] Spaces-only labels throw (scour) | question (resolve with the shared outline discovery change?) Validation still runs before layout distinguishes spaces from ink.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "question",
+       "line": "[D32] Preload misses the selected lazy atlas variant (scour) | question (approve carrying the selected variant through the outline layout contract?) The pending result for the within-family atlas pick still reports the requested variant.",
+       "sha": null
+      }
+     ],
+     "commits": 8,
+     "branch": "scour819-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4139,
+       "total": 4139
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.30427706250000003,
+     "minutes": 11.956177083333332
+    }
+   ]
+  }
+ ],
+ "commit": "041932b80303ce665a457cd4fd57c32895cbd9c0",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T10:45:03.152Z"
+}
