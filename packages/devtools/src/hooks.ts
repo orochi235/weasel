@@ -66,8 +66,7 @@ export function useRootQuery<T>(
       if (id === rootId && changed.some((a) => wanted.includes(a))) ask();
     });
     return () => { live = false; again.current = () => {}; off(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the caller's
-  }, [client, rootId, areaKey, readRef, ...deps]);
+  }, [asked, client, rootId, areaKey, readRef]);
 
   const refresh = useRef(() => again.current()).current;
   return { data, error, refresh };
