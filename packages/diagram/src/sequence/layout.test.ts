@@ -142,3 +142,10 @@ describe('sequenceLayout', () => {
     expect(bar.box.y + bar.box.height).toBeCloseTo(line.y1);
   });
 });
+
+it('measures all mandatory line breaks as separate label lines', () => {
+  const measure = (text: string) => sequenceLayout({ participants: [{ id: 'a' }], steps: [msg('m', 'a', 'a', text)] }).messages[0]!.text;
+  for (const separator of ['\r\n', '\r', '\v', '\f', '\u0085', '\u2028', '\u2029']) {
+    expect(measure(`one${separator}two`)).toEqual(measure('one\ntwo'));
+  }
+});
