@@ -316,6 +316,7 @@ export class RetainedSurfaces {
    *  counting what freeing other groups' surfaces that are adrift would make;
    *  with `free`, freeing them, largest first, until it can. */
   private room(id: string, rect: Rect, free: boolean): boolean {
+    if (this.budget <= 0) return false;
     const existing = this.surfaces.get(id);
     let over = this.keptBytes() + rectBytes(rect) - (existing ? rectBytes(existing.rect) : 0) - this.budget;
     if (over <= 0) return true;
