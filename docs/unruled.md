@@ -1617,6 +1617,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `packages/labkit/src/trial/useTrialWrites.ts`); ui exposes the same idea as the kit setting `history.coalesceMs`,
   default 800 (`packages/ui/src/kitSettings.ts`), read by `PrefSchemaEditor`. Left as they are: folding them means picking one default
   and whether labkit reads the kit setting.
+- Ruled 2026-12-22 (fixer's call): an avoid connector prefers ports whose stubs clear other obstacles.
+  If every available port has a blocked stub, the router keeps those ports as candidates so it can
+  still search around obstacles after the stub. Why: dropping all ports would use the orthogonal
+  fallback, which can cross obstacles along the rest of the connector.
 - Ruled 2026-11-10 (my call, overnight sweep): the avoid router reroutes a connector its last commit
   found no path for only when something it depends on changes (its ends or stops, an attached shape, an
   obstacle meeting the line it falls back to), so an unchanged scene answers nothing. A commit retries

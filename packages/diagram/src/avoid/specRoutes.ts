@@ -1,3 +1,4 @@
+import { obstacleBounds } from './obstacleBounds';
 /**
  * Routes for a data-backed diagram: the specs `diagramScene` builds, with
  * every edge routed around the shapes. The routes derive from the data, so
@@ -52,7 +53,7 @@ function obstaclesOf(specs: readonly DiagramSpec[], world: ReadonlyMap<string, R
     if (header !== null) out.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     out.push(container === null && !cluster
-      ? { id: node.id, kind: 'shape', box }
+      ? { id: node.id, kind: 'shape', box: obstacleBounds(box, box.rotation) }
       : { id: node.id, kind: 'region', box, members: inside(node.id, new Set()) });
   }
   return out;

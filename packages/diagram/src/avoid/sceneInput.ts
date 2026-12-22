@@ -1,3 +1,4 @@
+import { obstacleBounds } from './obstacleBounds';
 /**
  * A diagram scene as the avoid router reads it: every participant, container,
  * pool, cluster box, and header as an obstacle, and every `avoid` connector not
@@ -108,7 +109,7 @@ export function avoidSceneInput<TPose>(
     const region = container !== null || diagramClusterOf(node) !== null;
     obstacles.push(region
       ? { id: node.id, kind: 'region', box, members: members(sc, node, new Set()) }
-      : { id: node.id, kind: 'shape', box });
+      : { id: node.id, kind: 'shape', box: obstacleBounds(box, poseDescriptor.getRotation?.(pose(node))) });
   }
 
   for (const id of unrouted) {

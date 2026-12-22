@@ -54,7 +54,8 @@ export interface AvoidLabel {
  * - `shape` blocks every connector beyond its own port stubs.
  * - `region` (a container or pool) blocks a connector only when neither of
  *   its ends is one of `members`.
- * - `label` blocks every connector but `edge`, the one it labels.
+ * - `label` blocks every connector but `edge`, the one it labels. A port stub may
+ *   cross a label if every port available at that end has a blocked stub.
  */
 export interface AvoidObstacle {
   id: string;
