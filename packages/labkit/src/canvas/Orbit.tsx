@@ -224,9 +224,9 @@ function OrbitDispatch({
 
   // Written by each commit and by `set`, ahead of the render it asks for — two
   // writers, so not `useLatest`. As `useCameraView`'s.
-  const live = useRef({ view, onViewChange, limits, up, home });
+  const live = useRef({ view, onViewChange, limits, up, home, hostRef });
   useInsertionEffect(() => {
-    live.current = { view, onViewChange, limits, up, home };
+    live.current = { view, onViewChange, limits, up, home, hostRef };
   });
 
   const camera3d = useMemo<Camera3dDep>(() => {
@@ -238,12 +238,12 @@ function OrbitDispatch({
     return {
       get: () => live.current.view,
       set,
-      size: () => clientSize(hostRef.current) ?? { width: 1, height: 1 },
+      size: () => clientSize(live.current.hostRef.current) ?? { width: 1, height: 1 },
       limits: () => live.current.limits ?? NO_LIMITS,
       up: () => live.current.up,
       home: () => live.current.home?.() ?? null,
     };
-  }, [hostRef]);
+  }, []);
   const zoomView = useMemo(
     () =>
       orbitZoomView({
@@ -251,9 +251,9 @@ function OrbitDispatch({
         set: camera3d.set,
         home: () => live.current.home?.() ?? null,
         limits: () => live.current.limits ?? NO_LIMITS,
-        hostSize: () => clientSize(hostRef.current),
+        hostSize: () => clientSize(live.current.hostRef.current),
       }),
-    [camera3d, hostRef],
+    [camera3d],
   );
 
   const kitSettings = useLatest(useKitSettings());
