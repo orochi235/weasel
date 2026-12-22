@@ -55,6 +55,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/font/src/atlasResult.ts', 'the value turns on family, weight and style, and is replaced when they differ'],
   ['packages/font/src/dynamic/sharpColor.ts', 'set from other arguments, and read without being made'],
   ['packages/font/src/glyphMetrics.ts', 'the value is made by a build function the caller passes'],
+  ['packages/font/src/outline/localFonts.ts', 'set to the release of the registration a shared request just made, and read without being made'],
   ['packages/geom/src/warp/pinWarp.ts', 'the rig turns on the pins and is replaced when their key changes'],
   ['packages/renderer/src/batchClip.ts', 'keeps the last result per matrix, replaced when it changes'],
   ['packages/renderer/src/batchHull.ts', 'keeps the last result per matrix and map, replaced when they change'],
