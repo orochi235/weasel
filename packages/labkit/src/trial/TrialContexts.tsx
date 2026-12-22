@@ -1,3 +1,4 @@
+import type { LabStore } from '../state/store';
 import type { createPointerStore } from '@weasel-js/core';
 import {
   type ContextType,
@@ -74,6 +75,7 @@ export function TrialContexts({
 /** Props for `TrialBodyScope`. */
 export interface TrialBodyScopeProps {
   record: TrialRecord;
+  store: LabStore;
   pointer: ReturnType<typeof createPointerStore>;
   actions: TrialActions;
   loupeSwitch: LoupeSwitch;
@@ -86,6 +88,7 @@ export interface TrialBodyScopeProps {
  *  used. The pointer store is the trial's, shared by every camera. */
 export function TrialBodyScope({
   record,
+  store,
   pointer,
   actions,
   loupeSwitch,
@@ -107,7 +110,7 @@ export function TrialBodyScope({
       <CameraPublishContext.Provider value={publishCamera}>
         <LoupeSwitchContext.Provider value={loupeSwitch}>
           <TrialHistoryProvider mounted={mounted}>
-            <TrialResets record={record}>
+            <TrialResets store={store} trialId={trialId}>
               <LoupeDropper>{children}</LoupeDropper>
             </TrialResets>
           </TrialHistoryProvider>

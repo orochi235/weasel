@@ -171,6 +171,7 @@ function TrialRuntime({
         actions={actions}
       >
         <TrialBodyScope
+          store={store}
           record={record}
           pointer={pointer}
           actions={actions}
