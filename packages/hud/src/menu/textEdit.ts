@@ -18,6 +18,7 @@ export interface HudTextEdit {
   caret: number;
   anchor: number;
   onNext?: true;
+  anchorOnNext?: true;
   preedit?: string;
   kill?: string;
 }
@@ -98,7 +99,7 @@ function splice(edit: HudTextEdit, from: number, to: number, text: string): HudT
   const draft = [...chars.slice(0, from), text, ...chars.slice(to)].join('');
   const after = from + Array.from(text).length;
   const caret = clusterStops(draft).find((stop) => stop >= after) ?? after;
-  const { preedit: _, onNext: __, ...rest } = edit;
+  const { preedit: _, onNext: __, anchorOnNext: ___, ...rest } = edit;
   return { ...rest, draft, caret, anchor: caret };
 }
 
@@ -121,7 +122,7 @@ export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [nu
   const [from, to] = selectionOf(edit);
   const chars = Array.from(edit.draft);
   const end = from + Array.from(edit.preedit).length;
-  const { preedit: _, onNext: __, ...rest } = edit;
+  const { preedit: _, onNext: __, anchorOnNext: ___, ...rest } = edit;
   const draft = [...chars.slice(0, from), edit.preedit, ...chars.slice(to)].join('');
   return { edit: { ...rest, draft, caret: end, anchor: end }, preedit: [from, end] };
 }
@@ -139,8 +140,13 @@ export function draftOffset(edit: HudTextEdit, at: number): number {
 function moveTo(edit: HudTextEdit, to: CaretPlace, extend: boolean): HudTextEdit {
   const n = Array.from(edit.draft).length;
   const caret = Math.max(0, Math.min(n, to.at));
-  const { onNext: _, ...rest } = edit;
-  return { ...rest, caret, anchor: extend ? edit.anchor : caret, ...(to.onNext && caret === to.at ? { onNext: true } : {}) };
+  const { onNext: _, anchorOnNext, ...rest } = edit;
+  const onNext = to.onNext && caret === to.at ? true : undefined;
+  const anchorSide = extend ? anchorOnNext : onNext;
+  return {
+    ...rest, caret, anchor: extend ? edit.anchor : caret,
+    ...(onNext ? { onNext } : {}), ...(anchorSide ? { anchorOnNext: anchorSide } : {}),
+  };
 }
 
 /** `draft` set left to right in reading order, one unit a code point: how it lays out with no bidi engine. */
@@ -171,8 +177,8 @@ function moveFor(edit: HudTextEdit, key: string, mods: EditMods, laid: TextLine)
   if (mods.word) return { at: wordStop(Array.from(edit.draft), mods.shift ? edit.caret : on < 0 ? from : to, on) };
   const caret: CaretPlace = edit.onNext ? { at: edit.caret, onNext: true } : { at: edit.caret };
   if (mods.shift || from === to) return line.step(clusterStops(edit.draft), caret, dir);
-  const further = (line.xAt(caret.at, caret.onNext) - line.xAt(edit.anchor)) * dir >= 0;
-  return further ? caret : { at: edit.anchor };
+  const further = (line.xAt(caret.at, caret.onNext) - line.xAt(edit.anchor, edit.anchorOnNext)) * dir >= 0;
+  return further ? caret : { at: edit.anchor, ...(edit.anchorOnNext ? { onNext: edit.anchorOnNext } : {}) };
 }
 
 /** The key each of Apple's Ctrl text-editing letters stands for in a one-line field: Ctrl+A and Ctrl+E go to the
@@ -248,7 +254,10 @@ export function editKey(
   if (key === 'Delete') {
     return { edit: splice(edit, from, mods.line ? chars.length : mods.word ? wordStop(chars, from, 1) : clusterStep(edit.draft, from, 1), '') };
   }
-  if (mods.mod) return { edit: key.toLowerCase() === 'a' ? moveTo({ ...edit, anchor: 0 }, { at: chars.length }, true) : edit };
+  if (mods.mod) {
+    const { anchorOnNext: _, ...rest } = edit;
+    return { edit: key.toLowerCase() === 'a' ? moveTo({ ...rest, anchor: 0 }, { at: chars.length }, true) : edit };
+  }
   if (key !== '' && clusterStops(key).length === 2) return { edit: splice(edit, from, end, key) };
   return { edit };
 }
