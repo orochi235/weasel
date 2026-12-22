@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diagramScene, type DiagramSpec } from '../fromData';
 import { NO_VALUE, PROBLEM_COLOR, previewRowId, valueRowId } from './draw';
+
 import { nodeGraph } from './nodeGraph';
 import { rack } from './rack';
 import { AT_COLOR, costText, paintRun, unreachedStages } from './run';
@@ -272,4 +273,11 @@ describe('unreachedStages', () => {
     const pipeline: EffectPipeline = { stages: [{ id: 'constructor', title: 'c' }, { id: 'toString', title: 't' }], wires: [] };
     expect([...unreachedStages(pipeline, { stages: {} })]).toEqual(['constructor', 'toString']);
   });
+});
+
+it('reserves distinct scene IDs for cost labels', () => {
+  const pipeline = { stages: [{ id: 'load', title: 'Load' }, { id: 'load/cost', title: 'Other' }], wires: [] };
+  const drawn = nodeGraph(pipeline);
+  const specs = paintRun(pipeline, diagramScene(drawn.data, drawn.scene), { stages: { load: { cost: 1 } } });
+  expect(new Set(specs.map((spec) => spec.id)).size).toBe(specs.length);
 });

@@ -6,7 +6,7 @@
 import { RIGID_POSE_COMPOSITION, worldPosesOf, bitmapSrc } from '@weasel-js/core';
 import { minOf } from '@weasel-js/geom';
 import { formatNumber, withUnit } from '@weasel-js/quantity';
-import { getOwn } from '@weasel-js/registry';
+import { freshId, getOwn } from '@weasel-js/registry';
 import type { DiagramSpec } from '../dataTypes';
 import { estimatedWidth } from '../rowMeasure';
 import {
@@ -90,11 +90,15 @@ export function paintRun(
     }
     return next;
   });
+  const used = new Set(specs.map((spec) => spec.id as string));
   for (const spec of specs) {
     const id = spec.id as string;
     const entry = stages.has(id) ? getOwn(run.stages, id) : undefined;
     const note = entry?.error ?? (entry?.cost !== undefined ? costText(entry.cost) : undefined);
-    if (note !== undefined) out.push(costSpec(spec, specs.filter((s) => owner(s) === id), stages.get(id)!, note, entry?.error !== undefined));
+    if (note === undefined) continue;
+    const labelId = freshId(`${id}/cost`, used, { bare: true });
+    used.add(labelId);
+    out.push(costSpec(labelId, spec, specs.filter((s) => owner(s) === id), stages.get(id)!, note, entry?.error !== undefined));
   }
   return out;
 }
@@ -155,7 +159,7 @@ function dimmed(data: DiagramSpec['data']): DiagramSpec['data'] {
  *  title's face a size down and its title's color, or `PROBLEM_COLOR` for an
  *  error: its first row, or for a symbol with no rows, the first text
  *  anchored to it. */
-function costSpec(stage: DiagramSpec, own: readonly DiagramSpec[], of: EffectStage, text: string, problem: boolean): DiagramSpec {
+function costSpec(id: string, stage: DiagramSpec, own: readonly DiagramSpec[], of: EffectStage, text: string, problem: boolean): DiagramSpec {
   const title = own.find((s) => s !== stage && (s.data as { text?: string }).text !== undefined);
   const titleData = (title?.data ?? {}) as { style?: { fontFamily: string; fontSize: number }; fill?: unknown };
   const fontSize = Math.round((titleData.style?.fontSize ?? 12) * COST_SCALE);
@@ -172,7 +176,7 @@ function costSpec(stage: DiagramSpec, own: readonly DiagramSpec[], of: EffectSta
     return s !== stage && p !== undefined && p.y + p.height <= box.y ? [p.y] : [];
   })));
   return {
-    id: `${stage.id as string}/cost` as never,
+    id: id as never,
     kind: 'mark',
     layer: 'main',
     pickable: false,
