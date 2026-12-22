@@ -62,7 +62,7 @@ describe('the Participant action', () => {
     expect(roots).toHaveLength(2);
     const fresh = roots.find((r) => r.id !== 'seq')!;
     expect(dataOf(scene, fresh.id)).toEqual({ participants: [{ id: 'P1', label: 'Participant 1' }], steps: [] });
-    expect(fresh.origin.x + fresh.geometry.columns[0]!.x).toBeCloseTo(2000, 0);
+    expect(fresh.toWorld(fresh.geometry.columns[0]!.x, 0).x).toBeCloseTo(2000, 0);
     scene.undo();
     expect(placedSequences(scene as never)).toHaveLength(1);
   });
@@ -73,8 +73,8 @@ describe('the Participant action', () => {
     scene.doc.set(DIAGRAM_THEME_KEY, { ...night, id: 'big', font: { ...night.font, size: 24 } });
     run(createAddParticipantAction(), { scene }, { world: { x: 2000, y: 500 } });
     const fresh = placedSequences(scene as never).find((r) => r.id !== 'seq')!;
-    expect(fresh.origin.x + fresh.geometry.columns[0]!.x).toBeCloseTo(2000, 0);
-    expect(fresh.origin.y + fresh.geometry.heads[0]!.box.y).toBeCloseTo(500, 0);
+    expect(fresh.toWorld(fresh.geometry.columns[0]!.x, 0).x).toBeCloseTo(2000, 0);
+    expect(fresh.toWorld(0, fresh.geometry.heads[0]!.box.y).y).toBeCloseTo(500, 0);
   });
 
   it('starts a sequence in a paged scene on the page under the click, where the click put it', () => {
@@ -83,7 +83,7 @@ describe('the Participant action', () => {
     const root = scene.renderOrderNodes().find((n) => sequenceRootOf(n) !== null)!;
     expect(root.parent).toBe('p2');
     const fresh = placedSequences(scene as never)[0]!;
-    expect(fresh.origin.x + fresh.geometry.columns[0]!.x).toBeCloseTo(300, 0);
+    expect(fresh.toWorld(fresh.geometry.columns[0]!.x, 0).x).toBeCloseTo(300, 0);
   });
 
   it('passes a click off every sequence when a host commit has no start', () => {

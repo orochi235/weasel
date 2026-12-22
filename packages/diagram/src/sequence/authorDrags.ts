@@ -76,7 +76,7 @@ function authorDrag<P>(id: string, label: string, opts: SequenceEditOptions, pla
 }
 
 /** World point `x`, `y` of `hit`'s frame. */
-const world = (hit: SequenceHit, x: number, y: number): Vec2 => ({ x: hit.root.origin.x + x, y: hit.root.origin.y + y });
+const world = (hit: SequenceHit, x: number, y: number): Vec2 => hit.root.toWorld(x, y);
 
 /** `params.arrow` as an arrow: a name in `SEQ_ARROWS`, an arrow of its own, else a call. */
 const arrowOf = (params: Readonly<DrawMessageParams>): SeqArrow =>

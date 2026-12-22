@@ -73,14 +73,16 @@ const nearest = (xs: readonly number[], x: number): number =>
 
 /** The data the drag leaves with the pointer at `at`, and what undo calls it. */
 function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
-  const { geometry, origin } = p.root;
-  const local = { x: at.x - origin.x, y: at.y - origin.y };
+  const { geometry } = p.root;
+  const local = p.root.toLocal(at);
+  const start = p.root.toLocal(p.start);
+  if (local === null || start === null) return { data: p.data, label: '' };
   const { scratch } = p;
   if (scratch.part === 'box' || scratch.part === 'mark') return { data: p.data, label: '' };
   if (scratch.part === 'head') {
     const column = geometry.columns.find((c) => c.id === scratch.id);
     if (column === undefined) return { data: p.data, label: '' };
-    const center = column.x + (at.x - p.start.x);
+    const center = column.x + (local.x - start.x);
     const index = geometry.columns.filter((c) => c.x < center).length;
     return { data: moveParticipant(p.data, scratch.id, index), label: 'Move participant' };
   }
@@ -96,8 +98,11 @@ function proposed(p: Press, at: Vec2): { data: SequenceData; label: string } {
 
 /** A carried part's pose with the pointer at `at`: along the drag's axis, or for an end, its line stretched to the pointer. */
 function previewOf(p: Press, id: string, pose: RectPose, at: Vec2): RectPose {
-  const dx = at.x - p.start.x;
-  const dy = at.y - p.start.y;
+  const local = p.root.toLocal(at);
+  const start = p.root.toLocal(p.start);
+  if (local === null || start === null) return pose;
+  const dx = local.x - start.x;
+  const dy = local.y - start.y;
   if (p.scratch.part === 'head') return { ...pose, x: pose.x + dx };
   if (p.scratch.part === 'step') return { ...pose, y: pose.y + dy };
   const m = p.root.geometry.messages.find((q) => q.id === p.scratch.id);

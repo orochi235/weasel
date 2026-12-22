@@ -24,8 +24,8 @@ export function sequenceUnderPointer(scene: AnyScene, world: Vec2, includeLocked
   const all = collectSequences(scene, includeLocked);
   for (let i = all.length - 1; i >= 0; i--) {
     const root = all[i]!;
-    const local = { x: world.x - root.origin.x, y: world.y - root.origin.y };
-    if (local.x < 0 || local.y < 0 || local.x > root.width || local.y > root.height) continue;
+    const local = root.toLocal(world);
+    if (local === null || local.x < 0 || local.y < 0 || local.x > root.pose.width || local.y > root.pose.height) continue;
     const held = sequenceRootOf(scene.get(root.id as never)!);
     if (held !== null) return { root, data: held.sequence, local };
   }
@@ -38,7 +38,8 @@ export function sequenceHitOf(scene: AnyScene, id: string, world: Vec2): Sequenc
   const node = root === undefined ? undefined : scene.get(id as never);
   const held = node === undefined ? null : sequenceRootOf(node);
   if (root === undefined || held === null) return null;
-  return { root, data: held.sequence, local: { x: world.x - root.origin.x, y: world.y - root.origin.y } };
+  const local = root.toLocal(world);
+  return local === null ? null : { root, data: held.sequence, local };
 }
 
 /** The index of the item of `xs` nearest `x`, or `-1` for none. */
