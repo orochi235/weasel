@@ -12,7 +12,7 @@ import {
 import { type Corner, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { dragPlacement, floatingItem, ITEM_ID, shownPlacement, STRATEGY } from './dragPlacement';
 import { scaleOf, useFloatingBoxes } from './floatingBoxes';
-import { isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
+import { isElement, isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 
 /** What {@link useFloatingPlacement} reads. */
 export interface FloatingPlacementOptions {
@@ -49,7 +49,7 @@ export interface FloatingPlacementResult {
  */
 function isInteractive(e: ReactPointerEvent, panel: Element): boolean {
   if (isInControlWithin(pressedElementOf(e.nativeEvent), panel)) return true;
-  return e.nativeEvent.composedPath().some((node) => node instanceof Element && node.hasAttribute('data-no-drag'));
+  return e.nativeEvent.composedPath().some((node) => isElement(node) && node.hasAttribute('data-no-drag'));
 }
 
 /** The panel hears no press itself: a drag starts from `startDrag`, wherever its caller puts it. */

@@ -144,3 +144,23 @@ describe('a drag inside a scaled container', () => {
     expect(panel.style.top).toBe('92px'); // 12 + 40 / 0.5
   });
 });
+
+it('leaves a press on a no-drag surface in an iframe alone', () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  try {
+    const onDown = vi.fn();
+    const frameBody = iframe.contentDocument!.body;
+    const { getByText, unmount } = render(
+      <div data-host="" onPointerDown={onDown}>
+        <WithPortal onChange={() => {}}><span data-no-drag="">Select text</span></WithPortal>
+      </div>,
+      { container: frameBody.appendChild(iframe.contentDocument!.createElement('div')) },
+    );
+    fireEvent.pointerDown(getByText('Select text'), { ...pointer, clientX: 100, clientY: 100 });
+    expect(onDown).toHaveBeenCalledTimes(1);
+    unmount();
+  } finally {
+    iframe.remove();
+  }
+});
+
