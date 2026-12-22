@@ -219,7 +219,7 @@ export * from './eligibility';
 
 // ─── contributions ────────────────────────────────────────────────────────
 export type {
-  Contribution, ContributionRouting, ContributionChrome, ContributionDeps, Eligibility,
+  Contribution, ContributionRouting, ContributionChrome, ContributionDeps, ContributionRoles, Eligibility,
   OverlayPosition, HotkeyTrigger, ToolPresentation,
 } from './contributions/types';
 export { liveScope } from './contributions/eligibility';

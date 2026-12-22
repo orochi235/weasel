@@ -50,7 +50,7 @@ export interface ModeEntry {
  * `createModeShortcutsContribution` in `@weasel-js/routing` turns into dispatcher bindings,
  * each live only while the mode it acts on is (or, for `entry`, while another soft mode is).
  */
-interface ModeDefinitionFields {
+export interface ModeDefinitionFields {
   id: string;
   /** Human-readable name for chrome — a breadcrumb, a status bar. Falls back
    *  to `id`; read it through {@link modeLabel}. */
@@ -74,7 +74,8 @@ interface ModeDefinitionFields {
   defaultTool?: string;
 }
 
-type LeavingShortcut = { shortcut?: ModeShortcut };
+/** A way out of a mode, and the shortcut that takes it. */
+export type LeavingShortcut = { shortcut?: ModeShortcut };
 
 /** Soft modes leave through exit or discard. Strict modes leave through commit or cancel. */
 export type ModeDefinition = ModeDefinitionFields & (
