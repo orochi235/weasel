@@ -1,5 +1,5 @@
 import { isPlainObject, stableStringify as coreStableStringify } from '@weasel-js/core';
-import { setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import type { SchemaDescription } from './schema.ts';
 
 export const PROTOCOL_VERSION = 1;
@@ -141,12 +141,24 @@ const answers = (probe: () => unknown): boolean => {
 const getterOf = (proto: object, key: string) => Object.getOwnPropertyDescriptor(proto, key)!.get!;
 const mapSize = getterOf(Map.prototype, 'size');
 const setSize = getterOf(Set.prototype, 'size');
+const regexpSource = getterOf(RegExp.prototype, 'source');
+const viewLength = getterOf(DataView.prototype, 'byteLength');
+export const isDataView = (v: object): v is DataView => answers(() => viewLength.call(v));
 const byteLength = getterOf(ArrayBuffer.prototype, 'byteLength');
-const isMap = (v: object): v is Map<unknown, unknown> => answers(() => mapSize.call(v));
-const isSet = (v: object): v is Set<unknown> => answers(() => setSize.call(v));
+export const isMap = (v: object): v is Map<unknown, unknown> => answers(() => mapSize.call(v));
+export const isSet = (v: object): v is Set<unknown> => answers(() => setSize.call(v));
 const isDate = (v: object): v is Date => answers(() => Date.prototype.getTime.call(v));
 const isBuffer = (v: object): v is ArrayBuffer => answers(() => byteLength.call(v));
-const isRegExp = (v: object): v is RegExp => Object.prototype.toString.call(v) === '[object RegExp]';
+export const isRegExp = (v: object): v is RegExp => answers(() => regexpSource.call(v));
+
+export const isCloneBuiltin = (value: object): boolean =>
+  isDate(value) || isRegExp(value) || isMap(value) || isSet(value) || isBuffer(value) || ArrayBuffer.isView(value);
+
+/** Whether a list has a value at every index and no named field, so that its members alone say all of it. */
+const isDense = (list: readonly unknown[]): boolean => {
+  const keys = Object.keys(list);
+  return keys.length === list.length && keys.every((key, i) => key === String(i));
+};
 
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
@@ -166,6 +178,7 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
   const seen = new Map<object, unknown>();
   const member = (v: unknown): unknown => (v === undefined ? tag('undefined', null) : tagged(v));
   const tagged = (v: unknown): unknown => {
+    if (preserveReferences && Object.is(v, -0)) return tag('number', '-0');
     if (unwritable(v)) return tag('number', String(v));
     if (v === null || typeof v !== 'object') return v;
     if (preserveReferences) {
@@ -196,15 +209,22 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
       }
       return v;
     }
+    if (preserveReferences && Array.isArray(v) && !isDense(v)) {
+      const entries: Record<string, unknown> = {};
+      const held = tag('array', [v.length, entries]);
+      seen.set(v, held);
+      for (const key of Object.keys(v).sort()) setOwn(entries, key, member(getOwn(v as unknown as Record<string, unknown>, key)));
+      return held;
+    }
     const out: unknown[] | Record<string, unknown> = Array.isArray(v) ? [] : {};
     // An object of the config's own with a `$type` key is tagged too, so it never reads as one of the tags above.
     const held = !Array.isArray(v) && Object.hasOwn(v, '$type') ? tag('object', out) : out;
     seen.set(v, held);
     if (Array.isArray(out)) for (const value of v as unknown[]) out.push(member(value));
     else {
-      const entries = Object.entries(v).filter(([, member]) => !preserveReferences || member !== undefined);
+      const entries = Object.entries(v);
       if (preserveReferences) entries.sort(([a], [b]) => (a < b ? -1 : 1));
-      for (const [key, member] of entries) setOwn(out, key, tagged(member));
+      for (const [key, member] of entries) setOwn(out, key, preserveReferences && member === undefined ? tag('undefined', null) : tagged(member));
     }
     return held;
   };

@@ -1,10 +1,24 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { lstatSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 export type OutDirPolicy = { ok: false; reason: string } | { ok: true; outDir: string; emptyOutDir: boolean };
 
 function isStrictlyInside(child: string, parent: string): boolean {
   const rel = relative(parent, child);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+function physicalPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    // A dangling link has no confirmed destination.
+    if (lstatSync(path, { throwIfNoEntry: false })) throw error;
+    const parent = dirname(path);
+    if (parent === path) throw error;
+    return resolve(physicalPath(parent), basename(path));
+  }
 }
 
 /**
@@ -14,14 +28,17 @@ function isStrictlyInside(child: string, parent: string): boolean {
  */
 export function outDirPolicy(out: string, cwd: string, root: string, configured?: boolean): OutDirPolicy {
   const outDir = resolve(cwd, out);
-  if (outDir === resolve(cwd) || isStrictlyInside(resolve(cwd), outDir)) {
+  const destination = physicalPath(outDir);
+  const cwdDir = physicalPath(resolve(cwd));
+  if (destination === cwdDir || isStrictlyInside(cwdDir, destination)) {
     return { ok: false, reason: `refusing to build into ${outDir}: it contains the current directory` };
   }
   const rootDir = resolve(cwd, root);
-  if (outDir === rootDir || isStrictlyInside(rootDir, outDir)) {
+  const project = physicalPath(rootDir);
+  if (destination === project || isStrictlyInside(project, destination)) {
     return { ok: false, reason: `refusing to build into ${outDir}: it contains the vite root ${rootDir}` };
   }
-  const emptyOutDir = configured ?? isStrictlyInside(outDir, rootDir);
+  const emptyOutDir = configured ?? isStrictlyInside(destination, project);
   return { ok: true, outDir, emptyOutDir };
 }
 

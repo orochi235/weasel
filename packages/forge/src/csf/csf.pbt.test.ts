@@ -131,6 +131,34 @@ describe('portSafePart and withUnsent', () => {
     seen.atLeast('nothing sent', 8);
   }, timeoutFor(RUNS, 2));
 
+  it('restores cycles at multiple depths and preserves named array fields', async () => {
+    await fc.assert(fc.property(fc.array(text, { minLength: 1, maxLength: 5 }), (labels) => {
+      interface Row { label: string; parent: object; cancel: () => void; child?: Row }
+      const cancel = () => {};
+      const rows = Object.assign(new Array<Row>(), { title: 'Actions' });
+      const original = { rows };
+      let previous: Row | undefined;
+      for (const label of labels) {
+        const row: Row = { label, parent: previous ?? original, cancel };
+        if (previous) previous.child = row;
+        else rows.push(row);
+        previous = row;
+      }
+      const part = structuredClone(portSafePart(original)?.value) as typeof original;
+      expect(part.rows.title).toBe('Actions');
+      const rebuilt = withUnsent(part, original) as typeof original;
+      expect(rebuilt.rows.title).toBe('Actions');
+      let parent: object = rebuilt;
+      let row: Row | undefined = rebuilt.rows[0];
+      for (const label of labels) {
+        expect(row).toMatchObject({ label, cancel });
+        expect(row?.parent).toBe(parent);
+        parent = row!;
+        row = row?.child;
+      }
+    }), runs(RUNS));
+  });
+
   it('keep an edit made to the sent part of an object, with only unsent parts put back under it', async () => {
     await fc.assert(
       fc.property(fc.array(fc.tuple(key, tree), { minLength: 1, maxLength: 4 }), key, json, (entries, edited, value) => {

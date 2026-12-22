@@ -14,6 +14,7 @@ import {
   type ConfigShape,
   type NodeOptions,
 } from '@weasel-js/labkit/config';
+import { isPrefLeaf } from '@weasel-js/prefs-schema';
 import { isPlainObject } from '@weasel-js/core';
 import { setOwn } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
@@ -254,14 +255,15 @@ export function answerSchema(
   const record = config as Record<string, unknown>;
   const { group, over } = resolveConfigSchema(schema);
 
-  const walk = (shape: ConfigShape, at: string, node: ResolvedGroup): void => {
+  const walk = (shape: ConfigShape, at: string, configAt: string, node: ResolvedGroup): void => {
     for (const [key, entry] of Object.entries(shape)) {
       const path = joinPath(at, key);
       const child = Object.hasOwn(node.children, key) ? node.children[key] : undefined;
-      if (!isConfigNodeShown(entry, record, group, over, path)) hidden.push(path);
+      const configPath = configAt === '' ? key : `${configAt}.${key}`;
+      if (!isConfigNodeShown(entry, record, group, over, configPath)) hidden.push(path);
       if (entry.options.enableIf && !entry.options.enableIf(record)) disabled.push(path);
       if (isConfigBranch(entry)) {
-        if (child && 'children' in child) walk(entry.children, path, child);
+        if (child && 'children' in child) walk(entry.children, path, configPath, child);
         continue;
       }
       const { validate, autoResolve } = entry.options;
@@ -270,12 +272,12 @@ export function answerSchema(
         if (isPortSafe(value)) setOwn(resolved, path, value);
       }
       if (!validate) continue;
-      if (!child || 'children' in child || 'members' in child) continue;
+      if (!child || !isPrefLeaf(child)) continue;
       const leaf = child;
       const found = validate(leaf, record);
       if (found.length > 0) setOwn(errors, path, found);
     }
   };
-  walk(schema.nodes, '', group);
+  walk(schema.nodes, '', '', group);
   return { hidden, errors, disabled, resolved };
 }

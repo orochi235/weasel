@@ -119,7 +119,7 @@ describe('argsToSchema', () => {
 
   it("maps 'text' and 'textarea' to a string", () => {
     expect(shape(leaf({ a: 'x' }, { a: { control: 'text' } }, 'a'))).toEqual({ kind: 'string', default: 'x' });
-    expect(shape(leaf({ a: 'x' }, { a: { control: 'textarea' } }, 'a'))).toEqual({ kind: 'string', default: 'x' });
+    expect(shape(leaf({ a: 'x' }, { a: { control: 'textarea' } }, 'a'))).toEqual({ kind: 'string', default: 'x', control: 'textarea' });
   });
 
   it('maps a number control, bounded or not, to a typed input', () => {

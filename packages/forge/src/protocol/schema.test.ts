@@ -234,3 +234,25 @@ describe('schema descriptions', () => {
     ]);
   });
 });
+
+it('evaluates sibling visibility inside a group whose key contains a backslash', () => {
+  const key = 'tools\\draft';
+  const schema = f.schema({
+    [key]: f.group({
+      enabled: f.boolean(true),
+      size: f.number(1).showIf({ from: 'group', path: 'enabled' }),
+    }),
+  });
+  expect(answerSchema(schema, schema.defaults()).hidden).toEqual([]);
+});
+
+it('runs a validator on an object-valued config leaf', () => {
+  const range = f.object({ start: f.number(2), end: f.number(1) });
+  const schema = f.schema({
+    range: {
+      ...range,
+      options: { validate: () => ['Start must precede end'] },
+    },
+  });
+  expect(answerSchema(schema, schema.defaults()).errors).toEqual({ range: ['Start must precede end'] });
+});

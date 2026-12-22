@@ -12,15 +12,23 @@
  * `expect(el.textContent).toBe(…)` for `toHaveTextContent`,
  * `expect(el).not.toBeNull()` for `toBeInTheDocument`.
  */
-import { type ExpectStatic, JestAsymmetricMatchers, JestChaiExpect, JestExtend } from '@vitest/expect';
+import { type Assertion, type ExpectStatic, JestAsymmetricMatchers, JestChaiExpect, JestExtend } from '@vitest/expect';
 import * as chai from 'chai';
 
 chai.use(JestExtend);
 chai.use(JestChaiExpect);
 chai.use(JestAsymmetricMatchers);
 
+/** The asymmetric matchers that also have a negated form, under `expect.not`. */
+export type NegatedMatcher = 'stringContaining' | 'objectContaining' | 'arrayContaining' | 'stringMatching' | 'closeTo' | 'schemaMatching';
+/** The assertions and asymmetric matchers that work in a story page. */
+export type PlayExpect = Pick<ExpectStatic, NegatedMatcher | 'any' | 'anything' | 'fail'> & {
+  <T>(actual: T, message?: string): Assertion<void, T>;
+  not: Pick<ExpectStatic['not'], NegatedMatcher>;
+};
+
 /** `expect`, with jest's matchers. */
-export const expect = chai.expect as unknown as ExpectStatic;
+export const expect = chai.expect as unknown as PlayExpect;
 
 export { screen, waitFor, within } from '@testing-library/dom';
 export { default as userEvent } from '@testing-library/user-event';

@@ -6380,3 +6380,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): HUD panels fit within the canvas width. Labels and trailing content share
   the available width, and number steppers share their column when it is too narrow for full-size buttons.
+## Audit scour fix 943: Forge story tests
+
+- 2026-12-22 (the fixer's call): When another `runStory` starts in the same document, the earlier run rejects and
+  releases its host. Resolving the earlier run would let a test pass even if its play or check never finished.
