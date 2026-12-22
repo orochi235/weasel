@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, mapPrefConditionPaths, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefConditionField, type PrefLeaf, type PrefScopeSpec } from '../index';
+import { isPrefCondition, isPrefLeaf, isPrefScope, isPrefSection, PREF_ELSE, prefHoldsValue, PREF_CONDITION_FIELDS, PREF_ENTRY, prefConditionInGroup, prefSchemaHolding, type PrefCondition, type PrefConditionField, type PrefLeaf, type PrefScopeSpec } from '../index';
 import { childrenOf, innerOf, isUnder, joinPath, keysOf, nodeAt, ownChildrenOf, pathOf, slotOf, withChildren, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 /**
@@ -88,7 +88,7 @@ export function valueMoves(before: SchemaRoot, from: string, after: SchemaRoot, 
 const typedFieldsOf = (node: SchemaNode): ChildMap | undefined =>
   (isPrefLeaf(node) && node.kind === 'object' && slotOf(node) === undefined ? (node as { children?: ChildMap }).children : undefined);
 
-const under = (at: string, key: string): string => (at === '' ? key : `${at}.${key}`);
+const under = (at: string, key: string): string => (at === '' ? key : key === '' ? at : `${at}.${key}`);
 
 /**
  * `root` with `fn` applied to every node, a list's or a map's entry and a union's variants among them; the same
@@ -242,7 +242,41 @@ function priorScopeAt(at: string, tree: string | null | undefined, moves: readon
 }
 
 /** `to`, an absolute value path, written from `base`; `path` where it lies outside `base`. */
-const within = (to: string, base: string, path: string): string => (to.startsWith(`${base}.`) ? to.slice(base.length + 1) : path);
+const within = <T>(to: string, base: string, path: T): string | T => (to.startsWith(`${base}.`) ? to.slice(base.length + 1) : path);
+
+type ConditionTest = Extract<PrefCondition, { path: string }>;
+
+function mapTests(condition: PrefCondition, change: (test: ConditionTest) => ConditionTest): PrefCondition {
+  const each = (parts: readonly PrefCondition[]) => {
+    const next = parts.map((part) => mapTests(part, change));
+    return next.every((part, i) => part === parts[i]) ? parts : next;
+  };
+  if (condition.all !== undefined) {
+    const all = each(condition.all);
+    return all === condition.all ? condition : { all };
+  }
+  if (condition.any !== undefined) {
+    const any = each(condition.any);
+    return any === condition.any ? condition : { any };
+  }
+  if (condition.not !== undefined) {
+    const not = mapTests(condition.not, change);
+    return not === condition.not ? condition : { not };
+  }
+  return change(condition);
+}
+
+function withTestPath(test: ConditionTest, path: string): ConditionTest {
+  return path === test.path ? test : { ...test, path };
+}
+
+function groupTest(test: ConditionTest, absolute: string, group: string): ConditionTest {
+  if (absolute === group) return withTestPath(test, '');
+  const relative = group === '' ? absolute : within(absolute, group, undefined);
+  if (relative !== undefined) return withTestPath(test, relative);
+  const { from: _from, ...rest } = test;
+  return { ...rest, path: absolute };
+}
 
 /**
  * `root` with every value path a node holds to a leaf followed through `moves`: the paths a condition (`showIf`,
@@ -257,7 +291,7 @@ const within = (to: string, base: string, path: string): string => (to.startsWit
  */
 export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyArray<ValueMove | null>, before?: SchemaRoot, rows: readonly TreeMove[] = []): R {
   const live = moves.filter((m): m is ValueMove => m !== null && m[0] !== m[1]);
-  if (live.length === 0) return root;
+  if (live.length === 0 && rows.length === 0) return root;
   const was = before && scopesOf(before);
   return mapNodes(root, (node, entry, group, at, tree) => {
     const prior = was && priorScopeAt(at, tree, live, rows, was);
@@ -266,19 +300,17 @@ export function rebaseValuePaths<R extends SchemaRoot>(root: R, moves: ReadonlyA
       if (prior?.entry !== undefined) return within(rebased(`${prior.entry}.${path}`, live), entry, path);
       return within(rebased(`${entry}.${path}`, live), rebased(entry, live), path);
     };
-    // A path read from the group follows a move inside the group, and nothing that leaves it: a move of the group
-    // itself carries the path with it.
-    const inGroup = (path: string): string => {
-      const to = rebased(under(prior?.group ?? group, path), live);
-      if (group === '') return to;
-      return within(to, prior ? group : rebased(group, live), path);
-    };
     let next: SchemaNode = isPrefLeaf(node) ? rebasedLeaf(node, live) : node;
     for (const field of PREF_CONDITION_FIELDS) {
       const held = (node as { [F in PrefConditionField]?: unknown })[field];
       // Anything else that sits where a condition goes is left for the check that reports it.
       if (!isPrefCondition(held)) continue;
-      const followed = mapPrefConditionPaths(held, (path, from) => (from === 'item' ? inEntry(path) : from === 'group' ? inGroup(path) : rebased(path, live)));
+      const followed = mapTests(held, (test) => {
+        if (test.from === 'item') return withTestPath(test, inEntry(test.path));
+        if (test.from !== 'group') return withTestPath(test, rebased(test.path, live));
+        const target = rebased(under(prior?.group ?? group, test.path), live);
+        return groupTest(test, target, prior ? group : rebased(group, live));
+      });
       if (followed !== held) next = { ...next, [field]: followed } as SchemaNode;
     }
     return next;
@@ -298,12 +330,12 @@ export function rebaseLayoutConditions<R extends SchemaRoot>(root: R, before: R,
       const condition = (node as { [F in PrefConditionField]?: unknown })[field];
       if (!isPrefCondition(condition)) continue;
       const absolute = oldGroup === group ? condition : prefConditionInGroup(condition, oldGroup);
-      const followed = mapPrefConditionPaths(absolute, (path, from) => {
-        if (from === 'item') return path;
-        const target = from === 'group' ? under(oldGroup, path) : path;
-        if (prefSchemaHolding(before, target, empty) !== before) return path;
+      const followed = mapTests(absolute, (test) => {
+        if (test.from === 'item') return test;
+        const target = test.from === 'group' ? under(oldGroup, test.path) : test.path;
+        if (prefSchemaHolding(before, target, empty) !== before) return test;
         const moved = rebased(target, moves);
-        return from === 'group' && group !== '' ? within(moved, group, path) : moved;
+        return test.from === 'group' ? groupTest(test, moved, group) : withTestPath(test, moved);
       });
       if (followed !== condition) next = { ...next, [field]: followed };
     }
