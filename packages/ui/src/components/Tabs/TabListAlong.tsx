@@ -8,6 +8,7 @@ import { RunBand, RunEnds } from '../Along/useRunRow';
 import { RUN_HOST, useRunSlotHost, type RunSlots } from '../Along/runSlots';
 import type { TabListProps } from './Tabs';
 import { TabRule } from './TabRule';
+import { tabSlotKey } from './tabSlotKey';
 import s from './Tabs.module.css';
 
 /** Props for {@link TabListAlong}: a tab list's, with the shape it lies along settled and the channel its tabs read. */
@@ -33,7 +34,7 @@ export const TabListAlong = forwardRef(function TabListAlong(
     warnedVertical.current = true;
     console.warn('weasel: Tabs along a curve use horizontal orientation. Set orientation="horizontal" to match the curved layout.');
   }, [tabs?.orientation]);
-  const selected = state?.selectedKey == null ? null : String(state.selectedKey);
+  const selected = state?.selectedKey == null ? null : tabSlotKey(state.selectedKey);
   return (
     <div ref={root} {...{ [RUN_HOST]: '' }} {...host.rootProps} className={s.along} data-shape={shape.kind}>
       <RunBand row={host} run={run} />

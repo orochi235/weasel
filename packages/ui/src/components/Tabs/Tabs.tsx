@@ -21,6 +21,7 @@ import { tooltipContent } from '../Tooltip/buttonTooltip';
 import { RunScope, useRun } from '../Run';
 import { createRunSlots, slotClass, slotStyle, useRunSlot, type RunSlots } from '../Along/runSlots';
 import { TabListAlong } from './TabListAlong';
+import { tabSlotKey } from './tabSlotKey';
 import s from './Tabs.module.css';
 
 /** The channel a tab list laid along a run hands its tabs their places on. A component that lays tabs along a run
@@ -162,7 +163,7 @@ export type TabProps = Omit<RACTabProps, 'className' | 'children' | 'isDisabled'
 
 /** One tab button. Its `id` selects the {@link TabPanel} it reveals. */
 export function Tab({ children, className, disabled, disabledReason, href, ...rest }: TabProps) {
-  const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : String(rest.id));
+  const slot = useRunSlot(TabSlotsContext, rest.id === undefined ? undefined : tabSlotKey(rest.id));
   const el = useRef<HTMLElement | null>(null);
   // React Aria disables a tab only by passing over it; this marks it held, read back by `isHeldKey`.
   const held = { ...(disabled ? { 'aria-disabled': true } : {}), ref: useHeldAriaRef(disabled, disabledReason, el) };

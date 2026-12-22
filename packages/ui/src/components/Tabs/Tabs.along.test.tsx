@@ -139,3 +139,19 @@ describe('TabList along a curve', () => {
     expect(screen.getByText('panel-b')).toBeInTheDocument();
   });
 });
+
+test('numeric and string keys have distinct positions on a curved list', () => {
+  render(
+    <Along arc={TOP}>
+      <Tabs selectedKey={1}>
+        <TabList aria-label="Records">
+          <Tab id={1}>Numeric record</Tab>
+          <Tab id="1">String record</Tab>
+        </TabList>
+      </Tabs>
+    </Along>,
+  );
+  const [numeric, string] = tabs();
+  expect(numeric!.getAttribute('data-run-slot')).not.toBe(string!.getAttribute('data-run-slot'));
+  expect(Number(numeric!.getAttribute('data-run-at'))).toBeLessThan(Number(string!.getAttribute('data-run-at')));
+});
