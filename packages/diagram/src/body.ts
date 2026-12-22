@@ -11,6 +11,7 @@
  * Text measurement is a seam rather than an import: measuring needs a 2D
  * context, which a geometry module has no business owning.
  */
+import type { Path } from '@weasel-js/core/math';
 import { boxForContent, contentBox, outlinePath, type Bounds, type Outline } from './outline';
 import { marginOf, portLabelsOf, withLabels } from './portLabels';
 import { DEFAULT_PORTS } from './ports';
@@ -392,6 +393,6 @@ function withType(spec: PortSpec, type: string | undefined): PortSpec {
 
 /** The outline path for a built body at `bounds` — what paints it, and what a
  *  perimeter-hugging port will eventually be placed on. */
-export function bodyOutline(spec: BodySpec, bounds: Bounds) {
+export function bodyOutline(spec: BodySpec, bounds: Bounds): Path {
   return outlinePath(spec.outline, bounds);
 }
