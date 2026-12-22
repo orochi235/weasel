@@ -240,7 +240,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       if (away(e)) return;
       last = hoverOf(e);
       lastPointer = e.pointerId;
-      reports.released(last);
+      reports.released(routeIdle(core, pointersHeld, last));
       refreshSoon();
     },
     onLeave: leave,
