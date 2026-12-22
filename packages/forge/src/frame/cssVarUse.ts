@@ -18,8 +18,32 @@ interface Reach {
   readonly above: boolean;
 }
 
+function possibleSelector(selector: string): string {
+  const functions: { start: number; negative: boolean }[] = [];
+  const relaxed: { start: number; end: number }[] = [];
+  const tokens = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|:not\(|[()]/gi;
+  for (const token of selector.matchAll(tokens)) {
+    const [value] = token;
+    if (value.endsWith('(') && (value === '(' || value.toLowerCase() === ':not(')) {
+      functions.push({ start: token.index, negative: value !== '(' });
+    } else if (value === ')') {
+      const opened = functions.pop();
+      if (!opened?.negative) continue;
+      const end = token.index + 1;
+      const original = selector.slice(opened.start, end);
+      if (original.replace(RESTLESS, '') === original) continue;
+      while ((relaxed.at(-1)?.start ?? -1) > opened.start) relaxed.pop();
+      relaxed.push({ start: opened.start, end });
+    }
+  }
+  for (const { start, end } of relaxed.reverse()) {
+    selector = `${selector.slice(0, start)}:is(*)${selector.slice(end)}`;
+  }
+  return selector.replace(RESTLESS, '').trim() || '*';
+}
+
 function reach(selector: string, root: Element): Reach {
-  const resting = selector.replace(RESTLESS, '').trim() || '*';
+  const resting = possibleSelector(selector);
   try {
     return { within: root.matches(resting) || root.querySelector(resting) !== null, above: root.parentElement?.closest(resting) != null };
   } catch {
