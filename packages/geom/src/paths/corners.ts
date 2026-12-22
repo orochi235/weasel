@@ -2,7 +2,7 @@
  * Corner expansion: a path's corner specs turned into the plain geometry
  * that every reader draws, hits, bounds, and exports.
  */
-import type { Path, PolygonPath } from '../path';
+import type { Path, PolygonPath, RectPath } from '../path';
 import { PathBuilder } from './builder';
 import { storedCorner, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
@@ -168,7 +168,9 @@ export function resolveCornersWithSources(path: PolygonPath): ResolvedCorners {
  * either end of a segment never overlap. A path with no corners comes back
  * as itself, and so does a rect.
  */
-export function resolveCorners<P extends Path>(path: P): P;
+export function resolveCorners(path: RectPath): RectPath;
+export function resolveCorners(path: PolygonPath): PolygonPath;
+export function resolveCorners(path: Path): Path;
 export function resolveCorners(path: Path): Path {
   if (path.kind !== 'polygon') return path;
   return resolveCornersWithSources(path).path;

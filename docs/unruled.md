@@ -6362,3 +6362,5 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): `lerpCorners` takes the two polygon paths so it can interpolate a
   corner shared by the same pair of anchors at both ends as one corner. Editing either alias clears
   the other's spec. A sharp endpoint keeps its stored shape while the interpolated radius is zero.
+- 2026-12-22 (the fixer's call): `resolveCorners` preserves the path variant in its return type.
+  Polygon refinements can be lost when corner expansion replaces their fields.
