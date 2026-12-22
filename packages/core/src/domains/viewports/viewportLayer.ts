@@ -3,7 +3,7 @@ import { subscribeToSources, type Dims, type RenderLayer } from 'core/layers/ren
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { normalizeView, type View } from 'core/viewport/view';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
-import type { ResolvableView, ViewRect } from './viewResolver';
+import { viewContains, type ResolvableView, type ViewRect } from './viewResolver';
 
 /**
  * A "viewport node" — a screen-space rectangle on the outer canvas that
@@ -76,6 +76,8 @@ export interface ViewportLayer<TData, TSource = TData> extends RenderLayer<TData
    * painted rather than a remembered one.
    */
   resolvable(outer: View, dims: Dims): ResolvableView;
+  /** Resolve the camera only if the canvas-local point is inside the viewport and its clip. */
+  resolveAt?(outer: View, dims: Dims, x: number, y: number): ResolvableView | undefined;
   /**
    * What this viewport draws for the given outer frame — its source layers,
    * their data, the inner view, its background, and the size of `bounds` —
@@ -94,6 +96,10 @@ export function createViewportLayer<TData, TSource = TData>(
   const fixedView = typeof view === 'function' ? null : normalizeView(view);
   const viewAt = (outer: View, dims: Dims): View =>
     fixedView ?? normalizeView((view as (outer: View, dims: Dims) => View)(outer, dims));
+  const frame = (outer: View, dims: Dims): Pick<ResolvableView, 'rect' | 'clip'> => {
+    const rect = bounds(outer, dims);
+    return clipAt ? { rect, clip: clipAt(outer, dims) } : { rect };
+  };
   const sourceAt = typeof source === 'function' ? source : () => source;
   const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
     layers: sourceAt(),
@@ -110,10 +116,11 @@ export function createViewportLayer<TData, TSource = TData>(
     space: 'screen',
     subscribe: subscribeToSources(sourceAt),
     resolvable(outer, dims) {
-      const rect = bounds(outer, dims);
-      return clipAt
-        ? { id, view: viewAt(outer, dims), rect, clip: clipAt(outer, dims) }
-        : { id, view: viewAt(outer, dims), rect };
+      return { id, ...frame(outer, dims), view: viewAt(outer, dims) };
+    },
+    resolveAt(outer, dims, x, y) {
+      const candidate = frame(outer, dims);
+      if (viewContains(candidate, x, y)) return { id, ...candidate, view: viewAt(outer, dims) };
     },
     content: (data, outer, dims) => contentAt(data, outer, dims, bounds(outer, dims)),
     draw: (data, outerView, dims): DrawCommand[] => {

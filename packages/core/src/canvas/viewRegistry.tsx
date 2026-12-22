@@ -103,6 +103,8 @@ export interface ViewRegistration {
   layer: ViewportLayer<unknown>;
   /** `false` keeps input over the view on the canvas beneath it. */
   interactive: boolean;
+  /** Whether this view draws from another view and is skipped by source lookup. */
+  followsView?(): boolean;
   /** `false` leaves `layer` for a host to draw — a HUD window's interior — so
    *  the surface does not paint it too. */
   paint: boolean;
@@ -136,8 +138,7 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   list(): readonly ViewRegistration[];
   /** The live registration with `id`, if any. */
   get(id: string): ViewRegistration | undefined;
-  /** The innermost view painted under a canvas-local point, whether or not it
-   *  takes input, passing over `except` and the views nested in it. */
+  /** The source view painted under a canvas-local point, including noninteractive views. */
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the surface's root), or `null` while there is no such view. */
   aimOf(id: string | null): ViewAim | null;
@@ -181,11 +182,10 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       for (const r of entriesRef.current.keys()) if (r.id === id) return r;
       return undefined;
     };
-    /** Whether `r` is `id` or nested in it, however deep. */
-    const within = (r: ViewRegistration, id: string): boolean => {
+    const excludedFromLookup = (r: ViewRegistration, except: string | undefined): boolean => {
       const seen = new Set<ViewRegistration>();
       for (let at: ViewRegistration | undefined = r; at && !seen.has(at); at = at.parent === undefined ? undefined : get(at.parent)) {
-        if (at.id === id) return true;
+        if (at.id === except || at.followsView?.()) return true;
         seen.add(at);
       }
       return false;
@@ -218,13 +218,13 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
         const surface = surfaceRef.current;
         const view = surface?.view() ?? IDENTITY_VIEW;
         const dims = surface?.dims() ?? UNMEASURED_DIMS;
-        const except = opts?.except;
         const list = ordered();
         for (let i = list.length - 1; i >= 0; i--) {
           const r = list[i]!;
-          if (except !== undefined && within(r, except)) continue;
-          const v = r.layer.resolvable(view, dims);
-          if (viewContains(v, x, y)) return { id: v.id, view: v.view, rect: v.rect };
+          if (excludedFromLookup(r, opts?.except)) continue;
+          const { layer } = r;
+          const v = layer.resolveAt ? layer.resolveAt(view, dims, x, y) : layer.resolvable(view, dims);
+          if (v && viewContains(v, x, y)) return { id: v.id, view: v.view, rect: v.rect };
         }
         return { id: null, view, rect: { x: 0, y: 0, width: dims.width, height: dims.height } };
       },

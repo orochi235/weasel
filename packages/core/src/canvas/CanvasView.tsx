@@ -183,6 +183,7 @@ export function CanvasView(props: CanvasViewProps): null {
     interactive,
     paint,
     held,
+    followsView: () => live.current.follows !== undefined,
     aim,
     setAim,
     layer: viewLayer({

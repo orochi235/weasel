@@ -306,8 +306,8 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
    * The innermost view painted under `at`, a point in CSS px from the
    * canvas's top-left, whether or not that view takes input: its id, its
    * camera, and the rect it paints into. Where no view is, the canvas itself,
-   * with `id: null`. `except` passes over a view and the views nested in it —
-   * a lens asking what is beneath itself.
+   * with `id: null`. Views declared with `follows`, the view named by
+   * `except`, and their descendants are skipped.
    */
   viewAt(at: { x: number; y: number }, opts?: { except?: string }): ViewAt;
   /** What view `id` shows (`null`: the canvas's own camera), or `null` while no such view is mounted. */
