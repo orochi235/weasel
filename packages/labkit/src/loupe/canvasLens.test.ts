@@ -225,6 +225,28 @@ describe('drawCanvasLens', () => {
     ]);
   });
 
+  it('restores the scratch and destination contexts when a vector layer throws', () => {
+    const scratch = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(scratch);
+    const ctx = Object.assign(recordingContext(), { canvas: document.createElement('canvas') });
+    const render = () => {
+      throw new Error('layer failed');
+    };
+    try {
+      expect(() =>
+        drawCanvasLens(ctx, {
+          ...base,
+          mode: 'vector',
+          layers: [{ id: 'ink', visible: true, render }],
+        }),
+      ).toThrow('layer failed');
+      expect(scratch.calls.at(-1)).toEqual(['restore']);
+      expect(ctx.calls.at(-1)).toEqual(['restore']);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('enlarges the presented pixels with smoothing off in pixel mode', () => {
     const canvases = new Map([['only', fakeCanvas([0, 0, 0, 255])]]);
     const layers: CanvasLayerDescriptor[] = [{ id: 'only', visible: true, render: vi.fn() }];

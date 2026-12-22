@@ -281,7 +281,7 @@ describe('createStackSource', () => {
     const heard = vi.fn();
     source.subscribe(heard);
     stack = stackAt(0, 0);
-    const surface = stack.surface!;
+    const surface = stack.surface as NonNullable<typeof stack.surface>;
     source.refresh?.();
     expect(heard).toHaveBeenCalledTimes(1);
     surface.layers = surface.layers.map((layer) => ({ ...layer, visible: false }));
