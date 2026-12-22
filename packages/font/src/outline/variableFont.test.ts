@@ -1,6 +1,7 @@
 import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
-import { interBytes, tablesOf, withTable } from '../pbt.fixture';
+import { interBytes, withTable } from '../pbt.fixture';
+import { copyTables, writeSfnt } from './writeSfnt';
 import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import { postScriptNameOf } from './sfnt';
 
@@ -39,31 +40,38 @@ function nameTable(names: Record<number, string>): Uint8Array {
 
 /** `bytes` with each of `tables` in place of the table of its tag, or added. */
 function withTables(bytes: ArrayBuffer, tables: Record<string, Uint8Array>): ArrayBuffer {
-  const kept = rebuilt(bytes, tablesOf(bytes).filter((t) => !(t.tag in tables)));
-  return Object.entries(tables).reduce((out, [tag, data]) => withTable(out, tag, data), kept);
-}
-
-/** A font holding only `tables` of `bytes`, in their order. */
-function rebuilt(bytes: ArrayBuffer, tables: readonly { tag: string; offset: number; length: number }[]): ArrayBuffer {
-  const pad = (n: number) => (n + 3) & ~3;
-  const dir = 12 + tables.length * 16;
-  const out = new Uint8Array(dir + tables.reduce((n, t) => n + pad(t.length), 0));
-  const v = new DataView(out.buffer);
-  out.set(new Uint8Array(bytes, 0, 12));
-  v.setUint16(4, tables.length);
-  let cursor = dir;
-  tables.forEach((t, i) => {
-    for (let c = 0; c < 4; c++) out[12 + i * 16 + c] = t.tag.charCodeAt(c);
-    v.setUint32(12 + i * 16 + 8, cursor);
-    v.setUint32(12 + i * 16 + 12, t.length);
-    out.set(new Uint8Array(bytes, t.offset, t.length), cursor);
-    cursor += pad(t.length);
-  });
-  return out.buffer;
+  const entries = copyTables(bytes, []);
+  for (const [tag, data] of Object.entries(tables)) entries.set(tag, data);
+  return writeSfnt(entries, new DataView(bytes).getUint32(0));
 }
 
 describe('a variable font', () => {
   const variable = () => withTable(interBytes(), 'fvar', FVAR);
+
+  it('writes a consistent sfnt directory and checksum', () => {
+    const bytes = variable();
+    const view = new DataView(bytes);
+    const count = view.getUint16(4);
+    const selector = Math.floor(Math.log2(count));
+    expect(view.getUint16(6)).toBe(16 * 2 ** selector);
+    expect(view.getUint16(8)).toBe(selector);
+    expect(view.getUint16(10)).toBe(16 * (count - 2 ** selector));
+    for (let table = 0; table < count; table++) {
+      const record = 12 + table * 16;
+      const head = view.getUint32(record) === 0x68656164;
+      const offset = view.getUint32(record + 8);
+      const length = view.getUint32(record + 12);
+      let checksum = 0;
+      for (let word = 0; word < length; word += 4) {
+        if (head && word === 8) continue;
+        checksum = (checksum + view.getUint32(offset + word)) >>> 0;
+      }
+      expect(view.getUint32(record + 4)).toBe(checksum);
+    }
+    let sum = 0;
+    for (let offset = 0; offset < bytes.byteLength; offset += 4) sum = (sum + view.getUint32(offset)) >>> 0;
+    expect(sum).toBe(0xb1b0afba);
+  });
 
   it('loads as its default instance, named by its nameID 6', async () => {
     const name = postScriptNameOf(variable())!;

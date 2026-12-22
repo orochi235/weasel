@@ -916,6 +916,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   registry should take a URL per page instead is open.
 - 2026-11-11 (font, second property pass): `parseBmFont` refuses an atlas whose glyph or kerning entry is not an object
   or holds a non-finite field, naming it; a `kernings` that is not an array is still read as none.
+- 2026-12-22 (font, scour fix 955): an atlas registration superseded while loading settles with the
+  replacement's outcome, even if the superseded fetch fails or never finishes. Warmup follows the same load.
 - Open (2026-11-11, font property tests): a face whose `cmap` maps any code point to a glyph id past its last glyph
   fails to load whole, since opentype.js throws a `TypeError` while naming its glyphs; text in it falls back to the
   SDF tier. Browsers' font sanitizer refuses such a face too. Whether the outline tier should instead drop the stray

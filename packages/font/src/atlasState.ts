@@ -29,7 +29,7 @@ export const registry = createReflectable<FontFamilyFaces>({ name: 'fonts' });
  *  is the same set shaped for a font picker. */
 export const fontRegistry: Reflection<FontFamilyFaces> = registry.reflection;
 
-/** One variant's fetch, per family and keyed like `registry`, so a lazy
+/** One variant's registration promise, per family and keyed like `registry`, so a lazy
  *  declaration and an eager call for the same face share it. Per family, since a
  *  family's name may hold the `|` the variant keys are joined with. A fetch
  *  `replace` superseded is no longer here, since it can land nothing. */
@@ -105,7 +105,7 @@ export function familyFailure(family: string): unknown {
  *  A landed variant draws while its replacement fetches, so it is not waited for. */
 export function familyLoads(family: string): Promise<void>[] {
   return [...(loads.get(family) ?? [])].flatMap(([key, load]) => (
-    registry.get(family)?.has(key) ? [] : [followed(family, key, load)]
+    registry.get(family)?.has(key) ? [] : [load]
   ));
 }
 
@@ -113,17 +113,7 @@ export function familyLoads(family: string): Promise<void>[] {
  *  it. */
 export function variantLoad(family: string, key: string): Promise<void> | undefined {
   const load = loads.get(family)?.get(key);
-  return load && !registry.get(family)?.has(key) ? followed(family, key, load) : undefined;
-}
-
-/** `load`, then the load that took its variant's place while it ran, if one did: a fetch `replace` superseded lands
- *  nothing, so waiting on it alone would report a face ready that is still loading. */
-function followed(family: string, key: string, load: Promise<void>): Promise<void> {
-  const next = (): Promise<void> | undefined => {
-    const now = loads.get(family)?.get(key);
-    return now !== undefined && now !== load ? followed(family, key, now) : undefined;
-  };
-  return load.then(() => next(), (err: unknown) => next() ?? Promise.reject(err));
+  return load && !registry.get(family)?.has(key) ? load : undefined;
 }
 
 /** Is an atlas for this family on its way — declared lazily or fetching, by a fetch that can still land? */

@@ -9,7 +9,7 @@ import type { FontStyle } from './fontStyle';
 import { isCanvasFont, isExplicitCanvasFont, autoEnrollCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
 import { hasFontOutlines, listFontOutlines, outlineFace, outlineStatus } from './outline/outlineRegistry';
-import { chainPick, fakesOverOutlines, farPick, type ChainPick } from './familyFace';
+import { pickFamilyAtlas, type ChainPick } from './familyFace';
 import { atlasResult, sharedExactResult } from './atlasResult';
 import type { ResolveResult } from './resolveResult';
 import {
@@ -36,7 +36,7 @@ function familyGapFor(family: string, weight: number, style: FontStyle): FamilyG
 }
 
 function missResolveResult(
-  family: string, weight: number, style: FontStyle, keys: ReadonlySet<string>, suppressWarn: boolean,
+  family: string, weight: number, style: FontStyle, far: ChainPick | null, suppressWarn: boolean,
 ): ResolveResult {
   // Canvas-dynamic tier. Dynamic faces rasterize the real weight/style — no
   // synthetic flags.
@@ -74,7 +74,6 @@ function missResolveResult(
   if (outline === 'idle' || outline === 'loading') return pendingMiss(family, weight, style);
 
   // A family with any atlas face draws in one of its own before another family's.
-  const far = farPick(keys, weight, style);
   if (far) return atlasServe(family, weight, style, far);
   if (atlasPending(family)) return pendingMiss(family, weight, style);
 
@@ -208,8 +207,7 @@ function resolveFontVariantInternal(
   }
   // The chain picks among every variant registered, landed or not, so a face
   // on its way outranks a landed stand-in it would replace.
-  const keys = variantKeysOf(family);
-  const near = chainPick(keys, weight, style);
-  if (near && !fakesOverOutlines(near, family, weight, style)) return atlasServe(family, weight, style, near);
-  return missResolveResult(family, weight, style, keys, suppressWarn);
+  const picked = pickFamilyAtlas(variantKeysOf(family), family, weight, style);
+  if (picked?.tier === 'near') return atlasServe(family, weight, style, picked.face);
+  return missResolveResult(family, weight, style, picked?.face ?? null, suppressWarn);
 }
