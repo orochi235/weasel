@@ -160,7 +160,10 @@ export function createControlDragInput(src: ControlDragSources): ControlDragInpu
   let attached: ReturnType<typeof attach> | null = null;
   const listening = { capture: false, bubble: false };
   const offer = (e: PointerEvent, drags: readonly ControlDrag[], first: boolean): boolean => {
-    attached ??= attach(root!, src, () => { attached = null; });
+    if (!attached) {
+      const own = attach(root!, src, () => { if (attached === own) attached = null; });
+      attached = own;
+    }
     return attached.press(e, drags, first);
   };
   const heardIn = phases(src.drags);
