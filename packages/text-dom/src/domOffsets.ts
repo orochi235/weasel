@@ -42,7 +42,7 @@ function textPosition(text: Text, offset: number): { node: Node; offset: number 
  * and an offset into it wherever one holds the position, otherwise an element
  * and a child index (just past a `<br>` that ends the text). Offsets beyond
  * the text clamp to its end, and a negative one to its start. Returns `{ node: parent, offset: 0 }` for an
- * overlay with no text.
+ * overlay with no text. Offsets inside an atomic small-caps stand-in snap to its end.
  */
 export function charOffsetToDomPosition(
   parent: HTMLElement,
@@ -74,8 +74,9 @@ export function charOffsetToDomPosition(
 }
 
 /**
- * Inverse of `charOffsetToDomPosition`: the characters that precede the DOM
- * position `(node, offset)`.
+ * The characters that precede the DOM position `(node, offset)`. For an atomic
+ * small-caps stand-in, only its edges round-trip through `charOffsetToDomPosition`.
+ * Interior positions read as its end.
  *
  * When `node` is an element the DOM offset indexes *child nodes*, not
  * characters — `(overlay, 0)` is the start of the text and `(overlay,
