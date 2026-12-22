@@ -30,7 +30,7 @@ import { LensSlot } from './LensSlot';
 import { LensZoom } from './LensZoom';
 import { sceneToClient } from './lensApi';
 import { boxStyle, hitBoxStyle } from './lensBoxStyle';
-import { HANDLE_SLOP, hitBoxesOf, interiorOf, type LensHitBox } from './lensHitBoxes';
+import { HANDLE_SLOP, hitBoxesOf, interiorOf, type LensHitBox, pressableLensBoxes } from './lensHitBoxes';
 import { applyLensOps, lensClosure, lensesOf, settingsOf } from './lensScene';
 import { RIM_PX } from './lensShapes';
 import type { LensIds, LensNodeData, LensScene, LoupePoint } from './lensTypes';
@@ -225,7 +225,7 @@ function ReticleFollower<C>({ scene }: { scene: LensScene<C> }) {
  * which claims a press on a split lens's seam so the drag reaches `loupe.seam`
  * rather than the body's move, and the `delete` and `loupe.seam` actions.
  */
-function useLensCanvas<C>(scene: LensScene<C>) {
+function useLensCanvas<C>(scene: LensScene<C>, riding: (() => string | null) | undefined) {
   const sceneCanvas = useRef<SceneCanvasApi | null>(null);
   const redraw = useCallback(() => sceneCanvas.current?.requestRedraw(), []);
   const [preview] = useState(createSeamPreview);
@@ -235,9 +235,9 @@ function useLensCanvas<C>(scene: LensScene<C>) {
     (api: SceneCanvasApi | null) => {
       sceneCanvas.current = api;
       unregisterSeam.current?.();
-      unregisterSeam.current = api ? api.registerLayer(seamLayer(scene, preview)) : null;
+      unregisterSeam.current = api ? api.registerLayer(seamLayer(scene, preview, riding)) : null;
     },
-    [scene, preview],
+    [scene, preview, riding],
   );
   const actions = useMemo(
     () => ({
@@ -286,7 +286,7 @@ export function LensOverlay<C>({
     lensActions?.activate();
     input?.focus();
   }, [lensActions, input]);
-  const { redraw, preview, attachSceneCanvas, actions, selectTool } = useLensCanvas(scene);
+  const { redraw, preview, attachSceneCanvas, actions, selectTool } = useLensCanvas(scene, riding);
   const { container, size } = useLensTile(layer, redraw, own);
   const { canvas, attachOwn } = useLensCanvasTarget(top, size, redraw);
   const attachLayer = useLensShapes(scene, redraw, setLayer);
@@ -303,11 +303,7 @@ export function LensOverlay<C>({
   const selection = scene.getSelection();
   const selected = new Set(selection);
   const boxes = hitBoxesOf(scene, selected, view, preview);
-  const rider = riding?.() ?? null;
-  const pressable =
-    rider === null
-      ? boxes
-      : boxes.filter((b) => scene.get(b.nodeId as NodeId)?.data.lensId !== rider);
+  const pressable = pressableLensBoxes(scene, boxes, riding?.() ?? null);
   useWheelPassThrough(input, layer);
 
   const pressFocus = useFocusReports(scene, onFocusLens);

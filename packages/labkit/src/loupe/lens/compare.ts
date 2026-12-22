@@ -15,7 +15,7 @@ import { clamp } from '@weasel-js/geom';
 import type { LoupeRect } from '@weasel-js/loupe';
 import { createEmitter } from '@weasel-js/registry';
 import type { LensActionApi } from './lensActionDefs';
-import { boxContains, hitBoxesOf } from './lensHitBoxes';
+import { boxContains, hitBoxesOf, pressableLensBoxes } from './lensHitBoxes';
 import { setLensOps, settingsOf } from './lensScene';
 import type { LensScene, LensSettings } from './lensTypes';
 
@@ -104,23 +104,24 @@ export function seamHit<C>(
   wx: number,
   wy: number,
   view: View,
+  rider: string | null = null,
 ): { lensId: string } | null {
   const { x, y } = viewWorldToScreen(view, { x: wx, y: wy });
   const boxes = hitBoxesOf(scene, new Set(scene.getSelection()), view, preview);
-  const top = [...boxes].reverse().find((box) => boxContains(box, x, y));
+  const top = [...pressableLensBoxes(scene, boxes, rider)].reverse().find((box) => boxContains(box, x, y));
   if (top?.role !== 'lens-seam') return null;
   const lensId = scene.get(top.nodeId as never)?.data.lensId;
   return lensId === undefined ? null : { lensId };
 }
 
 /** The layer the lens canvas registers so a press on a seam reaches `loupe.seam` instead of the body's move. */
-export function seamLayer<C>(scene: LensScene<C>, preview: SeamPreview): RenderLayer<unknown> {
+export function seamLayer<C>(scene: LensScene<C>, preview: SeamPreview, riding?: () => string | null): RenderLayer<unknown> {
   return {
     id: SEAM_LAYER_ID,
     label: 'Lens seams',
     draw: () => [],
     hitTest: (wx, wy, _data, view): LayerHit | null => {
-      const hit = seamHit(scene, preview, wx, wy, view);
+      const hit = seamHit(scene, preview, wx, wy, view, riding?.() ?? null);
       return hit
         ? {
             initialScratch: hit,
