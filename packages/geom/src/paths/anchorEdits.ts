@@ -195,9 +195,8 @@ export interface SegmentHit {
 
 /**
  * The segment point under `(x, y)`, when it lies within `tolerancePx` of
- * the path on screen and the press is no nearer than that to either of the
- * segment's own anchors — a press on an anchor is about the anchor, not the
- * segment beside it.
+ * the path on screen and outside `anchorTolerancePx` of either endpoint.
+ * The anchor tolerance defaults to the segment tolerance.
  *
  * `scale` is the view's, so the tolerance holds per axis under
  * non-uniform zoom. The search runs in screen-scaled space: scaling is
@@ -208,7 +207,7 @@ export function segmentAt(
   set: AnchorSet,
   x: number,
   y: number,
-  opts: { tolerancePx: number; scale?: Scale2; includeNearEnds?: boolean },
+  opts: { tolerancePx: number; anchorTolerancePx?: number; scale?: Scale2; includeNearEnds?: boolean },
 ): SegmentHit | null {
   const scale = opts.scale ?? { x: 1, y: 1 };
   const onScreen = (p: { x: number; y: number }) => ({ x: p.x * scale.x, y: p.y * scale.y });
@@ -223,8 +222,9 @@ export function segmentAt(
   const point = pointOnSegment(ends.a, ends.b, hit.t);
   const tol = opts.tolerancePx;
   if (!withinPxRadius(point.x - x, point.y - y, tol, scale)) return null;
-  if (!opts.includeNearEnds && (withinPxRadius(x - ends.a.x, y - ends.a.y, tol, scale)
-    || withinPxRadius(x - ends.b.x, y - ends.b.y, tol, scale))) return null;
+  const anchorTol = opts.anchorTolerancePx ?? tol;
+  if (!opts.includeNearEnds && (withinPxRadius(x - ends.a.x, y - ends.a.y, anchorTol, scale)
+    || withinPxRadius(x - ends.b.x, y - ends.b.y, anchorTol, scale))) return null;
   return { sub: hit.sub, segIdx: hit.segIdx, t: hit.t, x: point.x, y: point.y };
 }
 
