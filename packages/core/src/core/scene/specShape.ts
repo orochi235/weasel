@@ -6,6 +6,8 @@ const fields = [
   'kind', 'pickable', 'consumesChildren', 'derivePath', 'derivePose', 'clipFromPose', 'copiesFromPose',
 ] as const;
 
+type Shape = Partial<Record<typeof fields[number], unknown>>;
+
 const op = 'kit:reconcileShape';
 
 interface ShapeChange {
@@ -20,12 +22,15 @@ export function reconcileShape<TData, TLayer extends string, TPose>(
   before: AddNodeSpec<TData, TLayer, TPose>,
   after: AddNodeSpec<TData, TLayer, TPose>,
 ): void {
+  const previous: Shape = before;
+  const next: Shape = after;
+  const live: Shape = node;
   const from: Record<string, unknown> = {};
   const to: Record<string, unknown> = {};
   for (const field of fields) {
-    const value = getOwn(after, field);
-    if (getOwn(before, field) === value) continue;
-    setOwn(from, field, getOwn(node, field));
+    const value = getOwn(next, field);
+    if (getOwn(previous, field) === value) continue;
+    setOwn(from, field, getOwn(live, field));
     setOwn(to, field, value);
   }
   if (Object.keys(to).length) scene.recordOp<ShapeChange>({ kind: op, payload: { id: node.id, from, to } });
