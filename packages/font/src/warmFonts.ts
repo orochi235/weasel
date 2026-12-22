@@ -1,11 +1,10 @@
-import { variantKey } from './variantKey';
-import { chainPick, fakesOverOutlines, farPick } from './familyFace';
+import { pickFamilyAtlas, type ChainPick } from './familyFace';
 import { normalizeVariant, type FontStyle } from './fontStyle';
 import { isExplicitCanvasFont, tryDynamicFace } from './dynamic/dynamicAtlas';
 import { getFontFallbackPolicy, getDefaultFontFamily } from './fallback';
-import { hasFontOutlines, loadFontOutlines } from './outline/outlineRegistry';
+import { hasFontOutlines, loadFontOutlines, outlineStatus } from './outline/outlineRegistry';
 import {
-  atlasPending, familyFailure, familyLoads, firstRegisteredFamily, fontRegistry, isRegisteredFamily, registeredFamilyNames,
+  atlasPending, familyFailure, familyLoads, firstRegisteredFamily, isRegisteredFamily, registeredFamilyNames,
   variantKeysOf, variantLoad, wakeFamily, wakeVariant,
 } from './registerFont';
 
@@ -66,17 +65,18 @@ function abandon(pending: readonly Promise<unknown>[], err: unknown): Promise<vo
 /** The loads `(family, weight, style)` resolves through, started — the same
  *  tiers, in the same order, as `resolveFontVariantInternal`. */
 function variantLoads(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
-  if (fontRegistry.get(family)?.has(variantKey(weight, style))) return shapingLoad(family, weight, style);
-  const near = chainPick(variantKeysOf(family), weight, style);
-  if (near && !fakesOverOutlines(near, family, weight, style)) {
-    return [...shapingLoad(family, near.weight, near.style), ...pickedLoad(family, near.key)];
-  }
-  const outline = hasFontOutlines(family, weight, style) ? loadFontOutlines(family, { weight, style }) : undefined;
+  const picked = pickFamilyAtlas(variantKeysOf(family), family, weight, style);
+  if (picked?.tier === 'near') return pickedLoads(family, picked.face);
+
+  const status = outlineStatus(family, weight, style);
+  const outline = status !== null && status !== 'failed' ? loadFontOutlines(family, { weight, style }) : undefined;
   // The canvas tier serves only where there is a canvas to rasterize into.
   if (isExplicitCanvasFont(family) && tryDynamicFace(family, weight, style)) return outline ? [outline] : [];
-  // A failed outline face hands the variant on to the tiers past it.
-  if (outline) return [outline.then((status) => (status === 'ready' ? [] : Promise.all(farLoads(family, weight, style))))];
-  return farLoads(family, weight, style);
+  if (outline) {
+    return [outline.then((result) => (result === 'ready' ? undefined : Promise.all(variantLoads(family, weight, style))))];
+  }
+  if (picked) return pickedLoads(family, picked.face);
+  return substituteLoads(family, weight, style);
 }
 
 /** The load of the outline face registered for the variant an atlas face draws, which a shaper reads its text
@@ -85,10 +85,7 @@ function shapingLoad(family: string, weight: number, style: FontStyle): Promise<
   return hasFontOutlines(family, weight, style) ? [loadFontOutlines(family, { weight, style })] : [];
 }
 
-/** The loads past the outline tier: the family's own nearest atlas face, then the substitute family's. */
-function farLoads(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
-  const far = farPick(variantKeysOf(family), weight, style);
-  if (far) return pickedLoad(family, far.key);
+function substituteLoads(family: string, weight: number, style: FontStyle): Promise<unknown>[] {
   if (atlasPending(family)) return familyLoads(family);
   if (getFontFallbackPolicy() !== 'substitute') return [];
   const fallback = getDefaultFontFamily() ?? firstRegisteredFamily();
@@ -96,8 +93,9 @@ function farLoads(family: string, weight: number, style: FontStyle): Promise<unk
 }
 
 /** The load of the variant the chain picked, started if it was only declared. */
-function pickedLoad(family: string, key: string): Promise<void>[] {
-  wakeVariant(family, key);
-  const load = variantLoad(family, key);
-  return load ? [load] : [];
+function pickedLoads(family: string, face: ChainPick): Promise<unknown>[] {
+  wakeVariant(family, face.key);
+  const load = variantLoad(family, face.key);
+  const shaping = shapingLoad(family, face.weight, face.style);
+  return load ? [...shaping, load] : shaping;
 }

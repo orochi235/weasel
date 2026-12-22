@@ -10,13 +10,14 @@ import { resolveFontVariant } from './resolveFontVariant';
 import { resolveCanvasFallback } from './canvasFallback';
 import { setFontFallbackPolicy, _resetFallbackForTests } from './fallback';
 import { FIXTURE_FONT } from './FontAtlas';
+import { interBytes } from './pbt.fixture';
 import {
   registerCanvasFont, _resetDynamicFontsForTests, __setGlyphRasterizerForTests,
 } from './dynamic/dynamicAtlas';
 import { BAKE_SIZE } from './dynamic/glyphRasterizer';
 import { registerTestFont } from './testing/registerTestFont';
 import { subscribeGlyphReady } from './glyphReady';
-import { registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
+import { registerFontOutlines, outlineStatus, _resetFontOutlinesForTests } from './outline/outlineRegistry';
 
 function stubFetch() {
   const encoder = new TextEncoder();
@@ -950,6 +951,27 @@ describe('warmFonts', () => {
       await warmFonts([{ family: 'serif', weight: 700 }]);
       expect(urls()).toEqual(['/l.json', '/l.png']);
       expect(resolveFontVariant('serif', 700, 'normal').entry).not.toBeNull();
+    });
+
+    it('restores the near atlas when the exact outline fails', async () => {
+      registerFontOutlines('serif', { style: 'italic' }, () => new ArrayBuffer(4), {
+        parser: () => Promise.reject(new Error('invalid outline')),
+      });
+      void registerFont('serif', {}, '/near.json', '/near.png', { lazy: true });
+      void registerFont('serif', { weight: 700, style: 'italic' }, '/far.json', '/far.png', { lazy: true });
+      await warmFonts([{ family: 'serif', style: 'italic' }]);
+      expect(urls()).toEqual(['/near.json', '/near.png']);
+      expect(resolveFontVariant('serif', 400, 'italic')).toMatchObject({
+        resolved: { weight: 400, style: 'normal' },
+        synthetic: { italic: true },
+      });
+    });
+
+    it('loads the outline that shapes the far atlas face', async () => {
+      registerFontOutlines('serif', { weight: 700 }, interBytes);
+      void registerFont('serif', { weight: 700 }, '/far.json', '/far.png', { lazy: true });
+      await warmFonts([{ family: 'serif' }]);
+      expect(outlineStatus('serif', 700)).toBe('ready');
     });
 
     it('rejects when a variant it needs fails to load', async () => {
