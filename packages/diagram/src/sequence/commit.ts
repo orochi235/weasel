@@ -28,9 +28,11 @@ const worldPose = (scene: AnyScene, id: string): RectPose =>
 function rebuild(scene: AnyScene, id: string, data: SequenceData, opts: SequenceDrawOptions): void {
   const root = scene.get(id as never)!;
   const at = worldPose(scene, id);
+  const font = sequenceRootOf(root)?.font;
   const [own, ...parts] = sequenceSpecs(data, {
     id, at, theme: opts.theme ?? diagramThemeOf(scene), layer: root.layer, composition: scene.composition as never,
     ...(opts.measure ? { measure: opts.measure } : {}),
+    ...(font ? { font } : {}),
   });
   const selected = scene.getSelection();
   scene.removeMany([...scene.childrenOf(id as never)]);

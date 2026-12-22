@@ -244,7 +244,7 @@ export function sequenceSpecs<TLayer extends string = 'main'>(data: SequenceData
   const out = new PartSpecs(opts.id, at, font);
   out.specs.push({
     id: opts.id as never, kind: 'mark', layer: 'main', pose: out.place({ x: 0, y: 0, width: layout.width, height: layout.height }),
-    data: { diagram: { sequence: data, geometry: geometryOf(layout) } } as DiagramSceneData,
+    data: { diagram: { sequence: data, geometry: geometryOf(layout), ...(opts.font ? { font: { ...opts.font } } : {}) } } as DiagramSceneData,
   });
   boxSpecs(out, data, layout, theme);
   fragmentSpecs(out, data.steps, layout, theme, true);
