@@ -70,7 +70,7 @@ function createLevelZeroView(texture: WgpuTexture): () => GPUTextureView {
 
 /** The bytes an RGBA8 texture's levels take. */
 function mipChainBytes(texture: WgpuTexture | null): number {
-  return texture ? mipChainTexels(texture.width, texture.height, texture.mipLevels) * 4 : 0;
+  return texture ? mipChainTexels(texture.gpu.width, texture.gpu.height, texture.mipLevels) * 4 : 0;
 }
 
 export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarget {
@@ -97,7 +97,7 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
   const target: WgpuTarget = {
     kind: 'target', width, height, samples: samples === 4 ? 4 : 0, sampleCount: samples, color, ids, msaa, depth, resolved: null, usedIn: -1,
     format: 'rgba8unorm', stencil, hasIds: ids !== null, key: attachmentKey('rgba8unorm', samples, stencil, ids !== null), attached,
-    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+    get bytes() { return size[0] * size[1] * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
     colorView: color ? createLevelZeroView(color) : () => msaaView!,
     resolveView: () => undefined,
     idsView: ids ? createLevelZeroView(ids) : () => undefined,

@@ -454,7 +454,9 @@ describe('a WebGPU target with no area', () => {
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const before = fake.textures.length;
     const msaa = gpu.createTarget({ width: 0, height: 10, samples: 4, stencil: true });
-    gpu.createTarget({ width: 10, height: 0, stencil: true });
+    const single = gpu.createTarget({ width: 10, height: 0, stencil: true, ids: true });
+    expect(msaa.bytes).toBe(320);
+    expect(single.bytes).toBe(120);
     const dest = gpu.createTarget({ width: 4, height: 4 });
     gpu.resolve(msaa, dest, 0, 0, 0, 0);
     const sizes = fake.textures.slice(before).map((t) => (t.desc as unknown as GPUTextureDescriptor).size as number[]);
