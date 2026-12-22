@@ -64,10 +64,9 @@ export function TraceTable({ entries, live, now, showHandled, showUnhandled, emp
   // The live row's id outlives its record, so a prediction that goes away takes its open state with it.
   if (!live && expanded.has(LIVE_ID)) setExpanded((cur) => new Set([...cur].filter((id) => id !== LIVE_ID)));
 
-  const rows = entries
+  const rows = keepEach(entries, DISPLAY_LIMIT)
     .map(({ seq, record }): TraceRow => ({ id: String(seq), entry: record }))
     .filter(({ entry: e }) => (shownAsHandled(e) ? showHandled : showUnhandled))
-    .slice(-DISPLAY_LIMIT)
     .reverse();
   if (live) rows.unshift({ id: LIVE_ID, entry: live });
 
