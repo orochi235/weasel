@@ -2,7 +2,7 @@ import { isContainingBlock } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockFrame, clientToBlock, containingBlock, isScaled, realRect, zoomOf, type BlockFrame } from './blockFrame';
+import { blockForChildOf, blockFrame, clientToBlock, containingBlock, isScaled, realRect, zoomOf, type BlockFrame } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -27,14 +27,6 @@ const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
 
 /** The containing block an absolutely positioned child of `el` would have. */
-function blockForChildOf(el: Element): Element {
-  const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
-    if (isContainingBlock(at, 'absolute')) return at;
-  }
-  return root;
-}
-
 interface Region {
   left: number;
   top: number;
@@ -132,7 +124,7 @@ export function overlayFrameFor(container: Element | null | undefined): HTMLElem
   if (isFrame(container)) return container;
   // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
   // zoom above an overlay laid out against the viewport still zooms its offsets.
-  if (blockForChildOf(container) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
+  if (blockForChildOf(container, container.ownerDocument) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
   return FRAMES(container);
 }
 
@@ -164,7 +156,7 @@ export function holdOverlayFrame(container: Element, frame: HTMLElement): () => 
  */
 export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTMLElement): DOMRect {
   const container = frame.parentElement;
-  frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container))));
+  frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container, container.ownerDocument))));
   const blockEl = containingBlock(frame);
   const block = blockFrame(blockEl, frame);
   const seen = visibleRegion(blockEl);

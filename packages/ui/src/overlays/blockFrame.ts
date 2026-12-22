@@ -24,21 +24,17 @@ export interface BlockFrame {
 
 const UNSCALED: BlockFrame = { left: 0, top: 0, scaleX: 1, scaleY: 1, insetLeft: 0, insetTop: 0 };
 
-/**
- * The containing block an absolutely or fixed positioned `el` is placed in, by the same reading React Aria's
- * placement makes: the offset parent, or for a fixed element the nearest ancestor that holds positioned
- * descendants. The root element stands for the viewport.
- */
+/** The containing block for a positioned overlay. The root element stands for the viewport. */
 export function containingBlock(el: HTMLElement): Element {
-  const root = el.ownerDocument.documentElement;
-  const parent = el.offsetParent;
-  if (parent) {
-    const body = el.ownerDocument.body;
-    if (parent === body && !isContainingBlock(body, 'absolute')) return root;
-    return parent;
-  }
-  for (let at = drawnParentOf(el); at && at !== root; at = drawnParentOf(at)) {
-    if (isContainingBlock(at, 'fixed')) return at;
+  const position = el.ownerDocument.defaultView?.getComputedStyle(el).position;
+  return blockForChildOf(drawnParentOf(el), el.ownerDocument, position === 'fixed' ? 'fixed' : 'absolute');
+}
+
+export function blockForChildOf(el: Element | null, document: Document, position = 'absolute'): Element {
+  const root = document.documentElement;
+  for (let at = el; at && at !== root; at = drawnParentOf(at)) {
+    const style = at.ownerDocument.defaultView?.getComputedStyle(at);
+    if (style && isContainingBlock(at, style.position ? position : 'fixed', style)) return at;
   }
   return root;
 }
