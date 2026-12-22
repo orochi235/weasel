@@ -91,6 +91,18 @@ describe('replayRecording', () => {
     }
   });
 
+  it('preserves an unheld non-primary touch move', async () => {
+    const recorder = createInputRecorder({ canvas: () => canvas });
+    recorder.start({ profile: 'full' });
+    canvas.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, pointerType: 'touch', pointerId: 2, isPrimary: false,
+    }));
+    const seen = vi.fn();
+    canvas.addEventListener('pointermove', (event) => seen(event.isPrimary));
+    await replayRecording(recorder.stop(), { canvas });
+    expect(seen).toHaveBeenCalledWith(false);
+  });
+
   describe('pacing', () => {
     const events: Recording['events'] = [
       { type: 'pointerdown', t: 0,   clientX: 0, clientY: 0, target: 'canvas' },
