@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -127,6 +127,8 @@ function StoatEditor() {
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
   // --8<-- [end:grid-spacing]
   const [fileStatus, setFileStatus] = useState('');
+  const [documentRevision, setDocumentRevision] = useState(0);
+  const onLoaded = useCallback(() => setDocumentRevision((revision) => revision + 1), []);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
@@ -145,7 +147,7 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus, onLoaded });
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
   const color = colorIndexOf(scene, ID.start);
@@ -240,7 +242,7 @@ function StoatEditor() {
             <TreePanel scene={scene} />
           </SidebarPanel>
           <SidebarPanel title="History">
-            <HistoryPanel scene={scene} />
+            <HistoryPanel key={documentRevision} scene={scene} />
           </SidebarPanel>
         </Sidebar>
       </div>
