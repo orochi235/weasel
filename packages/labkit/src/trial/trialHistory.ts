@@ -1,11 +1,12 @@
-import type { History, Op } from '@weasel-js/core';
-import { createClaims } from '@weasel-js/registry';
+import { type History, type Op, useLatest } from '@weasel-js/core';
+import { createClaims, createEmitter } from '@weasel-js/registry';
 import {
   createContext,
   createElement,
   type ReactNode,
   useCallback,
   useContext,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useState,
@@ -96,11 +97,32 @@ export const TrialHistoryContext = createContext<MountTrialHistory | null>(null)
  */
 export function useTrialHistory(source: TrialHistorySource | null): void {
   const mount = useContext(TrialHistoryContext);
-  // In layout, so a settings write a body makes in its own layout effect already records onto this history.
+  const latest = useLatest(source);
+  const [changes] = useState(createEmitter);
+  const [proxy] = useState<TrialHistorySource>(() => ({
+    canUndo: () => latest.current?.canUndo() ?? false,
+    canRedo: () => latest.current?.canRedo() ?? false,
+    undo: () => latest.current?.undo(),
+    redo: () => latest.current?.redo(),
+    record: (op, label) => latest.current?.record(op, label),
+    subscribe: changes.subscribe,
+    get undoStamp() { return latest.current?.undoStamp?.bind(latest.current); },
+    get redoStamp() { return latest.current?.redoStamp?.bind(latest.current); },
+    get dropRedo() { return latest.current?.dropRedo?.bind(latest.current); },
+    get clear() { return latest.current?.clear?.bind(latest.current); },
+    get batch() { return latest.current?.batch?.bind(latest.current); },
+    get serialize() { return latest.current?.serialize?.bind(latest.current); },
+    get restore() { return latest.current?.restore?.bind(latest.current); },
+  }));
+  const enabled = source !== null;
+  useInsertionEffect(() => {
+    if (enabled) return mount?.(proxy);
+  }, [enabled, mount, proxy]);
   useLayoutEffect(() => {
-    if (!mount || !source) return;
-    return mount(source);
-  }, [mount, source]);
+    const release = source?.subscribe(changes.emit);
+    changes.emit();
+    return release;
+  }, [source, changes]);
 }
 
 const NO_SUBSCRIBE = () => () => {};
@@ -114,7 +136,17 @@ export function useMountedHistory(): MountedTrialHistory {
   const [slot] = useState(() => createClaims<TrialHistorySource>());
   const mount = useCallback<MountTrialHistory>((source) => slot.claim(source).release, [slot]);
   const current = useCallback(() => slot.current() ?? null, [slot]);
-  const history = useSyncExternalStore(slot.subscribe, current, current);
+  const subscribeSlot = useCallback((listener: () => void) => {
+    let active = true;
+    const release = slot.subscribe(() => queueMicrotask(() => {
+      if (active) listener();
+    }));
+    return () => {
+      active = false;
+      release();
+    };
+  }, [slot]);
+  const history = useSyncExternalStore(subscribeSlot, current, current);
   const subscribe = useMemo(
     () => (history ? (listener: () => void) => history.subscribe(listener) : NO_SUBSCRIBE),
     [history],
