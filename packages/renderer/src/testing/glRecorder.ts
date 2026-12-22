@@ -228,6 +228,10 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'isTexture':
         result = args[0] !== null && typeof args[0] === 'object' && liveTextures.has(args[0]);
         break;
+      case 'deleteProgram':
+        attributes.delete(args[0]);
+        uniforms.delete(args[0]);
+        break;
       case 'bindAttribLocation':
         namesOf(attributes, args[0]).set(args[2] as string, args[1] as number);
         break;
