@@ -117,7 +117,7 @@ export function createPixelReadback(
       // is placed so that pixel still sits in the middle of the lens.
       const center = region && regionAt(aim, () => 1, () => 1);
       const data = center && reader.region(region);
-      if (!data) return;
+      if (!data) { drop(); settled(false); return; }
       const place = placementFor(region, center, w, h);
       pending = true;
       // A region read back later also holds the color under the aim.
@@ -132,7 +132,7 @@ export function createPixelReadback(
         },
         () => {
           pending = false;
-          if (!disposed) settled(false);
+          if (!disposed) { drop(); settled(false); }
         },
       );
     },
