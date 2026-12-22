@@ -1,5 +1,6 @@
 import type { FromProcessor, ToProcessor, VoiceProcessorOptions } from '../worklet/protocol';
 import type { FakeAudioContext } from './fakeAudioContext';
+import { stubProperty } from './stubProperty';
 import { node, type FakeNode } from './fakeNode';
 
 /** An `AudioWorkletNode` that records what is posted to it. Its edges are a
@@ -32,7 +33,6 @@ export function installFakeWorklet(ctx: FakeAudioContext): FakeWorklet {
   // one keeps that from reading as an unhandled rejection. Every caller of
   // `addModule` still sees the failure.
   pending.catch(() => {});
-  (ctx as unknown as { audioWorklet: unknown }).audioWorklet = { addModule: () => pending };
 
   class FakeAudioWorkletNode {
     // A constructor returning an object makes `new` yield it, so the node a
@@ -53,19 +53,18 @@ export function installFakeWorklet(ctx: FakeAudioContext): FakeWorklet {
     }
   }
 
-  const g = globalThis as unknown as Record<string, unknown>;
-  const saved = { node: g.AudioWorkletNode, create: URL.createObjectURL, revoke: URL.revokeObjectURL };
-  g.AudioWorkletNode = FakeAudioWorkletNode;
-  URL.createObjectURL = () => 'blob:fake';
-  URL.revokeObjectURL = () => {};
+  const restores = [
+    stubProperty(ctx, 'audioWorklet', { addModule: () => pending }),
+    stubProperty(globalThis, 'AudioWorkletNode', FakeAudioWorkletNode),
+    stubProperty(URL, 'createObjectURL', () => 'blob:fake'),
+    stubProperty(URL, 'revokeObjectURL', () => {}),
+  ];
 
   return {
     nodes,
     _load: (error) => settle?.(error),
     restore() {
-      g.AudioWorkletNode = saved.node;
-      URL.createObjectURL = saved.create;
-      URL.revokeObjectURL = saved.revoke;
+      for (const restore of restores) restore();
     },
   };
 }

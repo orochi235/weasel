@@ -5,6 +5,8 @@ import type { FakeWorkletNode } from './fakeWorklet';
 
 const QUANTUM = 128;
 
+const clockFrame = (ctx: FakeAudioContext): number => ctx.currentTime * ctx.sampleRate;
+
 /** The audio thread behind one `FakeWorkletNode`: the real mixer, run by hand. */
 export interface FakeProcessor {
   /** Render up to the context's clock, taking what was posted at the first
@@ -26,20 +28,21 @@ export function createFakeProcessor(ctx: FakeAudioContext, node: FakeWorkletNode
   const left = new Float32Array(QUANTUM);
   const right = new Float32Array(QUANTUM);
   let taken = 0;
-  let frame = 0;
+  let frame = Math.floor(clockFrame(ctx) / QUANTUM) * QUANTUM;
   let peak = 0;
   const sounding = (): number[] => [...starts].filter(([, at]) => at < frame).map(([id]) => id);
   return {
     sounding,
     peak: () => peak,
     render() {
-      const end = Math.round(ctx.currentTime * ctx.sampleRate);
-      for (; frame < end; frame += QUANTUM) {
+      const end = clockFrame(ctx);
+      for (; frame + QUANTUM <= end; frame += QUANTUM) {
         for (; taken < node.posted.length; taken += 1) {
           const event = node.posted[taken];
           if (event.kind === 'note' || event.kind === 'noise') {
             starts.set(event.id, Math.max(frame, Math.round(event.at * ctx.sampleRate)));
           }
+          if (event.kind === 'dispose') starts.clear();
           const answer = mixer.receive(event, frame);
           if (answer) outbox.push(answer);
         }

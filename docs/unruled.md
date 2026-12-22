@@ -6458,3 +6458,17 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 963: FitLabel form changes
 
 - 2026-12-22 (the fixer's call): `FitLabel` refits when form content changes, including rendered element types, keys, and comparable props. A caller can change the label's key to refit changes hidden in state, callbacks, or class instances.
+
+
+## Audio test fixtures (2026-12-22)
+
+- 2026-12-22 (the fixer's call): the fake buffer source starts no earlier than the context clock and
+  keeps the buffer position already reached when playback rate or detune changes. Recomputing position
+  from the latest rate would rewrite elapsed playback. A zero rate pauses the playhead, and a negative
+  rate moves it toward the beginning.
+
+- 2026-12-22 (the fixer's call): the spectrum helper requires at least one full window and throws
+  on a shorter clip. A zero-padded partial frame would use a different amount of signal from the
+  full frames that the measurement averages.
+- 2026-12-22 (the fixer's call): graph test fixtures reject repeated input port names before
+  creating nodes. A named port identifies one input gain.

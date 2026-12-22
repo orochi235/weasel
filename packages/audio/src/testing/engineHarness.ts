@@ -1,9 +1,7 @@
+import { flush, PASS_MS } from './harnessClock';
 import { createAudioEngine } from '../createAudioEngine';
 import { createFakeAudioContext } from './fakeAudioContext';
 import { fakeTimers } from './fakeTimers';
-
-/** The scheduler's pass length, in ms. */
-const PASS_MS = 25;
 
 /** An unlocked engine on a fake context whose clock only `run` advances. */
 export async function engineHarness() {
@@ -18,7 +16,6 @@ export async function engineHarness() {
     fetchFn: (async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })) as never,
   });
   await engine.unlock();
-  const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
   /** Advance the audio clock by `ms`, in scheduler-sized passes; the last pass
    *  is whatever is left, so the clock lands on `ms` exactly. */
   const run = async (ms: number) => {

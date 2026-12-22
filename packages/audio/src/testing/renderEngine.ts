@@ -11,7 +11,7 @@ export const CENTER_GAIN = Math.SQRT1_2;
  * An offline context reports 'suspended' until it renders, and the engine drops
  * a voice played on a context that is not running, so the context is made to
  * report 'running' from the start. Voices at `when: 0` are booked at the end of
- * the calling task, which is why rendering waits a task first.
+ * the calling task, which is why rendering waits a task after `play` settles.
  */
 export async function renderEngine(
   seconds: number,
@@ -31,7 +31,7 @@ const QUANTUM = 128;
  *  `later.run` is called with the render paused at `later.at` seconds, which
  *  must fall inside the render; with worklet voices, a `later.at` inside the
  *  first render quantum runs during that first hold, since a render cannot
- *  pause twice in one quantum. */
+ *  pause twice in one quantum. The render stays paused until `later.run` settles. */
 export async function renderEngineStereo(
   seconds: number,
   play: (engine: AudioEngine) => void,
@@ -39,10 +39,12 @@ export async function renderEngineStereo(
   opts: Omit<AudioEngineOptions, 'context' | 'setTimer' | 'clearTimer'> = {},
   later?: { at: number; run: (engine: AudioEngine) => void },
 ): Promise<[Float32Array, Float32Array]> {
-  if (later && !(later.at >= 0 && later.at < seconds)) {
-    throw new RangeError(`renderEngineStereo: later.at must fall inside the ${seconds} s render (got ${later.at})`);
+  const frames = Math.round(seconds * rate);
+  const duration = frames / rate;
+  if (later && !(later.at >= 0 && later.at < duration)) {
+    throw new RangeError(`renderEngineStereo: later.at must fall inside the ${duration} s render (got ${later.at})`);
   }
-  const ctx = new OfflineAudioContext(2, Math.round(seconds * rate), rate);
+  const ctx = new OfflineAudioContext(2, frames, rate);
   Object.defineProperty(ctx, 'state', { configurable: true, get: () => 'running' });
   const engine = createAudioEngine({
     ...opts,
@@ -68,7 +70,7 @@ async function render(
 ): Promise<[Float32Array, Float32Array]> {
   const rate = ctx.sampleRate;
   if (worklet) await engine.unlock();
-  play(engine);
+  await play(engine);
   await new Promise((r) => setTimeout(r, 0));
   const pause = async (): Promise<void> => {
     await new Promise((r) => setTimeout(r, 50));
@@ -79,7 +81,7 @@ async function render(
   const laterDone = later && !atHold
     ? ctx.suspend(later.at).then(async () => {
       // Resumed even when `run` throws, or the render never finishes and its error never arrives.
-      try { later.run(engine); } finally { await pause(); }
+      try { await later.run(engine); } finally { await pause(); }
     })
       .then(() => null, (error: unknown) => ({ error }))
     : null;
@@ -90,7 +92,7 @@ async function render(
     const rendering = ctx.startRendering();
     await held;
     try {
-      if (atHold) later.run(engine);
+      if (atHold) await later.run(engine);
     } catch (error) {
       failed = { error };
     }
