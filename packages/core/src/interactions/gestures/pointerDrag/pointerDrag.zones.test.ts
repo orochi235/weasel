@@ -195,22 +195,37 @@ describe('the default ghost', () => {
   });
 });
 
-it('enters a zone on the crossing move and exits once when the zone detaches', () => {
+it('enters a zone on the threshold-crossing move', () => {
   const source = document.body.appendChild(document.createElement('div'));
   const target = document.body.appendChild(document.createElement('div'));
   const onOver = vi.fn();
   const onMove = vi.fn();
   const detach = zone(target, { accepts: () => true, onDrop: vi.fn(), onOver, onMove });
-  const hit = vi.spyOn(document, 'elementFromPoint').mockReturnValue(target);
+  vi.spyOn(document, 'elementFromPoint').mockReturnValue(target);
   const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
   press(result.current, source);
   firePointer('pointermove', 30, 0);
   expect(onOver.mock.calls).toEqual([[true]]);
   expect(onMove).toHaveBeenCalledOnce();
+  firePointer('pointercancel', 30, 0);
+  detach();
+});
+
+it('exits a hovered zone once when the zone detaches before release', () => {
+  const source = document.body.appendChild(document.createElement('div'));
+  const target = document.body.appendChild(document.createElement('div'));
+  const onOver = vi.fn();
+  const detach = zone(target, { accepts: () => true, onDrop: vi.fn(), onOver });
+  const hit = vi.spyOn(document, 'elementFromPoint').mockReturnValue(target);
+  const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  press(result.current, source);
+  firePointer('pointermove', 30, 0);
+  firePointer('pointermove', 40, 0);
+  expect(onOver.mock.calls).toEqual([[true]]);
   detach();
   target.remove();
   hit.mockReturnValue(null);
-  firePointer('pointerup', 30, 0);
+  firePointer('pointerup', 40, 0);
   expect(onOver.mock.calls).toEqual([[true], [false]]);
 });
 
