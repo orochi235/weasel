@@ -20,11 +20,16 @@ export interface CloneSource<C> extends Extract<LensSource<C>, { produces: 'dom'
 interface Placement {
   root: HTMLElement;
   framed: FramedRoot | null;
+  selected?: HTMLElement;
 }
 
 /** The root under `client`, skipping every lens's copy and any root holding the lens itself, which would copy its own
  *  copy on every frame; found with the lens layer stood down. A frame on top hands over its whole document. */
-function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placement | null {
+function rootAt(
+  slot: HTMLElement,
+  client: LoupePoint,
+  selector: string | undefined,
+): Placement | null {
   const stack = probeUnderLens(
     slot,
     'beneath',
@@ -33,8 +38,12 @@ function rootAt(slot: HTMLElement, client: LoupePoint, selector: string): Placem
   for (const el of stack) {
     if (el.closest(`[${LENS_COPY_ATTR}]`)) continue;
     const framed = framedRootAt(el, client);
-    if (framed) return { root: framed.root, framed };
-    const root = el.closest<HTMLElement>(selector);
+    if (framed) {
+      if (selector === undefined) return { root: framed.root, framed };
+      const selected = framed.hit.closest<HTMLElement>(selector);
+      if (selected) return { root: framed.root, framed, selected };
+    }
+    const root = el.closest<HTMLElement>(selector ?? '.lk-trial__body');
     if (root && !root.contains(slot)) return { root, framed: null };
   }
   return null;
@@ -168,6 +177,7 @@ class CloneCell {
   private root: HTMLElement | null = null;
   /** Where the root lies when it is a frame's document. */
   private framed: FramedRoot | null = null;
+  private selected: HTMLElement | undefined;
   private copy: Element | null = null;
   private controls: (() => void) | null = null;
   private readonly watch =
@@ -185,7 +195,7 @@ class CloneCell {
   constructor(
     private readonly slot: HTMLElement,
     private request: LensSourceRequest<unknown>,
-    private readonly selector: string,
+    private readonly selector: string | undefined,
     /** Asks the source for a frame, on which it calls {@link frame}. */
     private readonly want: () => void,
   ) {
@@ -206,6 +216,7 @@ class CloneCell {
   place(): void {
     const found = rootAt(this.slot, this.request.reticle, this.selector);
     const root = found?.root ?? null;
+    this.selected = found?.selected;
     if (root !== this.root) {
       this.unwatch();
       this.root = root;
@@ -251,6 +262,7 @@ class CloneCell {
   private position(): void {
     const root = this.root;
     if (!root) return;
+    const selected = this.selected?.getBoundingClientRect();
     const { local, scale, width, height } = this.framed
       ? framedView(this.framed)
       : rootView(root, this.request.reticle);
@@ -266,6 +278,10 @@ class CloneCell {
     set('--lk-copy-y', size.height / 2 - local.y * ky);
     this.box.style.setProperty('--lk-copy-kx', String(kx));
     this.box.style.setProperty('--lk-copy-ky', String(ky));
+    const clip = selected
+      ? `inset(${selected.top}px ${width - selected.right}px ${height - selected.bottom}px ${selected.left}px)`
+      : '';
+    this.box.style.clipPath = clip;
   }
 
   private recopy(): void {
@@ -325,7 +341,7 @@ class CloneCell {
  * blocky, and a WebGL canvas that does not preserve its drawing buffer copies blank.
  */
 export function createCloneSource<C>(options: CloneSourceOptions): CloneSource<C> {
-  const selector = options.root ?? '.lk-trial__body';
+  const selector = options.root;
   const cells = new Set<CloneCell>();
   const flush = () => {
     for (const cell of cells) if (cell.wants()) cell.frame();
