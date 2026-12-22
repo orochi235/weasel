@@ -64,6 +64,15 @@ export function startIndex(options: StartIndexOptions): () => void {
   /** `init`, `config`, `state` and `globals` messages received, as the shell counts them for a fault's `seq`. */
   let seq = 0;
   let revision = 0;
+  let failed = false;
+  let announced = false;
+
+  const reportFault = (error: unknown) => {
+    failed = true;
+    cancelAnnounce?.();
+    cancelAnnounce = undefined;
+    send(fault('render', error, seq));
+  };
 
   const render = (): void => {
     if (!globals) return;
@@ -75,7 +84,7 @@ export function startIndex(options: StartIndexOptions): () => void {
       open: (id) => send({ type: 'open', id }),
     });
     root.render(
-      <PageBoundary resetKey={revision} onError={(error) => send(fault('render', error, seq))}>
+      <PageBoundary resetKey={revision} onError={reportFault}>
         <IndexPage env={env} render={options.bundle.render} />
       </PageBoundary>,
     );
@@ -95,14 +104,21 @@ export function startIndex(options: StartIndexOptions): () => void {
         try {
           globals = msg.globals;
           setup.applyGlobals?.(globals, globalsTarget);
+          failed = false;
           revision += 1;
           flushSync(render);
         } catch (error) {
-          send(fault('render', error, seq));
+          reportFault(error);
           break;
         }
+        if (failed) break;
         services.vars.scan();
-        cancelAnnounce ??= afterPaint(wrapper, () => send({ type: 'rendered' }));
+        if (!announced) {
+          cancelAnnounce ??= afterPaint(wrapper, () => {
+            announced = true;
+            send({ type: 'rendered' });
+          });
+        }
         break;
       case 'a11y.run':
         void auditElement(wrapper).then((outcome) => send({ type: 'a11y', id: msg.id, ...outcome }));
