@@ -1,0 +1,278 @@
+{
+ "run": 893,
+ "areas": [
+  {
+   "area": "devtools.toolkit",
+   "ledgerCommit": "f93b57052d15f2a0fa558948cf98622d4121b6c0",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce0ac88524d362112300b0109afec830327a325c",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/draw/src/dev/toolkit/ResolutionWidget.tsx",
+        "apps/draw/src/dev/toolkit/useToolReflection.ts",
+        "apps/draw/src/dev/ToolkitBuilder.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 062b927c11 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "062b927c11"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour893-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3573,
+       "total": 3573
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.08593498461538461,
+     "minutes": 1.7054333333333334
+    }
+   ]
+  },
+  {
+   "area": "devtools",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce0ac88524d362112300b0109afec830327a325c",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/client.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/client.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/client.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/protocol.ts",
+        "packages/devtools/src/page/messageShape.ts",
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/page/session.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/DevtoolsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/DevtoolsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/devtools-extension/src/background/relay.ts",
+        "apps/devtools-extension/src/panel/portTransport.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/history.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/hooks.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/trace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 130e494454 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "130e494454"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 1a0e240f4f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "1a0e240f4f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 1a0e240f4f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "1a0e240f4f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed aae68a5a5a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "aae68a5a5a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 116f553f6a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "116f553f6a"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 2749b549c5 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "2749b549c5"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed ddab06c1dd (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ddab06c1dd"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 981f05da4a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "981f05da4a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 773a63ee58 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "773a63ee58"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 4ec0d64c34 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "4ec0d64c34"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 788dc8e692 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "788dc8e692"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour893-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3573,
+       "total": 3573
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9452848307692308,
+     "minutes": 18.759766666666668
+    }
+   ]
+  },
+  {
+   "area": "devtools.page.transport",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ce0ac88524d362112300b0109afec830327a325c",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/devtools/src/client.ts",
+        "packages/devtools/src/page/messageShape.ts",
+        "packages/devtools/src/page/session.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed aae68a5a5a (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "aae68a5a5a"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour893-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 44,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3573,
+       "total": 3573
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.08593498461538461,
+     "minutes": 1.7054333333333334
+    }
+   ]
+  }
+ ],
+ "commit": "ce0ac88524d362112300b0109afec830327a325c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T16:03:13.229Z"
+}
