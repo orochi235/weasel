@@ -34,6 +34,14 @@ const tagText = (scene: PagedScene, end: 'from' | 'to') =>
 const moveTo = (scene: PagedScene, id: string, x: number) => dragTo(scene, id, x);
 
 describe('off-page markers in a scene', () => {
+  it('splits a connector after a dependency-only retarget across pages', () => {
+    const scene = pagedScene([box('a', 20), box('b', 120), box('c', 300), connector('ab', 'a', 'b')]);
+    installOffPageMarkers(scene, { look: () => LOOK });
+    expect(trait(scene).offPage).toBeUndefined();
+    scene.setDependsOn('ab' as never, ['a', 'c'] as never);
+    expect(trait(scene).offPage).toMatchObject({ from: 'p1', to: 'p2' });
+  });
+
   it('splits a connector when a drag takes one end onto another page, which takes the end in and the connector into the run', () => {
     const { scene } = load();
     expect(scene.get('b' as never)!.parent).toBe('p1');

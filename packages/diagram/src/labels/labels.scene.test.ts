@@ -43,6 +43,15 @@ const labelBox = (scene: LabelScene) => documentPose(scene, scene.get('ab/label'
 const overlaps = (a: RectPose, b: RectPose) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 describe('label placement in a scene', () => {
+  it('re-places a label after a dependency-only retarget puts it on an obstacle', () => {
+    const { scene, move } = load();
+    scene.add(box('d', 400, 200) as never);
+    move('c', { x: 215, y: 65, width: 80, height: 140 });
+    expect(labelOf(scene).placed).toBeUndefined();
+    scene.setDependsOn('ab' as never, ['a', 'd'] as never);
+    expect(labelOf(scene).placed).toBeDefined();
+  });
+
   it('re-places a label a move covers, in the move’s own entry, and undo puts it back', () => {
     const { scene, move } = load();
     const cover = { x: 230, y: -10, width: 40, height: 24 };
