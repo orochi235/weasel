@@ -2,7 +2,7 @@ import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { createDeleteOp, type PlacedNode } from './delete';
 import { registerKitOpFactory } from './registry';
-import { parentOf, resolveSlot, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
+import { parentOf, resolveSlot, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
 
 interface InsertAdapter<TNode> extends OrderedReader {
   removeNode(id: string): void;
@@ -38,7 +38,7 @@ export interface InsertArgs<TNode extends { id: string }> {
  *  of `node`. */
 export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TNode>): InsertOp {
   const { node, label, cascaded } = args;
-  const slot: SiblingSlot = args.slot ?? slotFromIndex(args.index);
+  const slot: CapturedSiblingSlot = args.slot ?? slotFromIndex(args.index);
   return {
     name: 'insert',
     args: { node, label, slot, ...(cascaded ? { cascaded } : {}) },
@@ -46,7 +46,7 @@ export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TN
     apply(adapter) {
       const a = adapter as InsertAdapter<TNode>;
       const insertRoot = (): void => {
-        a.insertNode(node, resolveSlot(a.getChildren(parentOf(node)), slot));
+        a.insertNode(node, resolveSlot(a.getChildren(slot.parentId === undefined ? parentOf(node) : slot.parentId), slot));
       };
       if (!cascaded || cascaded.length === 0) return insertRoot();
       writeWithRollback((onRollback) => {
