@@ -36,7 +36,7 @@ function registerAtlas(family: string, lazy = false): Promise<void> {
   global.createImageBitmap = vi.fn().mockResolvedValue({
     width: 512, height: 512, close: vi.fn(),
   } as unknown as ImageBitmap);
-  return registerFont(family, { lazy }, `/${family}.json`, `/${family}.png`);
+  return registerFont(family, {}, `/${family}.json`, `/${family}.png`, { lazy });
 }
 
 const POSE = { x: 10, y: 20, width: 600, height: 200 };
