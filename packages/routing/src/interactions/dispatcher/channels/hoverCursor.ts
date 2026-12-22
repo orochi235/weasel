@@ -83,12 +83,6 @@ function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']):
   return () => pointersHeld() === 0 || anyBinding(ctxNow(), (s) => s.kind === 'hover' && s.held !== undefined);
 }
 
-/** `at`, routed to the view under it when no pointer is held: the route may still be a released drag's. A held pointer keeps the view it is pinned to. */
-function routeIdle(core: Pick<DispatchCore, 'routeAt'>, pointersHeld: () => number, at: Hover): Hover {
-  if (pointersHeld() === 0) core.routeAt(null, at.clientX, at.clientY);
-  return at;
-}
-
 /** The cursor an idle pointer at `h` shows, `whereAt` answering what the last hover found there, with the trace
  *  offered what a press there would do. */
 function idleCursor(
@@ -134,86 +128,103 @@ function flyingOn(core: Pick<DispatchCore, 'dispatcherNow'>, dispatchers: () => 
   return dispatchers().find((d) => d.inFlight().size > 0) ?? null;
 }
 
-export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): HoverCursorInput {
+function hoverPainting(
+  core: DispatchCore,
+  src: HoverCursorSources,
+  point: () => Hover | null,
+  whereAt: (at: Hover) => UnderPointer | undefined,
+) {
+  const { canvas, ctxNow, dispatcherNow } = core;
   const { paintedCursor, pointersHeld } = src;
-  const { canvas, dispatcherNow, ctxNow } = core;
   const override = cursorOverride(canvas, paintedCursor, src.cursorSink ?? (() => undefined));
-  let last: Hover | null = null;
-  let lastPointer: number | null = null;
-  const over = new Map<number, Hover>();
-  /** Whether a gesture was in flight at the last notify. */
-  let flying = false;
-  const outside = new Set<number>();
-  /** What the last move found under the pointer, so its hover and its cursor hit-test once. */
-  const reports = hoverReports(core, pointersHeld);
-  const heard = hoverHeard(pointersHeld, ctxNow);
 
-  /** Mid-gesture, the in-flight action's cursor, and no prediction of what a press would do. */
+  const place = (at: Hover): void => {
+    const painted = paintedCursor();
+    if (!painted?.active() || !canvas) return;
+    const local = core.toCanvasLocal(at.clientX, at.clientY);
+    painted.setPointer(local.x, local.y);
+  };
+
   const showFlying = (on: Dispatcher): void => {
     ctxNow().trace?.setLive(null);
     override.apply(on.inFlightCursor());
   };
 
-  const resolve = (reuseHit: boolean): void => {
-    if (!canvas || !last) return;
-    const on = flyingOn(core, src.dispatchers);
-    if (pointersHeld() > 0 || on) {
-      showFlying(on ?? dispatcherNow());
-      return;
-    }
-    override.apply(idleCursor(core, last, reuseHit ? reports.whereAt : undefined));
-  };
-
-  /** Place a painted cursor at the pointer, after the cursor is chosen: a position written ahead of the choice that
-   *  first selects a painted cursor is discarded. Guarded on `active()`, so a CSS cursor costs no layout read. */
-  const placePainted = (): void => {
-    const painted = paintedCursor();
-    if (!painted?.active() || !canvas || !last) return;
-    const local = core.toCanvasLocal(last.clientX, last.clientY);
-    painted.setPointer(local.x, local.y);
-  };
-
   const refresh = (reuseHit = false): void => {
-    resolve(reuseHit);
-    placePainted();
+    const at = point();
+    if (!canvas || !at) return;
+    const on = flyingOn(core, src.dispatchers);
+    if (pointersHeld() > 0 || on) showFlying(on ?? dispatcherNow());
+    else override.apply(idleCursor(core, at, reuseHit ? whereAt : undefined));
+    place(at);
   };
-  // A tick later, so state the event changed (hotkey stack, active tool,
-  // selection) has committed before the prediction reruns.
+
+  // Wait for changes the input made to commit before rerunning prediction.
   const refreshSoon = (): void => {
     setTimeout(() => { if (!core.disposed()) refresh(); }, 0);
   };
 
+  let flying = false;
+  return {
+    refresh, refreshSoon,
+    changed() {
+      const was = flying;
+      const on = flyingOn(core, src.dispatchers);
+      flying = on !== null;
+      const at = point();
+      if (!canvas || !at) return;
+      if (on) {
+        showFlying(on);
+        place(at);
+      } else if (was) refreshSoon();
+    },
+    clear() {
+      if (point()) {
+        ctxNow().trace?.setLive(null);
+        paintedCursor()?.clearPointer();
+      }
+      override.clear();
+    },
+  };
+}
+
+export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): HoverCursorInput {
+  const { pointersHeld } = src;
+  let last: Hover | null = null;
+  let lastPointer: number | null = null;
+  const over = new Map<number, Hover>();
+  const outside = new Set<number>();
+  const reports = hoverReports(core, pointersHeld);
+  const heard = hoverHeard(pointersHeld, core.ctxNow);
+  const paint = hoverPainting(core, src, () => last, reports.whereAt);
+
   const clear = (): void => {
-    if (last) {
-      ctxNow().trace?.setLive(null);
-      paintedCursor()?.clearPointer();
-    }
+    paint.clear();
     reports.forget();
     last = null;
     lastPointer = null;
     over.clear();
-    outside.clear();
-    override.clear();
   };
 
-  /** The resting pointer's modifiers are now `m`. */
   const remod = (m: Mods): void => {
-    if (!last) return;
-    const prev = last;
-    for (const [id, at] of over) over.set(id, { ...at, altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey });
-    last = lastPointer === null ? null : over.get(lastPointer) ?? null;
-    if (!last) return;
-    const changed = prev.altKey !== last.altKey || prev.ctrlKey !== last.ctrlKey
-      || prev.metaKey !== last.metaKey || prev.shiftKey !== last.shiftKey;
-    // A modifier changing over a resting pointer is a hover with new modifiers.
-    if (changed && heard()) reports.hover(routeIdle(core, pointersHeld, last));
-    refreshSoon();
+    if (!last || lastPointer === null) return;
+    const changed = last.altKey !== m.altKey || last.ctrlKey !== m.ctrlKey
+      || last.metaKey !== m.metaKey || last.shiftKey !== m.shiftKey;
+    const mods = { altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey };
+    const next = { ...last, ...mods };
+    for (const [id, at] of over) over.set(id, id === lastPointer ? next : { ...at, ...mods });
+    last = next;
+    if (changed) {
+      core.routeAt(lastPointer, next.clientX, next.clientY);
+      if (heard()) reports.hover(next);
+    }
+    paint.refreshSoon();
   };
 
   const reportMove = (at: Hover): void => {
     if (heard()) reports.hover(at);
     else reports.unheard();
-    refresh(true);
+    paint.refresh(true);
   };
 
   const leave = (e?: PointerEvent): void => {
@@ -221,9 +232,9 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       over.delete(e.pointerId);
       if (e.pointerId !== lastPointer) return;
     }
-    reports.leave(last);
     const next = e ? [...over.entries()].at(-1) : undefined;
     if (!next) {
+      reports.leave(last);
       clear();
       return;
     }
@@ -234,7 +245,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
 
   return {
     moved(e) {
-      if (capturedMoveOf(canvas, e) === 'outside') {
+      if (capturedMoveOf(core.canvas, e) === 'outside') {
         leave(e);
         outside.add(e.pointerId);
         return;
@@ -251,30 +262,23 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       const at = hoverOf(e);
       if (e.pointerId !== lastPointer && lastPointer !== null) {
         if (over.has(e.pointerId)) over.set(e.pointerId, at);
-        refreshSoon();
+        paint.refreshSoon();
         return;
       }
       last = at;
       lastPointer = e.pointerId;
       over.set(lastPointer, at);
-      reports.released(routeIdle(core, pointersHeld, at));
-      refreshSoon();
+      core.routeAt(e.pointerId, at.clientX, at.clientY);
+      reports.released(at);
+      paint.refreshSoon();
     },
     onLeave: leave,
     onKey: remod,
     blurred: () => { remod(NO_MODS); },
-    changed() {
-      const was = flying;
-      const on = flyingOn(core, src.dispatchers);
-      flying = on !== null;
-      if (!canvas || !last) return;
-      if (on) {
-        showFlying(on);
-        placePainted();
-      }
-      // The last gesture ended with no release or keyup over the pointer to resolve the idle cursor.
-      else if (was) refreshSoon();
+    changed: paint.changed,
+    clear() {
+      outside.clear();
+      clear();
     },
-    clear,
   };
 }

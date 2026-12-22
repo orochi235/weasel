@@ -64,4 +64,17 @@ describe('hoverCursorInput', () => {
       vi.useRealTimers();
     }
   });
+  it('keeps the resting hover through another pointer’s release and leave', () => {
+    vi.useFakeTimers();
+    try {
+      const { canvas, input, pointer } = setup();
+      input.moved(pointer('pointermove', 10));
+      input.released(pointer('pointerup', 130, 2));
+      input.onLeave(pointer('pointerleave', 130, 2));
+      vi.runAllTimers();
+      expect(canvas.style.cursor).toBe('copy');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
