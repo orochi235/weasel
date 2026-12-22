@@ -1,11 +1,11 @@
 # d3: saturation
 
-Repeated blind reviews of the area `d3` (14 files, 1318 lines) at the frozen commit
+Repeated blind reviews of the area `d3` (15 files, 1318 lines) at the frozen commit
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.44. `skulkr scour report d3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
+Stopped: D24 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report d3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,7 +23,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | claude |        5 |   3 |       13 |   7 |   2 |       23.2 |   10.2 |    23.3% | $1.02 |    $0.45 |     3.7 |
 |   7 | claude |        5 |   0 |       13 |   4 |   5 |       14.4 |    1.4 |     9.1% | $1.25 |    $0.55 |     4.8 |
 |   8 | codex  |        1 |   0 |       13 |   4 |   5 |       14.4 |    1.4 |     9.2% | $0.15 |    $0.56 |     0.2 |
-|   9 | codex  |       14 |   9 |       22 |  11 |   6 |       31.0 |    9.0 |    21.0% | $0.25 |    $0.34 |     2.2 |
+|   9 | codex  |       14 |   9 |       22 |  11 |   7 |       29.7 |    7.7 |    21.1% | $0.25 |    $0.34 |     2.2 |
+|  10 | codex  |       11 |  11 |       33 |  22 |   7 |       64.1 |   31.1 |    36.7% | $0.36 |    $0.24 |     1.7 |
+|  11 | codex  |        6 |   1 |       34 |  18 |  12 |       46.3 |   12.3 |    25.6% | $0.34 |    $0.24 |     1.6 |
+|  12 | codex  |        7 |   3 |       37 |  21 |   8 |       62.3 |   25.3 |    28.5% | $0.32 |    $0.23 |     1.5 |
+|  13 | codex  |        9 |   2 |       39 |  20 |  11 |       55.8 |   16.8 |    23.5% | $0.33 |    $0.23 |     1.6 |
+|  14 | codex  |       11 |   5 |       44 |  24 |  10 |       70.7 |   26.7 |    25.3% | $0.36 |    $0.21 |     2.2 |
 
 ## Estimates
 
@@ -32,8 +37,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |         9 |       22 |        9.0 |   11.7 |    34.7% |       – |
-| codex × claude | Chapman   |         – |       22 |       33.7 |   11.7 |        – |       5 |
+| codex          | Chao2     |         5 |       23 |       49.1 |   26.1 |    28.7% |       – |
+| all sources    | Chao2     |        14 |       44 |       14.0 |   51.2 |    53.8% |       – |
+| codex × claude | Chapman   |         – |       44 |       95.2 |   51.2 |        – |       4 |
 
 ## Defects
 
@@ -44,11 +50,11 @@ Each source's column counts the occasions that found the defect.
 | D1  | A throwing pose or delay callback during end() leaves scheduled set, so later items never launch and a second end() returns a promise that never resolves              | packages/d3/src/transition.ts:232 (schedule/end)                                                                     |     1 |     1 |      4 | medium   |
 | D2  | A start listener that interrupts its own transition still lets spawn launch the tween, which writes to a live node and can interrupt a competing transition            | packages/d3/src/transitionRuns.ts:51 (spawn/prepare)                                                                 |     1 |     3 |      2 | medium   |
 | D3  | interrupt(name) on a stale selection matches only by ID and cancels a replacement node's transition under the reused ID                                                | packages/d3/src/selection.ts:64 (interrupt)                                                                          |     1 |     2 |      0 | medium   |
-| D4  | A transition chained after a parent that dropped an item never ends and leaves that item tracked on its node                                                           | packages/d3/src/transition.ts:265 (makeStage, chain); packages/d3/src/transition.ts:236 (schedule, child branch)     |     2 |     1 |      6 | medium   |
+| D4  | A transition chained after a parent that dropped an item never ends and leaves that item tracked on its node                                                           | packages/d3/src/transition.ts:265 (makeStage, chain); packages/d3/src/transition.ts:236 (schedule, child branch)     |     2 |     2 |      6 | medium   |
 | D5  | The first transition after a join tweens from the join-time pose, so a node still moving under an older transition jumps back when the new one starts                  | packages/d3/src/transition.ts:73 (seedFromPoses); packages/d3/src/bind.ts:156 (priorPosesOf)                         |     2 |     0 |      2 | medium   |
 | D6  | An update datum whose .pose() returns undefined writes an undefined pose, while an entering datum with the same answer is refused                                      | packages/d3/src/bind.ts:146 (joinValues); packages/d3/src/bind.ts:186 (applyJoin)                                    |     2 |     0 |      3 | low      |
 | D7  | A custom tween over a numeric array or record with no interpolate throws on its first tick                                                                             | packages/d3/src/transitionTweens.ts:64 (customTweenJob)                                                              |     3 |     0 |      2 | medium   |
-| D8  | A user callback that throws while an item starts (runItem → prepare) leaves the transition hung, never ending                                                          | packages/d3/src/transition.ts:204 (runItem → prepare → itemEnds/itemJobs)                                            |     3 |     1 |      2 | medium   |
+| D8  | A user callback that throws while an item starts (runItem → prepare) leaves the transition hung, never ending                                                          | packages/d3/src/transition.ts:204 (runItem → prepare → itemEnds/itemJobs)                                            |     3 |     0 |      2 | medium   |
 | D9  | A pose transition between path poses that pathPoseDescriptor.lerp cannot pair dies on its first frame and leaves the node at its pre-join pose                         | packages/d3/src/transitionTweens.ts:41 (poseTweenJob interpolate); packages/d3/src/transition.ts:84 (seedFromPoses)  |     4 |     0 |      1 | medium   |
 | D10 | Two transitions chained off one stage interrupt each other, and both report 'interrupt'                                                                                | packages/d3/src/transitionRuns.ts:64 (launch); packages/d3/src/transition.ts:270 (chain)                             |     4 |     0 |      1 | low      |
 | D11 | An earlier-created transition that starts on a node interrupts a later-created transition still waiting on it, the reverse of d3's rule that the newer transition wins | packages/d3/src/transitionRuns.ts:66 (launch → interruptNode); packages/d3/src/liveTransitions.ts:24 (interruptNode) |     6 |     0 |      2 | medium   |
@@ -63,3 +69,25 @@ Each source's column counts the occasions that found the defect.
 | D20 | Entering without a payload mapper can write data that violates the scene's data type.                                                                                  | packages/d3/src/bind.ts:150 (joinValues)                                                                             |     9 |     1 |      0 | medium   |
 | D21 | Sparse input creates phantom items that prevent the transition from ending.                                                                                            | packages/d3/src/bind.ts:237 (keysOf)                                                                                 |     9 |     1 |      0 | low      |
 | D22 | A duration-only transition keeps running after its node is removed.                                                                                                    | packages/d3/src/transition.ts:153 (itemJobs)                                                                         |     9 |     1 |      0 | low      |
+| D23 | A join cancels exit transitions that its own scene subscribers started during the join                                                                                 | packages/d3/src/bind.ts:94 (d3Bind.join)                                                                             |    10 |     1 |      0 | medium   |
+| D24 | An exit callback can receive ids that no longer exist, which makes join throw                                                                                          | packages/d3/src/bind.ts:224 (exitSelection)                                                                          |    10 |     5 |      0 | medium   |
+| D25 | A join selection can adopt a replacement node created by a scene subscriber                                                                                            | packages/d3/src/bind.ts:96 (d3Bind.join)                                                                             |    10 |     4 |      0 | medium   |
+| D26 | Rolling back an outer scene batch around a join leaves a pending exit canceled                                                                                         | packages/d3/src/bind.ts:94 (d3Bind.join)                                                                             |    10 |     3 |      0 | medium   |
+| D27 | A canceled lazy removal registers live entries that are never cleared when it is started                                                                               | packages/d3/src/transition.ts:299 (makeStage.schedule)                                                               |    10 |     4 |      0 | medium   |
+| D28 | A canceled lazy transition can still consume and rewind a joined pose when it is scheduled                                                                             | packages/d3/src/transition.ts:292 (makeStage.schedule)                                                               |    10 |     2 |      0 | medium   |
+| D29 | A transition can spawn tweens after its interrupt teardown has finished                                                                                                | packages/d3/src/transitionRuns.ts:58 (createItemRuns.launch)                                                         |    10 |     5 |      0 | medium   |
+| D30 | A disposed animator leaves delayed transitions waiting because their timers sit outside its teardown                                                                   | packages/d3/src/transitionRuns.ts:42 (createItemRuns.wait)                                                           |    10 |     3 |      0 | medium   |
+| D31 | A start listener that changes the pose does so after the tween has already sampled it, so the tween starts from a stale pose                                           | packages/d3/src/transition.ts:232 (createItemRunner)                                                                 |    10 |     1 |      0 | medium   |
+| D32 | A lazy transition reads its default target from a later scene edit instead of the joined pose                                                                          | packages/d3/src/transition.ts:83 (seedFromPoses)                                                                     |    10 |     1 |      0 | medium   |
+| D33 | The transition test rig's play advances the clock past the requested time                                                                                              | packages/d3/src/transitionRig.fixture.ts:56 (createTransitionRig.play)                                               |    10 |     2 |      0 | low      |
+| D34 | A running tween can overwrite the pose committed by a later plain join                                                                                                 | packages/d3/src/bind.ts:94 (d3Bind.join)                                                                             |    11 |     1 |      0 | medium   |
+| D35 | interrupt on a replacement node's selection cancels transitions belonging to the old node that had the same id                                                         | packages/d3/src/selection.ts:67 (createSelection.interrupt)                                                          |    12 |     1 |      0 | low      |
+| D36 | Interrupting a selection from its seed-pose scene notification misses the transition being started, which then runs anyway                                             | packages/d3/src/transition.ts:292 (makeStage.schedule)                                                               |    12 |     2 |      0 | medium   |
+| D37 | A start listener that starts a replacement transition lets the older transition carry on and interrupt that replacement                                                | packages/d3/src/transition.ts:233 (createItemRunner)                                                                 |    12 |     1 |      0 | low      |
+| D38 | A transition started from an earlier join's selection seeds stale poses and undoes a later join's pose update                                                          | packages/d3/src/transition.ts:80 (seedFromPoses)                                                                     |    13 |     1 |      0 | medium   |
+| D39 | Interrupting a completed stage is not remembered, so children chained from it afterwards are not canceled                                                              | packages/d3/src/transitionProgress.ts:111 (createTransitionProgress.cancel)                                          |    13 |     1 |      0 | low      |
+| D40 | Custom scene geometry silently falls back to rectangle interpolation in a selection's transition                                                                       | packages/d3/src/selection.ts:49 (createSelection.transition)                                                         |    14 |     1 |      0 | medium   |
+| D41 | Removing a mark during a tween factory can still report start and interrupt another run                                                                                | packages/d3/src/transition.ts:232 (createItemRunner.prepare)                                                         |    14 |     1 |      0 | medium   |
+| D42 | A transition can remove a node after its handle has been interrupted                                                                                                   | packages/d3/src/transitionProgress.ts:70 (createTransitionProgress.finish)                                           |    14 |     1 |      0 | medium   |
+| D43 | Empty typed scene layer names are rejected as absent                                                                                                                   | packages/d3/src/bind.ts:80 (d3Bind.join)                                                                             |    14 |     1 |      0 | low      |
+| D44 | Interrupting a transition from a pose callback can emit start after interrupt                                                                                          | packages/d3/src/transition.ts:233 (createItemRunner.prepare)                                                         |    14 |     1 |      0 | medium   |

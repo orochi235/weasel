@@ -1,0 +1,343 @@
+{
+ "run": 951,
+ "areas": [
+  {
+   "area": "d3",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/liveTransitions.ts",
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/liveTransitions.ts",
+        "packages/d3/src/transitionRuns.ts",
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionRuns.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionRuns.ts",
+        "packages/d3/src/liveTransitions.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transition.ts",
+        "packages/animator/src/types.ts",
+        "packages/animator/src/createHostedAnimator.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/d3/src/transitionRuns.ts",
+        "packages/d3/src/liveTransitions.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/bind.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/bind.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/d3/src/bind.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/bind.ts",
+        "packages/d3/src/selection.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/bind.ts",
+        "packages/d3/src/selection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Keeping the joined pose during a running tween (scour) — fixed `9a9eb30f84`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Replacement selection interrupts the old node’s transition (scour) — fixed `4f34c96c05`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Start listeners run after pose sampling (scour) — fixed `eeeb682860`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Replacing a mark during tween preparation disrupts its replacement’s transition (scour) — fixed `84ff77aa3c`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A transition started from a start listener can lose to the transition it replaces (scour) — fixed `eeeb682860`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A canceled lazy transition rewinds a joined pose (scour) — fixed `f35583ab35`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Interrupts during seed notification miss the transition (scour) — fixed `f35583ab35`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Starting a canceled lazy removal leaks live entries (scour) — fixed `f35583ab35`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Interrupting a completed transition misses children chained later (scour) — fixed `5b1dfb4855`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Animator disposal leaves delayed transitions pending (scour, animator clock rule recorded in `docs/unruled.md`) — fixed `53cc19e31b`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] A transition can spawn tweens after interruption (scour) — fixed `eeeb682860`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Empty layer IDs are rejected (scour, verified with a throwaway test) — fixed `39c4d62ab7`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A join adopts a subscriber-created replacement (scour) — fixed `f480e01c9d`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Exit callbacks receive marks removed by a subscriber (scour) — fixed `f480e01c9d`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] An earlier selection can rewind a later join (scour) — fixed `e2e6b56c4f`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] A lazy transition uses a later edit as its default target (scour) — fixed `e2e6b56c4f`",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour951-d3-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 28,
+       "total": 28
+      },
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0805935,
+     "minutes": 11.404466666666666
+    },
+    {
+     "n": 2,
+     "on": "db5295582b4d133d3ceea11365649e7133d4a978",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/pendingRemovals.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/types.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionProgress.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionRemoval.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/d3/src/transitionRig.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Join cancels subscriber-started removals | scour | not a defect (no longer applies). The join snapshots pending removals and node incarnations before notifying subscribers, then cancels only registrations from that snapshot.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Animated custom poses default to rectangle interpolation | scour | fixed 528bed5cfa. The descriptor requirement is enforced by the binding types and recorded in `docs/unruled.md`.",
+       "sha": "528bed5cfa"
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "[D44] Pose callback can cause start after interrupt | scour | not a defect (no longer applies). The stage emits `start` before sampling pose and tween callbacks, and checks whether the item is still active before launching its jobs.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A released transition removal can still delete a mark | scour | fixed 7fba2f97d8. Regression tests cover both parent interruption and a join reclaiming the mark.",
+       "sha": "7fba2f97d8"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Test playback overshoots the requested time | scour | fixed d56dd90678. Verified partial, exact, short, and zero-length playback with a throwaway script.",
+       "sha": "d56dd90678"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour951-d3-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 28,
+       "total": 28
+      },
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.2196319999999998,
+     "minutes": 3.8486333333333334
+    }
+   ]
+  }
+ ],
+ "commit": "1494d881b4114bda53999b3d6ca836de4a5407cf",
+ "on": "main",
+ "started": "2026-12-22T19:38:48.106Z"
+}
