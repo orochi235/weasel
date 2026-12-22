@@ -4,9 +4,10 @@
  * glyph's outline, and setting it where the renderer's outline tier puts it.
  */
 import { fillHasInk, paintKey, strokeKey, type Stroke, type Fill } from '@weasel-js/paint';
-import { loadFontOutlines, outlineStatus, cachedFontVariant, type FontStyle } from '@weasel-js/font';
+import { loadFontOutlines, outlineStatus, cachedFontVariant, isFontPending, type FontStyle } from '@weasel-js/font';
 import { pathFromD, pathSignedArea, reversePath, transformPath, type Affine, type PolygonPath } from '@weasel-js/geom';
 import type { PlacedGlyph } from './layout/layoutRuns';
+import { isHardLineBreak } from './layout/lineBreak/lineBreaks';
 import { hasGlyphQuad } from './layout/glyphQuads';
 import { faceOutlineD } from './layout/paintRuns';
 import type { ResolvedRun } from './runs/resolveRuns';
@@ -53,18 +54,64 @@ export class TextOutlinesError extends Error {
   }
 }
 
-/** Throws {@link TextOutlinesError} for `caller` unless `run`'s face has outlines loaded. */
-export function assertOutlinable(run: ResolvedRun, caller: string): void {
+type RunFace = ReturnType<typeof cachedFontVariant>;
+
+function hasMetrics(face: RunFace): boolean {
+  return !!(face.entry || face.dynamicFace || face.outlineFace);
+}
+
+export function runFaceIsPending(run: ResolvedRun, face: RunFace): boolean {
+  return !hasMetrics(face) && (face.awaiting !== undefined
+    || isFontPending(run.fontFamily, run.fontWeight, run.fontStyle));
+}
+
+function assertAtlasReady(run: ResolvedRun, face: RunFace, caller: string): void {
+  if (!runFaceIsPending(run, face)) return;
+  const { family, weight, style } = face.awaiting ?? face.resolved;
+  const status = outlineStatus(family, weight, style);
+  if (status === 'idle' || status === 'loading') {
+    void loadFontOutlines(family, { weight, style });
+    throw new TextOutlinesError('outlines-loading', run.fontFamily, run.fontWeight, run.fontStyle,
+      'its outlines have not loaded yet; await loadTextOutlines first.', caller);
+  }
+  throw new TextOutlinesError('outlines-loading', run.fontFamily, run.fontWeight, run.fontStyle,
+    'its atlas is still loading; await loadTextOutlines first.', caller);
+}
+
+function hasFilledDecoration(run: ResolvedRun): boolean {
+  return (run.underline || run.strikethrough || run.overline) && fillHasInk(run.fill);
+}
+
+function canInk(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const cp = text.charCodeAt(i);
+    if (cp !== 0x20 && cp !== 0x09 && !isHardLineBreak(cp)) return true;
+  }
+  return false;
+}
+
+export function runNeedsFace(run: ResolvedRun): boolean {
+  return run.text.length > 0 && (hasFilledDecoration(run) || canInk(run.text));
+}
+
+export function runHasSpacing(run: ResolvedRun): boolean {
+  return /[ \t]/.test(run.text);
+}
+
+/** Checks a run's outlines, or only its metrics when establishing the first line. */
+export function assertOutlinable(run: ResolvedRun, caller: string, metricsOnly = false): void {
   const { fontFamily, fontWeight, fontStyle } = run;
   const fail = (reason: TextOutlinesFailure, detail: string): never => {
     throw new TextOutlinesError(reason, fontFamily, fontWeight, fontStyle, detail, caller);
   };
+  const r = cachedFontVariant(fontFamily, fontWeight, fontStyle);
+  if (metricsOnly && hasMetrics(r)) return;
+  assertAtlasReady(run, r, caller);
   const requested = outlineStatus(fontFamily, fontWeight, fontStyle);
   if (requested === 'idle' || requested === 'loading') {
     void loadFontOutlines(fontFamily, { weight: fontWeight, style: fontStyle });
     fail('outlines-loading', 'its outlines have not loaded yet; await loadTextOutlines first.');
   }
-  const r = cachedFontVariant(fontFamily, fontWeight, fontStyle);
   if (r.source === 'outline') return;
   // A substitute still loading serves the run once it lands.
   const { family, weight, style } = r.awaiting ?? r.resolved;
@@ -86,18 +133,26 @@ export function assertOutlinable(run: ResolvedRun, caller: string): void {
     fail('outlines-failed', `the outlines registered for ${family} ${weight}/${style} failed to load; ` +
       'the console has the reason. Register a source that loads.');
   }
+  if (!hasMetrics(r)) fail('no-outlines', 'no font face can measure this run.');
 }
 
-/** Throws {@link TextOutlinesError} for `caller` unless every run with text
- *  before source offset `end` has outlines loaded. An empty run, or one past
- *  the lines a caller keeps, needs none. */
-export function assertRunsOutlinable(runs: readonly ResolvedRun[], end: number, caller: string): void {
+export function assertRunsOutlinable(runs: readonly ResolvedRun[], caller: string): void {
+  for (const run of runs) {
+    if (runNeedsFace(run)) {
+      assertOutlinable(run, caller, !canInk(run.text));
+    } else if (runHasSpacing(run)) {
+      const face = cachedFontVariant(run.fontFamily, run.fontWeight, run.fontStyle);
+      assertAtlasReady(run, face, caller);
+    }
+  }
+}
+
+export function assertRunsMeasurable(runs: readonly ResolvedRun[], end: number, caller: string): void {
   let start = 0;
   for (const run of runs) {
     if (start >= end) return;
-    const length = run.srcMap ? run.srcMap.length : run.text.length;
-    if (length > 0) assertOutlinable(run, caller);
-    start += length;
+    if (run.text.length > 0) assertOutlinable(run, caller, true);
+    start += run.srcMap ? run.srcMap.length : run.text.length;
   }
 }
 
@@ -125,8 +180,7 @@ export function paintsOf(runs: readonly ResolvedRun[]): {
   const ruleOf: number[] = [];
   const paintOf = runs.map((run): number => {
     const i = paintFor(run.fill, run.stroke);
-    const decorated = run.underline || run.strikethrough || run.overline;
-    ruleOf.push(decorated && fillHasInk(run.fill) ? paintFor(run.fill, undefined) : -1);
+    ruleOf.push(hasFilledDecoration(run) ? paintFor(run.fill, undefined) : -1);
     return i;
   });
   return { paints, paintOf, ruleOf };

@@ -7,12 +7,12 @@
 
 import { paintAlpha, tryParseColor, type Stroke, type Fill, type Paint } from '@weasel-js/paint';
 
-import { loadFontOutlines, cachedFontVariant, type FontStyle } from '@weasel-js/font';
+import { loadFontOutlines, cachedFontVariant, warmFonts, type FontStyle } from '@weasel-js/font';
 import {
   PATH_L, PATH_M, PATH_Z, coordsFrom, joinPaths, originFor, poseFrameOf, transformPath, type PathInWorldPose, type PolygonPath, type Rect,
 } from '@weasel-js/geom';
 import {
-  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline,
+  assertRunsOutlinable, colorGlyphError, paintsOf, placedGlyphOutline, runFaceIsPending, runHasSpacing, runNeedsFace,
 } from './glyphOutlines';
 import { lineDecorations } from './layout/decorationMetrics';
 import { layoutRuns } from './layout/layoutRuns';
@@ -85,6 +85,7 @@ function facesOf(runs: readonly ResolvedRun[]): { family: string; weight: number
     out.set(`${family}|${weight}|${style}`, { family, weight, style });
   };
   for (const r of runs) {
+    if (!runNeedsFace(r)) continue;
     add(r.fontFamily, r.fontWeight, r.fontStyle);
     const v = cachedFontVariant(r.fontFamily, r.fontWeight, r.fontStyle);
     // A substitute still loading is the face the text waits for.
@@ -139,7 +140,8 @@ function walkOutlines(
   caller: 'textToPath' | 'textToPathsByPaint',
 ): TextPaintLayer[] {
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, pose, opts);
-  assertRunsOutlinable(runs, Infinity, caller);
+  if (!runs.some(runNeedsFace)) return [];
+  assertRunsOutlinable(runs, caller);
   const laid = layoutRuns(runs, layoutOpts);
   const { paints, paintOf, ruleOf } = paintsOf(runs);
   const dx = pose.x;
@@ -232,24 +234,33 @@ export function textToPathsByPaint(
 }
 
 /**
- * Load the outlines of every face `data` is set in — the requested faces and
- * the ones they resolve to — so a following {@link textToPath} does not fail
- * with `'outlines-loading'`. Resolves once each has loaded or failed.
+ * Load outlines for the requested and resolved faces that supply geometry
+ * to {@link textToPath}, and wait for the atlases needed for layout.
+ * Resolves once each font load settles.
  */
 export async function loadTextOutlines(
   data: TextOutlineSource,
   opts: TextToPathOptions = {},
 ): Promise<void> {
-  const textPose: TextPose = {
-    x: 0, y: 0, width: 0, height: 0,
-    text: data.text,
-    runs: data.runs as StyledRun[] | undefined,
-    style: data.style,
-  };
-  const { runs } = textPoseLayoutInput(textPose, opts.scale ?? 1);
-  await Promise.all(facesOf(runs).map((f) => loadFontOutlines(f.family, { weight: f.weight, style: f.style })));
-  // An outline-only family resolves to its own face only once that face has
-  // parsed; before, it resolved to whatever stood in. Ask again.
-  await Promise.all(facesOf(runs).map((f) => loadFontOutlines(f.family, { weight: f.weight, style: f.style })));
-}
+  const { runs } = outlineLayoutInput(data, { x: 0, y: 0, width: 0, height: 0 }, opts);
+  if (!runs.some(runNeedsFace)) return;
 
+  const loadFaces = () => Promise.all(facesOf(runs).map(({ family, weight, style }) =>
+    loadFontOutlines(family, { weight, style })));
+  const requestOf = (run: ResolvedRun) => ({
+    family: run.fontFamily, weight: run.fontWeight, style: run.fontStyle,
+  });
+  const warmRun = (run: ResolvedRun) => warmFonts([requestOf(run)]).catch(() => {});
+  const pendingRuns = () => runs.filter((run) => {
+    if (!runNeedsFace(run) && !runHasSpacing(run)) return false;
+    const { family, weight, style } = requestOf(run);
+    return runFaceIsPending(run, cachedFontVariant(family, weight, style));
+  });
+
+  await Promise.all([loadFaces(), ...runs.filter(runNeedsFace).map(warmRun)]);
+  await loadFaces();
+  for (let pending = pendingRuns(); pending.length > 0; pending = pendingRuns()) {
+    await Promise.all(pending.map(warmRun));
+    await loadFaces();
+  }
+}
