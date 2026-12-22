@@ -116,7 +116,7 @@ export class RetainedSurfaces {
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
     this.scratches = new RetainScratches(gpu);
-    this.maxSide = gpu.limits.maxTextureSize;
+    this.maxSide = gpu.limits.maxRenderTargetSize ?? gpu.limits.maxTextureSize;
   }
 
   /** GPU memory held now, scratch buffer included. */
@@ -204,8 +204,9 @@ export class RetainedSurfaces {
     // Panned before and still drawn without a margin: the budget refused one,
     // and until freeing what is adrift makes room, it would refuse it again.
     const moved = { x0: reach.box.x0 + rx, y0: reach.box.y0 + ry, x1: reach.box.x1 + rx, y1: reach.box.y1 + ry };
+    const candidate = boxWithin(moved, grown);
     const refused = surface.panned && reach.window.width === width && reach.window.height === height
-      && !this.room(id, boxWithin(moved, grown), false);
+      && (!this.fits(candidate) || !this.room(id, candidate, false));
     surface.panned = true;
     const whole = Math.abs(dx - rx) <= WHOLE_PIXEL_SLACK && Math.abs(dy - ry) <= WHOLE_PIXEL_SLACK;
     if (whole && covers(reach, rx, ry, width, height)) {
