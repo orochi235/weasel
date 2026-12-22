@@ -1,0 +1,185 @@
+{
+ "run": 806,
+ "areas": [
+  {
+   "area": "renderer.shaders.programs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "509905cdf6a32e6fdb985f6ab8c6538275fb2c7a",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts",
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts",
+        "packages/renderer/src/shaders/CustomPrograms.ts",
+        "packages/renderer/src/shaders/glslSource.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/shaders/batchFill.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/extractUniformNames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Inactive fragment uniform overrides the vertex array (scour) | question (May `UniformArray.size` expose the linked active length? Its published contract promises the declared length, which WebGL reflection cannot always recover.)",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] First successful compile leaves a retained layer blank (scour) | fixed 6e3d367d22",
+       "sha": "6e3d367d22"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Released shader sources stay in the failure cache (scour) | fixed 75b554ad54",
+       "sha": "75b554ad54"
+      },
+      {
+       "id": "D6",
+       "verdict": "question",
+       "line": "[D6] Conditional macro values underestimate array length (scour) | question (The shared reflection fix needs the `UniformArray.size` contract decision in D13.)",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "question",
+       "line": "[D10] Macro arithmetic changes array length (scour) | question (Should oversized writes follow WebGL semantics? With reflection alone, the renderer cannot distinguish an optimized-out tail from a write beyond the declared length.)",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] Negative constants hide valid arrays (scour) | question (The shared reflection fix needs the `UniformArray.size` contract decision in D13.)",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "question",
+       "line": "[D9] Macro aliases hide linked uniform names (scour) | question (The approved fix groups name and array reflection in one change, which needs the `UniformArray.size` contract decision in D13.)",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "question",
+       "line": "[D7] Conditional array types select the wrong upload (scour) | question (The shared reflection fix needs the `UniformArray.size` contract decision in D13.)",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Batch texture branches use implicit mip gradients (scour) | fixed 2a0d71288e",
+       "sha": "2a0d71288e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Shader documentation forbids required fragment declarations (scour) | fixed 91c965894d",
+       "sha": "91c965894d"
+      },
+      {
+       "id": "D11",
+       "verdict": "question",
+       "line": "[D11] Function-local structs override global uniform layout (scour) | question (The shared reflection fix needs the `UniformArray.size` contract decision in D13.)",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour806-renderer.shaders.programs-b1",
+     "verify": {
+      "ok": true,
+      "files": 10,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3584,
+       "total": 3584
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7582889,
+     "minutes": 21.041433333333334
+    }
+   ]
+  }
+ ],
+ "commit": "509905cdf6a32e6fdb985f6ab8c6538275fb2c7a",
+ "on": "main",
+ "started": "2026-12-22T07:19:04.715Z"
+}
