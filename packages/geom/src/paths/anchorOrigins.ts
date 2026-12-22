@@ -48,7 +48,7 @@ const keyOf = (p: Point): string => `${p.x},${p.y}`;
  * without an `M`, reads the pen's place: 0 before the first command, or a point an earlier
  * anchor holds after a `Z`. Its `point` is -1.
  */
-function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
+export function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
   const coords = new Float32Array(path.coords.length);
   for (let i = 0; i < coords.length; i++) coords[i] = (i >> 1) + 1;
   const { origin: _indicesHaveNone, ...bare } = path;
@@ -243,8 +243,15 @@ export function editAnchorSetTracked(
     });
   });
 
+  return writeTrackedAnchors(path, set, held, own, byHandle);
+}
+
+export function writeTrackedAnchors(
+  path: PolygonPath, set: AnchorSet, held: readonly (Held | undefined)[],
+  own: readonly (PointOrigin | null)[], byHandle?: ReadonlyMap<Point, number>,
+): { path: PolygonPath; origins: (PointOrigin | null)[] } {
   const flat = set.anchors.flat();
-  const handleOf = (h: Point | undefined, side: number | undefined) => (h && byHandle.get(h)) ?? side;
+  const handleOf = (h: Point | undefined, side: number | undefined) => (h && byHandle?.get(h)) ?? side;
   const written = new Set<number>();
   const out = writeAnchors(set.anchors, set.closed, path);
   const origins = Array.from(writtenFrom(set, out.spelled).filter((_, i) => i % 2 === 0), (code) => {

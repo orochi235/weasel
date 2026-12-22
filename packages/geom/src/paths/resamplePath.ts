@@ -4,8 +4,8 @@
  */
 import type { PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
-import { anchorsToPath, isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
-import { anchorPointIndices, type PointOrigin } from './anchorOrigins';
+import { isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
+import { heldBy, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
@@ -69,14 +69,19 @@ export function resamplePathTracked(
   allocate(spansBySub, fixedBySub, opts, anchors, closed, segmented);
 
   const out: PenAnchor[][] = [];
-  const sourcePoints = anchorPointIndices(path);
-  const placements: PointOrigin[] = [];
-  let offset = 0;
+  const sources = heldBy(path, { anchors, closed });
+  const held: (ReturnType<typeof heldBy>[number][number] | undefined)[] = [];
+  const placements: (PointOrigin | null)[] = [];
   anchors.forEach((sub, s) => {
-    const base = offset;
-    offset += sub.length;
-    const point = (index: number) => sourcePoints[base + index % sub.length];
-    const keep = (index: number) => placements.push({ a: point(index), b: point(index), t: 0 });
+    const source = sources[s];
+    const point = (index: number) => source[index % sub.length].point;
+    const fallback = source.find((entry) => entry.point >= 0)?.point ?? source[0]?.closing ?? -1;
+    const keep = (index: number) => {
+      const entry = source[index % sub.length];
+      held.push(entry);
+      const a = entry.point < 0 ? fallback : entry.point;
+      placements.push(a < 0 ? null : { a, b: a, t: 0, ...(entry.point < 0 ? { made: true } : {}) });
+    };
     if (!segmented[s]) {
       sub.forEach((_, index) => keep(index));
       out.push(sub);
@@ -98,18 +103,22 @@ export function resamplePathTracked(
         const index = firstAbove(joints, station);
         const from = joints[index - 1] ?? 0;
         const to = joints[index] ?? length;
-        const a = point(span.start + index);
-        const b = point(span.start + index + 1);
-        placements.push({ a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
+        if (index > 0 && station === from) {
+          keep(span.start + index);
+          return;
+        }
+        const left = point(span.start + index);
+        const right = point(span.start + index + 1);
+        const a = left >= 0 ? left : right >= 0 ? right : fallback;
+        const b = right >= 0 ? right : a;
+        held.push(undefined);
+        placements.push(a < 0 ? null : { a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
       });
       if (!closing) keepCorner(result[result.length - 1], sub[fixed[k + 1]]);
     });
     out.push(result);
   });
-  const next = anchorsToPath(out, closed, path);
-  const origins = Array.from<PointOrigin | null>({ length: next.coords.length / 2 }).fill(null);
-  anchorPointIndices(next).forEach((point, index) => { origins[point] = placements[index]; });
-  return { path: next, origins };
+  return writeTrackedAnchors(path, { anchors: out, closed }, held, placements);
 }
 
 /** Indices of the anchors of `sub` that stay where they are, ascending. */
