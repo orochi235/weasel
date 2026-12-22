@@ -135,7 +135,7 @@ describe('openContextMenu on a member of a group', () => {
 });
 
 it('keeps a mixed selection when right-clicking a selected group member', () => {
-  const scene = createScene({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+  const scene = createScene<unknown, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
   const pose = { x: 0, y: 0, width: 10, height: 10 };
   const g = scene.add({ kind: 'group', data: {}, layer: 'main', pose });
   const m = scene.add({ kind: 'mark', data: {}, layer: 'main', pose, parent: g });
