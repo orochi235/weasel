@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { numericWeight, resolveTextStyle, scriptMetricsFor, type ResolvedTextStyle } from '@weasel-js/text';
 import { openEditOverlay } from './editOverlay';
+import { domToRuns, runsToDom } from './domRuns';
 
 it('places the overlay in the style the edit holds now, not the one it opened with', () => {
   const container = document.createElement('div');
@@ -44,6 +45,40 @@ it('raises a run\'s own script or shift from the node\'s baseline, not the line 
   expect(opened.overlay.style.getPropertyValue('--weasel-node-rise')).toBe(`${rise}px`);
   const [, sub, flat] = opened.overlay.querySelectorAll<HTMLElement>('[data-run]');
   expect(sub.style.verticalAlign).toMatch(/ - var\(--weasel-node-rise, 0px\)\)$/);
-  expect(flat.style.verticalAlign).toBe('calc(var(--weasel-node-size, 1em) * 0 - var(--weasel-node-rise, 0px))');
+  expect(flat.style.verticalAlign).toBe('calc(0em - var(--weasel-node-rise, 0px))');
   opened.remove();
+});
+
+it('removes the editor and its selection stylesheet when opening placement throws', () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const styles = [...document.head.children];
+  const style = resolveTextStyle({});
+  const frame = {
+    pose: () => { throw new Error('missing node'); },
+    clip: () => null,
+    style: () => style,
+  };
+  expect(() => openEditOverlay(container, { text: 'abc', runs: undefined, style }, frame, 0, 'all')).toThrow('missing node');
+  expect(container.childElementCount).toBe(0);
+  expect([...document.head.children]).toEqual(styles);
+  container.remove();
+});
+
+
+it('keeps the trailing caret holder separate from a carriage return when moving the overlay', () => {
+  const container = document.createElement('div');
+  const style = resolveTextStyle({});
+  const frame = { pose: () => null, clip: () => null, style: () => style };
+  const node = { text: 'a\r', runs: [{ text: 'a\r' }], style };
+  const first = openEditOverlay(container, node, frame, 0, 'end');
+  first.draft.holder.wrote(first.overlay, 2);
+  const content = document.createDocumentFragment();
+  content.append(...first.overlay.childNodes);
+  first.remove();
+  const carried = { content, draft: first.draft, hadFocus: false };
+  const moved = openEditOverlay(container, { ...node, carried }, frame, 0, 'end');
+  runsToDom(domToRuns(moved.overlay), moved.overlay);
+  expect(moved.overlay.querySelector('[data-break]')?.textContent).toBe('\n');
+  moved.remove();
 });

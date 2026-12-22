@@ -18,7 +18,7 @@ import { cssFontVariant, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, t
 /** What a run inherits from its node, for the overlay's small caps: which
  *  runs have it, and the face and transform that decide their pieces. */
 export type OverlayRunBase = Pick<
-  ResolvedTextStyle, 'fontFamily' | 'fontWeight' | 'fontStyle' | 'textTransform' | 'fontVariantCaps' | 'lang'
+  ResolvedTextStyle, 'fontFamily' | 'fontWeight' | 'fontStyle' | 'textTransform' | 'fontVariantCaps' | 'lang' | 'script'
 >;
 
 /** The custom property carrying a small-caps run's scale down to its pieces. */

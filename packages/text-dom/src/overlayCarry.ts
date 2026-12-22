@@ -16,6 +16,7 @@ export interface CarriedEdit {
   readonly session: number;
   readonly content: DocumentFragment;
   readonly draft: EditDraft;
+  readonly hadFocus: boolean;
   readonly selection: TextEditSelection | null;
   readonly held: TextStyle | null;
   readonly steps: HistorySteps;
@@ -60,11 +61,14 @@ export function useEditCarry(host: EditCarryHost) {
   ) => {
     if (liveSessionRef.current !== session || optsRef.current.container === container) return;
     const selection = readSelectionOffsets(overlay) ?? selectionRef.current;
+    const root = overlay.getRootNode();
+    const active = 'activeElement' in root ? (root as Document | ShadowRoot).activeElement : null;
+    const hadFocus = overlay.contains(active);
     const content = overlay.ownerDocument.createDocumentFragment();
     content.append(...overlay.childNodes);
     const at = pendingAtRef.current;
     carryRef.current = {
-      id, session, content, draft, selection, held: nodeStyleRef.current, steps: history.steps(),
+      id, session, content, draft, hadFocus, selection, held: nodeStyleRef.current, steps: history.steps(),
       armed: at === null ? null : { patch: pendingRef.current, at }, scroll,
     };
   }, [liveSessionRef, optsRef, selectionRef, nodeStyleRef, pendingRef, pendingAtRef]);

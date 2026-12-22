@@ -95,7 +95,9 @@ export function useTextEdit(
     placeRef.current = place;
     // Publish now rather than on the `selectionchange` task — a control mounted
     // alongside the editor would otherwise render one frame with no selection.
-    syncSelection();
+    if (carried && !carried.hadFocus) {
+      if (carried.selection) publishRange(overlay, carried.selection);
+    } else syncSelection();
 
     const { history, typing } = createOverlayEdits(overlay, {
       holder: draft.holder,

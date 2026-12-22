@@ -13,6 +13,7 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set(['DIV', 'P']);
 
 /** The attribute a hard-break stand-in carries its break's code on, as hex. */
 export const BREAK_ATTR = 'data-break';
+export const CRLF_ATTR = 'data-break-crlf';
 
 /**
  * The attribute on a stand-in for source text the canvas draws as other text (a small-caps `ẞ` under `lowercase`
@@ -101,9 +102,7 @@ interface StandIn { code: number; placeholder: string; placed: boolean }
 function standInOf(el: Element): StandIn | null {
   const code = parseInt(el.getAttribute(BREAK_ATTR) ?? '', 16);
   if (!Number.isFinite(code)) return null;
-  // Only a CR before an LF stands in as a zero-width space; any other break's is the line feed alone, so a
-  // zero-width space typed beside it stays text.
-  const placeholder = code === 13 && (el.textContent ?? '').includes(ZERO_WIDTH) ? ZERO_WIDTH : '\n';
+  const placeholder = code === 13 && el.hasAttribute(CRLF_ATTR) ? ZERO_WIDTH : '\n';
   return { code, placeholder, placed: false };
 }
 

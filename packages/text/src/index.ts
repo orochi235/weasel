@@ -137,3 +137,5 @@ export type { TextCluster, TextClusterRule, TextClustersOptions } from './textCl
 export type {
   TextOutlineSource, TextNodeSource, TextPaintPath, TextToPathOptions, TextOutlinesFailure,
 } from './textToPath';
+
+export { rejoinSplitPairs, type PairRun } from './runs/codePointCuts';
