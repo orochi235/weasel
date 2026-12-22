@@ -297,10 +297,11 @@ function drawTiledLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void,
 ): DrawCommand[] {
   try {
-    const plane = layer.tiles!.plane;
-    const inner = plane ? plane(view) : view;
+    const options = layer.tiles!;
+    const plane = options.plane;
+    const inner = plane ? plane.call(options, view) : view;
     let threw = false;
-    const effects = effectsFor(layer.effects, view, dims, (error) => {
+    const effects = effectsFor(layer, view, dims, (error) => {
       threw = true;
       onLayerError({ layerId: layer.id, error });
     });
@@ -308,7 +309,7 @@ function drawTiledLayer<TData>(
       return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
     }
     const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
-    const cmds = tiles.layerFrame(layer.id, layer.tiles!, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
+    const cmds = tiles.layerFrame(layer.id, options, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
     return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
   } catch (error) {
     onLayerError({ layerId: layer.id, error });
@@ -363,7 +364,7 @@ function drawLayerOnce<TData>(
     return [];
   }
   if (cmds.length === 0) return [];
-  const effects = resolved ? resolved.effects : effectsFor(layer.effects, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
+  const effects = resolved ? resolved.effects : effectsFor(layer, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
   const kept = retain && cache ? retainedId(layer, cache, view, retain, effects !== undefined) : undefined;
   const marked = kept ? { retain: kept } : {};
   if ((layer.space ?? 'world') === 'screen') {

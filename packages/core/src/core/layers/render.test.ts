@@ -630,3 +630,21 @@ it('uses the first effects result when a tiled layer draws live', () => {
   expect(read).toHaveBeenCalledTimes(1);
   expect(host.layerFrame).not.toHaveBeenCalled();
 });
+
+it('resolves layer and group effects methods on their owners', () => {
+  class Layer implements RenderLayer<null> {
+    id = 'effects-owner';
+    label = 'Effects owner';
+    draw(): DrawCommand[] { return [{ kind: 'group', children: [] }]; }
+    effects() { return [{ program: { id: this.id } }]; }
+  }
+  class Group implements LayerGroup {
+    id = 'group-effects-owner';
+    layers = ['effects-owner'];
+    effects() { return [{ program: { id: this.id } }]; }
+  }
+  const layer = new Layer();
+  const group = new Group();
+  const commands = drawLayers([layer], null, {}, undefined, VIEW, DIMS, undefined, undefined, [group]);
+  expect(commands[0]).toMatchObject({ effects: group.effects(), children: [{ effects: layer.effects() }] });
+});

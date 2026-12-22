@@ -10,11 +10,12 @@ export type LayerEffects = readonly Effect[] | ((view: View, dims: LayerDims) =>
 /** `effects` as a frame draws them: `undefined` when there are none. A function that throws is told to `onError`, and
  *  gives none. */
 export function effectsFor(
-  effects: LayerEffects | undefined, view: View, dims: LayerDims, onError: (error: unknown) => void,
+  owner: { effects?: LayerEffects }, view: View, dims: LayerDims, onError: (error: unknown) => void,
 ): readonly Effect[] | undefined {
   let list: readonly Effect[] | undefined;
   try {
-    list = typeof effects === 'function' ? effects(view, dims) : effects;
+    const effects = owner.effects;
+    list = typeof effects === 'function' ? effects.call(owner, view, dims) : effects;
   } catch (error) {
     onError(error);
   }
@@ -125,7 +126,7 @@ export function wrapGroup(
   /** Told when the `effects` thunk throws; the run then composites without effects. */
   onEffectsError: (error: unknown) => void,
 ): DrawCommand[] {
-  const effects = effectsFor(group.effects, view, dims, onEffectsError);
+  const effects = effectsFor(group, view, dims, onEffectsError);
   if (!effects && group.alpha === undefined && group.colorMatrix === undefined
       && group.composite === undefined) return children;
   const fades = group.alpha !== undefined && group.alpha < 1;
