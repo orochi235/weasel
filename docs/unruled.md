@@ -6410,3 +6410,8 @@ Calls the lanes made without a ruling:
 ## Scrolled pose adapters
 
 - 2026-12-22 (the fixer's call): `viewPoseAdapter` returns the `PoseAdapter` interface. Consumers can keep the original adapter to call subtype-specific methods.
+
+
+## Audit scour fix 963: EffectList edits
+
+- 2026-12-22 (the fixer's call): `EffectList` widens edited names and enabled flags in `onChange` while preserving each item variant's other fields. Callers with literal names or enabled flags validate edited items before storing them in a narrower type.
