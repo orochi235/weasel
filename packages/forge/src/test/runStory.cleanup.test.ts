@@ -75,10 +75,11 @@ describe('runStory faults outside the story', () => {
         release = resolve;
       });
     const stale = runStory(mod, 'Plain', FILE, 'Auto', { setup: { prepare } });
+    const superseded = expect(stale).rejects.toThrow('another story run started');
     await expect(runStory(mod, 'Plain', FILE, 'Auto')).resolves.toBeUndefined();
     vi.mocked(createRoot).mockClear();
     release();
-    await expect(stale).resolves.toBeUndefined();
+    await superseded;
     expect(createRoot).not.toHaveBeenCalled();
     expect(document.body.children).toHaveLength(0);
   });

@@ -362,7 +362,7 @@ registers one skipped test, `no stories`. In this repository the `forge-stories`
 
 `runStory(mod, exportName, file, title, options?)` from `/test` is what each test calls. It renders the story with its
 defaults and initial state under `globals`, plays it, runs `check(host)`, and unmounts; it throws on a load fault, a
-render the story's boundary caught, or a failing `play`, each message prefixed with its phase (`load fault: …`). Its
+render the story's boundary caught, or a failing `play`, each message prefixed with its phase (`load fault: …`). Starting another run in the same document stops the earlier run and rejects its promise. Its
 `RunStoryOptions` are `setup`, `globals` (default none), `check`, and `metaId`. `loadStories(mod, title, parameters?,
 metaId?)` returns a module's `LoadedStory[]`. `runAxe(element, { page?, off? })` runs axe over an element (`page`,
 default `true`, keeps the whole-page rules; `off` lists rule ids to skip), one run at a time per document.

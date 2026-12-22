@@ -65,7 +65,7 @@ export interface RunStoryOptions {
 }
 
 /** Stops the story a timed-out test left mounted. */
-let leftover: (() => unknown) | null = null;
+let leftover: (() => void) | null = null;
 
 /**
  * Renders one story in the test page the way the workshop does — its defaults and initial state, under `globals` —
@@ -96,16 +96,30 @@ export async function runStory(
   container.style.height = story.viewport ? `${story.viewport.height}px` : '100vh';
   document.body.append(container);
   let root: ReturnType<typeof createKitRoot> | undefined;
-  let stopped = false;
+  let interrupt: (error: Error) => void = () => {};
+  let interruption: Error | undefined;
+  const interrupted = new Promise<never>((_, reject) => {
+    interrupt = (error) => {
+      interruption ??= error;
+      reject(interruption);
+    };
+  });
+  const phase = <T,>(perform: () => T, label?: string): Promise<Awaited<T>> => {
+    const work = (async () => {
+      if (interruption) throw interruption;
+      return perform();
+    })().catch((error: unknown) => {
+      throw label && error !== interruption ? phased(label, error) : error;
+    });
+    return Promise.race([interrupted, work]);
+  };
   let markRendered: () => void = () => {};
   const rendered = new Promise<void>((resolve) => {
     markRendered = resolve;
   });
   /** Returns what unmounting threw, having released everything else regardless. */
   const cleanup = (): { error: unknown } | null => {
-    if (leftover === cleanup) leftover = null;
-    stopped = true;
-    markRendered();
+    if (leftover === stop) leftover = null;
     let thrown: { error: unknown } | null = null;
     try {
       root?.unmount();
@@ -117,26 +131,20 @@ export async function runStory(
     }
     return thrown;
   };
-  leftover = cleanup;
+  const stop = () => {
+    interrupt(new Error('another story run started'));
+    cleanup();
+  };
+  leftover = stop;
 
   const hostRef: RefObject<HTMLElement | null> = { current: null };
   let config: unknown;
-  let renderError: { error: unknown } | null = null;
-  const fail = (error: unknown) => {
-    renderError ??= { error };
-    // An error the boundary could not catch leaves nothing to announce `rendered`; the check below throws instead.
-    markRendered();
-  };
-  const checkRender = () => {
-    if (renderError) throw phased('render', renderError.error);
-  };
+  const fail = (error: unknown) => interrupt(phased('render', error));
 
   let failure: { error: unknown } | null = null;
   try {
-    try {
-      await setup.prepare?.(story);
-      // The next run stopped this one while it prepared: it has timed out, and its container is gone.
-      if (stopped) return;
+    await phase(() => setup.prepare?.(story), 'mount');
+    await phase(() => {
       root = createKitRoot(container, setup.icons, { onUncaughtError: fail });
       root.render(
         <StoryGlobalsContext.Provider value={globals}>
@@ -152,33 +160,17 @@ export async function runStory(
           />
         </StoryGlobalsContext.Provider>,
       );
-    } catch (error) {
-      throw phased('mount', error);
-    }
-    await rendered;
-    if (stopped) return;
-    await settle();
-    if (stopped) return;
-    checkRender();
+    }, 'mount');
+    await phase(() => rendered);
+    await phase(settle);
     const host = hostRef.current;
     if (!host) throw new Error('render fault: the story host never mounted');
     if (story.play) {
-      try {
-        await story.play({ canvasElement: host, config, globals });
-      } catch (error) {
-        throw phased('play', error);
-      }
-      await settle();
-      checkRender();
+      const play = story.play;
+      await phase(() => play({ canvasElement: host, config, globals }), 'play');
+      await phase(settle);
     }
-    if (check) {
-      try {
-        await check(host);
-      } catch (error) {
-        throw phased('check', error);
-      }
-      checkRender();
-    }
+    if (check) await phase(() => check(host), 'check');
   } catch (error) {
     failure = { error };
   }
