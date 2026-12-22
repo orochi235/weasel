@@ -80,3 +80,11 @@ describe('isRendered without checkVisibility, across a shadow root', () => {
     expect(isRendered(host.querySelector('button')!)).toBe(false);
   });
 });
+
+it('keeps descendants that inherit their visibility from a hidden roving root', () => {
+  const root = mount('<button>Inherited</button><button style="visibility: collapse">Collapsed</button>');
+  root.style.visibility = 'hidden';
+  const [inherited, collapsed] = root.querySelectorAll('button');
+  expect(isRendered(inherited!, root)).toBe(true);
+  expect(isRendered(collapsed!, root)).toBe(false);
+});

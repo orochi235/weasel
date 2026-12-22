@@ -25,13 +25,17 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   if (!el.isConnected) return false;
   if (!view) return true;
   const own = view.getComputedStyle(el);
-  if (own.visibility !== 'visible' || own.display === 'none') return false;
-  for (let at = drawnParentOf(el); at && at !== within; at = drawnParentOf(at)) {
+  if (own.display === 'none') return false;
+  const hidden = own.visibility !== 'visible';
+  if (hidden && !within) return false;
+  let at = drawnParentOf(el);
+  for (; at && at !== within; at = drawnParentOf(at)) {
     const style = view.getComputedStyle(at);
     // `content-visibility: hidden` lays the ancestor out but skips drawing what it holds.
+    if (hidden && style.visibility !== own.visibility) return false;
     if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
   }
-  return true;
+  return !hidden || (at !== null && view.getComputedStyle(at).visibility === own.visibility);
 }
 
 /** The image whose `usemap` names the `<map>` holding `area`, or null where none does. */
