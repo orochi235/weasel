@@ -87,7 +87,9 @@ export function ToastRegion(props: ToastRegionProps) {
   const assigned = useAssignedPortalContainer(portalContainer);
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const settings = useKitSettings();
-  useLayoutEffect(() => holdRegion(queue, () => settings.get('toast.ttlMs')), [queue, settings]);
+  const currentSettings = useRef(settings);
+  useLayoutEffect(() => { currentSettings.current = settings; });
+  useLayoutEffect(() => holdRegion(queue, () => currentSettings.current.get('toast.ttlMs')), [queue]);
   const current = useRef(queue);
   useLayoutEffect(() => { current.current = queue; });
   useLayoutEffect(() => (refusals ? holdRefusals(() => current.current) : undefined), [refusals]);
