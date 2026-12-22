@@ -9,6 +9,7 @@ import { getOwn } from '@weasel-js/registry';
  *  references to one object match only two references to one object, and a cycle in both matches itself. Anything
  *  else equals only itself. */
 export async function cloneEqual(a: unknown, b: unknown): Promise<boolean> {
+  if (Object.is(a, b)) return true;
   const blobs: [Blob, Blob][] = [];
   if (!walk(a, b, { ab: new Map(), ba: new Map() }, blobs)) return false;
   for (const [x, y] of blobs) {
@@ -19,6 +20,7 @@ export async function cloneEqual(a: unknown, b: unknown): Promise<boolean> {
 
 /** {@link cloneEqual} without waiting: false where it would have to read a `Blob`'s bytes to tell. */
 export function cloneEqualNow(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
   const blobs: [Blob, Blob][] = [];
   return walk(a, b, { ab: new Map(), ba: new Map() }, blobs) && blobs.length === 0;
 }
@@ -36,10 +38,9 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
   if (matched !== undefined || seen.ba.has(b)) return matched === b;
   seen.ab.set(a, b);
   seen.ba.set(b, a);
-  if (a === b) return true;
   // By tag, not prototype: a clone may come back from another realm.
   const tag = Object.prototype.toString.call(a);
-  if (tag !== Object.prototype.toString.call(b)) return false;
+  if (a !== b && tag !== Object.prototype.toString.call(b)) return false;
   const eq = (x: unknown, y: unknown): boolean => walk(x, y, seen, blobs);
   if (Array.isArray(a)) return Array.isArray(b) && listEqual(a, b, eq) && keysEqual(namedKeys(a), b, a, eq);
   switch (tag) {
@@ -48,15 +49,15 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
     case '[object String]':
     case '[object Boolean]':
     case '[object BigInt]':
-      return Object.is((a as object).valueOf(), (b as object).valueOf());
+      return a === b || Object.is((a as object).valueOf(), (b as object).valueOf());
     case '[object RegExp]':
-      return String(a) === String(b);
+      return a === b || String(a) === String(b);
     case '[object Map]':
       return listEqual([...(a as Map<unknown, unknown>)], [...(b as Map<unknown, unknown>)], eq);
     case '[object Set]':
       return listEqual([...(a as Set<unknown>)], [...(b as Set<unknown>)], eq);
     case '[object ArrayBuffer]':
-      return bytesEqual(new Uint8Array(a as ArrayBuffer), new Uint8Array(b as ArrayBuffer));
+      return a === b || bytesEqual(new Uint8Array(a as ArrayBuffer), new Uint8Array(b as ArrayBuffer));
     case '[object Error]': {
       const x = a as Error;
       const y = b as Error;
@@ -64,7 +65,7 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
     }
     case '[object File]':
     case '[object Blob]':
-      return blobMetaEqual(a as Blob, b as Blob) && blobs.push([a as Blob, b as Blob]) > 0;
+      return a === b || (blobMetaEqual(a as Blob, b as Blob) && blobs.push([a as Blob, b as Blob]) > 0);
     case '[object Object]':
       // A clone reads any object's own enumerable keys back onto a plain one, whatever its prototype was.
       return keysEqual(Object.keys(a), b, a, eq);
@@ -73,7 +74,7 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
   if (ArrayBuffer.isView(a) && ArrayBuffer.isView(b)) {
     return a.byteOffset === b.byteOffset && a.byteLength === b.byteLength && eq(a.buffer, b.buffer);
   }
-  return false;
+  return a === b;
 }
 
 /** Whether `b`'s own enumerable keys, less an array's indices, are `keys`, each holding what `a` does. */
@@ -81,6 +82,10 @@ function keysEqual(keys: string[], b: object, a: object, eq: (x: unknown, y: unk
   const other = Array.isArray(b) ? namedKeys(b) : Object.keys(b);
   const x = a as Record<string, unknown>;
   const y = b as Record<string, unknown>;
+  if (a === b) return keys.every((k) => {
+    const value = getOwn(x, k);
+    return eq(value, value);
+  });
   return keys.length === other.length && keys.every((k) => Object.hasOwn(y, k) && eq(getOwn(x, k), getOwn(y, k)));
 }
 
@@ -95,7 +100,8 @@ function namedKeys(list: unknown[]): string[] {
 function listEqual(a: unknown[], b: unknown[], eq: (x: unknown, y: unknown) => boolean): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (!eq(a[i], b[i])) return false;
+    const value = a[i];
+    if (!eq(value, a === b ? value : b[i])) return false;
   }
   return true;
 }

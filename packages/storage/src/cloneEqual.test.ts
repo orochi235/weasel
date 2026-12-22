@@ -71,3 +71,22 @@ describe('cloneEqual', () => {
     expect(await cloneEqual(view, new Uint8Array([5]))).toBe(false);
   });
 });
+
+it('pairs descendants of shared containers before comparing other references to them', async () => {
+  const item = { size: 1 };
+  const view = new Uint8Array(1);
+  for (const [group, child, copy] of [
+    [{ item }, item, { ...item }],
+    [[item], item, { ...item }],
+    [new Map([[item, 1]]), item, { ...item }],
+    [new Set([item]), item, { ...item }],
+    [new Error('failed', { cause: item }), item, { ...item }],
+    [view, view.buffer, view.buffer.slice(0)],
+  ]) {
+    const held = { group, selected: child };
+    const detached = { group, selected: copy };
+    expect(await cloneEqual(held, detached)).toBe(false);
+    expect(await cloneEqual(detached, held)).toBe(false);
+    expect(await cloneEqual(held, { ...held })).toBe(true);
+  }
+});

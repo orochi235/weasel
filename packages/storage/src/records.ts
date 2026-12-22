@@ -116,7 +116,9 @@ function buildCache(
   const { storage, prefix } = options;
   const retryMs = options.retryMs ?? 1000;
   const retryMaxMs = options.retryMaxMs ?? 30_000;
-  const values = new Map<string, unknown>(options.initial ?? []);
+  const values = new Map<string, unknown>();
+  const held = heldValues(values);
+  if (options.initial) held.seed(options.initial);
   const changed = createEmitter<[RecordChange[]]>();
   const overruledEmitter = createEmitter<[[string, unknown][]]>();
   // Two reasons writing is off. A read landing clears `unread`; nothing
@@ -196,7 +198,7 @@ function buildCache(
     get writable() {
       return closing === null && writable();
     },
-    ...heldValues(values),
+    ...held,
     set: local.set,
     delete: local.remove,
     sameStored: sameNow,
@@ -206,10 +208,7 @@ function buildCache(
     read: firstRead.read,
     whenRead: firstRead.whenRead,
     close: async () => {
-      if (closing) {
-        await closing;
-        return queue.size === 0 && !local.lost();
-      }
+      if (closing) return (await closing) && !local.lost();
       firstRead.stopRetrying();
       closing = queue.close();
       const sent = await closing;
@@ -236,7 +235,10 @@ function heldValues(
     get: (name) => values.get(name),
     entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
     seed: (entries) => {
-      for (const [name, value] of entries) values.set(name, value);
+      for (const [name, value] of entries) {
+        if (value === undefined) values.delete(name);
+        else values.set(name, value);
+      }
     },
   };
 }

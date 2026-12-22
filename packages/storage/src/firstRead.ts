@@ -77,10 +77,12 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
   async function attempt(): Promise<boolean> {
     cancelTimer();
     // Listen before listing, so a change landing between the two is not lost.
-    const early: StorageChange[] = [];
+    const early = new Map<string, unknown>();
     let listed: StorageChange[];
     try {
-      stopEarly = storage.subscribe?.(prefix, (c) => early.push(...c)) ?? null;
+      stopEarly = storage.subscribe?.(prefix, (changes) => {
+        for (const [key, value] of changes) early.set(key, value);
+      }) ?? null;
       listed = await readHeard(await storage.list(prefix), early);
     } catch (error) {
       stopListening();
@@ -107,11 +109,11 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
 
   /** `listed`, with each key heard changing while it was listed read again from storage: such a change cannot be
    *  ordered against the list. A key heard again during that read is read once more, a few times at most. */
-  async function readHeard(listed: StorageChange[], early: StorageChange[]): Promise<StorageChange[]> {
+  async function readHeard(listed: StorageChange[], early: Map<string, unknown>): Promise<StorageChange[]> {
     const records = new Map(listed);
-    for (let round = 0; round < 3 && early.length > 0 && opts.live(); round++) {
-      const keys = [...new Set(early.map(([key]) => key))];
-      early.length = 0;
+    for (let round = 0; round < 3 && early.size > 0 && opts.live(); round++) {
+      const keys = [...early.keys()];
+      early.clear();
       const values = await Promise.all(keys.map((key) => storage.get(key)));
       for (const [i, key] of keys.entries()) records.set(key, values[i]);
     }

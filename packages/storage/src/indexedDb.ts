@@ -1,3 +1,4 @@
+import { after } from '@weasel-js/registry';
 import type { StorageAdapter, StorageChange } from './types';
 
 /** Options for `createIndexedDbAdapter`. */
@@ -159,8 +160,11 @@ export function createIndexedDbAdapter({
   const run = async <T>(
     mode: IDBTransactionMode,
     body: (s: IDBObjectStore) => () => T,
+    canceled?: () => T | undefined,
   ): Promise<T> => {
     let db = await open();
+    const abandoned = canceled?.();
+    if (abandoned !== undefined) return abandoned;
     let tx: IDBTransaction;
     try {
       tx = db.transaction(store, mode);
@@ -168,6 +172,8 @@ export function createIndexedDbAdapter({
       // A connection that closed without saying so. One more, on a new one.
       forget(db);
       db = await open();
+      const abandoned = canceled?.();
+      if (abandoned !== undefined) return abandoned;
       tx = db.transaction(store, mode);
     }
     return new Promise<T>((resolve, reject) => {
@@ -216,11 +222,11 @@ export function createIndexedDbAdapter({
     },
   };
   // What the database holds under `keys` now, read in one transaction.
-  const readStored = (keys: string[]): Promise<StorageChange[]> =>
+  const readStored = (keys: string[], live: () => boolean): Promise<StorageChange[]> =>
     run('readonly', (s) => {
       const requests = keys.map((key) => [key, s.get(key)] as const);
       return () => requests.map(([key, request]): StorageChange => [key, request.result as unknown]);
-    });
+    }, () => live() ? undefined : []);
 
   if (typeof BroadcastChannel !== 'undefined') adapter.subscribe = createSubscribe(channel, readStored);
   return adapter;
@@ -229,34 +235,62 @@ export function createIndexedDbAdapter({
 /** A `subscribe` hearing other tabs' announcements on `channel`, each read back with `readStored`. */
 function createSubscribe(
   channel: AdapterChannel,
-  readStored: (keys: string[]) => Promise<StorageChange[]>,
+  readStored: (keys: string[], live: () => boolean) => Promise<StorageChange[]>,
 ): NonNullable<StorageAdapter['subscribe']> {
   return (prefix, on) => {
     const held = channel.hold();
     if (!held) return () => {};
     const ch = held.channel;
     let live = true;
-    // Announcements carry no commit order, so a tab suspended before announcing can announce an older value
-    // late. Each is read back and delivered in turn as what the database holds; failing that, as announced.
-    let delivering: Promise<unknown> = Promise.resolve();
+    const pending = new Set<string>();
+    let reading = false;
+    let wait = 100;
+    let cancel: (() => void) | undefined;
+
+    async function read(): Promise<void> {
+      if (!live || reading || pending.size === 0) return;
+      reading = true;
+      const keys = [...pending];
+      pending.clear();
+      let changes: StorageChange[];
+      try {
+        changes = await readStored(keys, () => live);
+      } catch {
+        reading = false;
+        if (!live) return;
+        for (const key of keys) pending.add(key);
+        cancel = after(wait, () => {
+          cancel = undefined;
+          void read();
+        });
+        wait = Math.min(wait * 2, 5000);
+        return;
+      }
+      reading = false;
+      if (!live) return;
+      wait = 100;
+      try {
+        on(changes);
+      } finally {
+        void read();
+      }
+    }
+
     const handler = (e: MessageEvent<StorageChange[]>): void => {
-      const mine = e.data.filter(([key]) => key.startsWith(prefix));
-      if (mine.length === 0) return;
-      const stored = delivering.then(() => readStored([...new Set(mine.map(([key]) => key))]));
-      delivering = stored.catch(() => {});
-      void stored.then(
-        (changes) => {
-          if (live) on(changes);
-        },
-        () => {
-          if (live) on(mine);
-        },
-      );
+      for (const [key] of e.data) {
+        if (key.startsWith(prefix)) pending.add(key);
+      }
+      if (pending.size === 0) return;
+      cancel?.();
+      cancel = undefined;
+      void read();
     };
     ch.addEventListener('message', handler);
     return () => {
       if (!live) return;
       live = false;
+      pending.clear();
+      cancel?.();
       ch.removeEventListener('message', handler);
       held.release();
     };

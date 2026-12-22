@@ -26,6 +26,24 @@ function slowWrites(backing: Map<string, unknown>) {
 }
 
 describe('closing a record cache', () => {
+  it('discards a queued write covered by both flush and close when writing stops', async () => {
+    const backing = new Map<string, unknown>();
+    const { storage, started, release } = slowWrites(backing);
+    const cache = createRecordCache({ storage, prefix: 'p:' });
+    cache.set('a', 1);
+    const first = cache.flush();
+    cache.set('b', 2);
+    const second = cache.flush();
+    const closing = cache.close();
+    cache.stopWriting();
+    await release();
+    expect(await first).toBe(true);
+    expect(await second).toBe(false);
+    expect(await closing).toBe(false);
+    expect(cache.pending('b')).toBe(false);
+    expect(started).toEqual(['p:a']);
+  });
+
   it('sends no write made while it closes', async () => {
     const backing = new Map<string, unknown>();
     const { storage, release } = slowWrites(backing);

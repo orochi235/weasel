@@ -4,7 +4,7 @@ import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createRemote, type RemoteOptions } from './remote';
 
 /** A remote over `values` whose record `x` is contested: another writer set it while a write of ours was on its way. */
-function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read']) {
+function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read'], retryMs: RemoteOptions['retryMs'] = 1000) {
   let owned = true;
   const applied: RecordChange[][] = [];
   const remote = createRemote({
@@ -16,7 +16,7 @@ function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read
     read,
     same: cloneEqual,
     sameNow: cloneEqualNow,
-    retryMs: 1000,
+    retryMs,
     retryMaxMs: 30_000,
     applied: (c) => applied.push(c),
     overruled: () => {},
@@ -29,6 +29,28 @@ function contestedRemote(values: Map<string, unknown>, read: RemoteOptions['read
 describe('reconciling a contested record', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it.each([1000, false] as const)('clears a failed read after an unchanged read-back (retryMs: %s)', async (retryMs) => {
+    const read = vi.fn<RemoteOptions['read']>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('A');
+    const { remote } = contestedRemote(new Map([['x', 'A']]), read, retryMs);
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(remote.tracked()).toBeGreaterThan(0);
+    remote.apply([['p:x', 'A']]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(remote.tracked()).toBe(0);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears a failed read when taking a delete after the recent-write window', async () => {
+    const { remote } = contestedRemote(new Map(), async () => { throw new Error('offline'); }, false);
+    remote.settled('x');
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(remote.tracked()).toBe(1);
+    remote.apply([['p:x', undefined]]);
+    expect(remote.tracked()).toBe(0);
+  });
 
   it('drops a read that began before a heard delete of a record the cache no longer holds', async () => {
     const finish: ((v: unknown) => void)[] = [];

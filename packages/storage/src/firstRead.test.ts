@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFirstRead } from './firstRead';
 import { createMemoryAdapter } from './memory';
 import { createRecordCache, openRecords, openRecordsSync } from './records';
-import type { SyncStorageAdapter } from './types';
+import type { StorageChange, SyncStorageAdapter } from './types';
 import { localStorageAdapter } from './webStorage';
 
 /** A memory adapter whose first `blocked` calls to `subscribe` and `listSync` throw, as a blocked substrate does. */
@@ -221,4 +222,27 @@ describe('a change heard while the first read lists', () => {
     expect(cache.get('x')).toBe(2);
     await cache.close();
   });
+});
+
+it('keeps the latest notice per key when the first read hands over to the live listener', async () => {
+  let notify = (_changes: StorageChange[]): void => {};
+  const take = vi.fn();
+  const first = createFirstRead({
+    storage: {
+      ...createMemoryAdapter(new Map()),
+      subscribe: (_, listener) => {
+        notify = listener;
+        return () => {};
+      },
+    },
+    prefix: 'p:',
+    startUnread: true,
+    retryMs: false,
+    retryMaxMs: 1000,
+    live: () => true,
+    listen: () => notify([['p:x', 1], ['p:y', 2], ['p:x', undefined]]),
+    take,
+  });
+  expect(await first.read()).toBe(true);
+  expect(take).toHaveBeenCalledWith([['p:x', undefined], ['p:y', 2]]);
 });

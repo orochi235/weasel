@@ -6458,3 +6458,14 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 963: FitLabel form changes
 
 - 2026-12-22 (the fixer's call): `FitLabel` refits when form content changes, including rendered element types, keys, and comparable props. A caller can change the label's key to refit changes hidden in state, callbacks, or class instances.
+
+## Audit scour fix 998 (2026-12-22): storage
+
+- 2026-12-22 (the fixer's call): URL fragment storage rejects writes when there is no window. Resolving without
+  persisting was the alternative.
+- 2026-12-22 (the fixer's call): reads and subscriptions retain the last records while the fragment holds an anchor
+  or other foreign text. Reporting the records as deleted until the next write was the alternative.
+- 2026-12-22 (the fixer's call): IndexedDB subscriptions retry failed reads of announced changes. Delivering the
+  announcement payload when the database cannot confirm it was the alternative.
+- 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
+  writes a separate copy at each reference, so reading it back loses the shared identity.
