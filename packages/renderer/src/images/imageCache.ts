@@ -233,8 +233,11 @@ function startLoad(src: string): void {
       cache.set(src, { status: 'error', readAt: entry.readAt });
       failedImages.add(src);
       if (failedImages.size > MAX_FAILED_IMAGES) {
-        const oldest = failedImages.values().next().value;
-        if (oldest !== undefined) releaseImage(oldest);
+        let oldest = src;
+        for (const failed of failedImages) {
+          if (cache.get(failed)!.readAt < cache.get(oldest)!.readAt) oldest = failed;
+        }
+        releaseImage(oldest);
       }
       notify();
     },
@@ -323,10 +326,6 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     return undefined;
   }
   entry.readAt = ++reads;
-  if (entry.status === 'error') {
-    failedImages.delete(src);
-    failedImages.add(src);
-  }
   if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   return entry.bitmap;
 }
