@@ -181,15 +181,19 @@ function beginPointerDrag(
  * handing over to {@link swallowNextClick} for the click that release brings,
  * or at once when the pointer is canceled or pressed again.
  */
-function afterRelease(target: Element, pointerId: number, guard: () => void): void {
+function afterRelease(target: Element, press: Pick<PointerEvent, 'pointerId' | 'pointerType' | 'buttons'>, guard: () => void): void {
   const doc = target.ownerDocument;
+  const types = ['pointerup', 'pointercancel', 'pointerdown', 'pointermove'] as const;
   const on = (e: PointerEvent) => {
-    if (e.pointerId !== pointerId) return;
-    for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) doc.removeEventListener(type, on, true);
+    const samePointer = e.pointerId === press.pointerId;
+    const newPrimary = e.type === 'pointerdown' && e.isPrimary && e.pointerType === press.pointerType;
+    if (!samePointer && !newPrimary) return;
+    if (e.type === 'pointermove' && !(press.buttons > 0 && e.buttons === 0)) return;
+    for (const type of types) doc.removeEventListener(type, on, true);
     guard();
     if (e.type === 'pointerup') swallowNextClick(target);
   };
-  for (const type of ['pointerup', 'pointercancel', 'pointerdown'] as const) doc.addEventListener(type, on, true);
+  for (const type of types) doc.addEventListener(type, on, true);
 }
 
 /** Options for `useDragHandle`; supply `createGhost` to override the default DOM-clone ghost. The ghost is given
@@ -223,7 +227,7 @@ export function useDragHandle(
     const pressed = e.target as Partial<Element> | null;
     if (pressed?.closest?.('input, button, select, textarea')) return;
     const start = { clientX: e.clientX, clientY: e.clientY };
-    const pointerId = e.pointerId;
+    const press = { pointerId: e.pointerId, pointerType: e.pointerType, buttons: e.buttons };
     let ghost: GhostDrag | null = null;
     let past = false;
     let dropClickGuard: (() => void) | null = null;
@@ -258,7 +262,7 @@ export function useDragHandle(
         ghost?.cancel();
         if (!dropClickGuard) return;
         // Only an abort, an Escape or a blur leaves the button down, with a release still to come.
-        if (reason === 'aborted' || reason === 'escape' || reason === 'blur') afterRelease(target, pointerId, dropClickGuard);
+        if (reason === 'aborted' || reason === 'escape' || reason === 'blur') afterRelease(target, press, dropClickGuard);
         else dropClickGuard();
       },
     }, { capture: false, missedRelease: 'cancel' });
