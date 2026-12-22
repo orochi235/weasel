@@ -138,6 +138,7 @@ export function cloneTrial(
     ...copyTree(withoutUndo(source)),
     id: newId(),
     config: structuredClone(source.config),
+    ...(source.configSeed === undefined ? {} : { configSeed: structuredClone(source.configSeed) }),
     state: cloneTrialState(instrument, source.state, source.config),
     view: structuredClone(source.view),
   };
