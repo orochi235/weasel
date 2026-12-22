@@ -6384,3 +6384,10 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): When another `runStory` starts in the same document, the earlier run rejects and
   releases its host. Resolving the earlier run would let a test pass even if its play or check never finished.
+## Curve editor keyboard context menus
+
+- 2026-12-22 (the fixer's call): A keyboard context menu belongs to the layer and anchor containing the focused mark.
+  A pointer context menu goes to the topmost layer that hits the pointer.
+
+- 2026-12-22 (the fixer's call): A drag on a built-in curve layer uses the current interaction options on each
+  move. A function layer that becomes noninteractive stops applying movement while the pointer is held.

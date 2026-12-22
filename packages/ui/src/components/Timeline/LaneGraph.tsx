@@ -114,8 +114,8 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const size = useElementSize(hostRef);
-  const { state, map, host, onLayerChange, onLayerCancel, onLayerCommit } = useLaneGraphEdits(props);
-  const layer = useLayerConfig(props, map);
+  const { state, map, snapTimes, host, onLayerChange, onLayerCancel, onLayerCommit } = useLaneGraphEdits(props);
+  const layer = useLayerConfig({ ...props, keys: state.keys, snapTimes }, map);
 
   const times = state.keys.map((k) => k.t);
   const [yLo, yHi] = valueRange(state.keys);

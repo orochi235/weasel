@@ -25,9 +25,11 @@ import {
 } from './createFunctionLayer';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
 import { FunctionLayer } from './FunctionLayer';
+import { deepEqual } from '@weasel-js/registry';
 import { useLatest } from '@weasel-js/react';
 import type { Edit } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
+import { trackedIndex } from './gestureTarget';
 import { pointsPart, type PointsPart } from './pointsPart';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
@@ -82,8 +84,19 @@ export interface CurveEditorProps extends HoldProps {
 interface PointsEdit {
   edit: Edit<readonly ControlPoint[]> | null;
   part: PointsPart;
-  /** The layer's points as it last sent them. */
-  at: readonly ControlPoint[];
+  last: readonly ControlPoint[] | null;
+}
+
+type HeldAnchor = {
+  point: ControlPoint;
+  index: number;
+  count: number;
+  driven: PointsEdit | null;
+};
+
+function heldState(value: readonly ControlPoint[], held: HeldAnchor): FunctionLayerState {
+  if (held.driven) return held.driven.part.overlay(value, [held.point]);
+  return { points: value, activeIndex: trackedIndex(value, held.point, held.index, held.count) };
 }
 
 /**
@@ -117,23 +130,32 @@ export function CurveEditor(props: CurveEditorProps) {
   // The layer's state is local only while an anchor is held, so a drag advances without the consumer writing `value`
   // back on every move. Outside one, and once the drag's edit has ended under it, `value` is what is drawn, including
   // when the consumer declined or normalized what it was offered.
-  const [held, setHeld] = useState<{ state: FunctionLayerState; edit: PointsEdit['edit'] } | null>(null);
+  const [held, setHeld] = useState<HeldAnchor | null>(null);
   const idle = useMemo<FunctionLayerState>(() => ({ points: value, activeIndex: null }), [value]);
-  const layerState = held && held.edit?.open !== false ? held.state : idle;
+  const layerState = useMemo(() => (
+    held && held.driven?.edit?.open !== false ? heldState(value, held) : idle
+  ), [held, idle, value]);
   const layerStateRef = useLatest(layerState);
 
   const handleLayerChange = useCallback((next: FunctionLayerState) => {
-    const from = layerStateRef.current.points;
-    if (next.points !== (driven.current?.at ?? from)) {
-      if (!driven.current) {
-        const part = pointsPart(from, next.points);
-        driven.current = { edit: edits.begin(part), part, at: from };
-      }
-      const { edit, part } = driven.current;
-      driven.current.at = next.points;
-      edit?.input(part.of(next.points));
+    const current = layerStateRef.current;
+    if (!driven.current && next.points !== current.points) {
+      const part = pointsPart(current.points, next.points);
+      driven.current = { edit: edits.begin(part), part, last: null };
     }
-    setHeld(next.activeIndex === null ? null : { state: next, edit: driven.current?.edit ?? null });
+    if (driven.current) {
+      const { edit, part, last } = driven.current;
+      const index = next.activeIndex ?? (next.points.length === current.points.length ? current.activeIndex : null);
+      const input = part.of(next.points, index);
+      if (!deepEqual(last, input)) {
+        driven.current.last = input;
+        edit?.input(input);
+      }
+    }
+    const index = next.activeIndex;
+    setHeld(index === null ? null : {
+      point: next.points[index], index, count: next.points.length, driven: driven.current,
+    });
   }, [edits, layerStateRef]);
 
   // Committed as the consumer last wrote it: a drag draws the pointer, not `value`, so what it wrote back for the last

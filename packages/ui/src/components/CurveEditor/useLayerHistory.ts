@@ -63,6 +63,7 @@ export function useLayerHistory(layers: () => readonly LayerEntry[]) {
   const step = useCallback((can: () => boolean, take: () => void) => {
     restored.current = false;
     while (!restored.current && can()) take();
+    return restored.current;
   }, []);
   const undo = useCallback(() => step(() => history.canUndo(), () => history.undo()), [history, step]);
   const redo = useCallback(() => step(() => history.canRedo(), () => history.redo()), [history, step]);

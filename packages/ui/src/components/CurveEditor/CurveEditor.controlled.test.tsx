@@ -55,3 +55,19 @@ describe('CurveEditor — value is the source of truth between gestures', () => 
     expect(onChange.mock.calls[0][0][1]).toEqual({ x: 0.5, y: 0.75 });
   });
 });
+
+it('draws owner changes to other anchors while holding a pointer draft', () => {
+  const onInput = vi.fn();
+  const plot = (value: ControlPoint[]) => (
+    <CurveEditor value={value} onInput={onInput} width={200} height={100} constrain="function" />
+  );
+  const { rerender } = render(plot(INITIAL));
+  fireEvent.pointerDown(middle(), { clientX: 100, clientY: 50, pointerId: 1, buttons: 1 });
+  fireEvent.pointerMove(document, { clientX: 110, clientY: 40, pointerId: 1, buttons: 1 });
+  rerender(plot([...INITIAL.slice(0, 2), { x: 0.7, y: 0.8 }]));
+  expect(Number(middle().getAttribute('cy'))).toBeCloseTo(40);
+  expect(document.querySelector('[data-anchor-index="2"]')?.getAttribute('aria-label')).toBe('Point 3 at 0.7, 0.8');
+  fireEvent.pointerMove(document, { clientX: 160, clientY: 40, pointerId: 1, buttons: 1 });
+  expect(onInput.mock.lastCall?.[0][1].x).toBeCloseTo(0.699);
+  fireEvent.pointerUp(document, { clientX: 160, clientY: 40, pointerId: 1 });
+});
