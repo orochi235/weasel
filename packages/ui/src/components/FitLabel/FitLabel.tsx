@@ -114,7 +114,7 @@ function useRoomObserver(
  * `scale.property`. A nested scope without one passes its outer scope's on.
  *
  * `overflows` says whether the element's content overflows it, for content its box does not hold, such as items laid
- * along a curve. Default: its scroll inline size past its client inline size.
+ * along a curve. Pass a stable function that changes when its fit criteria change. Default: its scroll inline size past its client inline size.
  */
 export function useFitScope(
   ref: RefObject<HTMLElement | null>,
@@ -167,12 +167,14 @@ export function useFitScope(
     return true;
   }, [el, depth, overflows]);
 
-  // A label set that changed, or a new element, may fit at a longer form than the old one did.
-  const fittedFor = useRef<{ labels: readonly number[]; el: HTMLElement | null }>({ labels, el: null });
+  const fittedFor = useRef({ labels, el: null as HTMLElement | null, own, predicate: overflowsOption });
   useLayoutEffect(() => {
     const room = roomRef.current;
-    if (fittedFor.current.labels !== labels || fittedFor.current.el !== el) {
-      fittedFor.current = { labels, el };
+    const previous = fittedFor.current;
+    fittedFor.current = { labels, el, own, predicate: overflowsOption };
+    // An inline predicate can change identity when this effect commits its own step.
+    const changedPredicate = previous.own === own && previous.predicate !== overflowsOption;
+    if (previous.labels !== labels || previous.el !== el || changedPredicate) {
       forgetRoom(el, room);
       if (own !== 0) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- measures layout
@@ -185,7 +187,7 @@ export function useFitScope(
     prepareRoom(el, room, depth, step === 0);
     if (shouldStep()) setOwn(own + 1);
     else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current);
-  }, [el, depth, labels, own, step, check, shouldStep, overflows]);
+  }, [el, depth, labels, own, step, check, shouldStep, overflows, overflowsOption]);
 
   // Labels set in a fallback font may have stepped further than the face that loads needs, with no change in
   // the room to say so.

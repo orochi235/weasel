@@ -54,6 +54,18 @@ describe('useFitScope', () => {
     }
   });
 
+  it('retries full labels when the overflow predicate changes at the same size', () => {
+    function CustomRoom({ overflows }: { overflows: (el: HTMLElement) => boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref, { overflows });
+      return <div ref={ref}><FitScope value={scope}><FitLabel forms={['Tracking', 'VA']} /></FitScope></div>;
+    }
+    const { container, rerender } = render(<CustomRoom overflows={(el) => el.textContent === 'Tracking'} />);
+    expect(container.textContent).toBe('VA');
+    rerender(<CustomRoom overflows={() => false} />);
+    expect(container.textContent).toBe('Tracking');
+  });
+
   it('clears its spent mark when its labels change to ones that fit', () => {
     let overflowing = true;
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => (overflowing ? 120 : 80));

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import type { TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -83,7 +83,9 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     if (dropped) console.warn(`weasel: a Bar along a curve draws no strip and runs on one line, so its ${dropped} does nothing there.`);
   }, [dropped]);
   // Its items lie along the run, not in its box, so the run is what they overflow.
-  const fit = useFitScope(rootRef, { overflows: (el) => drawnLength(el, gap) > run.length + RUN_SLACK });
+  const runLength = run.length;
+  const overflows = useCallback((el: HTMLElement) => drawnLength(el, gap) > runLength + RUN_SLACK, [gap, runLength]);
+  const fit = useFitScope(rootRef, { overflows });
 
   const runItems = (
     <>
