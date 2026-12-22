@@ -261,3 +261,18 @@ describe('pinWarpMesh', () => {
     expect(even / (T.length / 3)).toBeGreaterThan(0.6);
   });
 });
+
+it('keeps inspection edits out of later solves', () => {
+  const shape = square();
+  const pins = [{ from: { x: 10, y: 10 }, to: { x: 20, y: 20 } }];
+  const first = pinWarpSolve(shape, pins)!;
+  const original = {
+    vertices: first.mesh.vertices.slice(),
+    triangles: first.mesh.triangles.slice(),
+    pinVertex: first.mesh.pinVertex.slice(),
+  };
+  first.mesh.vertices.fill(0);
+  first.mesh.triangles.fill(0);
+  first.mesh.pinVertex.fill(-1);
+  expect(pinWarpSolve(shape, pins)?.mesh).toEqual(original);
+});
