@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from 
 import { historyKey } from '@weasel-js/core';
 import { isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs';
 import {
-  benchKinds, benchSchemas, choiceOf, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
+  benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup } from '@weasel-js/ui';
@@ -65,7 +65,10 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
     return [{ title: 'Built in', choices: k.builtin }, { title: 'This app’s', choices: k.custom }, { title: 'Types', choices: k.types }];
   }, [kinds, types]);
   const kindList = useMemo(() => runs.slice(0, 2).flatMap(({ choices }) => choices.map(({ value }) => value)), [runs]);
-  const held = useMemo(() => new Set(holds), [holds]);
+  const canMix = useMemo(() => differingValue(leaf, value) !== undefined, [leaf, value]);
+  const held = useMemo(() => new Set(canMix ? holds : holds.filter((hold) => hold !== 'mixed')), [canMix, holds]);
+  const holdItems = useMemo(() => HOLDS.map((item) =>
+    item.value === 'mixed' ? { ...item, disabled: !canMix, disabledReason: 'This sample has no alternate value' } : item), [canMix]);
   const attributeRoot = useMemo(() => benchSchemas(leaf).form, [leaf]);
 
   const pick = (choice: string) => {
@@ -95,7 +98,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
       <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onKeyDownCapture={onKey}>
         <div className={s.bar} role="group" aria-label="Kind tools">
           <div className={s.barLead}>{bar}</div>
-          <ToggleChips aria-label="States" items={HOLDS} value={holds} onChange={(next) => doc.commit({ ...doc.bench, holds: next })} />
+          <ToggleChips aria-label="States" items={holdItems} value={canMix ? holds : holds.filter((hold) => hold !== 'mixed')} onChange={(next) => doc.commit({ ...doc.bench, holds: next })} />
           <div className={s.barEnd}>
             <ToolGroup aria-label="Value and history">
               <ActionButton icon={<Icon name={icon('ui:reset')} />} label="Reset value" tooltip="Every surface back to the sample's default"

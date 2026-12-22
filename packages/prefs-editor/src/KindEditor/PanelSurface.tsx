@@ -41,7 +41,7 @@ export function PanelSurface({ leaf, value, mixed, renderers, onValue }: {
     for (const id of [FIRST, SECOND]) made.add({ id, kind: 'mark', layer: 'default', pose: {}, data: {} });
     return made;
   });
-  const other = differingValue(leaf, value);
+  const other = useMemo(() => mixed ? differingValue(leaf, value) : undefined, [leaf, mixed, value]);
   const [revision, refresh] = useState(0);
   useLayoutEffect(() => {
     hold(scene, FIRST, value);

@@ -44,6 +44,15 @@ describe('differingValue', () => {
   it('picks another option of an enum, and nothing for a kind with no plain other', () => {
     const e = { kind: 'enum', name: '', description: '', default: 'a', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } as PrefLeaf;
     expect(differingValue(e, 'a')).toBe('b');
-    expect(differingValue(sampleLeafOf('list'), [])).toBeUndefined();
+    expect(differingValue(sampleLeafOf('field'), '')).toBeUndefined();
+  });
+
+  it('adds an entry to empty collections and removes one from populated collections', () => {
+    const list = sampleLeafOf('list');
+    const map = sampleLeafOf('map');
+    expect(differingValue(list, [])).toEqual(['']);
+    expect(differingValue(list, ['sample'])).toEqual([]);
+    expect(differingValue(map, {})).toEqual({ sample: '' });
+    expect(differingValue(map, { sample: '' })).toEqual({});
   });
 });
