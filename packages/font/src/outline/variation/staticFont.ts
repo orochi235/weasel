@@ -157,7 +157,11 @@ function setMetrics(tables: Tables, tag: 'hmtx' | 'vmtx', headerTag: 'hhea' | 'v
 function setFields(tables: Tables, { metrics, coordinates }: FontInstance): void {
   for (const { table, at, delta } of metrics) {
     const data = tables.get(table);
-    if (data && at + 2 <= data.byteLength) addTo(viewOf(data), at, delta);
+    if (!data || at + 2 > data.byteLength) continue;
+    const v = viewOf(data);
+    if (table === 'OS/2' && (at === 74 || at === 76)) {
+      v.setUint16(at, Math.max(0, Math.min(65535, v.getUint16(at) + delta)));
+    } else addTo(v, at, delta);
   }
   const os2 = tables.get('OS/2');
   if (os2 && os2.byteLength >= 8) {
