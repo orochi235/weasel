@@ -69,12 +69,14 @@ function weightOf(a: SharedAnchor): number {
   return Math.max(WEIGHT_MIN, Math.min(WEIGHT_MAX, w));
 }
 
-function evalNurbs(anchors: SharedAnchor[], u: number): { x: number; y: number } {
+function evalNurbs(
+  anchors: SharedAnchor[], u: number,
+  p = Math.min(DEGREE, anchors.length - 1),
+  knots = openUniformKnots(anchors.length, p),
+): { x: number; y: number } {
   const n = anchors.length;
   if (n === 0) return { x: 0, y: 0 };
   if (n === 1) return { x: anchors[0].x, y: anchors[0].y };
-  const p = Math.min(DEGREE, n - 1);
-  const knots = openUniformKnots(n, p);
   const clamped = clamp01(u);
   const span = findSpan(n, p, clamped, knots);
   const N = basisFunctions(span, clamped, p, knots);
@@ -106,9 +108,12 @@ export const nurbs: CurveRepresentation = {
     }
     const cmds: number[] = [PATH_M];
     const xs: number[] = [];
-    for (let s = 0; s <= FLATTEN_SAMPLES; s++) {
-      const t = s / FLATTEN_SAMPLES;
-      const p = evalNurbs(anchors, t);
+    const degree = Math.min(DEGREE, anchors.length - 1);
+    const knots = openUniformKnots(anchors.length, degree);
+    const spans = anchors.length - degree;
+    const samples = spans * Math.max(2, Math.ceil(FLATTEN_SAMPLES / spans));
+    for (let s = 0; s <= samples; s++) {
+      const p = evalNurbs(anchors, s / samples, degree, knots);
       xs.push(p.x, p.y);
       if (s > 0) cmds.push(PATH_L);
     }

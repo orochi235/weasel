@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { pathSignedArea } from '../paths/winding';
 import { trianglesToPath } from './trianglesToPath';
 import { bridge } from './meshOutline';
+import { ringsToPath } from './ringsToPath';
 import { crossingsOf } from './edgeCrossings';
 
 const shifted = (xs: number[], dx: number): number[] => xs.map((v, i) => (i % 2 === 0 ? v + dx : v));
@@ -51,4 +52,11 @@ describe('crossingsOf', () => {
     ];
     expect(crossingsOf(edges).edge).toHaveLength(0);
   });
+});
+
+it('preserves the width of a narrow ring translated along its long axis', () => {
+  for (const y of [0, 1e9]) {
+    const path = ringsToPath([[0, y, 1, y, 1, y + 64, 0, y + 64]]);
+    expect(Math.abs(pathSignedArea(path))).toBe(64);
+  }
 });

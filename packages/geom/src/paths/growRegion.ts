@@ -292,7 +292,7 @@ function collapsed(source: readonly Seg[], grown: readonly Grown[], ctx: Ctx): b
   for (const g of grown) for (const s of [...g.pieces, ...g.join]) {
     for (const t of [0, 0.5]) {
       const [x, y] = cubicEvalAt(...s.c, t);
-      if ((nearestOnPath(commands, coords, x, y)?.distance ?? Infinity) > reach) return false;
+      if ((nearestOnPath(commands, coords, x, y, { x: 0, y: 0 })?.distance ?? Infinity) > reach) return false;
     }
   }
   return true;

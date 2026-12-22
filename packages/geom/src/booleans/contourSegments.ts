@@ -6,7 +6,7 @@ import type { Point } from '../paths/cubicMath';
 import { nearestOnCubic, nearestOnQuadratic, nearestOnSegment, type CurveNearest } from '../nearest';
 
 /** A Bézier segment by its control points: 2 = line, 3 = quadratic, 4 = cubic. */
-export type Seg = Point[];
+export type Seg = Point[] & { readonly syntheticClose?: true };
 export type Contour = Seg[];
 
 /** A point on a contour: segment index and parameter. */
@@ -136,6 +136,14 @@ export function signChanges(f: number[], zeroIsPositive: boolean): SignChange[] 
     out.push({ t: (lo + hi) / 2, before: slo, after: shi });
   }
   return out;
+}
+
+/** Roots on [0, 1], including endpoints and stationary roots. */
+export function bernsteinRoots(f: number[]): number[] {
+  const scale = Math.max(...f.map(Math.abs));
+  const slack = 4 * Number.EPSILON * scale;
+  const stationary = [0, ...criticalPoints(f), 1].filter((t) => Math.abs(bernstein(f, t)) <= slack);
+  return [...stationary, ...signChanges(f, false).map(({ t }) => t)].sort((a, b) => a - b);
 }
 
 /** Roots in (0, 1) of the derivative of a Bernstein polynomial of degree ≤ 3. */

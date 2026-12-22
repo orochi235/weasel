@@ -128,7 +128,7 @@ interface PolygonPath {
 - **A subpath can open without an `M`**: after a `Z`, at the closed subpath's start; before any `M`, at the
   path's origin.
 
-`forEachSegment(commands, coords, visit, start?)` walks the stream, calling `visit` with each command, its
+`forEachSegment(commands, coords, visit, start)` walks the stream, calling `visit` with each command, its
 coordinate offset, and the pen position before it. Returning `false` stops the walk. An undeclared code throws.
 
 ### Building
@@ -214,7 +214,7 @@ same square as a polygon answer the same.
 | `pathContainsPolygon(path, polygon, opts?)`, `pathIntersectsPolygon(path, polygon, opts?)` | The same for a polygon of points. |
 | `polygonContainsPath(polygon, path, opts?)`, `polygonIntersectsPath(polygon, path, opts?)` | The other direction, for a lasso. A polygon of fewer than three points answers false. |
 | `pathDistanceToPoint(path, px, py)` | The distance to the path's boundary, with no fill logic: positive inside as well as outside. |
-| `nearestOnPath(commands, coords, px, py)` | The nearest point on a command stream as `{ x, y, t, distance, commandIndex, coordIndex }`, or `null` when it has no segment. It takes the raw arrays: no origin is added and no corner expanded. |
+| `nearestOnPath(commands, coords, px, py, start)` | The nearest point on a command stream as `{ x, y, t, distance, commandIndex, coordIndex }`, or `null` when it has no segment. Pass the initial pen as `start` in the coordinate frame of the arrays. Corners must already be expanded. |
 | `nearestOnSegment`, `nearestOnQuadratic`, `nearestOnCubic` | The nearest point on one segment, as `{ x, y, t, distance }`. |
 
 | Option | On | Default | Meaning |

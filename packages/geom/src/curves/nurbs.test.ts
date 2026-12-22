@@ -24,3 +24,9 @@ describe('nurbs', () => {
     expect(sliders.length).toBe(4);
   });
 });
+
+it('samples a local bend between the old global sample positions', () => {
+  const anchors = Array.from({ length: 259 }, (_, i) => ({ x: 10 * i, y: i === 7 ? 100 : 0 }));
+  const path = nurbs.toPath(anchors);
+  expect(path.coords.some((value, i) => i % 2 === 1 && value > 10)).toBe(true);
+});

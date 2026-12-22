@@ -70,7 +70,7 @@ function anchorsBySubpath(path: PolygonPath): number[][] {
     }
     if (cmd === PATH_M) start = anchor;
     if (cmd !== PATH_Z) cur.push(anchor++);
-  });
+  }, { x: 0, y: 0 });
   // A slice with no anchor holds no subpath, as `splitSubpaths` reads it.
   if (cur.length > 0) out.push(cur);
   return out;

@@ -11,7 +11,7 @@
 
 import { nearestOnPath } from '../nearest';
 import { resolveCorners } from './corners';
-import { worldCoords } from './pathOrigin';
+import { originOf, worldCoords } from './pathOrigin';
 import type { Path } from '../path';
 
 /** Distance from (px, py) to the perimeter of an axis-aligned rectangle.
@@ -42,5 +42,5 @@ export function pathDistanceToPoint(path: Path, px: number, py: number): number 
     return pointToRectPerimeterDistance(px, py, Math.min(x, x + w), Math.min(y, y + h), Math.abs(w), Math.abs(h));
   }
   const drawn = resolveCorners(path);
-  return nearestOnPath(drawn.commands, worldCoords(drawn), px, py)?.distance ?? Infinity;
+  return nearestOnPath(drawn.commands, worldCoords(drawn), px, py, originOf(drawn))?.distance ?? Infinity;
 }

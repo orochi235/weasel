@@ -68,24 +68,37 @@ export function onRing(ring: readonly number[], x: number, y: number): boolean {
   return false;
 }
 
-/** A point inside the ring: the middle of the first span a horizontal line between two vertex heights cuts. */
+/** Search between vertex heights, where the set of crossing edges is constant. */
 function ringInteriorPoint(ring: readonly number[]): Point | null {
-  const n = ring.length;
-  if (n < 6) return null;
-  let lo = Infinity, next = Infinity;
-  for (let i = 1; i < n; i += 2) lo = Math.min(lo, ring[i]);
-  for (let i = 1; i < n; i += 2) if (ring[i] > lo) next = Math.min(next, ring[i]);
-  if (next === Infinity) return null;
-  const y = (lo + next) / 2;
+  const heights = [...new Set(ring.filter((_, i) => i % 2 === 1))].sort((a, b) => a - b);
+  for (let i = 1; i < heights.length; i++) {
+    const low = heights[i - 1], high = heights[i];
+    const middle = interiorAtHeight(ring, low + (high - low) / 2);
+    if (middle) return middle;
+    // A non-retraced edge can coincide with each other edge at most once in this band.
+    const probes = ring.length / 2;
+    for (let j = 0; j < probes; j++) {
+      const point = interiorAtHeight(ring, low + (high - low) * (j + 1) / (probes + 1));
+      if (point) return point;
+    }
+  }
+  return null;
+}
+
+function interiorAtHeight(ring: readonly number[], y: number): Point | null {
   const xs: number[] = [];
-  for (let i = 0; i < n; i += 2) {
-    const j = (i + 2) % n;
+  for (let i = 0; i < ring.length; i += 2) {
+    const j = (i + 2) % ring.length;
     const ay = ring[i + 1], by = ring[j + 1];
     if ((ay > y) === (by > y)) continue;
     xs.push(ring[i] + ((ring[j] - ring[i]) * (y - ay)) / (by - ay));
   }
   xs.sort((a, b) => a - b);
-  return xs.length >= 2 && xs[0] < xs[1] ? { x: (xs[0] + xs[1]) / 2, y } : null;
+  for (let i = 0; i + 1 < xs.length; i += 2) {
+    const x = xs[i] + (xs[i + 1] - xs[i]) / 2;
+    if (xs[i] < x && x < xs[i + 1] && polygonContainsPoint(ring, x, y) && !onRing(ring, x, y)) return { x, y };
+  }
+  return null;
 }
 
 /** Whether the segment shares a point with the region, boundary included. */

@@ -18,11 +18,7 @@ export interface SegmentRun {
 export function writeSubpaths(runs: readonly SegmentRun[], like: Path): PolygonPath {
   const trimmed = runs.filter((r) => r.segs.length > 0).map((r) => {
     if (!r.closed || r.segs.length < 2) return r;
-    const last = r.segs[r.segs.length - 1];
-    const start = r.segs[0][0];
-    const end = last[last.length - 1];
-    const closesItself = last.length === 2 && end.x === start.x && end.y === start.y;
-    return closesItself ? { segs: r.segs.slice(0, -1), closed: true } : r;
+    return r.segs[r.segs.length - 1].syntheticClose ? { segs: r.segs.slice(0, -1), closed: true } : r;
   });
   const out = writePath(trimmed, like.kind === 'polygon' ? like.fillRule : 'nonzero');
   return like.kind === 'polygon' && like.openFill !== undefined ? { ...out, openFill: like.openFill } : out;

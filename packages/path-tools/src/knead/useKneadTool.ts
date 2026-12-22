@@ -8,12 +8,12 @@ import * as groups from '@weasel-js/core/groups';
 
 /** Knead's size and strength: the `knead` action's params, the same form its last-operation
  *  panel shows. */
-export const KNEAD_TOOL_OPTIONS = {
+export const KNEAD_TOOL_OPTIONS: ToolOptionsSpec & { prefs: typeof KNEAD_PARAMS } = {
   actionId: 'knead',
   prefs: KNEAD_PARAMS,
   size: { option: 'radiusPx', times: 1.25 },
   strength: { option: 'strength', plus: 0.1 },
-} satisfies ToolOptionsSpec;
+};
 
 /** Options for `useKneadTool`. */
 export interface UseKneadToolOptions {

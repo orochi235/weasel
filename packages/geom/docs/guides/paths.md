@@ -146,7 +146,7 @@ function toD(path: PolygonPath): string {
     else if (cmd === PATH_Q) parts.push(`Q${take(4)}`);
     else if (cmd === PATH_C) parts.push(`C${take(6)}`);
     else if (cmd === PATH_Z) parts.push('Z');
-  });
+  }, { x: 0, y: 0 });
   return parts.join(' ');
 }
 ```
@@ -330,7 +330,7 @@ const triangle = pathFromD('M0 0 L100 0 L50 80 Z');
 
 pathDistanceToPoint(triangle, 50, -10); // 10
 
-const nearest = nearestOnPath(triangle.commands, triangle.coords, 50, -10);
+const nearest = nearestOnPath(triangle.commands, triangle.coords, 50, -10, { x: 0, y: 0 });
 // { x: 50, y: 0, t: 0.5, distance: 10, commandIndex: 1, coordIndex: 2 }
 ```
 

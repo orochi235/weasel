@@ -58,16 +58,14 @@ export function easingBezier(spec?: EasingSpec): readonly [number, number, numbe
   return spec !== undefined && isBezier(spec) ? spec.bezier : null;
 }
 
-const LINEAR_DATA: EasingData = { bezier: [0, 0, 1, 1] };
-
 /** The data a named curve is stored as in blits, for writing it out as CSS, SMIL or Lottie or converting it to
  *  control points: a cubic-bezier within 0.003 of Penner's function where one fits, otherwise `linear()` points
  *  within 0.001. `linear` is the straight bezier. */
 export function easingDataOf(name: EasingName): EasingData {
-  if (name === 'linear') return LINEAR_DATA;
+  if (name === 'linear') return { bezier: [0, 0, 1, 1] };
   const data = getOwn(penner, name);
   if (!data) throw new Error(`easingDataOf: unknown easing name "${name}"`);
-  return data;
+  return structuredClone(data);
 }
 
 /** What an editor shows for a spec.

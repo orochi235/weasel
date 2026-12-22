@@ -217,3 +217,9 @@ describe('the arc-length flatteners appending after another segment', () => {
     expect(quad).toBeCloseTo(4, 9);
   });
 });
+
+it('subdivides a stroke offset whose endpoint tangent is far from its chord', () => {
+  const out: number[] = [];
+  flattenQuadraticWithArcLen(0, 0, 1, 1, 100, 0, 20, out, [], 100);
+  expect(out.length).toBeGreaterThan(2);
+});

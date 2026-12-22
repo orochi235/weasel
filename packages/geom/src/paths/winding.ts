@@ -83,7 +83,7 @@ export function pathSignedArea(path: Path): number {
       twice += GL_W[k] * (x * dy - y * dx);
     }
     endX = x3; endY = y3;
-  });
+  }, { x: 0, y: 0 });
   close(false);
   return total / 2;
 }
@@ -156,7 +156,7 @@ export function reversePath(path: PolygonPath): PolygonPath {
     const from = segs.length > 0 ? anchor : start;
     segs.push({ cmd, args: Array.from(coords.subarray(ci, ci + n)), fromX: px, fromY: py, from });
     anchor++;
-  });
+  }, { x: 0, y: 0 });
   flush(false);
 
   const reversed = { ...path, commands: new Uint8Array(cmds), coords: new Float32Array(out) };

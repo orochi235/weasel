@@ -87,11 +87,21 @@ describe('named curves come from blits', () => {
   it('gives each name the data blits stores it as', () => {
     expect(easingDataOf('linear')).toEqual({ bezier: [0, 0, 1, 1] });
     for (const name of EASING_NAMES.filter((n) => n !== 'linear')) {
-      expect(easingDataOf(name), name).toBe(penner[name as PennerName]);
+      expect(easingDataOf(name), name).toEqual(penner[name as PennerName]);
     }
   });
 
   it('throws on a name that is not a built-in', () => {
     expect(() => easingDataOf('constructor' as never)).toThrow(/unknown easing/i);
   });
+});
+
+it('exports independent editable preset data', () => {
+  for (const name of ['linear', 'easeInQuad'] as const) {
+    const original = structuredClone(easingDataOf(name));
+    const editable = easingDataOf(name);
+    if (!('bezier' in editable)) throw new Error('Expected a Bézier preset');
+    editable.bezier = [0.42, 0, 1, 1];
+    expect(easingDataOf(name)).toEqual(original);
+  }
 });
