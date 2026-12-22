@@ -238,7 +238,7 @@ describe('outline registry', () => {
     });
 
     it('preserves a compact implicit line after a rewritten relative move', async () => {
-      const parser: OutlineParser = () => ({ ...openParser(new ArrayBuffer(4)), glyphD: () => 'M0 0L1 0m1 0.0.5 1' });
+      const parser: OutlineParser = async (bytes) => ({ ...await openParser(bytes), glyphD: () => 'M0 0L1 0m1 0.0.5 1' });
       registerFontOutlines('Compact', {}, new ArrayBuffer(4), { parser });
       glyphOutline('Compact', 400, 'normal', 65);
       await settle();
