@@ -1,0 +1,208 @@
+{
+ "run": 800,
+ "areas": [
+  {
+   "area": "pdf.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOps.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOps.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOps.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOps.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/strokeOps.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/strokeOps.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/strokeOps.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textSegment.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/pdf/src/textSegment.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOutlines.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/pdf/src/textOutlines.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/strokeToPath.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textLayout.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] scour — Drawable Ogham space mark — fixed `585e0e0059`.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] scour — Raster fallback after outline lookup throws — fixed `8318e3af02`.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] scour — Language spans around fallback content — fixed `14e7831179`.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] scour — Catalog language inference for visible fallback text — fixed `14e7831179`, `0db1401160`.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] scour — Positive dash intervals lost to rounding — fixed `7af5ef4987`.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] scour — Shaft inset for screen-sized arrowheads — fixed `90ab5242e3`.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] scour — Missing square caps on point strokes — fixed `3f6d153558`.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] scour — Screen-width strokes under nonuniform scaling — fixed `90ab5242e3`, `2f902a646c`.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] scour — Unsheared synthetic italic stroke — fixed `9bc52ab0db`.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] scour — Text-local paint sheared with synthetic italic glyphs — fixed `57ac1c6755`, `2f902a646c`.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] scour — Later glyph fills cover earlier outline strokes — fixed `e57c466b5c`.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] scour — Screen-sized line-colored heads lose their shape in outlined strokes — fixed `90ab5242e3`.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] scour — Stale gradient bounds after font loading — fixed `c955a203b0`. PDF export now shares the renderer’s `laidOutText` helper, which is exported by `@weasel-js/renderer`.",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour800-pdf.text-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3536,
+       "total": 3536
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7633518,
+     "minutes": 32.1833
+    }
+   ]
+  }
+ ],
+ "commit": "a1b1a43fd0633383aafcfde1a512438b41eb425e",
+ "on": "main",
+ "started": "2026-12-22T05:38:47.583Z"
+}
