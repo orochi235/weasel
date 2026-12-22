@@ -6483,5 +6483,7 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
   writes a separate copy at each reference, so reading it back loses the shared identity.
 
+## Audit scour fix 1035 (2026-12-22): renderer.testing.parity~b1
+
 - 2026-12-22 (the fixer's call): The fake WebGPU device advances canvas frames through explicit presentation.
   Submitting GPU commands leaves current canvas textures available for later submissions in the same frame.
