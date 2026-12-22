@@ -73,14 +73,19 @@ function drop(stepping: Stepping): void {
   stepping.pass = null;
 }
 
-/** Evaluates the next stage of the pass `stepping` holds, made by `make` when none is, and returns
+/** Evaluates the next stage of the pass `stepping` holds, made by `make` when none is, and publishes
  *  the run to show: after the last stage it starts over, and a pass dropped while its stage was
  *  under way frees what that stage made and the step goes on with a new one, unless `signal` has
  *  aborted: then there is no run to show. */
-async function stepRun(stepping: Stepping, make: () => EffectPass, signal: AbortSignal): Promise<EffectRun | undefined> {
+async function stepRun(
+  stepping: Stepping,
+  make: () => EffectPass,
+  signal: AbortSignal,
+  publish: (run: EffectRun) => void,
+): Promise<void> {
   let wrapped = false;
   for (;;) {
-    if (signal.aborted) return undefined;
+    if (signal.aborted) return;
     const pass = stepping.pass ??= make();
     const before = new Set(previewsOf(pass.run));
     let at: string | undefined;
@@ -88,7 +93,6 @@ async function stepRun(stepping: Stepping, make: () => EffectPass, signal: Abort
       at = await pass.step();
     } finally {
       if (stepping.pass !== pass) {
-        pass.dispose();
         closeBitmaps(previewsOf(pass.run).filter((b) => !before.has(b)));
       }
     }
@@ -98,7 +102,8 @@ async function stepRun(stepping: Stepping, make: () => EffectPass, signal: Abort
       drop(stepping);
       continue;
     }
-    return at === undefined ? pass.run : { ...pass.run, at };
+    publish(at === undefined ? pass.run : { ...pass.run, at });
+    return;
   }
 }
 
@@ -142,10 +147,8 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     else publish(run);
   };
 
-  const stepOnce = (time: number) => async (signal: AbortSignal) => {
-    const run = await stepRun(stepping, () => createPass(pipeline, passOptions(time)), signal);
-    if (run !== undefined) publish(run);
-  };
+  const stepOnce = (time: number) => (signal: AbortSignal) =>
+    stepRun(stepping, () => createPass(pipeline, passOptions(time)), signal, publish);
   const reset = () => {
     controller.abort();
     controller = new AbortController();

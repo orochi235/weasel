@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { diagramScene, type DiagramSpec } from '../fromData';
 import { NO_VALUE, PROBLEM_COLOR, previewRowId, valueRowId } from './draw';
+
+import { editorScene } from './editorMapping';
 import { nodeGraph } from './nodeGraph';
 import { rack } from './rack';
 import { AT_COLOR, costText, paintRun, unreachedStages } from './run';
@@ -272,4 +274,26 @@ describe('unreachedStages', () => {
     const pipeline: EffectPipeline = { stages: [{ id: 'constructor', title: 'c' }, { id: 'toString', title: 't' }], wires: [] };
     expect([...unreachedStages(pipeline, { stages: {} })]).toEqual(['constructor', 'toString']);
   });
+});
+
+it('reserves distinct scene IDs for cost labels', () => {
+  const pipeline = { stages: [{ id: 'load', title: 'Load' }, { id: 'load/cost', title: 'Other' }], wires: [] };
+  const drawn = nodeGraph(pipeline);
+  const specs = paintRun(pipeline, diagramScene(drawn.data, drawn.scene), { stages: { load: { cost: 1 } } });
+  expect(new Set(specs.map((spec) => spec.id)).size).toBe(specs.length);
+});
+
+it('positions an error over a stage in a translated cluster', () => {
+  const pipeline = {
+    stages: [{ id: 'load', title: 'Load' }],
+    wires: [],
+    clusters: [{ id: 'group', label: 'Group', members: ['load'] }],
+  };
+  const drawn = editorScene({ pipeline, places: { load: { x: 500, y: 400 } } });
+  const specs = diagramScene(drawn.data, drawn.scene);
+  expect(specs.find((spec) => String(spec.id) === 'load')?.parent).toBe('group');
+  const painted = paintRun(pipeline, specs, { stages: { load: { error: 'failed' } } });
+  const label = painted.find((spec) => String(spec.id) === 'load/cost');
+  expect(label?.pose.y).toBeGreaterThan(300);
+  expect(label?.pose.y).toBeLessThan(400);
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectStage } from '../types';
+import { createPass } from './pass';
 import { runPipeline } from './runPipeline';
+
 import type { EffectEvaluators } from './types';
 
 const num = (id: string) => ({ id, type: 'number' });
@@ -209,4 +211,47 @@ describe('runPipeline', () => {
     expect(run.stages.sum!.values).toEqual({ out: '7' });
     expect(run.stages.skip!.values).toEqual({ out: '5' });
   });
+});
+
+it('rejects an aborted run that has no stages to evaluate', async () => {
+  await expect(runPipeline({ stages: [], wires: [] }, {
+    evaluators: {}, signal: AbortSignal.abort(),
+  })).rejects.toMatchObject({ name: 'AbortError' });
+});
+
+it('steps dependent stages in order when both steps are requested together', async () => {
+  const pass = createPass({
+    stages: [stage('source', 'two'), stage('sink', 'double', ['in'])],
+    wires: [wire('source', 'sink')],
+  }, { evaluators: EVAL });
+  expect(await Promise.all([pass.step(), pass.step()])).toEqual(['source', 'sink']);
+  pass.dispose();
+});
+
+it('releases values made by an evaluator that settles after disposal', async () => {
+  const dispose = vi.fn();
+  const pass = createPass({ stages: [stage('source', 'two')], wires: [] }, {
+    evaluators: EVAL, kinds: { number: { dispose } },
+  });
+  const step = pass.step();
+  await Promise.resolve();
+  pass.dispose();
+  await step;
+  expect(dispose).toHaveBeenCalledExactlyOnceWith(2);
+  expect(await pass.step()).toBeUndefined();
+});
+
+it('shows each value that reaches a many-input sink', async () => {
+  const show = vi.fn((value: unknown) => String(value));
+  const preview = vi.fn();
+  const run = await runPipeline({
+    stages: [
+      stage('a', 'two'), stage('b', 'two'),
+      stage('sink', 'given', [], [], { inputs: [{ ...num('in'), many: true }] }),
+    ],
+    wires: [wire('a', 'sink'), wire('b', 'sink')],
+  }, { evaluators: { ...EVAL, given: () => ({ outputs: {} }) }, kinds: { number: { show, preview } } });
+  expect(show.mock.calls).toEqual([[2], [2], [2], [2]]);
+  expect(preview).toHaveBeenCalledTimes(2);
+  expect(run.stages.sink?.values).toEqual({ in: '2, 2' });
 });

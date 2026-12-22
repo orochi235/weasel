@@ -3,10 +3,10 @@
  * built, never a new layout. Whatever a run does not touch keeps the spec it
  * had, so a chart fed a run every frame repaints only what changed.
  */
-import { RIGID_POSE_COMPOSITION, worldPosesOf, bitmapSrc } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, worldPosesOf, bitmapSrc, type RectPose } from '@weasel-js/core';
 import { minOf } from '@weasel-js/geom';
 import { formatNumber, withUnit } from '@weasel-js/quantity';
-import { getOwn } from '@weasel-js/registry';
+import { freshId, getOwn } from '@weasel-js/registry';
 import type { DiagramSpec } from '../dataTypes';
 import { estimatedWidth } from '../rowMeasure';
 import {
@@ -90,11 +90,17 @@ export function paintRun(
     }
     return next;
   });
+  let world: ReadonlyMap<string, RectPose> | undefined;
+  const used = new Set(specs.map((spec) => spec.id as string));
   for (const spec of specs) {
     const id = spec.id as string;
     const entry = stages.has(id) ? getOwn(run.stages, id) : undefined;
     const note = entry?.error ?? (entry?.cost !== undefined ? costText(entry.cost) : undefined);
-    if (note !== undefined) out.push(costSpec(spec, specs.filter((s) => owner(s) === id), stages.get(id)!, note, entry?.error !== undefined));
+    if (note === undefined) continue;
+    const labelId = freshId(`${id}/cost`, used, { bare: true });
+    used.add(labelId);
+    world ??= worldPosesOf(specs, RIGID_POSE_COMPOSITION);
+    out.push(costSpec(labelId, spec, specs.filter((s) => owner(s) === id), world, stages.get(id)!, note, entry?.error !== undefined));
   }
   return out;
 }
@@ -155,7 +161,7 @@ function dimmed(data: DiagramSpec['data']): DiagramSpec['data'] {
  *  title's face a size down and its title's color, or `PROBLEM_COLOR` for an
  *  error: its first row, or for a symbol with no rows, the first text
  *  anchored to it. */
-function costSpec(stage: DiagramSpec, own: readonly DiagramSpec[], of: EffectStage, text: string, problem: boolean): DiagramSpec {
+function costSpec(id: string, stage: DiagramSpec, own: readonly DiagramSpec[], world: ReadonlyMap<string, RectPose>, of: EffectStage, text: string, problem: boolean): DiagramSpec {
   const title = own.find((s) => s !== stage && (s.data as { text?: string }).text !== undefined);
   const titleData = (title?.data ?? {}) as { style?: { fontFamily: string; fontSize: number }; fill?: unknown };
   const fontSize = Math.round((titleData.style?.fontSize ?? 12) * COST_SCALE);
@@ -164,15 +170,14 @@ function costSpec(stage: DiagramSpec, own: readonly DiagramSpec[], of: EffectSta
   const width = estimatedWidth(text, style);
   const height = Math.ceil(fontSize * 1.2);
   // In world: the cost sits at the top level, and the stage's own text is stored in its frame.
-  const world = worldPosesOf([stage, ...own], RIGID_POSE_COMPOSITION);
-  const box = world.get(stage.id as string) as { x: number; y: number; width: number };
+  const box = world.get(stage.id as string)!;
   // Above the stage's own text standing over the box too, as a symbol's title does with control from below.
   const top = Math.min(box.y, minOf(own.flatMap((s) => {
-    const p = world.get(s.id as string) as { y: number; height: number } | undefined;
+    const p = world.get(s.id as string);
     return s !== stage && p !== undefined && p.y + p.height <= box.y ? [p.y] : [];
   })));
   return {
-    id: `${stage.id as string}/cost` as never,
+    id: id as never,
     kind: 'mark',
     layer: 'main',
     pickable: false,

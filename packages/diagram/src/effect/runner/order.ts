@@ -49,18 +49,14 @@ function cycleMembers(next: readonly (readonly number[])[]): boolean[] {
   const result = new Array<boolean>(n).fill(false);
   const stack: number[] = [];
   let counter = 0;
-  const visit = (v: number): void => {
+  const frames: Array<{ vertex: number; edge: number }> = [];
+  const enter = (v: number): void => {
     seen[v] = low[v] = counter++;
     stack.push(v);
     onStack[v] = true;
-    for (const w of next[v]!) {
-      if (seen[w] === -1) {
-        visit(w);
-        low[v] = Math.min(low[v]!, low[w]!);
-      } else if (onStack[w]) {
-        low[v] = Math.min(low[v]!, seen[w]!);
-      }
-    }
+    frames.push({ vertex: v, edge: 0 });
+  };
+  const finish = (v: number): void => {
     if (low[v] !== seen[v]) return;
     const component: number[] = [];
     let w: number;
@@ -71,6 +67,24 @@ function cycleMembers(next: readonly (readonly number[])[]): boolean[] {
     } while (w !== v);
     if (component.length > 1 || next[v]!.includes(v)) for (const c of component) result[c] = true;
   };
-  for (let v = 0; v < n; v++) if (seen[v] === -1) visit(v);
+  for (let root = 0; root < n; root++) {
+    if (seen[root] !== -1) continue;
+    enter(root);
+    while (frames.length > 0) {
+      const frame = frames.at(-1)!;
+      const v = frame.vertex;
+      const w = next[v]![frame.edge++];
+      if (w === undefined) {
+        finish(v);
+        frames.pop();
+        const parent = frames.at(-1)?.vertex;
+        if (parent !== undefined) low[parent] = Math.min(low[parent]!, low[v]!);
+      } else if (seen[w] === -1) {
+        enter(w);
+      } else if (onStack[w]) {
+        low[v] = Math.min(low[v]!, seen[w]!);
+      }
+    }
+  }
   return result;
 }
