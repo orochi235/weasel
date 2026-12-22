@@ -110,3 +110,21 @@ describe("useVisibleRaf phase: 'update'", () => {
     expect(ran).toBe(1);
   });
 });
+
+it('moves an outstanding frame to the update phase before an earlier paint runs', () => {
+  const clock = makeClock();
+  const paint = { current: null as VisibleRaf | null };
+  const changing = { current: null as VisibleRaf | null };
+  const seen: string[] = [];
+  function Host({ phase }: { phase: 'paint' | 'update' }) {
+    return <>
+      <Loop handle={paint} frame={() => { seen.push('paint'); }} options={clock} />
+      <Loop handle={changing} frame={() => { seen.push('changing'); }} options={{ ...clock, phase }} />
+    </>;
+  }
+  const view = render(<Host phase="paint" />);
+  act(() => { paint.current!.request(); changing.current!.request(); });
+  view.rerender(<Host phase="update" />);
+  act(() => clock.flush());
+  expect(seen).toEqual(['changing', 'paint']);
+});

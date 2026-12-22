@@ -126,7 +126,7 @@ describe('watchElementMove', () => {
   it('reports a move under a clip that hides both of its sides', async () => {
     page = document.createElement('div');
     page.innerHTML =
-      '<div style="width:200px;height:100px;overflow:hidden">' +
+      '<div style="width:200px;height:100px;overflow:hidden;position:relative">' +
       '<div style="margin-left:-100px;width:400px;height:100px"></div></div>';
     document.body.appendChild(page);
     const box = page.firstElementChild!.firstElementChild as HTMLDivElement;
@@ -136,7 +136,31 @@ describe('watchElementMove', () => {
     await baseline();
     onMove.mockClear();
     box.style.marginLeft = '-103px';
-    await expect.poll(() => onMove.mock.calls.length).toBeGreaterThanOrEqual(1);
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBeGreaterThanOrEqual(1);
+  });
+
+  it('reports a thin box shrinking along its longer axis', async () => {
+    const { box } = await mount();
+    box.style.width = '2px';
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    box.style.height = '80px';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 750 }).toBe(1);
+  });
+
+  it.each([0.5, 2])('reports moves promptly inside a clipping root scaled by %s', async (scale) => {
+    page = document.createElement('div');
+    page.innerHTML =
+      `<div style="position:relative;overflow:hidden;width:200px;height:100px;border:4px solid;transform-origin:0 0;transform:scale(${scale})">` +
+      '<div style="position:absolute;left:40px;top:40px;width:12px;height:12px"></div></div>';
+    document.body.appendChild(page);
+    const box = page.firstElementChild!.firstElementChild as HTMLDivElement;
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    box.style.left = '65px';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 750 }).toBeGreaterThanOrEqual(1);
   });
 
   it('stays quiet for a still element a clipping ancestor partly hides', async () => {

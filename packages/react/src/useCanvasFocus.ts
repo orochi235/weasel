@@ -8,6 +8,7 @@
  * `gateLayer` (or their own gate) to hide affordances when blurred.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { rootsOf, watchRoots } from './elementRoots';
 
 /** Options for `useCanvasFocus`. */
 export interface UseCanvasFocusOptions {
@@ -50,31 +51,51 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
   const focusedRef = useRef<boolean>(initial);
 
   const unwatch = useRef<(() => void) | null>(null);
-
-  const change = useCallback((next: boolean) => {
+  const elementRef = useRef<Element | null>(null);
+  const stopWatching = useCallback(() => {
     unwatch.current?.();
     unwatch.current = null;
+  }, []);
+
+  const change = useCallback((next: boolean) => {
     if (focusedRef.current === next) return;
     focusedRef.current = next;
+    if (!next) {
+      elementRef.current = null;
+      stopWatching();
+    }
     setFocusedState(next);
-  }, []);
+  }, [stopWatching]);
+  const watch = useCallback(() => {
+    stopWatching();
+    const element = elementRef.current;
+    if (!element || !focusedRef.current) return;
+    const check = () => {
+      if (elementRef.current === element && !hasFocus(element)) change(false);
+    };
+    check();
+    if (elementRef.current === element) unwatch.current = watchRoots(rootsOf(element), check);
+  }, [change, stopWatching]);
+
   const onFocus = useCallback((event?: FocusTargets) => {
     if (event && !isOwn(event)) return;
     change(true);
     const element = event ? elementOf(event.currentTarget) : null;
-    // Removing the focused element fires no blur, so watch for it leaving.
-    if (element) unwatch.current = watchFocusLoss(element, () => change(false));
-  }, [change]);
+    if (element && element !== elementRef.current) {
+      elementRef.current = element;
+      watch();
+    }
+  }, [change, watch]);
   const onBlur = useCallback((event?: FocusTargets) => {
     if (event && !isOwn(event)) return;
     change(false);
   }, [change]);
   const getFocused = useCallback(() => focusedRef.current, []);
   const setFocused = useCallback((next: boolean) => change(next), [change]);
-  useEffect(() => () => {
-    unwatch.current?.();
-    unwatch.current = null;
-  }, []);
+  useEffect(() => {
+    watch();
+    return stopWatching;
+  }, [stopWatching, watch]);
 
   // Stable until tabIndex changes, so it can be spread onto memoized elements
   // without retriggering downstream effects.
@@ -95,15 +116,5 @@ const isOwn = (event: FocusTargets): boolean => event.target === event.currentTa
 const elementOf = (target: EventTarget | null): Element | null =>
   target !== null && typeof (target as Node).getRootNode === 'function' ? (target as Element) : null;
 
-/** Calls `onLost` once a DOM change leaves `element` disconnected or no longer focused. */
-function watchFocusLoss(element: Element, onLost: () => void): () => void {
-  const doc = element.ownerDocument;
-  const Observer = doc.defaultView?.MutationObserver;
-  if (!Observer) return () => {};
-  const observer = new Observer(() => {
-    const root = element.getRootNode() as Document | ShadowRoot;
-    if (!element.isConnected || root.activeElement !== element) onLost();
-  });
-  observer.observe(doc, { childList: true, subtree: true });
-  return () => observer.disconnect();
-}
+const hasFocus = (element: Element): boolean =>
+  element.isConnected && (element.getRootNode() as Document | ShadowRoot).activeElement === element;

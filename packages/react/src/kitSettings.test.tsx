@@ -73,7 +73,7 @@ describe('useKitSetting', () => {
     expect(seen).toEqual([undefined, 500]);
   });
 
-  it('re-renders a reader when its own path changes, and not for another path', () => {
+  it('updates readers for a changed snapshot and reuses an equal snapshot', () => {
     const renders = { typeahead: 0, hover: 0 };
     function Typeahead(): null {
       useKitSetting(at('tree.typeaheadMs'));
@@ -85,28 +85,24 @@ describe('useKitSetting', () => {
       renders.hover++;
       return null;
     }
+    const children = <><Typeahead /><Hover /></>;
     let setMs!: (ms: number) => void;
     function Host(): React.ReactNode {
       const [ms, set] = useState(500);
       setMs = set;
       return (
         <KitSettingsProvider value={{ tree: { typeaheadMs: ms, hoverMs: 600 } } as never}>
-          <Static />
+          {children}
         </KitSettingsProvider>
       );
     }
-    // Memoized away from Host's render, so only the store can re-render them.
-    const Static = (() => {
-      const children = <><Typeahead /><Hover /></>;
-      return function Static(): React.ReactNode {
-        return children;
-      };
-    })();
-    render(<Host />);
+    const { rerender } = render(<Host />);
     const before = { ...renders };
     act(() => setMs(250));
     expect(renders.typeahead).toBe(before.typeahead + 1);
-    expect(renders.hover).toBe(before.hover);
+    expect(renders.hover).toBe(before.hover + 1);
+    rerender(<Host />);
+    expect(renders).toEqual({ typeahead: before.typeahead + 1, hover: before.hover + 1 });
   });
 
   it('hands code outside React the store to read at the moment it needs a value', () => {
@@ -132,9 +128,10 @@ describe('useKitSetting', () => {
     const seen: unknown[] = [];
     function Probe({ ms }: { ms: number }): null {
       const store = useKitSettings();
+      const rendered = useKitSetting(at('tree.typeaheadMs'));
       useLayoutEffect(() => {
-        seen.push(store.get(at('tree.typeaheadMs')));
-      }, [store, ms]);
+        seen.push([rendered, store.get(at('tree.typeaheadMs'))]);
+      }, [store, ms, rendered]);
       return null;
     }
     let setMs!: (ms: number) => void;
@@ -145,6 +142,6 @@ describe('useKitSetting', () => {
     }
     render(<Host />);
     act(() => setMs(250));
-    expect(seen).toEqual([500, 250]);
+    expect(seen).toEqual([[500, 500], [250, 250]]);
   });
 });

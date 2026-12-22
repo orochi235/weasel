@@ -6472,6 +6472,12 @@ Calls the lanes made without a ruling:
   full frames that the measurement averages.
 - 2026-12-22 (the fixer's call): graph test fixtures reject repeated input port names before
   creating nodes. A named port identifies one input gain.
+
+## React element refs (2026-12-22)
+
+- 2026-12-22 (the fixer's call): Element ref hooks reconcile on owner commits and on child-list mutations in
+  known roots. Suspended frame loops also reconcile on requests. A ref assignment with no DOM mutation, or an
+  initial target mounted in a document that nothing yet names, needs an owner commit or an explicit frame request.
 ## Audit scour fix 998 (2026-12-22): storage
 
 - 2026-12-22 (the fixer's call): URL fragment storage rejects writes when there is no window. Resolving without
@@ -6482,3 +6488,15 @@ Calls the lanes made without a ruling:
   announcement payload when the database cannot confirm it was the alternative.
 - 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
   writes a separate copy at each reference, so reading it back loses the shared identity.
+
+## React kit settings snapshots (2026-12-22)
+
+- 2026-12-22 (the fixer's call): declarative settings readers use the provider's render snapshot.
+  A changed effective leaf updates all readers so render and layout use the same values in one commit.
+  Equal effective settings reuse the previous snapshot.
+
+## React element movement (2026-12-22)
+
+- 2026-12-22 (the fixer's call): A movement frame that cannot detect motion by intersection ratio
+  shares a once-a-second geometry recheck while the document is visible. A move can be reported
+  about a second late in that case.

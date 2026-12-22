@@ -1,4 +1,5 @@
 import { isContainingBlock } from './containingBlock';
+import { recheckSlowly } from './slowRecheck';
 import { watchResize } from './watchResize';
 
 /** Far enough past the viewport that nothing on the page is clipped by the root it widens. */
@@ -32,18 +33,27 @@ function clipRootOf(element: Element): Element | null {
   return null;
 }
 
-/**
- * The root margin that shrinks `root`'s frame to `box`: the viewport's, or a clipping element's padding box. Floored,
- * so the frame holds the box whole; or, `inside`, a pixel inside the box on every side, rounded inward.
- */
-function marginAround(box: DOMRectReadOnly, root: Element | null, doc: HTMLElement, inside = false): string {
+function rootFrame(root: Element | null, doc: HTMLElement) {
   const r = root?.getBoundingClientRect();
-  const left = r && root ? r.left + root.clientLeft : 0;
-  const top = r && root ? r.top + root.clientTop : 0;
-  const right = root ? left + root.clientWidth : doc.clientWidth;
-  const bottom = root ? top + root.clientHeight : doc.clientHeight;
-  return [box.top - top, right - box.right, bottom - box.bottom, box.left - left]
-    .map((inset) => `${inside ? -(Math.ceil(inset) + 1) : -Math.floor(inset)}px`)
+  const layout = root as (Element & { offsetWidth?: number; offsetHeight?: number }) | null;
+  const scaleX = r?.width && layout?.offsetWidth ? r.width / layout.offsetWidth : 1;
+  const scaleY = r?.height && layout?.offsetHeight ? r.height / layout.offsetHeight : 1;
+  const left = r && root ? r.left + root.clientLeft * scaleX : 0;
+  const top = r && root ? r.top + root.clientTop * scaleY : 0;
+  const right = root ? left + root.clientWidth * scaleX : doc.clientWidth;
+  const bottom = root ? top + root.clientHeight * scaleY : doc.clientHeight;
+  return { left, top, right, bottom, scaleX, scaleY };
+}
+
+/** The observer applies root margins in the root's local pixels, before transforming its frame. */
+function marginAround(box: DOMRectReadOnly, root: ReturnType<typeof rootFrame>, inside = false): string {
+  const { left, top, right, bottom, scaleX, scaleY } = root;
+  return [(box.top - top) / scaleY, (right - box.right) / scaleX,
+    (bottom - box.bottom) / scaleY, (box.left - left) / scaleX]
+    .map((inset, side) => {
+      const dimension = side % 2 === 0 ? box.height / scaleY : box.width / scaleX;
+      return `${inside && dimension >= 4 ? -(Math.ceil(inset) + 1) : -Math.floor(inset)}px`;
+    })
     .join(' ');
 }
 
@@ -133,7 +143,9 @@ function awaitArea(element: Element, onArea: () => void): () => void {
  *
  * An element an ancestor clips is framed inside that ancestor, which is the
  * observer's root, so no clip stands between the element and its frame; and the
- * ancestor is watched the same way, for a move that carries both. The clipping
+ * ancestor is watched the same way, for a move that carries both. A clipped or
+ * very small box can move without changing either ratio, so it is also checked
+ * about once a second while its document is visible. The clipping
  * ancestor is the one found when the watch starts.
  */
 export function watchElementMove(element: Element, onMove: () => void): () => void {
@@ -144,7 +156,7 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   let unwatchShown: (() => void) | undefined;
   let unwatchSize: (() => void) | undefined;
   let unwatchInner: (() => void) | undefined;
-  let retry: ReturnType<typeof setTimeout> | undefined;
+  let unwatchSlow: (() => void) | undefined;
   // An observer still delivers entries queued before it disconnected, so each answers only while it is the one
   // installed; and `onMove` may stop the watch itself.
   let stopped = false;
@@ -155,7 +167,8 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
   };
 
   const disconnect = (): void => {
-    clearTimeout(retry);
+    unwatchSlow?.();
+    unwatchSlow = undefined;
     observer?.disconnect();
     observer = null;
     unwatchInner?.();
@@ -187,12 +200,15 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
    * A box resized inside a frame that holds it whole changes nothing the frame holds, but it changes how much of it
    * a frame a pixel inside the box holds, so that is watched too.
    */
-  const watchInner = (box: DOMRectReadOnly): void => {
+  const watchInner = (box: DOMRectReadOnly, root: ReturnType<typeof rootFrame>): void => {
     unwatchInner?.();
     unwatchInner = undefined;
-    if (stopped || box.width < 4 || box.height < 4) return;
-    const inner = ((box.width - 2) * (box.height - 2)) / (box.width * box.height);
-    unwatchInner = watchRatio(element, box, clipRoot ?? element.ownerDocument, marginAround(box, clipRoot, doc, true), inner, reframe);
+    const width = box.width / root.scaleX;
+    const height = box.height / root.scaleY;
+    if (stopped || (width < 4 && height < 4)) return;
+    const share = (size: number) => size >= 4 ? (size - 2) / size : 1;
+    const inner = share(width) * share(height);
+    unwatchInner = watchRatio(element, box, clipRoot ?? element.ownerDocument, marginAround(box, root, true), inner, reframe);
   };
 
   // Around `at`, a box a report already checked, so a move made since it was measured shows in the next first report.
@@ -204,6 +220,7 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
       awaitSize();
       return;
     }
+    const root = rootFrame(clipRoot, doc);
     let first = true;
     const io: IntersectionObserver = new IntersectionObserver(
       (entries) => {
@@ -217,25 +234,23 @@ export function watchElementMove(element: Element, onMove: () => void): () => vo
           return;
         }
         first = false;
-        if (ratio === 1) watchInner(box);
-        if (ratio === threshold) return;
-        // A box partly off the root never reaches the threshold asked for, so
-        // ask for what it does reach. One wholly off it reports zero for
-        // every frame, wherever it goes; look again once it may have come back.
-        if (ratio !== 0) {
+        if (ratio === 1) watchInner(box, root);
+        if (ratio !== 0 && ratio !== threshold) {
           frame(ratio, box);
           watchShown(box, ratio);
-        } else {
-          retry = setTimeout(() => {
+        }
+        if (!unwatchSlow && (ratio < 1 || !unwatchInner)) {
+          unwatchSlow = recheckSlowly(element.ownerDocument, () => {
             const moved = movedTo(box, element.getBoundingClientRect());
-            if (!moved || report()) frame(1e-7, moved ? undefined : box);
-          }, 1000);
+            if (moved) reframe();
+            else if (ratio === 0) frame(1e-7, box);
+          });
         }
       },
       {
         // The element's own document, never the implicit root: inside an iframe that is the top-level viewport.
         root: clipRoot ?? element.ownerDocument,
-        rootMargin: marginAround(box, clipRoot, doc),
+        rootMargin: marginAround(box, root),
         threshold: Math.max(0, Math.min(1, threshold)) || 1,
       },
     );

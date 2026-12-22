@@ -38,6 +38,35 @@ describe('renderSettled', () => {
     unmount();
   });
 
+  it('drops a canceled frame delivered after release', async () => {
+    let deliver!: FrameRequestCallback;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      deliver = callback;
+      return 1;
+    });
+    const ran = vi.fn();
+    let scheduled!: FrameRequestCallback;
+    await actSettled(() => {
+      cancelAnimationFrame(requestAnimationFrame(ran));
+      scheduled = deliver;
+    });
+    scheduled(0);
+    expect(ran).not.toHaveBeenCalled();
+  });
+
+  it('runs later held frames even if an earlier one throws', async () => {
+    const due: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => due.push(callback));
+    const error = new Error('frame failed');
+    const second = vi.fn();
+    await expect(actSettled(() => {
+      requestAnimationFrame(() => { throw error; });
+      requestAnimationFrame(second);
+      for (const callback of due) callback(0);
+    })).rejects.toThrow(error);
+    expect(second).toHaveBeenCalledOnce();
+  });
+
   it('runs no frame canceled while it held them', async () => {
     const ran = vi.fn();
     await actSettled(async () => {

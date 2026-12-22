@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useElementTracking } from './useElementTracking';
 import { recheckSlowly } from './slowRecheck';
 
 const meets = (box: DOMRectReadOnly, area: DOMRectReadOnly): boolean =>
@@ -14,8 +15,9 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
     observer.observe(el);
   };
   let last: { root: DOMRectReadOnly; near: boolean } | undefined;
+  const hasBox = () => el.getClientRects().length > 0;
   const recheckMoved = () => {
-    if (last && meets(el.getBoundingClientRect(), last.root) !== last.near) recheck();
+    if (last && (hasBox() && meets(el.getBoundingClientRect(), last.root)) !== last.near) recheck();
   };
   // While nothing of it intersects, a clip can hide every move from the observer, so ask again on each scroll, and
   // look once a second for a move layout made. What a late answer holds back or keeps is clipped away meanwhile.
@@ -35,15 +37,16 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
   };
   // Entries queued before `disconnect()` still arrive, and would re-add the scroll listener and wake the observer.
   let live = true;
-  const observer = new IntersectionObserver(
+  const Observer = win?.IntersectionObserver ?? IntersectionObserver;
+  const observer = new Observer(
     (entries) => {
       const entry = entries.at(-1);
       if (!entry || !live) return;
       const root = entry.rootBounds;
-      const near = root ? meets(entry.boundingClientRect, root) : entry.isIntersecting;
+      const near = hasBox() && (root ? meets(entry.boundingClientRect, root) : entry.isIntersecting);
       last = root ? { root, near } : undefined;
       setNear(near);
-      watch(Boolean(root) && !entry.isIntersecting);
+      watch(Boolean(root) && (!entry.isIntersecting || !near));
     },
     { root: doc, rootMargin: margin },
   );
@@ -66,23 +69,27 @@ const serverCannotObserve = (): boolean => false;
  * Decided by where the element is, not by whether any of it shows: `isIntersecting` is false too for an element an
  * `overflow` ancestor clips away, as a narrow tile does to its content while the tiling changes. `initial` is
  * the answer before the browser has given one: false for content too costly to mount everywhere at once. It is
- * also what a server render answers, so hydration starts from the markup the server sent.
+ * also what a server render answers, so hydration starts from the markup the server sent. Child-only changes are
+ * detected through DOM mutations in known roots. A ref assignment without a DOM mutation or an initial target in
+ * an unknown document waits for an owner commit.
  */
 export function useNearViewport(ref: RefObject<Element | null>, margin: string, initial = true): boolean {
   const [near, setNear] = useState(initial);
   const blind = useSyncExternalStore(subscribeNever, cannotObserve, serverCannotObserve);
-  const watched = useRef<{ el: Element | null; margin: string; stop?: () => void }>({ el: null, margin });
-  // After every commit: an element the ref took on later, or swapped in, is observed in its turn.
-  useEffect(() => {
+  const watched = useRef<{ el: Element | null; doc?: Document; margin: string; stop?: () => void }>({ el: null, margin });
+  useElementTracking(ref, (rootsChanged) => {
     const w = watched.current;
     const el = ref.current;
-    if (el === w.el && margin === w.margin) return;
+    const doc = el?.ownerDocument;
+    if (!rootsChanged && el === w.el && doc === w.doc && margin === w.margin) return;
     w.stop?.();
+    if (el !== w.el || doc !== w.doc) setNear(initial);
     w.el = el;
+    w.doc = doc;
     w.margin = margin;
     w.stop = el && typeof IntersectionObserver !== 'undefined' ? observeNear(el, margin, (n) => setNear(n)) : undefined;
   });
-  useEffect(() => () => {
+  useLayoutEffect(() => () => {
     const w = watched.current;
     w.stop?.();
     w.el = null;
