@@ -172,3 +172,17 @@ it('uses current drawing buffer dimensions after resizing and rejects mismatched
   Object.assign(gl, { drawingBufferWidth: 6, drawingBufferHeight: 8 });
   await expect(renderEach(b, [])).rejects.toThrow(/differ in size/);
 });
+
+it('resets pixel pack state before reading into a typed array', async () => {
+  const fake = fakeGpuDevice(4, 4);
+  const { gl, calls } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 4, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  await renderEach(b, []);
+  const read = calls.findIndex((call) => call.name === 'readPixels');
+  expect(calls.slice(0, read)).toContainEqual(expect.objectContaining({
+    name: 'bindBuffer', args: [gl.PIXEL_PACK_BUFFER, null],
+  }));
+});
