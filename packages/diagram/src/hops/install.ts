@@ -1,3 +1,4 @@
+import { changedDiagramIds } from '../editSummary';
 /**
  * Line jumps on a live scene: an edit pass that recomputes the hops an edit
  * disturbed, in that edit's own history entry, while the document's
@@ -70,7 +71,7 @@ function allPolylines(edges: readonly SceneEdge[], polylineOf: (e: SceneEdge) =>
 /** The connectors an edit may have rerouted: new, or rerouted by what it
  *  changed (`reroutedBy`). */
 function candidates(sc: AnyScene, edges: readonly SceneEdge[], held: Held, s: SceneEditSummary): SceneEdge[] {
-  const changed = new Set<string>([...s.added, ...s.removed, ...s.posed, ...s.reparented, ...s.dataChanged]);
+  const changed = changedDiagramIds(s);
   return edges.filter((e) => !held.polylines.has(e.node.id) || reroutedBy(sc, e, changed));
 }
 

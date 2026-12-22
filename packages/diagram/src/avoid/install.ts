@@ -1,3 +1,4 @@
+import { changedDiagramIds } from '../editSummary';
 /**
  * Obstacle-avoiding routing on a live scene: a scene edit pass that reroutes
  * whatever an edit disturbed, in that edit's own history entry, and a
@@ -61,7 +62,7 @@ export function routeDataOps(scene: AnyScene, routes: AvoidRoutes): Op[] {
 }
 
 const touched = (s: SceneEditSummary): boolean =>
-  s.added.size + s.removed.size + s.posed.size + s.reparented.size + s.dataChanged.size > 0;
+  changedDiagramIds(s).size > 0;
 
 /** Whether `after` moves an edge of `before`'s bounds `px` or further, or turns it: anything that moves its ports. */
 function movedFrom(poseDescriptor: PoseDescriptor<unknown>, before: unknown, after: unknown, px: number): boolean {

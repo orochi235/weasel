@@ -1,3 +1,4 @@
+import { changedDiagramIds } from '../editSummary';
 /**
  * Off-page markers on a live scene: an edit pass that splits a connector
  * whose ends land on different pages, joins one whose ends share a page
@@ -49,7 +50,7 @@ function withSplit(data: unknown, edge: DiagramEdge, split: OffPageSplit | null)
  *  whose tag it removed, and every split one, whose tags name pages that a
  *  page edit may have renamed or renumbered. */
 function reached(scene: AnyScene, s: SceneEditSummary): Set<string> {
-  const ids = new Set<string>([...s.added, ...s.posed, ...s.reparented, ...s.dataChanged]);
+  const ids = changedDiagramIds(s);
   const out = new Set<string>();
   for (const id of s.removed) {
     const tagged = /^(.*)\/offpage-(?:from|to)$/.exec(id);
