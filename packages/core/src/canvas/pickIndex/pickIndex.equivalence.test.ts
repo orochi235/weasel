@@ -171,17 +171,26 @@ describe('pick index', () => {
   }
 
   for (const composed of [false, true]) {
-    it(`follows 24 edits without a build, each pick still what the full walk returns (${composed ? 'composed' : 'absolute'})`, () => {
-      const scene = mixedScene(5, composed);
-      compare(scene, 1, 9);
-      const before = pickIndexBuildCount();
-      const r = rng(41);
-      for (let step = 0; step < 24; step++) {
-        edit(scene, r, step);
-        const { mismatches } = compare(scene, 1, 100 + step);
-        expect(mismatches.slice(0, 3)).toEqual([]);
-      }
-      expect(pickIndexBuildCount()).toBe(before);
-    });
+    // One run of 24 edits, compared six at a time: each test replays the edits before its own, with a pick after each.
+    for (const from of [0, 6, 12, 18]) {
+      it(`follows edits ${from + 1} to ${from + 6} of 24 without a build, each pick still what the full walk returns (${composed ? 'composed' : 'absolute'})`, () => {
+        const scene = mixedScene(5, composed);
+        compare(scene, 1, 9);
+        const before = pickIndexBuildCount();
+        const indexed = scenePickSource(scene, { index: { descriptor: AUTO_POSE_DESCRIPTOR } });
+        const replayPick = pointPick(AUTO_POSE_DESCRIPTOR, 500, 500, { x: 1, y: 1 });
+        const r = rng(41);
+        for (let step = 0; step < from + 6; step++) {
+          edit(scene, r, step);
+          if (step < from) {
+            pickWalk(indexed, replayPick);
+            continue;
+          }
+          const { mismatches } = compare(scene, 1, 100 + step);
+          expect(mismatches.slice(0, 3)).toEqual([]);
+        }
+        expect(pickIndexBuildCount()).toBe(before);
+      });
+    }
   }
 });
