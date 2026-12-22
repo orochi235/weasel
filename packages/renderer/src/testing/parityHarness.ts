@@ -145,7 +145,7 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
   const built: { gl?: WeaselRenderer; gpu?: WeaselRenderer } = {};
   try {
     const b = await scoped(gpuDevice, 'building the renderer', (): Backends => {
-      const gl = new WeaselRenderer({ gl: glContext, width, height, dpr });
+      const gl = new WeaselRenderer({ gl: glContext, canvas: glCanvas, width, height, dpr });
       built.gl = gl;
       const gpu = new WeaselRenderer({ gpu: { device: gpuDevice, canvas, antialias }, width, height, dpr });
       built.gpu = gpu;
