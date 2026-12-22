@@ -77,7 +77,7 @@ struct Layout {
 Layout layoutOf() {
   Layout l;
   l.tip = u_viewProjection * vec4(a_apex, 1.0);
-  bool tipSeen = l.tip.z + l.tip.w >= 0.0 && l.tip.w > 0.0;
+  bool tipSeen = abs(l.tip.z) <= l.tip.w && l.tip.w > 0.0;
   float shaftHalf = a_shape.x;
   float wanted = shaftHalf * a_shape.y;
   l.headPx = 0.0;
