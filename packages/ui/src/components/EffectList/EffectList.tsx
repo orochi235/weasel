@@ -119,7 +119,7 @@ export function EffectList<T extends EffectListItem>({
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
     // A list nested in a card's body has already taken the keys for its own card, held or not.
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
     const by = nudgeOf(e);
     if (by === null) return;
     e.preventDefault();
@@ -171,6 +171,7 @@ export function EffectList<T extends EffectListItem>({
             drop={side}
             onGripDown={held ? undefined : drag.rowProps(item.id, i).onPointerDown}
             onToggleOpen={() => onSelectionChange?.(selected === item.id ? null : item.id)}
+            focusNumber={() => numbers.current.get(item.id)?.focus()}
             onKeyDown={(e) => nudge(e, item, i)}
             onPatch={(next) => patch(item.id, next)}
             onSolo={() => solo(item.id)}

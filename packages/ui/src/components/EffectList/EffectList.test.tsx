@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -60,6 +61,27 @@ function stubRows(): void {
 }
 
 describe('EffectList', () => {
+  it('leaves keyboard events from portalled settings to the editor', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held
+      selected="a"
+      onItems={onItems}
+      renderBody={() => createPortal(<button type="button">Editor</button>, document.body)}
+    />);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Editor' }), { key: 'ArrowDown', altKey: true });
+    expect(onItems).not.toHaveBeenCalled();
+    fireEvent.keyDown(handle('A'), { key: 'ArrowDown', altKey: true });
+    expect(ids(onItems.mock.lastCall![0])).toEqual(['b', 'a', 'c']);
+  });
+
+  it('returns focus to the card handle when its focused settings close', () => {
+    const renderBody = () => <input aria-label="Strength" />;
+    const { rerender } = renderWithIcons(<Held selected="a" renderBody={renderBody} />);
+    act(() => screen.getByRole('textbox', { name: 'Strength' }).focus());
+    rerender(<Held selected={null} renderBody={renderBody} />);
+    expect(handle('A')).toHaveFocus();
+  });
+
   it('moves a card dragged by its number', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);

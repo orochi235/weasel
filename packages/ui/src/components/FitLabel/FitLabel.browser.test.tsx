@@ -1,12 +1,13 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/faces.css';
 import { cleanup, render, screen } from '@testing-library/react';
+import { useRef } from 'react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { afterEach, beforeAll, expect, test } from 'vitest';
 import { PropertyField } from '@weasel-js/ui/components/Properties';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { ToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
-import { FitLabel } from '@weasel-js/ui/components/FitLabel';
+import { FitLabel, FitScope, useFitScope } from '@weasel-js/ui/components/FitLabel';
 
 // Which form fits is a question about real widths, so only a browser answers it.
 
@@ -228,4 +229,18 @@ test('a narrow tool options bar steps its labels and its flags down together', (
   expect(text).not.toContain('Track');
   expect(screen.getByRole('button', { name: 'Bold' }).textContent).toBe('B');
   expect(screen.getByRole('button', { name: 'Italic' }).textContent).toBe('I');
+});
+
+test('a vertical scope shortens labels along its inline axis', () => {
+  function VerticalRoom() {
+    const ref = useRef<HTMLDivElement>(null);
+    const scope = useFitScope(ref);
+    return (
+      <div ref={ref} style={{ writingMode: 'vertical-rl', inlineSize: 40, whiteSpace: 'nowrap' }}>
+        <FitScope value={scope}><FitLabel forms={['A very long vertical label', 'V']} /></FitScope>
+      </div>
+    );
+  }
+  const { container } = render(<VerticalRoom />);
+  expect(container.textContent).toBe('V');
 });

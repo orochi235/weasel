@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 /** What a member of a {@link FitScale} measured: the largest scale its form fits its room at, and whether it prints
  *  at the scope's shared scale or at its own. */
@@ -73,16 +73,16 @@ const sameFit = (a: ScaleFit, b: ScaleFit) => a.shared === b.shared && Math.abs(
  */
 export class ScaleStage implements FitScale {
   private readonly members = new Map<string, Entry>();
-  private readonly ids = new WeakMap<Element, string>();
+  private readonly ids = new Map<Element, Set<string>>();
   private readonly dirty = new Set<string>();
   private queued = false;
   private resize: ResizeObserver | null = null;
+  private host: HTMLElement | null = null;
   private fonts: FontFaceSet | undefined;
   private scale: number | null = null;
   min: number;
 
   constructor(
-    private readonly scope: RefObject<HTMLElement | null>,
     private property: string,
     min: number,
   ) {
@@ -91,7 +91,7 @@ export class ScaleStage implements FitScale {
 
   configure(min: number, property: string): void {
     if (property !== this.property) {
-      this.scope.current?.style.removeProperty(this.property);
+      this.host?.style.removeProperty(this.property);
       this.property = property;
       this.write();
     }
@@ -102,12 +102,13 @@ export class ScaleStage implements FitScale {
     this.markAll();
   }
 
-  attach(): void {
+  attach(host: HTMLElement): void {
+    this.host = host;
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(this.resized);
-      for (const m of this.members.values()) this.resize.observe(m.el);
+      for (const el of this.ids.keys()) this.resize.observe(el);
     }
-    this.fonts = (this.scope.current?.ownerDocument ?? document).fonts;
+    this.fonts = host.ownerDocument.fonts;
     this.fonts?.addEventListener?.('loadingdone', this.markAll);
     this.write();
   }
@@ -117,14 +118,22 @@ export class ScaleStage implements FitScale {
     this.resize = null;
     this.fonts?.removeEventListener?.('loadingdone', this.markAll);
     this.fonts = undefined;
-    this.scope.current?.style.removeProperty(this.property);
+    this.host?.style.removeProperty(this.property);
+    this.host = null;
   }
 
   join<T extends ScaleFit>(id: string, { el, measure, onFit, same = sameFit }: ScaleMember<T>): void {
     const prev = this.members.get(id);
-    if (prev && prev.el !== el) this.resize?.unobserve(prev.el);
-    if (!prev || prev.el !== el) this.resize?.observe(el);
-    this.ids.set(el, id);
+    if (prev?.el !== el) {
+      if (prev) this.releaseRoom(id, prev.el);
+      let ids = this.ids.get(el);
+      if (!ids) {
+        ids = new Set();
+        this.ids.set(el, ids);
+        this.resize?.observe(el);
+      }
+      ids.add(id);
+    }
     let last: T | null = null;
     const entry: Entry = {
       el,
@@ -150,10 +159,17 @@ export class ScaleStage implements FitScale {
   leave(id: string): void {
     const m = this.members.get(id);
     if (!m) return;
-    this.resize?.unobserve(m.el);
+    this.releaseRoom(id, m.el);
     this.members.delete(id);
     this.dirty.delete(id);
     this.resolve();
+  }
+
+  private releaseRoom(id: string, el: Element): void {
+    const ids = this.ids.get(el);
+    if (!ids?.delete(id) || ids.size) return;
+    this.ids.delete(el);
+    this.resize?.unobserve(el);
   }
 
   /** Measures every member waiting on one: all reads first, then all fits heard. */
@@ -184,7 +200,7 @@ export class ScaleStage implements FitScale {
   }
 
   private write(): void {
-    const el = this.scope.current;
+    const el = this.host;
     if (!el) return;
     if (this.scale === null) el.style.removeProperty(this.property);
     else el.style.setProperty(this.property, String(this.scale));
@@ -203,30 +219,34 @@ export class ScaleStage implements FitScale {
 
   private readonly resized = (entries: ResizeObserverEntry[]): void => {
     for (const entry of entries) {
-      const id = this.ids.get(entry.target);
-      const m = id === undefined ? undefined : this.members.get(id);
-      if (!m) continue;
+      const ids = this.ids.get(entry.target);
+      if (!ids) continue;
       const size = `${entry.contentRect.width}x${entry.contentRect.height}`;
-      // The first observation can come after the box changed from the size it was measured at.
-      const moved = m.observed === undefined ? clientSizeOf(m.el) !== m.measuredAt : m.observed !== size;
-      if (moved) this.dirty.add(id!);
-      m.observed = size;
+      for (const id of ids) {
+        const m = this.members.get(id);
+        if (!m) continue;
+        // The first observation can come after the box changed from the size it was measured at.
+        const moved = m.observed === undefined ? clientSizeOf(m.el) !== m.measuredAt : m.observed !== size;
+        if (moved) this.dirty.add(id);
+        m.observed = size;
+      }
     }
     this.flush();
   };
 }
 
 /** The scale stage a `useFitScope` scope runs while given `options`, or null. */
-export function useScaleStage(ref: RefObject<HTMLElement | null>, options: FitScaleOptions | undefined): ScaleStage | null {
+export function useScaleStage(host: HTMLElement | null, options: FitScaleOptions | undefined): ScaleStage | null {
   const min = options?.min;
   const property = options?.property;
-  const create = () => (options ? new ScaleStage(ref, options.property, options.min) : null);
+  const create = () => (options ? new ScaleStage(options.property, options.min) : null);
   const [stage, setStage] = useState(create);
   if ((options !== undefined) !== (stage !== null)) setStage(create);
   useLayoutEffect(() => {
-    stage?.attach();
-    return () => stage?.detach();
-  }, [stage]);
+    if (!stage || !host) return;
+    stage.attach(host);
+    return () => stage.detach();
+  }, [stage, host]);
   useLayoutEffect(() => {
     if (stage && min !== undefined && property !== undefined) stage.configure(min, property);
   }, [stage, min, property]);
