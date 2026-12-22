@@ -78,7 +78,8 @@ describe('usedCssVars', () => {
 
   it('follows dependencies after a semicolon inside a custom property value', () => {
     addStyle('.t-chip { background: var(--t-icon); }');
-    const root = mount(`<span class="t-chip" style='--t-icon: image-set(url("data:image/svg+xml;utf8,x") 1x, var(--t-hi) 2x)'></span>`);
+    const root = mount('<span class="t-chip"></span>');
+    root.parentElement!.setAttribute('style', '--t-icon: image-set(url("data:image/svg+xml;utf8,x") 1x, var(--t-hi) 2x)');
     expect(tVars(usedCssVars(document, root))).toEqual(['--t-hi', '--t-icon']);
   });
 
