@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
+import type { AnimationHandle } from './types';
 
 function mountAnimator() {
   let now = 0;
@@ -234,7 +235,40 @@ it('cleans up a throwing factory and preserves its error', () => {
 
 it('rejects a delayed factory returning its own stagger', () => {
   const { animator, advance } = mountAnimator();
-  const handle = animator.stagger([0], () => 16, () => handle);
+  const handle: AnimationHandle = animator.stagger([0], () => 16, () => handle);
   advance(16);
   expect(animator.isActive()).toBe(false);
+});
+
+it.each(['pause', 'reverse'] as const)('defers a queued start after a same-frame %s', (change) => {
+  const { animator, advance } = mountAnimator();
+  const started: number[] = [];
+  animator.stagger([0, 1], 16, (item) => {
+    started.push(item);
+    return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  });
+  animator.tween({
+    from: 0, to: 1, ms: 16, onTick: () => {},
+    onDone: () => {
+      if (change === 'pause') animator.pause();
+      else animator.setTimeScale(-1);
+    },
+  });
+  advance(16);
+  expect(started).toEqual([0]);
+  animator.resume();
+  animator.setTimeScale(1);
+  advance(16);
+  expect(started).toEqual([0, 1]);
+});
+
+it('starts overdue nested items in due-time order', () => {
+  const { animator, advance } = mountAnimator();
+  const started: number[] = [];
+  animator.stagger([0], () => 4, () => animator.stagger([10, 0], (delay) => delay === 0 ? 10 : 0, (item) => {
+    started.push(item);
+    return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  }));
+  advance(16);
+  expect(started).toEqual([0, 10]);
 });

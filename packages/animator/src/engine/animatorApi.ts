@@ -122,7 +122,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
     afterTicks: host.afterTicks,
     rateOf: (id) => {
       const a = animations.get(id);
-      return a && !clock.paused && clock.timeScale !== 0 && clock.drive !== 0 ? table.rateOf(a) : 0;
+      return a && !clock.paused && clock.timeScale !== 0 ? table.rateOf(a) : 0;
     },
   });
 

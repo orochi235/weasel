@@ -1,5 +1,5 @@
 import {
-  coordsFrom, mat3, originFor, PATH_L, PATH_M, PATH_Z, worldCoords, type GlMat3, type Path, type PolygonPath,
+  coordsFrom, mat3, ORIGIN_THRESHOLD, originFor, PATH_L, PATH_M, PATH_Z, worldCoords, type GlMat3, type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveSkeleton } from './resolveSkeleton';
 import type { Skeleton } from './types';
@@ -67,7 +67,7 @@ export function peakWeights(skin: Skin, count: number): Float64Array {
  * bind pose would carry it, averaged by weight. `path` is the shape at the bind pose, in the
  * space `motions` are in; it is not modified. A point no joint weighs stays where it is. Throws
  * for a joint that weighs some point above 0 and has no motion; one that weighs none needs none. The
- * result is measured from an origin chosen for the moved points.
+ * result keeps the bind origin while the moved points fit near it.
  */
 export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, GlMat3>): PolygonPath {
   const rest = toSkinPolygon(path);
@@ -104,10 +104,12 @@ export function skinPath(path: Path, skin: Skin, motions: ReadonlyMap<string, Gl
 }
 
 function rebaseSkin({ origin: bindOrigin, ...path }: PolygonPath, moved: Float64Array): PolygonPath {
-  const origin = originFor(moved);
-  const rebased = { ...path, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
   const x = bindOrigin?.x ?? 0;
   const y = bindOrigin?.y ?? 0;
+  const fitsBind = bindOrigin && moved.every((value, index) =>
+    Math.abs(value - (index % 2 === 0 ? x : y)) < ORIGIN_THRESHOLD);
+  const origin = fitsBind ? bindOrigin : originFor(moved);
+  const rebased = { ...path, coords: coordsFrom(origin, moved), ...(origin ? { origin } : {}) };
   if (x === (origin?.x ?? 0) && y === (origin?.y ?? 0)) return rebased;
   const first = path.commands.findIndex((command) => command !== PATH_Z);
   if (first < 0 || path.commands[first] === PATH_M) return rebased;
