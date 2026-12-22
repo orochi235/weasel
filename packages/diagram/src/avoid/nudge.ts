@@ -46,6 +46,8 @@ function runsOf(routes: ReadonlyMap<string, NudgeRoute>, axis: Axis): Run[] {
       const b = points[i + 1]!;
       if (Math.abs(across(a, axis) - across(b, axis)) > EPS || Math.abs(along(a, axis) - along(b, axis)) < EPS) continue;
       if (isWaypoint(a, waypoints) || isWaypoint(b, waypoints)) continue;
+      if (Math.abs(along(a, axis) - along(points[i - 1]!, axis)) > EPS
+        || Math.abs(along(b, axis) - along(points[i + 2]!, axis)) > EPS) continue;
       const c = across(a, axis);
       const forward = along(a, axis) < along(b, axis);
       const [loEnd, loNext, hiEnd, hiNext] = forward ? [a, points[i - 1]!, b, points[i + 2]!] : [b, points[i + 2]!, a, points[i - 1]!];
