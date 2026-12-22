@@ -6,7 +6,7 @@
  */
 
 import { isSolidPaint, paintChipColor, resolveFill, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
-import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
+import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, rejoinSplitPairs, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
 import {
@@ -72,10 +72,11 @@ export function domToRuns(parent: HTMLElement): StyledRun[] {
  * the node's style, which a run inheriting small caps is split by.
  */
 export function runsToDom(
-  runs: readonly StyledRun[],
+  authored: readonly StyledRun[],
   parent: HTMLElement,
   base: OverlayRunBase = DEFAULT_TEXT_STYLE,
 ): void {
+  const runs = rejoinSplitPairs(authored);
   parent.replaceChildren();
   let before = '';
   const all = runs.map((r) => r.text).join('');
