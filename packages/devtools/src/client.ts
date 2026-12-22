@@ -64,9 +64,13 @@ interface Pending {
 
 /** Take every pending request out of `pending`, to settle once the state that ended them is published: a subscriber
  *  that reopens on hearing it issues requests this end must leave alone. */
-function takeAll(pending: Map<number, Pending>): Pending[] {
-  const taken = [...pending.values()];
-  pending.clear();
+function takeAll(pending: Map<number, Pending>, match = (_rootId: string): boolean => true): Pending[] {
+  const taken: Pending[] = [];
+  for (const [id, request] of pending) {
+    if (!match(request.rootId)) continue;
+    pending.delete(id);
+    taken.push(request);
+  }
   return taken;
 }
 
@@ -78,10 +82,8 @@ const NO_HOOK = 'no devtools hook on the page answered';
 
 /** Reject what is pending about a root that went: the page never answers one, and the relay drops one in flight to a
  *  frame that went. */
-function dropFor(pending: Map<number, Pending>, gone: (rootId: string) => boolean): void {
-  for (const [id, p] of pending) {
-    if (!gone(p.rootId)) continue;
-    pending.delete(id);
+function rejectGone(requests: Pending[]): void {
+  for (const p of requests) {
     p.reject(new Error(`the root ${p.rootId} is gone`));
   }
 }
@@ -137,18 +139,22 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       return;
     }
     switch (m.type) {
-      case 'sup':
+      case 'sup': {
         settleHandshake();
+        const lost = takeAll(pending, (id) => !m.roots.some((r) => r.id === id));
         set({ status: 'connected', kitVersion: m.kitVersion, roots: m.roots, error: null });
-        dropFor(pending, (id) => !m.roots.some((r) => r.id === id));
+        rejectGone(lost);
         return;
+      }
       case 'root-added':
         set({ roots: withRoot(state.roots, m.root) });
         return;
-      case 'root-removed':
+      case 'root-removed': {
+        const lost = takeAll(pending, (id) => id === m.rootId);
         set({ roots: state.roots.filter((r) => r.id !== m.rootId) });
-        dropFor(pending, (id) => id === m.rootId);
+        rejectGone(lost);
         return;
+      }
       case 'changed': {
         const areas = Object.keys(m.areas) as DevtoolsArea[];
         changeListeners.emit(m.rootId, areas);
