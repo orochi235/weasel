@@ -116,6 +116,12 @@ describe('measureRowList with cuts and group heads', () => {
     expect(bar!.label).toMatchObject({ x: 46.5, width: 10, height: 8 });
   });
 
+  it('reserves both lines around a whitespace-only cut label', () => {
+    const { cuts: [bar] } = measureRowList({ rows, cuts: { ...cuts, label: () => ' ' } }, UNBOUNDED, env).layout;
+    expect(bar!.lines).toHaveLength(2);
+    expect(bar!.label?.width).toBe(0);
+  });
+
   it('draws no grip on cuts that do not edit, and a spinner on a busy one', () => {
     const { cuts: [bar] } = measureRowList({ rows, cuts: { names: ['c'], busy: () => true } }, UNBOUNDED, env).layout;
     expect(bar!.grip).toBeUndefined();

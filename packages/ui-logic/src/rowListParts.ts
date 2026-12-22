@@ -123,9 +123,9 @@ function barPieces(face: CutBarFace, m: CutPartMetrics, axis: Axis, env: Measure
   if (face.grip) pieces.push({ kind: 'grip', ...grip });
   pieces.push({ kind: 'line', along: 0, across: m.thickness });
   // The label is set solid; standing upright, it runs down the bar.
-  if (label) pieces.push({ kind: 'label', along: text, across: xs });
+  if (face.label) pieces.push({ kind: 'label', along: text, across: xs });
   if (face.busy) pieces.push({ kind: 'spinner', along: CUT_SPINNER_SIZE, across: CUT_SPINNER_SIZE });
-  if (label || face.busy) pieces.push({ kind: 'line', along: 0, across: m.thickness });
+  if (face.label || face.busy) pieces.push({ kind: 'line', along: 0, across: m.thickness });
   return { pieces, label };
 }
 
