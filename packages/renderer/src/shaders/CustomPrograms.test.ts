@@ -240,6 +240,24 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     expect(made[0].deleted).toBe(false);
   });
 
+  it('reports compilation readiness without settling a replacement', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    expect(programs.programsReady()).toBe(false);
+    made[0].ready = true;
+    expect(programs.programsReady()).toBe(true);
+    registerProgram('fx', source('undeclared'), { replace: true });
+    programs.register('fx');
+    expect(programs.programsReady()).toBe(false);
+    made[1].ready = true;
+    made[1].failure = new Error('unresolved identifier');
+    expect(programs.programsReady()).toBe(true);
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made[1].deleted).toBe(false);
+  });
+
   it('swaps the replacement in once it compiles', () => {
     const { gpu, made } = wgslDevice();
     const programs = new CustomPrograms(gpu);

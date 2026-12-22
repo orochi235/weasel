@@ -5,7 +5,7 @@
  * evidence the WebGPU backend matches. Every case logs its line of the parity
  * table (`report`) whether or not it passes.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { registerFont } from '@weasel-js/font';
 import { registerPaintDrawKind, registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
@@ -268,5 +268,21 @@ it('applies alpha bias inside transparent mesh patches and leaves gaps empty', a
     }
   } finally {
     remove();
+  }
+});
+
+it('does not acquire a presentation texture for ID reads before a color frame', async () => {
+  const { gpu, canvas } = await openBackends({ width: W, height: H, dpr: 1 });
+  const context = canvas.getContext('webgpu')!;
+  const presentation = vi.spyOn(context, 'getCurrentTexture');
+  try {
+    for (const width of [W, W + 1]) {
+      if (width !== W) gpu.resize({ width, height: H, dpr: 1 });
+      const result = await gpu.renderIdsAsync([rect(0, 0, 10, 10, '#fff')]);
+      expect(result.width).toBe(width);
+      expect(presentation).not.toHaveBeenCalled();
+    }
+  } finally {
+    presentation.mockRestore();
   }
 });
