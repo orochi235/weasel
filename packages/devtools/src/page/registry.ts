@@ -1,10 +1,10 @@
 /** What one canvas has registered — its tools, actions, deps and node kinds — as plain data for `get-registry`. */
 import {
-  actionBindings, actionShortcuts, createActionDeps, checkActive, checkEnabled, overriddenBindings, routesForSpec,
+  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, overriddenBindings, routesForSpec,
   type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
-import { formatShortcut } from '@weasel-js/gestures';
+import { formatShortcut, keyName } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type {
   DevtoolsActionEntry, DevtoolsBinding, DevtoolsRegistry, DevtoolsToolEntry,
@@ -49,7 +49,7 @@ function bindingOf(binding: GestureBinding): DevtoolsBinding {
 }
 
 function toolOf(
-  entry: Entry, slot: DevtoolsToolEntry['slot'], overrides: ResolvedBindingOverrides | undefined, shortcuts: ToolShortcuts,
+  entry: Entry, slot: DevtoolsToolEntry['slot'], overrides: ResolvedBindingOverrides | undefined, shortcuts: ToolShortcuts, hotkey: string | null,
 ): DevtoolsToolEntry {
   const p = entry.presentation;
   return {
@@ -59,7 +59,7 @@ function toolOf(
     icon: iconText(p?.icon),
     group: p?.group ?? null,
     shortcut: formatShortcut(getOwn(shortcuts, entry.id)?.[0]) ?? null,
-    hotkey: entry.eligibility?.offhand ?? null,
+    hotkey,
     hidden: p?.hide === true,
     cursor: serialize(entry.cursor),
     eligibility: serialize(entry.eligibility),
@@ -106,13 +106,20 @@ function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry
 }
 
 export function describeRegistry(inputs: RegistryInputs): DevtoolsRegistry {
+  const actions = inputs.actions?.list() ?? [];
+  const offhand = actions.find(({ id }) => id === TOOL_OFFHAND_ID);
+  const heldKeys = new Map<string, string>();
+  for (const { spec, opts } of offhand ? actionBindings(offhand) : []) {
+    const toolId = opts?.id?.slice(TOOL_OFFHAND_ID.length + 1);
+    if (toolId && spec.kind === 'keyHeld') heldKeys.set(toolId, [spec.key].flat().map(keyName).join(' / '));
+  }
   const seen = new Set<string>();
   const tools: DevtoolsToolEntry[] = [];
   const add = (entries: readonly Entry[], slot: DevtoolsToolEntry['slot']): void => {
     for (const e of entries) {
       if (seen.has(e.id)) continue;
       seen.add(e.id);
-      tools.push(toolOf(e, slot, inputs.overrides, inputs.tools.shortcuts));
+      tools.push(toolOf(e, slot, inputs.overrides, inputs.tools.shortcuts, heldKeys.get(e.id) ?? null));
     }
   };
   add(Object.values(inputs.tools.registry), 'tool');
@@ -120,7 +127,7 @@ export function describeRegistry(inputs: RegistryInputs): DevtoolsRegistry {
   add(inputs.contributions, 'contribution');
   return {
     tools,
-    actions: (inputs.actions?.list() ?? []).map((a) => actionOf(a, inputs.deps)),
+    actions: actions.map((a) => actionOf(a, inputs.deps)),
     deps: (inputs.deps?.list?.() ?? []).map((d) => ({ ...d })),
     routingKinds: [...inputs.routingKinds],
   };
