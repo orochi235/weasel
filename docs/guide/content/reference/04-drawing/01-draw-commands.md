@@ -281,7 +281,7 @@ A tile that was released or lost to a context loss draws nothing. Baking is §4.
 - **The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`, `u_worldOrigin`, and, where the shader
   declares it, `u_fragOrigin`.** Do not put those in `uniforms`.
 - **No setup on the canvas.** Each renderer compiles the program the first time it draws one.
-- **The enclosing groups' `alpha` and `colorMatrix` apply** to the color the shader writes, as to any paint.
+- **The kit applies group alpha and color matrices** to WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply them themselves.
 - **A `ShaderUniform`** is a `number`, a tuple of two to four numbers, a `readonly number[]`, a `Float32Array`
   (length 9 or 16 is a matrix, column-major), a `Float64Array`, an `Int32Array`, a `Uint32Array`, or a
   `TextureHandle`. A flat array keyed by an array uniform's bare name fills it from slot 0. Writing the

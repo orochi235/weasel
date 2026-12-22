@@ -310,8 +310,9 @@ export interface SpritesDrawCommand {
  * renderer compiles it the first time it draws one, so a layer emits this
  * command with nothing set up on the canvas or the renderer beforehand.
  *
- * What the shader paints takes the enclosing groups' `alpha` and `colorMatrix`
- * as any other paint does: the kit maps the color the shader's `main` writes.
+ * The kit applies enclosing group alpha and color matrices to WGSL `fragment()`
+ * and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders
+ * the kit cannot wrap must apply those operations themselves.
  */
 export interface ShaderDrawCommand {
   kind: 'shader';
