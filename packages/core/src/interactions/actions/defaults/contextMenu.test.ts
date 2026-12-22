@@ -1,3 +1,5 @@
+import { createMenuHost } from '@weasel-js/routing';
+import { pref } from '@weasel-js/prefs-schema';
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
@@ -154,4 +156,27 @@ it('preflights a keyboard menu at the view center', () => {
     menuHost: { has: ({ world }: { world?: { x: number; y: number } }) => world?.x === 50 && world.y === 40 },
   });
   expect(contextMenuAction.enabled?.(d)).toBe(true);
+});
+
+
+it.each([true, false])('preflights a menu whose rows depend on the proposed selection (%s)', (show) => {
+  let selected: string[] = [];
+  const menuHost = createMenuHost({
+    actions: () => [{ id: 'cut', label: 'Cut', invoker: { timing: 'immediate', run: () => {} } }],
+    depsFor: () => undefined,
+    trigger: () => true,
+    activeTool: () => null,
+    values: () => show && selected.length > 0,
+  });
+  menuHost.define({
+    id: 'shape',
+    when: { bodyTarget: 'selected-body' },
+    menu: pref.group('', { cut: pref.action('cut', { showIf: { path: 'on', is: true } }) }),
+  });
+  const d = deps({ menuHost, selection: { get: () => selected, set: (ids: string[]) => { selected = ids; } } });
+  const world = { x: 5, y: 6 };
+  expect(contextMenuAction.enabled?.(d, world)).toBe(true);
+  expect(selected).toEqual([]);
+  expect(openContextMenu(d, { world, clientX: 50, clientY: 60 })).toBe(show);
+  expect(selected).toEqual(show ? ['b'] : []);
 });

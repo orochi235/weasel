@@ -1,4 +1,4 @@
-import { ActionDisabledReason, type Action, type ActionDeps, type MenuHit } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, type MenuHit, type MenuOpenRequest } from '@weasel-js/routing';
 import { scenePoseFrame } from '../poseFrame';
 import { nodeDescriptors, poseDescriptorOf } from '../poseDescriptorDep';
 import { visualBoundsViaDescriptor } from '../../../core/geometry/poseDescriptor';
@@ -127,9 +127,12 @@ export const contextMenuAction: Action & { requires: string[] } = {
     const world = at ?? keyboardAnchor(deps);
     const client = at ? { x: 0, y: 0 } : world && deps.worldToClient?.(world.x, world.y);
     if (!world || !client) return ActionDisabledReason.NotApplicable;
-    return deps.menuHost.has({ hit: menuHitFor(deps, at).hit, client, world, source: at ? 'pointer' : 'keyboard' })
-      ? true
-      : ActionDisabledReason.NotApplicable;
+    const { hit, select } = menuHitFor(deps, at);
+    const req: MenuOpenRequest = { hit, client, world, source: at ? 'pointer' : 'keyboard' };
+    const available = select !== undefined && deps.selection && deps.menuHost.hasDefinition
+      ? deps.menuHost.hasDefinition(req)
+      : deps.menuHost.has(req);
+    return available ? true : ActionDisabledReason.NotApplicable;
   },
   invoker: { timing: 'immediate', run: (deps, params) => (openContextMenu(deps, params) ? undefined : 'pass') },
 };

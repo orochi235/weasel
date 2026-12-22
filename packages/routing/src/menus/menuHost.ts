@@ -46,6 +46,8 @@ export interface MenuHost {
   open(req: MenuOpenRequest): boolean;
   /** Whether `open(req)` would show anything. Changes no state and notifies no one. */
   has(req: MenuOpenRequest): boolean;
+  /** Whether a menu matches the request, before evaluating its rows. */
+  hasDefinition?(req: MenuOpenRequest): boolean;
   close(): void;
   current(): OpenMenu | null;
   subscribe(fn: () => void): () => void;
@@ -150,6 +152,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
       return true;
     },
     has: (req) => resolve(req).length > 0,
+    hasDefinition: (req) => pick(req) !== undefined,
     close,
     current: () => store.open,
     subscribe(fn) {
