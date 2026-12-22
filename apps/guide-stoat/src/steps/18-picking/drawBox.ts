@@ -50,17 +50,21 @@ const CORNER = 10;
 /** The label's paint: a fill, as a node's would be. */
 const LABEL_PAINT = { fill: { paint: { color: '#1f2933' } } };
 
+function boxPath({ x, y, width, height }: RectPose) {
+  return roundRectPath(x, y, width, height, CORNER);
+}
+
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:box',
   matches: (node) => node.data.role === 'box',
+  silhouette: (_node, pose) => boxPath(pose),
   paint(node, pose) {
     if (node.data.role !== 'box') return [];
-    const { x, y, width, height } = pose;
     const { fill, stroke } = node.data;
     const body: DrawCommand = {
       kind: 'path',
-      path: roundRectPath(x, y, width, height, CORNER),
+      path: boxPath(pose),
       fill: commandFill(fill, pose) ?? undefined,
       stroke: commandStroke(stroke, pose) ?? undefined,
     };

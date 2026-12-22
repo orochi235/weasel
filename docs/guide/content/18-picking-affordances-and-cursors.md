@@ -227,7 +227,7 @@ The connect action is an ongoing action, in Chapter 14's form, that reads the pr
 `ctx.drag.affordance` is the hit the press carried, and its `payload` is the scratch the handle's `bind` returned.
 While the drag runs, the handle proposes a `polyline` overlay with the role `connector`, the kind of overlay
 Chapter 14 described for a marquee, since a link that does not exist yet has no node to ghost. On release it picks
-with the `nodeAtPoint` dep, leaving the source box out, and accepts only a box: let go over empty page, a group's
+with the `nodeAtPoint` dep and accepts the topmost hit only if it is another box. Let go over empty page, a group's
 border, or the source itself, and nothing is written. The link is added in one batch, at index 0 so every box
 paints over it:
 

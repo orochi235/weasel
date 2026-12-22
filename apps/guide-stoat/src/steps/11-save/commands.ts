@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import { CANVAS, PAGE, type StoatLayer } from './Stoat';
 import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
@@ -22,11 +22,12 @@ interface CommandsOf {
   group: NodeId;
   /** Where Open reports what it did, for the status line. */
   report: (status: string) => void;
+  onLoaded: () => void;
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => canvas?.setView((view) => (
     zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
@@ -50,7 +51,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then(report) },
+      invoker: { timing: 'immediate', run: () => void openFromFile(scene, onLoaded).then(report) },
     }),
     // --8<-- [end:define-action]
     defineAction({
@@ -72,6 +73,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
@@ -87,11 +89,11 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
 }
 
 /** Registers Stoat's commands for the component's lifetime, and again when the canvas they act on mounts. */
-export function useCommands({ scene, canvas, group, report }: CommandsOf): void {
+export function useCommands({ scene, canvas, group, report, onLoaded }: CommandsOf): void {
   const registry = useActionsRegistry();
   useEffect(() => {
     if (!registry) return;
-    const disposers = commandsOf({ scene, canvas, group, report }).map((action) => registry.register(action));
+    const disposers = commandsOf({ scene, canvas, group, report, onLoaded }).map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, group, report]);
+  }, [registry, scene, canvas, group, report, onLoaded]);
 }
