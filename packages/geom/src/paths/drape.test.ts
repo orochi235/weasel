@@ -146,3 +146,9 @@ describe('drapeBand', () => {
     expect(drapeBand(measureAnchorPath(set), set, [0], 0)).toEqual([]);
   });
 });
+
+it('draws no zero-radius band when coincident anchors separate', () => {
+  const start = line(3);
+  start.anchors[0]![0]!.x = 10;
+  expect(drapeBand(measureAnchorPath(start), line(3), [0], 0)).toEqual([]);
+});

@@ -132,15 +132,15 @@ function sourcesOn(sub: AnchorSubpathMeasure, selected: ReadonlySet<number>): nu
   return out;
 }
 
-/** Distance along `sub` from arc length `s` to the nearest of `sources`. */
-function distanceTo(sub: AnchorSubpathMeasure, sources: readonly number[], s: number): number {
-  let best = Infinity;
-  for (const src of sources) {
-    let d = Math.abs(s - src);
-    if (sub.closed) d = Math.min(d, sub.length - d);
-    if (d < best) best = d;
-  }
-  return best;
+/** Nearest-source distances for positions visited in increasing order. */
+function nearestSource(sub: AnchorSubpathMeasure, sources: readonly number[]): (s: number) => number {
+  let next = 0;
+  return (s) => {
+    while (next < sources.length && sources[next]! < s) next++;
+    const before = sources[next - 1] ?? (sub.closed ? sources.at(-1)! - sub.length : -Infinity);
+    const after = sources[next] ?? (sub.closed ? sources[0]! + sub.length : Infinity);
+    return Math.min(s - before, after - s);
+  };
 }
 
 /**
@@ -161,9 +161,10 @@ export function drapeWeights(
   for (const sub of measure.subpaths) {
     const sources = sourcesOn(sub, sel);
     if (sources.length === 0) continue;
+    const distance = nearestSource(sub, sources);
     for (let i = 0; i < sub.at.length; i++) {
       const flat = sub.first + i;
-      const w = sel.has(flat) ? 1 : drapeFalloff(falloff, distanceTo(sub, sources, sub.at[i]!), radius);
+      const w = sel.has(flat) ? 1 : drapeFalloff(falloff, distance(sub.at[i]!), radius);
       if (w > 0) out.set(flat, w);
     }
   }
@@ -183,14 +184,15 @@ export function drapeBand(
   selected: Iterable<number>,
   radius: number,
 ): Point[][] {
+  if (!(radius > 0)) return [];
   const sel = new Set(selected);
   const runs: Point[][] = [];
   measure.subpaths.forEach((sub, s) => {
     const sources = sourcesOn(sub, sel);
     const anchors = set.anchors[s];
     if (sources.length === 0 || !anchors) return;
-    const inside = (len: number) => distanceTo(sub, sources, len) <= radius;
-    const edges = reachEdges(sub, sources, radius);
+    const reach = reachIntervals(sub, sources, radius);
+    let interval = 0;
     const subRuns: Point[][] = [];
     let current: Point[] | null = null;
     let startsAtSeam = false;
@@ -198,10 +200,17 @@ export function drapeBand(
       const c = segmentControls(anchors, sub.closed, i);
       if (!c) return;
       const at = (t: number): Point => (isStraight(c) ? lerpPoint(c[0], c[3], t) : cubicPointAt(c[0], c[1], c[2], c[3], t));
+      const lo = seg.lengths[0]!, hi = seg.lengths.at(-1)!;
+      while (interval < reach.length && reach[interval]![1] <= lo) interval++;
+      const edges: number[] = [];
+      for (let k = interval; k < reach.length && reach[k]![0] < hi; k++) {
+        edges.push(...reach[k]!);
+      }
       const ts = bandParams(seg.lengths, edges, isStraight(c));
       for (let j = 1; j < ts.length; j++) {
-        // Every edge is a break, so each piece between two breaks lies wholly in reach or wholly out of it.
-        if (!inside(lengthAt(seg.lengths, (ts[j - 1]! + ts[j]!) / 2))) {
+        const len = lengthAt(seg.lengths, (ts[j - 1]! + ts[j]!) / 2);
+        while (interval < reach.length && reach[interval]![1] <= len) interval++;
+        if (!(interval < reach.length && reach[interval]![0] < len)) {
           if (current) subRuns.push(current);
           current = null;
           continue;
@@ -220,18 +229,25 @@ export function drapeBand(
     // A closed subpath's last run and first run meet at its first anchor.
     if (sub.closed && startsAtSeam && endsAtSeam && subRuns.length > 1) {
       const head = subRuns.shift()!;
-      subRuns[subRuns.length - 1]!.push(...head.slice(1));
+      for (let i = 1; i < head.length; i++) subRuns[subRuns.length - 1]!.push(head[i]!);
     }
     runs.push(...subRuns.filter((r) => r.length >= 2));
   });
   return runs;
 }
 
-/** Arc lengths along `sub` where the reach of `sources` begins or ends, round the seam too on a closed one. */
-function reachEdges(sub: AnchorSubpathMeasure, sources: readonly number[], radius: number): number[] {
-  const out: number[] = [];
+/** Sorted open intervals of influence, with copies shifted across a closed seam. */
+function reachIntervals(sub: AnchorSubpathMeasure, sources: readonly number[], radius: number): [number, number][] {
+  const out: [number, number][] = [];
   const shifts = sub.closed ? [-sub.length, 0, sub.length] : [0];
-  for (const src of sources) for (const d of shifts) out.push(src - radius + d, src + radius + d);
+  for (const shift of shifts) {
+    for (const src of sources) {
+      const lo = src + shift - radius, hi = src + shift + radius;
+      const last = out.at(-1);
+      if (last && lo < last[1]) last[1] = Math.max(last[1], hi);
+      else out.push([lo, hi]);
+    }
+  }
   return out;
 }
 
