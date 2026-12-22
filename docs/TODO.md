@@ -878,6 +878,15 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P3) [agent] A pin warp's smooth map never folds a squeezed strip (scour geom.warp D19).** `vertexDerivatives`
+  (geom `warp/cloughTocher.ts`) gives each vertex the area-weighted mean of its triangles' derivatives, which overshoots a
+  strongly squeezed strip's own slope: an edge with chord slope 0.01 and end derivatives 0.5 has a negative cubic
+  derivative at its middle, so the outline runs backwards though every mesh triangle keeps its winding. The guarantee is
+  never to fold (correctness first): limit the derivatives, or refine the squeezed triangles, until every Clough-Tocher
+  piece's Jacobian is positive, giving up smoothness locally where no smooth interpolant of those triangles is found.
+  Closes when a strip squeezed to a hundredth between unsqueezed neighbors has a positive Jacobian at every sample and
+  no backward stretch of outline, with `pinWarpSmooth.test.ts` still passing.
+
 - **(P2) [agent] A Pixels capture carries a null state and a state entry holding undefined as the screen has them (scour
   forge.shell.loupe.lenses D16, D20).** `null` doubles as "not initialized", so `CaptureView` runs `initialState` over a
   story that set its state to null (D20), and `withoutUndefined` strips an entry holding undefined, so a story testing
