@@ -101,9 +101,9 @@ function pickTarget(rec: RecordedEvent, canvas: Element): EventTarget {
 function buildPointerEvent(rec: RecordedEvent, press: RecordedEvent | undefined, primary: boolean, shift: Shift): PointerEvent {
   const from = rec.type === 'pointermove' && press ? press : rec;
   return new PointerEvent(rec.type, {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
+    bubbles: rec.type !== 'pointerleave',
+    cancelable: rec.type !== 'pointerleave',
+    composed: rec.type !== 'pointerleave',
     ...clientOf(rec, shift),
     // A move changes no button unless it says which: -1, as a live one reports.
     button: rec.button ?? (rec.type === 'pointermove' ? -1 : 0),
@@ -207,10 +207,16 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event 
     case 'pointerdown':
     case 'pointermove':
     case 'pointerup':
-    case 'pointercancel': {
+    case 'pointercancel':
+    case 'pointerleave': {
       const press = held.of(rec);
       return buildPointerEvent(rec, press, held.isPrimary(rec, press), shift);
     }
+    case 'contextmenu':
+      return new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, composed: true, ...clientOf(rec, shift),
+        button: rec.button, buttons: rec.buttons, ...decodeModifiers(rec),
+      });
     case 'wheel':
       return buildWheelEvent(rec, shift);
     case 'keydown':

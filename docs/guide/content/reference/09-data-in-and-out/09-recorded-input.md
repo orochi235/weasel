@@ -80,7 +80,7 @@ again. A field the event did not have, or that holds its default, is omitted, so
 
 | Field | On | Meaning |
 |---|---|---|
-| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
+| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
 | `clientX`, `clientY` | pointer, wheel | Client pixels. |
@@ -169,7 +169,7 @@ a live drag cancels.
 type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
 ```
 
-A profile says which pointer moves are kept. Presses, releases, cancels, wheels, and keys are kept by every profile,
+A profile says which pointer moves are kept. Canvas exits are kept for pointers already recorded on the canvas, and `full` keeps every canvas exit. Presses, releases, cancels, context menus, wheels, and keys are kept by every profile,
 and so is a move that presses or releases a second button mid-drag, which the browser reports as a move in place of a
 press. Such a move also passes the throttle.
 

@@ -36,9 +36,13 @@ export const MOD_SHIFT = 8;
  *  kept never set it. */
 export const MOD_ALTGRAPH = 16;
 
+export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave'] as const;
+export const KEY_TYPES = ['keydown', 'keyup'] as const;
+export const MOUSE_TYPES = ['wheel', 'contextmenu'] as const;
+
 /** One input event as recorded: its type, its time since `start()`, and the fields replay needs to fire it again. */
 export interface RecordedEvent {
-  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel' | 'wheel' | 'keydown' | 'keyup';
+  type: (typeof POINTER_TYPES | typeof KEY_TYPES | typeof MOUSE_TYPES)[number];
   /** Milliseconds since `start()`. Monotonic; first event is near 0. */
   t: number;
   clientX?: number;

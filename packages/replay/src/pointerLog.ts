@@ -11,22 +11,28 @@ export class PointerLog {
   /** Releases already recorded from the document, which the surface then hears too. */
   private readonly heardOnDocument = new WeakSet<Event>();
 
+  private readonly onCanvas = new Set<number>();
+  private profile: RecordingProfile = 'gesture-only';
+
   constructor(private readonly emit: (rec: RecordedEvent) => void) {}
 
   reset(profile: RecordingProfile, throttleMs: number): void {
+    this.profile = profile;
+    this.onCanvas.clear();
     this.moves.reset(profile, throttleMs);
     this.presses.clear();
   }
 
   /** Forget every pointer. */
   clear(): void {
+    this.onCanvas.clear();
     this.moves.clear();
     this.presses.clear();
   }
 
   /** A move heard on the surface, kept by profile, throttle and button changes. */
-  move(pe: PointerEvent, t: number, target: Target): void {
-    if (this.heardOnDocument.has(pe)) return;
+  move(pe: PointerEvent, t: number, target: Target, fromDocument = false): void {
+    if (!fromDocument && this.heardOnDocument.has(pe)) return;
     const { moves } = this;
     const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
     if (!changed && !moves.keeps(pe.pointerId, t)) return;
@@ -36,6 +42,7 @@ export class PointerLog {
       this.presses.delete(pe.pointerId);
       moves.track('pointermove', pe.pointerId, pe.buttons);
     }
+    if (target === 'canvas') this.onCanvas.add(pe.pointerId);
     this.emit(rec);
   }
 
@@ -49,9 +56,9 @@ export class PointerLog {
    *  still ends its gesture; a pointer the surface never pressed stays unrecorded. */
   documentEvent(type: 'pointermove' | 'pointerup' | 'pointercancel', pe: PointerEvent, t: number, target: Target): void {
     if (!this.presses.has(pe.pointerId)) return;
-    if (type === 'pointermove') this.move(pe, t, target);
-    else this.record(pressRecordOf(type, pe, t, target));
     this.heardOnDocument.add(pe);
+    if (type === 'pointermove') this.move(pe, t, target, true);
+    else this.record(pressRecordOf(type, pe, t, target));
   }
 
   /** Cancel every press held, as a live drag cancels when its window loses focus. */
@@ -59,11 +66,23 @@ export class PointerLog {
     for (const press of [...this.presses.values()]) this.record({ ...press, type: 'pointercancel', t, buttons: 0 });
   }
 
+  leave(pe: PointerEvent, t: number): void {
+    this.moves.leave(pe.pointerId);
+    if (this.onCanvas.delete(pe.pointerId) || this.profile === 'full') {
+      this.emit(pressRecordOf('pointerleave', pe, t, 'canvas'));
+    }
+  }
+
+  private publish(rec: RecordedEvent): void {
+    if (rec.target === 'canvas') this.onCanvas.add(rec.pointerId ?? 1);
+    this.emit(rec);
+  }
+
   private record(rec: RecordedEvent): void {
     const id = rec.pointerId ?? 1;
     this.moves.track(rec.type, id, rec.buttons ?? 0);
     if (rec.type === 'pointerdown') this.presses.set(id, rec);
     else this.presses.delete(id);
-    this.emit(rec);
+    this.publish(rec);
   }
 }

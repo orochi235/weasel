@@ -7,10 +7,10 @@
  *  Magic-byte sniffing on load keeps pre-gzip recordings playable.
  */
 
-import type { RecordedEvent, Recording } from './recorder';
+import { KEY_TYPES, MOUSE_TYPES, POINTER_TYPES, type RecordedEvent, type Recording } from './recording';
 
 const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
-  'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup',
+  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES,
 ]);
 
 const TARGETS: ReadonlySet<unknown> = new Set<RecordedEvent['target']>(['canvas', 'document', 'other']);

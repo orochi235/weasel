@@ -5,17 +5,15 @@
  */
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
-import { keyRecordOf, keyReleases, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
+import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
-import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
+import { KEY_TYPES, POINTER_TYPES, type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile } from './recording';
 
 export {
   decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile,
 } from './recording';
 
-const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const;
-const KEY_TYPES = ['keydown', 'keyup'] as const;
 const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
 
 /** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
@@ -120,7 +118,9 @@ export function createInputRecorder<TView = unknown>(opts: {
   const handlePointer = (type: RecordedEvent['type']) => (e: Event): void => {
     const pe = e as PointerEvent;
     if (type === 'pointermove') pointers.move(pe, now(), classifyTarget(pe.target));
-    else pointers.press(type, pe, now(), classifyTarget(pe.target));
+    else if (type === 'pointerleave') {
+      if (pe.target === opts.canvas()) pointers.leave(pe, now());
+    } else pointers.press(type, pe, now(), classifyTarget(pe.target));
   };
   const handleDocumentPointer = (type: 'pointermove' | 'pointerup' | 'pointercancel') => (e: Event): void => {
     pointers.documentEvent(type, e as PointerEvent, now(), classifyTarget(e.target));
@@ -180,6 +180,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten = listen([
         ...POINTER_TYPES.map((type) => ({ on: surface, type, fn: handlePointer(type) })),
         { on: surface, type: 'wheel', fn: handleWheel },
+        { on: surface, type: 'contextmenu', fn: (e) => add(menuRecordOf(e as MouseEvent, now(), classifyTarget(e.target))) },
         ...(surface === doc ? [] : DOCUMENT_TYPES.map((type) => ({ on: doc, type, fn: handleDocumentPointer(type) }))),
         ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
         ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),

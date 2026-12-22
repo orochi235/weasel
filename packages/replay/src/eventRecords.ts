@@ -76,6 +76,13 @@ export function moveRecordOf(pe: PointerEvent, t: number, target: Target, at: Mo
   };
 }
 
+export function menuRecordOf(e: MouseEvent, t: number, target: Target): RecordedEvent {
+  return {
+    type: 'contextmenu', t, target, clientX: e.clientX, clientY: e.clientY,
+    button: e.button, buttons: e.buttons, ...modifiersOf(e),
+  };
+}
+
 export function wheelRecordOf(we: WheelEvent, t: number, target: Target): RecordedEvent {
   return {
     type: 'wheel',

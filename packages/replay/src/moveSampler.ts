@@ -63,6 +63,10 @@ export class MoveSampler {
     }
   }
 
+  leave(pointerId: number): void {
+    this.lastMoveT.delete(pointerId);
+  }
+
   /** The latest pointer still held. */
   latest(): number | undefined {
     return [...this.held.keys()].at(-1);
