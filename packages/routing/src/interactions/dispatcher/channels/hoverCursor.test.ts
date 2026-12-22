@@ -48,4 +48,20 @@ describe('hoverCursorInput', () => {
     input.onLeave(pointer('pointerleave', 130));
   });
 
+  it('hit-tests again after state changes before the delayed release refresh', () => {
+    vi.useFakeTimers();
+    try {
+      const { canvas, input, pointer, begin, end, hideHandle } = setup();
+      input.moved(pointer('pointermove', 10));
+      begin();
+      input.moved(pointer('pointermove', 20));
+      end();
+      input.released(pointer('pointerup', 20));
+      hideHandle();
+      vi.runAllTimers();
+      expect(canvas.style.cursor).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

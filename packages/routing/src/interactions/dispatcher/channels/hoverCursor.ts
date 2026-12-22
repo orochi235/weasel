@@ -94,13 +94,13 @@ function routeIdle(core: Pick<DispatchCore, 'routeAt'>, pointersHeld: () => numb
 function idleCursor(
   core: Pick<DispatchCore, 'routeAt' | 'toWorld' | 'target' | 'dispatcherNow' | 'ctxNow'>,
   h: Hover,
-  whereAt: (h: Hover) => UnderPointer | undefined,
+  whereAt?: (h: Hover) => UnderPointer | undefined,
 ): CursorSpec | null {
   // Only idle: mid-gesture the cursor is the in-flight action's, so a pinned
   // pointer is never unpinned by a hover refresh.
   core.routeAt(null, h.clientX, h.clientY);
   const w = core.toWorld(h.clientX, h.clientY);
-  const where = whereAt(h) ?? underPointer(core.target(), h, w);
+  const where = whereAt?.(h) ?? underPointer(core.target(), h, w);
   const ctx = core.ctxNow();
   const d = core.dispatcherNow();
   const press: InputEvent & { kind: 'pointerdown' } = { kind: 'pointerdown', x: w.x, y: w.y, clientX: h.clientX, clientY: h.clientY, ...where };
@@ -155,14 +155,14 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     override.apply(on.inFlightCursor());
   };
 
-  const resolve = (): void => {
+  const resolve = (reuseHit: boolean): void => {
     if (!canvas || !last) return;
     const on = flyingOn(core, src.dispatchers);
     if (pointersHeld() > 0 || on) {
       showFlying(on ?? dispatcherNow());
       return;
     }
-    override.apply(idleCursor(core, last, reports.whereAt));
+    override.apply(idleCursor(core, last, reuseHit ? reports.whereAt : undefined));
   };
 
   /** Place a painted cursor at the pointer, after the cursor is chosen: a position written ahead of the choice that
@@ -174,8 +174,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     painted.setPointer(local.x, local.y);
   };
 
-  const refresh = (): void => {
-    resolve();
+  const refresh = (reuseHit = false): void => {
+    resolve(reuseHit);
     placePainted();
   };
   // A tick later, so state the event changed (hotkey stack, active tool,
@@ -234,7 +234,7 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
       lastPointer = e.pointerId;
       if (heard()) reports.hover(last);
       else reports.unheard();
-      refresh();
+      refresh(true);
     },
     released(e) {
       if (away(e)) return;
