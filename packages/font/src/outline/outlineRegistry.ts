@@ -85,6 +85,7 @@ interface FaceSlot extends OutlineFaceInfo {
   glyphs: Map<number, string | null>;
   /** The in-flight or settled load, so every caller waiting on it shares one parse. */
   load: Promise<void> | null;
+  wait: Promise<void> | null;
   /** The source's bytes once read, so DOM text asking first and the canvas share one read. Dropped when the load
    *  takes them, which hands DOM text its bytes itself, and when the read fails; held until then, however long. */
   read: Promise<ArrayBuffer> | null;
@@ -147,6 +148,7 @@ export function registerFontOutlines(
     face: null,
     glyphs: new Map(),
     load: null,
+    wait: null,
     read: null,
     readTaken: false,
     glyphWarned: false,
@@ -286,7 +288,9 @@ export async function loadFontOutlines(
   const key = slotKey(family, weight, style);
   // A registration replaced while it loaded answers for nothing: wait on whatever holds the variant now.
   for (let slot = slots.get(key); slot; slot = slots.get(key)) {
-    await Promise.race([beginLoad(slot), slot.retired]);
+    if (slot.status === 'ready' || slot.status === 'failed') return slot.status;
+    beginLoad(slot);
+    await slot.wait;
     if (slots.get(key) === slot) return slot.status;
   }
   return null;
@@ -297,6 +301,7 @@ function beginLoad(slot: FaceSlot): Promise<void> {
   slot.status = 'loading';
   // Held before anyone hears of it, so a subscriber that asks for the face joins this load.
   slot.load = runLoad(slot);
+  slot.wait = Promise.race([slot.load, slot.retired]);
   slots.bump();
   return slot.load;
 }
