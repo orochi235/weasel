@@ -93,7 +93,7 @@ export function nearEdges(rand: () => number, shapes: readonly AvoidObstacle[], 
 
 /** The context `routeEdge` reads for `obstacles`, with the defaults. */
 export function routeContext(obstacles: readonly AvoidObstacle[]) {
-  const index = new ObstacleIndex(obstacles, AVOID_DEFAULTS.clearance);
+  const index = new ObstacleIndex(obstacles, AVOID_DEFAULTS.clearance, AVOID_DEFAULTS.labelClearance);
   const limit = growRect({ x: -1000, y: -1000, width: 6000, height: 6000 }, 0);
   return { index, options: AVOID_DEFAULTS, limit };
 }
