@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { bidi } from '@weasel-js/bidi';
+import { registerBidi, textEngineGeneration } from '@weasel-js/text';
 import type { OpenMenu } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
@@ -409,4 +411,37 @@ describe('createMenuWidget setEntries', () => {
     expect(after).toHaveBeenCalledExactlyOnceWith('abcx');
     expect(before).not.toHaveBeenCalled();
   });
+});
+
+it('remeasures an open menu when text engines change', () => {
+  const before = textEngineGeneration();
+  const w = createMenuWidget({
+    open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
+    measure: measureBy((t) => t.length * (before === textEngineGeneration() ? 7 : 70)), onChange: () => {},
+  });
+  w.draw(ctx);
+  const deps = w.deps!(ctx);
+  const width = w.bounds.width;
+  const restore = registerBidi(bidi);
+  try {
+    expect(w.deps!(ctx)).not.toEqual(deps);
+    w.draw(ctx);
+    expect(w.bounds.width).toBeGreaterThan(width);
+  } finally {
+    restore();
+  }
+});
+
+it('discards the draft when an open text row is replaced by a disabled row', () => {
+  const set = vi.fn();
+  const row = { kind: 'text' as const, key: 'name', label: 'Name', value: 'Name', set };
+  const { w } = widget({ ...open, source: 'keyboard', entries: [row] });
+  w.onKey!(keydown('Enter'));
+  w.onKey!(keydown('x'));
+  expect(w.textInput!.read()).not.toBeNull();
+  w.setEntries([{ ...row, disabled: true }]);
+  expect(w.textInput!.read()).toBeNull();
+  w.onKey!(keydown('Enter'));
+  expect(set).not.toHaveBeenCalled();
+  expect(w.textInput!.read()).toBeNull();
 });
