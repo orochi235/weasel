@@ -260,3 +260,8 @@ describe('PrefValuesOf', () => {
     }>();
   });
 });
+
+it('includes undefined in widened defaults of unsettable kinds', () => {
+  expectTypeOf<PrefValueOf<import('./index').PrefEnumBase<'basic' | 'advanced'>>>().toEqualTypeOf<'basic' | 'advanced' | undefined>();
+  expectTypeOf<PrefValueOf<import('./index').PrefNumberBase>>().toEqualTypeOf<number | undefined>();
+});

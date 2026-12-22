@@ -76,7 +76,7 @@ export type PrefDottedHead<K> = K extends `${infer H}.${string}` ? H : never;
  *  (`tag: 'type' as const`); one widened to `string` is typed by its default.
  *  A boolean or an enum with an `encoding` holds what its `write` stores.
  *  Any leaf may also hold `undefined` where it reads that unset: a `clearable`
- *  one, an enum defaulting to `undefined`, or one opting into `auto` with no
+ *  one, a number or enum that can default to `undefined`, or one opting into `auto` with no
  *  `auto.value`, which reads `undefined` while auto. */
 export type PrefValueOf<L> = PrefHeldValueOf<L> | PrefUnsetValueOf<L>;
 
@@ -84,7 +84,7 @@ export type PrefValueOf<L> = PrefHeldValueOf<L> | PrefUnsetValueOf<L>;
 export type PrefUnsetValueOf<L> =
   | (L extends { clearable: true } ? undefined : never)
   | (L extends { auto: infer A extends object } ? (A extends { value: infer V } ? Extract<V, undefined> : undefined) : never)
-  | (L extends { kind: 'enum'; default: undefined } ? undefined : never);
+  | (L extends { kind: 'enum' | 'number'; default: infer D } ? Extract<D, undefined> : never);
 
 /** What the leaf `L` holds when set: {@link PrefValueOf} without what it reads unset. */
 export type PrefHeldValueOf<L> =
