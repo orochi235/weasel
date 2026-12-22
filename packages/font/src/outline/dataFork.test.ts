@@ -44,6 +44,12 @@ describe('a .dfont\'s sfnt resources', () => {
     expect(sfntResources(fork)).toEqual([]);
   });
 
+  it('reads two resources built from the same payload', () => {
+    const resource = { type: 'sfnt', data: REGULAR };
+    expect(sfntResources(dataFork([resource, resource])).map(asArray))
+      .toEqual([Array.from(REGULAR), Array.from(REGULAR)]);
+  });
+
   it('reads a collection with padding before its resource map', () => {
     const map = new DataView(FORK).getUint32(4);
     const padding = 8;
