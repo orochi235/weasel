@@ -52,6 +52,24 @@ export interface KeyboardInput {
   at: (e: PointerEvent) => void;
 }
 
+function keyView(core: DispatchCore) {
+  let pointer: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'> | null = null;
+  return {
+    set(e: PointerEvent): void { pointer = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }; },
+    clear(): void { pointer = null; },
+    run<T>(over: boolean, run: () => T): T {
+      if (!over || pointer === null) return run();
+      const routed = core.routedView();
+      core.routeAt(pointer.pointerId, pointer.clientX, pointer.clientY);
+      try {
+        return run();
+      } finally {
+        core.setRoutedView(routed);
+      }
+    },
+  };
+}
+
 /**
  * `page` for a channel listening in the document's bubble phase (`keyboard: 'page'`), which lets focused handlers act
  * first: a keystroke a peer hands on while capturing waits for this channel's own listener, and goes no further if a
@@ -62,6 +80,7 @@ export function keyboardInput(
   core: DispatchCore,
   { page = false, yieldToKeymaps = false }: { page?: boolean; yieldToKeymaps?: boolean } = {},
 ): KeyboardInput {
+  const view = keyView(core);
   const keymaps = keymapKeys(core.keymaps);
   const keys = keysDown(core, keymaps);
   const { down: downKeys, held: heldKeys } = keys;
@@ -105,22 +124,8 @@ export function keyboardInput(
     consider(e, { held: true, over: core.pointerOver() && !askedOver.has(e) });
   };
 
-  // Where the pointer last was on the surface: what an `over` key resolves under, though a timer or another pointer
-  // has routed elsewhere since.
-  let pointerAt: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'> | null = null;
-  const inKeyView = <T>(over: boolean, run: () => T): T => {
-    if (!over || pointerAt === null) return run();
-    const routed = core.routedView();
-    core.routeAt(pointerAt.pointerId, pointerAt.clientX, pointerAt.clientY);
-    try {
-      return run();
-    } finally {
-      core.setRoutedView(routed);
-    }
-  };
-
   const consider = (e: KeyboardEvent, reach: KeyReach): void => {
-    inKeyView(reach.over, () => { considerHere(e, reach); });
+    view.run(reach.over, () => { considerHere(e, reach); });
   };
 
   const quietRepeat = (e: KeyboardEvent): boolean => {
@@ -136,7 +141,7 @@ export function keyboardInput(
   const keeps = (e: KeyboardEvent): boolean => {
     if (!core.holdsKeys()) return false;
     const over = core.pointerOver();
-    return inKeyView(over, () => {
+    return view.run(over, () => {
       if (quietRepeat(e)) return true;
       if (isEditableTarget(e.target) || !core.keymaps()?.innermost()) return false;
       const { keyEv } = keystrokeEvents(e, keymapMods(e, true));
@@ -175,11 +180,11 @@ export function keyboardInput(
   return {
     keeps, onKeyDown, onKeyUp: keys.up, take, releaseAll: keys.releaseAll, arrive,
     leave: () => {
-      pointerAt = null;
+      view.clear();
       leave();
     },
     at: (e) => {
-      pointerAt = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+      view.set(e);
       if (core.pointerOver()) cross(e);
     },
   };
