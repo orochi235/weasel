@@ -616,3 +616,17 @@ it('ends a cached entry when drawing the same layer without dependencies', () =>
   drawLayers([layer], null, {}, undefined, VIEW, DIMS, cache);
   expect(cache.has(layer.id)).toBe(false);
 });
+
+it('uses the first effects result when a tiled layer draws live', () => {
+  const effects = [{ program: { id: 'first-effect' } }];
+  const read = vi.fn().mockReturnValueOnce(effects).mockReturnValue([]);
+  const layer: RenderLayer<null> = {
+    id: 'tiled-effects-once', label: 'Tiled effects', tiles: {}, effects: read,
+    draw: () => [{ kind: 'group', children: [] }],
+  };
+  const host = { layerFrame: vi.fn() };
+  const commands = drawOneLayer(layer, null, VIEW, DIMS, undefined, undefined, host);
+  expect(commands[0]).toMatchObject({ effects });
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(host.layerFrame).not.toHaveBeenCalled();
+});

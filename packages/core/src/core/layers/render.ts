@@ -1,4 +1,4 @@
-import { viewToMat3, type DrawCommand } from '@weasel-js/renderer';
+import { viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
@@ -299,11 +299,13 @@ function drawTiledLayer<TData>(
   try {
     const plane = layer.tiles!.plane;
     const inner = plane ? plane(view) : view;
-    // A function that throws gives no effects here, and the live draw reports it.
     let threw = false;
-    const effects = effectsFor(layer.effects, view, dims, () => { threw = true; });
+    const effects = effectsFor(layer.effects, view, dims, (error) => {
+      threw = true;
+      onLayerError({ layerId: layer.id, error });
+    });
     if (effects || threw || inner === null || (plane && !viewToMat3(inner).every(Number.isFinite))) {
-      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
+      return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false, { effects });
     }
     const at: LayerDims = plane ? { ...dims, inPlane: true } : dims;
     const cmds = tiles.layerFrame(layer.id, layer.tiles!, inner, at, (v, d) => layer.draw(data, v, d), layer.deps?.(data, inner, at));
@@ -350,6 +352,7 @@ function drawLayerOnce<TData>(
   cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void,
   retain: LayerRetainPolicy | false,
+  resolved?: { effects: readonly Effect[] | undefined },
 ): DrawCommand[] {
   let cmds: DrawCommand[];
   try {
@@ -360,7 +363,7 @@ function drawLayerOnce<TData>(
     return [];
   }
   if (cmds.length === 0) return [];
-  const effects = effectsFor(layer.effects, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
+  const effects = resolved ? resolved.effects : effectsFor(layer.effects, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
   const kept = retain && cache ? retainedId(layer, cache, view, retain, effects !== undefined) : undefined;
   const marked = kept ? { retain: kept } : {};
   if ((layer.space ?? 'world') === 'screen') {
