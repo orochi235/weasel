@@ -127,7 +127,10 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       const frame = { index, dirty: [...byId.keys()], limit: limitOf(input, opts.margin) };
       return previewFrame(frame, (id) => byId.get(id), previews, opts, spent);
     }
-    return previewFrame(drag.frame(input.obstacles), (id) => edgeIn(input.edges, id), previews, opts, spent);
+    const frame = drag.frame(input.obstacles);
+    const dirty = new Set(frame.dirty);
+    for (const edge of input.edges) if (keys.get(edge.id) !== stopsKey(edge)) dirty.add(edge.id);
+    return previewFrame({ ...frame, dirty: [...dirty] }, (id) => edgeIn(input.edges, id), previews, opts, spent);
   }
 
   /** Route `dirty` around `obstacles`, which hold `input`'s labels as they stand, and commit. */
