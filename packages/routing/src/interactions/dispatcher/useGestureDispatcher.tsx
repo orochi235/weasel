@@ -17,6 +17,7 @@ import { useToolLifecycle } from '../../tools/useToolLifecycle';
 import {
   createDispatcher, createDispatchTrace, type Dispatcher, type DispatcherContext, type DispatchTrace,
 } from './dispatcher';
+import { contextForView } from './dispatchCore';
 import { attachInput } from './attachInput';
 import { useKeyLease } from './useKeyLease';
 import { createKeymapStack, type KeymapStack } from '../../keymaps/keymapStack';
@@ -45,16 +46,23 @@ function usePublishRuleCtx(depRegistry: DepRegistry, getRuleCtx: (() => RuleCtx 
  * The active tool and the dep registry come from context, so it must be
  * mounted inside an `ActiveToolContextProvider` and a `DepRegistryProvider`
  * (`<SceneCanvas>` provides both; ui's `SegmentSweeper` mounts its own).
+ * Returns a resolver for the root surface that lists candidates without invoking actions.
  */
-export function useGestureDispatcher(opts: UseGestureDispatcherOptions): void {
-  useDispatcherIn(opts, useActiveToolContext(), useDepRegistry());
+export function useGestureDispatcher(opts: UseGestureDispatcherOptions): LiveBindingResolver {
+  return useDispatcherIn(opts, useActiveToolContext(), useDepRegistry());
 }
+
+/** Resolve an input in the root surface's live dispatcher context. */
+export type LiveBindingResolver = (
+  event: Parameters<Dispatcher['resolveAll']>[0],
+  options?: Parameters<Dispatcher['resolveAll']>[2],
+) => ReturnType<Dispatcher['resolveAll']>;
 
 /** The tool state a dispatcher reads. */
 export type DispatcherTools = Pick<ActiveToolContextValue, 'active' | 'hotkeyStack'>;
 
 /** {@link useGestureDispatcher} over the tools and deps given, rather than the providers in scope. */
-export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): void {
+export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: DispatcherTools, depRegistry: DepRegistry): LiveBindingResolver {
   const { canvasRef, keysOf, actions, entriesById, enabled = true, keyboard = true, affordanceAt, classifyTarget, dispatcher: dispatcherOpt, trace: traceOpt, clientToWorld, clientToLocal, requestRedraw, paintedCursor, cursorSink, getRuleCtx, onClick, onDoubleClick, views, channels, longPress, claimKeys = false, hears = 'scope', yieldKeys = false, controls = 'leave', presses = 'all', wheelFirst } = opts;
   // Read out as booleans, not the object: the attach effect depends on
   // them, and an inline `channels={{...}}` would re-bind every listener on
@@ -173,6 +181,12 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     }, keysWindow);
   }, [enabled, keyboard, keysWindow, yieldKeys, surfaceSwaps, takeSurface, takeClicks, pointerChannel, hoverChannel, wheelChannel, pinchChannel, contextMenuChannel, ingestChannel, carryChannel,
     allDispatchers, dispatchersChanged, mountedRef, clientToLocalRef, controlsRef, pressesRef, ctxRef, heldPointer, kitSettingsRef, longPressRef, onClickRef, onDoubleClickRef, cursorRef, registryRef, requestRedrawRef, rootTargetRef, viewsRef, wheelFirstRef]);
+
+  return useCallback<LiveBindingResolver>((event, options) => {
+    const target = () => rootTargetRef.current;
+    const context = contextForView(() => ctxRef.current, target, canvasRef.current, clientToLocalRef.current);
+    return target().dispatcher.resolveAll(event, context, options);
+  }, [canvasRef, clientToLocalRef, ctxRef, rootTargetRef]);
 }
 
 /** The keymap stack and dispatch trace this dispatcher keeps, each published as a dep beside the rule context. */

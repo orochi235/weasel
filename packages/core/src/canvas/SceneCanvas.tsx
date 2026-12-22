@@ -17,7 +17,7 @@ import { useCanvasIngestion } from 'domains/ingestion/useCanvasIngestion';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type React from 'react';
-import { forwardRef, useMemo, useRef } from 'react';
+import { forwardRef, useCallback, useMemo, useRef } from 'react';
 import type { TileOptions } from 'core/layers/tiles';
 import { DeviceProfileProvider, useDeviceProfile } from '../core/device/useDeviceProfile';
 import { Canvas } from './Canvas';
@@ -83,6 +83,9 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
 
   // Our own refs, so input listeners attach even when the consumer forwards its own ref.
   const internalCanvasRef = useRef<HTMLElement | null>(null);
+  const resolverRef = useRef<SceneCanvasApi['resolveAll'] | null>(null);
+  const resolveAll = useCallback<SceneCanvasApi['resolveAll']>((input, options) =>
+    resolverRef.current?.(input, options) ?? [], []);
   const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
   const { viewState, viewAnimation, camera, publishContent } = useSurfaceCamera(props, canvasApiRef);
   const { viewRef } = viewState;
@@ -143,7 +146,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   // The consumer's handle extends the primitive's with `ingest`, which needs the action stack.
   const { handleRef, ready: canvasReady } = useSceneCanvasHandle({
     ref, elementRef: internalCanvasRef, apiRef: canvasApiRef, onElement: chrome.trackHoverOn,
-    ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
+    ingest, resolveAll, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit,
   });
   const viewInputs = useSurfaceViewInputs({ picking, selection, resizeHandles: layered.resizeHandles, selectionChrome: enabled.selectionChrome,
     descriptor: descriptor as PoseDescriptor<unknown>, chromeCaps: chrome.chromeCaps, rotationBadge: layered.rotationBadge,
@@ -179,7 +182,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         selection={selection} descriptor={descriptor as PoseDescriptor<unknown>}
         picking={{ ...picking, adapter: adapter as unknown as BridgeAdapter }} nodeAtPointRef={getNodeAtPointRef}
         tools={tools} heldModifiers={heldModifiers} viewOn={enabled.has('view')} camera={{ viewState, viewAnimation }}
-        dispatcher={dispatcher} pathEdit={{ state: pathEditState }} content={{ publish: publishContent, gestureSource, previewPoseExtra, picking, sceneSlot: layered.sceneSlot, inWorker: props.worker !== undefined } as ContentSource}
+        dispatcher={dispatcher} resolverRef={resolverRef} pathEdit={{ state: pathEditState }} content={{ publish: publishContent, gestureSource, previewPoseExtra, picking, sceneSlot: layered.sceneSlot, inWorker: props.worker !== undefined } as ContentSource}
         chrome={chrome} overlay={layered} ingestionClipboard={ingestionClipboard} ingestionHandlers={ingestionHandlers} debug={debugOverride}
         canvas={{ elementRef: internalCanvasRef, apiRef: canvasApiRef, ready: canvasReady }} snapSources={enabled.snapSources} snapStore={layered.snapStore}
       />

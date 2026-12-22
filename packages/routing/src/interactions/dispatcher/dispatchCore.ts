@@ -234,13 +234,7 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   const ctxNow = (): DispatcherContext => {
     const toLocal = src.clientToLocal();
     const id = routedId;
-    return {
-      ...src.context(),
-      depRegistry: withViewDeps(() => src.context().depRegistry, () => targetOf(id).deps?.(), canvas),
-      getRuleCtx: () => targetOf(id).getRuleCtx?.(),
-      viewId: targetOf(id).id,
-      ...(toLocal ? { toLocal } : {}),
-    };
+    return contextForView(src.context, () => targetOf(id), canvas, toLocal);
   };
 
   return {
@@ -306,6 +300,22 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       src.actions().activate({ keys });
     },
     disposed: src.disposed,
+  };
+}
+
+/** The dispatch context for a surface, with its live view-specific deps and rules. */
+export function contextForView(
+  base: () => DispatcherContext,
+  target: () => DispatcherViewTarget,
+  canvas: HTMLElement | null,
+  toLocal: DispatcherContext['toLocal'],
+): DispatcherContext {
+  return {
+    ...base(),
+    depRegistry: withViewDeps(() => base().depRegistry, () => target().deps?.(), canvas),
+    getRuleCtx: () => target().getRuleCtx?.(),
+    viewId: target().id,
+    ...(toLocal ? { toLocal } : {}),
   };
 }
 

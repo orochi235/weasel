@@ -3,7 +3,8 @@ import type { LayerHit } from '../affordances/types';
 import type { Dims, LayerDims, RenderLayer } from '../core/layers/render';
 import type { LayerStack } from '../core/layers/layerStack';
 import type { View } from '../core/viewport/view';
-import type { IngestItem } from '@weasel-js/routing';
+import type { InputEvent } from '@weasel-js/gestures';
+import type { IngestItem, ResolveAllOptions, ResolvedCandidate } from '@weasel-js/routing';
 import type { AnimateToBoundsOptions, ViewAnimationOptions } from '../core/viewport/useViewAnimation';
 import type { Bounds } from '../core/viewport/fitViewToBounds';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
@@ -263,6 +264,8 @@ export interface CanvasExtensionApi {
  * @public
  */
 export interface SceneCanvasApi extends CanvasExtensionApi {
+  /** List matching bindings in dispatch order using the canvas's live root surface context. */
+  resolveAll(input: InputEvent, options?: ResolveAllOptions): ResolvedCandidate[];
   ingest(input: File[] | IngestItem[], point?: { x: number; y: number }): boolean;
   /**
    * Glide the camera to `to` rather than jumping there — a fit-to-selection, a

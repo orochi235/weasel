@@ -9,13 +9,13 @@ import { EMPTY_CHROME_STATE } from 'core/selection/chromeState';
 import type { View } from 'core/viewport/view';
 import type { RuleCtx } from 'domains/chrome-caps';
 import type React from 'react';
-import { useCallback, useEffect, useInsertionEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useEffect, useInsertionEffect, useMemo, useState } from 'react';
 import type { Contribution } from '../../tools/overlayBinding';
 import type { ToolsApi } from '../../tools/overlayBinding';
 import { useDispatchDepSources } from '../deps/dispatchSources';
 import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordance } from '../affordanceAt';
 import { useChromeAffordances } from './useChromeAffordances';
-import type { CanvasExtensionApi } from '../canvasExtension';
+import type { CanvasExtensionApi, SceneCanvasApi } from '../canvasExtension';
 import { useKitSettingsDepSource } from '../deps/kitSettings';
 import { pathFromPlane } from '../planeClips';
 import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
@@ -67,6 +67,7 @@ export interface SceneGestureDispatcherInputs {
   /** Pre-created dispatcher to pump events into. When omitted,
    *  `useGestureDispatcher` creates one internally (legacy path). */
   dispatcher?: Dispatcher;
+  resolverRef?: React.RefObject<SceneCanvasApi['resolveAll'] | null>;
   /** Where `clientToWorld` records its conversions; null records none. */
   coords: () => TraceRing<CoordTraceEntry> | null;
   /** Chrome-caps visibility resolver factory. Threaded into
@@ -280,7 +281,7 @@ export function useSceneGestureDispatcher(inputs: SceneGestureDispatcherInputs):
   // affordance hits carry `AffordanceHit.cursor` (set by `buildAffordanceAt`),
   // and everything else is predicted via `Dispatcher.resolveOnly` +
   // `Action.cursor`. Nothing SceneCanvas-specific remains here.
-  useGestureDispatcher({
+  const resolveAll = useGestureDispatcher({
     canvasRef,
     actions: registry!,
     entriesById,
@@ -301,6 +302,12 @@ export function useSceneGestureDispatcher(inputs: SceneGestureDispatcherInputs):
     heldPointer: inputs.heldPointer,
     ...routing,
   });
+  const { resolverRef } = inputs;
+  useLayoutEffect(() => {
+    if (!resolverRef) return;
+    resolverRef.current = resolveAll;
+    return () => { resolverRef.current = null; };
+  }, [resolverRef, resolveAll]);
   useDispatchDepSources(longPressState, classifyTarget, kindOfNodeRef);
   useKitSettingsDepSource();
 }
