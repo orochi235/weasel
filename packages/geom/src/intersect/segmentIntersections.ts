@@ -165,9 +165,11 @@ function refine(a: Seg, b: Seg, ta: number, tb: number): [number, number] {
  * `maxHits` points of the stretch. Sorted by `ta`.
  */
 export function segmentCrossings(a: Point[], b: Point[], maxHits = MAX_HITS): SegmentCrossing[] {
+  maxHits = Math.floor(maxHits);
+  if (!(maxHits > 0)) return [];
   if (a.length === 2 && b.length === 2) {
     const [p0, p1] = a, [q0, q1] = b;
-    if (nearlyParallel(p1.x - p0.x, p1.y - p0.y, q1.x - q0.x, q1.y - q0.y)) return collinearOverlap(p0, p1, q0, q1);
+    if (nearlyParallel(p1.x - p0.x, p1.y - p0.y, q1.x - q0.x, q1.y - q0.y)) return collinearOverlap(p0, p1, q0, q1).slice(0, maxHits);
     const uv = chordCross(a[0], a[1], b[0], b[1], 1e-12);
     if (!uv) return [];
     const ta = Math.min(1, Math.max(0, uv[0]));
@@ -177,6 +179,7 @@ export function segmentCrossings(a: Point[], b: Point[], maxHits = MAX_HITS): Se
   }
   const out: SegmentCrossing[] = [];
   const add = (ta: number, tb: number) => {
+    if (out.length >= maxHits) return;
     const pa = evalSeg(a, ta), pb = evalSeg(b, tb);
     if (Math.hypot(pa.x - pb.x, pa.y - pb.y) > 1e-6 * (1 + Math.abs(pa.x) + Math.abs(pa.y))) return;
     if (out.some((h) => Math.abs(h.ta - ta) < SAME_T && Math.abs(h.tb - tb) < SAME_T)) return;
