@@ -122,10 +122,12 @@ describe('GLTextureCache', () => {
       expect(calls.filter((c) => c.name === 'createTexture' || c.name === 'deleteTexture').length).toBe(0);
     });
 
-    it('uploads an image element again once it has loaded a new src in place', () => {
+    it.each([false, true])('uploads a new source for an image element (iframe: %s)', (foreign) => {
       const { gl, calls, reset } = createGLRecorder();
       const cache = new GLTextureCache(webglDevice(gl));
-      const img = document.createElement('img');
+      const iframe = foreign ? document.body.appendChild(document.createElement('iframe')) : undefined;
+      const img = (iframe?.contentDocument ?? document).createElement('img');
+      expect(img instanceof HTMLImageElement).toBe(!foreign);
       let src = 'a.png';
       let complete = true;
       Object.defineProperty(img, 'currentSrc', { get: () => src });
@@ -140,6 +142,7 @@ describe('GLTextureCache', () => {
       cache.uploadRegistered('tex_img', img);
       cache.uploadRegistered('tex_img', img);
       expect(calls.filter((c) => c.name === 'texImage2D').length).toBe(1);
+      iframe?.remove();
     });
 
     it('is deleted by a sweep once the registry no longer has its id', () => {
