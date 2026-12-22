@@ -52,6 +52,7 @@ function setup(
   const extensions = [createConstraintsExtension(), ...(more.extensions ?? [])];
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
+    getStoredId: () => id,
     setEditingId: () => {},
     getSelectedAnchors: () => selected,
     setSelectedAnchors: (next) => { selected = next; },

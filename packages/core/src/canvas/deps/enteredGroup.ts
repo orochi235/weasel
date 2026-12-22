@@ -93,7 +93,7 @@ export function createEnteredGroup(scene: Pick<AnyScene, 'get' | 'ancestorsOf' |
       setChain(groupsFrom(here).slice(1));
     },
     leaveAll() {
-      if (get() === null) return;
+      if (chain.length === 0) return;
       setChain([]);
     },
     subscribe(fn) {

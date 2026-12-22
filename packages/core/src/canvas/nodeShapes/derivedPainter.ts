@@ -1,5 +1,5 @@
 import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Affine, type Path } from '@weasel-js/geom';
-import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
+import { strokeHasInk, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
 import type { NodeInk, NodeInkCtx, NodeShapeEntry } from 'canvas/NodeShape';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { unionBounds } from 'core/geometry/unionBounds';
@@ -52,7 +52,8 @@ export function derivedDrawnBounds(node: { data?: unknown }, ctx: NodeInkCtx | u
   const painted = (p: Path, fill: Fill | null, stroke: Stroke | null): Bounds[] => {
     if (fill === null && stroke === null) return [];
     const stroked = stroke === null ? null : strokedPathBounds(p, stroke, ctx?.scale ?? 1, ctx?.screen);
-    return stroked === null ? [boundsOfPath(p)] : [boundsOfPath(p), stroked];
+    if (stroked !== null) return [boundsOfPath(p), stroked];
+    return fill !== null || strokeHasInk(stroke) ? [boundsOfPath(p)] : [];
   };
   const parts = derivedPartsOf(path);
   if (parts === undefined) {
@@ -105,9 +106,10 @@ export const DERIVED_PAINTER: NodeShapeEntry = {
     const d = node.data as PaintData | null;
     const parts = derivedPartsOf(path);
     if (parts !== undefined) {
-      return parts.map((part) => {
+      return parts.flatMap((part) => {
         const cmd = partCommand(part, d, ctx?.inherited);
-        return part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
+        const trimmed = part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
+        return withAnimatedVertexColors([trimmed], ctx);
       });
     }
     const strokeSpec = resolveStroke(d?.stroke, ctx?.inherited?.stroke);

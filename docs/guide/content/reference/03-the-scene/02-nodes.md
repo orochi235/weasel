@@ -174,7 +174,7 @@ after `kit:image` and before the two fallbacks.
 | `kit:shape` | Its pose is a rect pose and `data.shape` is `'rect'`, `'ellipse'`, `'polygon'`, or `'star'`. | `shape`, `sides`, `points`, `fill`, `stroke` | The shape in the pose box. A polygon or a star is built on the largest circle inside the box. |
 | `kit:image` | Its pose is a rect pose and `data.image.src` is a non-empty string. | `image` | The bitmap in the pose box, or an outline until it has decoded. |
 | `kit:path-pose` | Its pose is itself a path and not a rect pose. | `fill`, `stroke`, `vertexColors` | The pose. |
-| `kit:rect-fallback` | Its pose is a rect pose. | `fill`, `stroke` | The pose box as a rectangle. |
+| `kit:rect-fallback` | Its pose is a rect pose. | `fill`, `stroke`, and `vertexColors` for rect paths | The pose box as a rectangle. |
 
 | Field of `data` | Type | Meaning |
 |---|---|---|

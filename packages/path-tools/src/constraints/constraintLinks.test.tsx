@@ -46,6 +46,7 @@ function setup(parallax = false) {
   const extensions = [createConstraintsExtension()];
   const state: EditAnchorsStateRef = {
     getEditingId: () => editing,
+    getStoredId: () => editing,
     setEditingId: (id) => { editing = id ?? ''; },
     getSelectedAnchors: () => selected,
     setSelectedAnchors: (next) => { selected = next; },
