@@ -3,6 +3,7 @@ import { formatUnit, IMPERIAL_INCHES, resolveUnit, systemNameOf } from './units'
 import { qty } from './view';
 import { tag } from './quantity';
 import { unit } from './kinds/measure';
+import { registerUnit } from './catalog';
 import { rescaledTones, toneAt, type Tones } from './tones';
 import { scaleBar } from './scaleBar';
 
@@ -52,4 +53,15 @@ it('keeps the previously displayed unit available as input', () => {
   expect(feet.parse('18in')).toBe(1.5);
   expect(feet.parse('1.5ft')).toBe(1.5);
   expect(qty(18, unit('in')).to('ft', IMPERIAL_INCHES).parse('18in')).toBe(1.5);
+});
+
+it('resolves catalog spellings only through their active owner', () => {
+  const release = registerUnit({ name: 'test unit', symbol: '″', spoken: ['test unit', 'test units'] });
+  try {
+    expect(systemNameOf(IMPERIAL_INCHES, '″')).toBeUndefined();
+    expect(() => resolveUnit({ value: 1, unit: '″' }, IMPERIAL_INCHES)).toThrow(/unknown unit/);
+  } finally {
+    release();
+  }
+  expect(resolveUnit({ value: 1, unit: '″' }, IMPERIAL_INCHES)).toBe(1);
 });
