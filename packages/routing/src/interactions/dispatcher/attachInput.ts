@@ -109,7 +109,7 @@ export function attachInput(
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
-  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder(core) : null;
+  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder(keys.keeps) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
   // channel is on: a press with any button makes this the scope chrome and
