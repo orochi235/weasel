@@ -136,6 +136,11 @@ describe('lengthTable', () => {
     expect(lengthAtSegmentFraction(straight, 0.8)).toBe(4);
   });
 
+  it('measures a closed cubic even when flattening leaves one point', () => {
+    const table = pathLengthTable(pathFromD('M0 0 C.01 0 .01 .01 0 0 Z'));
+    expect(table.total).toBeGreaterThan(0.01);
+  });
+
   it('a spread copy keeps authored numbering', () => {
     const run = anchored([0, 0, 2, 0, 3, 1, 3, 4], false, 0);
     const t = lengthTable([run], 2, Uint32Array.from([0, 1, 1, 2]));

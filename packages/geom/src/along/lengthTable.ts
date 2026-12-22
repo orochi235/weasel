@@ -297,7 +297,7 @@ export function closingAnchor(run: LengthRun, dim: 2 | 3 = 2): number | undefine
 
 function closingAnchorOf(run: LengthRun, n: number): number | undefined {
   const { anchorA: A, anchorB: B } = run;
-  if (!wraps(run, n)) return undefined;
+  if (!run.closed || n === 0) return undefined;
   if (run.closeAnchor !== undefined) return run.closeAnchor;
   return A && B && A[n - 1] !== B[n - 1] ? B[n - 1] : undefined;
 }
