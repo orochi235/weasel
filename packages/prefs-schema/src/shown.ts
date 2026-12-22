@@ -2,18 +2,17 @@
 // that, and not the stored form: a person writes "is on" about an Italic
 // toggle, whatever string the toggle stores.
 
-import { getOwn } from '@weasel-js/registry';
 import type { PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { prefLeavesHolding, prefLeavesHoldingIn, prefSchemaHolding, UNSEEN, type PrefLeavesFound } from './holding';
-import { prefObjectOf } from './object';
+import { prefObjectField, prefObjectOf } from './object';
 import type { PrefBoolean, PrefEnum, PrefLeaf, PrefObject } from './schema';
 
 type Siblings = Record<string, unknown> | undefined;
 
 /** The tag `value`, a union's value, holds at `tag`. */
 export const prefVariantField = (value: unknown, tag: string): unknown =>
-  typeof value === 'object' && value !== null ? getOwn(value as Record<string, unknown>, tag) : undefined;
+  typeof value === 'object' && value !== null ? prefObjectField(value as Record<string, unknown>, tag) : undefined;
 
 /** What the control over `leaf` shows for `stored`: what its `encoding` reads it as, else `stored` itself.
  *  `siblings` is the object the leaf is a field of. */
