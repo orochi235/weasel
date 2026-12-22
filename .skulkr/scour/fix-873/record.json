@@ -1,0 +1,296 @@
+{
+ "run": 873,
+ "areas": [
+  {
+   "area": "diagram.sequence.layout",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e331798e43d54497a41dce96e4f858b34a91bf22",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/columns.ts",
+        "packages/diagram/src/sequence/rows.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layout.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layout.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts",
+        "packages/diagram/src/sequence/trait.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/edit.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts",
+        "packages/diagram/src/sequence/authorDrags.ts",
+        "packages/diagram/src/sequence/authorPlace.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/metrics.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Number badges overlap self-message labels (scour) | fixed df7040932f",
+       "sha": "df7040932f"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Nested fragments extend past the left edge (scour) | fixed a6ec9d4cb9",
+       "sha": "a6ec9d4cb9"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Wide neighboring participant boxes overlap (scour) | fixed 5b1b3677ed",
+       "sha": "5b1b3677ed"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Deep activation bars extend past the right edge (scour) | fixed a6ec9d4cb9",
+       "sha": "a6ec9d4cb9"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Rebuilding drops an explicit font (scour) | fixed 7da7ca8065",
+       "sha": "7da7ca8065"
+      },
+      {
+       "id": "D4",
+       "verdict": "question",
+       "line": "[D4] Rebuilding can select a different activation (scour) | question (Should standalone activation marks get persistent IDs, or should rebuilding clear their selection when their identity is ambiguous? Standalone marks currently have only a participant and a position in the step list.)",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Clearing a default label records a no-op edit (scour) | fixed a8d6ba9f4d, 7c7fb69a01",
+       "sha": "a8d6ba9f4d"
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Rotated sequence grab regions stay unrotated (scour) | not a defect (no longer applies). Grab regions use the root transform, and pointer coordinates map through its inverse.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Pressing a number badge can miss the message (scour) | fixed 90e1f31bfd",
+       "sha": "90e1f31bfd"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Measurement misses Unicode line breaks (scour) | fixed c361df5af6",
+       "sha": "c361df5af6"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour873-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 356,
+       "total": 356
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.54894594375,
+     "minutes": 6.6354
+    }
+   ]
+  },
+  {
+   "area": "diagram.layered.ordering",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e331798e43d54497a41dce96e4f858b34a91bf22",
+     "defects": [
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/level.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/level.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/across.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/clusterSpans.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/cycles.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/layered/plan.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/graph.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Straight edges detour around boxes they clear (scour) | fixed 1f77a804cb",
+       "sha": "1f77a804cb"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] A detour can cross a node on exit (scour) | fixed 1f77a804cb",
+       "sha": "1f77a804cb"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] A movable spanning cluster can cause a pin to be rejected (scour) | fixed 703e967039",
+       "sha": "703e967039"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Cluster clearance omits member margins (scour) | fixed 88ad2088e6",
+       "sha": "88ad2088e6"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Edge enumeration changes cycle breaking (scour) | fixed 1425aeb96e",
+       "sha": "1425aeb96e"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] A wide label can trigger an unnecessary outward swap (scour) | fixed d31fb24c57",
+       "sha": "d31fb24c57"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Prior automatic ports can trigger a spurious detour (scour) | fixed 06b361b90c",
+       "sha": "06b361b90c"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour873-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 356,
+       "total": 356
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.42695795625,
+     "minutes": 5.160866666666665
+    }
+   ]
+  }
+ ],
+ "commit": "e331798e43d54497a41dce96e4f858b34a91bf22",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T15:23:36.951Z"
+}
