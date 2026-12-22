@@ -13,6 +13,7 @@ with what is drawn.
 | Import | Carries | Needs |
 |---|---|---|
 | `@weasel-js/text` | Everything on this page. | `@weasel-js/font` as a required peer, for faces, metrics, kerning, and glyph records; `geom`, `paint`, and `registry` as dependencies. |
+| `@weasel-js/text/line-break` | `wrapLines`, `endsHyphenated`, `hangs`, and the types `HyphenWidth`, `LangAt`, and `WrappedLine`. | Nothing from a browser, and no font: the caller measures. |
 | `@weasel-js/text/test-seams` | `_resetLayoutCacheForTests` (which also empties the fit cache), `_resetBidiWarningForTests`, and `_resetShapingWarningForTests`. | As above. |
 
 Nothing here needs React, a scene, or a renderer. `measureText`, `measuredWidth`, `createMarkdownRenderer`, and

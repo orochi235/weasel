@@ -4,7 +4,7 @@
  * extent across it (`cross`), so one routine serves a column of rows and a line of them.
  */
 import type { Rect } from '@weasel-js/geom';
-import { endsHyphenated, hangs, wrapLines } from '@weasel-js/text';
+import { endsHyphenated, hangs, wrapLines } from '@weasel-js/text/line-break';
 import type { CutGroup } from './cuts';
 import {
   collapseLabelWhitespace, envFontWeight, envNumber, envPx, type FontSpec, type MeasureEnv,
