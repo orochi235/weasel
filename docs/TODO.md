@@ -838,6 +838,16 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P2) [agent] `History` has no batch, so labkit's `trialHistoryOf` runs a config write ungrouped: a
+  `useTrialConfigChange` handler's edit lands as a second undo entry beside the setting, and a slider drag can leave
+  several (scour labkit.trial.history D33; `sceneTrialHistory` groups through `scene.batch`).** Add
+  `History.batch(label, write, { coalesceKey? })`: every `apply`, `applyOps` and `recordEntry` on that history inside
+  `write` lands in one entry, folded into the top one under the same key while its run is open. Say what a throw inside
+  `write`, a nested batch, undo or redo inside one, and an open journal each do, and fold entries whose forward and base
+  halves differ (`record` in packages/history/src/recording.ts does not today). Then `trialHistoryOf` implements
+  `batch` with it and trialConfigChange.ts gets its one-step wording back for those histories. Closes when a test sees a
+  setting plus a handler edit undo together and a slider drag stay one step.
+
 - **(P3) [agent] PropertyField's `format` changes only what the slider readout shows, while text typed into the readout
   is read as the raw value, so a `format` that derives another value shows one number and takes another (found beside
   scour apps.theme-editor.src.layers D8, whose hue gap stopped using `format`).** Give the readout a matching `parse`, or
