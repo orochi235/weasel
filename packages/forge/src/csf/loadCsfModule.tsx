@@ -24,10 +24,10 @@ import {
   type LocalsHolder,
   StoryRoleContext,
 } from './argsContext';
-import { type ArgType, argChoices, argsToSchema, choiceLabel, choiceValue, type ControlMatchers } from './argsToSchema';
+import { type ArgType, argChoices, argsToSchema, type ControlMatchers } from './argsToSchema';
 import { isPlainObject } from '@weasel-js/core';
 import { createGlobalAnswers } from './globalAnswers';
-import { withUnsent } from './portSafe';
+import { choiceLabel, restoreArg } from './choiceArgs';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { API_EXPORT } from '../story/api';
 import { PROP_ARG_TYPES_EXPORT } from './propArgTypes';
@@ -249,12 +249,9 @@ export function loadCsfModule(
 
     const withArgs = (config: Args, local: LocalArgs): Args =>
       Object.fromEntries(
-        Object.entries(withoutUndefined(config)).map(([key, held]) => {
-          const choice = getOwn(choices, key);
-          if (choice) return [key, choiceValue(choice, held)];
-          const base = getOwn(local, key)?.base;
-          return [key, withUnsent(held, base ? base.value : getOwn(args, key))];
-        }),
+        Object.entries(withoutUndefined(config)).map(([key, held]) => [
+          key, restoreArg(held, getOwn(choices, key), getOwn(args, key), getOwn(local, key)?.base),
+        ]),
       );
     const csfContext = (config: unknown, globals: StoryGlobals, local: LocalArgs = {}): CsfContext => ({
       args: withoutUndefined({ ...args, ...withArgs(config as Args, local), ...appliedLocal(local, config as Args) }),

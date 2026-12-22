@@ -4,7 +4,8 @@ import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { portSafePart, withUnsent } from './portSafe';
+import { portSafePart } from './portSafe';
+import { choiceLabel, type OptionChoice, restoreArg } from './choiceArgs';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
 export type ArgCondition = ({ arg: string } | { global: string }) & {
@@ -70,13 +71,6 @@ function controlOf(argType: ArgType): Control | false {
   return { type: control?.type, min: control?.min, max: control?.max, step: control?.step, icons: control?.icons };
 }
 
-/** A choice control's options, as the strings an enum holds, with the values they stand for. */
-export interface OptionChoice {
-  labels: readonly string[];
-  values: readonly unknown[];
-  escape: string;
-}
-
 const SCALAR_SHAPES: ReadonlySet<string> = new Set(['boolean', 'string', 'enum']);
 
 const CHOICE_CONTROLS: ReadonlySet<string | undefined> = new Set(['select', 'radio', 'inline-radio', undefined]);
@@ -105,24 +99,6 @@ export function argChoices(argTypes: Readonly<Record<string, ArgType | undefined
     if (choice) setOwn(out, key, choice);
   }
   return out;
-}
-
-/** The option a choice's config value stands for; any other value as it is. */
-export function choiceValue(choice: OptionChoice | undefined, value: unknown): unknown {
-  if (!choice || typeof value !== 'string') return value;
-  if (value.startsWith(choice.escape)) return value.slice(choice.escape.length);
-  const at = choice.labels.indexOf(value);
-  return at === -1 ? value : choice.values[at];
-}
-
-/** The config value standing for an option of a choice; any other value as it is. */
-export function choiceLabel(choice: OptionChoice | undefined, value: unknown): unknown {
-  if (!choice) return value;
-  const at = choice.values.findIndex((v) => Object.is(v, value));
-  if (at !== -1) return choice.labels[at];
-  return typeof value === 'string' && (choice.labels.includes(value) || value.startsWith(choice.escape))
-    ? choice.escape + value
-    : value;
 }
 
 function inferred(value: unknown): Leaf | null {
@@ -374,10 +350,7 @@ export function argsToSchema(
     const held = getOwn(config, arg);
     const original = getOwn(args, arg);
     if (held === undefined) return original;
-    const choice = getOwn(choices, arg);
-    if (choice) return choiceValue(choice, held);
-    const base = restoreBase?.(arg, trialId);
-    return withUnsent(held, base ? base.value : original);
+    return restoreArg(held, getOwn(choices, arg), original, restoreBase?.(arg, trialId));
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
     if (!isConfigSegment(key)) continue;
