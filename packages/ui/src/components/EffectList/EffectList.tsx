@@ -46,7 +46,7 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
   items: readonly T[];
   kinds: Readonly<Record<string, EffectKind>>;
   /** The whole list after a move, a switch, a rename, a duplicate, or a removal. */
-  onChange(next: EffectListEdited<T>[]): void;
+  onChange: (next: EffectListEdited<T>[]) => void;
   /** The id of the card that is open. */
   selected?: string | null;
   /** A press on a card's number that does not drag it: its id, or `null` when it was the open card. */
