@@ -10,7 +10,7 @@ import { ShaderStage } from './flags';
 import { reflectWgsl, type WgslType } from './wgslReflect';
 import { createUniformBlock, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
-import { KIT_WGSL_ALIASES as ALIASES } from './wgslNames';
+import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
@@ -172,12 +172,9 @@ export class WgpuProgram implements GpuProgram {
 
   /** `u_samplers_0`… answer to `u_samplers` as GLSL's sampler array does. */
   private collectTextureArrays(): void {
-    const counts = new Map<string, number>();
-    for (const name of this.textures.keys()) {
-      const m = /^(\w+)_(\d+)$/.exec(name);
-      if (m) counts.set(m[1], Math.max(counts.get(m[1]) ?? 0, Number(m[2]) + 1));
+    for (const [name, size] of wgslTextureArrays(new Set(this.textures.keys()))) {
+      this.textureArrays.set(name, { type: 'sampler2D', size });
     }
-    for (const [name, size] of counts) this.textureArrays.set(name, { type: 'sampler2D', size });
   }
 
   /** Stop drawing with the pipeline of `key` once the GPU's refusal of it
@@ -212,9 +209,9 @@ export class WgpuProgram implements GpuProgram {
   }
 
   private textureName(name: string, index: number): string | undefined {
-    const alias = getOwn(ALIASES, name);
-    const base = this.textures.has(name) ? name : alias && this.textures.has(alias) ? alias : undefined;
-    if (base !== undefined && index === 0) return base;
+    const base = declaredTextureName(this.textures, name);
+    if (base !== undefined) return index === 0 ? base : undefined;
+    if (!this.textureArrays.has(name)) return undefined;
     const slot = `${name}_${index}`;
     return this.textures.has(slot) ? slot : undefined;
   }
@@ -258,6 +255,7 @@ export class WgpuProgram implements GpuProgram {
     const member = this.member(name);
     if (member) return member.array;
     const alias = getOwn(ALIASES, name);
+    if (declaredTextureName(this.textures, name)) return undefined;
     return this.textureArrays.get(name) ?? (alias ? this.textureArrays.get(alias) : undefined);
   }
 
