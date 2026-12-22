@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
+import { useEditEnd } from './editEnd';
+import { useEditingId } from './editSession';
+import { seedDraft, type EditDraft } from './overlayDraft';
 import { useTextEdit } from './useTextEdit';
 import { getOverlay, makeHarness } from './testing/textEditHarness';
 
@@ -136,4 +140,48 @@ it('keeps an edit retryable when a rejected write blurs the overlay', () => {
   act(() => result.current.commitEdit());
   expect(result.current.editingId).toBeNull();
   control.remove();
+});
+
+it('skips the start notification when an end callback closes the incoming edit', () => {
+  const h = makeHarness({ a: 'one', b: 'two', c: 'three' });
+  const started: string[] = [];
+  h.opts.onStart = (id) => started.push(id);
+  h.opts.onEnd = (id) => {
+    if (id === 'a') result.current.startEdit('c');
+    if (id === 'c') result.current.cancelEdit();
+  };
+  const { result } = renderHook(() => useTextEdit(h.opts));
+  act(() => result.current.startEdit('a'));
+  act(() => result.current.startEdit('b'));
+  expect(started).toEqual(['a', 'c']);
+  expect(result.current.editingId).toBeNull();
+});
+
+
+it('does not restore a draft when the rejected write canceled its session', () => {
+  const h = makeHarness({ a: 'hi' });
+  const overlay = document.createElement('div');
+  const draftRef = { current: seedDraft(overlay, 'hi', undefined, DEFAULT_TEXT_STYLE) as EditDraft | null };
+  overlay.textContent = 'hello';
+  h.opts.onChange = () => {
+    result.current.cancelEdit();
+    throw new Error('rejected');
+  };
+  const optsRef = { current: h.opts };
+  const { result } = renderHook(() => {
+    const [, setEditingId, liveIdRef, , liveSessionRef] = useEditingId(optsRef);
+    return {
+      setEditingId,
+      ...useEditEnd({
+        liveIdRef, liveSessionRef, overlayRef: { current: overlay }, draftRef,
+        nodeStyleRef: { current: null }, optsRef, takeCarry: () => null,
+        putCarry: () => {}, holdNodeStyle: () => {}, setEditingId,
+      }),
+    };
+  });
+  act(() => result.current.setEditingId('a'));
+  act(() => {
+    expect(() => result.current.commit()).toThrow('rejected');
+  });
+  expect(draftRef.current).toBeNull();
 });

@@ -5,7 +5,7 @@ import { useTextEdit } from './useTextEdit';
 import { readSelectionOffsets } from './overlaySelection';
 import { domToRuns } from './domRuns';
 import {
-  appendChar, dispatchBeforeInput, getOverlay, makeRichHarness, placeCaretAtChar, pressKey, selectChars,
+  appendChar, dispatchBeforeInput, getOverlay, makeRichHarness, placeCaretAtChar, pressKey, selectChars, selectCharsAndSettle,
 } from './testing/textEditHarness';
 
 describe('useTextEdit — a container that changes mid-edit', () => {
@@ -144,4 +144,23 @@ describe('useTextEdit — a container that changes mid-edit', () => {
     act(() => result.current.commitEdit());
     expect(h.runCommits).toHaveLength(1);
   });
+});
+
+it('leaves editor chrome focused when the text overlay moves', async () => {
+  const h = makeRichHarness({ a: { text: 'abc', runs: [{ text: 'abc' }] } });
+  const input = document.createElement('input');
+  const next = document.createElement('div');
+  document.body.append(input, next);
+  const { result, rerender } = renderHook(
+    ({ container }) => useTextEdit({ ...h.opts, container, isEditorChrome: (el) => el === input }),
+    { initialProps: { container: h.container } },
+  );
+  act(() => result.current.startEdit('a'));
+  await selectCharsAndSettle(getOverlay(h.container)!, 1, 2);
+  act(() => input.focus());
+  rerender({ container: next });
+  expect(document.activeElement).toBe(input);
+  expect(result.current.selection).toMatchObject({ start: 1, end: 2 });
+  input.remove();
+  next.remove();
 });

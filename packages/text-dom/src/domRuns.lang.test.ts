@@ -32,12 +32,12 @@ describe('domRuns — lang', () => {
     runsToDom([{ text: 'i' }], parent);
     expect(domToRuns(parent)).toEqual([{ text: 'i' }]);
   });
-});
 
-it('keeps an explicit unknown language inside a Turkish overlay', () => {
-  parent.lang = 'tr';
-  const runs: StyledRun[] = [{ text: 'i', lang: '' }];
-  runsToDom(runs, parent);
-  expect(parent.firstElementChild?.getAttribute('lang')).toBe('');
-  expect(domToRuns(parent)).toEqual(runs);
+  it('keeps an explicit unknown language inside a Turkish overlay', () => {
+    parent.lang = 'tr';
+    const runs: StyledRun[] = [{ text: 'i', lang: '' }];
+    runsToDom(runs, parent);
+    expect(parent.firstElementChild?.getAttribute('lang')).toBe('');
+    expect(domToRuns(parent)).toEqual(runs);
+  });
 });
