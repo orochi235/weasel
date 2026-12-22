@@ -218,3 +218,34 @@ it('clears the first painted override from a synchronous subscriber', () => {
   expect(painted.getOverride()).toBeNull();
   expect(el.style.cursor).toBe('help');
 });
+
+it.each(['clear', 'release', 'swap', 'replace'])('restores inline cursor priority on %s', (operation) => {
+  let cursor = 'crosshair';
+  let priority = 'important';
+  const style = {
+    get cursor() { return cursor; },
+    set cursor(value: string) { cursor = value; priority = ''; },
+    getPropertyPriority: () => priority,
+    setProperty: (_name: string, value: string, nextPriority: string) => {
+      cursor = value;
+      priority = nextPriority;
+    },
+  };
+  let el: { style: { cursor: string } } = { style };
+  const sink = createCursorSink({ element: () => el, painted: () => undefined });
+  const grab = { kind: 'css', css: 'grab' } as const;
+  if (operation === 'release') {
+    sink.setBase(grab);
+    sink.release!();
+  } else {
+    sink.setOverride(grab);
+    if (operation === 'swap') el = { style: { cursor: '' } };
+    if (operation === 'replace') {
+      style.setProperty('cursor', 'grab', 'important');
+      sink.setOverride({ kind: 'css', css: 'wait' });
+    }
+    sink.setOverride(null);
+  }
+  expect(style.cursor).toBe(operation === 'replace' ? 'grab' : 'crosshair');
+  expect(priority).toBe('important');
+});

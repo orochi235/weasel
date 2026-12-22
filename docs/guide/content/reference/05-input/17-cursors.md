@@ -84,7 +84,11 @@ interface CursorSink {
 }
 function createCursorSink(target: CursorSinkTarget): CursorSink;
 interface CursorSinkTarget {
-  element: () => { style: { cursor: string } } | null | undefined;
+  element: () => { style: {
+    cursor: string;
+    getPropertyPriority?(name: string): string;
+    setProperty?(name: string, value: string, priority: string): void;
+  } } | null | undefined;
   painted: () => PaintedCursorState | undefined;
 }
 ```
