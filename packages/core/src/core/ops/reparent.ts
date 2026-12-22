@@ -1,3 +1,4 @@
+import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { sameList } from '@weasel-js/registry';
 import { registerKitOpFactory } from './registry';
@@ -89,19 +90,20 @@ export function createReparentOp(args: ReparentArgs): Op {
     apply(adapter) {
       const a = adapter as ReparentAdapter;
       const live = a.getParent?.(id);
-      if (live !== undefined && live !== fromParentId && a.getChildren(live).includes(id)) {
-        fromParentId = live;
-        argsForSerial.fromParentId = live;
-      }
-      const observed = captureSlot(a, fromParentId, id);
-      if (observed) {
-        fromSlot = observed;
-        argsForSerial.fromSlot = observed;
-      }
-      const before = fromParentId === toParentId ? a.getChildren(toParentId) : null;
-      a.setParent(id, toParentId);
-      if (toSlot) placeAt(a, toParentId, id, toSlot);
-      return before !== null && sameList(before, a.getChildren(toParentId)) ? false : undefined;
+      const parent = live !== undefined && a.getChildren(live).includes(id) ? live : fromParentId;
+      const before = a.getChildren(parent).slice();
+      const observed = captureSlot(a, parent, id);
+      writeWithRollback((onRollback) => {
+        a.setParent(id, toParentId);
+        onRollback(() => {
+          if (parent !== toParentId) a.setParent(id, parent);
+          if (!sameList(before, a.getChildren(parent))) a.setChildOrder(parent, before);
+        });
+        if (toSlot) placeAt(a, toParentId, id, toSlot);
+      });
+      fromParentId = argsForSerial.fromParentId = parent;
+      if (observed) fromSlot = argsForSerial.fromSlot = observed;
+      return parent === toParentId && sameList(before, a.getChildren(toParentId)) ? false : undefined;
     },
     invert() {
       return createReparentOp({

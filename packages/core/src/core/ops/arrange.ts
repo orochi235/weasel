@@ -1,7 +1,9 @@
+import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { registerKitOpFactory } from './registry';
 
 interface ArrangeAdapter {
+  getNode?(id: string): { pose: unknown } | undefined;
   setPose(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
   setLayoutPose?(id: string, pose: unknown): void;
@@ -34,7 +36,7 @@ export function createArrangeOp(
   args: ArrangeArgs,
   compute?: () => ArrangedPose[],
 ): Op {
-  const self: ArrangeArgs = { ...(args.placed ? { placed: args.placed } : {}) };
+  const self: ArrangeArgs = { placed: args.placed ?? (compute ? undefined : []) };
   return {
     name: 'arrange',
     args: self,
@@ -46,13 +48,19 @@ export function createArrangeOp(
       return self.placed === undefined ? undefined : `arrange:${JSON.stringify(self.placed.map((p) => p.id).sort())}`;
     },
     apply(adapter) {
-      if (self.placed === undefined) self.placed = compute?.() ?? [];
+      const placed = self.placed ?? compute?.() ?? [];
       const a = adapter as ArrangeAdapter;
-      for (const p of self.placed) {
-        if (a.setLayoutPose) a.setLayoutPose(p.id, p.to);
-        else a.setPose(p.id, p.to);
-      }
-      return self.placed.length > 0 ? undefined : 'noop';
+      const setPose = a.setLayoutPose ?? a.setPose;
+      writeWithRollback((onRollback) => {
+        for (const p of placed) {
+          const node = a.getNode?.(p.id);
+          const prior = node ? node.pose : p.from;
+          setPose.call(a, p.id, p.to);
+          onRollback(() => setPose.call(a, p.id, prior));
+        }
+      });
+      self.placed = placed;
+      return placed.length > 0 ? undefined : 'noop';
     },
     invert() {
       const placed = self.placed ?? [];

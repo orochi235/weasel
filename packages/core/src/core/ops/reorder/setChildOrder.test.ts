@@ -16,3 +16,26 @@ describe('createSetChildOrderOp', () => {
     expect(order.get('P')).toEqual(['a', 'b']);
   });
 });
+
+it('rolls back in-place writes and captures the order a retry replaces', () => {
+  const first = ['a', 'b', 'c'];
+  const second = ['d', 'e'];
+  let refuse = true;
+  const adapter = {
+    getChildren: (parent: string | null) => parent === 'P' ? first : second,
+    setChildOrder(parent: string | null, ids: string[]) {
+      if (refuse && parent === 'Q') throw new Error('refused');
+      const current = this.getChildren(parent);
+      current.splice(0, current.length, ...ids, ...current.filter((id) => !ids.includes(id)));
+    },
+  };
+  const op = createSetChildOrderOp({ orders: [{ parentId: 'P', ids: ['b'] }, { parentId: 'Q', ids: ['e'] }] });
+  expect(() => op.apply(adapter)).toThrow('refused');
+  expect(first).toEqual(['a', 'b', 'c']);
+  first.reverse();
+  refuse = false;
+  op.apply(adapter);
+  op.invert().apply(adapter);
+  expect(first).toEqual(['c', 'b', 'a']);
+  expect(createSetChildOrderOp({ orders: [{ parentId: 'P', ids: ['c'] }] }).apply(adapter)).toBe(false);
+});

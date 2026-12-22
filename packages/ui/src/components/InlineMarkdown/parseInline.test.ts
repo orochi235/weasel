@@ -119,22 +119,40 @@ describe('parseInline', () => {
   });
 
   it('reads a run of marks that never close in time linear in its length', () => {
-    const fastest = (src: string): number => {
-      let best = Infinity;
-      for (let i = 0; i < 5; i++) {
-        const t = performance.now();
-        parseInline(src);
-        best = Math.min(best, performance.now() - t);
-      }
-      return best;
+    // Characters read rather than time taken, which a busy machine stretches. A search or a slice reads all it passes.
+    const charactersRead = (src: string): number => {
+      let read = 0;
+      const counted = new Proxy(Object(src) as object, {
+        get(_, key) {
+          if (key === 'length') return src.length;
+          if (key === 'indexOf') {
+            return (find: string, from = 0): number => {
+              const found = src.indexOf(find, from);
+              read += (found < 0 ? src.length : found + find.length) - from;
+              return found;
+            };
+          }
+          if (key === 'slice') {
+            return (from?: number, to?: number): string => {
+              const cut = src.slice(from, to);
+              read += cut.length;
+              return cut;
+            };
+          }
+          read++;
+          const value: unknown = Reflect.get(Object(src) as object, key);
+          return typeof value === 'function' ? value.bind(src) : value;
+        },
+      }) as unknown as string;
+      expect(parseInline(counted)).toEqual([{ type: 'text', text: src }]);
+      return read;
     };
     for (const mark of ['[', '[a', '[a [', '**a ', '~~a ', '<kbd>']) {
-      const short = mark.repeat(Math.ceil(5_000 / mark.length));
-      const long = mark.repeat(Math.ceil(40_000 / mark.length));
-      expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);
-      fastest(short);
-      // Eight times the text: linear reads take about 8 times as long, quadratic ones 64.
-      expect(fastest(long) / Math.max(fastest(short), 0.05)).toBeLessThan(24);
+      const short = charactersRead(mark.repeat(1_000));
+      const long = charactersRead(mark.repeat(8_000));
+      expect(short).toBeGreaterThanOrEqual(1_000 * mark.length);
+      // Eight times the text: linear reads are about 8 times as many, quadratic ones 64.
+      expect(long / short, mark).toBeLessThan(9);
     }
   });
 

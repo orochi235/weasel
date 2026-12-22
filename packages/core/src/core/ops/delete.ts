@@ -1,9 +1,10 @@
 import type { Op } from './types';
 import { createInsertOp } from './create';
 import { registerKitOpFactory } from './registry';
-import { captureSlot, parentOf, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
+import { captureSlot, parentOf, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
 
 interface DeleteAdapter<TNode> extends OrderedReader {
+  getParent?(id: string): string | null;
   removeNode(id: string): void;
   /** With `getChildren`, the subtree reads that snapshot the cascade before
    *  it runs. */
@@ -42,6 +43,22 @@ export interface DeleteArgs<TNode extends { id: string }> {
 /** `id`'s ordinal among `parentId`'s children, or `-1` when it is not one. */
 function indexIn(a: OrderedReader, parentId: string | null, id: string): number {
   return a.getChildren(parentId).indexOf(id);
+}
+
+function treeParent<TNode>(a: DeleteAdapter<TNode>, node: TNode & { id: string }): string | null {
+  if (a.getParent) return a.getParent(node.id);
+  const claimed = parentOf(node);
+  if (claimed !== null) return claimed;
+  const roots = a.getChildren(null);
+  if (roots.includes(node.id)) return null;
+  const pending = roots.slice();
+  while (pending.length > 0) {
+    const parent = pending.pop()!;
+    const children = a.getChildren(parent);
+    if (children.includes(node.id)) return parent;
+    pending.push(...children);
+  }
+  return null;
 }
 
 /**
@@ -83,7 +100,7 @@ function captureCascade<TNode extends { id: string }>(
   for (const id of taken.keys()) for (const kid of a.getChildren(id)) if (taken.has(kid)) takenKids.add(kid);
   const detachRoots = [...taken.values()]
     .filter((n) => !takenKids.has(n.id))
-    .map((n) => ({ node: n, index: indexIn(a, parentOf(n), n.id) }))
+    .map((n) => ({ node: n, index: indexIn(a, treeParent(a, n), n.id) }))
     .sort((l, r) => l.index - r.index);
 
   const out: PlacedNode<TNode>[] = [];
@@ -129,12 +146,12 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
         node = live;
         argsForSerial.node = live;
       }
-      // The slot is read under the live node's parent, which is where the
-      // inverse insert puts it back.
-      const observed = captureSlot(a, parentOf(node), node.id);
+      const parentId = treeParent(a, node);
+      const observed = captureSlot(a, parentId, node.id);
       if (observed) {
-        slot = observed;
-        argsForSerial.slot = observed;
+        const capturedSlot: CapturedSiblingSlot =
+          parentId === parentOf(node) ? observed : { ...observed, parentId };
+        slot = argsForSerial.slot = capturedSlot;
       }
       a.removeNode(node.id);
       return undefined;

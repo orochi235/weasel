@@ -52,7 +52,9 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
 ): SceneMutators<TData, TLayer, TPose> {
   const getChildren = (parentId: string | null): string[] =>
     (parentId === null ? [...scene.roots] : [...scene.childrenOf(asNodeId(parentId))]);
-  return {
+  const adapter: SceneMutators<TData, TLayer, TPose> & {
+    getLayoutKey(layout: LayoutStrategy<TPose>): string | undefined;
+  } = {
     getNode: (id) => scene.get(asNodeId(id)),
     getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
     getChildren,
@@ -82,6 +84,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
       scene.setDependsOn(asNodeId(id), Array.isArray(dependsOn) ? dependsOn.map(asNodeId) : dependsOn as 'children' | undefined),
     setLayout: (id, layout) => scene.setLayout(asNodeId(id), layout),
     resolveLayout: (key) => (scene.registry.layout ? getOwn(scene.registry.layout, key) : undefined),
+    getLayoutKey: (layout) => Object.entries(scene.registry.layout ?? {}).find(([, strategy]) => strategy === layout)?.[0],
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),
     setLocked: (id, locked) => scene.setLocked(asNodeId(id), locked),
     removeNode: (id) => scene.remove(asNodeId(id)),
@@ -102,6 +105,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
       });
     },
   };
+  return adapter;
 }
 
 /** The pose and node-list reads of an adapter ops commit through: the document,
