@@ -34,15 +34,16 @@ describe('createLabLoupeSwitch', () => {
 describe('useLoupeSwitch', () => {
   it('turns the eyedropper off when the last loupe goes, so a returning loupe finds it off', () => {
     const lab = createLabLoupeSwitch();
-    let release = lab.mount(() => '#000000');
+    const release = lab.mount(() => '#000000');
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(LabLoupeSwitchContext.Provider, { value: lab }, children);
     const { result } = renderHook(() => useLoupeSwitch(), { wrapper });
     act(() => result.current.loupeBindings?.toggleDropper());
     expect(result.current.loupeSwitch.dropper).toBe(true);
-    act(() => release());
+
     act(() => {
-      release = lab.mount(() => '#000000');
+      release();
+      lab.mount(() => '#000000');
     });
     expect(result.current.loupeSwitch.dropper).toBe(false);
   });
