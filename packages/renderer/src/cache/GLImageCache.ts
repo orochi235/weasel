@@ -86,6 +86,7 @@ export class GLImageCache {
   /** Under `'auto'`, the sources whose mipmaps are built. */
   private mipped = new WeakSet<object>();
   private readonly drawn: DrawnRecord;
+  private offscreenDepth = 0;
   private readonly ref = new WeakRef(this);
 
   /** `minification` selects the MIN_FILTER strategy for uploaded textures.
@@ -124,10 +125,14 @@ export class GLImageCache {
     return this.drawn.at.get(key) === this.drawn.frame;
   }
 
+  beginOffscreen(): void { this.offscreenDepth++; }
+
+  endOffscreen(): void { this.offscreenDepth--; }
+
   /** Count `key` as drawn this frame though another cache holds its texture: a registered
    *  texture's source, which is the image cache's own bitmap for an image pattern. */
   noteDrawn(key: object): void {
-    this.drawn.at.set(key, this.drawn.frame);
+    if (this.offscreenDepth === 0) this.drawn.at.set(key, this.drawn.frame);
   }
 
   /** Delete the textures of sources collected since the last call. */
@@ -170,7 +175,7 @@ export class GLImageCache {
   }
 
   upload(key: object, source: TexSource): GpuTexture {
-    this.drawn.at.set(key, this.drawn.frame);
+    this.noteDrawn(key);
     const existing = this.map.get(key);
     if (existing) return existing;
 
@@ -220,7 +225,7 @@ export class GLImageCache {
   texture(key: object): GpuTexture {
     const tex = this.map.get(key);
     if (!tex) throw new Error('GLImageCache: image not uploaded; call upload() first');
-    this.drawn.at.set(key, this.drawn.frame);
+    this.noteDrawn(key);
     return tex;
   }
 

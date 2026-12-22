@@ -284,6 +284,24 @@ describe('WeaselRenderer context loss', () => {
     expect([canvas.width, canvas.height]).toEqual([20, 40]);
   });
 
+  it('keeps the latest canvas image usage through an ID frame', () => {
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 10, height: 10, dpr: 1 });
+    const visible = { width: 2, height: 2 } as ImageBitmap;
+    const offscreen = { width: 2, height: 2 } as ImageBitmap;
+    const image = (source: ImageBitmap): DrawCommand => ({
+      kind: 'image', image: source, x: 0, y: 0, width: 2, height: 2,
+    });
+    r.render([image(visible)]);
+    r.renderIds([{ kind: 'group', pickId: 1, children: [image(offscreen)] }]);
+    expect(imageSourceInLatestFrame(visible)).toBe(true);
+    expect(imageSourceInLatestFrame(offscreen)).toBe(false);
+    const baked = { width: 2, height: 2 } as ImageBitmap;
+    expect(r.tiles.bake([image(baked)], 8)).not.toBeNull();
+    expect(imageSourceInLatestFrame(baked)).toBe(false);
+    expect(imageSourceInLatestFrame(visible)).toBe(true);
+    r.dispose();
+  });
+
   it('reinitializes after webglcontextrestored', () => {
     const canvas = makeFakeCanvas();
     const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });

@@ -76,10 +76,20 @@ export class WeaselRenderer {
     this.retained = new RetainedSurfaces(this.gpu, opts.retainBudget ?? DEFAULT_RETAIN_BUDGET);
     this.tileTextures = new TileTextures(this.gpu);
     this.tiles = new BakedTiles(this.tileTextures, this.gpu, () => !this.disposed && !this.isContextLost(),
-      () => { this.beginFrame(); this.res.textLayers.beginBake(); this.effectTargets.beginBake(); },
+      () => {
+        this.beginFrame();
+        this.res.textLayers.beginBake();
+        this.effectTargets.beginBake();
+        this.res.imageCache.beginOffscreen();
+      },
       (renderTarget, view) => ({ ...this.frameContext(view, undefined, undefined, { renderTarget, fragOrigin: [0, 0] }),
         flattenTolerance: inCssPixels(this.flattenTolerance, 1) }),
-      () => { this.res.meshCache.freeTransient(); this.res.textLayers.endBake(); this.effectTargets.endBake(); });
+      () => {
+        this.res.imageCache.endOffscreen();
+        this.res.meshCache.freeTransient();
+        this.res.textLayers.endBake();
+        this.effectTargets.endBake();
+      });
     this.paintScratch = new PaintScratch(this.gpu);
 
     // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
@@ -287,10 +297,12 @@ export class WeaselRenderer {
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
     this.effectTargets.reclaim();
+    res.imageCache.beginOffscreen();
     try {
       return drawIdFrame(gpu, this.effectTargets, res.idComposite, spec, commands, (renderTarget, ids, culled) => drawStream(
         this.frameContext(viewMatrix, opts.screen, undefined, { renderTarget, fragOrigin: [0, 0], ids }), culled, [], [], { drawCalls: 0 }), sync);
     } finally {
+      res.imageCache.endOffscreen();
       // A throw must not leave a shared context bound to a target back in the pool.
       res.meshCache.freeTransient();
       res.textLayers.endIdFrame();
