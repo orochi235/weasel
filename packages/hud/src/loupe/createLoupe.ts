@@ -283,6 +283,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
   // Subscribed ahead of the model, so the frame that lands first is already
   // readable by the time the model samples on it.
   let wasHidden = win.hidden;
+  let capturedSize: { width: number; height: number } | undefined;
   const unsubscribeFrame = hud.subscribeFrame(() => {
     // A window taken off the HUD takes its loupe with it, on the frame its removal asks for.
     if (win.disposed === true) { model.dispose(); return; }
@@ -295,8 +296,11 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
       scheduleRefresh();
       model.resample();
     }
-    if (!pixels.due() || model.mode !== 'pixel') return;
+    if (win.hidden || model.mode !== 'pixel') return;
     const rect = win.contentRect;
+    if (capturedSize?.width !== rect.width || capturedSize.height !== rect.height) pixels.want();
+    if (!pixels.due()) return;
+    capturedSize = rect;
     pixels.read(model.aim, rect.width, rect.height, model.factor);
   });
 
