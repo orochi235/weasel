@@ -35,6 +35,7 @@ export interface LengthSpan {
 
 /** A path's arc length in pen order: subpaths in order, the lift between them covering no distance. */
 export interface LengthTable {
+  readonly [INTERNALS]: LengthTableInternals;
   readonly dim: 2 | 3;
   readonly runs: readonly LengthRun[];
   /** Pen-order length, closing edges included. */
@@ -69,8 +70,7 @@ export interface SegmentArc {
 }
 
 // A symbol rather than a side table, so a spread copy of a table still answers.
-const INTERNALS = Symbol('lengthTable.internals');
-type WithInternals = LengthTable & { [INTERNALS]?: LengthTableInternals };
+const INTERNALS: unique symbol = Symbol('lengthTable.internals');
 
 /**
  * The length table of `runs`, in `dim` components per point. `anchorSources`
@@ -95,9 +95,10 @@ export function lengthTable(input: readonly LengthRun[], dim: 2 | 3, anchorSourc
     runStart[r + 1] = total;
   });
   const anchors = anchorBreakpoints(runs, dim, cum, anchorSources ?? null);
-  const table: WithInternals = { dim, runs, total, runStart, segments: anchors.segments };
-  table[INTERNALS] = { cum, ...anchors, arcs: runs.map(() => []) };
-  return table;
+  return {
+    dim, runs, total, runStart, segments: anchors.segments,
+    [INTERNALS]: { cum, ...anchors, arcs: runs.map(() => []) },
+  };
 }
 
 /** @internal Segment `i` of run `r` when it is a curve, with its arc lookup, built on first use; null when straight. */
@@ -115,7 +116,7 @@ export function segmentArc(t: LengthTable, r: number, i: number): SegmentArc | n
 
 /** @internal */
 export function tableInternals(t: LengthTable): LengthTableInternals {
-  const hit = (t as WithInternals)[INTERNALS];
+  const hit = t[INTERNALS];
   if (!hit) throw new Error('LengthTable: not built by lengthTable(); build one with it rather than by hand');
   return hit;
 }

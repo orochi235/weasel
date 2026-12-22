@@ -154,6 +154,7 @@ describe('lengthTable', () => {
   it('refuses a table built by hand', () => {
     const t = openL();
     const hand = { dim: t.dim, runs: t.runs, total: t.total, runStart: t.runStart, segments: t.segments };
+    // @ts-expect-error Queries require a table built by the factory.
     expect(() => lengthAtAnchor(hand, 1)).toThrow(/lengthTable/);
   });
 
