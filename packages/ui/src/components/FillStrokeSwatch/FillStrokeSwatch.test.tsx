@@ -161,8 +161,9 @@ describe('FillStrokeSwatch', () => {
   it('closes the open editor when shift-click toggles none', () => {
     const onToggleNone = vi.fn();
     mount({ onToggleNone });
+    const stroke = chip('Stroke');
     open('Stroke');
-    fireEvent.click(chip('Stroke'), { shiftKey: true });
+    fireEvent.click(stroke, { shiftKey: true });
     expect(onToggleNone).toHaveBeenCalledWith('stroke');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
