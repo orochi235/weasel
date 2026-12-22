@@ -131,8 +131,8 @@ describe('portSafePart and withUnsent', () => {
     seen.atLeast('nothing sent', 8);
   }, timeoutFor(RUNS, 2));
 
-  it('restores cycles at multiple depths and preserves named array fields', () => {
-    fc.assert(fc.property(fc.array(text, { minLength: 1, maxLength: 5 }), (labels) => {
+  it('restores cycles at multiple depths and preserves named array fields', async () => {
+    await fc.assert(fc.property(fc.array(text, { minLength: 1, maxLength: 5 }), (labels) => {
       interface Row { label: string; parent: object; cancel: () => void; child?: Row }
       const cancel = () => {};
       const rows = Object.assign(new Array<Row>(), { title: 'Actions' });

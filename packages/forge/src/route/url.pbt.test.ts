@@ -184,9 +184,9 @@ describe('knob and reserved params', () => {
 });
 
 describe('knob values', () => {
-  it('round-trips nested values that plain JSON cannot preserve', () => {
+  it('round-trips nested values that plain JSON cannot preserve', async () => {
     const schema = f.schema({ data: f.custom('json', {}) });
-    fc.assert(fc.property(fc.constantFrom(Infinity, -Infinity, NaN, undefined), text, (special, label) => {
+    await fc.assert(fc.property(fc.constantFrom(Infinity, -Infinity, NaN, undefined), text, (special, label) => {
       const data = { items: [special, label], field: special, literal: { $type: 'undefined', value: null } };
       const back = paramsToKnobs(schema, knobsToParams(schema, { data }));
       expect(back.data).toStrictEqual(data);
