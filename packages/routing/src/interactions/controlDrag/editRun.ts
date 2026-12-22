@@ -44,7 +44,7 @@ export function editRun<P>(
         return;
       }
       if (!edit.open) return;
-      let final = opts.released?.(release) ?? null;
+      let final: P | null = opts.released?.(release) ?? null;
       if (!edit.open) return;
       if (final === null && release.moved) final = place(release.at, release.ctx);
       if (!edit.open) return;
