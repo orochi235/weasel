@@ -73,7 +73,7 @@ export interface TileBakes {
   /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
    *  the caller's frames: a tile part-baked and asked for in this frame or the one before keeps its
    *  place over `key`, which bakes only whole. */
-  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number): TileTexture | null;
+  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number, first?: boolean): TileTexture | null;
   /** Close `frame`: throw away a part-baked tile asked for in neither it nor the one before. */
   prune(frame: number): void;
   /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`:
@@ -129,7 +129,7 @@ export function createTileBakes(
   };
 
   return {
-    bake(key, draw, deadline, frame) {
+    bake(key, draw, deadline, frame, first = true) {
       const id = scheme.idOf(key);
       const drop = () => {
         dropped?.(key);
@@ -139,10 +139,11 @@ export function createTileBakes(
       // uncovers it: that one may only bake whole.
       const yields = part !== null && part.id !== id && wanted(part, frame);
       if (part && part.id !== id && !yields) cancel();
+      const continuing = part?.id === id;
       if (!part || yields) {
         const cost = costAt(key.z);
-        const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS);
-        if (cost !== undefined && (fits || (!yields && !worthCutting(cost, area)))) {
+        const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), first && !yields ? FLOOR_MS : 0);
+        if (cost !== undefined && (fits || (first && !yields && !worthCutting(cost, area)))) {
           return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key)))) ?? drop();
         }
         if (yields) return drop();
@@ -158,13 +159,13 @@ export function createTileBakes(
         const w = box[2] - box[0], h = box[3] - box[1];
         const known = costAt(key.z);
         const est = known === undefined ? (w > size * PROBE_PART ? Infinity : 0) : known.fixed + known.rate * w * h;
-        const left = Math.max(deadline - clock(), did === 0 ? FLOOR_MS : 0);
+        const left = Math.max(deadline - clock(), first && did === 0 ? FLOOR_MS : 0);
         // A part one texel across has no middle to cut at.
         if (est > left && w > size * MIN_PART && Math.min(w, h) > 1 && (known === undefined || worthCutting(known, w * h))) {
           p.todo.push(...quarters(box).reverse());
           continue;
         }
-        if (did > 0 && est > left) {
+        if ((!first || did > 0) && est > left) {
           p.todo.push(box);
           break;
         }
@@ -182,7 +183,10 @@ export function createTileBakes(
         did++;
         if (clock() >= deadline) break;
       }
-      if (p.todo.length > 0) return null;
+      if (p.todo.length > 0) {
+        if (!continuing && did === 0) cancel();
+        return null;
+      }
       part = null;
       return p.bake.finish() ?? drop();
     },

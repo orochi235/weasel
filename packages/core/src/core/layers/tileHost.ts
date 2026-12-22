@@ -50,7 +50,7 @@ export interface TileHost {
 }
 
 type Pyramid = TilePyramid<PlaneTileKey, PlaneTileView, TileTexture>;
-interface LayerTiles { backdrop: boolean; pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
+interface LayerTiles { bakeFrame: number; backdrop: boolean; pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
 
 /** The world box `view` shows on a `dims` canvas, `[x0, y0, x1, y1]`. */
 function worldBox(view: View, dims: LayerDims): number[] {
@@ -150,7 +150,6 @@ export function createTileHost(
   const layers = new Map<string, LayerTiles>();
   let share = shareOf(budget);
   let generation = baker.generation;
-  let frameStart = 0;
   let drawn = drawable();
   let owes = false;
   let stats: TileHostStats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
@@ -164,7 +163,6 @@ export function createTileHost(
   const open = () => {
     if (opened) return;
     opened = true;
-    frameStart = clock();
     owes = false;
     asked = 0;
     damageRead.clear();
@@ -203,27 +201,30 @@ export function createTileHost(
       const motion = moveTo(l, view);
       const pxPerUnit = Math.max(Math.abs(view.scale.x), Math.abs(view.scale.y)) * dims.dpr;
       const t0 = clock();
-      const ms = Math.max(0, share.ms - (t0 - frameStart));
-      // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
-      const spent = share.paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
+      const remainingMs = () => share.ms - stats.bakeMs;
       const bakeDraw = bakeWithoutBackdrop(draw, dims.inPlane);
-      const bakedBefore = stats.baked;
+      let layerAsked = 0;
       const bake = (key: PlaneTileKey) => {
+        const first = asked === 0;
+        asked++;
+        layerAsked++;
         const b0 = clock();
-        const tile = l.bakes.bake(key, bakeDraw, t0 + ms, pyramid.frame);
-        stats.bakeMs += clock() - b0;
-        if (tile) stats.baked++;
-        return tile;
+        try {
+          const tile = l.bakes.bake(key, bakeDraw, b0 + remainingMs(), l.bakeFrame + 1, first);
+          if (tile) stats.baked++;
+          return tile;
+        } finally {
+          stats.bakeMs += clock() - b0;
+        }
       };
       const frame = runTilePyramid(l, { box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
-        ms, tiles: spent ? 0 : Math.max(1, share.tiles - asked), clock,
+        ms: Infinity, clock,
+        get tiles() {
+          return layerAsked + (share.paused || remainingMs() <= 0 ? 0 : share.tiles - asked);
+        },
       });
-      if (!frame) {
-        asked += stats.baked - bakedBefore;
-        return drawLive();
-      }
-      l.bakes.prune(pyramid.frame);
-      asked += frame.baked;
+      if (!frame) return drawLive();
+      if (layerAsked > 0 || frame.pending === 0) l.bakes.prune(++l.bakeFrame);
       if (frame.fading || (!share.paused && (frame.pending > 0 || l.bakes.inFlight))) owes = true;
       if (frame.live) return drawLive();
       // An edit in progress draws live through the spots its stale tiles show in, while they cover little
@@ -283,7 +284,7 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
       return b ? planeFloor(scheme, tilePx, b, live.opts.floorTiles ?? 2) : [];
     },
   });
-  return { backdrop: false, pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock, (k) => pyramid.restartBake(k)), tilePx, live, seen: true, last: null, deps: undefined };
+  return { bakeFrame: 0, backdrop: false, pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock, (k) => pyramid.restartBake(k)), tilePx, live, seen: true, last: null, deps: undefined };
 }
 
 /** Free what a layer's tiles hold. */
