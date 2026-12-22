@@ -159,8 +159,39 @@ describe('cluster membership', () => {
   });
 
   it('gives a cluster no parent where its claim would close a loop', () => {
-    const parents = clusterParents([{ id: 'A', members: ['B', 'a'] }, { id: 'B', members: ['A', 'b'] }]);
+    const parents = clusterParents({ ...DOC.pipeline, clusters: [{ id: 'A', members: ['B', 'a'] }, { id: 'B', members: ['A', 'b'] }] });
     expect(parents.get('B')).toBe('A');
     expect(parents.has('A')).toBe(false);
   });
+});
+
+it('leaves room for a new cluster title', () => {
+  expect(nextClusterId({ ...DOC.pipeline, stages: [stage('cluster/title')] })).toBe('cluster-2');
+});
+
+it('groups drawn siblings without reviving an ignored claim', () => {
+  const doc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [
+    { id: 'G', members: ['a', 'b'] }, { id: 'H', members: ['a'] },
+  ] } };
+  expect([...clusterContents(clusterStages(doc, ['a', 'b']), 'cluster').stages]).toEqual(['a', 'b']);
+});
+
+it('dissolves a root without reviving an ignored back-reference', () => {
+  const doc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [
+    { id: 'A', members: ['B', 'a'] }, { id: 'B', members: ['A', 'b'] },
+  ] } };
+  expect(clusters(dissolveCluster(doc, 'A'))).toEqual([{ id: 'B', members: ['b'] }]);
+});
+
+it('moves only members still present in the pipeline', () => {
+  expect(cluster(moveToCluster(DOC, ['d', 'missing'], 'inner'), 'inner')?.members).toEqual(['b', 'c', 'd']);
+});
+
+it('keeps sibling order when a member is moved to its current parent', () => {
+  expect(moveToCluster(DOC, ['b'], 'inner')).toBe(DOC);
+});
+
+it('counts only drawn stages as descendants', () => {
+  const doc = { ...DOC, pipeline: { ...DOC.pipeline, clusters: [{ id: 'G', members: ['a', 'missing'] }] } };
+  expect([...clusterContents(doc, 'G').stages]).toEqual(['a']);
 });

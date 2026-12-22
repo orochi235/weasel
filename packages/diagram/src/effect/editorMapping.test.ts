@@ -163,3 +163,12 @@ describe('editorScene', () => {
     expect(editorScene(paged, 'lanes').data.pages).toBeUndefined();
   });
 });
+
+it.each(['~lane:image', 'edge:blur.out->pick.in'])('draws wire %s with a generated id that maps back to it', (id) => {
+  const named = { ...doc, pipeline: { ...doc.pipeline, wires: [{ ...doc.pipeline.wires[0]!, id }, doc.pipeline.wires[1]!] } };
+  const built = editorScene(named);
+  expect(() => diagramScene(built.data, built.scene)).not.toThrow();
+  const edge = built.data.edges.find((e) => e.from === 'src')!;
+  expect(edge.id).toBeUndefined();
+  expect(built.wireOf(edgeIdOf(edge))).toBe(id);
+});

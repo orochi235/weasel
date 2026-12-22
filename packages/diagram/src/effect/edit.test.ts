@@ -188,3 +188,11 @@ describe('wire routes', () => {
     expect(addWire(d, { from: ref('a', 'out'), to: ref('c', 'amount') }).routes).toBe(d.routes);
   });
 });
+
+it('reserves prefixes of scene child ids when minting stage and wire ids', () => {
+  const d = addStage(built(), { id: 'w1/title', title: 'Title' });
+  const bare = { ...d, pipeline: { ...d.pipeline, wires: d.pipeline.wires.map(({ id: _id, ...wire }) => wire) } };
+  expect(nextStageId(bare.pipeline, 'w1')).toBe('w1-2');
+  expect(nextWireId(bare.pipeline)).toBe('w2');
+  expect(ensureWireIds(bare).pipeline.wires[0]?.id).toBe('w2');
+});

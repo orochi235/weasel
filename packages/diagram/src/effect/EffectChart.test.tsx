@@ -1,10 +1,11 @@
 import { cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { useState } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface SeenProps {
   background?: unknown;
+  pages?: unknown;
   minScale?: number;
   onSelectionChange?: (id: string | null) => void;
   specs?: readonly { id?: unknown; pickable?: boolean }[];
@@ -32,6 +33,8 @@ import type { EffectProblem } from './check';
 import { EffectChart } from './EffectChart';
 import { laneId, lanes } from './lanes';
 import { rack } from './rack';
+import { nodeGraph } from './nodeGraph';
+import { LOOK_THEME } from './draw';
 import type { EffectPipeline } from './types';
 
 afterEach(() => {
@@ -204,4 +207,55 @@ describe('EffectChart and a pipeline rebuilt each render', () => {
     render(<Parent />);
     expect(renders).toBeLessThan(5);
   });
+});
+
+it('passes a custom look’s placed pages and page fill to the view', () => {
+  const pipeline = { stages: [], wires: [] };
+  const look = () => {
+    const drawn = nodeGraph(pipeline);
+    return {
+      ...drawn,
+      data: { ...drawn.data, pages: [{ id: 'one', width: 200, height: 100 }, { id: 'two', width: 150, height: 100 }] },
+      scene: { ...drawn.scene, theme: { ...LOOK_THEME, page: '#123456' } },
+    };
+  };
+  const { rerender } = render(<EffectChart pipeline={pipeline} look={look} />);
+  const pages = seen.at(-1)?.pages;
+  expect(pages).toMatchObject({ placed: [{ id: 'one' }, { id: 'two' }], fill: '#123456' });
+  rerender(<EffectChart pipeline={pipeline} look={look} run={{ stages: {} }} />);
+  expect(seen.at(-1)?.pages).toBe(pages);
+});
+
+it('lets a diagnostics callback recover from a look that refuses the pipeline', () => {
+  const pipeline = { stages: [{ id: '~source', title: 'Source' }], wires: [] };
+  const reported = vi.fn();
+  function Recover() {
+    const [useLanes, setUseLanes] = useState(true);
+    return <EffectChart pipeline={pipeline} {...(useLanes ? { look: lanes } : {})} onProblems={(problems) => {
+      reported(problems);
+      setUseLanes(false);
+    }} />;
+  }
+  render(<Recover />);
+  expect(reported).toHaveBeenCalledWith([expect.objectContaining({ kind: 'reserved-id' })]);
+  expect(seen.at(-1)?.specs).toEqual(expect.arrayContaining([expect.objectContaining({ id: '~source' })]));
+});
+
+it('reports diagnostics before the build failure reaches an error boundary', () => {
+  const events: string[] = [];
+  class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+    state = { failed: false };
+    static getDerivedStateFromError() {
+      return { failed: true };
+    }
+    componentDidCatch(error: Error) {
+      events.push(error.message);
+    }
+    render() {
+      return this.state.failed ? null : this.props.children;
+    }
+  }
+  render(<Boundary><EffectChart pipeline={{ stages: [{ id: '~source', title: 'Source' }], wires: [] }}
+    look={lanes} onProblems={(problems) => events.push(...problems.map((problem) => problem.kind))} /></Boundary>);
+  expect(events).toEqual(['reserved-id', expect.stringContaining('~source')]);
 });

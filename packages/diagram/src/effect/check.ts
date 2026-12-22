@@ -4,7 +4,7 @@ import type { EffectCluster, EffectPipeline, EffectStage } from './types';
 export interface EffectProblem {
   kind: 'missing-stage' | 'missing-port' | 'wrong-direction' | 'type-mismatch'
     | 'duplicate-stage' | 'duplicate-port' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
-    | 'reserved-id' | 'crowded-input';
+    | 'reserved-id' | 'crowded-input' | 'self-wire';
   message: string;
   stage?: string;
   port?: string;
@@ -29,7 +29,7 @@ export function splitProblem(stage: EffectStage): string | null {
 }
 
 /** What a stage, port or cluster id starts with when a look made it: the lanes look's
- *  lane nodes, the rack look's skip and tap ports. No pipeline's may. */
+ *  lane nodes, the rack look's skip and tap ports. Reserved wire ids are reported and omitted from drawn edges. */
 export const RESERVED_ID_PREFIX = '~';
 
 /** The first stage, port or cluster id in `pipeline` that starts with `RESERVED_ID_PREFIX`, as the words naming it. */
@@ -50,13 +50,19 @@ export function assertNoReservedIds(pipeline: EffectPipeline, look: string): voi
   throw new Error(`the ${look} look can't draw ${what}: ids starting with "${RESERVED_ID_PREFIX}" are kept for the ones looks make`);
 }
 
-/** Every stage, group, and wire id in `pipeline`: a drawing gives each one scene id, so a minted id avoids them all. */
+/** Declared scene ids and their slash-delimited prefixes, which must stay free for generated children. */
 export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
-  return new Set([
+  const ids = new Set([
     ...pipeline.stages.map((s) => s.id),
     ...(pipeline.clusters ?? []).map((g) => g.id),
     ...pipeline.wires.flatMap((w) => (w.id === undefined ? [] : [w.id])),
   ]);
+  for (const id of [...ids]) {
+    for (let slash = id.indexOf('/'); slash !== -1; slash = id.indexOf('/', slash + 1)) {
+      ids.add(id.slice(0, slash));
+    }
+  }
+  return ids;
 }
 
 /** Everything wrong with `pipeline`. Never throws. */
@@ -92,6 +98,9 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const feeds = new Map<string, string[]>();
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
+      if (wire.id.startsWith(RESERVED_ID_PREFIX)) {
+        out.push({ kind: 'reserved-id', wire: index, message: `Wire ${index} starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
+      }
       const owner = wireIds.has(wire.id) ? 'an earlier wire' : stages.has(wire.id) ? 'a stage' : clusterNames.has(wire.id) ? 'a group' : undefined;
       if (owner !== undefined) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of ${owner}.` });
       wireIds.add(wire.id);
@@ -116,6 +125,9 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
       out.push({ kind: 'type-mismatch', wire: index, message: `Wire ${index} joins a "${from.type}" output to a "${to.type}" input.` });
     }
     if (from && to) {
+      if (wire.from.stage === wire.to.stage) {
+        out.push({ kind: 'self-wire', wire: index, stage: wire.from.stage, message: `Wire ${index} connects stage "${wire.from.stage}" to itself.` });
+      }
       const input = `${wire.to.stage}.${wire.to.port}`;
       const source = `${wire.from.stage}.${wire.from.port}`;
       const inputKey = JSON.stringify([wire.to.stage, wire.to.port]);

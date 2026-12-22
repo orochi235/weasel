@@ -238,3 +238,11 @@ describe('EffectEditor', () => {
     expect(onSelect.mock.calls.map((c) => c[0])).toEqual(['blur', null]);
   });
 });
+
+it('reserves normalized wire ids before adding a stage', () => {
+  const { api, onChange } = mount({ ...doc, pipeline: {
+    ...doc.pipeline, wires: doc.pipeline.wires.map(({ id: _id, ...wire }) => wire),
+  } });
+  const id = api.current!.addStage({ ...blurType, type: 'w1' });
+  expect(id).not.toBe(onChange.mock.calls[0]![0].pipeline.wires[0].id);
+});

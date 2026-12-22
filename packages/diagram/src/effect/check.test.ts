@@ -186,3 +186,14 @@ describe('checkPipeline', () => {
     expect(() => assertNoReservedIds(p, 'lanes')).toThrow(/group "~lane:image"/);
   });
 });
+
+it('reports a wire in the reserved namespace', () => {
+  expect(checkPipeline({ stages: [], wires: [{ id: '~lane:image', from: { stage: 'a', port: 'out' }, to: { stage: 'b', port: 'in' } }] }))
+    .toContainEqual(expect.objectContaining({ kind: 'reserved-id', wire: 0 }));
+});
+
+it('reports a self-wire with resolved ports', () => {
+  const stages = [{ id: 'a', title: 'A', inputs: [{ id: 'in', type: 'image' }], outputs: [{ id: 'out', type: 'image' }] }];
+  expect(checkPipeline({ stages, wires: [{ from: { stage: 'a', port: 'out' }, to: { stage: 'a', port: 'in' } }] }))
+    .toMatchObject([{ kind: 'self-wire', stage: 'a', wire: 0 }]);
+});
