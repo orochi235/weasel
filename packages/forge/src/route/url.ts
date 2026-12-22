@@ -1,5 +1,6 @@
 import { isConfigSegment } from '../configSegment';
-import { encodeJson, encodeKnob } from './encodeKnob';
+import { encodeKnob } from './encodeKnob';
+import { decodeJson, encodeJson } from './knobJson';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { type PrefLeaf, type PrefNumber, type PrefObject, prefClampNumber, prefSectionLeaves } from '@weasel-js/prefs-schema';
@@ -225,7 +226,7 @@ function parsedKnob(raw: string, leaf: KnobLeaf): { value: unknown } | undefined
     }
     case 'json': {
       try {
-        const value: unknown = JSON.parse(raw);
+        const value: unknown = decodeJson(raw);
         return fits(codec, value, leaf) ? { value } : undefined;
       } catch {
         return undefined;
@@ -262,7 +263,7 @@ export function knobPaths(schema: Pick<ConfigSchema<unknown>, 'nodes'>): KnobPat
 
 /** Whether two knob values are the same value, compared as data: `NaN` is itself, and `0` is `-0`, which no param tells
  *  apart. An object's `undefined` field is absent, but a list's `undefined` member is held. */
-export function sameKnob(a: unknown, b: unknown): boolean {
+export function sameKnob(a: unknown, b: unknown, keepUndefinedFields = false): boolean {
   // Pairs already being compared hold unless something else differs, so a cycle compares as the tree it unrolls to.
   const open = new Map<object, Set<object>>();
   const same = (x: unknown, y: unknown): boolean => {
@@ -282,9 +283,9 @@ export function sameKnob(a: unknown, b: unknown): boolean {
       const ys = y as unknown[];
       return xs.length === ys.length && Array.from(xs).every((member, i) => same(member, ys[i]));
     }
-    const keys = Object.keys(xo).filter((key) => xo[key] !== undefined);
-    const others = Object.keys(yo).filter((key) => yo[key] !== undefined);
-    return keys.length === others.length && keys.every((key) => Object.hasOwn(yo, key) && same(xo[key], yo[key]));
+    const keys = Object.keys(xo).filter((key) => keepUndefinedFields || getOwn(xo, key) !== undefined);
+    const others = Object.keys(yo).filter((key) => keepUndefinedFields || getOwn(yo, key) !== undefined);
+    return keys.length === others.length && keys.every((key) => Object.hasOwn(yo, key) && same(getOwn(xo, key), getOwn(yo, key)));
   };
   return same(a, b);
 }
@@ -306,8 +307,9 @@ export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, conf
       continue;
     }
     const value = configValueAt(config, path);
-    if (value === undefined || sameKnob(value, leaf.default)) continue;
-    const encoded = codecOf(leaf) === 'json' ? encodeJson(value) : encodeKnob(value);
+    const json = codecOf(leaf) === 'json';
+    if (value === undefined || sameKnob(value, leaf.default, json)) continue;
+    const encoded = json ? encodeJson(value) : encodeKnob(value);
     if (encoded !== undefined) setOwn(params, path, encoded);
   }
   return params;

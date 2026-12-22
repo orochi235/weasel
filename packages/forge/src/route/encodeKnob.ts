@@ -1,12 +1,6 @@
 import { isPlainObject } from '@weasel-js/core';
 
-export function encodeJson(value: unknown): string | undefined {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return undefined;
-  }
-}
+import { encodeJson } from './knobJson';
 
 /** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
  *  cannot write, such as one holding itself or a BigInt. */
