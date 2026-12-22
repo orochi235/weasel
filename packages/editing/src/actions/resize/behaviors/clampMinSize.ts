@@ -35,14 +35,15 @@ export function clampToMinSizeKeepingAspect<TPose extends Bounds>(
   min: { width: number; height: number },
   origin: Bounds,
 ): TPose | null {
+  if (origin.width === 0 || origin.height === 0) return clampToMinSize(pose, anchor, min, origin);
   const axes = [
     { side: anchor.x, at: pose.x, extent: pose.width, from: origin.width, min: min.width },
     { side: anchor.y, at: pose.y, extent: pose.height, from: origin.height, min: min.height },
   ];
-  const driven = axes.filter((a) => a.side !== 'free' && a.from !== 0);
+  const driven = axes.filter((a) => a.side !== 'free');
   if (driven.length === 0) return clampToMinSize(pose, anchor, min, origin);
   const scale = driven.map((a) => a.extent / a.from).reduce((s, t) => (Math.abs(t) > Math.abs(s) ? t : s));
-  const least = Math.max(0, ...axes.map((a) => (a.min > 0 && a.from !== 0 ? a.min / Math.abs(a.from) : 0)));
+  const least = Math.max(0, ...axes.map((a) => (a.min > 0 ? a.min / Math.abs(a.from) : 0)));
   const unflip = driven.some((a) => a.min > 0);
   const next = unflip ? Math.max(scale, least) : Math.sign(scale || 1) * Math.max(Math.abs(scale), least);
   // A constraint may have left an axis off `scale` and under its minimum, which `next` alone does not show.
