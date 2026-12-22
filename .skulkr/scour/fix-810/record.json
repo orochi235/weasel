@@ -1,0 +1,248 @@
+{
+ "run": 810,
+ "areas": [
+  {
+   "area": "renderer.testing_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b9ff4893ffc94b28a7069bdb5a5bb1e71393a374",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recorderCtx.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recorderCtx.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.ts",
+        "packages/renderer/src/testing/recorderCtx.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recorderCtx.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexUploads.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/stencilledEvenOdd.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/stencilledEvenOdd.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/drawPath.fillStroke.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Zero-length batch upload (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Batch program lost after clearing the log (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Vertex upload source windows (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Zero-length vertex upload window (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Deleted buffer handles retained by the tracker (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Live vertex buffer binding lost on reset (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Later layouts overwrite earlier upload strides (scour) | fixed `c1f7cd04cc`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Temporary WebGL contexts held until test teardown (scour) | fixed `4fcdcc0288`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] CPU reference compiles the trimmed-ribbon shader (scour) | fixed `4fcdcc0288`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Cut positions ignore endpoint forms and pacing (scour) | fixed `eef4dfca48`, `80281e5b94`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Empty paths throw during cut lookup (scour) | fixed `eef4dfca48`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Comparison edges use unresolved screen widths (scour) | fixed `895c82d0df`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Comparison edges omit mesh origins (scour) | fixed `676ef70b0e`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Implicit-start stencil padding reads missing coordinates (scour) | fixed `7c2f0d15aa`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Repeated first points leave stencil fixtures batchable (scour) | fixed `7c2f0d15aa`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] Stencil padding adds stroke geometry (scour) | question (how should this fixture force the stencil without adding stroke geometry?) The tessellator excludes coincident edges from its work budget. The proposed padding therefore needs a separate test seam or a change to the tessellator’s budget rule.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour810-renderer.testing_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 169,
+       "total": 169
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.11111,
+     "minutes": 12.862233333333334
+    }
+   ]
+  }
+ ],
+ "commit": "b9ff4893ffc94b28a7069bdb5a5bb1e71393a374",
+ "on": "main",
+ "started": "2026-12-22T08:03:56.964Z"
+}

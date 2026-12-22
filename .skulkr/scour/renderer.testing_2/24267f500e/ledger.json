@@ -1,0 +1,538 @@
+{
+ "area": "renderer.testing_2",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/testing/rampPosition.ts",
+  "packages/renderer/src/testing/recorderCtx.ts",
+  "packages/renderer/src/testing/standInKeys.ts",
+  "packages/renderer/src/testing/stencilledEvenOdd.ts",
+  "packages/renderer/src/testing/trimClip.ts",
+  "packages/renderer/src/testing/vertexUploads.ts",
+  "packages/renderer/src/testing/wgsl.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1588592,
+   "minutes": 0.07236666666666666,
+   "at": "2026-12-20T04:34:23.637Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3414182,
+   "minutes": 1.3304,
+   "at": "2026-12-20T04:35:44.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2856445,
+   "minutes": 1.1765999999999999,
+   "at": "2026-12-20T04:36:56.220Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3180908,
+   "minutes": 1.2504499999999998,
+   "at": "2026-12-20T04:38:12.332Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3322625,
+   "minutes": 1.25285,
+   "at": "2026-12-20T04:39:30.928Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3331214,
+   "minutes": 1.4912333333333334,
+   "at": "2026-12-20T04:41:02.405Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Vertex upload tracker records float writes to any buffer target, misattributing them to the last ARRAY_BUFFER or throwing a misleading missing-stride error",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:68",
+   "severity": "low",
+   "scenario": "a float upload to a non-ARRAY_BUFFER target is attributed to the previously bound vertex buffer, or throws a missing-stride error",
+   "fix": [
+    "packages/renderer/src/testing/vertexUploads.ts"
+   ],
+   "size": "line",
+   "cause": "upload capture not filtered by target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.testing",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The vertex upload tracker accepts float buffer uploads regardless of target, so a write to a non-ARRAY_BUFFER target is reported under a vertex buffer's stride or raises a misleading missing-stride error",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:68",
+   "severity": "",
+   "scenario": "A float write goes to a buffer target other than ARRAY_BUFFER while the tracked binding comes only from ARRAY_BUFFER calls; the write appears under a vertex buffer's stride or produces a misleading missing-stride error, affecting test diagnostics and the geometry those tests compare",
+   "cause": "upload target is not checked against the tracked ARRAY_BUFFER binding",
+   "recurs": "D1",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Vertex upload tracking forgets the live buffer binding when the log resets",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:53 (createUploadTracker)",
+   "severity": "medium",
+   "scenario": "Configure and upload a tightly packed VBO as in vertexUploads.test.ts, call uploads(), then reset the recorder and update the still-bound VBO with bufferSubData. Reset clears only the log. The tracker assigns the new upload to null and throws despite having already learned that VBO's stride.",
+   "fix": [
+    "packages/renderer/src/testing/vertexUploads.ts"
+   ],
+   "size": "function",
+   "cause": "binding state scoped to one scan",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Vertex upload tracking includes floats outside WebGL2 source windows",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:38 (payload)",
+   "severity": "low",
+   "scenario": "Use the recorder's typed WebGL2 context to upload six floats from offset two of a 12-float scratch array with bufferData's source-window overload. The tracker returns all 12 floats. With bufferSubData and an explicit length of zero, it instead returns no floats, although WebGL treats zero as the remainder (also noted in glResources.ts).",
+   "fix": [
+    "packages/renderer/src/testing/vertexUploads.ts",
+    "packages/renderer/src/testing/recorderCtx.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete WebGL2 source-window decoding",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The vertex upload tracker retains deleted buffer handles",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:47 (createUploadTracker)",
+   "severity": "low",
+   "scenario": "Keep a tracker across frames while geometry is repeatedly created and freed, for example when replacing renderers over the same recorder. Every new VBO with a recorded layout adds a synthetic handle to the strong map. Deleting the VBO and resetting the recorder leave its handle in the map, so it grows with all geometry ever tracked.",
+   "fix": [
+    "packages/renderer/src/testing/vertexUploads.ts"
+   ],
+   "size": "function",
+   "cause": "strong references to historical buffer handles",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Stroke comparison edges ignore the mesh origin",
+   "where": "packages/renderer/src/testing/trimClip.ts:90 (edgesOf)",
+   "severity": "low",
+   "scenario": "Compare a stroke on an origin-backed polygon, such as a far-away path from pathFromD brought into the viewport by a translating view. The stroke mesh stores origin-relative vertices, and the renderer restores the mesh origin before applying the view. The helper projects the raw vertices, so offCuts tests proximity to edges displaced from the rendered stroke and reports allowed rasterization differences as failures.",
+   "fix": [
+    "packages/renderer/src/testing/trimClip.ts"
+   ],
+   "size": "function",
+   "cause": "omitted mesh origin in edge projection",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Stencil padding reads missing coordinates on a supported implicit-start path",
+   "where": "packages/renderer/src/testing/stencilledEvenOdd.ts:19 (stencilledEvenOdd)",
+   "severity": "low",
+   "scenario": "Pass the PolygonPath from geom's implicitStart.test.ts, which has one L, two coordinate values and an implicit start at its origin. It already defines two endpoints, but the helper reads the explicit endpoint as the start and reads past the coordinate array for the second point. It appends NaNs instead of a finite zero-area contour.",
+   "fix": [
+    "packages/renderer/src/testing/stencilledEvenOdd.ts"
+   ],
+   "size": "function",
+   "cause": "assumes two explicit points before inspecting commands",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Stencil padding adds a stroked contour to aligned-stroke fixtures",
+   "where": "packages/renderer/src/testing/stencilledEvenOdd.ts:19 (stencilledEvenOdd)",
+   "severity": "low",
+   "scenario": "The inner-stroke case in packages/renderer/src/drawPath.fillStroke.test.ts strokes stencilledEvenOdd(notch()). The added contour has zero fill area, but stroking its back-and-forth segments generates stroke geometry along the first edge hundreds of times. The fixture changes the stroke submitted to the renderer when its purpose is to change the fill's stencil route.",
+   "fix": [
+    "packages/renderer/src/drawPath.fillStroke.test.ts"
+   ],
+   "size": "design",
+   "cause": "fill-neutral padding is visible to the stroker",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Edge comparison accepts screen-pixel widths without resolving them",
+   "where": "packages/renderer/src/testing/trimClip.ts:83 (edgesOf)",
+   "severity": "low",
+   "scenario": "Pass the same width: { px: 9 } stroke used by metricCases directly to edgesOf. CommandStroke accepts it, but the cast passes that object to the stroke builders that take numeric widths. The caller in metricCases has to replace the width manually to get the geometry the helper promises.",
+   "fix": [
+    "packages/renderer/src/testing/trimClip.ts"
+   ],
+   "size": "design",
+   "cause": "a cast hides the distinction between command and tessellator strokes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The CPU reference still requires the trimmed-ribbon shader to compile",
+   "where": "packages/renderer/src/testing/trimClip.ts:50 (paint)",
+   "severity": "low",
+   "scenario": "Call paint with clip=false, as capCases does for every CPU reference. The helper disables the trim route and then immediately asks the lazy variant for its trimmed shader anyway. A trimmed-shader compile failure prevents collecting CPU reference pixels even though this render would never use that shader.",
+   "fix": [
+    "packages/renderer/src/testing/trimClip.ts"
+   ],
+   "size": "function",
+   "cause": "eager shader lookup for instrumentation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An explicit zero upload length is read as an empty window",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:40 (payload)",
+   "severity": "low",
+   "scenario": "Record WebGL2 bufferSubData with a Float32Array, source offset 2 and length 0. The overload defines zero as copying the remainder of the source from offset 2. The tracker returns no floats, as does the duplicate batch reader.",
+   "fix": [
+    "packages/renderer/src/testing/recorderCtx.ts"
+   ],
+   "size": "function",
+   "cause": "explicit zero is treated as a literal element count",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The recorder context's batch upload reader treats an explicit zero length as an empty upload",
+   "where": "packages/renderer/src/testing/recorderCtx.ts:88 (batchUpload)",
+   "severity": "low",
+   "scenario": "A recorder test uploads a scratch array with bufferSubData(ARRAY_BUFFER, 0, scratch, 4, 0). WebGL's zero length means all elements after the source offset. Both readers return an empty view, so recorded geometry disappears from the assertion.",
+   "size": "function",
+   "cause": "zero-length sentinel treated as literal length",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/recorderCtx.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An incidental layout change retroactively changes the stride of earlier uploads",
+   "where": "packages/renderer/src/testing/vertexUploads.ts:65 (createUploadTracker)",
+   "severity": "low",
+   "scenario": "A recorder test reuses a streaming buffer to draw two-float positions, then uploads three-float positions to that same buffer and reconfigures the attribute for a second draw. Both uploads are reported with stride 3 because the first pass overwrites the buffer's stride before either pending upload is emitted. The first upload should retain stride 2.",
+   "size": "function",
+   "cause": "all uploads resolved against the final pointer per buffer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The stencil fixture can remain batchable when a path starts with a repeated point",
+   "where": "packages/renderer/src/testing/stencilledEvenOdd.ts:19 (stencilledEvenOdd)",
+   "severity": "low",
+   "scenario": "Use the helper with pathFromD('M 10 10 L 10 10 L 50 10 L 50 50 L 10 50 Z'), as a test of SVG input containing a duplicate anchor. All of the added points coincide, and the crossing resolver excludes zero-length edges from its work count. The square can still be triangulated and batched, so the fixture fails to force the stencil.",
+   "size": "function",
+   "cause": "padding assumes the first two coordinate pairs are distinct",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The cut-location helper throws for an empty parsed path",
+   "where": "packages/renderer/src/testing/trimClip.ts:75 (cutsOf)",
+   "severity": "low",
+   "scenario": "Call cutsOf(pathFromD(''), { end: 0.5 }) when adding an empty SVG stroke case. pointAlongPath returns null for this documented empty polygon and reading its point throws. An empty path has no cut locations.",
+   "size": "line",
+   "cause": "unchecked nullable path station",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The staged vertex reader drops a run when the recorder log is cleared between same-program draws",
+   "where": "packages/renderer/src/testing/recorderCtx.ts:105 (stagedVertices)",
+   "severity": "low",
+   "scenario": "Dispatch and drain a solid batch, clear the returned call array to inspect the next batch independently, then dispatch and drain another solid batch on the same context. The WebGL cache suppresses the redundant useProgram, so the reader starts with a null program and drops the second upload even though its draw used a batch program.",
+   "size": "function",
+   "cause": "program replay assumes an unbound initial state",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The cut-position helper ignores supported trim endpoint forms and pacing",
+   "where": "packages/renderer/src/testing/trimClip.ts:74 (cutsOf)",
+   "severity": "low",
+   "scenario": "Compare a curved stroke trimmed with an endpoint such as { length: 40 }, or use a numeric fraction with pace set to anchor. The stroke resolves the first cut at 40 units and the second by anchor pacing. The comparison omits the first cut entirely and locates the second by length fraction, so its curved-cut tolerance is applied at the wrong pixels.",
+   "size": "function",
+   "cause": "hard-coded numeric arc-length fractions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Trim paint comparisons keep all temporary WebGL contexts alive until the test ends",
+   "where": "packages/renderer/src/testing/trimClip.ts:46 (paint)",
+   "severity": "low",
+   "scenario": "A cap test renders two fresh contexts for each of five trims. On a browser with an eight-context limit, earlier live contexts are still held when the ninth is requested, so the browser can evict a context or fail allocation. Each render has already copied its pixels before returning, so the context can be released at that point.",
+   "size": "function",
+   "cause": "context teardown deferred across independent readbacks",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.testing",
+ "carried": {
+  "area": "renderer.testing",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17265339999999998,
+    "minutes": 0.1762,
+    "at": "2026-11-26T05:22:59.425Z",
+    "findings": 2
+   }
+  ],
+  "lines": 1347
+ },
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 765,
+   "after": 0,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "d4d995f81233ff71b786a43a318831b75710de2c",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 1
+  }
+ ],
+ "lines": 622
+}
