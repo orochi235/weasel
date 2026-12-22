@@ -31,7 +31,13 @@ export function createCanvasHold(source: LoupeSource) {
     held = mine;
     previous?.release();
     if (!mine) return;
-    const release = mine.source.retain();
+    let release: () => void;
+    try {
+      release = mine.source.retain();
+    } catch (error) {
+      if (held === mine) held = null;
+      throw error;
+    }
     if (held === mine) mine.release = release;
     else release();
   };
@@ -58,7 +64,15 @@ export function createCanvasHold(source: LoupeSource) {
     /** One more lens cell reading, or `-1` one fewer. */
     count(delta: 1 | -1): void {
       cells += delta;
-      resolve();
+      try {
+        resolve();
+      } catch (error) {
+        if (delta === 1) {
+          cells--;
+          if (cells === 0 && !briefly) hold(null);
+        }
+        throw error;
+      }
     },
     subscribe: frames.subscribe,
   };

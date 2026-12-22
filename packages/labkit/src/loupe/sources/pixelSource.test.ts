@@ -311,3 +311,16 @@ describe('createPixelSource', () => {
     expect(createImageBitmap).not.toHaveBeenCalled();
   });
 });
+
+it('retries a failed initial retain and releases the recovered attachment', () => {
+  const { source, retain, release } = fakeSource();
+  retain.mockImplementationOnce(() => {
+    throw new Error('redraw failed');
+  });
+  const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+  const slot = document.createElement('div');
+  expect(() => pixels.attach(slot, request)).toThrow('redraw failed');
+  pixels.attach(slot, request).detach();
+  expect(retain).toHaveBeenCalledTimes(2);
+  expect(release).toHaveBeenCalledOnce();
+});
