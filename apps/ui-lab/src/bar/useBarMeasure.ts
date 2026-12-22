@@ -21,7 +21,7 @@ export interface PlacedReading {
 export interface BarReading {
   direction: ReturnType<typeof inlineDirection>;
   scrolls: boolean;
-  offset: number;
+  offset: number | null;
   placed: PlacedReading[];
   popover: { trigger: string; placement: string; side: Side } | null;
 }
@@ -65,14 +65,27 @@ function read(root: HTMLElement, shape: TrackShape): BarReading {
 }
 
 /**
- * How far a scrolled run is laid back: where the first item wholly on the run would sit unscrolled, less where it
+ * How far a scrolled run is laid back: where the first item whose center can be recovered would sit unscrolled, less where it
  * sits. An item past either end is drawn at that end, so it says nothing about the offset.
  */
-function offsetOf(els: readonly HTMLElement[], placed: readonly PlacedReading[], gap: number): number {
-  const k = placed.findIndex((p) => p.clipped === 'none');
-  if (k < 0) return 0;
-  const before = els.slice(0, k).reduce((sum, el) => sum + el.offsetWidth + gap, 0);
-  return before + els[k]!.offsetWidth / 2 - placed[k]!.at;
+function layoutWidth(el: HTMLElement): number {
+  const whole = el.offsetWidth;
+  if (whole === 0) return 0;
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const width = style ? Number.parseFloat(style.width) : Number.NaN;
+  if (style === undefined || !Number.isFinite(width)) return whole;
+  const edges = style.boxSizing === 'border-box' ? 0
+    : cssPx(style.paddingLeft) + cssPx(style.paddingRight) + cssPx(style.borderLeftWidth) + cssPx(style.borderRightWidth);
+  const exact = width + edges;
+  return Math.abs(exact - whole) < 1 ? exact : whole;
+}
+
+function offsetOf(els: readonly HTMLElement[], placed: readonly PlacedReading[], gap: number): number | null {
+  const full = placed.findIndex((p) => p.clipped === 'none');
+  const k = full < 0 ? placed.findIndex((p) => p.clipped === 'part') : full;
+  if (k < 0) return null;
+  const before = els.slice(0, k).reduce((sum, el) => sum + layoutWidth(el) + gap, 0);
+  return before + layoutWidth(els[k]!) / 2 - placed[k]!.at;
 }
 
 /**

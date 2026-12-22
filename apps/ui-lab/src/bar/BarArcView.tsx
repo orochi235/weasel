@@ -45,7 +45,7 @@ export function BarArcView({ config, onPreset }: { config: BarArcConfig; onPrese
     { id: 'run', label: 'run length', value: `${num(run.length, 6, 0)} px` },
     { id: 'flipped', label: 'flipped', value: String(run.flipped) },
     { id: 'scrolls', label: 'scrolls', value: m.scrolls ? 'yes' : 'no' },
-    { id: 'offset', label: 'scroll offset', value: `${num(m.offset, 6, 1)} px` },
+    { id: 'offset', label: 'scroll offset', value: m.offset === null ? '—' : `${num(m.offset, 6, 1)} px` },
     { id: 'more', label: 'More', value: more ? `${num(more.at, 6, 0)} px, opens ${more.side}` : '—' },
     // react-aria turns a popover to the opposite side when the asked one has no room, so only a quarter turn is wrong.
     {
