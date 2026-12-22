@@ -327,3 +327,15 @@ it.each([2, 3])('shares a single bake slot across %i busy layers', (count) => {
   }
   expect(layers.map((draws) => draws.filter((draw) => draw === 'bake').length)).toEqual(layers.map(() => 4));
 });
+
+it('excludes planning and live drawing from the shared bake allowance', () => {
+  let now = 0;
+  const host = createTileHost(fakeBaker(), { ms: 10, tiles: 2 }, () => now);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  host.layerFrame('first', { tilePx: 64, maxLevel: -1 }, view, DIMS, () => { now += 12; return []; }, undefined);
+  host.layerFrame('second', { tilePx: 64, bounds: () => { now += 12; return [0, 0, 64, 64]; } },
+    view, DIMS, () => [], undefined);
+  host.endFrame();
+  expect(host.stats().baked).toBe(2);
+  expect(host.stats().bakeMs).toBe(0);
+});

@@ -102,7 +102,7 @@ export function createTileBakes(
     }
     return best;
   };
-  let part: { id: string; key: PlaneTileKey; bake: TileBake; todo: Box[]; frame: number } | null = null;
+  let part: { id: string; key: PlaneTileKey; bake: TileBake | null; todo: Box[]; frame: number } | null = null;
 
   const drawn = (key: PlaneTileKey, draw: Draw, box: Box): DrawCommand[] => {
     const k = scheme.texelsPerUnit(key);
@@ -124,7 +124,7 @@ export function createTileBakes(
     const was = part;
     part = null;
     if (!was) return;
-    was.bake.cancel();
+    was.bake?.cancel();
     dropped?.(was.key);
   };
 
@@ -139,7 +139,6 @@ export function createTileBakes(
       // uncovers it: that one may only bake whole.
       const yields = part !== null && part.id !== id && wanted(part, frame);
       if (part && part.id !== id && !yields) cancel();
-      const continuing = part?.id === id;
       if (!part || yields) {
         const cost = costAt(key.z);
         const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), first && !yields ? FLOOR_MS : 0);
@@ -147,9 +146,7 @@ export function createTileBakes(
           return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key)))) ?? drop();
         }
         if (yields) return drop();
-        const bake = baker.begin(size, viewToMat3(viewOf(scheme, key)));
-        if (!bake) return drop();
-        part = { id, key, bake, todo: [[0, 0, size, size]], frame };
+        part = { id, key, bake: null, todo: [[0, 0, size, size]], frame };
       }
       const p = part!;
       p.frame = frame;
@@ -171,7 +168,12 @@ export function createTileBakes(
         }
         let ok: boolean;
         try {
-          ok = timed(key.z, w * h, () => p.bake.draw(drawn(key, draw, box)));
+          const bake = p.bake ??= baker.begin(size, viewToMat3(viewOf(scheme, key)));
+          if (!bake) {
+            cancel();
+            return null;
+          }
+          ok = timed(key.z, w * h, () => bake.draw(drawn(key, draw, box)));
         } catch (error) {
           cancel();
           throw error;
@@ -184,11 +186,11 @@ export function createTileBakes(
         if (clock() >= deadline) break;
       }
       if (p.todo.length > 0) {
-        if (!continuing && did === 0) cancel();
+        if (!p.bake) cancel();
         return null;
       }
       part = null;
-      return p.bake.finish() ?? drop();
+      return p.bake?.finish() ?? drop();
     },
     damaged(boxes, reachPx) {
       if (!part) return null;

@@ -212,6 +212,7 @@ export function createTileHost(
       const remainingMs = () => share.ms - stats.bakeMs;
       const bakeDraw = bakeWithoutBackdrop(draw, dims.inPlane);
       let layerAsked = 0;
+      let unfinished = false;
       const bake = (key: PlaneTileKey) => {
         const first = asked === 0;
         asked++;
@@ -220,6 +221,7 @@ export function createTileHost(
         try {
           const tile = l.bakes.bake(key, bakeDraw, b0 + remainingMs(), l.bakeFrame + 1, first);
           if (tile) stats.baked++;
+          else unfinished = true;
           return tile;
         } finally {
           stats.bakeMs += clock() - b0;
@@ -234,7 +236,7 @@ export function createTileHost(
       });
       if (hasTurn || !frame?.pending) waiting.delete(layerId);
       if (!frame) return drawLive();
-      if (frame.pending > 0 && (hasTurn || layerAsked === 0)) waiting.add(layerId);
+      if (frame.pending > 0 && (hasTurn || layerAsked === 0 || unfinished)) waiting.add(layerId);
       if (layerAsked > 0 || frame.pending === 0) l.bakes.prune(++l.bakeFrame);
       if (frame.fading || (!share.paused && (frame.pending > 0 || l.bakes.inFlight))) owes = true;
       if (frame.live) return drawLive();
