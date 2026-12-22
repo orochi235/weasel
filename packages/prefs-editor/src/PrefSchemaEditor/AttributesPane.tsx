@@ -160,7 +160,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
       <PaneHeader title={several ? `${targets.length} selected` : 'Attributes'} />
       <Lockable locked={locked}>
       <IdentityForm icon={several ? null : nodeIcon(node, path !== null && parentPath(path) === null, actions)}
-        schema={{ name: 'Attributes', children: formRowsFor(agg.schema, { keyed: keyed && onRename !== undefined, leaf, entry: item !== undefined, kind: agg.kind }) }}
+        schema={{ name: 'Attributes', children: formRowsFor(agg.schema, { keyed, renameable: onRename !== undefined, leaf, entry: item !== undefined, kind: agg.kind }) }}
         layout="list" fields={fields}
         changed={markedRowsFor(changed, agg.schema)}
         values={{ ...held, [OWN]: held, [ENTRY]: item, [AUTO]: noAutoValue ? { ...autoHeld, value: held.default } : autoHeld }}
