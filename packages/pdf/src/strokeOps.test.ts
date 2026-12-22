@@ -29,6 +29,12 @@ async function render(commands: DrawCommand[]) {
 }
 
 describe('writeStroke', () => {
+  it('fills a square cap on a point stroke', async () => {
+    const point = { ...line, coords: Float32Array.from([5, 5, 5, 5]) };
+    const c = await content([{ kind: 'path', path: point, stroke: { paint: ink, width: 4, cap: 'square' } }]);
+    expect(c).toMatch(/\nf\n/);
+  });
+
   it('keeps positive dash intervals when the page precision is too coarse', async () => {
     const short = { ...line, coords: Float32Array.from([0, 0, 4, 0]) };
     const c = await content([{ kind: 'path', path: short, stroke: { paint: ink, dash: [0.00004, 0.00006] } }]);

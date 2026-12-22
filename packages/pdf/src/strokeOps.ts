@@ -122,7 +122,8 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   }
   const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return;
-  const native = isNative(stroke) && isSolidPaint(stroke.paint);
+  const squarePoint = stroke.cap === 'square' && splitSubpaths(path).some((sub) => dashRunLength(sub) === 0);
+  const native = isNative(stroke) && isSolidPaint(stroke.paint) && !squarePoint;
   const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
   if (native) writeNative(ctx, path, stroke, state, width);
   else {
