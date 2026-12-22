@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useMemo, useState, type ReactNode } from 'react';
+import { sampleByInterpolation } from '@weasel-js/geom';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import {
   CustomLayer, FunctionLayer, KeyframeLayer, LayeredCurveEditor, functionLayerState, keyframeLayerState,
@@ -13,15 +14,16 @@ import s from './LayeredCurveEditor.stories.module.css';
 
 function numericalDerivative(points: readonly ControlPoint[]): ControlPoint[] {
   if (points.length < 2) return [];
+  const samples = sampleByInterpolation(points, 128, 'monotone');
   const out: ControlPoint[] = [];
-  for (let i = 0; i < points.length; i++) {
-    const left = points[Math.max(0, i - 1)];
-    const right = points[Math.min(points.length - 1, i + 1)];
+  for (let i = 0; i < samples.length; i++) {
+    const left = samples[Math.max(0, i - 1)];
+    const right = samples[Math.min(samples.length - 1, i + 1)];
     const dx = right.x - left.x;
     const dy = right.y - left.y;
     const slope = dx === 0 ? 0 : dy / dx;
     const y = 0.5 + Math.max(-2, Math.min(2, slope)) / 4;
-    out.push({ x: points[i].x, y });
+    out.push({ x: samples[i].x, y });
   }
   return out;
 }
