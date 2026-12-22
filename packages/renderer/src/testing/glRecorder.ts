@@ -185,6 +185,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   NONE: 0,
   CURRENT_PROGRAM: 0x8B8D,
   DRAW_FRAMEBUFFER_BINDING: 0x8CA6,
+  READ_FRAMEBUFFER_BINDING: 0x8CAA,
   SCISSOR_TEST: 0x0C11,
   DEPTH_STENCIL_ATTACHMENT: 0x821A,
   DEPTH24_STENCIL8: 0x88F0,
@@ -216,9 +217,30 @@ function namesOf(table: Map<unknown, Map<string, number>>, program: unknown): Ma
   return names;
 }
 
+function recordFramebuffers() {
+  let read: unknown = null;
+  let draw: unknown = null;
+  return {
+    bind(target: unknown, framebuffer: unknown) {
+      if (target === GL_CONSTANTS.FRAMEBUFFER || target === GL_CONSTANTS.READ_FRAMEBUFFER) read = framebuffer;
+      if (target === GL_CONSTANTS.FRAMEBUFFER || target === GL_CONSTANTS.DRAW_FRAMEBUFFER) draw = framebuffer;
+    },
+    remove(framebuffer: unknown) {
+      if (read === framebuffer) read = null;
+      if (draw === framebuffer) draw = null;
+    },
+    parameter(name: unknown) {
+      if (name === GL_CONSTANTS.READ_FRAMEBUFFER_BINDING) return read;
+      if (name === GL_CONSTANTS.DRAW_FRAMEBUFFER_BINDING) return draw;
+      return undefined;
+    },
+  };
+}
+
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
+  const framebuffers = recordFramebuffers();
   const vertices = recordVertexState();
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
@@ -307,6 +329,15 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'getShaderInfoLog':
       case 'getProgramInfoLog':
         result = '';
+        break;
+      case 'bindFramebuffer':
+        framebuffers.bind(args[0], args[1]);
+        break;
+      case 'deleteFramebuffer':
+        framebuffers.remove(args[0]);
+        break;
+      case 'getParameter':
+        result = framebuffers.parameter(args[0]);
         break;
       case 'getContextAttributes':
         result = { ...contextAttributes };

@@ -147,3 +147,14 @@ it('keeps linked attribute locations until the next link', () => {
   gl.linkProgram(program);
   expect(gl.getAttribLocation(program, 'position')).toBe(3);
 });
+
+it('tracks independent read and draw framebuffer bindings', () => {
+  const { gl } = createGLRecorder();
+  const framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBe(framebuffer);
+  gl.deleteFramebuffer(framebuffer);
+  expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
+});
