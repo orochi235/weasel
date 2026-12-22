@@ -26,6 +26,19 @@ const box = (x: number, y: number, width = 10, height = 10): Pose => ({ x, y, wi
 const tag = (name: string) => (stored: Data): Data => ({ ...stored, seen: [...((stored.seen as string[] | undefined) ?? []), name] });
 
 describe('override plies', () => {
+  it('claims a shared entry independently on each node', () => {
+    const other = asNodeId('n2');
+    const overrides = createPoseOverrides<Pose, Data>((id) => ({ id, data: {} }));
+    const shared = { pose: at(5) };
+    const older = { pose: at(3) };
+    overrides.set(ID, shared);
+    overrides.set(other, older);
+    overrides.set(other, shared);
+    expect(overrides.read(other)?.pose).toBe(shared.pose);
+    overrides.clear(ID, shared);
+    expect(overrides.read(other)?.pose).toBe(shared.pose);
+  });
+
   it('shows two writers on different fields of one node together', () => {
     const { overrides } = setup();
     const pose = at(5);
