@@ -251,7 +251,7 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     colors.drew(ctx);
     const picture = model.mode === 'vector' ? vector.draw(ctx) : pixels.draw(ctx, backdrop(ctx));
     // See-through while it moves, so what it is moved over shows, and while it has nothing under its aim to show.
-    return win.moving || model.color === null ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
+    return win.moving || (model.mode === 'vector' && model.color === null) ? [{ kind: 'group', alpha: SEE_THROUGH_ALPHA, children: picture }] : picture;
   };
 
   const backdropColor = (ctx: HudContentCtx): string =>
@@ -309,7 +309,10 @@ export function createLoupe(opts: LoupeOptions): LoupeHandle {
     ...(opts.mode ? { mode: opts.mode } : {}),
     ...(opts.aimMode ? { aimMode: opts.aimMode } : {}),
     ...(opts.factor !== undefined ? { factor: opts.factor } : {}),
-    ...(opts.onColorChange ? { onColorChange: opts.onColorChange } : {}),
+    onColorChange: (hex) => {
+      if (model.mode === 'vector') requestRedraw();
+      opts.onColorChange?.(hex);
+    },
     ...(opts.onPick ? { onPick: opts.onPick } : {}),
     onDispose: () => teardown(),
   });
