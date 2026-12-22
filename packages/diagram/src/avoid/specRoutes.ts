@@ -96,12 +96,7 @@ export function createSpecRouter(options: SpecRouterOptions = {}): (specs: reado
     for (const spec of specs) {
       const edge = diagramEdgeOf(spec);
       if (edge === null) continue;
-      if (edge.offPage !== undefined) {
-        for (const { id } of labels.get(spec.id as string) ?? []) {
-          obstacles.push({ id, kind: 'label', edge: spec.id as string, box: world.get(id) ?? (byId.get(id)!.pose as RectPose) });
-        }
-        continue;
-      }
+      if (edge.offPage !== undefined) continue;
       const ends = spec.dependsOn;
       if (!Array.isArray(ends) || ends.length !== 2) continue;
       const [a, b] = ends.map((id) => byId.get(id as string));
@@ -128,6 +123,13 @@ export function createSpecRouter(options: SpecRouterOptions = {}): (specs: reado
       });
     }
     if (edges.length === 0) return [...specs];
+    const routedIds = new Set(edges.map((e) => e.id));
+    for (const [owner, attached] of labels) {
+      if (routedIds.has(owner)) continue;
+      for (const { id } of attached) {
+        obstacles.push({ id, kind: 'label', edge: owner, box: world.get(id) ?? (byId.get(id)!.pose as RectPose) });
+      }
+    }
     const next = new Map(held);
     for (const [id, route] of router.update({ obstacles, edges })) next.set(id, route);
     held = new Map(edges.filter((e) => e.locked !== true).map((e) => [e.id, next.get(e.id) ?? null]));
