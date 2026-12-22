@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { arcShape } from '@weasel-js/geom';
 import { rowRun } from '@weasel-js/ui/components/Along';
 import { Along, arcInBox } from '@weasel-js/ui/components/Along';
