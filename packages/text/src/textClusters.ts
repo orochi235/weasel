@@ -105,29 +105,71 @@ const remembered = new WeakMap<TextOutlineSource, {
   width: number; height: number; scale: number; generation: number; engines: number; clusters: TextCluster[];
 }>();
 
-/**
- * Cuts `rules` into the slots it is handed in visual order, as `[left, right]`: each slot's piece of a rule starts
- * where the slots before it handed that rule out, so the pieces tile each rule once even where tracking sets a slot
- * back over the one before. Pieces come in `rules` order. Each slot visits only the rules it can meet.
- */
-function ruleCutter(rules: readonly DecorationRule[]): (left: number, right: number) => RulePiece[] {
+type Interval = { x0: number; x1: number };
+
+function uncovered(covered: readonly Interval[], left: number, right: number): Interval[] {
+  const gaps: Interval[] = [];
+  for (const { x0, x1 } of covered) {
+    if (x0 >= right) break;
+    if (x0 > left) gaps.push({ x0: left, x1: x0 });
+    left = Math.max(left, x1);
+    if (left >= right) break;
+  }
+  if (left < right) gaps.push({ x0: left, x1: right });
+  return gaps;
+}
+
+function coverSlot(covered: readonly Interval[], left: number, right: number, floor: number): Interval[] {
+  const next: Interval[] = [];
+  left = Math.max(left, floor);
+  for (const range of covered) {
+    if (range.x1 <= floor) continue;
+    if (right <= left || range.x1 < left) {
+      next.push({ x0: Math.max(range.x0, floor), x1: range.x1 });
+    } else if (range.x0 > right) {
+      next.push({ x0: left, x1: right }, range);
+      left = right;
+    } else {
+      left = Math.min(left, Math.max(range.x0, floor));
+      right = Math.max(right, range.x1);
+    }
+  }
+  if (left < right) next.push({ x0: left, x1: right });
+  return next;
+}
+
+/** Cuts each rule into the first visual slots that cover it, keeping pieces in rule order. */
+function ruleCutter(rules: readonly DecorationRule[], slots: readonly { left: number }[]):
+(left: number, right: number, index: number) => RulePiece[] {
   const byStart = rules.map((_, i) => i).sort((a, b) => rules[a]!.x0 - rules[b]!.x0);
+  const futureLeft: number[] = [];
+  for (let i = slots.length - 1; i >= 0; i--) {
+    futureLeft[i] = Math.min(slots[i]!.left, futureLeft[i + 1] ?? Infinity);
+  }
   let next = 0;
   let active: number[] = [];
-  let handedOut = -Infinity;
-  return (left, right) => {
-    const from = Math.max(left, handedOut);
-    handedOut = Math.max(handedOut, right);
-    if (!(right > from)) return [];
-    while (next < byStart.length && rules[byStart[next]!]!.x0 < right) active.push(byStart[next++]!);
-    active = active.filter((i) => rules[i]!.x1 > from);
+  let covered: Interval[] = [];
+  return (left, right, index) => {
     const pieces: RulePiece[] = [];
-    for (const i of [...active].sort((a, b) => a - b)) {
-      const rule = rules[i]!;
-      const x0 = Math.max(rule.x0, from);
-      const x1 = Math.min(rule.x1, right);
-      if (x1 > x0) pieces.push({ rule, x0, x1 });
+    const floor = futureLeft[index + 1] ?? Infinity;
+    if (right > left) {
+      const gaps = uncovered(covered, left, right);
+      while (next < byStart.length && rules[byStart[next]!]!.x0 < right) active.push(byStart[next++]!);
+      active.sort((a, b) => a - b);
+      for (const i of active) {
+        const rule = rules[i]!;
+        for (const gap of gaps) {
+          const x0 = Math.max(rule.x0, gap.x0);
+          const x1 = Math.min(rule.x1, gap.x1);
+          if (x1 > x0) pieces.push({ rule, x0, x1 });
+        }
+      }
     }
+    covered = coverSlot(covered, left, right, floor);
+    active = active.filter((i) => {
+      const { x0, x1 } = rules[i]!;
+      return x1 > floor && uncovered(covered, Math.max(x0, floor), x1).length > 0;
+    });
     return pieces;
   };
 }
@@ -191,18 +233,23 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
     .sort((a, b) => a.at - b.at);
   // The first slot opens the line even where tracking sets a pen before the line's start.
   if (slots.length > 0) slots[0]!.left = line.x0;
-  const cut = ruleCutter(lineRules);
+  const cut = ruleCutter(lineRules, slots);
   return slots.map(({ glyphs, left }, i): TextCluster => {
     const right = i + 1 < slots.length ? slots[i + 1]!.left : line.x1;
-    const parts: PolygonPath[][] = paints.map(() => []);
+    const parts = new Map<number, PolygonPath[]>();
     for (const g of glyphs) {
       if (g.glyph?.color || !line.cells[g.cell]!.drawsInk) continue;
       const outline = placedGlyphOutline(g, -left, -line.baselineY, 'textClusters', true);
-      if (outline) parts[paintOf[g.run]!]!.push(outline);
+      if (!outline) continue;
+      const paint = paintOf[g.run]!;
+      const bucket = parts.get(paint);
+      if (bucket) bucket.push(outline);
+      else parts.set(paint, [outline]);
     }
-    const paths: TextPaintPath[] = [];
-    parts.forEach((p, k) => { if (p.length > 0) paths.push({ ...paints[k]!, path: joinPaths(p) }); });
-    const rules = cut(left, right).map(({ rule: r, x0, x1 }): TextClusterRule => ({
+    const paths: TextPaintPath[] = [...parts]
+      .sort(([a], [b]) => a - b)
+      .map(([paint, paths]) => ({ ...paints[paint]!, path: joinPaths(paths) }));
+    const rules = cut(left, right, i).map(({ rule: r, x0, x1 }): TextClusterRule => ({
       kind: r.kind, x0: x0 - left, x1: x1 - left, y0: r.y0 - line.baselineY, y1: r.y1 - line.baselineY,
       fill: runs[r.run]!.fill,
     }));

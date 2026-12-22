@@ -6290,3 +6290,7 @@ Calls the lanes made without a ruling:
 - 2026-12-19 (the fixer's call): palettes sharing one ring too short for them all each take a swatch's room first, and
   the rest goes by how much longer each is; the space between them narrows, to nothing if it must, before either has less
   than a swatch. Each taking a share in proportion to its length alone, with the space held fixed, was the alternative.
+
+## Audit scour fix 819: text run grammars
+
+- 2026-12-22 (the fixer's call): The Markdown reader and writer reject duplicate marker spellings in a run grammar. Each delimiter and repeat count identifies one marker.

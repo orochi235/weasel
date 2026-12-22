@@ -426,6 +426,17 @@ describe('textToPathsByPaint', () => {
     expect(unfilled[0]!.path.commands.length).toBe(groups[0]!.path.commands.length);
   });
 
+  it('places a translucent strike in a separate layer above its glyphs', () => {
+    const fill = { paint: { kind: 'solid', color: '#000', opacity: 0.5 } } as const;
+    const src = { ...text('H', { strikethrough: true }), fill };
+    const parts = textToPathsByPaint(src, POSE);
+    expect(parts.map(({ fill, layer }) => ({ fill, layer }))).toEqual([
+      { fill, layer: 'glyphs' }, { fill, layer: 'rules' },
+    ]);
+    expect(parts[0]!.path).toEqual(textToPath({ ...text('H'), fill }, POSE));
+    expect(parts[1]!.path.commands).toHaveLength(5);
+  });
+
   it('leaves out a paint whose runs have no ink', () => {
     const src: TextOutlineSource = { ...text(''), runs: [{ text: 'Hi' }, { text: '  ', fill: { paint: BLUE } }] };
     expect(textToPathsByPaint(src, POSE)).toHaveLength(1);

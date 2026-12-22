@@ -289,3 +289,37 @@ describe('runsToMarkdown over a surrogate pair runs split', () => {
       .toBe('a\u{1F600}**b**');
   });
 });
+
+it('rejects two markers with the same spelling in both directions', () => {
+  const grammar: RunGrammar = {
+    markers: [
+      { delimiter: '~', repeat: 2, flags: ['strikethrough'] },
+      { delimiter: '~', repeat: 2, flags: ['underline'] },
+    ],
+  };
+  expect(() => markdownToRuns('~~a~~', grammar)).toThrow(/duplicate/i);
+  expect(() => runsToMarkdown([{ text: 'a', underline: true }], grammar)).toThrow(/duplicate/i);
+});
+
+it('writes the bold preset only when the explicit weight can be represented by it', () => {
+  expect(runsToMarkdown([
+    { text: 'regular', bold: true, fontWeight: 400 },
+    { text: ' heavy', bold: true, fontWeight: 900 },
+    { text: ' bold', fontWeight: 700 },
+  ])).toBe('regular heavy** bold**');
+});
+
+it('never adds styling to a span to retain styling on a longer span', () => {
+  const grammar: RunGrammar = {
+    markers: [
+      { delimiter: '*', repeat: 1, flags: ['italic'] },
+      { delimiter: '*', repeat: 2, flags: ['bold'] },
+      { delimiter: '*', repeat: 3, flags: ['underline'] },
+    ],
+  };
+  const input = [{ text: 'a' }, { text: 'b'.repeat(100), bold: true, italic: true }, { text: 'c', italic: true }];
+  const output = markdownToRuns(runsToMarkdown(input, grammar), grammar);
+  expect(output.map((r) => r.text).join('')).toBe(input.map((r) => r.text).join(''));
+  expect(output[0]).toEqual({ text: 'a' });
+  expect(output.every((r) => !r.underline)).toBe(true);
+});

@@ -24,7 +24,14 @@ export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]
     list.push(m);
     out.set(m.delimiter, list);
   }
-  for (const list of out.values()) list.sort((a, b) => b.repeat - a.repeat);
+  for (const [delimiter, list] of out) {
+    list.sort((a, b) => b.repeat - a.repeat);
+    for (let i = 1; i < list.length; i++) {
+      if (list[i]!.repeat === list[i - 1]!.repeat) {
+        throw new Error(`run grammar: duplicate marker for ${JSON.stringify(delimiter)} with repeat ${list[i]!.repeat}`);
+      }
+    }
+  }
   return out;
 }
 
@@ -167,9 +174,9 @@ export function fittedMarkdown(
     for (const [from, at] of layer) {
       for (const s of spellings) {
         const flags = difference(at.flags, s.flags);
-        const extra = [...flags].filter((f) => !want.has(f)).length;
+        if ([...flags].some((f) => !want.has(f))) continue;
         const missing = [...want].filter((f) => !flags.has(f)).length;
-        const cost = at.cost + (extra * 64 + missing) * texts[i]!.length;
+        const cost = at.cost + missing * texts[i]!.length;
         const k = key(flags);
         const had = next.get(k);
         if (!had || cost < had.cost || (cost === had.cost && s.text.length < had.text.length)) {

@@ -210,9 +210,9 @@ export interface TextPaint {
    * `textOutlineMinScreenSize` too, so it is stroked wherever its face has
    * outlines (`registerFontOutlines`); a glyph in a face without them is a
    * sampled distance field with no geometry to stroke, and it renders
-   * unstroked. `width` is in world units —
-   * it does not scale with `fontSize`, though `fit: 'shrink'` scales it, and its
-   * dash, with the rest of the text.
+   * unstroked. Use a number for a world-unit width or `{ px: 2 }` for a
+   * screen-pixel width. Width is independent of `fontSize`, though
+   * `fit: 'shrink'` scales the stroke width and dashes with the text.
    */
   stroke?: Stroke | null;
 }
@@ -224,14 +224,14 @@ export interface TextPaint {
  * `scale` is the view scale any `{ px }` size resolves against — the same
  * mean-of-the-axes factor `resolveScreenLength` takes.
  *
- * With no style and no paint it returns {@link DEFAULT_TEXT_STYLE} itself,
- * which is frozen: copy it before writing to it.
+ * Copy the returned style before editing it. With no style and no paint it
+ * shares the frozen {@link DEFAULT_TEXT_STYLE}.
  */
 export function resolveTextStyle(
   style?: TextStyle,
   paint?: TextPaint,
   scale = 1,
-): ResolvedTextStyle {
+): Readonly<ResolvedTextStyle> {
   if (!style && resolveFill(paint?.fill) === null && (paint?.stroke ?? undefined) === undefined) {
     return DEFAULT_TEXT_STYLE;
   }
