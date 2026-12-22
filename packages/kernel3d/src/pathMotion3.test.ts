@@ -100,6 +100,7 @@ describe('pathMotion3', () => {
   });
 
   it('refuses a 2D table', () => {
+    // @ts-expect-error The table must be a 3D one.
     expect(() => pathMotion3({ ...PATH, dim: 2 }, { descriptor: STUB })).toThrow(/pathMotion/);
   });
 });
