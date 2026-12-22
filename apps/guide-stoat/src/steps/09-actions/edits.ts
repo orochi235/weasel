@@ -93,6 +93,6 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
 /** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
 export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
   const data = scene.get(id)?.data;
-  if (data?.role !== 'box') return;
+  if (data?.role !== 'box' || scene.isLocked(id)) return;
   scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
 }
