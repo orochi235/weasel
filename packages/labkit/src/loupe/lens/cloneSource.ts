@@ -90,10 +90,12 @@ function mirrorState(root: Element, copy: Element): void {
     if (!target) return;
     if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop;
     if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft;
-    target.toggleAttribute(
-      POPOVER_OPEN_ATTR,
-      source.hasAttribute('popover') && popoverOpen(source),
-    );
+    const popover = source.getAttribute('popover');
+    const showing = popover !== null && popoverOpen(source);
+    target.toggleAttribute(POPOVER_OPEN_ATTR, showing);
+    if (showing) target.removeAttribute('popover');
+    else if (popover !== null && target.getAttribute('popover') !== popover)
+      target.setAttribute('popover', popover);
     // By tag, not `instanceof`: a root in a story's frame holds that frame's window's elements.
     if (isInput(source) && isInput(target)) {
       if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
