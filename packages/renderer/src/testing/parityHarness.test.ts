@@ -225,12 +225,20 @@ it('disposes an opening pair during validation and rejects the open', async () =
   }) as typeof HTMLCanvasElement.prototype.getContext);
   const dispose = vi.spyOn(WeaselRenderer.prototype, 'dispose');
   const popErrorScope = device.popErrorScope.bind(device);
-  vi.spyOn(device, 'popErrorScope').mockImplementation(async () => {
-    closeBackends();
-    expect(dispose).toHaveBeenCalledTimes(2);
-    return popErrorScope();
+  const validating = Promise.withResolvers<void>();
+  const validation = Promise.withResolvers<void>();
+  vi.spyOn(device, 'popErrorScope').mockImplementationOnce(async () => {
+    const error = await popErrorScope();
+    validating.resolve();
+    await validation.promise;
+    return error;
   });
-  await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('backends closed during setup');
+  const opening = openBackends({ width: 4, height: 4, dpr: 1 });
+  await validating.promise;
+  closeBackends();
+  expect(dispose).toHaveBeenCalledTimes(2);
+  validation.resolve();
+  await expect(opening).rejects.toThrow('backends closed during setup');
   expect(dispose).toHaveBeenCalledTimes(2);
 });
 
@@ -257,4 +265,24 @@ it('fails a matching comparison when the device raised a validation error', asyn
   device.createRenderPipeline({} as GPURenderPipelineDescriptor);
   const pixel = new Uint8Array(4);
   expect(() => report('matching frame', diff(pixel, pixel, 1))).toThrow(/WebGPU errors:.*invalid pipeline/);
+});
+
+it('resizes both parity drawing buffers with their renderers', async () => {
+  const { gl } = createGLRecorder();
+  await parityDevice();
+  const fake = requested[0];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    if (kind !== 'webgl2') return fake.contextOf(this);
+    Object.defineProperties(gl, {
+      canvas: { configurable: true, value: this },
+      drawingBufferWidth: { configurable: true, get: () => this.width },
+      drawingBufferHeight: { configurable: true, get: () => this.height },
+    });
+    return gl;
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  const backends = await openBackends({ width: 4, height: 4, dpr: 1 });
+  for (const renderer of [backends.gl, backends.gpu]) renderer.resize({ width: 8, height: 6, dpr: 1 });
+  const frame = await renderEach(backends, []);
+  expect(frame.gl).toHaveLength(8 * 6 * 4);
+  expect(frame.gpu).toHaveLength(frame.gl.length);
 });
