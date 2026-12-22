@@ -123,7 +123,7 @@ export interface RenderLayer<TData> {
    * Keep this world-space layer as a tile pyramid: its pixels baked into tiles at power-of-two
    * scales, so a zoom draws from tiles and bakes only what is missing, under the canvas's frame
    * budget. See {@link TileOptions}. A screen-space layer cannot be tiled, and draws live with a
-   * warning; one with `effects` draws live. `deps` must not read the view: their moving stales every tile.
+   * warning. Layers with `effects` or commands that blend against the layer's backdrop draw live. `deps` must not read the view: their moving stales every tile.
    */
   tiles?: TileOptions;
   /** This layer draws layers of its own, some of them tiled: its `draw` is handed `dims.tiles` to draw them

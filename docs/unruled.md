@@ -6319,3 +6319,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): An empty visible layer participates in its group when the composite changes
   uncovered pixels. A hidden layer or a layer whose draw failed contributes no pass.
+
+- 2026-12-22 (the fixer's call): A tiled layer whose commands blend against the layer's backdrop draws live
+  until its content changes. A blend inside its own isolated buffer can still be tiled.

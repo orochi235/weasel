@@ -2,7 +2,7 @@
  * A canvas's tiled layers: a tile pyramid per layer, baked through the canvas's own renderer under
  * one frame budget, and drawn as tile quads in place of the layer's commands.
  */
-import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
+import { isOwnComposite, type DrawCommand, type TileTexture } from '@weasel-js/renderer';
 import { createPlaneScheme, planeFloor, TilePyramid, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
 import { sameList } from '@weasel-js/registry';
 import type { View } from 'core/viewport/view';
@@ -50,7 +50,7 @@ export interface TileHost {
 }
 
 type Pyramid = TilePyramid<PlaneTileKey, PlaneTileView, TileTexture>;
-interface LayerTiles { pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
+interface LayerTiles { backdrop: boolean; pyramid: Pyramid; bakes: TileBakes; tilePx: number; live: { opts: TileOptions }; seen: boolean; last: View | null; deps: readonly unknown[] | undefined }
 
 /** The world box `view` shows on a `dims` canvas, `[x0, y0, x1, y1]`. */
 function worldBox(view: View, dims: LayerDims): number[] {
@@ -66,6 +66,13 @@ export type { TileBaker } from './tileSplit';
 function shareOf(given: TileBudgetOptions) {
   const share = { ...DEFAULT_TILE_BUDGET, ...given };
   return { ...share, given, paused: !(share.tiles > 0 && share.ms > 0) };
+}
+
+const NEEDS_BACKDROP = Symbol('tile needs the layer backdrop');
+
+function needsBackdrop(commands: readonly DrawCommand[]): boolean {
+  return commands.some((cmd) => cmd.kind === 'group'
+    && (isOwnComposite(cmd.composite) || (!cmd.isolate && !cmd.effects?.length && needsBackdrop(cmd.children))));
 }
 
 /** The tiles `layers` keeps for `id` under `opts`, made by `make` the first time or when their tile size changes. */
@@ -147,13 +154,20 @@ export function createTileHost(
       const kept = layers.get(layerId);
       const priorSource = kept?.live.opts.damage;
       const l = pyramidFor(layerId, opts);
-      const depsMoved = deps !== undefined && l.deps !== undefined && !sameList(l.deps, deps, Object.is);
+      const depsMoved = l === kept && (deps === undefined || l.deps === undefined
+        ? deps !== l.deps : !sameList(l.deps, deps, Object.is));
       // Another damage source reports none of what changed before it: nothing held can be trusted.
       const sourceMoved = l === kept && priorSource !== opts.damage;
-      if (deps !== undefined) l.deps = deps;
+      l.deps = deps;
       const { pyramid, tilePx } = l;
       const damage = opts.damage && damageOf(opts.damage);
       takeDamage(l, depsMoved || sourceMoved ? 'all' : damage ?? [], opts.damage?.reachPx?.bind(opts.damage));
+      if (depsMoved || sourceMoved || damage?.length) l.backdrop = false;
+      const drawLive = () => {
+        stats.liveDraws++;
+        return draw(view, dims);
+      };
+      if (l.backdrop) return drawLive();
 
       const scheme = pyramid.cache.scheme;
       const box = worldBox(view, dims);
@@ -165,21 +179,30 @@ export function createTileHost(
       const spent = share.paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
       const bake = (key: PlaneTileKey) => {
         const b0 = clock();
-        const tile = l.bakes.bake(key, draw, t0 + ms, pyramid.frame);
+        const tile = l.bakes.bake(key, (at, size) => {
+          const commands = draw(at, size);
+          if (needsBackdrop(commands)) throw NEEDS_BACKDROP;
+          return commands;
+        }, t0 + ms, pyramid.frame);
         stats.bakeMs += clock() - b0;
         if (tile) stats.baked++;
         return tile;
       };
-      const frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
-        ms, tiles: spent ? 0 : Math.max(1, share.tiles - asked), clock,
-      });
+      let frame;
+      try {
+        frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
+          ms, tiles: spent ? 0 : Math.max(1, share.tiles - asked), clock,
+        });
+      } catch (error) {
+        if (error !== NEEDS_BACKDROP) throw error;
+        clearLayer(l);
+        l.backdrop = true;
+        return drawLive();
+      }
       l.bakes.prune(pyramid.frame);
       asked += frame.baked;
       if ((frame.pending > 0 && !share.paused) || frame.fading || l.bakes.inFlight) owes = true;
-      if (frame.live) {
-        stats.liveDraws++;
-        return draw(view, dims);
-      }
+      if (frame.live) return drawLive();
       // An edit in progress draws live through the spots its stale tiles show in, while they cover little
       // of the screen, in place of their quads, which still show what the edit moved; they rebake once it holds still.
       const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { key: PlaneTileKey; ring?: boolean }[] })
@@ -237,7 +260,7 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
       return b ? planeFloor(scheme, tilePx, b, live.opts.floorTiles ?? 2) : [];
     },
   });
-  return { pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock, (k) => pyramid.restartBake(k)), tilePx, live, seen: true, last: null, deps: undefined };
+  return { backdrop: false, pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock, (k) => pyramid.restartBake(k)), tilePx, live, seen: true, last: null, deps: undefined };
 }
 
 /** Free what a layer's tiles hold. */
