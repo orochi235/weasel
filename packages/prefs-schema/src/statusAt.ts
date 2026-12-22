@@ -200,8 +200,8 @@ function statusInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwn
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return status;
     const inItem = deferEntryConditions(holds);
-    const [key, inner] = prefEntrySplit(leaf, rest);
-    const at = `${path}.${key}`;
+    const [, inner] = prefEntrySplit(leaf, rest);
+    const at = `${path}.${inner === undefined ? rest : rest.slice(0, rest.length - inner.length - 1)}`;
     const sits = prefStatusIn(owner, at, inItem);
     const entry = prefStatusUnder(sits, { enableIf: item.enableIf }, inItem);
     if (inner === undefined) return entry;

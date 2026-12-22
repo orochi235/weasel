@@ -1,9 +1,10 @@
+import { getOwn } from '@weasel-js/registry';
 // Who answers a condition: a judge, made from a way to read values.
 
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValueAt } from './helpers';
-import { fieldHolding, prefSchemaHolding } from './holding';
+import { fieldHolding, prefEntrySplit, prefFirstEntrySplit, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
 import { prefListHeld, type PrefList } from './list';
@@ -149,7 +150,7 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
  * draws them blank.
  */
 function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
-  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf as Partial<PrefList | PrefMap>, value, rest, read);
+  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read);
   if (leaf.kind === 'union') {
     const variant = prefVariantOf(leaf as PrefUnion, value);
     return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read);
@@ -166,11 +167,13 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
 }
 
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
-function entryAt({ item }: Partial<PrefList | PrefMap>, value: unknown, rest: string, read: Read): unknown {
-  const dot = rest.indexOf('.');
-  const key = dot < 0 ? rest : rest.slice(0, dot);
-  if (item === undefined || typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) return prefValueAt(value, rest);
-  return entryValue({ item, value: (value as Record<string, unknown>)[key] }, dot < 0 ? '' : rest.slice(dot + 1), read);
+function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read): unknown {
+  const { item } = leaf as Partial<PrefList | PrefMap>;
+  if (item === undefined || typeof value !== 'object' || value === null) return prefValueAt(value, rest);
+  let [key, inner] = prefEntrySplit(leaf, rest);
+  if (!Object.hasOwn(value, key)) [key, inner] = prefFirstEntrySplit(leaf, rest);
+  if (!Object.hasOwn(value, key)) return undefined;
+  return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read);
 }
 
 /**
