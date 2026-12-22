@@ -51,6 +51,11 @@ export function createRelay({ wake }: RelayOptions): Relay {
     if (t && !t.panel && t.frames.size === 0) tabs.delete(id);
   };
 
+  function notify(t: Tab, message: PageMessage): void {
+    const session = t.yo?.session;
+    t.panel?.postMessage(session === undefined ? message : { ...message, session });
+  }
+
   function fromPage(t: Tab, frameId: number, frame: Frame, raw: PageMessage): void {
     const message = scopePageMessage(frameId, raw);
     // Another panel's session on the frame's page: drop its traffic, but pass its `sup` on, which tells this panel
@@ -70,10 +75,10 @@ export function createRelay({ wake }: RelayOptions): Relay {
         return;
       }
       for (const id of before.keys()) {
-        if (!frame.roots.has(id)) t.panel?.postMessage({ type: 'root-removed', protocol: message.protocol, rootId: id });
+        if (!frame.roots.has(id)) notify(t, { type: 'root-removed', protocol: message.protocol, rootId: id });
       }
       for (const root of frame.roots.values()) {
-        if (!before.has(root.id)) t.panel?.postMessage({ type: 'root-added', protocol: message.protocol, root });
+        if (!before.has(root.id)) notify(t, { type: 'root-added', protocol: message.protocol, root });
       }
       return;
     }
@@ -109,23 +114,23 @@ export function createRelay({ wake }: RelayOptions): Relay {
     if (frame) {
       frame.asked.set(message.requestId, message.rootId);
       frame.port.postMessage({ ...message, rootId });
-    } else t.panel?.postMessage({
+    } else notify(t, {
       type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId,
       message: `weasel devtools: no frame ${frameId} in this tab`,
-    } satisfies PageMessage);
+    });
   }
 
   /** Tell the panel what went with a frame: an error for each request it never answered, then its roots. */
   function drop(t: Tab, frameId: number, frame: Frame): void {
     for (const requestId of frame.asked.keys()) {
-      t.panel?.postMessage({
+      notify(t, {
         type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId,
         message: `weasel devtools: frame ${frameId} went before it answered`,
-      } satisfies PageMessage);
+      });
     }
     frame.asked.clear();
     for (const rootId of frame.roots.keys()) {
-      t.panel?.postMessage({ type: 'root-removed', protocol: DEVTOOLS_PROTOCOL, rootId } satisfies PageMessage);
+      notify(t, { type: 'root-removed', protocol: DEVTOOLS_PROTOCOL, rootId });
     }
     frame.roots.clear();
   }
