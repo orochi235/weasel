@@ -31,20 +31,23 @@ export function fitAffine(from: ArrayLike<number>, to: ArrayLike<number>): Affin
   const swap = syy > sxx;
   const major = swap ? syy : sxx;
   const projection = sxy / major;
+  const projectedU = (swap ? syu : sxu) / major;
+  const projectedV = (swap ? syv : sxv) / major;
   let residual = 0, ru = 0, rv = 0;
   for (let i = 0; i < n; i++) {
     const x = from[2 * i] - fx, y = from[2 * i + 1] - fy;
-    const orthogonal = swap ? x - projection * y : y - projection * x;
+    const primary = swap ? y : x;
+    const orthogonal = (swap ? x : y) - projection * primary;
     residual += orthogonal * orthogonal;
-    ru += orthogonal * (to[2 * i] - tx);
-    rv += orthogonal * (to[2 * i + 1] - ty);
+    ru += orthogonal * (to[2 * i] - tx - projectedU * primary);
+    rv += orthogonal * (to[2 * i + 1] - ty - projectedV * primary);
   }
   let a = (sxu + syv) / spread, b = (sxv - syu) / spread;
   let c = -b, d = a;
   if (residual > noise * noise * spread) {
     const minorU = ru / residual, minorV = rv / residual;
-    const majorU = (swap ? syu : sxu) / major - projection * minorU;
-    const majorV = (swap ? syv : sxv) / major - projection * minorV;
+    const majorU = projectedU - projection * minorU;
+    const majorV = projectedV - projection * minorV;
     [a, b, c, d] = swap ? [minorU, minorV, majorU, majorV] : [majorU, majorV, minorU, minorV];
   }
   return [a, b, c, d, tx - a * fx - c * fy, ty - b * fx - d * fy];
