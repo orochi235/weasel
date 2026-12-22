@@ -133,16 +133,39 @@ function openGlContext(canvas: HTMLCanvasElement, antialias?: boolean): WebGL2Re
   return context;
 }
 
-const opened: Backends[] = [];
+interface OpeningBackend {
+  readonly glContext: WebGL2RenderingContext;
+  readonly canvas: HTMLCanvasElement;
+  gl?: WeaselRenderer;
+  gpu?: WeaselRenderer;
+}
+
+const opened = new Set<OpeningBackend>();
+let teardownGeneration = 0;
+
+function disposeBackend(b: OpeningBackend): void {
+  if (!opened.delete(b)) return;
+  b.gl?.dispose();
+  b.gpu?.dispose();
+  b.glContext.getExtension('WEBGL_lose_context')?.loseContext();
+  if (b.gpu) (b.canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
+}
+
+function requireOpen(generation: number): void {
+  if (generation !== teardownGeneration) throw new Error('parity: backends closed during setup');
+}
 
 export async function openBackends({ width, height, dpr, antialias = false }: ParitySize): Promise<Backends> {
+  const generation = teardownGeneration;
   const gpuDevice = await parityDevice();
+  requireOpen(generation);
   const glCanvas = document.createElement('canvas');
   glCanvas.width = Math.round(width * dpr);
   glCanvas.height = Math.round(height * dpr);
   const glContext = openGlContext(glCanvas, antialias);
   const canvas = document.createElement('canvas');
-  const built: { gl?: WeaselRenderer; gpu?: WeaselRenderer } = {};
+  const built: OpeningBackend = { glContext, canvas };
+  opened.add(built);
   try {
     const b = await scoped(gpuDevice, 'building the renderer', (): Backends => {
       const gl = new WeaselRenderer({ gl: glContext, canvas: glCanvas, width, height, dpr });
@@ -155,28 +178,18 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
         get height() { return glContext.drawingBufferHeight; },
       };
     });
-    opened.push(b);
+    requireOpen(generation);
     return b;
   } catch (err) {
-    built.gl?.dispose();
-    glContext.getExtension('WEBGL_lose_context')?.loseContext();
-    if (built.gpu) {
-      built.gpu.dispose();
-      (canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
-    }
+    disposeBackend(built);
     throw err;
   }
 }
 
-/** Dispose every renderer `openBackends` built, and let go of both
- *  contexts now rather than at collection: a page holds only so many. */
+/** Dispose all backend pairs, including those still awaiting validation. */
 export function closeBackends(): void {
-  for (const b of opened.splice(0)) {
-    b.gl.dispose();
-    b.gpu.dispose();
-    b.glContext.getExtension('WEBGL_lose_context')?.loseContext();
-    (b.canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
-  }
+  teardownGeneration++;
+  for (const b of opened) disposeBackend(b);
 }
 
 /** Destroy the shared device, once a file is done with it. */

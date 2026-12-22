@@ -19,9 +19,10 @@ beforeEach(() => {
   });
 });
 
-const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped, takeErrors } = await import('./parityHarness');
+const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, scoped, takeErrors } = await import('./parityHarness');
 
 afterEach(() => {
+  closeBackends();
   releaseDevice();
   takeErrors();
   requested.length = 0;
@@ -205,4 +206,30 @@ it('allows a scoped callback to await a nested scope on the same device', async 
     });
   });
   expect(takeErrors()).toEqual(['inner: invalid pipeline']);
+});
+
+it('cancels an opening pair before acquiring contexts if teardown runs during device setup', async () => {
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const opening = openBackends({ width: 4, height: 4, dpr: 1 });
+  closeBackends();
+  await expect(opening).rejects.toThrow('backends closed during setup');
+  expect(getContext).not.toHaveBeenCalled();
+});
+
+it('disposes an opening pair during validation and rejects the open', async () => {
+  const { gl } = createGLRecorder();
+  const device = await parityDevice();
+  const fake = requested[0];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    return kind === 'webgl2' ? gl : fake.contextOf(this);
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  const dispose = vi.spyOn(WeaselRenderer.prototype, 'dispose');
+  const popErrorScope = device.popErrorScope.bind(device);
+  vi.spyOn(device, 'popErrorScope').mockImplementation(async () => {
+    closeBackends();
+    expect(dispose).toHaveBeenCalledTimes(2);
+    return popErrorScope();
+  });
+  await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('backends closed during setup');
+  expect(dispose).toHaveBeenCalledTimes(2);
 });
