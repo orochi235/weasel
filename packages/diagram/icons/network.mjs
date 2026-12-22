@@ -27,6 +27,7 @@ const CLOUD = 'M5.625 15.625H14.375A3.75 3.75 0 0 0 15 8.2A5 5 0 0 0 5.6 7.6A4 4
 export const NETWORK = {
   server: `<path d="${SERVER}M8.125 5H11.875M8.125 7.5H11.875" stroke-linejoin="miter"/><path d="M11 14.375A1 1 0 1 1 9 14.375A1 1 0 1 1 11 14.375Z" fill="currentColor" stroke="none"/>`,
   database: `<path d="${db.body}"/><path d="${db.rim}"/>`,
+  disk: `<path d="M3.125 1.875H16.875V18.125H3.125Z${circle(10, 8.125, 4.375)}M10 8.125l4.375 6.25"/>`,
   cloud: `<path d="${CLOUD}"/>`,
   // Heads on the crossing would merge into one bar at chrome size, so the glyph crosses bare strokes.
   router: `<path d="${router.body}"/><path d="${router.rim}"/><path d="M7.5 10.625 12.5 15M7.5 15 12.5 10.625"/>`,

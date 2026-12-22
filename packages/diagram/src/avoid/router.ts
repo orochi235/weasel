@@ -16,7 +16,7 @@ import { AVOID_DEFAULTS, type AvoidEdge, type AvoidInput, type AvoidObstacle, ty
 
 /** How one {@link AvoidRouter.update} runs. */
 export interface AvoidUpdateOptions {
-  /** A drag frame: route against the committed obstacles without replacing
+  /** A drag frame: route against the frame's obstacles without committing
    *  them, with no crossing penalty and no nudging. With nothing committed
    *  yet, every connector routes against `input`'s obstacles. */
   preview?: boolean;
@@ -106,9 +106,9 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   }
 
   /** Index what `input`, as committed, holds now, for the drag frames that follow. */
-  function indexForDrag(input: AvoidInput): void {
+  function indexForDrag(input: AvoidInput, supplied: readonly AvoidObstacle[]): void {
     const routes = new Map(input.edges.map((e) => [e.id, routeOf(e)]));
-    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin);
+    drag = new DragIndex(input, routes, opts.clearance, limitOf(input, opts.margin), opts.labelClearance, opts.margin, new Set(supplied.map((o) => o.id)));
     positions = new Map(input.edges.map((e, k) => [e.id, k]));
   }
 
@@ -127,7 +127,10 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       const frame = { index, dirty: [...byId.keys()], limit: limitOf(input, opts.margin) };
       return previewFrame(frame, (id) => byId.get(id), previews, opts, spent);
     }
-    return previewFrame(drag.frame(input.obstacles), (id) => edgeIn(input.edges, id), previews, opts, spent);
+    const frame = drag.frame(input.obstacles);
+    const dirty = new Set(frame.dirty);
+    for (const edge of input.edges) if (keys.get(edge.id) !== stopsKey(edge)) dirty.add(edge.id);
+    return previewFrame({ ...frame, dirty: [...dirty] }, (id) => edgeIn(input.edges, id), previews, opts, spent);
   }
 
   /** Route `dirty` around `obstacles`, which hold `input`'s labels as they stand, and commit. */
@@ -160,7 +163,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
     const edges = input.edges.map((e) => withRoute(e, out));
     const settled = [...input.obstacles, ...labelObstacles(edges, routeOf)];
     committed = new Map(settled.map((o) => [o.id, o]));
-    indexForDrag({ obstacles: settled, edges });
+    indexForDrag({ obstacles: settled, edges }, input.obstacles);
     return out;
   }
 
@@ -174,7 +177,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       for (const e of input.edges) keys.set(e.id, stopsKey(e));
       pathless.clear();
       previews.clear();
-      indexForDrag({ obstacles, edges: input.edges });
+      indexForDrag({ obstacles, edges: input.edges }, input.obstacles);
     },
     update(input, updateOpts = {}) {
       if (updateOpts.preview === true) return preview(input, updateOpts.budgetMs ?? Infinity);

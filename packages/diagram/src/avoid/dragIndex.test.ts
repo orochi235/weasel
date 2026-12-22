@@ -3,6 +3,23 @@ import { rectShape } from './avoidFixture';
 import { DragIndex } from './dragIndex';
 
 describe('DragIndex.frame', () => {
+  it('tracks membership changes, additions, removals, and their reversal', () => {
+    const region = { ...rectShape('region', 0, 0), kind: 'region' as const, members: new Set(['a']) };
+    const removed = rectShape('removed', 200, 0);
+    const added = rectShape('added', 400, 0);
+    const input = { obstacles: [region, removed], edges: [] };
+    const drag = new DragIndex(input, new Map(), 10, { x: -200, y: -200, width: 500, height: 460 });
+    const changed = { ...region, members: new Set(['b']) };
+    const frame = drag.frame([changed, added]);
+    expect(frame.index.get(region.id)?.obstacle).toBe(changed);
+    expect(frame.index.get(added.id)?.obstacle).toBe(added);
+    expect(frame.index.get(removed.id)).toBeUndefined();
+    const reverted = drag.frame(input.obstacles);
+    expect(reverted.index.get(region.id)?.obstacle).toBe(region);
+    expect(reverted.index.get(removed.id)?.obstacle).toBe(removed);
+    expect(reverted.index.get(added.id)).toBeUndefined();
+  });
+
   it('keeps a moved box that is not finite out of the search limit', () => {
     const a = rectShape('a', 0, 0);
     const limit = { x: -200, y: -200, width: 500, height: 460 };

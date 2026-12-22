@@ -44,6 +44,15 @@ function load(on = true) {
 const hopsOf = (scene: HopScene, id: string) => (scene.get(id as never)!.data as { diagram: DiagramEdge }).diagram.hops;
 
 describe('line jumps in a scene', () => {
+  it('removes a hop when a dependency-only retarget takes its crossed edge away', () => {
+    const { scene } = load(false);
+    scene.add(box('e', 150, 0) as never);
+    scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+    expect(hopsOf(scene, 'cd')).toHaveLength(1);
+    scene.setDependsOn('ab' as never, ['a', 'e'] as never);
+    expect(hopsOf(scene, 'cd')).toBeUndefined();
+  });
+
   it('writes nothing on install, and turning them on hops the upper connector in that one entry', () => {
     const { scene } = load(false);
     expect(hopsOf(scene, 'cd')).toBeUndefined();
@@ -104,6 +113,15 @@ describe('line jumps in a scene', () => {
     scene.reorder('ab' as never, 5);
     expect(hopsOf(scene, 'cd')).toBeUndefined();
     expect(hopsOf(scene, 'ab')).toEqual([{ at: { x: 250, y: 30 }, over: ['cd'], r: 5 }]);
+  });
+
+  it('removes a hop when a dependency-only retarget takes its crossed edge away', () => {
+    const { scene } = load(false);
+    scene.add(box('e', 150, 0) as never);
+    scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+    expect(hopsOf(scene, 'cd')).toHaveLength(1);
+    scene.setDependsOn('ab' as never, ['a', 'e'] as never);
+    expect(hopsOf(scene, 'cd')).toBeUndefined();
   });
 
   it('writes nothing while off', () => {

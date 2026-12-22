@@ -247,3 +247,25 @@ describe('a locked connector', () => {
     expect(router.update(input, { preview: true }).has('held')).toBe(false);
   });
 });
+
+it('extends a rotated port stub past its own inflated obstacle', () => {
+  const a = rectShape('a', -56, -56, 112, 112);
+  const b = rectShape('b', 300, -30);
+  const edge = {
+    ...edgeBetween('ab', a, b, 'e', 'w'),
+    from: { node: a.id, ports: [{ point: { x: 35, y: 35 }, normal: { x: Math.SQRT1_2, y: Math.SQRT1_2 } }] },
+  };
+  const route = createAvoidRouter().update({ obstacles: [a, b], edges: [edge] }).get(edge.id);
+  expect(route?.[0]?.x).toBeGreaterThan(66);
+  expect(route?.[0]?.y).toBeGreaterThan(66);
+});
+
+it('uses a clear alternative to a stub that crosses another connector’s label', () => {
+  const a = rectShape('a', 0, 0);
+  const b = rectShape('b', 300, 0);
+  const label: AvoidObstacle = { ...rectShape('label', 102, 20, 8, 20), kind: 'label', edge: 'other' };
+  const edge = edgeBetween('ab', a, b, 'en', 'w');
+  const route = createAvoidRouter({ labelClearance: 0 }).update({ obstacles: [a, b, label], edges: [edge] }).get(edge.id);
+  expect(route?.[0]?.x).toBe(50);
+  expect(route?.[0]?.y).toBeLessThan(0);
+});
