@@ -35,6 +35,7 @@ import { useCameraWheelSlot } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { usePublishCamera } from './cameraRegistry';
+import { useCameraPointerDemand } from './cameraPointerDemand';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clientSize } from './hostBox';
 import { orbitZoomView } from './orbitZoom';
@@ -278,7 +279,7 @@ function OrbitDispatch({
 
   // Only what its host passes down: a 3D camera has no 2D contributions of its own.
   const routed = useCameraContributions(undefined, registry, zoomView, hostRef);
-  const contributed = routed.entriesById.size > 0;
+  const presses = useCameraPointerDemand(registry, routed.entriesById);
   useGestureDispatcher({
     canvasRef: hostRef,
     actions: registry,
@@ -290,11 +291,11 @@ function OrbitDispatch({
     ),
     channels: useMemo(
       () => ({
-        pointer: drag || homes || touchPinch || contributed,
+        pointer: presses,
         ingest: false,
         contextMenu: labMenu !== null,
       }),
-      [drag, homes, touchPinch, labMenu, contributed],
+      [presses, labMenu],
     ),
   });
 

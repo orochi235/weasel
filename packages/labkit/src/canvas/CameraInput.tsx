@@ -27,6 +27,7 @@ import { useCameraActions } from './cameraActions';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures } from './cameraGestures';
 import { usePublishCamera } from './cameraRegistry';
+import { useCameraPointerDemand } from './cameraPointerDemand';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from './cameraView';
 import { clientToHost, hostBox, hostToClient } from './hostBox';
@@ -224,7 +225,7 @@ function CameraDispatch({
   });
 
   useCameraActions(registry, {
-    gestures: { drag, wheel, padPinch, touchPinch, taps, homes },
+    gestures: { drag, wheel, padPinch, touchPinch, taps: taps && onTap !== undefined, homes },
     labMenu: Boolean(labMenu),
     onTap: (world) => onTapRef.current?.(frameLocalToWorld(world, frameRef.current)),
     onHome: () => onHomeRef.current?.(),
@@ -233,7 +234,7 @@ function CameraDispatch({
   const routed = useCameraContributions(contributions, registry, camera, hostRef);
   // A press opens a gesture and captures the pointer, which takes the click from the content under it: only a camera
   // with something to do with a press listens for one.
-  const presses = drag || touchPinch || taps || homes || routed.entriesById.size > 0;
+  const presses = useCameraPointerDemand(registry, routed.entriesById);
   const channels = useMemo(
     () => ({ pointer: presses, hover: true, contextMenu: Boolean(labMenu), ingest: false }),
     [presses, labMenu],
