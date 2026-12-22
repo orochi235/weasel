@@ -9,8 +9,8 @@ describe('createDomMeasureEnv', () => {
     let font = '';
     const fake = {
       set font(value: string) { if (!value.includes('var(')) font = value; },
-      measureText: () => {
-        fonts.push(font);
+      measureText: (text: string) => {
+        if (text === 'a') fonts.push(font);
         return { width: 10, fontBoundingBoxAscent: 8, fontBoundingBoxDescent: 2, actualBoundingBoxAscent: 7 };
       },
     };
@@ -27,8 +27,8 @@ describe('createDomMeasureEnv', () => {
     let font = '';
     const fake = {
       set font(value: string) { font = value; },
-      measureText: () => {
-        fonts.push(font);
+      measureText: (text: string) => {
+        if (text === 'a') fonts.push(font);
         return { width: 1, fontBoundingBoxAscent: 1, fontBoundingBoxDescent: 0 };
       },
     };
