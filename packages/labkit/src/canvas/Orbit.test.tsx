@@ -56,6 +56,11 @@ function mount(gestures?: CameraGestures, extra: Partial<OrbitProps> = {}) {
   return { host, seen, last: () => seen.at(-1), published };
 }
 
+/** The element around the scene, which carries the camera's touch policy. */
+function sceneOf(host: Element): HTMLElement {
+  return host.querySelector('.lk-orbit__scene') as HTMLElement;
+}
+
 function pointer(el: Element, type: string, x: number, y: number, init: PointerEventInit = {}) {
   el.dispatchEvent(
     new PointerEvent(type, {
@@ -146,7 +151,7 @@ describe('<Orbit>', () => {
     expect(wheel(host)).toBe(false);
     drag(host);
     expect(seen).toEqual([]);
-    expect(host.dataset.lkTouch).toBe('auto');
+    expect(sceneOf(host).dataset.lkTouch).toBe('auto');
   });
 
   it('keeps the trackpad pinch when told to leave every press alone', () => {
@@ -155,7 +160,7 @@ describe('<Orbit>', () => {
     expect(seen).toHaveLength(1);
     drag(host);
     expect(seen).toHaveLength(1);
-    expect(host.dataset.lkTouch).toBe('auto');
+    expect(sceneOf(host).dataset.lkTouch).toBe('auto');
   });
 
   it('takes its gestures on the viewport it is given, and leaves the rest of its element', () => {
