@@ -160,7 +160,7 @@ describe('writeCommands', () => {
       const [cmds, box] = rasterize.mock.calls[0] as unknown as [DrawCommand[], { width: number; height: number }];
       expect(cmds).toHaveLength(1);
       expect(cmds[0]).toMatchObject({ kind: 'group', children: [{ kind: 'path', path: rect, fill }] });
-      const colored = { ...cmd, vertexColors: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1] };
+      const colored = { ...cmd, fill, vertexColors: [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1] };
       expect((await render([colored], { rasterize })).skipped).toEqual([]);
       expect((rasterize.mock.calls[1] as unknown as [DrawCommand[]])[0]).toMatchObject([{ children: [{ vertexColors: colored.vertexColors }] }]);
       expect((cmds[0] as { children: { stroke?: unknown }[] }).children[0].stroke).toBeUndefined();
