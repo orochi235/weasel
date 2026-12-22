@@ -28,6 +28,7 @@ import { FunctionLayer } from './FunctionLayer';
 import { useLatest } from '@weasel-js/react';
 import type { Edit } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
+import { trackedIndex } from './gestureTarget';
 import { pointsPart, type PointsPart } from './pointsPart';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
@@ -86,6 +87,18 @@ interface PointsEdit {
   at: readonly ControlPoint[];
 }
 
+type HeldAnchor = {
+  point: ControlPoint;
+  index: number;
+  count: number;
+  driven: PointsEdit | null;
+};
+
+function heldState(value: readonly ControlPoint[], held: HeldAnchor): FunctionLayerState {
+  if (held.driven) return held.driven.part.overlay(value, [held.point]);
+  return { points: value, activeIndex: trackedIndex(value, held.point, held.index, held.count) };
+}
+
 /**
  * Editable curve through a list of control points: drag anchors, click to
  * insert, right-click to delete, with optional built-in undo.
@@ -117,9 +130,11 @@ export function CurveEditor(props: CurveEditorProps) {
   // The layer's state is local only while an anchor is held, so a drag advances without the consumer writing `value`
   // back on every move. Outside one, and once the drag's edit has ended under it, `value` is what is drawn, including
   // when the consumer declined or normalized what it was offered.
-  const [held, setHeld] = useState<{ state: FunctionLayerState; edit: PointsEdit['edit'] } | null>(null);
+  const [held, setHeld] = useState<HeldAnchor | null>(null);
   const idle = useMemo<FunctionLayerState>(() => ({ points: value, activeIndex: null }), [value]);
-  const layerState = held && held.edit?.open !== false ? held.state : idle;
+  const layerState = useMemo(() => (
+    held && held.driven?.edit?.open !== false ? heldState(value, held) : idle
+  ), [held, idle, value]);
   const layerStateRef = useLatest(layerState);
 
   const handleLayerChange = useCallback((next: FunctionLayerState) => {
@@ -131,9 +146,12 @@ export function CurveEditor(props: CurveEditorProps) {
       }
       const { edit, part } = driven.current;
       driven.current.at = next.points;
-      edit?.input(part.of(next.points));
+      edit?.input(part.of(next.points, next.activeIndex));
     }
-    setHeld(next.activeIndex === null ? null : { state: next, edit: driven.current?.edit ?? null });
+    const index = next.activeIndex;
+    setHeld(index === null ? null : {
+      point: next.points[index], index, count: next.points.length, driven: driven.current,
+    });
   }, [edits, layerStateRef]);
 
   // Committed as the consumer last wrote it: a drag draws the pointer, not `value`, so what it wrote back for the last
