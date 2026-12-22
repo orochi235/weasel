@@ -52,7 +52,7 @@ function stillReachable(button: ButtonElement, access: ControlAccess): ButtonEle
   return cloneElement(button as ReactElement<Record<string, unknown>>, {
     disabled: false,
     ...(access.state === 'disabled' ? { 'aria-disabled': true, 'data-disabled': '' } : { 'data-readonly': '' }),
-    'aria-description': access.reason,
+    ...(access.reason === undefined ? {} : { 'aria-description': access.reason }),
     ...droppedHeldHandlers(button.props),
     onClick: refuse,
     draggable: undefined,
