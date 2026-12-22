@@ -36,11 +36,13 @@ type ButtonElement = ReactElement<DOMAttributes<HTMLButtonElement> & { disabled?
 
 const refuse = (e: SyntheticEvent) => e.preventDefault();
 
-/** The press and drag handlers a held button drops, in both phases: a capture handler runs before `onClick` refuses. */
-const PRESSES = ['PointerDown', 'PointerUp', 'MouseDown', 'MouseUp', 'TouchStart', 'TouchMove', 'TouchEnd', 'DoubleClick', 'AuxClick', 'DragStart'];
-export const DROPPED_PRESSES: Readonly<Record<string, undefined>> = Object.fromEntries(
-  [...PRESSES, 'Click'].flatMap((name) => [`on${name}`, `on${name}Capture`]).map((key) => [key, undefined]),
-);
+const REACHABLE_HANDLER = /^on(?:Focus|Blur|MouseEnter|MouseLeave|MouseOver|MouseOut|PointerEnter|PointerLeave|PointerOver|PointerOut|KeyDown|KeyUp|KeyPress)(?:Capture)?$/;
+
+export function droppedHeldHandlers(props: object): Record<string, undefined> {
+  return Object.fromEntries(Object.keys(props)
+    .filter((key) => /^on[A-Z]/.test(key) && !REACHABLE_HANDLER.test(key))
+    .map((key) => [key, undefined]));
+}
 
 /** `button` held by `aria-disabled` or `data-readonly`, since native `disabled` takes it out of hover and focus and
  *  so out of its tooltip's reach. It drops every press and drag handler, capture phase included, and keeps its focus,
@@ -51,7 +53,7 @@ function stillReachable(button: ButtonElement, access: ControlAccess): ButtonEle
     disabled: false,
     ...(access.state === 'disabled' ? { 'aria-disabled': true, 'data-disabled': '' } : { 'data-readonly': '' }),
     'aria-description': access.reason,
-    ...DROPPED_PRESSES,
+    ...droppedHeldHandlers(button.props),
     onClick: refuse,
     draggable: undefined,
   }) as ButtonElement;
