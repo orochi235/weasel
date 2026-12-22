@@ -14,7 +14,7 @@ import { ribbonAligns } from './tessellate/stroke';
 import { widestStrokeWidth } from './tessellate/vertexWidths';
 import { windowTrim } from './trim/windowPolylines';
 import {
-  coordsOutOfMetric, polylineIntoMetric, type ScreenSpace, type StrokeSpaces,
+  coordsOutOfMetric, polylineIntoMetric, type ScreenSpace, type StrokeSpaces, type StrokeMetric,
 } from './tessellate/metric';
 
 /** Rotate + translate a marker's geometry onto its site, measured from
@@ -95,9 +95,12 @@ export function markerHeads(
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
+  metric = spaces.ribbon?.metric,
 ): MarkerHead[] {
   const origin = path.kind === 'polygon' ? path.origin : undefined;
-  return markerPlacements(path, stroke, strokeWidth, flattenTolerance, spaces).map((at) => {
+  return markerPlacements(
+    path, stroke, strokeWidth, flattenTolerance, spaces, markerPolylines(path, stroke, strokeWidth, flattenTolerance, metric),
+  ).map((at) => {
     const head = placed(markerShape(at.entry, at.size, stroke, flattenTolerance), at, origin);
     if (at.space) coordsOutOfMetric(head.coords, at.space.metric);
     const { entry, size, space } = at;
@@ -116,7 +119,7 @@ export function markerPlacements(
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
-  polylines: readonly Polyline[] = markerPolylines(path, stroke, strokeWidth, flattenTolerance),
+  polylines: readonly Polyline[] = markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
 ): MarkerPlacement[] {
   const refs = { start: stroke.markerStart, mid: stroke.markerMid, end: stroke.markerEnd };
   if (refs.start === undefined && refs.mid === undefined && refs.end === undefined) return [];
@@ -166,8 +169,9 @@ function warnUnknownMarker(key: string): void {
  *  aligned stroke cut from a ribbon twice as wide flattens at that width, as the ribbon does. */
 export function markerPolylines(
   path: Path, stroke: Stroke, strokeWidth: number, flattenTolerance: number | undefined,
+  metric?: StrokeMetric,
 ): Polyline[] {
-  const k = ribbonAligns(path, stroke) ? 1 : 2;
+  const k = ribbonAligns(path, stroke, metric) ? 1 : 2;
   return extractPolylines(path, strokeFlattening(flattenTolerance, k * widestStrokeWidth(strokeWidth, stroke.vertexWidths)));
 }
 

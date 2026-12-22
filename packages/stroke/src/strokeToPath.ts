@@ -108,7 +108,7 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
 
   const heads: PolygonPath[] = [];
   const holds = (paint: MarkerPaint) => (opts.markers === 'line' ? paint === 'line' : paint !== 'none');
-  for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance, spaces)) {
+  for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance, spaces, metric)) {
     if (holds(entry.fill ?? 'line')) heads.push(head);
     if (entry.outline && holds(entry.outline.paint ?? 'line')) {
       // A head's outline is as wide as the head is sized, so it is built in the head's space.

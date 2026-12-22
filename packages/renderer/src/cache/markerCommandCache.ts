@@ -110,7 +110,7 @@ export function cachedMarkerHeads(
     strokeWidth,
     // How finely the path is flattened, which is where a head sits on a curve.
     widestStrokeWidth(strokeWidth, stroke.vertexWidths),
-    ribbonAligns(path, stroke),
+    ribbonAligns(path, stroke, spaces.ribbon?.metric),
     flattenTolerance ?? '',
     markerGeneration(),
     refKey(stroke.markerStart),
@@ -124,7 +124,7 @@ export function cachedMarkerHeads(
   let entry = map.get(key);
   if (entry === undefined) {
     entry = {
-      polylines: markerPolylines(path, stroke, strokeWidth, flattenTolerance),
+      polylines: markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
       shapes: new Map(), paint: stroke.paint, draws: new Map(), trimKey: null, placements: [],
     };
     if (map.size >= STROKE_CONFIGS_PER_PATH) map.clear();
