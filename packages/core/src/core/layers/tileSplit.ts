@@ -84,7 +84,7 @@ export interface TileBakes {
   dispose(): void;
 }
 
-/** `dropped` hears of each part-baked tile thrown away, for whatever reason: its next bake starts over. */
+/** `dropped` hears of each bake request that leaves no tile or part in flight: its next bake starts over. */
 export function createTileBakes(
   baker: TileBaker, scheme: Scheme, tilePx: number, clock: () => number, dropped?: (key: PlaneTileKey) => void,
 ): TileBakes {
@@ -131,6 +131,10 @@ export function createTileBakes(
   return {
     bake(key, draw, deadline, frame) {
       const id = scheme.idOf(key);
+      const drop = () => {
+        dropped?.(key);
+        return null;
+      };
       // A tile part-baked and still wanted keeps its place, though another is asked for first while a pan
       // uncovers it: that one may only bake whole.
       const yields = part !== null && part.id !== id && wanted(part, frame);
@@ -139,11 +143,11 @@ export function createTileBakes(
         const cost = costAt(key.z);
         const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), yields ? 0 : FLOOR_MS);
         if (cost !== undefined && (fits || (!yields && !worthCutting(cost, area)))) {
-          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key))));
+          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key)))) ?? drop();
         }
-        if (yields) return null;
+        if (yields) return drop();
         const bake = baker.begin(size, viewToMat3(viewOf(scheme, key)));
-        if (!bake) return null;
+        if (!bake) return drop();
         part = { id, key, bake, todo: [[0, 0, size, size]], frame };
       }
       const p = part!;
@@ -180,7 +184,7 @@ export function createTileBakes(
       }
       if (p.todo.length > 0) return null;
       part = null;
-      return p.bake.finish();
+      return p.bake.finish() ?? drop();
     },
     damaged(boxes, reachPx) {
       if (!part) return null;
