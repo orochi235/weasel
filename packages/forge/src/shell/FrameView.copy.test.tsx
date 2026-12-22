@@ -65,7 +65,7 @@ type CopyProp = { readonly id: string; readonly main: HTMLElement; readonly glob
 /** A copy of the trial `t1`'s isolated story, or with `null` the trial's own view, its frame's half of the protocol
  *  played by the test. */
 async function mountCopy(copy: CopyProp | null = COPY): Promise<{
-  frame: Channel<ToFrame, FromFrame>; sent: ToFrame[]; container: HTMLElement; rerender: (copy: CopyProp) => void;
+  frame: Channel<ToFrame, FromFrame>; sent: ToFrame[]; container: HTMLElement; rerender: (copy: CopyProp | null) => void;
   unmount: () => void;
 }> {
   const tree = (copy: CopyProp | null) => (
@@ -208,3 +208,26 @@ describe('FrameView', () => {
   });
 });
 
+
+it('settles an audit when the first render faults and accepts audits after recovery', async () => {
+  const { frame, sent, rerender } = await mountCopy(null);
+  const first = frames.get('t1').audit!();
+  frame.send({ type: 'fault', phase: 'render', message: 'Theme failed' });
+  await flush();
+  expect(frames.get('t1').a11y).toEqual({ ok: false, message: 'Theme failed' });
+  await expect(first).resolves.toEqual({ ok: false, message: 'Theme failed' });
+  frame.send({ type: 'rendered' });
+  await flush();
+  expect(frames.get('t1').a11y).toEqual({ ok: false, message: 'Theme failed' });
+
+  trial = { ...trial, config: { label: 'Recovered' } };
+  rerender(null);
+  await flush();
+  expect(frames.get('t1').a11y).toBeNull();
+  const second = frames.get('t1').audit!();
+  await flush();
+  const request = sent.find((message) => message.type === 'a11y.run');
+  expect(request).toBeDefined();
+  if (request) frame.send({ type: 'a11y', id: request.id, ok: false, message: 'Audit ran' });
+  await expect(second).resolves.toEqual({ ok: false, message: 'Audit ran' });
+});

@@ -13,6 +13,7 @@ function hot() {
   const listeners = new Map<string, ((data: never) => void)[]>();
   const events: HotEvents = {
     on: (event, listener) => void listeners.set(event, [...(listeners.get(event) ?? []), listener]),
+    off: (event, listener) => void listeners.set(event, (listeners.get(event) ?? []).filter((registered) => registered !== listener)),
   };
   const emit = (event: string, data?: unknown) => {
     for (const listener of listeners.get(event) ?? []) listener(data as never);
@@ -40,6 +41,30 @@ afterEach(() => {
 });
 
 describe('followEdits', () => {
+  it('stops delivering hot updates after disposal', () => {
+    const { events, emit } = hot();
+    const previous = workshop();
+    const edits = followEdits(events, previous);
+    edits.dispose();
+    const current = workshop();
+    followEdits(events, current);
+
+    emit('forge:index', []);
+    emit('forge:deps', {});
+    emit('forge:story', { file: '/edited.stories.tsx' });
+    emit('vite:beforeUpdate');
+    edits.importers({} as FrameImporters);
+    edits.dependencies({} as ComponentGraph);
+
+    expect(previous.setIndex).not.toHaveBeenCalled();
+    expect(previous.setDependencies).not.toHaveBeenCalled();
+    expect(previous.setImporters).not.toHaveBeenCalled();
+    expect(previous.revise).not.toHaveBeenCalled();
+    expect(current.setIndex).toHaveBeenCalledWith([]);
+    expect(current.setDependencies).toHaveBeenCalledWith({});
+    expect(current.revise).toHaveBeenCalledTimes(2);
+  });
+
   it('reloads each edited story once the importers that fetch it arrive', () => {
     const { events, emit } = hot();
     const w = workshop();

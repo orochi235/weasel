@@ -27,7 +27,8 @@ export interface TrialFrames {
   /** Returns a disconnect that does nothing once a newer connection replaced this one. */
   connect(trialId: string, calls: TrialFrameCalls): () => void;
   report(trialId: string, vars: readonly CssVarReport[]): void;
-  reportA11y(trialId: string, outcome: A11yOutcome): void;
+  /** Null drops the last outcome, as when the render fault it reported has cleared. */
+  reportA11y(trialId: string, outcome: A11yOutcome | null): void;
   get(trialId: string): TrialFrame;
   subscribe(listener: () => void): () => void;
 }
