@@ -35,5 +35,6 @@ export function wrapAngle(a: number, half: HalfTurn = 'max'): number {
  * `a` is. `NaN` and infinities give `NaN`.
  */
 export function wrapPositive(a: number, period: number = TAU): number {
-  return ((a % period) + period) % period;
+  const remainder = a % period;
+  return remainder < 0 ? (remainder + period) % period : remainder + 0;
 }
