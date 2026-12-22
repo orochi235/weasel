@@ -59,6 +59,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const sides = { horizontal: [] as Side[], vertical: [] as Side[] };
   const horizontal = longMetrics(sfnt, 'hmtx', 'hhea');
   const vertical = longMetrics(sfnt, 'vmtx', 'vhea');
+  const vVariation = vertical && variationMetrics(sfnt, 'VVAR', instance.normalized);
   const hBearing = variationMetrics(sfnt, 'HVAR', instance.normalized)?.bearing;
   glyphs.forEach(({ glyph, bounds }, gid) => {
     const was = glyf.defaultBounds(gid);
@@ -72,8 +73,10 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
     });
     const v = vertical?.(gid) ?? { advance: 0, bearing: 0 };
     sides.vertical.push({
-      advance: Math.max(0, Math.round(v.advance + top - bottom)),
-      bearing: Math.round(was.yMax + v.bearing + top - bounds.yMax),
+      advance: Math.max(0, Math.round(v.advance + (vVariation ? vVariation.advance(gid) : top - bottom))),
+      bearing: vVariation?.bearing
+        ? v.bearing + Math.round(vVariation.bearing(gid))
+        : Math.round(was.yMax + v.bearing + top - bounds.yMax),
       extent: drawn ? bounds.yMax - bounds.yMin : null,
     });
   });
