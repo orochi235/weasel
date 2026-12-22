@@ -40,13 +40,13 @@ describe('resolvePatternSpec', () => {
     expect(textureRegistry.get(kept.id)).toBeDefined();
   });
 
-  it('closes the bitmap of a tile unregistered through the public API once it is rebuilt', () => {
+  it('reuses the bitmap of a tile unregistered through the public API', () => {
     const handle = resolvePatternSpec(HATCH)!;
     const first = textureRegistry.get(handle.id)!.source as ImageBitmap;
     const close = vi.spyOn(first, 'close');
     unregisterTexture(handle);
-    expect(getTexture(handle.id)?.source).not.toBe(first);
-    expect(close).toHaveBeenCalledTimes(1);
+    expect(getTexture(handle.id)?.source).toBe(first);
+    expect(close).not.toHaveBeenCalled();
   });
 
   it('closes the bitmap of a tile unregistered through the public API once it is evicted', () => {
@@ -203,7 +203,7 @@ describe('resolvePatternSpec, reviving an evicted tile', () => {
   it('does not try again on every draw a tile that failed to rasterize under the same canvas', () => {
     installFakeOffscreenCanvas();
     const handle = resolvePatternSpec(HATCH)!;
-    unregisterTexture(handle);
+    for (let i = 0; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec({ ...HATCH, color: `#${i}` });
     let made = 0;
     (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas = class {
       constructor() { made++; }
