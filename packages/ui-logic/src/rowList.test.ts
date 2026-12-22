@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { listMode, measureRowList, rowAtY, rowSpansOf } from './rowList';
-import { LIST_END } from './cuts';
+import { LIST_END, withCutMoved } from './cuts';
 import { exactly, UNBOUNDED, type MeasureEnv } from './measure';
 
 const TOKENS: Record<string, string> = {
@@ -11,6 +11,12 @@ const env: MeasureEnv = {
   token: (n) => TOKENS[n],
   text: (t) => ({ width: t.length * 5, ascent: 10, descent: 3 }),
 };
+
+it('moves every slot for the same visible cut without disturbing later cuts', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  expect(withCutMoved(ids, ['b', 'b'], 'b', 2)).toEqual(['c', 'c']);
+  expect(withCutMoved(ids, ['b', 'b', 'd'], 'b', 2)).toEqual(['c', 'c', 'd']);
+});
 
 describe('listMode', () => {
   it('is a grid with row controls or activation alone, a listbox with selection, else a list', () => {
