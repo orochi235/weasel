@@ -34,6 +34,7 @@ describe('an anchor drag under a quantize rule', () => {
     let selected: ReadonlySet<number> = new Set();
     const state: EditAnchorsStateRef = {
       getEditingId: () => id,
+      getStoredId: () => id,
       setEditingId: () => {},
       getSelectedAnchors: () => selected,
       setSelectedAnchors: (next) => { selected = next; },
