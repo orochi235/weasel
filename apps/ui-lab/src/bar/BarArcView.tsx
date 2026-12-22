@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { arcShape, type Point } from '@weasel-js/geom';
+import { useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { arcShape } from '@weasel-js/geom';
 import { rowRun } from '@weasel-js/ui/components/Along';
 import { Along, arcInBox } from '@weasel-js/ui/components/Along';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
@@ -31,14 +31,13 @@ export function BarArcView({ config, onPreset }: { config: BarArcConfig; onPrese
   const { center, measure, sweep, length, direction, inset, size } = config.arc;
   const arc = useMemo(() => arcOf({ center, measure, sweep, length, direction, inset }), [center, measure, sweep, length, direction, inset]);
   const shape = useMemo(() => arcShape(arcInBox(arc, { width: size, height: size })), [arc, size]);
-  const run = useMemo(() => rowRun(shape), [shape]);
-  const reading = useCallback((p: Point) => run.nearest(p, { open: true }).f * run.length, [run]);
   const schema = useMemo(() => barSchema(config.items), [config.items]);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [pressed, setPressed] = useState<string[]>([]);
   const onPress = useCallback((key: string) => setPressed((prev) => [...prev.slice(-4), key]), []);
   const root = useRef<HTMLDivElement>(null);
-  const m = useBarMeasure(root, shape, reading);
+  const m = useBarMeasure(root, shape);
+  const run = rowRun(shape, m.direction);
   const more = m.placed.find((p) => p.kind === 'more');
   const vars = { '--box': `${size}px` } as CSSProperties;
 
