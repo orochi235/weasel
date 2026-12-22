@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { Feature } from './vendor/harfbuzzjs/index';
+import { Feature, Font } from './vendor/harfbuzzjs/index';
 import { loadShaper, type TextShaper } from './index';
 import { ARABIC, DEVANAGARI, LATIN } from './__fixtures__/fonts';
 
@@ -71,6 +71,14 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
     expect(small[0].gid).not.toBe(plain[0].gid);
   });
 
+  it('applies feature ranges at absolute text offsets across script boundaries', () => {
+    const [small] = shaper.shape(LATIN, 'b', ['smcp']);
+    const [plain] = shaper.shape(LATIN, 'b');
+    const text = '𐐀 b';
+    expect(shaper.shape(LATIN, text, ['smcp[3:4]']).at(-1)).toMatchObject({ gid: small.gid, cluster: 3 });
+    expect(shaper.shape(LATIN, text, ['smcp[0:1]']).at(-1)).toMatchObject({ gid: plain.gid, cluster: 3 });
+  });
+
   it('draws a glyph in em space, y down, moved by the offset asked for', () => {
     const [a] = shaper.shape(LATIN, 'A');
     const d = shaper.glyphD(LATIN, a.gid)!;
@@ -105,6 +113,16 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
 });
 
 describe('loadShaper — refusals', () => {
+  it('does not ask HarfBuzz to draw a glyph ID absent from the face', () => {
+    const draw = vi.spyOn(Font.prototype, 'glyphToJson');
+    try {
+      expect(shaper.glyphD(LATIN, 1000)).toBeNull();
+      expect(draw).not.toHaveBeenCalled();
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
   it('refuses a non-finite glyph offset', () => {
     const [a] = shaper.shape(LATIN, 'A');
     for (const [dx, dy] of [[Infinity, 0], [0, -Infinity], [NaN, 0], [0, NaN]]) {

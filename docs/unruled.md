@@ -3646,6 +3646,12 @@ Calls the lanes made without a ruling:
   (`'sr‑Latn'`), naming the tag, before it reads its cache. HarfBuzz threw its own "Expected ASCII text" for one
   and leaked the copy. No BCP 47 tag holds such a character, so there is no override; shaping as though no language
   were given was the alternative, which draws the default forms with no sign the tag went unread.
+- 2026-12-22 (the fixer's call): text-shaping refuses embedded NUL in feature settings and language tags.
+  HarfBuzz reads both as NUL-terminated strings, so accepting them silently applies only the prefix. There is no
+  override. Treating the suffix as padding was the alternative.
+- 2026-12-22 (the fixer's call): a text-shaping face buffer keeps its bytes unchanged after first use. A caller
+  with new font bytes passes a fresh buffer. Comparing font contents on each shaping, outline, or feature lookup
+  was the alternative.
 ## Audit round fifty (2026-11-20): labkit annotations
 
 - 2026-11-20 (the fixer's call): a mark store reads a target's marks against the last content box with an area it

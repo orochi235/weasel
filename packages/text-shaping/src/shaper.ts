@@ -10,10 +10,11 @@
  * top-level `await`, which a bundle targeting below ES2022 cannot hold.
  */
 /// <reference path="./wasm-url.d.ts" />
-import { scriptPieces, type ScriptPiece } from './scripts';
+import { scriptPieces } from './scripts';
 import wasmUrl from 'harfbuzzjs/dist/harfbuzz.wasm?url';
 
 type HarfBuzz = typeof import('./vendor/harfbuzzjs/index');
+type HbBuffer = InstanceType<HarfBuzz['Buffer']>;
 type HbFont = InstanceType<HarfBuzz['Font']>;
 type HbFeature = InstanceType<HarfBuzz['Feature']>;
 
@@ -37,7 +38,9 @@ export interface ShapedGlyph {
   rtl: boolean;
 }
 
-/** A shaping engine for weasel's text layout: what `registerShaper` takes. */
+/** A shaping engine for weasel's text layout: what `registerShaper` takes.
+ *  Keep the bytes of each face buffer unchanged after first use. Pass a fresh
+ *  buffer when the font bytes change. */
 export interface TextShaper {
   /**
    * Shape `text` set in the face whose font file is `face` (an sfnt: TrueType
@@ -45,16 +48,17 @@ export interface TextShaper {
    *
    * `language` is a BCP 47 tag (`'sr'`, `'ur'`) and selects the face's forms
    * for that language: Serbian Cyrillic italics, Urdu digits. Absent, the
-   * face's default forms are drawn. A tag holding anything outside ASCII is refused.
+   * face's default forms are drawn. A tag holding NUL or anything outside ASCII is refused.
    *
    * Glyphs come in logical order: clusters by ascending `cluster`, and a
    * cluster's own glyphs in the order they are drawn, left to right. The array
-   * is shared with later calls asking the same; never mutate it.
+   * may be shared with later calls asking the same; never mutate it.
    */
   shape(face: ArrayBuffer, text: string, features?: readonly string[], language?: string): readonly ShapedGlyph[];
   /** Em-space SVG path data for glyph `gid` of `face`, moved by `(dx, dy)`
    *  ems; y grows downward and the origin is the pen on the baseline. Null for
-   *  a glyph with no contours. Throws a `RangeError` for an offset that is not finite. */
+   *  a missing glyph or a glyph with no contours. Throws a `RangeError` for
+   *  a non-integer glyph ID or a non-finite offset. */
   glyphD(face: ArrayBuffer, gid: number, dx?: number, dy?: number): string | null;
   /** Whether `face` has the OpenType feature `tag` (`'smcp'`, `'liga'`) in its
    *  substitutions or positioning. */
@@ -67,23 +71,28 @@ interface Command { type: string; values: number[] }
 interface FaceRecord {
   font: HbFont;
   upem: number;
+  glyphCount: number;
   features: ReadonlySet<string>;
   paths: Map<number, readonly Command[]>;
   shapes: Map<string, readonly ShapedGlyph[]>;
+  shapeCacheWeight: number;
 }
 
 /** Shapings held per face before they are dropped together. */
 const SHAPE_CACHE_LIMIT = 512;
+const SHAPE_CACHE_BUDGET = 2 * 1024 * 1024;
+const GLYPH_CACHE_WEIGHT = 64;
 
 /** Parsed feature settings held before they are dropped together. */
 const FEATURE_CACHE_LIMIT = 256;
+const FEATURE_CACHE_KEY_LIMIT = 1024;
 
 /** Decimal places kept in path data: 1e-5 em, and never exponent notation,
  *  which an SVG path tokenizer would read as a command. */
 const PRECISION = 1e5;
 
-/** HarfBuzz reads its strings as ASCII, and throws from mid-allocation on anything else. */
-const ASCII = /^[\x00-\x7f]*$/;
+/** HarfBuzz reads these inputs as NUL-terminated ASCII. */
+const ASCII = /^[\x01-\x7f]*$/;
 
 const fmt = (v: number): string => {
   const scaled = v * PRECISION;
@@ -109,9 +118,11 @@ class HarfBuzzShaper implements TextShaper {
     rec = {
       font: new hb.Font(face),
       upem: face.upem,
+      glyphCount: hb.faceGlyphCount(face),
       features: new Set([...face.getTableFeatureTags('GSUB'), ...face.getTableFeatureTags('GPOS')]),
       paths: new Map(),
       shapes: new Map(),
+      shapeCacheWeight: 0,
     };
     this.#faces.set(bytes, rec);
     return rec;
@@ -123,8 +134,10 @@ class HarfBuzzShaper implements TextShaper {
       const parsed = ASCII.test(tag) ? this.#hb.Feature.fromString(tag) : undefined;
       if (!parsed) throw new Error(`weasel shape: "${tag}" is not an OpenType feature setting; pass one per entry, a tag such as "smcp" or a setting such as "liga=0"`);
       f = parsed;
-      if (this.#features.size >= FEATURE_CACHE_LIMIT) this.#features.clear();
-      this.#features.set(tag, f);
+      if (tag.length <= FEATURE_CACHE_KEY_LIMIT) {
+        if (this.#features.size >= FEATURE_CACHE_LIMIT) this.#features.clear();
+        this.#features.set(tag, f);
+      }
     }
     return f;
   }
@@ -146,22 +159,34 @@ class HarfBuzzShaper implements TextShaper {
     const held = rec.shapes.get(key);
     if (held) return held;
     const out: ShapedGlyph[] = [];
-    for (const piece of scriptPieces(text)) this.#piece(rec, text, piece, hbFeatures, lang, out);
-    if (rec.shapes.size >= SHAPE_CACHE_LIMIT) rec.shapes.clear();
-    rec.shapes.set(key, out);
+    if (text.length > 0) {
+      const pieces = scriptPieces(text);
+      this.#hb.withBuffer((buffer) => this.#hb.withBufferText(text, (add) => {
+        for (const { start, end, rtl } of pieces) {
+          buffer.reset();
+          add(buffer, start, end);
+          this.#piece(buffer, rec, rtl, hbFeatures, lang, out);
+        }
+      }));
+    }
+    const weight = 2 * key.length + GLYPH_CACHE_WEIGHT * out.length;
+    if (weight <= SHAPE_CACHE_BUDGET) {
+      if (rec.shapes.size >= SHAPE_CACHE_LIMIT || rec.shapeCacheWeight + weight > SHAPE_CACHE_BUDGET) {
+        rec.shapes.clear();
+        rec.shapeCacheWeight = 0;
+      }
+      rec.shapes.set(key, out);
+      rec.shapeCacheWeight += weight;
+    }
     return out;
   }
 
-  /** Shape `piece` of `text`, the rest of `text` around it as context, and
-   *  append its glyphs to `out` in logical order. */
+  /** Shape the buffered run and append its glyphs in logical order. */
   #piece(
-    rec: FaceRecord, text: string, piece: ScriptPiece, features: HbFeature[], lang: string | undefined,
+    buffer: HbBuffer, rec: FaceRecord, rtl: boolean, features: HbFeature[], lang: string | undefined,
     out: ShapedGlyph[],
   ): void {
     const hb = this.#hb;
-    const { start, end, rtl } = piece;
-    const buffer = new hb.Buffer();
-    buffer.addText(text, start, end - start);
     buffer.setDirection(rtl ? hb.Direction.RTL : hb.Direction.LTR);
     if (lang !== undefined) buffer.setLanguage(lang);
     // Fills in the script, and the language when none was set; what was set stands.
@@ -200,7 +225,11 @@ class HarfBuzzShaper implements TextShaper {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
       throw new RangeError(`weasel glyphD: the offset (${dx}, ${dy}) is not finite; a glyph is drawn at a finite pen position`);
     }
+    if (!Number.isInteger(gid)) {
+      throw new RangeError(`weasel glyphD: the glyph ID (${gid}) is not an integer`);
+    }
     const rec = this.#face(bytes);
+    if (gid < 0 || gid >= rec.glyphCount) return null;
     let cmds = rec.paths.get(gid);
     if (cmds === undefined) {
       cmds = rec.font.glyphToJson(gid) as readonly Command[];
