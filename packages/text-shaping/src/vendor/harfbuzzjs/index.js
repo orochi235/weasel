@@ -11,7 +11,7 @@ const registry = new FinalizationRegistry((cleanup) => {
 });
 function track(obj, destroy) {
 	const ptr = obj.ptr;
-	registry.register(obj, () => destroy(ptr));
+	registry.register(obj, () => destroy(ptr), obj);
 }
 /**
 * Initialize the HarfBuzz module.
@@ -1739,6 +1739,16 @@ var PaintFuncs = class {
 	}
 };
 //#endregion
+// weasel: scope native buffer ownership to one shaping call.
+function withBuffer(use) {
+	const buffer = new Buffer();
+	try {
+		return use(buffer);
+	} finally {
+		registry.unregister(buffer);
+		exports.hb_buffer_destroy(buffer.ptr);
+	}
+}
 //#region src/buffer.ts
 const BufferContentType = {
 	INVALID: 0,
@@ -2362,4 +2372,4 @@ function otTagsToScriptAndLanguage(scriptTag, languageTag) {
 	};
 }
 //#endregion
-export { init, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };
+export { init, withBuffer, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };

@@ -14,6 +14,7 @@ import { scriptPieces, type ScriptPiece } from './scripts';
 import wasmUrl from 'harfbuzzjs/dist/harfbuzz.wasm?url';
 
 type HarfBuzz = typeof import('./vendor/harfbuzzjs/index');
+type HbBuffer = InstanceType<HarfBuzz['Buffer']>;
 type HbFont = InstanceType<HarfBuzz['Font']>;
 type HbFeature = InstanceType<HarfBuzz['Feature']>;
 
@@ -155,7 +156,14 @@ class HarfBuzzShaper implements TextShaper {
     const held = rec.shapes.get(key);
     if (held) return held;
     const out: ShapedGlyph[] = [];
-    for (const piece of scriptPieces(text)) this.#piece(rec, text, piece, hbFeatures, lang, out);
+    if (text.length > 0) {
+      this.#hb.withBuffer((buffer) => {
+        for (const piece of scriptPieces(text)) {
+          buffer.reset();
+          this.#piece(buffer, rec, text, piece, hbFeatures, lang, out);
+        }
+      });
+    }
     const weight = 2 * key.length + GLYPH_CACHE_WEIGHT * out.length;
     if (weight <= SHAPE_CACHE_BUDGET) {
       if (rec.shapes.size >= SHAPE_CACHE_LIMIT || rec.shapeCacheWeight + weight > SHAPE_CACHE_BUDGET) {
@@ -171,12 +179,11 @@ class HarfBuzzShaper implements TextShaper {
   /** Shape `piece` of `text`, the rest of `text` around it as context, and
    *  append its glyphs to `out` in logical order. */
   #piece(
-    rec: FaceRecord, text: string, piece: ScriptPiece, features: HbFeature[], lang: string | undefined,
+    buffer: HbBuffer, rec: FaceRecord, text: string, piece: ScriptPiece, features: HbFeature[], lang: string | undefined,
     out: ShapedGlyph[],
   ): void {
     const hb = this.#hb;
     const { start, end, rtl } = piece;
-    const buffer = new hb.Buffer();
     buffer.addText(text, start, end - start);
     buffer.setDirection(rtl ? hb.Direction.RTL : hb.Direction.LTR);
     if (lang !== undefined) buffer.setLanguage(lang);
