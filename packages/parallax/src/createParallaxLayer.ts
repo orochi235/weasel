@@ -1,4 +1,4 @@
-import { drawOneLayer, subscribeToSources, type RenderLayer } from '@weasel-js/core';
+import { drawOneLayer, paintedLayers, subscribeToSources, type RenderLayer } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import { deriveParallaxView, type ParallaxOptions } from '@weasel-js/core';
 import { frozenOpts, isParallaxSource, type ParallaxSource } from './createParallaxPlane';
@@ -9,6 +9,10 @@ export interface CreateParallaxLayerOptions<TData> {
   label: string;
   /** Layers re-rendered through the derived inner view. */
   source: RenderLayer<TData>[];
+  /** Visibility overrides by source layer id. */
+  layerVisibility?: Record<string, boolean>;
+  /** The complete list of source layer ids to draw, bottom first. */
+  layerOrder?: readonly string[];
   /** How the plane tracks the camera. Pass a `ParallaxSource` (such as
    *  `createParallaxPlane`) to change it after the layer is built — an
    *  animator tweening `pan` or `zoom` writes the plane, not the layer. Plain
@@ -45,17 +49,18 @@ export interface CreateParallaxLayerOptions<TData> {
 export function createParallaxLayer<TData>(
   opts: CreateParallaxLayerOptions<TData>,
 ): RenderLayer<TData> {
-  const { id, label, source, parallax, getOuterView } = opts;
+  const { id, label, source, parallax, getOuterView, layerVisibility, layerOrder } = opts;
   // Fixed opts are copied here, so editing the object passed in never moves the plane at some unrelated repaint.
   const fixed = isParallaxSource(parallax) ? undefined : frozenOpts(parallax);
   const read = isParallaxSource(parallax) ? () => parallax.get() : () => fixed!;
+  const shown = () => paintedLayers(source, layerVisibility ?? {}, layerOrder);
   const fromSources = subscribeToSources(source);
   return {
     id,
     label,
     space: 'screen',
     // Read live: a gated source stops being tiled while it is hidden.
-    get tilesWithin() { return source.some((layer) => layer.tiles !== undefined); },
+    get tilesWithin() { return shown().some((layer) => layer.tiles !== undefined); },
     subscribe: isParallaxSource(parallax)
       ? (listener) => {
         const offSources = fromSources(listener);
@@ -66,7 +71,7 @@ export function createParallaxLayer<TData>(
     draw: (data, outer, dims) => {
       const inner = deriveParallaxView(getOuterView?.() ?? outer, read());
       const far = !reachable(inner);
-      return source.flatMap((layer) => (far && (layer.space ?? 'world') === 'world' ? [] : drawOneLayer(layer, data, inner, dims, undefined, undefined, dims.tiles)));
+      return shown().flatMap((layer) => (far && (layer.space ?? 'world') === 'world' ? [] : drawOneLayer(layer, data, inner, dims, undefined, undefined, dims.tiles)));
     },
   };
 }

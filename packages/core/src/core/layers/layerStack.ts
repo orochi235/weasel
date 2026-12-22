@@ -1,12 +1,16 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { backgroundFillCommands } from './backgroundFill';
-import { drawOneLayer, type Dims, type RenderLayer } from './render';
+import { drawOneLayer, paintedLayers, type Dims, type RenderLayer } from './render';
 
 /** Layers drawn together onto one surface: what they draw with, and the surface they fill. */
 export interface LayerStack<TData = unknown> {
   /** The layers to draw, bottom first. */
   layers: readonly RenderLayer<TData>[];
+  /** Visibility overrides by layer id. */
+  layerVisibility?: Record<string, boolean>;
+  /** The complete list of layer ids to draw, bottom first. */
+  layerOrder?: readonly string[];
   /** What the layers receive as `data`. */
   data: TData;
   /** The view they draw through. */
@@ -23,7 +27,7 @@ export function layerStackCommands<TData>(stack: LayerStack<TData>, dpr: number)
   const out: DrawCommand[] = stack.background
     ? backgroundFillCommands({ kind: 'solid', color: stack.background }, dims)
     : [];
-  for (const layer of stack.layers) {
+  for (const layer of paintedLayers(stack.layers, stack.layerVisibility ?? {}, stack.layerOrder)) {
     for (const c of drawOneLayer(layer, stack.data, stack.view, dims)) out.push(c);
   }
   return out;
