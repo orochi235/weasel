@@ -26,9 +26,10 @@ const SCHEMAS: { readonly [K in PlotKind]: PlotSchema<Extract<PlotData, { kind: 
   radar: radarSchema,
 };
 
-/** `data`'s kind as fields and tables. Throws on a kind with none. */
-export function plotSchemaOf(data: PlotData): PlotSchema {
-  const schema = getOwn(SCHEMAS, data.kind) as PlotSchema | undefined;
+/** `data`'s kind as fields and tables. Throws on a kind with none.
+ *  With union-typed data, callers must keep callbacks paired with the selected kind. */
+export function plotSchemaOf<D extends PlotData>(data: D): PlotSchema<D> {
+  const schema = getOwn(SCHEMAS, data.kind) as unknown as PlotSchema<D> | undefined;
   if (schema === undefined) throw new Error(`plotSchemaOf: no schema for a chart of kind "${(data as { kind: string }).kind}"`);
   return schema;
 }
