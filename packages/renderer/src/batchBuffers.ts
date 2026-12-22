@@ -180,21 +180,28 @@ export class BatchBuffers {
     const gpu = this.gpu;
     const stride = FLOATS_PER_VERTEX * 4;
     const vbo = gpu.createBuffer('vertex', vertices * stride, 'dynamic');
-    const ibo = gpu.createBuffer('index', indices * 4, 'dynamic');
-    const geometry = gpu.createGeometry({
-      vertexBuffers: [{
-        buffer: vbo, stride, attributes: [
-          { location: this.aPos, components: 2, offset: 0 },
-          { location: this.aColor, components: 4, offset: 8 },
-          { location: this.aUv, components: 2, offset: 24 },
-          { location: this.aPost, components: 1, offset: 32 },
-          { location: this.aSlot, components: 1, offset: 36 },
-        ],
-      }],
-      indexBuffer: ibo,
-      indexFormat: 'uint32',
-    });
-    return { geometry, vbo, ibo, vertexCapacity: vertices, indexCapacity: indices, canonicalQuads: 0 };
+    let ibo: GpuBuffer | undefined;
+    try {
+      ibo = gpu.createBuffer('index', indices * 4, 'dynamic');
+      const geometry = gpu.createGeometry({
+        vertexBuffers: [{
+          buffer: vbo, stride, attributes: [
+            { location: this.aPos, components: 2, offset: 0 },
+            { location: this.aColor, components: 4, offset: 8 },
+            { location: this.aUv, components: 2, offset: 24 },
+            { location: this.aPost, components: 1, offset: 32 },
+            { location: this.aSlot, components: 1, offset: 36 },
+          ],
+        }],
+        indexBuffer: ibo,
+        indexFormat: 'uint32',
+      });
+      return { geometry, vbo, ibo, vertexCapacity: vertices, indexCapacity: indices, canonicalQuads: 0 };
+    } catch (error) {
+      if (ibo) gpu.deleteBuffer(ibo);
+      gpu.deleteBuffer(vbo);
+      throw error;
+    }
   }
 
   private deleteSet(set: BufferSet): void {
