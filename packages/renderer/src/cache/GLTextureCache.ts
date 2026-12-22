@@ -115,7 +115,7 @@ export class GLTextureCache {
   /** Whether `uploadRegistered(id, source)` would send new pixels to a
    *  texture already made for `id`. */
   replaces(id: string, source: TexSource): boolean {
-    return this.map.has(id) && this.rewrites(id, source, true);
+    return !this.pages.has(id) && this.map.has(id) && this.rewrites(id, source, true);
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
