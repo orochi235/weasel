@@ -1,4 +1,5 @@
 import type { NodeId, Scene } from '@weasel-js/core';
+import { createPart } from '@weasel-js/registry';
 
 export interface JoinPose<TPose> {
   from: TPose;
@@ -6,19 +7,14 @@ export interface JoinPose<TPose> {
   owner: object;
 }
 
-const ownersByScene = new WeakMap<object, Map<NodeId, object>>();
+const ownersOf = createPart((_scene: object) => new Map<NodeId, object>());
 
 export function captureJoinPoses<TPose>(
   scene: Scene<unknown, string, TPose>,
   touched: readonly NodeId[],
   prior: ReadonlyMap<NodeId, TPose>,
 ): { poses: Map<NodeId, JoinPose<TPose>>; rollback: () => void } {
-  let owners = ownersByScene.get(scene);
-  if (!owners) {
-    owners = new Map();
-    ownersByScene.set(scene, owners);
-  }
-  const table = owners;
+  const table = ownersOf(scene);
   const owner = {};
   const poses = new Map<NodeId, JoinPose<TPose>>();
   const previous = new Map<NodeId, object>();
@@ -48,9 +44,9 @@ export function captureJoinPoses<TPose>(
 }
 
 export function ownsJoinPose(scene: object, id: NodeId, pose: JoinPose<unknown>): boolean {
-  return ownersByScene.get(scene)?.get(id) === pose.owner;
+  return ownersOf(scene).get(id) === pose.owner;
 }
 
 export function takeJoinPose(scene: object, id: NodeId, pose: JoinPose<unknown>): void {
-  if (ownsJoinPose(scene, id, pose)) ownersByScene.get(scene)?.delete(id);
+  if (ownsJoinPose(scene, id, pose)) ownersOf(scene).delete(id);
 }
