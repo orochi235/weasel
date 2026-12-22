@@ -168,6 +168,11 @@ function StoatEditor() {
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const [mover, setMover] = useState<Mover>('kit');
+  const dragBindings = {
+    features: mover === 'kit' ? KIT_FEATURES : FEATURES,
+    actions: mover === 'kit' ? ACTIONS : OWN_ACTIONS,
+    selectTool: DRAG_OPTIONS,
+  };
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
@@ -275,10 +280,8 @@ function StoatEditor() {
               height={CANVAS.height}
               scene={scene}
               selection={selection}
-              features={mover === 'kit' ? KIT_FEATURES : FEATURES}
+              {...dragBindings}
               insertNodeFactories={GROUP_FACTORIES}
-              actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
-              selectTool={DRAG_OPTIONS}
               defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
@@ -309,9 +312,8 @@ function StoatEditor() {
                 height={OVERVIEW.height}
                 scene={scene}
                 selection={selection}
-                features={FEATURES}
+                {...dragBindings}
                 insertNodeFactories={GROUP_FACTORIES}
-                actions={ACTIONS}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
               />
