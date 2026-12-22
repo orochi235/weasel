@@ -81,8 +81,15 @@ export interface MountedTrialHistory {
   changes: { mount: MountTrialConfigChange; handlers: () => readonly TrialConfigChangeHandler[] };
 }
 
-/** Reports a history mounted; the returned function reports it gone. */
-export type MountTrialHistory = (source: TrialHistorySource) => () => void;
+/**
+ * Reports a history mounted; the returned function reports it gone. Each takes hold at once and re-renders the trial.
+ * With `defer`, each hands that re-render over as `announce` instead, for a caller where React allows none, as in an
+ * insertion effect, to run once it does.
+ */
+export type MountTrialHistory = (
+  source: TrialHistorySource,
+  defer?: (announce: () => void) => void,
+) => () => void;
 
 /** The history slot of the trial around the caller, or of a lab with no trials; `null` outside both. */
 export const TrialHistoryContext = createContext<MountTrialHistory | null>(null);
@@ -129,9 +136,21 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
     },
   }));
   const enabled = source !== null;
-  useInsertionEffect(() => {
-    return enabled ? mount?.(proxy) : undefined;
-  }, [enabled, mount, proxy]);
+  const [pending] = useState(() => new Set<() => void>());
+  // Insertion effects all run before any layout effect, so a write a child makes in its own already records here.
+  useInsertionEffect(
+    () => (enabled ? mount?.(proxy, (announce) => void pending.add(announce)) : undefined),
+    [enabled, mount, proxy, pending],
+  );
+  useLayoutEffect(() => {
+    const announce = () => {
+      const held = [...pending];
+      pending.clear();
+      for (const tell of held) tell();
+    };
+    announce();
+    return announce;
+  });
   useLayoutEffect(() => {
     const release = source?.subscribe(changes.emit);
     changes.emit();
@@ -148,24 +167,20 @@ const NO_SUBSCRIBE = () => () => {};
  */
 export function useMountedHistory(): MountedTrialHistory {
   const [slot] = useState(() => createClaims<TrialHistorySource>());
-  const mount = useCallback<MountTrialHistory>((source) => slot.claim(source).release, [slot]);
-  const current = useCallback(() => slot.current() ?? null, [slot]);
-  const subscribeSlot = useCallback(
-    (listener: () => void) => {
-      let active = true;
-      const release = slot.subscribe(() =>
-        queueMicrotask(() => {
-          if (active) listener();
-        }),
-      );
+  const [moved] = useState(createEmitter);
+  const mount = useCallback<MountTrialHistory>(
+    (source, defer = (announce) => announce()) => {
+      const claim = slot.claim(source);
+      defer(moved.emit);
       return () => {
-        active = false;
-        release();
+        claim.release();
+        defer(moved.emit);
       };
     },
-    [slot],
+    [slot, moved],
   );
-  const history = useSyncExternalStore(subscribeSlot, current, current);
+  const current = useCallback(() => slot.current() ?? null, [slot]);
+  const history = useSyncExternalStore(moved.subscribe, current, current);
   const subscribe = useMemo(
     () => (history ? (listener: () => void) => history.subscribe(listener) : NO_SUBSCRIBE),
     [history],
