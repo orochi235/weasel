@@ -27,6 +27,13 @@ describe('insertMessage', () => {
     expect(insertMessage(data, { from: 'a', to: 'b', at: top(0), id: 'n1' })).toBe(data);
   });
 
+  it('copies arrow styling from an existing message', () => {
+    const arrow = findStep(data.steps, 'm1');
+    if (arrow?.kind !== 'message') throw new Error('Expected a message');
+    const next = insertMessage(data, { from: 'c', to: 'a', at: top(0), arrow });
+    expect(next.steps[0]).toEqual({ kind: 'message', id: 'm6', from: 'c', to: 'a', line: arrow.line, head: arrow.head });
+  });
+
   it('clamps the index to the list', () => {
     expect(ids(insertMessage(data, { from: 'a', to: 'b', at: top(99) }).steps).at(-1)).toBe('m6');
   });

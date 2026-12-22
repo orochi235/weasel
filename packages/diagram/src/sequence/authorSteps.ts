@@ -40,7 +40,10 @@ export const seqArrowNamed = (name: unknown): SeqArrow | undefined =>
 
 /** `arrow` as an arrow; throws, naming it, on a name not in {@link SEQ_ARROWS}. */
 function arrowFrom(arrow: SeqArrowName | SeqArrow): SeqArrow {
-  if (typeof arrow === 'object') return arrow;
+  if (typeof arrow === 'object') {
+    const { line, head, both, async } = arrow;
+    return { line, head, ...(both !== undefined ? { both } : {}), ...(async !== undefined ? { async } : {}) };
+  }
   const named = seqArrowNamed(arrow);
   if (named === undefined) throw new Error(`@weasel-js/diagram: no sequence arrow is named '${String(arrow)}'`);
   return named;
