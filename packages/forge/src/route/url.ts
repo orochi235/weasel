@@ -107,6 +107,14 @@ function codecOf(leaf: KnobLeaf): Codec | null {
 
 /** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
  *  cannot write, such as one holding itself or a BigInt. */
+function encodeJson(value: unknown): string | undefined {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return undefined;
+  }
+}
+
 export function encodeKnob(value: unknown): string | undefined {
   switch (typeof value) {
     case 'string':
@@ -117,11 +125,7 @@ export function encodeKnob(value: unknown): string | undefined {
     case 'object':
       if (value === null) return 'null';
       if (!Array.isArray(value) && !isPlainObject(value)) return undefined;
-      try {
-        return JSON.stringify(value);
-      } catch {
-        return undefined;
-      }
+      return encodeJson(value);
     default:
       return undefined;
   }
@@ -175,6 +179,7 @@ function fits(codec: Codec, value: unknown, leaf: KnobLeaf): boolean {
   if (leaf.kind === 'list' || leaf.kind === 'map' || leaf.kind === 'object' || leaf.kind === 'union') {
     return holds(leaf.kind, leaf.annotations ?? {}, value);
   }
+  if (leaf.kind === 'json') return true;
   const d = leaf.default;
   if (Array.isArray(d)) return Array.isArray(value);
   if (isPlainObject(d)) return isPlainObject(value);
@@ -323,7 +328,7 @@ export function knobsToParams(schema: Pick<ConfigSchema<unknown>, 'nodes'>, conf
     }
     const value = configValueAt(config, path);
     if (value === undefined || sameKnob(value, leaf.default)) continue;
-    const encoded = encodeKnob(value);
+    const encoded = codecOf(leaf) === 'json' ? encodeJson(value) : encodeKnob(value);
     if (encoded !== undefined) setOwn(params, path, encoded);
   }
   return params;
