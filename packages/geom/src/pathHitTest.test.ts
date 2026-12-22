@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PATH_L, PATH_M, PATH_Z } from './commands';
 import type { Path } from './path';
 import { polygonContainsPath, polygonIntersectsPath, strokeHitTest } from './pathHitTest';
+import { polygonRegion } from './hitRegion';
 import { pathFromD } from './paths/pathFromD';
 
 const SQUARE = [
@@ -112,4 +113,13 @@ describe('a lone moveTo', () => {
     expect(polygonContainsPath(AROUND_TRIANGLE, stray)).toBe(true);
     expect(polygonContainsPath(AROUND_TRIANGLE, pathFromD('M500 500 M0 0 L10 0 L10 10 Z'))).toBe(true);
   });
+});
+
+it.each([
+  [[0, 0], [20, 20], [0, 20], [20, 0]],
+  [[5, -5], [5, 0], [10, 0], [10, 10], [0, 10], [0, 0], [5, 0]],
+].map((ring) => ({ ring })))('finds open lasso interior through crossing and retraced edges', ({ ring }) => {
+  const region = polygonRegion(ring.map(([x, y]) => ({ x, y })));
+  const point = region.interiorPoint();
+  expect(point && region.inside(point.x, point.y)).toBe(true);
 });
