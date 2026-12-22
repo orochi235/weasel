@@ -1,7 +1,7 @@
 /** Rays, axis-aligned boxes, and the intersections picking is built from. */
 
 import { nearestPointOnSegment as nearestPointOnSegmentN, squaresHeld } from '../points';
-import { SINGULAR_RATIO } from '../scalar';
+import { raySlabParameter, SINGULAR_RATIO } from '../scalar';
 import { add, cross, dot, len, len2, scale, sub, type Vec3 } from './vec3';
 import { transformPoint4, type Mat4 } from './mat4';
 
@@ -36,8 +36,8 @@ export function intersectRayAabb(ray: Ray, box: Aabb): number | null {
       if (d !== 0) tMax = Math.min(tMax, 0);
       continue;
     }
-    let t1 = (min[axis] - o) / d;
-    let t2 = (max[axis] - o) / d;
+    let t1 = raySlabParameter(min[axis], o, d);
+    let t2 = raySlabParameter(max[axis], o, d);
     if (t1 > t2) [t1, t2] = [t2, t1];
     if (t1 > tMin) tMin = t1;
     if (t2 < tMax) tMax = t2;
@@ -97,7 +97,7 @@ export function aabbAround(center: Vec3, radius: number): Aabb {
 
 /** The point `t` direction-lengths along the ray. */
 export function pointOnRay(ray: Ray, t: number): Vec3 {
-  return add(ray.origin, scale(ray.direction, t));
+  return t === 0 ? { ...ray.origin } : add(ray.origin, scale(ray.direction, t));
 }
 
 /** The smallest box containing every point, or null for none. A NaN coordinate is skipped, and an axis left with

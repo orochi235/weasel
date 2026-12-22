@@ -8,7 +8,7 @@
  */
 
 import type { NodeId } from '@weasel-js/routing';
-import { rectsOverlap } from '@weasel-js/geom';
+import { rectsCross } from '@weasel-js/geom';
 import { intersectRayAabb, type Aabb, type Ray } from '@weasel-js/geom/3d';
 import type { HalfSpace } from '@weasel-js/geom/nd';
 import {
@@ -281,7 +281,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     const hits: { id: NodeId; rank: number }[] = [];
     const meet = (id: NodeId, box: Aabb): void => {
       const screen = projectAabbToScreen(box, m, pane);
-      if (screen && rectsOverlap(screen, rect)) hits.push({ id, rank: this.rankOf(id) });
+      if (screen && rectsCross(screen, rect)) hits.push({ id, rank: this.rankOf(id) });
     };
     for (const id of found) {
       const node = this.world.scene.get(id as NodeId);

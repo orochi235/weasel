@@ -24,7 +24,7 @@ export function translate(tx: number, ty: number): Affine {
 }
 
 /** A pure scale about the origin. Scale about another point by composing
- *  translate → scale → inverse translate with `multiply`. */
+ *  `translate(cx, cy) · scale(sx, sy) · translate(-cx, -cy)` with `multiply`. */
 export function scale(sx: number, sy: number): Affine {
   return [sx, 0, 0, sy, 0, 0];
 }

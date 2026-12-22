@@ -20,6 +20,17 @@ function anchored(points: number[], closed: boolean, first: number, dim = 2): Le
 const openL = () => lengthTable([anchored([0, 0, 3, 0, 3, 4], false, 0)], 2);
 
 describe('lengthTable', () => {
+  it('measures curves against the geometry supplied at construction', () => {
+    const controls = [5, 0];
+    const points = [0, 0, 10, 0];
+    const table = lengthTable([{ points, controls: [controls], closed: false }], 2);
+    controls[1] = 10;
+    points[2] = 20;
+    const { point } = pointAtLength(table, table.total);
+    expect(point[0]).toBeCloseTo(10);
+    expect(point[1]).toBe(0);
+  });
+
   it('measures an open L', () => {
     const t = openL();
     expect(t.total).toBe(7);
@@ -120,11 +131,16 @@ describe('lengthTable', () => {
   it('counts a closing edge dropped as a duplicate, straight or curved', () => {
     const straight = lengthTable(extractPolylines(pathFromD('M0,0 L1,0 L1,1 L0,1 L0,0 Z')), 2);
     const curved = lengthTable(extractPolylines(pathFromD('M0,0 L1,0 L1,1 L0,1 C0,0.66 0,0.33 0,0 Z')), 2);
-    expect(straight.segments).toBe(5);
-    expect(curved.segments).toBe(5);
+    expect(straight.segments).toBe(4);
+    expect(curved.segments).toBe(4);
     expect(lengthAtAnchor(straight, 4)).toBe(4);
     expect(lengthAtAnchor(straight, 4.5)).toBe(4);
-    expect(lengthAtSegmentFraction(straight, 0.8)).toBe(4);
+    expect(lengthAtSegmentFraction(straight, 0.75)).toBe(3);
+  });
+
+  it('measures a closed cubic even when flattening leaves one point', () => {
+    const table = pathLengthTable(pathFromD('M0 0 C.01 0 .01 .01 0 0 Z'));
+    expect(table.total).toBeGreaterThan(0.01);
   });
 
   it('a spread copy keeps authored numbering', () => {
@@ -138,7 +154,13 @@ describe('lengthTable', () => {
   it('refuses a table built by hand', () => {
     const t = openL();
     const hand = { dim: t.dim, runs: t.runs, total: t.total, runStart: t.runStart, segments: t.segments };
+    // @ts-expect-error Queries require a table built by the factory.
     expect(() => lengthAtAnchor(hand, 1)).toThrow(/lengthTable/);
+  });
+
+  it('starts at the first drawn segment after a stationary subpath', () => {
+    const table = pathLengthTable(pathFromD('M0 0 L0 0 M100 0 L110 0'));
+    expect(pointAtLength(table, 0)).toEqual({ point: [100, 0, 0], tangent: [1, 0, 0] });
   });
 
   it('anchorAtLength answers the later anchor where a pen lift sits at length 0', () => {

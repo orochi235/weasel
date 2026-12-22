@@ -17,7 +17,8 @@ export function pathMapFor(from: Path, to: Path): Affine | null {
   if (from.kind === 'rect' || to.kind === 'rect') {
     if (from.kind !== 'rect' || to.kind !== 'rect') return null;
     if (from.width === to.width && from.height === to.height) return [1, 0, 0, 1, to.x - from.x, to.y - from.y];
-    return rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
+    const map = rectToRect(from.x, from.y, from.width, from.height, to.x, to.y, to.width, to.height);
+    return canMapExtent(from.width, to.width, map[0]) && canMapExtent(from.height, to.height, map[3]) ? map : null;
   }
   if (from.coords.length !== to.coords.length || from.commands.length !== to.commands.length) return null;
   if (from.corners !== to.corners && (from.corners !== undefined || to.corners !== undefined)) return null;
@@ -31,6 +32,11 @@ export function pathMapFor(from: Path, to: Path): Affine | null {
   if (fits(p, q, move, near)) return move;
   const m = fitAffine(p, q);
   return m && fits(p, q, m, near) ? m : null;
+}
+
+function canMapExtent(from: number, to: number, scale: number): boolean {
+  if (from === to) return true;
+  return scale !== 1 && (scale !== 0 || to === 0);
 }
 
 /** Whether `m` is a move: no turn, stretch or slant. */

@@ -1,3 +1,4 @@
+import { raySlabParameter } from '../scalar';
 /** Traversals over a `BvhTree`. Each takes its buffers from a `Scratch`,
  *  so a query allocates nothing unless a visit re-enters the tree. */
 import { LEAF_SIZE, type BvhTree } from './bvhTree';
@@ -172,8 +173,8 @@ function entry(arr: Float64Array, o: number, d: number, org: ArrayLike<number>, 
       if (near > far) return -1;
       continue;
     }
-    const t1 = (lo - org[j]) / dir[j];
-    const t2 = (hi - org[j]) / dir[j];
+    const t1 = raySlabParameter(lo, org[j], dir[j]);
+    const t2 = raySlabParameter(hi, org[j], dir[j]);
     if (t1 < t2) { if (t1 > near) near = t1; if (t2 < far) far = t2; }
     else { if (t2 > near) near = t2; if (t1 < far) far = t1; }
     if (near > far) return -1;

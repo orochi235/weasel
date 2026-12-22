@@ -42,3 +42,9 @@ describe('fitAffine', () => {
     got!.slice(0, 4).forEach((x, i) => expect(x).toBeCloseTo([1, 0, 0, 1][i], 9));
   });
 });
+
+it('fits independent scaling along the thin axis of a noncollinear shape', () => {
+  const from = [0, 0, 2000, 0, 2000, 0.001, 0, 0.001];
+  const to = [0, 0, 2000, 0, 2000, 0.004, 0, 0.004];
+  expect(fitAffine(from, to)).toEqual([1, 0, 0, 4, 0, 0]);
+});

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { createScene, type NodeId } from '@weasel-js/core';
 import { add, aabbAround, intersectRayAabb, len, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
-import { rectsOverlap } from '@weasel-js/geom';
+import { rectsCross } from '@weasel-js/geom';
 import { cameraEye, dollyToward, orbitBy, panBy } from './camera';
 import { POSE3_COMPOSITION } from './composePose3';
 import { createAreaSelect3dDep, createNodeAtPoint3dDep, createPickNearest, screenBoxOf } from './deps';
@@ -126,7 +126,7 @@ describe('picks through view changes, stateful', () => {
         }
         const want = [...scene.renderOrder()].filter((id) => {
           const sb = screenBoxOf(world, id, v);
-          return sb !== null && rectsOverlap(sb, pane);
+          return sb !== null && rectsCross(sb, pane);
         });
         expect(area.hitTestArea(pane)).toEqual(want);
         if (want.length > 0) seen.count('marquee');

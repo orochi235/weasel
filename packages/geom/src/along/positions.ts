@@ -14,7 +14,12 @@ export function pointAtLength(t: LengthTable, s: number): { point: [number, numb
   const { cum } = tableInternals(t);
   const len = Number.isNaN(s) ? 0 : Math.min(Math.max(s, 0), t.total);
   let r = 0;
-  while (r < cum.length && !(cum[r].length >= 2 && len <= t.runStart[r + 1])) r++;
+  while (r < cum.length) {
+    const end = t.runStart[r + 1];
+    const coversLength = t.total === 0 ? cum[r].length >= 2 : end > t.runStart[r];
+    if (coversLength && len <= end) break;
+    r++;
+  }
   if (r === cum.length) r = -1;
   if (r < 0) {
     r = t.runs.length - 1;

@@ -14,8 +14,8 @@ import { createPart } from '@weasel-js/registry';
  * the path's coords, measured from the path's origin, which the table carries
  * as its own `origin`. Kept per path.
  */
-export const pathLengthTable: (path: Path) => LengthTable = createPart((path: Path): LengthTable => {
-  let table: LengthTable;
+export const pathLengthTable: (path: Path) => LengthTable<2> = createPart((path: Path): LengthTable<2> => {
+  let table: LengthTable<2>;
   if (path.kind === 'rect') {
     table = lengthTable(extractPolylines(path), 2);
   } else {
@@ -52,7 +52,7 @@ function anchorRun(pl: Polyline, controls: readonly (number[] | null)[]): Length
   }
   const segControls = ids.slice(1).map((id) => controls[id] ?? null);
   const close = closingAnchor(pl);
-  if (pl.closed && n >= 2) segControls.push(close === undefined ? null : controls[close] ?? null);
+  if (pl.closed && (ids.length >= 2 || close !== undefined)) segControls.push(close === undefined ? null : controls[close] ?? null);
   const anchors = Uint32Array.from(ids);
   return {
     points,
