@@ -147,6 +147,39 @@ describe('createAvoidRouter, shrunk', () => {
     expect(router.update(after).size).toBe(0);
   });
 
+  it('retains a checked bounded arrangement when the router is seeded with it', () => {
+    const spec: SceneSpec = {
+      shapes: [
+        { cell: 0, width: 50, height: 40, jx: 30, jy: 42 },
+        { cell: 4, width: 60, height: 50, jx: 39, jy: 61 },
+      ],
+      edges: [
+        { a: 1, b: 0, from: 'ne', to: 's', waypoints: [], label: true },
+        { a: 0, b: 0, from: 's', to: 'w', waypoints: [], label: true },
+        { a: 1, b: 0, from: 'es', to: 's', waypoints: [], label: false },
+        { a: 0, b: 0, from: 'e', to: 'nw', waypoints: [], label: true },
+      ],
+      region: null,
+    };
+    const router = observedRouter();
+    const input = build(spec);
+    const before = stored(input, router.update(input));
+    spec.edges.push({ a: 1, b: 0, from: 'n', to: 's', waypoints: [], label: false });
+    const added = { ...before, edges: [...before.edges, build(spec).edges.at(-1)!] };
+    const withConnector = stored(added, router.update(added));
+    spec.shapes[0] = { ...spec.shapes[0]!, jx: 50, jy: 23 };
+    const frame = build(spec);
+    frame.edges = frame.edges.map((edge, k) => {
+      const route = withConnector.edges[k]?.route;
+      return route === undefined ? edge : { ...edge, route };
+    });
+    const held = stored(frame, router.update(frame));
+    checkSettledLabels(held, tally(), router.samples);
+    const reseeded = observedRouter();
+    reseeded.seed(held);
+    expect(reseeded.update(held).size).toBe(0);
+  });
+
   it('rejects a held route through an explicit peer label when another route clears it', () => {
     const a = rectShape('a', 0, 0);
     const b = rectShape('b', 400, 0);

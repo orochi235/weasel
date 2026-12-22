@@ -39,6 +39,7 @@ describe('createAvoidRouter', () => {
       const input = build(spec);
       const router = observedRouter();
       const routed = stored(input, router.update(input));
+      const priorSamples = [...router.samples];
       // A preview routes against the obstacles committed, so the frame adds none.
       const hadRegion = input.obstacles.some((o) => o.kind === 'region');
       const frame = build({ ...spec, shapes: spec.shapes.map((s, i) => (i === k ? { ...s, jx, jy } : s)) }, hadRegion);
@@ -49,7 +50,7 @@ describe('createAvoidRouter', () => {
       const committed = { ...frame, edges };
       const answers = router.update(committed);
       checkRoutes(frame, answers, seen, false);
-      checkSettledLabels(stored(committed, answers), seen, router.samples);
+      checkSettledLabels(stored(committed, answers), seen, router.samples.length > 0 ? router.samples : priorSamples);
     }), runs(RUNS));
     seen.atLeast('previewed', RUNS / 2);
   }, timeoutFor(RUNS, 200));
