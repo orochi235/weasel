@@ -7,7 +7,8 @@ import type { Path, PolygonPath } from '../path';
 import { segmentCrossings } from '../intersect/segmentIntersections';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { editAnchorSetTracked } from './anchorOrigins';
-import { anchorsToPath, pathToAnchors, type AnchorSet } from './anchors';
+import { anchorsToPath, pathToAnchors } from './anchors';
+import type { AnchorSet } from './anchorEdits';
 import { resolveCorners } from './corners';
 import { extendPathEnd, tugPathEnd, pathEndFrame } from './tugPathEnd';
 import {
