@@ -220,14 +220,13 @@ async function readGpu(b: Backends): Promise<Uint8Array> {
   }
 }
 
-/** Whether pixel `p` of `a` matches all eight of its neighbors: away from any edge. */
+/** Whether pixel `p` of `a` matches its neighbors within the canvas. */
 function interior(a: Uint8Array, p: number, width: number, height: number): boolean {
   const x = p % width;
   const y = Math.floor(p / width);
-  if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return false;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const q = ((y + dy) * width + x + dx) * 4;
+  for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
+    for (let nx = Math.max(0, x - 1); nx <= Math.min(width - 1, x + 1); nx++) {
+      const q = (ny * width + nx) * 4;
       for (let c = 0; c < 4; c++) if (a[q + c] !== a[p * 4 + c]) return false;
     }
   }

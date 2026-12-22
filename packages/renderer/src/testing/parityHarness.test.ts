@@ -134,3 +134,10 @@ it('destroys the staging buffer if command encoding throws', async () => {
   expect(fake.buffers).toHaveLength(1);
   expect(fake.buffers[0].destroyed).toBe(true);
 });
+
+it('compares the borders of a flat multisampled fill', () => {
+  const reference = new Uint8Array(3 * 3 * 4).fill(255);
+  const clipped = reference.slice();
+  clipped.fill(0, 2 * 3 * 4);
+  expect(diff(reference, clipped, 3, true).over).toBe(3);
+});
