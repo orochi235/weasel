@@ -185,11 +185,11 @@ function TooltipOverlay(own: OverlayProps) {
   useEffect(() => {
     if (tooltipIdRef) tooltipIdRef.current = props.id;
   });
-  const exiting = useExitAnimation(ref, state.isOpen);
+  const { exiting, mounted } = useExitAnimation(ref, state.isOpen);
   const isExiting = props.isExiting || (!state.shouldSkipAnimation && exiting) || false;
   const container = useReactAriaPortalTarget();
   const { frame, hold } = useOverlayFrame(container);
-  if (!state.isOpen && !isExiting) return null;
+  if (!(state.isOpen || isExiting || (!state.shouldSkipAnimation && mounted))) return null;
   return (
     <OverlayContainer portalContainer={frame ?? undefined}>
       <TooltipBody {...props} state={state} tooltipRef={ref} holdFrame={hold} isExiting={isExiting} frame={frame} />
