@@ -97,3 +97,22 @@ test('the keys trace includes a release', () => {
   });
   expect(hook.result.current.log.map(({ type }) => type)).toEqual(['keyup', 'keydown']);
 });
+
+test('focus departures name the destination and arrivals name the source', () => {
+  const root = document.createElement('div');
+  const before = document.createElement('button');
+  const after = document.createElement('button');
+  before.textContent = 'Before';
+  after.textContent = 'After';
+  root.append(before, after);
+  document.body.append(root);
+  const hook = renderHook(() => useEventLog({ current: root }, ['focus']));
+  act(() => {
+    before.focus();
+    after.focus();
+  });
+  expect(hook.result.current.log.slice(0, 2).map(({ detail }) => detail)).toEqual([
+    'from button "Before"',
+    'to button "After"',
+  ]);
+});
