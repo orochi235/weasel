@@ -19,7 +19,7 @@ export interface InputTraceConfig {
 
 const STOPS = [0, 25, 50, 75, 100].map((v) => ({ value: v, label: String(v) }));
 
-/** The Tab order inside `root` as names, and which of them has focus, read again whenever the log moves. */
+/** The Tab order inside `root` as names, and which of them has focus. */
 function useTabOrder(root: React.RefObject<HTMLElement | null>, tick: unknown): { names: string[]; focused: number } {
   const [order, setOrder] = useState<{ names: string[]; focused: number }>({ names: [], focused: -1 });
   useLayoutEffect(() => {
@@ -31,6 +31,9 @@ function useTabOrder(root: React.RefObject<HTMLElement | null>, tick: unknown): 
       setOrder((prev) => (deepEqual(prev, next) ? prev : next));
     };
     update();
+    const observer = new MutationObserver(update);
+    observer.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+    return () => observer.disconnect();
   }, [root, tick]);
   return order;
 }

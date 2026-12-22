@@ -83,3 +83,13 @@ test('Tab steps through the stops in the order the lab lists them, each focus lo
   expect(visited).toEqual(names);
   expect(logged().filter((l) => l.type === 'keydown').length).toBe(names.length - 1);
 });
+
+test('removing Zoom updates the listed stops without a stage event', async () => {
+  await page.viewport(1200, 900);
+  const view = renderWithIcons(<InputTraceView config={CONFIG} />);
+  await settle();
+  expect(stops().map((li) => li.textContent)).toContain('slider "Zoom"');
+  view.rerender(<InputTraceView config={{ ...CONFIG, slider: false }} />);
+  await settle();
+  expect(stops().map((li) => li.textContent)).not.toContain('slider "Zoom"');
+});
