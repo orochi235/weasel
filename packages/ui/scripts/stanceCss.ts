@@ -141,7 +141,7 @@ export function stanceCss(surface: StanceSurface): string {
   }
   // Zero specificity, so a named tint's rule below wins at any nesting. With no stance accent,
   // `--_s-recolor` is unset and every name of the family keeps the value it inherited.
-  if (stanceRecolors) rules.push(`:where(${sel}[data-stance]) {\n${accentFamily('var(--_s-recolor)').join('\n')}\n}`);
+  if (stanceRecolors) rules.push(`:where(${sel}[data-stance]:not([data-tint-accent])) {\n${accentFamily('var(--_s-recolor)').join('\n')}\n}`);
   // A tint that reads the accent keeps the inherited one: rescoped, the two would read each other.
   if ('accent' in surface.base) {
     rules.push(`${sel}[data-tint]:not(:where([data-tint-accent])) {\n${accentFamily('var(--_s-accent)').join('\n')}\n}`);

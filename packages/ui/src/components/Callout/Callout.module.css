@@ -203,7 +203,7 @@
   --wzl-surface-sunken: oklch(from var(--_s-fill) calc(l - 0.06) c h);
 }
 
-:where(.popover[data-stance]) {
+:where(.popover[data-stance]:not([data-tint-accent])) {
   --wzl-accent: var(--_s-recolor);
   --wzl-accent-base: var(--_s-recolor);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));

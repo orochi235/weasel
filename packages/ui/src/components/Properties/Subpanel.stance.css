@@ -122,7 +122,7 @@
   --_s-accent: var(--wzl-tint, var(--wzl-grade));
 }
 
-:where(.subpanel[data-motif][data-stance]) {
+:where(.subpanel[data-motif][data-stance]:not([data-tint-accent])) {
   --wzl-accent: var(--_s-recolor);
   --wzl-accent-base: var(--_s-recolor);
   --wzl-accent-strong: color-mix(in oklab, var(--_s-recolor) 70%, var(--wzl-fg));
