@@ -1749,6 +1749,17 @@ function withBuffer(use) {
 		exports.hb_buffer_destroy(buffer.ptr);
 	}
 }
+// weasel: upload once and preserve full context and absolute cluster indices for each run.
+function withBufferText(text, use) {
+	const str = string_to_utf16_ptr(text);
+	try {
+		return use((buffer, start, end) => {
+			exports.hb_buffer_add_utf16(buffer.ptr, str.ptr, str.length, start, end - start);
+		});
+	} finally {
+		str.free();
+	}
+}
 //#region src/buffer.ts
 const BufferContentType = {
 	INVALID: 0,
@@ -2372,4 +2383,4 @@ function otTagsToScriptAndLanguage(scriptTag, languageTag) {
 	};
 }
 //#endregion
-export { init, withBuffer, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };
+export { init, withBuffer, withBufferText, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };

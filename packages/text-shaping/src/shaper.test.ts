@@ -71,6 +71,14 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
     expect(small[0].gid).not.toBe(plain[0].gid);
   });
 
+  it('applies feature ranges at absolute text offsets across script boundaries', () => {
+    const [small] = shaper.shape(LATIN, 'b', ['smcp']);
+    const [plain] = shaper.shape(LATIN, 'b');
+    const text = '𐐀 b';
+    expect(shaper.shape(LATIN, text, ['smcp[3:4]']).at(-1)).toMatchObject({ gid: small.gid, cluster: 3 });
+    expect(shaper.shape(LATIN, text, ['smcp[0:1]']).at(-1)).toMatchObject({ gid: plain.gid, cluster: 3 });
+  });
+
   it('draws a glyph in em space, y down, moved by the offset asked for', () => {
     const [a] = shaper.shape(LATIN, 'A');
     const d = shaper.glyphD(LATIN, a.gid)!;

@@ -10,7 +10,7 @@
  * top-level `await`, which a bundle targeting below ES2022 cannot hold.
  */
 /// <reference path="./wasm-url.d.ts" />
-import { scriptPieces, type ScriptPiece } from './scripts';
+import { scriptPieces } from './scripts';
 import wasmUrl from 'harfbuzzjs/dist/harfbuzz.wasm?url';
 
 type HarfBuzz = typeof import('./vendor/harfbuzzjs/index');
@@ -157,12 +157,14 @@ class HarfBuzzShaper implements TextShaper {
     if (held) return held;
     const out: ShapedGlyph[] = [];
     if (text.length > 0) {
-      this.#hb.withBuffer((buffer) => {
-        for (const piece of scriptPieces(text)) {
+      const pieces = scriptPieces(text);
+      this.#hb.withBuffer((buffer) => this.#hb.withBufferText(text, (add) => {
+        for (const { start, end, rtl } of pieces) {
           buffer.reset();
-          this.#piece(buffer, rec, text, piece, hbFeatures, lang, out);
+          add(buffer, start, end);
+          this.#piece(buffer, rec, rtl, hbFeatures, lang, out);
         }
-      });
+      }));
     }
     const weight = 2 * key.length + GLYPH_CACHE_WEIGHT * out.length;
     if (weight <= SHAPE_CACHE_BUDGET) {
@@ -176,15 +178,12 @@ class HarfBuzzShaper implements TextShaper {
     return out;
   }
 
-  /** Shape `piece` of `text`, the rest of `text` around it as context, and
-   *  append its glyphs to `out` in logical order. */
+  /** Shape the buffered run and append its glyphs in logical order. */
   #piece(
-    buffer: HbBuffer, rec: FaceRecord, text: string, piece: ScriptPiece, features: HbFeature[], lang: string | undefined,
+    buffer: HbBuffer, rec: FaceRecord, rtl: boolean, features: HbFeature[], lang: string | undefined,
     out: ShapedGlyph[],
   ): void {
     const hb = this.#hb;
-    const { start, end, rtl } = piece;
-    buffer.addText(text, start, end - start);
     buffer.setDirection(rtl ? hb.Direction.RTL : hb.Direction.LTR);
     if (lang !== undefined) buffer.setLanguage(lang);
     // Fills in the script, and the language when none was set; what was set stands.
