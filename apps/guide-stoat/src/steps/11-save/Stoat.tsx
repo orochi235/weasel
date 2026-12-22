@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -19,7 +19,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
+import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
@@ -151,6 +151,22 @@ function StoatEditor() {
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
   const color = colorIndexOf(scene, ID.start);
+  const canColorStart = canSetBoxColor(scene, ID.start);
+  const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
+  const previewColor = (index: number) => {
+    if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
+    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+    setBoxColor(scene, ID.start, BOX_COLORS[index]);
+  };
+  const finishColor = (cancel: boolean) => {
+    const edit = colorEdit.current;
+    colorEdit.current = null;
+    if (edit?.isActive()) {
+      if (cancel) edit.cancel();
+      else edit.commit();
+    }
+    scene.history.seal();
+  };
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -188,13 +204,15 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
           <Slider
             className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
+            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+            disabled={canColorStart !== true}
+            disabledReason={canColorStart === true ? undefined : canColorStart}
+            thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
+            onInput={([thumb]) => previewColor(thumb.value)}
+            onChange={() => finishColor(false)}
+            onCancel={() => finishColor(true)}
           />
         </Field>
         {/* --8<-- [start:grid-select] */}

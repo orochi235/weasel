@@ -82,9 +82,14 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
 }
 
+export function canSetBoxColor(scene: StoatScene, id: NodeId): true | string {
+  if (scene.get(id)?.data.role !== 'box') return 'Start is gone';
+  return !scene.isLocked(id) || 'Start is locked';
+}
+
 /** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
 export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
   const data = scene.get(id)?.data;
-  if (data?.role !== 'box') return;
+  if (data?.role !== 'box' || canSetBoxColor(scene, id) !== true) return;
   scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
 }
