@@ -101,6 +101,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/dispatcher/useKeyLease.ts', 'a count that is replaced and deleted'],
   ['packages/svg/src/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],
   ['packages/ui-input/src/selection.ts', 'set from the caller\'s mode and value, and copied between edits'],
+  ['packages/ui/src/components/ColorField/usePickerClose.ts', 'set to the close of the picker an input is attached for, deleted when it detaches, and read without being made'],
   ['packages/ui/src/components/Prefs/dropTarget.ts', 'replaced with a fresh measurement'],
   ['packages/ui/src/components/Toast/queue.ts', ['set in a constructor and read as a lookup; or read without being made', 2]],
   ['packages/ui/src/components/Tooltip/escapePassesThrough.ts', 'the hold open tooltips share on one Escape, deleted when the last of them has heard it'],

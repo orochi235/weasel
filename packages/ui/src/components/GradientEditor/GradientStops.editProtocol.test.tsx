@@ -96,7 +96,7 @@ describe('GradientStops edits', () => {
     expect(heard).not.toHaveBeenCalled();
     fireEvent.pointerUp(pressed, { ...where, pointerId: 1 });
     fireEvent.click(screen.getByRole('radio', { name: 'OKLab' }));
-    expect(heard).toHaveBeenCalledOnce();
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it('keeps a position typed before a press on the opacity, which takes its focus', () => {
@@ -109,6 +109,49 @@ describe('GradientStops edits', () => {
     fireEvent.blur(position);
     expect(changed).toHaveBeenCalledOnce();
     expect((changed.mock.calls[0]![0] as GradientPaint).stops[0]!.offset).toBeCloseTo(0.3);
+  });
+
+  it('refuses a second pointer before it can focus another stop during opacity preview', () => {
+    const canceled = vi.fn();
+    const changed = vi.fn();
+    renderWithIcons(<GradientEditor value={RAMP} onChange={changed} onCancel={canceled} />);
+    const first = opacity();
+    fireEvent.pointerDown(first, { ...at(100), pointerId: 1, button: 0 });
+    fireEvent.input(first, { target: { value: '60' } });
+    fireEvent.pointerDown(handle(2), { ...at(100), pointerId: 2, button: 0 });
+    expect(opacity()).toBe(first);
+    expect(canceled).not.toHaveBeenCalled();
+    fireEvent.pointerUp(first, { ...at(60), pointerId: 1 });
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a position entered while a stationary opacity pointer holds the edit', () => {
+    const changed = vi.fn();
+    renderWithIcons(<GradientEditor value={RAMP} onChange={changed} />);
+    fireEvent.pointerDown(opacity(), { ...at(100), pointerId: 1, button: 0 });
+    const position = screen.getByLabelText('Stop 1 position');
+    position.focus();
+    fireEvent.change(position, { target: { value: '30%' } });
+    fireEvent.keyDown(position, { key: 'Enter' });
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('ends a stop drag when a different owner supplies a replacement at the same index', () => {
+    const previous = vi.fn();
+    const canceled = vi.fn();
+    const current = vi.fn();
+    const { rerender } = renderWithIcons(<GradientEditor value={RAMP} owner="first" onInput={previous} onChange={previous} onCancel={canceled} />);
+    const first = handle(1);
+    fireEvent.pointerDown(first, { ...at(50), pointerId: 1, button: 0 });
+    fireEvent.pointerMove(first, { ...at(60), pointerId: 1 });
+    expect(previous).toHaveBeenCalledOnce();
+    const replacement = { ...RAMP, stops: [{ offset: 0.2, color: '#ffffffff' }, ...RAMP.stops.slice(1)] };
+    rerender(<GradientEditor value={replacement} owner="second" onInput={current} onChange={current} />);
+    fireEvent.pointerMove(first, { ...at(70), pointerId: 1 });
+    fireEvent.pointerUp(first, { ...at(70), pointerId: 1 });
+    expect(canceled).toHaveBeenCalledOnce();
+    expect(current).not.toHaveBeenCalled();
+    expect(handle(1)).toHaveAttribute('aria-valuenow', '0.2');
   });
 
   it('puts a stop back on its own when the selection moves mid-pick', () => {

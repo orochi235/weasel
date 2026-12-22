@@ -4,6 +4,8 @@ import { usePaintKind, usePaintKinds } from '@weasel-js/paint-kinds/react';
 import { Icon } from '../Icon/Icon';
 import type { IconSpec } from '@weasel-js/icons';
 import { icon } from '../../icons.gen';
+import { useColorPickBoundary } from '../ColorField/useColorPickBoundary';
+import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { ColorField } from '../ColorField';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { GradientEditor } from '../GradientEditor';
@@ -176,8 +178,10 @@ export function PaintInput(props: PaintInputProps): ReactElement {
     return shownKind?.colorOf(shown) ?? FALLBACK_COLOR;
   }, [shown, shownKind]);
 
+  const picks = useColorPickBoundary(onChange);
   const switchKind = (kind: PaintKind): void => {
-    if (kind === active) return;
+    if (kind === active || pressedRangeIn(picks.root.current)) return;
+    const current = picks.finish(value);
     if (kind === NONE) {
       onChange(null);
       return;
@@ -194,7 +198,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
     }
     // A family's segment is named by the family, so the paint converts to the member that seeds it.
     const entry = firstOf.get(kind);
-    const converted = value != null ? withPaintKind(value, entry?.id ?? kind) : undefined;
+    const converted = current != null ? withPaintKind(current, entry?.id ?? kind) : undefined;
     if (converted !== undefined) {
       onChange(converted);
       return;
@@ -204,6 +208,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
 
   return (
     <div
+      ref={picks.root}
       className={[s.root, unset && s.unset, className].filter(Boolean).join(' ')}
       title={unset ? 'Not set' : undefined}
     >
@@ -224,7 +229,7 @@ export function PaintInput(props: PaintInputProps): ReactElement {
           currentColor={currentColor}
           subject={subject}
           onInput={onInput}
-          onChange={onChange}
+          onChange={picks.onChange}
           onCancel={onCancel}
           ariaLabel={ariaLabel}
         />
@@ -303,6 +308,7 @@ function PaintBody(props: PaintBodyProps): ReactElement | null {
         <GradientEditor
           value={value}
           kindSwitch={false}
+          owner={subject}
           onInput={onInput}
           onChange={onChange}
           onCancel={onCancel}

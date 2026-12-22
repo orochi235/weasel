@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import type { GradStop } from '@weasel-js/paint';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { ColorField } from '../ColorField';
@@ -18,6 +18,8 @@ const shown = (offset: number): number => Math.round(offset * 1000);
  */
 export function StopEditor(props: {
   stop: GradStop;
+  positionInput: RefObject<HTMLInputElement | null>;
+  positionKeysHeld: () => boolean;
   place: number;
   count: number;
   removable: boolean;
@@ -26,12 +28,24 @@ export function StopEditor(props: {
   onColorCancel?: () => void;
   onOffsetChange: (offset: number) => void;
   onRemove: () => void;
+  onAdd?: () => void;
 }): ReactElement {
   const { stop, place, count, removable } = props;
   const name = `Stop ${place}`;
   return (
-    <div className={s.editor} role="group" aria-label={`${name} of ${count}`}>
+    <div
+      className={s.editor}
+      role="group"
+      aria-label={`${name} of ${count}`}
+      onKeyDownCapture={(event) => {
+        if (event.target !== props.positionInput.current || !props.positionKeysHeld()) return;
+        if (!['Enter', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
       <NumberField
+        ref={props.positionInput}
         aria-label={`${name} position`}
         className={s.position}
         width="fit"
@@ -53,6 +67,7 @@ export function StopEditor(props: {
         onChange={props.onColorChange}
         onCancel={props.onColorCancel}
       />
+      <Button disabled={!props.onAdd} onClick={props.onAdd}>Add stop</Button>
       <Button {...CLOSE_BUTTON_PROPS}
         aria-label={`Remove stop ${place}`}
         tooltip="Remove stop"

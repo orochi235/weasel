@@ -1,4 +1,6 @@
-import { useRef, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
+import { useControlEdits } from '../../useControlEdits';
+import { useColorPickBoundary } from '../ColorField/useColorPickBoundary';
 import { isGradientPaint, type ColorSpace, type Paint } from '@weasel-js/paint';
 import { withPaintKind, type PaintKind, nativeSvgKind, nativeSvgSpace } from '@weasel-js/paint-kinds';
 import { useGradientKinds, usePaintKind } from '@weasel-js/paint-kinds/react';
@@ -25,6 +27,8 @@ export interface GradientEditorProps extends HoldProps {
   /** The gradient being edited: a paint of any gradient kind — one that
    *  `listGradientKinds` returns. */
   value: Paint;
+  /** Identity of the paint being edited. Changing it ends the previous owner’s stop edit. */
+  owner?: unknown;
   onInput?: (next: Paint) => void;
   onChange: (next: Paint) => void;
   /** A stop drag or an opacity drag was canceled, by Escape or a lost pointer. */
@@ -93,18 +97,20 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
     .map((entry) => ({ value: entry.id, label: entry.label }));
   const spaces = SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
 
-  const root = useRef<HTMLDivElement>(null);
+  const picks = useColorPickBoundary(onChange);
+  const { edits } = useControlEdits(value, { onInput, onChange }, { refuses: disabled || readOnly, owner: props.owner });
   // A switch is an edit of its own, refused while a press holds the track or a color's opacity.
-  const pressed = (): boolean => pressedRangeIn(root.current) !== null;
+  const pressed = (): boolean => pressedRangeIn(picks.root.current) !== null;
   const switchKind = (next: PaintKind): void => {
     if (pressed()) return;
-    const converted = withPaintKind(value, next);
-    if (converted && converted !== value) onChange(converted);
+    const current = picks.finish(value);
+    const converted = withPaintKind(current, next);
+    if (converted && converted !== current) edits.step(converted);
   };
 
   return why.wrap(
     <div
-      ref={root}
+      ref={picks.root}
       className={[s.root, className].filter(Boolean).join(' ')}
       role={disabled ? 'group' : undefined}
       aria-disabled={disabled || undefined}
@@ -137,24 +143,25 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
         value={space}
         size="sm"
         aria-label="Blend space"
-        onChange={(next) => next && !pressed() && onChange({ ...value, interpolate: next } as Paint)}
+        onChange={(next) => next && !pressed() && edits.step({ ...picks.finish(value), interpolate: next } as Paint)}
       />
     );
     const Editor = paintKindEditor(entry);
     if (Editor) {
-      return <><Editor value={value} onInput={onInput} onChange={onChange} onCancel={onCancel} />{spaceBar}</>;
+      return <><Editor value={value} onInput={onInput} onChange={picks.onChange} onCancel={onCancel} />{spaceBar}</>;
     }
     if (isGradientPaint(value)) {
       return (
         <GradientStops
           value={value}
+          owner={props.owner}
           spaceBar={spaceBar}
           selectedStop={props.selectedStop}
           onSelectionChange={props.onSelectionChange}
           disabled={disabled}
           readOnly={readOnly}
           onInput={onInput}
-          onChange={onChange}
+          onChange={picks.onChange}
           onCancel={onCancel}
         />
       );

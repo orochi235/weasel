@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { act, screen, fireEvent } from '@testing-library/react';
 import type { GradientPaint, Paint } from '@weasel-js/paint';
@@ -38,9 +39,12 @@ function Owned(props: { initial: GradientPaint; picks: (index: number) => void; 
   );
 }
 
-function Live({ initial }: { initial: GradientPaint }) {
+function Live({ initial, record }: { initial: GradientPaint; record?: (paint: Paint) => void }) {
   const [value, setValue] = useState<Paint>(initial);
-  return <GradientEditor value={value} onInput={setValue} onChange={setValue} />;
+  return <GradientEditor value={value} onInput={setValue} onChange={(next) => {
+    record?.(next);
+    setValue(next);
+  }} />;
 }
 
 const pressTrackAt = (clientX: number) => {
@@ -60,6 +64,27 @@ describe('GradientEditor selection', () => {
     renderWithIcons(<Owned initial={THREE} picks={picks} />);
     pressTrackAt(50);
     expect(picks.mock.calls).toEqual([[3]]);
+  });
+
+  it('keeps a typed position when clicking to insert another stop', () => {
+    const record = vi.fn();
+    renderWithIcons(<Live initial={THREE} record={record} />);
+    const position = screen.getByLabelText('Stop 1 position');
+    act(() => position.focus());
+    fireEvent.change(position, { target: { value: '20%' } });
+    expect(record).not.toHaveBeenCalled();
+    pressTrackAt(75);
+    expect(record.mock.calls.map(([paint]) => paint.stops.length)).toEqual([3, 4]);
+    expect(handle(1)).toHaveAttribute('aria-valuenow', '0.2');
+    expect(handle(2)).toHaveAttribute('aria-valuenow', '0.375');
+    expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('adds and focuses a stop from the stop editor button', () => {
+    renderWithIcons(<Live initial={THREE} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add stop' }));
+    expect(document.activeElement).toBe(handle(2));
+    expect(handle(2)).toHaveAttribute('aria-valuenow', '0.25');
   });
 
   it('reports the selection a removal moves once', () => {
@@ -111,6 +136,78 @@ describe('GradientEditor selection', () => {
     rerender(editor({ ...THREE, stops: THREE.stops.slice(0, 2) }));
     expect(document.activeElement).toBe(elsewhere);
     expect(picks).not.toHaveBeenCalled();
+  });
+
+  it('lands an addition applied synchronously during preview', () => {
+    function Editor() {
+      const [value, setValue] = useState<Paint>(THREE);
+      return <GradientEditor value={value} onInput={(next) => flushSync(() => setValue(next))} onChange={() => {}} />;
+    }
+    renderWithIcons(<Editor />);
+    pressTrackAt(75);
+    expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('lands a delayed rounded addition after a copy of the previous value', () => {
+    let committed: GradientPaint | undefined;
+    const editor = (value: GradientPaint) => (
+      <GradientEditor value={value} onChange={(next) => { committed = next as GradientPaint; }} />
+    );
+    const { rerender } = renderWithIcons(editor(THREE));
+    pressTrackAt(75);
+    rerender(editor({ ...THREE, stops: THREE.stops.map((stop) => ({ ...stop })) }));
+    const next = committed!;
+    rerender(editor({ ...next, stops: next.stops.map((stop) => ({ ...stop, offset: Math.round(stop.offset * 100) / 100 })) }));
+    expect(document.activeElement).toBe(handle(2));
+  });
+
+  it('keeps focus in a field reached before a late addition', () => {
+    let committed: GradientPaint | undefined;
+    const editor = (value: GradientPaint) => (
+      <GradientEditor value={value} onChange={(next) => { committed = next as GradientPaint; }} />
+    );
+    const { rerender } = renderWithIcons(editor(THREE));
+    pressTrackAt(75);
+    const field = screen.getByLabelText('Stop 1 position');
+    act(() => field.focus());
+    rerender(editor(committed!));
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('returns focus to a surviving stop after removing the last stop with the button', () => {
+    const initial = { ...THREE, stops: [...THREE.stops.slice(0, 2), { offset: 0.75, color: '#ffffffff' }, THREE.stops[2]] };
+    renderWithIcons(<Live initial={initial} />);
+    act(() => handle(4).focus());
+    const remove = screen.getByRole('button', { name: 'Remove stop 4' });
+    act(() => remove.focus());
+    fireEvent.click(remove);
+    expect(document.activeElement).toBe(handle(3));
+  });
+
+  it('does not land a removal on a simultaneous unrelated gradient', () => {
+    const different = { ...THREE, stops: [{ offset: 0, color: '#101010ff' }, { offset: 1, color: '#202020ff' }] };
+    const picks = vi.fn();
+    function Editor() {
+      const [value, setValue] = useState<Paint>(THREE);
+      return <GradientEditor value={value} selectedStop={1} onSelectionChange={picks} onChange={() => setValue(different)} />;
+    }
+    renderWithIcons(<Editor />);
+    fireEvent.keyDown(handle(2), { key: 'Delete' });
+    expect(picks).not.toHaveBeenCalled();
+  });
+
+  it('keeps a delayed removal tied to its own commit after an intervening arrow edit', () => {
+    const commits: GradientPaint[] = [];
+    const editor = (value: GradientPaint) => (
+      <GradientEditor value={value} onChange={(next) => commits.push(next as GradientPaint)} />
+    );
+    const { rerender } = renderWithIcons(editor(THREE));
+    act(() => handle(3).focus());
+    fireEvent.keyDown(handle(3), { key: 'Delete' });
+    fireEvent.keyDown(handle(1), { key: 'ArrowRight' });
+    expect(commits).toHaveLength(2);
+    rerender(editor(commits[0]));
+    expect(document.activeElement).toBe(handle(2));
   });
 
   it('cancels an opacity scrub on the stop it began on when the caller moves the selection mid-scrub', () => {
