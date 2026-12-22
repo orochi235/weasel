@@ -34,7 +34,7 @@ export function dragEdit(
     if (parent === undefined) return;
     if (parent === null || built.clusterOf(parent) !== undefined) next = moveToCluster(next, [id], parent);
   };
-  const parents = clusterParents(doc.pipeline.clusters ?? []);
+  const parents = clusterParents(doc.pipeline);
   const depth = (id: string) => clusterDepth(parents, id);
   for (const edit of [...reports.boxes].sort((a, b) => depth(a.id) - depth(b.id))) {
     const cluster = built.clusterOf(edit.id);

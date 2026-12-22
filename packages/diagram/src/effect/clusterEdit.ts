@@ -5,6 +5,7 @@ import type { EffectDoc, EffectCluster, EffectPipeline } from './types';
 import type { Rect } from '@weasel-js/geom';
 import { claimClusters } from '../clusterTree';
 import { sceneIdsOf } from './check';
+import { uniqueClusters } from './draw';
 
 const clustersOf = (doc: EffectDoc): readonly EffectCluster[] => doc.pipeline.clusters ?? [];
 
@@ -37,20 +38,27 @@ export function pruneClusters(
 const boxed = (doc: EffectDoc, id: string): boolean => doc.clusterBoxes !== undefined && getOwn(doc.clusterBoxes, id) !== undefined;
 
 
-/** Who holds what as the clusters are drawn (`claimClusters`): any member that names no cluster counts as a stage. */
-const claimsOf = (clusters: readonly EffectCluster[]) => {
-  const ids = new Set(clusters.map((g) => g.id));
-  return claimClusters(clusters, (id) => !ids.has(id));
-};
+const stageIdsOf = (pipeline: EffectPipeline) => new Set(pipeline.stages.map((stage) => stage.id));
+
+function claimsOf(pipeline: EffectPipeline, clusters = uniqueClusters(pipeline)) {
+  const stages = stageIdsOf(pipeline);
+  return claimClusters(clusters, (id) => stages.has(id));
+}
+
+function settledClusters(pipeline: EffectPipeline) {
+  const clusters = uniqueClusters(pipeline);
+  const { direct, parentOf } = claimsOf(pipeline, clusters);
+  return { clusters: clusters.map((g) => ({ ...g, members: direct.get(g.id) ?? [] })), parentOf };
+}
 
 /** Each cluster member's id, mapped to the cluster it is drawn in. */
-export function clusterParents(clusters: readonly EffectCluster[]): Map<string, string> {
-  return claimsOf(clusters).parentOf;
+export function clusterParents(pipeline: EffectPipeline): Map<string, string> {
+  return claimsOf(pipeline).parentOf;
 }
 
 /** The stages and clusters drawn directly inside cluster `id`, in the order it names them. */
-export function clusterMembers(clusters: readonly EffectCluster[], id: string): readonly string[] {
-  return claimsOf(clusters).direct.get(id) ?? [];
+export function clusterMembers(pipeline: EffectPipeline, id: string): readonly string[] {
+  return claimsOf(pipeline).direct.get(id) ?? [];
 }
 
 /** How many clusters hold `id`, directly or through others, each counted once so a loop of clusters ends. */
@@ -61,8 +69,8 @@ export function clusterDepth(parents: ReadonlyMap<string, string>, id: string): 
 }
 
 /** `ids` without repeats, and without any inside another of them, which carries it. */
-const outermost = (clusters: readonly EffectCluster[], ids: readonly string[]): string[] =>
-  [...new Set(ids)].filter((id, _i, all) => !all.some((o) => o !== id && within(clusters, id, o)));
+const outermost = (parents: ReadonlyMap<string, string>, ids: readonly string[]): string[] =>
+  [...new Set(ids)].filter((id, _i, all) => !all.some((o) => o !== id && within(parents, id, o)));
 
 /** `cluster` if no stage, cluster, or wire has it, else `cluster-2`, `cluster-3`, … */
 export function nextClusterId(p: EffectPipeline): string {
@@ -77,13 +85,12 @@ export function nextClusterId(p: EffectPipeline): string {
  * An id naming no stage or cluster is left out; `doc` itself when none is left.
  */
 export function clusterStages(doc: EffectDoc, given: readonly string[], label?: string): EffectDoc {
-  const clusters = clustersOf(doc);
+  const { clusters, parentOf } = settledClusters(doc.pipeline);
   const known = new Set([...doc.pipeline.stages.map((s) => s.id), ...clusters.map((g) => g.id)]);
-  const ids = outermost(clusters, given.filter((m) => known.has(m)));
+  const ids = outermost(parentOf, given.filter((m) => known.has(m)));
   const id = nextClusterId(doc.pipeline);
   if (ids.length === 0) return doc;
-  const parent = clusterParents(clusters);
-  const parents = new Set(ids.map((m) => parent.get(m)));
+  const parents = new Set(ids.map((m) => parentOf.get(m)));
   const shared = parents.size === 1 ? [...parents][0] : undefined;
   const taken = new Set(ids);
   const made: EffectCluster = { id, ...(label ? { label } : {}), members: [...ids] };
@@ -99,7 +106,7 @@ export function clusterStages(doc: EffectDoc, given: readonly string[], label?: 
 
 /** Dissolves cluster `id`: its members go to its parent cluster, in its place, or to the top level. */
 export function dissolveCluster(doc: EffectDoc, id: string): EffectDoc {
-  const clusters = clustersOf(doc);
+  const { clusters } = settledClusters(doc.pipeline);
   const gone = clusters.find((g) => g.id === id);
   if (gone === undefined) return doc;
   const kept = clusters.filter((g) => g.id !== id).map((g) => (g.members.includes(id)
@@ -124,8 +131,7 @@ export function renameCluster(doc: EffectDoc, id: string, label: string): Effect
 }
 
 /** Whether `inner` is `outer` or inside it, as the clusters are drawn. */
-function within(clusters: readonly EffectCluster[], inner: string, outer: string): boolean {
-  const parent = clusterParents(clusters);
+function within(parent: ReadonlyMap<string, string>, inner: string, outer: string): boolean {
   for (let at: string | undefined = inner; at !== undefined; at = parent.get(at)) if (at === outer) return true;
   return false;
 }
@@ -137,9 +143,13 @@ function within(clusters: readonly EffectCluster[], inner: string, outer: string
  * One of `ids` inside another goes with it.
  */
 export function moveToCluster(doc: EffectDoc, given: readonly string[], cluster: string | null): EffectDoc {
-  const clusters = clustersOf(doc);
-  if (cluster !== null && (!clusters.some((g) => g.id === cluster) || given.some((id) => within(clusters, cluster, id)))) return doc;
-  const ids = outermost(clusters, given);
+  const { clusters, parentOf } = settledClusters(doc.pipeline);
+  const groups = new Set(clusters.map((g) => g.id));
+  const stages = stageIdsOf(doc.pipeline);
+  if (cluster !== null && (!groups.has(cluster) || given.some((id) => within(parentOf, cluster, id)))) return doc;
+  const ids = outermost(parentOf, given.filter((id) => stages.has(id) || groups.has(id)))
+    .filter((id) => (parentOf.get(id) ?? null) !== cluster);
+  if (ids.length === 0) return doc;
   const moving = new Set(ids);
   const left = pruneClusters(clusters, moving, (id) => id === cluster || boxed(doc, id));
   const placed = cluster === null ? left : left.map((g) => (g.id === cluster ? { ...g, members: [...g.members, ...ids] } : g));
@@ -154,7 +164,7 @@ export function setClusterBox(doc: EffectDoc, id: string, box: Rect | null): Eff
 
 /** Cluster `id` and every stage and cluster drawn inside it. */
 export function clusterContents(doc: EffectDoc, id: string): { stages: Set<string>; clusters: Set<string> } {
-  const { direct } = claimsOf(clustersOf(doc));
+  const { direct } = claimsOf(doc.pipeline);
   const out = { stages: new Set<string>(), clusters: new Set<string>() };
   const visit = (g: string) => {
     if (out.clusters.has(g)) return;

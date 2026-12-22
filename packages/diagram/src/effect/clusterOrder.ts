@@ -37,7 +37,7 @@ export function clusterRuns(pipeline: EffectPipeline, chain: readonly string[]):
  *  member: its title row, or the top padding where it has no title. */
 export function clusterGripOf(doc: EffectDoc, cluster: string, boxOf: ReorderSource['boxOf']): Rect | undefined {
   const box = boxOf(cluster);
-  const members = clusterMembers(doc.pipeline.clusters ?? [], cluster);
+  const members = clusterMembers(doc.pipeline, cluster);
   const tops = members.flatMap((m) => boxOf(m)?.y ?? []);
   if (box === undefined || tops.length === 0) return undefined;
   const height = minOf(tops) - box.y;
@@ -49,7 +49,7 @@ export function unitStages(doc: EffectDoc, unit: string): Set<string> {
   return doc.pipeline.clusters?.some((g) => g.id === unit) ? clusterContents(doc, unit).stages : new Set([unit]);
 }
 
-const parentsOf = (doc: EffectDoc): Map<string, string> => clusterParents(doc.pipeline.clusters ?? []);
+const parentsOf = (doc: EffectDoc): Map<string, string> => clusterParents(doc.pipeline);
 
 /** The innermost cluster whose grip holds `at`, of those `among` admits. */
 export function clusterAt(doc: EffectDoc, boxOf: ReorderSource['boxOf'], at: Vec2, among: (cluster: string) => boolean = () => true): string | undefined {
@@ -79,7 +79,7 @@ export function clusterSlotsAt(source: ReorderSource, at: Vec2): ReorderSlots | 
 
   const up = parent.get(held);
   const siblings = up !== undefined
-    ? clusterMembers(clusters, up)
+    ? clusterMembers(doc.pipeline, up)
     : [...clusters, ...doc.pipeline.stages].flatMap((u) => (parent.has(u.id) ? [] : [u.id]));
   const drawnAt = new Map(order.items.map((i, k) => [i.id, k]));
   const placed = siblings.flatMap((id) => {
