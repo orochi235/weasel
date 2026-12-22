@@ -1,3 +1,4 @@
+import { withStoryGlobals } from '../../shell/globals';
 // The components' own entries, not the barrel: the barrel would bring every weasel-ui component into each frame.
 import { Badge } from '@weasel-js/ui/components/Badge';
 import {
@@ -77,7 +78,7 @@ function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexS
     state,
     setState: (next) =>
       setState((prev: unknown) => (typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next)),
-    globals: env.globals,
+    globals: withStoryGlobals(env.globals, story.globals),
     title: story.title,
     name: story.name,
   };

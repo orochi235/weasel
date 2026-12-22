@@ -1,3 +1,4 @@
+import { withStoryGlobals } from '../../shell/globals';
 import './capture.css';
 import { useLatest, useVisibleRaf } from '@weasel-js/core';
 import { interstellarTheme, LabRoot } from '@weasel-js/labkit';
@@ -91,7 +92,7 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
   const storyGlobals = subject.kind === 'story' ? subject.story.globals : undefined;
   // A story's own globals win over the payload's on its host, as a workshop trial's and an isolated frame's do.
   const globals = useMemo(
-    () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...payload.globals, ...storyGlobals } : payload.globals),
+    () => withStoryGlobals(payload.globals, storyGlobals),
     [payload.globals, storyGlobals],
   );
   useHostConditions(host, { hostId: HOST_ID, globals, overrides: payload.overrides, setup });

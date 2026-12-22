@@ -1,3 +1,4 @@
+import { withStoryGlobals } from '../shell/globals';
 import { flushSync } from 'react-dom';
 import type { createKitRoot } from '../kitIcons';
 import { type FromFrame, type StoryGlobals, configKey, type ToFrame } from '../protocol/messages';
@@ -110,7 +111,7 @@ export function createStorySession({
       input(() => {
         initialized = true;
         config = msg.config;
-        globals = { ...msg.globals, ...story.globals };
+        globals = withStoryGlobals(msg.globals, story.globals);
         state = msg.state;
         if (state === null && story.initialState) {
           state = story.initialState(config);
@@ -129,7 +130,7 @@ export function createStorySession({
       }),
     setGlobals: (next) =>
       input(() => {
-        globals = { ...next, ...story.globals };
+        globals = withStoryGlobals(next, story.globals);
         applyGlobals(globals);
         story.answers?.setGlobals?.(null, globals);
       }),
