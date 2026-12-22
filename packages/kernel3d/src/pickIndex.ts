@@ -169,7 +169,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     if (!lod || lod.size() === 0) return null;
     const drawnAs = drawnAsIn(this.world.scene as never, lod);
     const folded: [NodeId, Aabb][] = [];
-    for (const [id, rung] of lod.skipping?.() ?? []) {
+    for (const [id, rung] of lod.skipping()) {
       const box = rung === 'none' ? null : this.reachOf(id);
       if (box !== null) folded.push([id as NodeId, box]);
     }

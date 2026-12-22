@@ -40,7 +40,7 @@ export interface LodState {
    *  kept while it stands still. */
   generation?(): number;
   /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
-  skipping?(): Iterable<readonly [id: string, rung: RungId]>;
+  skipping(): Iterable<readonly [id: string, rung: RungId]>;
   /** Whether some node was between two rungs in its last walk, so the view owes another frame. */
   fading?(): boolean;
   /** Hear, as each walk ends, that some node is still between two rungs, here or in a view within. Returns an
