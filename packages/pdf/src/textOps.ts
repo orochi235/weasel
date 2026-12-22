@@ -191,22 +191,27 @@ async function writeTextItems(
   for (const item of items) {
     const lang = languageOf(item);
     const key = lang?.toLowerCase();
-    if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
     const mark = key !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
+    const before = ctx.out.mark();
     if (mark?.toLowerCase() !== open?.toLowerCase()) {
       if (open) ctx.out.op('EMC');
       if (mark) ctx.out.op('BDC', '/Span', writeDict({ Lang: pdfText(mark) }));
-      open = mark;
     }
+    const ink = ctx.out.mark();
     if ('glyphs' in item) await writeSegment(ctx, item, cmd, dx, dy, state);
     else if ('command' in item) await writeCommands(ctx, [item.command], state);
     else if (whole) {
       await rasterText(ctx, rastered, undefined, state);
-      break;
     } else {
       const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
       await rasterText(ctx, rastered, clip, state);
     }
+    if (ctx.out.mark() === ink) ctx.out.rollback(before);
+    else {
+      open = mark;
+      if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
+    }
+    if (whole) break;
   }
   if (open) ctx.out.op('EMC');
 }
