@@ -89,7 +89,7 @@ export type RendererBackend = 'webgl2' | 'webgpu';
 /** Construction options for {@link WeaselRenderer}. Pass `gpu` to draw with
  *  WebGPU, else `gl` or `canvas`; a WebGL context passed in must have a
  *  stencil buffer. */
-export interface WeaselRendererOptions {
+interface RendererSettings {
   /** A WebGPU device and the canvas to draw to, which builds the renderer on
    *  WebGPU at once; `requestRendererDevice` gives the page's shared device.
    *  Wins over `gl` and `canvas`. The renderer configures the canvas's
@@ -147,6 +147,13 @@ export interface WeaselRendererOptions {
    *  print has no reason to sample a field it could evaluate exactly). */
   textOutlineMinScreenSize?: number;
 }
+
+/** Renderer settings with at least one drawing surface. */
+export type WeaselRendererOptions = RendererSettings & (
+  { gpu: WebGPUSurface }
+  | { gl: WebGL2RenderingContext }
+  | { canvas: HTMLCanvasElement | OffscreenCanvas }
+);
 
 /** Where a renderer draws inside a buffer it does not own.
  *

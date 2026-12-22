@@ -46,6 +46,8 @@ renderer.render(commands);
 
 ### `WeaselRendererOptions`
 
+Supply at least one of `gpu`, `gl`, or `canvas`.
+
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `gpu` | `WebGPUSurface` | none | Build on WebGPU: `{ device, canvas, context?, antialias? }`. Wins over `gl` and `canvas`. `antialias` (default `true`) draws the canvas 4× multisampled. |
