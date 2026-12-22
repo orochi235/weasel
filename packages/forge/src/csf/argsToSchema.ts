@@ -313,12 +313,12 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
  *  arg where config holds none — an arg with no control included. */
 type ArgReader = (config: Record<string, unknown>, arg: string, trialId: string | null) => unknown;
 
-/** The config predicate for an `if`; null for a condition on a global, which a story's config does not hold. */
-function conditionOf(condition: ArgCondition, read: ArgReader): ConfigPredicate | null {
-  if (!('arg' in condition)) return null;
-  const { arg } = condition;
+function conditionOf(condition: ArgCondition, read: ArgReader, readGlobal?: ArgReader): ConfigPredicate {
   return (config, asker) => {
-    const value = read(config, arg, asker?.trialId ?? null);
+    const trialId = asker?.trialId ?? null;
+    const value = 'arg' in condition
+      ? read(config, condition.arg, trialId)
+      : readGlobal?.(config, condition.global, trialId);
     if (condition.exists !== undefined) return (value !== undefined) === condition.exists;
     // As Storybook's `testValue`: an `eq` or `neq` given as `undefined` is no test at all.
     if (condition.eq !== undefined) return sameKnob(value, condition.eq);
@@ -350,6 +350,7 @@ export function argsToSchema(
   argTypes: Readonly<Record<string, ArgType | undefined>>,
   matchers: ControlMatchers = {},
   local?: (config: Record<string, unknown>, trialId: string | null) => Readonly<Record<string, unknown>>,
+  readGlobal?: ArgReader,
 ): ConfigSchema<unknown> {
   const nodes: Record<string, Leaf> = {};
   const choices = argChoices(argTypes);
@@ -377,7 +378,7 @@ export function argsToSchema(
     if (argType && (argType.control === false || argType.table?.disable)) node = node.hidden();
     if (argType?.description) node = node.describe(argType.description);
     if (argType?.name) node = node.label(argType.name);
-    const shownWhen = argType?.if ? conditionOf(argType.if, read) : null;
+    const shownWhen = argType?.if ? conditionOf(argType.if, read, readGlobal) : null;
     if (shownWhen) node = node.showIf(shownWhen);
     setOwn(nodes, key, node);
   }

@@ -7,7 +7,8 @@ import type { StoryGlobals } from '../protocol/messages';
 import type { LoadedStory } from '../story/types';
 import { ClockContext } from '../timeline/context';
 import { frameDecorators } from '../frame/frameDecorators';
-import { isForgePath, storyConfig } from './globals';
+import { useTrialGlobals } from './StoryGlobalsContext';
+import { GLOBALS_KEY, isForgePath, storyConfig } from './globals';
 import { LiveCopies, StoryCopy } from './loupe/LiveCopies';
 import { StoryBody } from './StoryBody';
 import { TrialHost } from './TrialHost';
@@ -65,6 +66,10 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   // The story's clock is the one labkit made for its trial from the timeline the instrument declares.
   const trialId = useContext(TrialIdContext);
   const role = useMemo(() => ({ trialId }), [trialId]);
+  const globals = useTrialGlobals((ctx.config as Record<string, unknown> | undefined)?.[GLOBALS_KEY]);
+  const setGlobals = story.answers?.setGlobals;
+  useEffect(() => setGlobals?.(trialId, globals), [setGlobals, trialId, globals]);
+  useEffect(() => () => setGlobals?.(trialId, undefined), [setGlobals, trialId]);
   const ownHost = useRef<HTMLElement | null>(null);
   const host = hostRef ?? ownHost;
   const spec = story.timeline?.(config, trialId) ?? null;
