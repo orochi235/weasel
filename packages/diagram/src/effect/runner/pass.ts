@@ -129,8 +129,8 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
   return {
     get run() { return run; },
     async step() {
+      signal.throwIfAborted();
       while (queue.length > 0) {
-        signal.throwIfAborted();
         const stage = stages.get(queue.shift()!)!;
         const inputs = inputsOf(stage);
         if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;

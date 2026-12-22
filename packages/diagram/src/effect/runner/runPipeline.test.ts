@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectStage } from '../types';
 import { runPipeline } from './runPipeline';
+
 import type { EffectEvaluators } from './types';
 
 const num = (id: string) => ({ id, type: 'number' });
@@ -209,4 +210,10 @@ describe('runPipeline', () => {
     expect(run.stages.sum!.values).toEqual({ out: '7' });
     expect(run.stages.skip!.values).toEqual({ out: '5' });
   });
+});
+
+it('rejects an aborted run that has no stages to evaluate', async () => {
+  await expect(runPipeline({ stages: [], wires: [] }, {
+    evaluators: {}, signal: AbortSignal.abort(),
+  })).rejects.toMatchObject({ name: 'AbortError' });
 });
