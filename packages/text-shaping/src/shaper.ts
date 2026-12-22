@@ -45,7 +45,7 @@ export interface TextShaper {
    *
    * `language` is a BCP 47 tag (`'sr'`, `'ur'`) and selects the face's forms
    * for that language: Serbian Cyrillic italics, Urdu digits. Absent, the
-   * face's default forms are drawn. A tag holding anything outside ASCII is refused.
+   * face's default forms are drawn. A tag holding NUL or anything outside ASCII is refused.
    *
    * Glyphs come in logical order: clusters by ascending `cluster`, and a
    * cluster's own glyphs in the order they are drawn, left to right. The array
@@ -82,8 +82,8 @@ const FEATURE_CACHE_LIMIT = 256;
  *  which an SVG path tokenizer would read as a command. */
 const PRECISION = 1e5;
 
-/** HarfBuzz reads its strings as ASCII, and throws from mid-allocation on anything else. */
-const ASCII = /^[\x00-\x7f]*$/;
+/** HarfBuzz reads these inputs as NUL-terminated ASCII. */
+const ASCII = /^[\x01-\x7f]*$/;
 
 const fmt = (v: number): string => {
   const scaled = v * PRECISION;
