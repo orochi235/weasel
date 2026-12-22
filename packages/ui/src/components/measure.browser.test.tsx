@@ -180,6 +180,20 @@ describe('a DOM item list with cuts and group heads is the box measureRowList gi
     check(list, domItemList.measure({ props: { rows, ...cuts } }, fixedWidth(180), createDomMeasureEnv(list)));
   });
 
+  test('wraps Japanese headings and empty messages in a narrow column', () => {
+    const text = '日本語見出し日本語見出し';
+    const props = { rows, renderGroup: () => text };
+    const { rerender } = render(<div style={{ width: 55 }}><ItemListHost {...props} /></div>);
+    const list = document.querySelector(`.${s.list}`)!;
+    check(list, domItemList.measure({ props }, fixedWidth(55), createDomMeasureEnv(list)));
+
+    const emptyProps = { rows: [], empty: text };
+    rerender(<div style={{ width: 55 }}><ItemListHost {...emptyProps} /></div>);
+    const emptyList = document.querySelector(`.${s.list}`)!;
+    near(emptyList.getBoundingClientRect().height,
+      domItemList.measure({ props: emptyProps }, fixedWidth(55), createDomMeasureEnv(emptyList)).height);
+  });
+
   test('in a line', () => {
     render(<div style={{ width: 2000 }}><ItemListHost rows={rows} axis="x" {...cuts} /></div>);
     const list = document.querySelector(`.${s.list}`)!;

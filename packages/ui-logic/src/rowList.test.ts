@@ -129,6 +129,13 @@ describe('measureRowList with cuts and group heads', () => {
     expect(bar!.lines).toHaveLength(2);
   });
 
+  it('wraps Japanese headings and empty messages without spaces', () => {
+    const text = '日本語見出し';
+    const c = exactly(31, 100);
+    expect(measureRowList({ rows, head: () => text }, c, env).layout.heads[0]!.lines).toEqual(['日本語', '見出し']);
+    expect(measureRowList({ rows: [], empty: text }, c, env).layout.emptyLines).toEqual(['日本語', '見出し']);
+  });
+
   it('wraps a text head at the list\'s width', () => {
     const { heads: [h] } = measureRowList({ rows, head: () => 'one two three' }, { minWidth: 56, maxWidth: 56, minHeight: 0, maxHeight: Infinity }, env).layout;
     // 40px of room: "one two" is 35 wide, "one two three" 65.

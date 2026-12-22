@@ -4,6 +4,7 @@
  * extent across it (`cross`), so one routine serves a column of rows and a line of them.
  */
 import type { Rect } from '@weasel-js/geom';
+import { endsHyphenated, hangs, wrapLines } from '@weasel-js/text';
 import type { CutGroup } from './cuts';
 import {
   collapseLabelWhitespace, envFontWeight, envNumber, envPx, type FontSpec, type MeasureEnv,
@@ -93,21 +94,18 @@ export interface GroupHeadBox {
   readonly lines?: readonly string[];
 }
 
-/** `message` broken at spaces into lines no wider than `width` in `font`; a word wider than that has a line of its own. */
+/** Wrap at Unicode line-break opportunities, leaving oversized words intact. */
 export function wrapWords(message: string, font: FontSpec, width: number, env: MeasureEnv): string[] {
-  const lines: string[] = [];
-  let current = '';
-  for (const word of message.split(' ')) {
-    const next = current ? `${current} ${word}` : word;
-    if (current && env.text(next, font).width > width) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
-  }
-  lines.push(current);
-  return lines;
+  const chars = [...message];
+  const cps = chars.map((char) => char.codePointAt(0)!);
+  const textOf = (start: number, end: number) => chars.slice(start, end).join('').replaceAll('\u00ad', '');
+  const widthOf = (start: number, end: number) => env.text(textOf(start, end), font).width;
+  const hyphenOf = (start: number, at: number) => env.text(textOf(start, at) + '-', font).width - widthOf(start, at);
+  return wrapLines(cps, width, widthOf, hyphenOf).map(({ start, end, wrapped }) => {
+    let inkEnd = end;
+    while (inkEnd > start && hangs(cps[inkEnd - 1]!)) inkEnd--;
+    return textOf(start, inkEnd) + (endsHyphenated(cps, end, wrapped) ? '-' : '');
+  });
 }
 
 type Axis = 'x' | 'y';
@@ -169,6 +167,6 @@ export function headContent(
   const text = collapseLabelWhitespace(face);
   if (!text) return { width: 0, height: 0, lines: [] };
   const lines = wrapAt === Infinity ? [text] : wrapWords(text, m.headFont, wrapAt, env);
-  const width = Math.max(...lines.map((l) => env.text(l, m.headFont).width));
+  const width = Math.max(0, ...lines.map((l) => env.text(l, m.headFont).width));
   return { width, height: lines.length * m.headLineHeight, lines };
 }
