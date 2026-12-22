@@ -189,12 +189,13 @@ it('keeps a node’s live pose, stacking, and scene-authored connections when it
 it('refreshes derived geometry when reconciliation replaces its callbacks', () => {
   const oldPath = pathFromD('M0 0H5');
   const newPath = pathFromD('M0 0H9');
-  const before = box('a', 0, { derivePose: () => box('a', 5).pose, derivePath: () => oldPath });
-  const scene = sceneOf([before]);
+  const anchor = box('anchor', 0);
+  const before = box('a', 0, { dependsOn: [id('anchor')], derivePose: () => box('a', 5).pose, derivePath: () => oldPath });
+  const scene = sceneOf([anchor, before]);
   const node = scene.get(id('a'))!;
   expect(derivedPose(scene, node)!.x).toBe(5);
   expect(derivedDepOf(scene, node.id)!.path).toEqual(oldPath);
-  reconcileSpecs(scene, [before], [{ ...before, derivePose: () => box('a', 9).pose, derivePath: () => newPath }]);
+  reconcileSpecs(scene, [anchor, before], [anchor, { ...before, derivePose: () => box('a', 9).pose, derivePath: () => newPath }]);
   expect(derivedPose(scene, node)!.x).toBe(9);
   expect(derivedDepOf(scene, node.id)!.path).toEqual(newPath);
 });
