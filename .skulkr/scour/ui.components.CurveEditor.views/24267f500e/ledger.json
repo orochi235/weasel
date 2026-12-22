@@ -81,6 +81,83 @@
    "at": "2026-12-06T03:03:56.821Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3979724,
+   "minutes": 1.70295,
+   "at": "2026-12-22T15:00:34.078Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3312618,
+   "minutes": 1.62635,
+   "at": "2026-12-22T15:02:13.189Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.36992810000000004,
+   "minutes": 1.5250166666666667,
+   "at": "2026-12-22T15:03:47.907Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.33007770000000003,
+   "minutes": 1.3589333333333333,
+   "at": "2026-12-22T15:05:11.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3455395,
+   "minutes": 1.5058833333333332,
+   "at": "2026-12-22T15:06:42.801Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.36426649999999994,
+   "minutes": 1.43925,
+   "at": "2026-12-22T15:08:14.182Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.34135,
+   "minutes": 1.2705499999999998,
+   "at": "2026-12-22T15:09:31.494Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -512,6 +589,397 @@
      6
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "Locked anchors take on the draggable hover fill",
+   "where": "packages/ui/src/components/CurveEditor/CurveEditor.module.css:42 (.anchor:hover)",
+   "severity": "low",
+   "scenario": "Hover a locked anchor or an endpoint in the EasingCurve story → the hover selector wins over the pinned fill and colors the mark like an editable anchor. The immovable mark should keep its distinct pinned fill.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CurveEditor.module.css"
+   ],
+   "size": "line",
+   "cause": "hover selector includes immovable marks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The interpolation control remains enabled while the function constraint overrides it",
+   "where": "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx:68 (meta.argTypes.interpolation)",
+   "severity": "low",
+   "scenario": "Turn on the function constraint in EasingCurve and switch interpolation from linear to Catmull–Rom → the control changes while the curve remains monotone. The story should expose the effective interpolation or make the control unavailable while it is overridden.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "the control omits the condition under which its option applies",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A rejected drag can report a value the consumer never accepted",
+   "where": "packages/ui/src/components/CurveEditor/CurveEditor.tsx:146 (handleLayerCommit)",
+   "severity": "medium",
+   "scenario": "Use the controlled rounding example with an anchor at y=0.5, drag to y=0.55 and release. The consumer rounds back to 0.5 and the editor draws 0.5, but the points edit sees a value equal to its last observed value and commits the raw 0.55 draft. The unchanged value should produce cancellation rather than a commit of 0.55.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CurveEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "an unchanged controlled value is treated as an unacknowledged draft at commit",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Keyboard context menus hit the upper curve instead of the focused anchor",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:166 (onSvgContextMenu)",
+   "severity": "medium",
+   "scenario": "Stack two editable function layers with coincident interior anchors, Tab to the lower layer's anchor and press Shift+F10 → the focused mark supplies only a coordinate, so top-down hit testing deletes the upper anchor. A keyboard gesture aimed at the focused anchor should delete that anchor.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/layerDispatch.ts"
+   ],
+   "size": "design",
+   "cause": "keyboard routing discards the focused mark's identity",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A context menu already handled by a child can also delete a curve point",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:164 (onSvgContextMenu)",
+   "severity": "medium",
+   "scenario": "Give a custom renderAnchor mark an onContextMenu that opens a menu and prevents default. Right-click it → the bubbling event still reaches layer dispatch and deletes the anchor under the menu. A child that handles the gesture should keep the editor from acting on it.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+   ],
+   "size": "line",
+   "cause": "missing default-prevented check on context-menu dispatch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Space can scroll the page during a keyframe drag",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:144 (onSvgKeyDown)",
+   "severity": "low",
+   "scenario": "Focus a keyframe mark in the Keyframes story and start dragging it. Press Space while holding the pointer → the busy guard skips the mark's selection command but leaves Space's browser default enabled, which can scroll the page during the drag. A refused edit key should have its default prevented.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "the busy guard only consumes arrows and history shortcuts",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A drag draws the old point list after the owner replaces it",
+   "where": "packages/ui/src/components/CurveEditor/CurveEditor.tsx:122 (CurveEditor)",
+   "severity": "medium",
+   "scenario": "Start dragging a middle anchor in the controlled editor, then have the owner add or remove a different anchor while the pointer is held. The layer still renders and hit-tests the cached pre-update list. Further moves are computed against that list, including its old neighboring bounds. The latest owner list should be used with the held anchor's draft.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/pointsPart.ts"
+   ],
+   "size": "design",
+   "cause": "whole-layer draft shadows controlled points",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The plot consumes undo even when its history has no step",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:150 (onSvgKeyDown)",
+   "severity": "medium",
+   "scenario": "Focus a curve anchor in a host with document undo, before making any curve edit or after undoing the last one. Ctrl/Cmd+Z calls the empty plot history and still prevents default, so a surrounding undo binding that honors defaultPrevented cannot undo the document. A plot with no applicable step should leave the shortcut available.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/useLayerHistory.ts"
+   ],
+   "size": "function",
+   "cause": "history shortcut consumption ignores whether a step restored state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Undo can restore unsorted points after the story switches to an ordered curve",
+   "where": "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx:37 (Interactive)",
+   "severity": "low",
+   "scenario": "In TwoDimPath, drag an interior anchor across a neighbor, then make another edit while the points are still out of x order. Switch Constrain to function, which sorts the current list, and undo the last edit. The existing history writes its unsorted snapshot straight to setValue. The ordered editor should continue to receive x-ordered points after undo.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "ordering applied only on the control transition",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Disabling a read-only editor leaves its admitted drag running",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:130 (LayeredCurveEditor)",
+   "severity": "medium",
+   "scenario": "Start a drag on a layer with readOnly and readOnlyPresses, then set disabled while the pointer is held. New presses are refused, but hold.refuses was already true and the cancellation effect does not run again. The ongoing drag still delivers moves and can commit through CustomLayer after the editor becomes disabled.",
+   "size": "line",
+   "cause": "cancellation tracks edit refusal instead of gesture admission",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The derivative story draws a nonzero slope at a stationary peak",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx:21 (numericalDerivative)",
+   "severity": "low",
+   "scenario": "Open FunctionPlusDerivative with its default anchors. At x=0.55 the monotone function turns from increasing to decreasing at y=0.85, giving it zero tangent there. The derivative layer uses the secant between x=0.25 and x=0.8, giving slope about 0.182 and drawing y about 0.545 on the story's scale instead of the zero line at y=0.5.",
+   "size": "function",
+   "cause": "neighbor secants substitute for slopes of the displayed interpolant",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The bevel width control offers values the story cannot initialize",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.stories.tsx:247 (RimContour)",
+   "severity": "low",
+   "scenario": "Set the initial bevel width slider to 0.75. The demo remounts but initializes its seam at 0.49 because the fixed spline anchor at 0.5 sets the upper bound. The control still displays 0.75. The lower end is similarly dead below 0.11. The offered range should match the reachable initial widths, or the initial anchor layout should accommodate the chosen width.",
+   "size": "line",
+   "cause": "slider bounds differ from initializer bounds",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Read-only presses can commit edits through layer callbacks",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:102 (LayeredCurveEditor)",
+   "severity": "medium",
+   "scenario": "Set readOnly and readOnlyPresses on a plot containing a FunctionLayer whose onInput writes to React state. Drag an anchor or use its arrow keys. The plot passes the event through, and CustomLayer opens an unguarded edit and calls onInput and onChange. The anchor moves in the owner’s state even though the read-only option is meant to permit selection while declining edits.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/CustomLayer.tsx",
+    "packages/ui/src/components/CurveEditor/layerHost.ts",
+    "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "selection and mutation use the same unguarded edit path",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Keyboard context menus fail when the editor is rendered into an iframe portal",
+   "where": "packages/ui/src/components/CurveEditor/LayeredCurveEditor.tsx:76 (menuPoint)",
+   "severity": "low",
+   "scenario": "Portal the editor from a parent React app into a same-origin iframe and press Shift+F10 on a focused interior anchor. The iframe SVG element fails instanceof against the parent realm’s Element, so the editor discards the keyboard context-menu event instead of resolving it to the focused anchor.",
+   "size": "line",
+   "cause": "cross-realm DOM check uses the module’s global constructor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Replacing a function layer's interaction rules mid-drag leaves the old rules active for the rest of the drag",
+   "where": "packages/ui/src/components/CurveEditor/CustomLayer.tsx:55 (CustomLayer)",
+   "severity": "medium",
+   "scenario": "Start dragging a free endpoint, then change endpoints to pinned-both or set interactive to false while the pointer remains down. The group renders with the new layer, but the editor still runs the gesture closed over the old layer's rules. Further movement can change the endpoint after it became pinned or the layer stopped displaying handles.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/FunctionLayer.tsx",
+    "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+    "packages/ui/src/components/CurveEditor/useLayerGesture.ts"
+   ],
+   "size": "design",
+   "cause": "running gesture retains superseded rules",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Switching on the function constraint in the story keeps vertical segments, so the curve is still not a function of x",
+   "where": "packages/ui/src/components/CurveEditor/CurveEditor.stories.tsx:35 (Interactive)",
+   "severity": "low",
+   "scenario": "In TwoDimPath, switch to click-empty and add two different points against the same vertical edge, then enable the function constraint. Sorting by x preserves both equal x coordinates, and the visible curve still has a vertical segment where a function should have only one y for each x. The story must supply points that satisfy the strict constraint when enabling it.",
+   "size": "function",
+   "cause": "nondecreasing sort does not enforce strict x order",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -531,7 +999,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 3193
  },
  "lines": 1167,
  "spotFixes": [
@@ -545,6 +1014,23 @@
    "changed": true
   }
  ],
- "reviewAt": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
- "firstArea": "ui.components.CurveEditor_1"
+ "reviewAt": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+ "firstArea": "ui.components.CurveEditor_1",
+ "fixMoves": [
+  {
+   "run": 524,
+   "after": 6,
+   "from": "3fadef08e53e3e76a0da713630f5dd0a203f3cf7",
+   "to": "4860e1764a5b32ef23795b52d2dbba20542dcaec",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "4860e1764a5b32ef23795b52d2dbba20542dcaec",
+   "to": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "kept": 0.901
+  }
+ ]
 }
