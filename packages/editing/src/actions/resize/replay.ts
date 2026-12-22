@@ -34,7 +34,7 @@ export function resizeSelectionOps(
   selected: readonly string[],
   anchor: ResizeAnchor,
   units: Bounds,
-  deps: Pick<ActionDeps, 'poseDescriptor' | 'resizePolicy' | 'view' | 'geometryProjection'>,
+  deps: Parameters<typeof captureResize>[3] & Pick<ActionDeps, 'geometryProjection'>,
   label: string,
   opts: { aspect?: boolean } = {},
 ): Op[] {
