@@ -19,6 +19,7 @@ import { claimAttribute, useKitSettings, watchResize } from '@weasel-js/react';
 import {
   type ReactNode,
   type RefObject,
+  useCallback,
   useContext,
   useEffect,
   useInsertionEffect,
@@ -100,6 +101,10 @@ export function Orbit({
   gestures,
 }: OrbitProps) {
   const host = useRef<HTMLDivElement | null>(null);
+  const setHost = useCallback((el: HTMLDivElement | null) => {
+    host.current = el;
+    if (hostRef) hostRef.current = el;
+  }, [hostRef]);
   // The element outlives every render of this component, so it is read once.
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => setHostEl(host.current), []);
@@ -155,10 +160,7 @@ export function Orbit({
         />
       </CameraScope>
       <div
-        ref={(el) => {
-          host.current = el;
-          if (hostRef) hostRef.current = el;
-        }}
+        ref={setHost}
         className="lk-orbit"
       >
         {children}
