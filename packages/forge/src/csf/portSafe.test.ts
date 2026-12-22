@@ -203,3 +203,21 @@ describe('withUnsent', () => {
     expect(withUnsent(structuredClone(part?.value), original)).toEqual(original);
   });
 });
+
+it('restores ancestor links to the edited records and keeps named array properties', () => {
+  const original = { label: 'old', children: Object.assign([{}], { label: 'rows' }) };
+  const child = { parent: original, cancel: () => {} };
+  original.children[0] = child;
+  const part = structuredClone(portSafePart(original)?.value) as typeof original;
+  expect(part.children.label).toBe('rows');
+  part.label = 'new';
+  const restored = withUnsent(part, original) as typeof original;
+  expect(restored.children[0]).toMatchObject({ cancel: child.cancel });
+  expect((restored.children[0] as typeof child).parent).toBe(restored);
+  expect(restored.children.label).toBe('rows');
+});
+
+it('keeps ambiguous callbacks out of an edited list after a deletion', () => {
+  const original = [{ label: 'A', run: () => 'A' }, { label: 'B', run: () => 'B' }];
+  expect(withUnsent([{ label: 'B edited' }], original)).toEqual([{ label: 'B edited' }]);
+});
