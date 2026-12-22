@@ -3,7 +3,7 @@
  * the two the panel may steer. Overlay flags and probes change with no notice,
  * so this also polls while the tab is open.
  */
-import { useRef, type ReactElement } from 'react';
+import { useLayoutEffect, useMemo, type ReactElement } from 'react';
 import { DEBUG_FEATURES } from '@weasel-js/core';
 import { Code } from '@weasel-js/ui/components/Code';
 import { Select } from '@weasel-js/ui/components/Select';
@@ -19,11 +19,20 @@ const NO_TOOL = '\u0000none';
 const POLL_MS = 500;
 
 export function StateView({ client, rootId }: DevtoolsViewProps): ReactElement {
-  const state = useRootQuery(client, rootId, ['selection', 'view', 'tool'], () => client.request(rootId, { type: 'get-state' }));
+  const steered = useMemo(() => new Map<string, { settled: boolean }>(), [client, rootId]);
+  const state = useRootQuery(client, rootId, ['selection', 'view', 'tool'], async () => {
+    const acknowledged = [...steered].filter(([, write]) => write.settled);
+    const snapshot = await client.request(rootId, { type: 'get-state' });
+    return { snapshot, acknowledged };
+  });
   usePoll(state.refresh, POLL_MS, true);
-  const steered = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    for (const [flag, write] of state.data?.acknowledged ?? []) {
+      if (steered.get(flag) === write) steered.delete(flag);
+    }
+  }, [state.data, steered]);
   if (state.error) return <p className={s.note}>{state.error}</p>;
-  const st = state.data;
+  const st = state.data?.snapshot;
   if (!st) return <p className={s.note}>Loading…</p>;
 
   const steer = (p: Promise<unknown>): void => { p.then(state.refresh, state.refresh); };
@@ -60,12 +69,14 @@ export function StateView({ client, rootId }: DevtoolsViewProps): ReactElement {
           sweep
           items={DEBUG_FEATURES.map((flag) => ({ value: flag, label: flag }))}
           value={DEBUG_FEATURES.filter((flag) => st.overlays[flag] === true)}
-          // A flag steered once is resent with every step: a sweep's later steps are diffed against a stale render.
+          // A sweep can send another step before the page's state reflects its earlier steps.
           onChange={(on) => {
-            const changed = DEBUG_FEATURES.filter((flag) => steered.current.has(flag) || on.includes(flag) !== (st.overlays[flag] === true));
-            for (const flag of changed) steered.current.add(flag);
+            const changed = DEBUG_FEATURES.filter((flag) => steered.has(flag) || on.includes(flag) !== (st.overlays[flag] === true));
+            const write = { settled: false };
+            for (const flag of changed) steered.set(flag, write);
             const overlays = Object.fromEntries(changed.map((flag) => [flag, on.includes(flag)]));
-            steer(client.request(rootId, { type: 'set-overlays', overlays }));
+            const settled = (): void => { write.settled = true; state.refresh(); };
+            client.request(rootId, { type: 'set-overlays', overlays }).then(settled, settled);
           }}
         />
       </section>
