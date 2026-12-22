@@ -290,6 +290,33 @@ describe('hover-cursor pump', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
+  it('falls back to the resting pointer when the latest pointer leaves', () => {
+    const { container } = render(<Harness><Probe actionDef={altClickAction} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { pointerId: 1, clientX: 10, altKey: true }); });
+    act(() => { fire(canvas, 'pointermove', { pointerId: 2, clientX: 40, altKey: true }); });
+    expect(canvas.style.cursor).toBe('');
+    act(() => { fire(canvas, 'pointerleave', { pointerId: 2 }); });
+    expect(canvas.style.cursor).toBe('copy');
+  });
+
+  it('keeps a resting pointer as the hover after another pointer taps', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Harness><Probe actionDef={altClickAction} hoverOnly /></Harness>);
+      const canvas = container.querySelector('canvas')!;
+      act(() => { fire(canvas, 'pointermove', { pointerId: 1, clientX: 10, altKey: true }); });
+      act(() => {
+        fire(canvas, 'pointerup', { pointerId: 2, pointerType: 'touch', clientX: 40, altKey: true });
+        fire(canvas, 'pointerleave', { pointerId: 2, pointerType: 'touch' });
+        vi.runAllTimers();
+      });
+      expect(canvas.style.cursor).toBe('copy');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the idle cursor again on a hover-only surface once a window blur lets go of a held button', () => {
     vi.useFakeTimers();
     try {

@@ -139,12 +139,11 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const { canvas, dispatcherNow, ctxNow } = core;
   const override = cursorOverride(canvas, paintedCursor, src.cursorSink ?? (() => undefined));
   let last: Hover | null = null;
-  /** The pointer `last` was read from. */
   let lastPointer: number | null = null;
+  const over = new Map<number, Hover>();
   /** Whether a gesture was in flight at the last notify. */
   let flying = false;
-  /** Whether the pointer left the canvas: what a held one does outside shows nothing until it is back. */
-  let left = false;
+  const outside = new Set<number>();
   /** What the last move found under the pointer, so its hover and its cursor hit-test once. */
   const reports = hoverReports(core, pointersHeld);
   const heard = hoverHeard(pointersHeld, ctxNow);
@@ -192,6 +191,8 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     reports.forget();
     last = null;
     lastPointer = null;
+    over.clear();
+    outside.clear();
     override.clear();
   };
 
@@ -199,7 +200,9 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
   const remod = (m: Mods): void => {
     if (!last) return;
     const prev = last;
-    last = { ...last, altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey };
+    for (const [id, at] of over) over.set(id, { ...at, altKey: m.altKey, ctrlKey: m.ctrlKey, metaKey: m.metaKey, shiftKey: m.shiftKey });
+    last = lastPointer === null ? null : over.get(lastPointer) ?? null;
+    if (!last) return;
     const changed = prev.altKey !== last.altKey || prev.ctrlKey !== last.ctrlKey
       || prev.metaKey !== last.metaKey || prev.shiftKey !== last.shiftKey;
     // A modifier changing over a resting pointer is a hover with new modifiers.
@@ -207,40 +210,54 @@ export function hoverCursorInput(core: DispatchCore, src: HoverCursorSources): H
     refreshSoon();
   };
 
-  const leave = (e?: PointerEvent): void => {
-    if (e && lastPointer !== null && e.pointerId !== lastPointer) return;
-    reports.leave(last);
-    clear();
-    left = true;
+  const reportMove = (at: Hover): void => {
+    if (heard()) reports.hover(at);
+    else reports.unheard();
+    refresh(true);
   };
 
-  /** Whether the pointer is off the canvas, so nothing is shown for it. A captured pointer's `pointerleave` waits for
-   *  its release, and its moves reach the session ahead of the canvas's over-tracking, so they are read here. */
-  const away = (e: PointerEvent): boolean => {
-    const captured = capturedMoveOf(canvas, e);
-    if (captured === 'outside') {
-      if (!left) leave(e);
-      return true;
+  const leave = (e?: PointerEvent): void => {
+    if (e) {
+      over.delete(e.pointerId);
+      if (e.pointerId !== lastPointer) return;
     }
-    if (left && canvas && captured === null && !core.pointerOver()) return true;
-    left = false;
-    return false;
+    reports.leave(last);
+    const next = e ? [...over.entries()].at(-1) : undefined;
+    if (!next) {
+      clear();
+      return;
+    }
+    [lastPointer, last] = next;
+    core.routeAt(lastPointer, last.clientX, last.clientY);
+    reportMove(last);
   };
 
   return {
     moved(e) {
-      if (away(e)) return;
+      if (capturedMoveOf(canvas, e) === 'outside') {
+        leave(e);
+        outside.add(e.pointerId);
+        return;
+      }
+      outside.delete(e.pointerId);
       last = hoverOf(e);
       lastPointer = e.pointerId;
-      if (heard()) reports.hover(last);
-      else reports.unheard();
-      refresh(true);
+      over.delete(lastPointer);
+      over.set(lastPointer, last);
+      reportMove(last);
     },
     released(e) {
-      if (away(e)) return;
-      last = hoverOf(e);
+      if (outside.delete(e.pointerId)) return;
+      const at = hoverOf(e);
+      if (e.pointerId !== lastPointer && lastPointer !== null) {
+        if (over.has(e.pointerId)) over.set(e.pointerId, at);
+        refreshSoon();
+        return;
+      }
+      last = at;
       lastPointer = e.pointerId;
-      reports.released(routeIdle(core, pointersHeld, last));
+      over.set(lastPointer, at);
+      reports.released(routeIdle(core, pointersHeld, at));
       refreshSoon();
     },
     onLeave: leave,
