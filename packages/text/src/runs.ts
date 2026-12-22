@@ -184,7 +184,10 @@ function escapeFor(text: string, chars: ReadonlySet<string>): string {
 function flagsOf(run: StyledRun, grammar: RunGrammar): Set<RunFlag> {
   const on = new Set<RunFlag>();
   for (const m of grammar.markers) {
-    for (const f of m.flags) if (run[f]) on.add(f);
+    for (const f of m.flags) {
+      const enabled = f === 'bold' && run.fontWeight !== undefined ? run.fontWeight === 700 : run[f];
+      if (enabled) on.add(f);
+    }
   }
   return on;
 }

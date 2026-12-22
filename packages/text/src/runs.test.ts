@@ -300,3 +300,11 @@ it('rejects two markers with the same spelling in both directions', () => {
   expect(() => markdownToRuns('~~a~~', grammar)).toThrow(/duplicate/i);
   expect(() => runsToMarkdown([{ text: 'a', underline: true }], grammar)).toThrow(/duplicate/i);
 });
+
+it('writes the bold preset only when the explicit weight can be represented by it', () => {
+  expect(runsToMarkdown([
+    { text: 'regular', bold: true, fontWeight: 400 },
+    { text: ' heavy', bold: true, fontWeight: 900 },
+    { text: ' bold', fontWeight: 700 },
+  ])).toBe('regular heavy** bold**');
+});
