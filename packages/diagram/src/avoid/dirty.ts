@@ -82,7 +82,7 @@ export function fullRoute(edge: AvoidEdge): Vec2[] {
   const from = facing(edge.from.ports, route[0] ?? centroid(edge.to.ports));
   const to = facing(edge.to.ports, route[route.length - 1] ?? centroid(edge.from.ports));
   if (from === undefined || to === undefined) return [...(from ? [from.point] : []), ...route, ...(to ? [to.point] : [])];
-  return [...avoid({ from, to, waypoints: edge.waypoints ?? [], route: edge.route })];
+  return [...avoid({ from: { ...from, id: '', nodeId: edge.from.node }, to: { ...to, id: '', nodeId: edge.to.node }, waypoints: edge.waypoints ?? [], route: edge.route })];
 }
 
 /** What an update reroutes, most urgent first: connectors attached to a

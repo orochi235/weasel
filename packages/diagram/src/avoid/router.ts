@@ -16,7 +16,7 @@ import { AVOID_DEFAULTS, type AvoidEdge, type AvoidInput, type AvoidObstacle, ty
 
 /** How one {@link AvoidRouter.update} runs. */
 export interface AvoidUpdateOptions {
-  /** A drag frame: route against the committed obstacles without replacing
+  /** A drag frame: route against the frame's obstacles without committing
    *  them, with no crossing penalty and no nudging. With nothing committed
    *  yet, every connector routes against `input`'s obstacles. */
   preview?: boolean;
