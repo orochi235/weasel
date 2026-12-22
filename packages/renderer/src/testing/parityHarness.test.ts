@@ -173,12 +173,12 @@ it('uses current drawing buffer dimensions after resizing and rejects mismatched
   } as unknown as Parameters<typeof renderEach>[0];
   fake.canvas.width = 8;
   fake.canvas.height = 6;
-  Object.assign(gl, { drawingBufferWidth: 8, drawingBufferHeight: 6 });
+  Object.assign(gl.canvas, { width: 8, height: 6 });
   const frame = await renderEach(b, []);
   expect(frame.gl).toHaveLength(8 * 6 * 4);
   expect(frame.gpu).toHaveLength(8 * 6 * 4);
   expect(calls.find((call) => call.name === 'readPixels')?.args.slice(0, 4)).toEqual([0, 0, 8, 6]);
-  Object.assign(gl, { drawingBufferWidth: 6, drawingBufferHeight: 8 });
+  Object.assign(gl.canvas, { width: 6, height: 8 });
   await expect(renderEach(b, [])).rejects.toThrow(/differ in size/);
 });
 

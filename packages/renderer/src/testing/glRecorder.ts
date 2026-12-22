@@ -237,14 +237,15 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // for every lowercase property, so without this `drawingBufferHeight` is a
   // function and every y-flip computed from it is NaN — silently. Every data
   // property a real context has belongs here.
+  const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
-    drawingBufferWidth,
-    drawingBufferHeight,
+    get drawingBufferWidth() { return canvas.width; },
+    get drawingBufferHeight() { return canvas.height; },
     drawingBufferColorSpace: 'srgb',
     unpackColorSpace: 'srgb',
     drawingBufferFormat: 0x8058,
     // An event target, so a renderer watches it for context loss and a test can dispatch one.
-    canvas: Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight }),
+    canvas,
   };
 
   const handler = (name: string) => (...args: unknown[]) => {
