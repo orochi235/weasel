@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface SeenProps {
   background?: unknown;
+  pages?: unknown;
   minScale?: number;
   onSelectionChange?: (id: string | null) => void;
   specs?: readonly { id?: unknown; pickable?: boolean }[];
@@ -32,6 +33,8 @@ import type { EffectProblem } from './check';
 import { EffectChart } from './EffectChart';
 import { laneId, lanes } from './lanes';
 import { rack } from './rack';
+import { nodeGraph } from './nodeGraph';
+import { LOOK_THEME } from './draw';
 import type { EffectPipeline } from './types';
 
 afterEach(() => {
@@ -204,4 +207,21 @@ describe('EffectChart and a pipeline rebuilt each render', () => {
     render(<Parent />);
     expect(renders).toBeLessThan(5);
   });
+});
+
+it('passes a custom look’s placed pages and page fill to the view', () => {
+  const pipeline = { stages: [], wires: [] };
+  const look = () => {
+    const drawn = nodeGraph(pipeline);
+    return {
+      ...drawn,
+      data: { ...drawn.data, pages: [{ id: 'one', width: 200, height: 100 }, { id: 'two', width: 150, height: 100 }] },
+      scene: { ...drawn.scene, theme: { ...LOOK_THEME, page: { color: '#123456' } } },
+    };
+  };
+  const { rerender } = render(<EffectChart pipeline={pipeline} look={look} />);
+  const pages = seen.at(-1)?.pages;
+  expect(pages).toMatchObject({ placed: [{ id: 'one' }, { id: 'two' }], fill: { color: '#123456' } });
+  rerender(<EffectChart pipeline={pipeline} look={look} run={{ stages: {} }} />);
+  expect(seen.at(-1)?.pages).toBe(pages);
 });

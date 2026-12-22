@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLatest, type Paint } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
 import { DiagramView } from '../DiagramView';
+import { diagramPages } from '../dataPages';
 import { diagramScene } from '../fromData';
 import { checkPipeline, type EffectProblem } from './check';
-import type { EffectLook } from './draw';
+import { LOOK_THEME, type EffectLook } from './draw';
 import { nodeGraph } from './nodeGraph';
 import { useReleaseReplaced } from './releaseReplaced';
 import { paintRun } from './run';
@@ -102,7 +103,10 @@ export function EffectChart<TOptions = never>({
     // a cluster box or a lane picked would stay lit while `onSelect` says none.
     const specs = diagramScene(drawn.data, drawn.scene)
       .map((s) => (s.pickable === false || stageIds.has(s.id as string) ? s : { ...s, pickable: false }));
-    return { specs, color: drawn.color, exits: drawn.exits };
+    const { pages, pageLayout } = drawn.data;
+    const placed = diagramPages({ pages, pageLayout });
+    const pageLayer = placed.length > 0 ? { placed, fill: (drawn.scene.theme ?? LOOK_THEME).page } : undefined;
+    return { specs, color: drawn.color, exits: drawn.exits, pageLayer };
   }, [pipeline, look, options, stageIds]);
 
   const portOptions = useRunPortOptions(built.color, pipeline, run);
@@ -121,6 +125,7 @@ export function EffectChart<TOptions = never>({
       ports="show"
       portOptions={portOptions}
       anchor="start"
+      {...(built.pageLayer !== undefined ? { pages: built.pageLayer } : {})}
       {...(background !== undefined ? { background } : {})}
       {...(selected !== undefined ? { selection: selected } : {})}
       {...(onSelect ? { onSelectionChange: (id: string | null) => onSelect(id !== null && stageIds.has(id) ? id : null) } : {})}
