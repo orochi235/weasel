@@ -41,5 +41,9 @@ export function setRadarCurveLabel(data: RadarData, curve: number, text: string)
 export function radarValueAt(layout: RadarLayout, axis: number, at: PlotPoint, open = false): number {
   const raw = layout.scale.valueAt(axis, at, open);
   const step = layout.scale.tickStep() / 10;
-  return Number((Math.round(raw / step) * step).toFixed(decimalsOf(step)));
+  const rounded = Number((Math.round(raw / step) * step).toFixed(decimalsOf(step)));
+  const [inner, outer] = layout.scale.domain;
+  return inner <= outer
+    ? Math.max(inner, open ? rounded : Math.min(outer, rounded))
+    : Math.min(inner, open ? rounded : Math.max(outer, rounded));
 }

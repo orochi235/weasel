@@ -1682,6 +1682,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   past the plot is cut to it. A radar value short of the center's sits at the center, as `valueAt` holds it. A journey
   step scored `NaN` keeps its name and actors and draws no face. A packet field's fractional bit is the bit it falls
   in. A sankey in a box narrower than a node starts every column at the box's left edge.
+- 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
+  rows, gaps, and their labels shrink together so the full stack remains in its section.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of

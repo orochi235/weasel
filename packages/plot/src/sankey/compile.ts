@@ -1,4 +1,5 @@
 /** A sankey compiled to its scales and marks. */
+import { rectsOverlap } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { barMark } from '../marks/boxes';
 import { ribbonMark } from '../marks/paths';
@@ -8,7 +9,6 @@ import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
 import { sankeyLayout, type SankeyLayout, type SankeyNodeBox } from './layout';
 import type { SankeyData } from './types';
-import { appendMarks } from '../marks/append';
 
 const LABEL_GAP = 6;
 
@@ -16,7 +16,7 @@ const LABEL_GAP = 6;
 export const formatFlow = (v: number): string => String(Number(v.toPrecision(12)));
 
 /** A node's label and its value beside it: right of a node in the left half, left of one in the right. */
-function nodeLabels(node: SankeyNodeBox, k: number, columns: number, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
+function nodeLabels(node: SankeyNodeBox, k: number, columns: number, theme: PlotTheme, measure: PlotMeasure): [PlotMark, PlotMark] {
   const right = node.column * 2 < columns - 1 || columns === 1;
   const x = right ? node.x + node.width + LABEL_GAP : node.x - LABEL_GAP;
   const y = node.y + node.height / 2;
@@ -41,12 +41,19 @@ export function compileSankey(
   layout.nodes.forEach((node, k) => {
     marks.push(barMark({ key: `node:${k}`, x: node.x, width: node.width, from: node.y, to: node.y + node.height, color: seriesColor(theme, k), datum: { node: node.label } }));
   });
+  const nodes = layout.nodes.map((node, k) => nodeLabels(node, k, layout.columns, theme, measure));
+  const labels = [...nodes.map(([name]) => name), ...nodes.map(([, value]) => value)];
   layout.links.forEach((r, i) => {
-    marks.push(textMark({
+    labels.push(textMark({
       key: `link:${i}:value`, text: formatFlow(data.links[i]!.value), x: (r.from.x + r.to.x) / 2,
       y: (r.from.y0 + r.from.y1 + r.to.y0 + r.to.y1) / 4, font: theme.font, color: theme.text, measure, datum: { edit: 'value', link: i },
     }));
   });
-  layout.nodes.forEach((node, k) => appendMarks(marks, nodeLabels(node, k, layout.columns, theme, measure)));
+  const shown = marks.filter((mark) => mark.data.plotMark.kind === 'text');
+  for (const label of labels) {
+    if (shown.some((other) => rectsOverlap(other.pose, label.pose))) continue;
+    shown.push(label);
+    marks.push(label);
+  }
   return { marks, layout };
 }

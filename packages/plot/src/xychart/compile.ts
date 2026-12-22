@@ -1,11 +1,11 @@
 /** An xychart compiled to its scales and marks. */
 import type { PlotHold } from '../hold';
-import { minOf, maxOf, type Rect } from '@weasel-js/geom';
+import { maxOf, type Rect } from '@weasel-js/geom';
 import { axisMarks, axisRoom } from '../axes';
 import { barMark, pointMark } from '../marks/boxes';
 import { lineMark } from '../marks/paths';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { clipPolyline, rectArea } from '../marks/clip';
+import { clippedXyLine, xyBarEnd, xyLineRuns, xyPoint } from './geometry';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { bandScale } from '@weasel-js/scale';
@@ -137,13 +137,6 @@ export function xyBaseline({ domain: [d0, d1] }: Pick<LinearScale, 'domain'>): n
 /** The bars, lines and points of every series, in series order. */
 function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme): PlotMark[] {
   const { value, slots, slotWidth } = layout;
-  const vertical = layout.orientation === 'vertical';
-  // Data is cut to the plot area here, so no renderer or export draws past it.
-  const [lo, hi] = [minOf(value.range), maxOf(value.range)];
-  const { plot } = layout;
-  const area = rectArea(vertical ? { x: plot.x, y: lo, width: plot.width, height: hi - lo } : { x: lo, y: plot.y, width: hi - lo, height: plot.height });
-  const place = (v: number) => Math.min(hi, Math.max(lo, value.position(v)));
-  const at = (along: number, v: number) => (vertical ? { x: along, y: value.position(v) } : { x: value.position(v), y: along });
   const [d0, d1] = value.domain;
   const inside = (v: number) => v >= Math.min(d0, d1) && v <= Math.max(d0, d1);
   const baseline = value.position(xyBaseline(value));
@@ -160,17 +153,21 @@ function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme): Plo
       const j = barSlot[s]!;
       for (const { v, i } of placed) {
         marks.push(barMark({
-          key: `bar:${s}:${i}`, x: slots[i]! - slotWidth / 2 + j * barWidth, width: barWidth, from: baseline, to: place(v), color,
+          key: `bar:${s}:${i}`, x: slots[i]! - slotWidth / 2 + j * barWidth, width: barWidth, from: baseline, to: xyBarEnd(layout, v), color,
           datum: datum(i), orient: layout.orientation,
         }));
       }
       return;
     }
-    clipPolyline(area, placed.map(({ v, i }) => at(slots[i]!, v))).forEach((run, k) => {
-      marks.push(lineMark({ key: k === 0 ? `line:${s}` : `line:${s}:${k}`, points: run, color, datum: { series: s } }));
-    });
+    let k = 0;
+    for (const run of xyLineRuns(series.values, layout)) {
+      for (const points of clippedXyLine(run, layout)) {
+        marks.push(lineMark({ key: k === 0 ? `line:${s}` : `line:${s}:${k}`, points, color, datum: { series: s } }));
+        k++;
+      }
+    }
     for (const { v, i } of placed) {
-      if (inside(v)) marks.push(pointMark({ key: `point:${s}:${i}`, ...at(slots[i]!, v), radius: 3.5, color, datum: datum(i) }));
+      if (inside(v)) marks.push(pointMark({ key: `point:${s}:${i}`, ...xyPoint(layout, slots[i]!, v), radius: 3.5, color, datum: datum(i) }));
     }
   });
   return marks;

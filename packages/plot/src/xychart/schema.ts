@@ -38,7 +38,7 @@ const categoryColumn: PlotColumn<XyChartData> = {
 
 const valueColumn = (d: XyChartData, series: number): PlotColumn<XyChartData> => ({
   key: `series.${series}`, label: d.series[series]?.name ?? `Series ${series + 1}`, type: { kind: 'number' },
-  get: (data, _, r) => data.series[series]?.values[r] ?? 0,
+  get: (data, _, r) => numberOf(data.series[series]?.values[r]),
   set: (data, _, r, v) => { const n = numberOf(v); return n !== undefined ? setXyValue(data, series, r, n) : data; },
 });
 
