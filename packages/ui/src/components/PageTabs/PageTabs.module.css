@@ -1,15 +1,25 @@
 /* A bar's height, not its content's: a font arriving late must not resize what the strip sits under. */
 .strip {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: stretch;
   height: var(--wzl-tb-height);
   min-width: 0;
   background: var(--wzl-surface);
-  border-top: 1px solid var(--wzl-border);
+}
+
+.strip::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  border-block-start: 1px solid var(--wzl-border);
+  pointer-events: none;
 }
 
 .tabs {
+  position: relative;
   min-width: 0;
 }
 
