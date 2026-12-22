@@ -260,30 +260,51 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
       }
       return dragged;
     };
-    const drop = (ids: string[], to: Point): void => {
-      const { items, onReorder } = opts.current;
+    const destination = (ids: string[], to: Point): number | null => {
+      const { items } = opts.current;
       const at = indicesOf(items, ids);
       const target = targetAt(to);
-      // A dragged row the list dropped mid-drag leaves the drop aimed at rows that are no longer the ones grabbed.
-      const gone = at.length === 0 || at.length < ids.length;
-      if (!gone && !isNoopDrop(at, target, items.length)) onReorder(ids, target);
+      return at.length === 0 || at.length < ids.length || isNoopDrop(at, target, items.length) ? null : target;
     };
+    let lastMove: Point | undefined;
+    let previewIndex: number | null = null;
+    const refresh = () => {
+      if (!dragged || !lastMove) return;
+      const targetIndex = destination(dragged, lastMove);
+      if (targetIndex === previewIndex) return;
+      previewIndex = targetIndex;
+      show({ draggedIds: dragged, targetIndex, ghost: ghostAt(client(lastMove)) });
+    };
+    const observer = new MutationObserver(refresh);
+    const onScroll = ({ target }: Event) => {
+      if (target instanceof Node && (target.contains(container) || container.contains(target))) refresh();
+    };
+    const doc = container.ownerDocument;
     return {
       move(to) {
         const ids = reaches(to);
         if (!ids) return;
-        const target = targetAt(to);
-        const { items } = opts.current;
-        show({ draggedIds: ids, targetIndex: isNoopDrop(indicesOf(items, ids), target, items.length) ? null : target, ghost: ghostAt(client(to)) });
+        if (!lastMove) {
+          observer.observe(container, { attributes: true, childList: true, subtree: true });
+          doc.addEventListener('scroll', onScroll, true);
+        }
+        lastMove = to;
+        previewIndex = destination(ids, to);
+        show({ draggedIds: ids, targetIndex: previewIndex, ghost: ghostAt(client(to)) });
       },
       end(_, release, why) {
+        observer.disconnect();
+        doc.removeEventListener('scroll', onScroll, true);
         letGo();
         pressed.current = false;
         if (release) {
           // Where an unseen release came is unknown, so it makes no drag of a press that was not one.
           const ids = why === 'missed' ? dragged : reaches(release.at);
           const { onPress } = opts.current;
-          if (ids) drop(ids, release.at);
+          if (ids) {
+            const target = destination(ids, release.at);
+            if (target !== null) opts.current.onReorder(ids, target);
+          }
           // A press reports its row whether or not the document saw the release.
           else if (onPress) {
             onPress(id, mods);
