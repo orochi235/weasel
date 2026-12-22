@@ -24,3 +24,11 @@
   --_disclosure-sign: var(--wzl-ink-on);
   color: var(--_ink);
 }
+
+@container style(--_emphasis: high) {
+  .inked { --wzl-emphasis-fg: var(--wzl-accent-fg); }
+}
+
+@container style(--_emphasis: low) {
+  .inked { --wzl-emphasis-fg: var(--wzl-fg-muted); }
+}
