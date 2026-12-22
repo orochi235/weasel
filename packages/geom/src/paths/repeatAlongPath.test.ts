@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { pathFromD } from './pathFromD';
 import { linePath, rectPath } from './builder';
 import { boundsOfPath } from './bounds';
 import { MAX_COPIES, repeatAlongPath, stationsAlongPath, type RepeatAlongPathOptions } from './repeatAlongPath';
@@ -110,4 +111,14 @@ describe('repeatAlongPath', () => {
     expect(b.width).toBeCloseTo(2);
     expect(b.height).toBeCloseTo(4);
   });
+});
+
+it('centers five default copies on a closed point', () => {
+  const copies = repeatAlongPath(rectPath(0, 0, 2, 4), pathFromD('M5 5 L5 5 Z'));
+  expect(copies.map((copy) => {
+    const { x, y, width, height } = boundsOfPath(copy);
+    return { x, y, width, height };
+  })).toEqual(
+    Array.from({ length: 5 }, () => ({ x: 4, y: 3, width: 2, height: 4 })),
+  );
 });
