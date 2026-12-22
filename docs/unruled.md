@@ -6313,3 +6313,8 @@ Calls the lanes made without a ruling:
   separate path segments, so such a name cannot identify a single global pin.
 - 2026-12-22 (the fixer's call): `defineShellConfig` rejects duplicate option values within a global. A pin stores
   the value alone, so every option in the same global needs its own value.
+
+## Audit scour fix 862
+
+- 2026-12-22 (the fixer's call): a drag handle yields at the threshold to a session inside it that already
+  holds the pointer. An inner handle that returns no payload ends its session so the enclosing handle can drag.

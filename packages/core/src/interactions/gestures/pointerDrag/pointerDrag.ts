@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { fixedSeat, type FixedSeat, isPrimaryPress } from '@weasel-js/gestures';
-import { openPointerSession, pastDragThreshold, type PointerSession, swallowClick, swallowNextClick } from '@weasel-js/routing';
+import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, swallowClick, swallowNextClick } from '@weasel-js/routing';
 
 /** Payload carried by an in-flight pointer drag — `kind` routes to drop zones, `ids` lists the dragged items. */
 export interface DragPayload {
@@ -248,8 +248,17 @@ export function useDragHandle(
         if (!pastDragThreshold(start, ev, kitSettingsRef.current.get('gestures.dragPx'))) return;
         past = true;
         const session = live.current;
+        if (!session?.active) return;
+        if (heldWithin(press.pointerId, target, session)) {
+          session.cancel();
+          return;
+        }
         const payload = getPayloadRef.current();
-        if (!payload || !session?.active) return;
+        if (!session.active) return;
+        if (!payload) {
+          session.cancel();
+          return;
+        }
         ghost = beginPointerDrag(
           payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, () => session.active,
         );
