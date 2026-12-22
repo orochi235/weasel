@@ -27,7 +27,8 @@ function isRootInfo(v: unknown): v is DevtoolsRootInfo {
 export function isPanelMessage(m: unknown): m is PanelMessage {
   if (!isFields(m) || typeof m.protocol !== 'number') return false;
   if (m.protocol !== DEVTOOLS_PROTOCOL) return optional(m.requestId, isRequestId);
-  if (m.type === 'yo' || m.type === 'bye') return optional(m.session, isString);
+  if (!optional(m.session, isString)) return false;
+  if (m.type === 'yo' || m.type === 'bye') return true;
   if (!isRequestId(m.requestId) || typeof m.rootId !== 'string') return false;
   switch (m.type) {
     case 'get-children': return optional(m.nodeId, (v) => typeof v === 'string');

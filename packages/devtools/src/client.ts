@@ -10,9 +10,9 @@ import {
 } from './protocol';
 import { after, createEmitter, deepEqual } from '@weasel-js/registry';
 
-/** A request as a caller writes it: the client adds the protocol, the request id and the root. */
+/** A request as a caller writes it: the client adds the protocol, the request id, the root, and the session. */
 export type DevtoolsRequestBody = DevtoolsRequest extends infer R
-  ? R extends unknown ? Omit<R, 'protocol' | 'requestId' | 'rootId'> : never
+  ? R extends unknown ? Omit<R, 'protocol' | 'requestId' | 'rootId' | 'session'> : never
   : never;
 
 /** What each request resolves to. */
@@ -186,7 +186,7 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       return new Promise((resolve, reject) => {
         pending.set(requestId, { rootId, resolve: resolve as (r: unknown) => void, reject });
         try {
-          transport.send({ ...body, protocol: DEVTOOLS_PROTOCOL, requestId, rootId } as DevtoolsRequest);
+          transport.send({ ...body, protocol: DEVTOOLS_PROTOCOL, requestId, rootId, session } as DevtoolsRequest);
         } catch (err) {
           pending.delete(requestId);
           reject(err);

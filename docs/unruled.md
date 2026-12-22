@@ -6333,3 +6333,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): A pose-write listener receives departures as shown by the session it
   subscribed through. Each departure retains its last shown position when a removal changes its report frame.
+
+## Audit scour fix 893 (2026-12-22): devtools requests
+
+- 2026-12-22 (maintainer ruling): Requests sent by the client carry the greeting's session tag. The page ignores
+  requests naming another session and accepts untagged requests from released panels using protocol 1.

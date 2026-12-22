@@ -94,7 +94,9 @@ A `yo` may name a `session`, which the client does with a fresh id on each open.
 message it sends that connection with it, and a `bye` naming another session closes nothing. So two
 panels sharing a channel (two clients on one in-page transport, or two window transports) each hear
 only their own answers, and the page serves the later `yo`: the earlier client hears that one's
-`sup`, goes to `error` saying another panel replaced it, and rejects what it had pending. An untagged `bye` closes only an untagged session.
+`sup`, goes to `error` saying another panel replaced it, and rejects what it had pending. An untagged `bye` closes only an untagged session. Requests may also carry a
+`session`. A request naming another session is ignored. Untagged requests remain supported
+for older panels.
 
 | Direction | Message | Carries |
 |---|---|---|

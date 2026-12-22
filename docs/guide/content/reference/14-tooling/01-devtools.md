@@ -177,7 +177,7 @@ The panel tab appears once any frame has a hook. Roots of frames other than the 
 |---|---|
 | `{ type: 'yo', protocol, session? }` | Opens a session. A second `yo` is a new panel instance: what the last one laid over the canvases goes. |
 | `{ type: 'bye', protocol, session? }` | The panel is closing: drop its overlays and highlight and stop tracing for it. A `bye` naming another session closes nothing. |
-| a `DevtoolsRequest` | `{ protocol, requestId, rootId }` plus one of the requests below. |
+| a `DevtoolsRequest` | `{ protocol, requestId, rootId, session? }` plus one of the requests below. A request naming another session is ignored. Untagged requests remain supported for older panels. |
 
 | `PageMessage` | Meaning |
 |---|---|
@@ -247,7 +247,7 @@ function connectDevtools(transport: PanelTransport): DevtoolsClient; // created 
 | `state()` | `DevtoolsClientState`: `status` (`'connecting'`, `'connected'`, `'error'`, or `'closed'`), `kitVersion`, `roots`, `error`. |
 | `subscribe(listener)` | Hears each change to `state()`. |
 | `onChanged(listener)` | Hears `changed` notices as `(rootId, areas)`. |
-| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, and root. Resolves to `DevtoolsResultMap[type]`; rejects with the page's message. |
+| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, root, and session. Resolves to `DevtoolsResultMap[type]`; rejects with the page's message. |
 | `open()` | Says `yo` with a fresh session and listens. No `sup` within 5 seconds leaves it in `'error'`, rejecting what is pending. Callable again after `close()`. |
 | `close()` | Says `bye` and stops listening; pending requests reject. It closes even when sending the `bye` throws. |
 

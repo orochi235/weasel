@@ -24,7 +24,7 @@ export interface DevtoolsRootInfo {
 export type DevtoolsOverlays = Partial<Record<DebugFeature, boolean>>;
 
 /** A request a panel sends about one root. */
-export type DevtoolsRequest = { protocol: number; requestId: number; rootId: string } & (
+export type DevtoolsRequest = { protocol: number; requestId: number; rootId: string; session?: string } & (
   | { type: 'get-children'; nodeId?: string }
   | { type: 'get-node'; nodeId: string }
   | { type: 'get-state' }
