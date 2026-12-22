@@ -123,6 +123,11 @@ function isBoundsGradient(fill: Paint | undefined): fill is GradientPaint {
   return fill.units === 'bounds';
 }
 
+/** Whether the built-in frame conversion moves this paint from bounds to local units. */
+export function isBuiltInBoundsPaint(paint: Paint): boolean {
+  return isBoundsPattern(paint) || isBoundsGradient(paint);
+}
+
 /** The kinds whose frame conversion is written above. Anything else is a
  *  registered kind and converts through its own entry. */
 function isBuiltinKind(fill: Paint): boolean {
