@@ -56,6 +56,11 @@ describe('bakeMesh', () => {
     expect(bakeMesh([])).toBeNull();
   });
 
+  it('samples the mesh center in a one-texel bake', () => {
+    const red = squarePatch(undefined, ['#f00', '#f00', '#f00', '#f00']);
+    expect(texel(bakeMesh([red], 'rgb', 1)!, 0, 0)).toEqual([255, 0, 0, 255]);
+  });
+
   it('bakes a square bitmap at the documented size', () => {
     const baked = bakeMesh([squarePatch()])!;
     expect(baked.size).toBe(MESH_BAKE_SIZE);

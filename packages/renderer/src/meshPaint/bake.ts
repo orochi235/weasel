@@ -91,9 +91,11 @@ export function bakeMesh(
   // The box maps onto texel *centers*, not texel edges: a corner of the mesh
   // lands at the center of the corner texel, so the outermost row and column
   // are covered rather than half-missed by a rasterizer testing centers.
+  const span = Math.max(1, size - 1);
+  const offset = (size - span) / 2;
   const toTexel = (p: { x: number; y: number }): { x: number; y: number } => ({
-    x: ((p.x - box.x) / box.width) * (size - 1) + 0.5,
-    y: ((p.y - box.y) / box.height) * (size - 1) + 0.5,
+    x: ((p.x - box.x) / box.width) * span + offset,
+    y: ((p.y - box.y) / box.height) * span + offset,
   });
 
   for (const patch of patches) {
