@@ -11,7 +11,7 @@ import * as fc from 'fast-check';
 import type { Vec2 } from '@weasel-js/core/math';
 import { runs, samePointsWithin, tally, timeoutFor } from '../pbt.fixture';
 import { createAvoidRouter } from './router';
-import { build, checkRoutes, checkSettledLabels, scene, sceneSpec, stored } from './scenes.fixture';
+import { build, checkRoutes, checkSettledLabels, observedRouter, scene, sceneSpec, stored } from './scenes.fixture';
 import type { AvoidInput } from './types';
 
 const RUNS = 60;
@@ -20,9 +20,10 @@ describe('createAvoidRouter', () => {
   it('routes every connector along the axes, fitting its ports and waypoints, clear of every shape', async () => {
     const seen = tally();
     await fc.assert(fc.property(scene, (input) => {
-      const answers = createAvoidRouter().update(input);
+      const router = observedRouter();
+      const answers = router.update(input);
       checkRoutes(input, answers, seen);
-      checkSettledLabels(stored(input, answers), seen);
+      checkSettledLabels(stored(input, answers), seen, router.samples);
       if (input.obstacles.some((o) => o.kind === 'region')) seen.count('region');
     }), runs(RUNS));
     seen.atLeast('routed', RUNS);
@@ -36,7 +37,7 @@ describe('createAvoidRouter', () => {
     await fc.assert(fc.property(sceneSpec.chain((spec) => fc.tuple(fc.constant(spec), fc.nat(spec.shapes.length - 1),
       fc.integer({ min: 0, max: 100 }), fc.integer({ min: 0, max: 100 }))), ([spec, k, jx, jy]) => {
       const input = build(spec);
-      const router = createAvoidRouter();
+      const router = observedRouter();
       const routed = stored(input, router.update(input));
       // A preview routes against the obstacles committed, so the frame adds none.
       const hadRegion = input.obstacles.some((o) => o.kind === 'region');
@@ -48,7 +49,7 @@ describe('createAvoidRouter', () => {
       const committed = { ...frame, edges };
       const answers = router.update(committed);
       checkRoutes(frame, answers, seen, false);
-      checkSettledLabels(stored(committed, answers), seen);
+      checkSettledLabels(stored(committed, answers), seen, router.samples);
     }), runs(RUNS));
     seen.atLeast('previewed', RUNS / 2);
   }, timeoutFor(RUNS, 200));

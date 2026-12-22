@@ -7,14 +7,14 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { createAvoidRouter, type AvoidRouter, type AvoidRoutes } from './router';
-import { build, checkRoutes, checkSettledLabels, sceneSpec, stored, type EdgeSpec, type SceneSpec } from './scenes.fixture';
+import { type AvoidRoutes } from './router';
+import { build, checkRoutes, checkSettledLabels, observedRouter, sceneSpec, stored, type EdgeSpec, type SceneSpec } from './scenes.fixture';
 import type { AvoidInput } from './types';
 
 const RUNS = 40;
 
 interface Model { spec: SceneSpec; held: AvoidInput }
-interface Real { router: AvoidRouter }
+interface Real { router: ReturnType<typeof observedRouter> }
 
 const seen = tally();
 
@@ -37,7 +37,7 @@ function commit(m: Model, r: Real, spec: SceneSpec): void {
   m.spec = spec;
   m.held = stored(frame, answered);
   checkRoutes(m.held, heldRoutes(m.held), seen);
-  checkSettledLabels(m.held, seen);
+  checkSettledLabels(m.held, seen, r.router.samples);
   expect([...r.router.update(m.held).keys()]).toEqual([]);
 }
 
@@ -85,7 +85,7 @@ class Disconnect implements fc.Command<Model, Real> {
 class Reseed implements fc.Command<Model, Real> {
   check = () => true;
   run(m: Model, r: Real): void {
-    r.router = createAvoidRouter();
+    r.router = observedRouter();
     r.router.seed(m.held);
     commit(m, r, m.spec);
   }
@@ -114,10 +114,10 @@ const commands = fc.commands([
 describe('createAvoidRouter through an editing session', () => {
   it('holds routes that fit and clear every shape after each commit, and answers nothing again', async () => {
     await fc.assert(fc.property(sceneSpec, commands, (spec, cmds) => {
-      const router = createAvoidRouter();
+      const router = observedRouter();
       const input = build(spec);
       const m: Model = { spec, held: stored(input, router.update(input)) };
-      checkSettledLabels(m.held, seen);
+      checkSettledLabels(m.held, seen, router.samples);
       fc.modelRun(() => ({ model: m, real: { router } }), cmds);
     }), runs(RUNS));
     seen.atLeast('answered', RUNS);
