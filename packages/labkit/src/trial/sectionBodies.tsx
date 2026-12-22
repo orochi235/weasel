@@ -39,11 +39,22 @@ export function useSectionBodies(
   const [held, setHeld] = useState<ReadonlyMap<string, number>>(() => new Map());
   // A slot leaving and the next taking the body happen in one commit, so the body never sees itself unheld.
   const claim = useCallback<Claim>((id) => {
-    const by = (n: number) => (was: ReadonlyMap<string, number>) =>
-      new Map(was).set(id, (was.get(id) ?? 0) + n);
+    const by = (n: number) => (was: ReadonlyMap<string, number>) => {
+      const next = new Map(was);
+      const count = (was.get(id) ?? 0) + n;
+      if (count > 0) next.set(id, count);
+      else next.delete(id);
+      return next;
+    };
     setHeld(by(1));
     return () => setHeld(by(-1));
   }, []);
+  useLayoutEffect(() => {
+    const live = new Set(sections.filter((c) => c.region === 'sidebar' && c.item).map((c) => c.id));
+    for (const id of hosts.keys()) {
+      if (!live.has(id)) hosts.delete(id);
+    }
+  }, [hosts, sections]);
   if (typeof document === 'undefined') return { slotted: [...sections], kept: null };
   const hostFor = (id: string): HTMLElement => {
     let el = hosts.get(id);
