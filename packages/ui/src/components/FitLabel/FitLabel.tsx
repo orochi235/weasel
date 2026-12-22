@@ -231,7 +231,7 @@ export function useFitScale(): FitScale | null {
   return useContext(FitContext)?.scale ?? null;
 }
 
-function sameProps(a: object, b: object, plainDepth: number): boolean {
+function sameProps(a: Readonly<Record<string, unknown>>, b: Readonly<Record<string, unknown>>, plainDepth: number): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length
     && keys.every((key) => Object.hasOwn(b, key) && sameContent(getOwn(a, key), getOwn(b, key), plainDepth));
@@ -243,8 +243,8 @@ function sameContent(a: unknown, b: unknown, plainDepth: number): boolean {
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length
       && a.every((item, index) => sameContent(item, b.at(index), plainDepth));
   }
-  if (isValidElement<object>(a) || isValidElement<object>(b)) {
-    return isValidElement<object>(a) && isValidElement<object>(b) && a.type === b.type && a.key === b.key
+  if (isValidElement<Record<string, unknown>>(a) || isValidElement<Record<string, unknown>>(b)) {
+    return isValidElement<Record<string, unknown>>(a) && isValidElement<Record<string, unknown>>(b) && a.type === b.type && a.key === b.key
       && sameProps(a.props, b.props, 1);
   }
   if (isPlainObject(a) || isPlainObject(b)) {
