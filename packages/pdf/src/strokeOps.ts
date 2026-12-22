@@ -122,13 +122,14 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   }
   const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return;
-  const squarePoint = stroke.cap === 'square' && splitSubpaths(path).some((sub) => dashRunLength(sub) === 0);
-  const native = isNative(stroke) && isSolidPaint(stroke.paint) && !squarePoint;
+  const squarePoint = stroke.cap === 'square' && path.kind === 'polygon' && splitSubpaths(path).some((sub) => dashRunLength(sub) === 0);
+  const native = isNative(stroke) && isSolidPaint(stroke.paint) && !squarePoint
+    && !spaces.ribbon && !spaces.start && !spaces.end;
   const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
   if (native) writeNative(ctx, path, stroke, state, width);
   else {
     if (stroke.vertexColors?.length) skip(ctx, VERTEX_COLORS);
-    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line' });
+    const outline = strokeToPath(path, stroke as Stroke, { markers: 'line', spaces });
     await writeCommands(ctx, [{ kind: 'path', path: outline, fill: { paint: stroke.paint } }], state);
   }
   if (heads.length) await writeCommands(ctx, heads, state);

@@ -29,6 +29,15 @@ async function render(commands: DrawCommand[]) {
 }
 
 describe('writeStroke', () => {
+  it('outlines a screen-width stroke in the metric of a nonuniform transform', async () => {
+    const c = await content([{
+      kind: 'group', transform: Float64Array.from([4, 0, 0, 0, 1, 0, 0, 0, 1]),
+      children: [{ kind: 'path', path: line, stroke: { paint: ink, width: { px: 2 } } }],
+    }]);
+    expect(c).toMatch(/\nf\n/);
+    expect(c).not.toMatch(/\nS\n/);
+  });
+
   it('fills a square cap on a point stroke', async () => {
     const point = { ...line, coords: Float32Array.from([5, 5, 5, 5]) };
     const c = await content([{ kind: 'path', path: point, stroke: { paint: ink, width: 4, cap: 'square' } }]);
