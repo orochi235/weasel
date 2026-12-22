@@ -63,7 +63,20 @@ That is his OK to run fix and triage drains (normally each round needs it).
   `$A`). **Stuck:** `ui.components.transport` (11 open) was recut away (its files are in another area now); the drain
   drops it ("holds no files") and requeues it, and `scour carry ui.components.transport` says "another skulkr scour is
   working on" it though its lease is free (a probe took it). A skulkr bug in carry; left below the cut.
-- **Watching:** `/private/tmp/claude-501/s/378394352283/scratchpad/watch.sh` (session 2's copy; its `watch.seen` beside it) under Monitor (30 min, re-arm on expiry) prints new
+- **Session 3 (14:10Z–16:35Z):** 20+ areas landed and pushed. A **delve drain** another session started (pid 33006,
+  `scour delve drain`) keeps adding areas, so `fix ls`'s open total rose (220 → 648 at 16:35Z) while landings went on:
+  the work is now a pipeline, delve → triage → fix. Loop: when `scour triage ls --tenant weasel` lists areas above
+  nothing (all below its cut) that no other run holds, start `scour triage run --tenant weasel <those areas>`; as each
+  area's triage lands, add it to fix with `take.sh <area>` (in session 3's scratchpad: prints its asks, then re-runs
+  `scour fix run` with fix-run.json's list plus the area). A third triage pass (pid 67723) was still running at handoff
+  over storage, renderer.gpu, renderer.meshPaint, history, cursor, svg.paintServers and renderer.cache; still to
+  triage after it: renderer.testing_2 and renderer.patterns (held by delve then). Asks ruled by precedent or CLAUDE.md
+  (owner prop as useControlEdits, Slider nearest-thumb, useFieldLocale) or filed in docs/TODO.md's Scour filings
+  section (forge.vite.capture D51, editing.actions.resize D46, d3 D26, animator.rig D9, plot.editing D25,
+  quantity.units D52). Rulings form: q90–q94 added (routing.interactions D49/D51/D54, ui.components.part3 D72,
+  editing.actions.resize D42, devtools D28, core.core.scene.serialization D29/D33/D34); next card is q95. Mike had
+  answered nothing new since 2026-12-17 (db `answers`).
+- **Watching:** `/private/tmp/claude-501/s/762872664672/scratchpad/watch.sh` (session 3's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
   starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
 ## In flight: working towards a release (2026-12-18)
