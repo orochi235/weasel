@@ -2,8 +2,8 @@ import type { NodeId } from '@weasel-js/core';
 
 const PENDING_REMOVALS = new WeakMap<object, Map<NodeId, Set<() => void>>>();
 
-/** Hold `cancel` as one of the removals pending for `id`. Returns the release. */
-export function registerRemoval(scene: object, id: NodeId, cancel: () => void): () => void {
+/** Hold `cancel` as one of the removals pending for `id`. The release reports whether it still held the registration. */
+export function registerRemoval(scene: object, id: NodeId, cancel: () => void): () => boolean {
   let removals = PENDING_REMOVALS.get(scene);
   if (!removals) {
     removals = new Map();
@@ -17,7 +17,9 @@ export function registerRemoval(scene: object, id: NodeId, cancel: () => void): 
   const stop = () => cancel();
   held.add(stop);
   return () => {
-    if (held.delete(stop) && held.size === 0 && removals.get(id) === held) removals.delete(id);
+    if (!held.delete(stop)) return false;
+    if (held.size === 0 && removals.get(id) === held) removals.delete(id);
+    return true;
   };
 }
 

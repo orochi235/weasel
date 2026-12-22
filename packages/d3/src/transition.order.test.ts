@@ -176,3 +176,18 @@ it('leaves a replacement tween alone when an interpolator factory replaces the m
   await end;
   expect(replacementEnd).toHaveBeenCalledOnce();
 });
+
+it.each(['interrupt', 'join'] as const)('keeps a mark when a chained start releases its removal via %s', async (release) => {
+  const s = createTransitionRig();
+  const data = [{ id: 'a', x: 0 }, { id: 'b', x: 0 }];
+  const parent = s.bind(data).transition().duration(50).delay((_, i) => i * 100);
+  const child = parent.transition().delay(0).duration(50).on('start', () => {
+    if (release === 'interrupt') parent.interrupt();
+    else s.bind(data);
+  });
+  const end = child.end();
+  parent.remove();
+  s.play(200);
+  await end;
+  expect(s.pose('a')).toBeDefined();
+});
