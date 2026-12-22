@@ -78,8 +78,7 @@ describe('the SVG reader does what OWN says with a property that does not inheri
     const rules: Readonly<Record<string, KeyRule>> = OWN[kind];
     const faults = sweepVocabulary({ vocabulary: vocabulary(rules, { unset }), samples: OWN_SAMPLES, read: (pairs) => ON[kind](styled(pairs)) });
     const stray = 'A key the vocabulary does not name is dropped without a word.';
-    // A clip's parts have only an outline to give, and are asked for nothing else, so they report nothing.
-    expect(faults).toEqual(kind === 'clipPath' || kind === 'clipShape' || kind === 'stop' ? [stray] : []);
+    expect(faults).toEqual(kind === 'stop' ? [stray] : []);
   });
 
   it('a pair it does not declare read does not compile', () => {

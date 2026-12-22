@@ -37,7 +37,7 @@ export class KeptChars {
   take(text: string, preserve = this.preserve): number {
     if (preserve) {
       const n = Array.from(text).length;
-      if (n > 0) this.afterSpace = /[ \n\t\r]$/.test(text);
+      if (n > 0) this.afterSpace = false;
       return n;
     }
     let kept = 0;

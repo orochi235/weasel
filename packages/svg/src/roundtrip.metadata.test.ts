@@ -201,3 +201,14 @@ describe('a namespaced element\'s text', () => {
     expect(meta('<m:separator xml:space="preserve">   </m:separator>')?.separator[0]?.text).toBe('   ');
   });
 });
+
+it('preserves whitespace between metadata children according to inherited xml:space', () => {
+  const namespaces = { m: 'urn:meta' };
+  const kept = '<m:label><m:word>A</m:word> <m:word>B</m:word></m:label>';
+  const folded = '<m:label xml:space="default"><m:word>A</m:word> <m:word>B</m:word></m:label>';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:m="urn:meta"><m:labels xml:space="preserve">${kept}${folded}</m:labels></svg>`;
+  const { nodes, documentMeta } = parseSvg(svg, { namespaces });
+  const xml = serializeSvg(nodes, { namespaces, documentMeta });
+  expect(xml).toContain(kept);
+  expect(xml).toContain(folded.replace('</m:word> <m:word>', '</m:word><m:word>'));
+});

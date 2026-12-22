@@ -178,7 +178,9 @@ function nodeXml(
 ): string {
   const drawn = node.kind === 'path' ? pathDrawn(node) : null;
   const kind = drawn ? drawnXml(drawn, registry, namespaces, warn, text, painted, marks) : kindXml(node, registry, namespaces, warn, text, painted, marks);
-  const leaf = node.kind === 'path' || node.kind === 'text' ? fitLeafXml(kind, leafInherits(node, drawn), painted) : kind;
+  const leaf = drawn?.kind !== 'group' && (node.kind === 'path' || node.kind === 'text')
+    ? fitLeafXml(kind, leafInherits(node, drawn), painted)
+    : kind;
   const { id } = node;
   const { scope, decorate } = marks;
   const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(scope + id)}"`);
@@ -207,7 +209,7 @@ function hiddenXml(xml: string): string {
  *  without its end markers would pick up what it left out. */
 function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgGroupNode | null): SvgInherits | undefined {
   const redrawn = node.kind === 'path'
-    ? drawsOutline(node) || drawn?.kind === 'group' || drawn?.stroke !== node.stroke
+    ? drawsOutline(node) || (drawn?.kind === 'path' && drawn.stroke !== node.stroke)
     : hasAlignedTextStroke(node);
   // A drawn path that restates a paint inherits it no longer (`pathAsSvgDraws`).
   const inherits = drawn?.kind === 'path' ? drawn.inherits : node.inherits;

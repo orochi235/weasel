@@ -11,11 +11,11 @@ const CONIC = {
   units: 'bounds' as const,
 };
 
-function conicSquare(): SvgNode[] {
+function conicSquare(paint = CONIC): SvgNode[] {
   return [{
     kind: 'path',
     path: { kind: 'rect', x: 0, y: 0, width: 10, height: 10 },
-    fill: { kind: 'gradient', paint: CONIC },
+    fill: { kind: 'gradient', paint },
   } as unknown as SvgNode];
 }
 
@@ -100,4 +100,11 @@ describe('a conic gradient in user space', () => {
       + '<rect width="200" height="100" fill="url(#c)"/></svg>');
     expect(JSON.stringify(nodes[0])).toContain('"center":{"x":100,"y":50}');
   });
+});
+
+it('keeps the alpha of a conic gradient fallback', () => {
+  const svg = serializeSvg(conicSquare({
+    ...CONIC, stops: [{ offset: 0, color: '#0000ff00' }, CONIC.stops[1]],
+  }));
+  expect(svg).toContain('fill="url(#grad0) #0000ff00"');
 });
