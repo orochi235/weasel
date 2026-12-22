@@ -66,3 +66,19 @@ describe('useEnterAnimation', () => {
     expect(view.getByTestId('overlay').hasAttribute('data-entering')).toBe(true);
   });
 });
+
+it('cancels pre-placement transitions from the overlay document', () => {
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
+  const frame = iframe.contentDocument!.defaultView!;
+  class FrameTransition extends FakeTransition {}
+  const placing = new FrameTransition(200);
+  vi.stubGlobal('CSSTransition', class {});
+  Object.defineProperty(frame, 'CSSTransition', { value: FrameTransition });
+  Object.defineProperty(frame.HTMLElement.prototype, 'getAnimations', { value: () => [placing] });
+  const view = render(<Entering ready={false} />, { container: frame.document.body.appendChild(frame.document.createElement('div')) });
+  view.rerender(<Entering ready />);
+  expect(placing.cancel).toHaveBeenCalled();
+  view.unmount();
+  iframe.remove();
+});

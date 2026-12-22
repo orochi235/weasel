@@ -16,9 +16,11 @@ export function useEnterAnimation(ref: RefObject<HTMLElement | null>, ready = tr
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el || !('getAnimations' in el)) return;
+    const Transition = el.ownerDocument.defaultView?.CSSTransition;
+    if (!Transition) return;
     const mark = el.getAttribute('data-entering');
     if (mark !== null) el.removeAttribute('data-entering');
-    for (const animation of el.getAnimations()) if (animation instanceof CSSTransition) animation.cancel();
+    for (const animation of el.getAnimations()) if (animation instanceof Transition) animation.cancel();
     if (mark !== null) el.setAttribute('data-entering', mark);
   }, [ref, active]);
   useAnimationEnd(ref, active, useCallback(() => setEntering(false), []));
