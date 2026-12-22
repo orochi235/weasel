@@ -1,0 +1,312 @@
+{
+ "run": 850,
+ "areas": [
+  {
+   "area": "hud.loupe",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbb58c490b962b60f2784f4777764528912292bc",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/createLoupe.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pixelReadback.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/model.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/modeSwitch.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/modeSwitch.ts",
+        "packages/hud/src/loupe/rimTracks.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/loupeColors.ts",
+        "packages/hud/src/loupe/vectorLens.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/pinHandle.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Stale vector opacity (scour) | fixed `4b09e5c9bf`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Stretched capture after programmatic resize (scour) | fixed `3391b89670`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Framebuffer captures while hidden (scour) | fixed `3391b89670`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Blank initially pinned pixel loupe (scour) | fixed `3391b89670`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Edge color picked from a backdrop margin (scour) | fixed `4414ca62cb`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Missing WebGPU framebuffer color in vector mode (scour) | fixed `17c51b88b6`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Pick disagrees with the displayed texel (scour) | fixed `4414ca62cb`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Stale bitmap after capture failure (scour) | fixed `2324fbddb1`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Off-pane aim samples the pane edge (scour) | fixed `4414ca62cb`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Translucent pixels darken in the bitmap (scour) | fixed `fceac1d989`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Round loupe picks outside its circle (scour) | fixed `80484afd53`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Mode changes retain the old sampled color (scour) | fixed `2ab968488c`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Mode separator accepts clicks (scour) | fixed `3e3a31d5b9`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Mode captions overlap at small sizes (scour) | fixed `8c3a4e8bbf`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Panel chrome answers a source-filtered vector sample (scour) | fixed `555a300722`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Remote pin target disappears on approach (scour) | fixed `6e0f3bf433`",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour850-hud.loupe-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4150,
+       "total": 4150
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.75807,
+     "minutes": 7.125
+    },
+    {
+     "n": 2,
+     "on": "96e72729df9285dac30bd74cd24fadee867484c9",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/loupe/src/actions.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/viewRegistry.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/loupe/zoomTrack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Overlapping canvases route loupe aim to the covered surface (scour) — fixed `c06187e15b`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] View-backed loupes recurse while resolving cameras (scour) — fixed `6c9d9d0abd`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] A zoom callback clears the press during pointer-up (scour) — fixed `f15fe6d74f`",
+       "sha": null
+      }
+     ],
+     "commits": 4,
+     "branch": "scour850-hud.loupe-b2",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4150,
+       "total": 4150
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6238336999999999,
+     "minutes": 5.4497333333333335
+    }
+   ]
+  }
+ ],
+ "commit": "dbb58c490b962b60f2784f4777764528912292bc",
+ "on": "main",
+ "started": "2026-12-22T12:52:29.972Z"
+}
