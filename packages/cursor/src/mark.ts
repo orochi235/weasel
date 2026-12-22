@@ -61,6 +61,6 @@ export function markedGlyph(glyph: CursorGlyph, mark: CursorMark): CursorGlyph {
     ...rest,
     hotspot: [glyph.hotspot[0] + sx, glyph.hotspot[1] + sy],
     paths: glyph.paths.map(shifted),
-    over: [...(glyph.over ?? []).map(shifted), ...mark.paths.map((p) => placed(p, k, mx, my))],
+    over: [...(glyph.over ?? []).map((layer) => layer.map(shifted)), mark.paths.map((p) => placed(p, k, mx, my))],
   };
 }

@@ -23,7 +23,11 @@ export interface CursorGlyph {
    * Paths drawn after `paths`, halo and all, so their halo separates them from
    * what is under them: the mark `markedGlyph` sets in the slot.
    */
-  readonly over?: readonly CursorPath[];
+  readonly over?: readonly (readonly CursorPath[])[];
+}
+
+function glyphPaths(glyph: CursorGlyph): readonly CursorPath[] {
+  return [...glyph.paths, ...(glyph.over ?? []).flat()];
 }
 
 /** Where a glyph leaves room for a mark, in its own units. */
@@ -175,7 +179,7 @@ function reach(p: CursorPath): number {
  */
 export function haloFitsInBox(glyph: CursorGlyph): boolean {
   let ok = true;
-  for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
+  for (const p of glyphPaths(glyph)) {
     const margin = reach(p);
     walk(p.d, (x, y) => {
       for (const v of [x, y]) {
@@ -197,7 +201,7 @@ export function haloFitsInBox(glyph: CursorGlyph): boolean {
 export function rotationFitsInBox(glyph: CursorGlyph): boolean {
   const c = glyph.box / 2;
   let ok = true;
-  for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
+  for (const p of glyphPaths(glyph)) {
     const limit = c - reach(p);
     walk(p.d, (x, y) => {
       if (Math.hypot(x - c, y - c) > limit + FIT_EPSILON) ok = false;

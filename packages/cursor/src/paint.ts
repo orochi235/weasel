@@ -65,12 +65,12 @@ function layer(paths: readonly CursorPath[], k: number, out: CursorPaintOp[]): v
   for (const p of paths) out.push(ink(p, k));
 }
 
-/** Every paint a glyph needs, in draw order: its paths' halos and ink, then its `over` layer's. */
+/** Every paint a glyph needs, in draw order: its paths' halos and ink, then its `over` layers in order. */
 export function cursorPaintOps(glyph: CursorGlyph, opts: PaintOptions = {}): CursorPaintOp[] {
   const k = opts.lineWidthScale ?? 1;
   const out: CursorPaintOp[] = [];
   layer(glyph.paths, k, out);
-  if (glyph.over) layer(glyph.over, k, out);
+  for (const overlay of glyph.over ?? []) layer(overlay, k, out);
   return out;
 }
 

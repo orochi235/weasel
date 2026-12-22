@@ -104,7 +104,7 @@ const inside = ([px, py]: [number, number], poly: [number, number][]): boolean =
 describe('a glyph detail', () => {
   it('lies inside the convex ink it divides, its round caps included, so none of it shows past the outline', () => {
     for (const [name, g] of Object.entries(GLYPHS) as [string, CursorGlyph][]) {
-      const paths = [...g.paths, ...(g.over ?? [])];
+      const paths = [...g.paths, ...(g.over ?? []).flat()];
       const ink = paths.filter((p) => p.role === 'ink').map((p) => vertices(p.d));
       for (const p of paths) {
         if (p.role !== 'detail') continue;

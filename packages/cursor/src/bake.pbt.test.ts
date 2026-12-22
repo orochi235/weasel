@@ -139,7 +139,7 @@ describe('the painted tier', () => {
       scaled.forEach((o, i) => {
         if (o.stroke) expect(o.stroke.width).toBeCloseTo(one[i]!.stroke!.width * k, 9);
       });
-      const inks = glyph.paths.length + (glyph.over?.length ?? 0);
+      const inks = glyph.paths.length + (glyph.over?.flat().length ?? 0);
       expect(one.length).toBeGreaterThanOrEqual(inks);
     }), runs(RUNS));
   });
