@@ -1,11 +1,10 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
-import { useState } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { arcShape, trackRun, type ArcTrackSpec, type Point } from '@weasel-js/geom';
-import { STAGE, TrackGeometryView, type TrackGeometryConfig } from './TrackGeometryView';
+import { STAGE, TrackGeometryView } from './TrackGeometryView';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -14,8 +13,7 @@ afterEach(() => {
 });
 
 function Lab() {
-  const [config, setConfig] = useState<TrackGeometryConfig>({ direction: 'cw', stations: 7 });
-  return <TrackGeometryView config={config} onConfig={(patch) => setConfig((c) => ({ ...c, ...patch }))} />;
+  return <TrackGeometryView config={{ stations: 7 }} />;
 }
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));

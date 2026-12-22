@@ -7,12 +7,15 @@ export const HANDLE_IDS: readonly HandleId[] = ['center', 'radius', 'start', 'en
 /** A handle's box: centered on its point, `HANDLE` px across. */
 export const HANDLE = 14;
 
+export type TrackDirection = NonNullable<ArcTrackSpec['direction']>;
+
 export interface HandleNode {
   id: HandleId;
   x: number;
   y: number;
   width: number;
   height: number;
+  direction?: TrackDirection;
 }
 
 export type HandlePoints = Record<HandleId, Point>;
@@ -40,7 +43,7 @@ export function onCircle(c: Point, r: number, deg: number): Point {
  * The arc the handles describe: centered on `center`, as far out as `radius` is from it, from the bearing of
  * `start` to the bearing of `end`. How far `start` and `end` lie from the center does not matter.
  */
-export function specFromHandles(h: HandlePoints, direction: 'cw' | 'ccw'): ArcTrackSpec {
+export function specFromHandles(h: HandlePoints, direction: TrackDirection): ArcTrackSpec {
   return {
     center: h.center,
     radius: Math.hypot(h.radius.x - h.center.x, h.radius.y - h.center.y),
