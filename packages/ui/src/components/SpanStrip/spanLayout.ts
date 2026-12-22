@@ -136,7 +136,13 @@ export const msAtFraction = (win: Span, f: number): number => spanValue(win, cla
 
 /** The span holding `at`, or else the last one to start before it. */
 export function spanAt(placed: readonly PlacedSpan[], at: number): SpanStripSpan | undefined {
-  const holding = placed.find((p) => p.start <= at && at < p.end);
+  let stripe: number | undefined;
+  let holding: PlacedSpan | undefined;
+  for (const p of placed) {
+    if (!(p.start <= at && at < p.end)) continue;
+    stripe ??= p.track;
+    if (p.track <= stripe && stripe < p.track + p.trackSpan) holding = p;
+  }
   if (holding) return holding.span;
   return placed.filter((p) => p.start <= at).sort((x, y) => y.start - x.start)[0]?.span;
 }

@@ -351,3 +351,12 @@ it('closes labels over occupied stripes and outside the window', () => {
   ];
   expect(placeSpans(spans, { from: 100, to: 1000 }).map((span) => span.open)).toEqual([true, false, false, true, false]);
 });
+
+it('announces the topmost span on the first occupied stripe', () => {
+  const spans = [
+    { id: 'base', label: 'Base', start: 0, ms: 1000, track: 1 },
+    { id: 'overlay', label: 'Overlay', start: 250, ms: 500, trackSpan: 2 },
+    { id: 'other', label: 'Other', start: 0, ms: 1000, track: 2 },
+  ];
+  expect(spanAt(placeSpans(spans, WIN), 500)?.id).toBe('overlay');
+});
