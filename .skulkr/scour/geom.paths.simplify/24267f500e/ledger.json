@@ -5,6 +5,7 @@
   "packages/geom/src/paths/pathOrigin.ts",
   "packages/geom/src/paths/pathStructure.ts",
   "packages/geom/src/paths/pathToD.ts",
+  "packages/geom/src/paths/pointWelder.ts",
   "packages/geom/src/paths/poiseHandles.ts",
   "packages/geom/src/paths/puckerBloatPath.ts",
   "packages/geom/src/paths/reachPath.ts",
@@ -85,6 +86,61 @@
    "at": "2026-12-05T20:57:47.551Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.43457710000000005,
+   "minutes": 2.0185333333333335,
+   "at": "2026-12-22T15:08:15.732Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.48811289999999996,
+   "minutes": 1.9901166666666668,
+   "at": "2026-12-22T15:10:15.983Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5722694,
+   "minutes": 2.7,
+   "at": "2026-12-22T15:13:03.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4565346,
+   "minutes": 1.90845,
+   "at": "2026-12-22T15:15:02.769Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.47990240000000006,
+   "minutes": 2.32995,
+   "at": "2026-12-22T15:17:28.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -377,17 +433,18 @@
    "sightings": [
     2,
     3,
-    5,
-    6
+    5
    ],
    "sources": {
     "codex": [
      2,
      3,
-     5,
-     6
+     5
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D12",
@@ -403,18 +460,19 @@
     2,
     3,
     4,
-    5,
-    6
+    5
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     5,
-     6
+     5
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D13",
@@ -854,16 +912,17 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5,
-    6
+    5
    ],
    "sources": {
     "codex": [
      4,
-     5,
-     6
+     5
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D33",
@@ -1174,6 +1233,386 @@
      6
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "pathToD writes no moveto for a subpath that opens without one, so its output draws nothing",
+   "where": "packages/geom/src/paths/pathToD.ts:28 (pathToD)",
+   "severity": "low",
+   "scenario": "a `PolygonPath` whose command stream starts with a drawing command (`[PATH_L, PATH_L]`, coords `[10,0, 10,10]`). `forEachSegment` and every other reader in geom treat it as a subpath opened at the pen, stored (0, 0), which is `origin` in the path's own space. pathToD emits `L10 0L10 10`. SVG data that does not open with a moveto is in error and renders nothing, and `pathFromD` of that string returns an empty path. The round trip loses the whole path. Expected: an `M` at the implied pen, i.e. `M{origin.x} {origin.y}` (0 0 when the path has no origin), before the first drawing command. `PathBuilder` always emits the `M`, so only paths built from raw command arrays reach this.",
+   "fix": [
+    "packages/geom/src/paths/pathToD.ts"
+   ],
+   "size": "function",
+   "cause": "implicit subpath opening not lowered",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "geom.paths.part2",
+    "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+    "id": "D7",
+    "sightings": [
+     4,
+     5,
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Rebasing a join can shift corner specs onto later anchors",
+   "where": "packages/geom/src/paths/pathOrigin.ts:181 (joinedCorners)",
+   "severity": "low",
+   "scenario": "Join a part based at x=100000 with another nearby part whose cubic closes 0.001 units short of its start, using a common origin at x=0 through joinPathsFrom. Float32 re-encoding can round the second part's cubic endpoint onto its start. The joined stream folds that endpoint away, but joinedCorners still counts it from the source stream. A following part's corner spec lands one anchor late.",
+   "size": "function",
+   "cause": "corner offsets computed before re-encoding and folding",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The welder's documentation promises matches against inputs that its grid skips",
+   "where": "packages/geom/src/paths/pointWelder.ts:5 (welder)",
+   "severity": "low",
+   "scenario": "With snap 1, ask for (0,0), (0.75,0), then (1.5,0). The second input is within snap of the third and is its first qualifying previous input. The third returns itself, as intended by the representative-only behavior tested in pointWelder.test.ts. A caller following the documented first-previous-point rule gets a different weld.",
+   "size": "function",
+   "cause": "contract omits representative-only search",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Reach skips distinct nearby boundaries on wide paths",
+   "where": "packages/geom/src/paths/reachPath.ts:137 (crossingPieces)",
+   "severity": "medium",
+   "scenario": "An open line ends at x=100000 relative to its origin. A separate vertical stroke 0.05 units ahead is representable at that scale, but its intersection is dropped because the touch cutoff is 0.1 units and is applied to every boundary. The first stroke ahead should stop the extension.",
+   "size": "function",
+   "cause": "origin-relative touch heuristic rejects distinct crossings",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/reachPath.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "Resampling can exceed the advertised spacing cap before fitting begins",
+   "where": "packages/geom/src/paths/resamplePath.ts:160 (allocate)",
+   "severity": "low",
+   "scenario": "Resample a 10,001-anchor zigzag polyline with spacing 0.1 and the default keepCorners. Every zigzag anchor is fixed. Allocation falls back to 10,000, then returns with all spans still allocated one piece each, emitting at least 10,001 anchors regardless of fitting tolerance. The spacing cap and corner preservation need a defined precedence.",
+   "size": "design",
+   "cause": "fixed anchors can exhaust the budget",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "The cubic fitter can move a control away from its constrained optimum",
+   "where": "packages/geom/src/paths/schneiderFit.ts:237 (heldAboveFloor)",
+   "severity": "medium",
+   "scenario": "Fit samples (0,0), (2,0), (3,0) at parameters 0, 0.5, 1 with zero refinement passes, start tangent (0,0) and end tangent (-1,0). The start control stays pinned, and the end control would fit best at its minimum handle length. Because neither unconstrained length exceeds the floor, both fall back to a third of the chord. This puts the midpoint at x=1.125, farther from the sample than the constrained fit near x=1.5.",
+   "size": "function",
+   "cause": "chord-third fallback overrides bounded least-squares minimum",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/schneiderFit.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Simplification discards a corner spec at an interior coincident stop",
+   "where": "packages/geom/src/paths/simplifyPath.ts:141 (fitStops)",
+   "severity": "medium",
+   "scenario": "Simplify an open run through (0,0), (10,0), (10,0), (10,10), where only the second copy of (10,0) has a corner spec. Both copies become stops, but the stretch between them dedupes to one point and is skipped. The first fitted segment writes the first copy's metadata, and the next fit reuses that anchor without applying the second copy's spec. The spec should travel with the surviving anchor.",
+   "size": "function",
+   "cause": "skipped interior stops never transfer corner metadata",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/simplifyPath.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "Reach can report a full turn as a new hit on the segment it grew from",
+   "where": "packages/geom/src/paths/reachPath.ts:49 (strokesOf)",
+   "severity": "medium",
+   "scenario": "Follow a curved open end with a cubic whose two controls and endpoint all sit on the old endpoint. Reach in curvature mode with no external boundaries. The end frame takes its direction and curvature from the last segment of nonzero extent, but the intersection parser retains the zero-extent cubic and the own-segment check names it. A full turn returning to the curved segment's endpoint can qualify as a new hit even when there is no other crossing.",
+   "size": "function",
+   "cause": "the end frame and crossing search identify different terminal segments",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Reach reports the nominal arc length rather than the length of the actual cubic it appends",
+   "where": "packages/geom/src/paths/reachPath.ts:147 (crossingPieces)",
+   "severity": "low",
+   "scenario": "In curvature mode, give an end of radius 100 a boundary at its quarter-turn point. The quarter-turn cubic drawn by the extension has length about 157.102, but Reach reports about 157.080 because pieceLengthAt normalizes the cubic length to the nominal circular arc. A maxDistance located between the two lengths can also admit an extension whose drawn length exceeds the limit.",
+   "fix": [
+    "packages/geom/src/paths/pathEndExtension.ts"
+   ],
+   "size": "function",
+   "cause": "nominal piece length used for drawn geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Resampling can erase a retraced section while measuring zero geometric error",
+   "where": "packages/geom/src/paths/resamplePath.ts:223 (fitPiece)",
+   "severity": "medium",
+   "scenario": "Resample M0 0 L100 0 L20 0 L120 0 with count 2 and keepCorners false. Both endpoint headings are rightward and every sample lies on the final chord, so the result is one 120-unit line in place of a 280-unit walk that doubles back twice. The target count should still preserve the path's travel through the sampled reversals.",
+   "size": "function",
+   "cause": "line fit checks distance without sample order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Resampling leaves the stored closing anchor without provenance",
+   "where": "packages/geom/src/paths/resamplePath.ts:111 (resamplePathTracked)",
+   "severity": "medium",
+   "scenario": "Resample a smooth closed cubic loop with vertex colors. The writer stores the closing cubic's endpoint as a coordinate pair, and per-anchor data counts that command, but anchorPointIndices reports the folded seam anchor only once. The closing endpoint stays null in origins, so the Resample action cannot carry its original color to that command.",
+   "size": "function",
+   "cause": "decoded anchor indexes omit the closing command's stored point",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Resampling emits invalid provenance for an implicit start",
+   "where": "packages/geom/src/paths/resamplePath.ts:78 (resamplePathTracked)",
+   "severity": "medium",
+   "scenario": "Resample a command stream starting with L to (100,0) with count 3. The implicit starting anchor has no stored source point. Once resampling writes it as M, its origin is {a:-1,b:-1,t:0}, and the midpoint also names -1 as one source. A per-point remap reads a missing value instead of carrying the adjacent stored point, or reporting no source where no mapping exists.",
+   "size": "function",
+   "cause": "implicit-anchor sentinel used as a source index",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Joining an open moveto can change whether a drawable contour fills",
+   "where": "packages/geom/src/paths/pathOrigin.ts:193 (holdsOpenSubpath)",
+   "severity": "medium",
+   "scenario": "Join a part containing only `M0 0` with `openFill: 'none'` ahead of an open triangle whose rule is `'close'`. The moveto is treated as the first open contour and its fill setting suppresses the triangle's fill, although the moveto has no drawable region.",
+   "size": "function",
+   "cause": "a moveto alone participates in fill-rule selection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Resampling strips rig weights from cubic control points",
+   "where": "packages/geom/src/paths/resamplePath.ts:111 (resamplePathTracked)",
+   "severity": "medium",
+   "scenario": "Run the Resample action on a curved path whose every stored point is bound to a single joint, then move that joint. The action passes the returned origins to anchorDataPatch and remapSkin. Only the anchor endpoints have origins, so cubic controls lose their weights. Even a rigidly bound curve can distort when the joint moves its endpoints without its controls.",
+   "size": "function",
+   "cause": "provenance is populated only for decoded anchor endpoints",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "Resampling can turn a retained smooth anchor into a corner",
+   "where": "packages/geom/src/paths/resamplePath.ts:222 (fitPiece)",
+   "severity": "medium",
+   "scenario": "Resample `M0 0 C10 0 20 0 30 0 C40 0 50 0 60 0` with count 3. The midpoint is sampled at the original smooth join. The two fits become lines and omit both handles there, so isAnchorSmooth returns false and the editor loses the original smooth-handle behavior.",
+   "fix": [
+    "packages/geom/src/paths/resamplePath.ts"
+   ],
+   "size": "function",
+   "cause": "straight fit discards smooth-anchor handles",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Closed dots lose all positive-width repeat copies",
+   "where": "packages/geom/src/paths/repeatAlongPath.ts:64 (stationsAlongPath)",
+   "severity": "low",
+   "scenario": "Repeat a rectangle on a closed zero-length contour such as M5 5L5 5Z with default options. All copies share a station, but their positive width makes the clipping helper mark each as past the end of a zero-length lap. The result is empty even though the measured path has a point and the even-spread request specifies five copies.",
+   "size": "function",
+   "cause": "zero-length closed runs use ordinary lap clipping",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1401,7 +1840,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 5272
  },
  "lines": 1924,
  "spotFixes": [
@@ -1424,6 +1864,24 @@
    "changed": true
   }
  ],
- "reviewAt": "20efa774377134eae9226504e2afbe4556f14680",
- "firstArea": "geom.paths.part2_2"
+ "reviewAt": "94bd2dc292196c1deb24de10bff039b54b37923e",
+ "firstArea": "geom.paths.part2_2",
+ "fixMoves": [
+  {
+   "run": 224,
+   "after": 6,
+   "from": "20efa774377134eae9226504e2afbe4556f14680",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "94bd2dc292196c1deb24de10bff039b54b37923e",
+   "kept": 0.968,
+   "gained": 1
+  }
+ ]
 }
