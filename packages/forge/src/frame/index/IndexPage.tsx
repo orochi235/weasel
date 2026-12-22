@@ -22,7 +22,7 @@ import { IndexApi } from './IndexApi';
 import { LabBadge } from './LabBadge';
 import { LibraryBadge } from './LibraryBadge';
 import num from '@weasel-js/theme/numeric.module.css';
-import { getOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 
 export { type IndexEnv, IndexEnvContext } from './envContext';
 
@@ -35,6 +35,10 @@ const NEAR_MARGIN = '100%';
  */
 export function IndexStory({ story, config: over, label }: IndexStoryProps) {
   const env = useEnv();
+  const [seed, setSeed] = useState({ story, over, revision: 0 });
+  if (seed.story !== story || !deepEqual(seed.over, over)) {
+    setSeed({ story, over, revision: seed.revision + 1 });
+  }
   const cell = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   // Starts unmounted, so a page of canvas stories never mounts every cell at once.
@@ -54,7 +58,7 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
       style={!near && height !== null ? { minHeight: height } : undefined}
     >
       <div ref={stage} className="fg-index-cell__stage">
-        <StoryBoundary resetKey={0} onError={env.onError}>
+        <StoryBoundary key={seed.revision} resetKey={seed.revision} onError={env.onError}>
           <IndexSpecimen story={story} over={over} near={near} />
         </StoryBoundary>
       </div>
