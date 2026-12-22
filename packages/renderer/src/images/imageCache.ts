@@ -238,7 +238,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   if (grow && v.shrunkTo === v.scale) v.floor = Math.max(v.floor, wanted);
   const target = grow ? wanted : Math.max(wanted, v.floor);
   if (!grow && target * SHRINK_SLACK > v.scale) return;
-  for (const f of v.failed) if (target === f || (grow && f > v.scale && target >= f)) return;
+  if (v.failed.has(target)) return;
 
   v.pending = target;
   const size = {
