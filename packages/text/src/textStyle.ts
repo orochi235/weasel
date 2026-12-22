@@ -224,14 +224,14 @@ export interface TextPaint {
  * `scale` is the view scale any `{ px }` size resolves against — the same
  * mean-of-the-axes factor `resolveScreenLength` takes.
  *
- * With no style and no paint it returns {@link DEFAULT_TEXT_STYLE} itself,
- * which is frozen: copy it before writing to it.
+ * Copy the returned style before editing it. With no style and no paint it
+ * shares the frozen {@link DEFAULT_TEXT_STYLE}.
  */
 export function resolveTextStyle(
   style?: TextStyle,
   paint?: TextPaint,
   scale = 1,
-): ResolvedTextStyle {
+): Readonly<ResolvedTextStyle> {
   if (!style && resolveFill(paint?.fill) === null && (paint?.stroke ?? undefined) === undefined) {
     return DEFAULT_TEXT_STYLE;
   }
