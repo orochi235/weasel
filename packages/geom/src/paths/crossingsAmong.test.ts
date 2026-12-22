@@ -52,3 +52,7 @@ describe('crossingsAmong', () => {
     expect(x!.t).toBeCloseTo(0.75, 9);
   });
 });
+
+it('excludes an interior touch that stays on the same side of a line', () => {
+  expect(crossingsAmong([lineSegment(0, 0, 12, 0), { c: [0, 3, 4, -1, 8, -1, 12, 3], line: false }])).toEqual([]);
+});

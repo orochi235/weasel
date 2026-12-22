@@ -129,13 +129,18 @@ function lineCurveCrossings(line: C, c: C): Pt[] {
   const ds: [number, number, number, number] = [off(c[0], c[1]), off(c[2], c[3]), off(c[4], c[5]), off(c[6], c[7])];
   const bounds = [...new Set([0, ...cubicAxisExtremaTs(...ds), 1])].sort((a, b) => a - b);
   const distance = (t: number) => cubicEvalAt(ds[0], 0, ds[1], 0, ds[2], 0, ds[3], 0, t)[0];
+  const signs = bounds.map(distance);
   const roots: number[] = [];
+  for (let i = 0; i < bounds.length; i++) {
+    if (signs[i] !== 0) continue;
+    if (i === 0 ? signs[1] !== 0 : i === bounds.length - 1 ? signs[i - 1] !== 0 : Math.sign(signs[i - 1]) === -Math.sign(signs[i + 1]) && signs[i - 1] !== 0) {
+      roots.push(bounds[i]);
+    }
+  }
   for (let i = 1; i < bounds.length; i++) {
     let lo = bounds[i - 1], hi = bounds[i];
-    const before = distance(lo), after = distance(hi);
-    if (before === 0 && after === 0) continue;
-    if (before === 0) { roots.push(lo); continue; }
-    if (after === 0) { roots.push(hi); continue; }
+    const before = signs[i - 1], after = signs[i];
+    if (before === 0 || after === 0) continue;
     if (Math.sign(before) === Math.sign(after)) continue;
     for (let step = 0; step < 52; step++) {
       const mid = (lo + hi) / 2;
