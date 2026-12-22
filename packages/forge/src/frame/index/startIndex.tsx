@@ -24,11 +24,15 @@ export interface StartIndexOptions {
 }
 
 /** Faults the frame when the page itself throws. A single story's throw stays in its own cell. */
-class PageBoundary extends Component<{ onError: (error: unknown) => void; children: ReactNode }, { failed: unknown }> {
-  override state = { failed: null as unknown };
+class PageBoundary extends Component<{ onError: (error: unknown) => void; children: ReactNode; resetKey: number }, { failed: boolean; resetKey: number }> {
+  override state = { failed: false, resetKey: this.props.resetKey };
 
-  static getDerivedStateFromError(error: unknown) {
-    return { failed: error ?? new Error('Index page failed') };
+  static getDerivedStateFromProps(props: { resetKey: number }, state: { resetKey: number }) {
+    return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
   override componentDidCatch(error: unknown): void {
@@ -59,6 +63,7 @@ export function startIndex(options: StartIndexOptions): () => void {
   let cancelAnnounce: (() => void) | undefined;
   /** `init`, `config`, `state` and `globals` messages received, as the shell counts them for a fault's `seq`. */
   let seq = 0;
+  let revision = 0;
 
   const render = (): void => {
     if (!globals) return;
@@ -70,7 +75,7 @@ export function startIndex(options: StartIndexOptions): () => void {
       open: (id) => send({ type: 'open', id }),
     });
     root.render(
-      <PageBoundary onError={(error) => send(fault('render', error, seq))}>
+      <PageBoundary resetKey={revision} onError={(error) => send(fault('render', error, seq))}>
         <IndexPage env={env} render={options.bundle.render} />
       </PageBoundary>,
     );
@@ -90,6 +95,7 @@ export function startIndex(options: StartIndexOptions): () => void {
         try {
           globals = msg.globals;
           setup.applyGlobals?.(globals, globalsTarget);
+          revision += 1;
           flushSync(render);
         } catch (error) {
           send(fault('render', error, seq));
