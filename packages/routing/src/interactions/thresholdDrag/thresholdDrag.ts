@@ -54,6 +54,12 @@ export function startThresholdDrag(
   let activated = false;
   // Set by `cancel()`, which `onStart` may call while the release that started it is being handled.
   let canceled = false;
+  let notifiedCancel = false;
+  const notifyCancel = (): void => {
+    if (notifiedCancel) return;
+    notifiedCancel = true;
+    opts.onCancel?.();
+  };
   const origin = opts.origin ?? (e.currentTarget as Element);
   const late = opts.captureAt === 'threshold';
 
@@ -67,7 +73,7 @@ export function startThresholdDrag(
       // A drag that failed to start must not move or commit: it ends as a cancel, and the error still surfaces.
       canceled = true;
       if (session.active) session.cancel();
-      else opts.onCancel?.();
+      else notifyCancel();
       throw err;
     }
   };
@@ -91,13 +97,13 @@ export function startThresholdDrag(
       unlisten();
       // A missed release ends at a move made after the button came up, so only a real release is a drag's end.
       if (ev.type === 'pointerup') maybeActivate(ev, false);
-      if (canceled) opts.onCancel?.();
+      if (canceled) notifyCancel();
       else if (activated) opts.onEnd(ev);
       else opts.onClick?.(ev);
     },
     onCancel: () => {
       unlisten();
-      opts.onCancel?.();
+      notifyCancel();
     },
   }, { capture: !late, escape: false, missedRelease: () => (activated || opts.missedRelease === 'click' ? 'end' : 'cancel') });
 
