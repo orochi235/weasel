@@ -1,0 +1,77 @@
+{
+ "run": 894,
+ "areas": [
+  {
+   "area": "bidi",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/bidi/src/__fixtures__/parseConformance.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/bidi/src/__fixtures__/parseConformance.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/bidi/src/__fixtures__/parseConformance.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Scalar tokens with trailing junk (scour) — fixed `ce98453f85`",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Values outside the Unicode scalar range (scour) — fixed `ce98453f85`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Direction masks with trailing junk (scour) — fixed `ce98453f85`",
+       "sha": null
+      }
+     ],
+     "commits": 1,
+     "branch": "scour894-bidi-b1",
+     "verify": {
+      "ok": true,
+      "files": 2,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.14719179999999998,
+     "minutes": 4.40495
+    }
+   ]
+  }
+ ],
+ "commit": "451ba13a79dd7162a3afaf4ac5e7070e98b87a09",
+ "on": "main",
+ "started": "2026-12-22T16:04:30.763Z"
+}
