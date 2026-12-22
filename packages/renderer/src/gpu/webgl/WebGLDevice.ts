@@ -1,3 +1,4 @@
+import { checkResolveTarget } from '../resolveTarget';
 /** The GPU layer over a WebGL2 context. */
 import { PREMULTIPLIED } from '../blend';
 import { createPart } from '@weasel-js/registry';
@@ -259,6 +260,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   };
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
+    checkResolveTarget(dest);
     resolve(this.gl, this.cache, source as GlTarget, dest as GlTarget, width, height, x, y);
   }
 

@@ -222,6 +222,12 @@ export function encodeResolve(
   host: ResourceHost, encoder: GPUCommandEncoder, source: WgpuTarget, dest: WgpuTarget,
   width: number, height: number, x: number, y: number,
 ): void {
+  // Clipped to both targets as GL's blit is: a copy past either texture is a validation error that voids the submit.
+  const x0 = Math.max(0, -x);
+  const y0 = Math.max(0, -y);
+  const w = Math.min(width, source.width, dest.width - x) - x0;
+  const h = Math.min(height, source.height, dest.height - y) - y0;
+  if (w <= 0 || h <= 0) return;
   let from: GPUTexture;
   if (source.msaa) {
     source.resolved ??= host.device.createTexture({ label: 'target resolved', size: [source.msaa.width, source.msaa.height], format: 'rgba8unorm', usage: ATTACHMENT });
@@ -233,12 +239,6 @@ export function encodeResolve(
   } else {
     from = source.color!.gpu;
   }
-  // Clipped to both targets as GL's blit is: a copy past either texture is a validation error that voids the submit.
-  const x0 = Math.max(0, -x);
-  const y0 = Math.max(0, -y);
-  const w = Math.min(width, source.width, dest.width - x) - x0;
-  const h = Math.min(height, source.height, dest.height - y) - y0;
-  if (w <= 0 || h <= 0) return;
   dropMips(dest.color!);
   encoder.copyTextureToTexture(
     { texture: from, origin: [x0, source.height - y0 - h] },

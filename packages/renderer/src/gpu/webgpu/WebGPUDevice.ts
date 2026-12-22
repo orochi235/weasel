@@ -1,3 +1,4 @@
+import { checkResolveTarget } from '../resolveTarget';
 /**
  * The GPU layer over a WebGPU device. Uniforms go through one ring buffer at
  * dynamic offsets (`UniformRing`); everything else a draw is drawn under
@@ -246,6 +247,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
+    checkResolveTarget(dest);
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
     this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
