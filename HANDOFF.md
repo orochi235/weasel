@@ -63,7 +63,7 @@ That is his OK to run fix and triage drains (normally each round needs it).
   `$A`). **Stuck:** `ui.components.transport` (11 open) was recut away (its files are in another area now); the drain
   drops it ("holds no files") and requeues it, and `scour carry ui.components.transport` says "another skulkr scour is
   working on" it though its lease is free (a probe took it). A skulkr bug in carry; left below the cut.
-- **Watching:** `/private/tmp/claude-501/s/086848068518/scratchpad/watch.sh` under Monitor (30 min, re-arm on expiry) prints new
+- **Watching:** `/private/tmp/claude-501/s/378394352283/scratchpad/watch.sh` (session 2's copy; its `watch.seen` beside it) under Monitor (30 min, re-arm on expiry) prints new
   starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
 ## In flight: working towards a release (2026-12-18)
