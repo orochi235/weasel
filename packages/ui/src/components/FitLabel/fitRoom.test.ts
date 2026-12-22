@@ -11,7 +11,7 @@ describe('prepareRoom', () => {
       offsetWidth: { value: 100 },
       getBoundingClientRect: { value: () => ({ left: 0, top: 0, width: 50, height: 10 }) },
     });
-    const room: FitRoom = { steppedAt: null, spent: false, measured: false };
+    const room: FitRoom = { steppedAt: null, spentAt: null, measured: false };
     prepareRoom(el, room, 2, true);
     expect(el.style.getPropertyValue('--fit-natural')).toBe('100px');
     el.remove();
@@ -26,7 +26,7 @@ describe('prepareRoom', () => {
       offsetWidth: { value: 100 },
       getBoundingClientRect: { value: () => ({ left: 0, top: 0, width: 0, height: 0 }) },
     });
-    const room: FitRoom = { steppedAt: null, spent: false, measured: false };
+    const room: FitRoom = { steppedAt: null, spentAt: null, measured: false };
     prepareRoom(el, room, 2, true);
     expect(el.style.getPropertyValue('--fit-natural')).toBe('100px');
     el.remove();
@@ -36,7 +36,7 @@ describe('prepareRoom', () => {
 it('clears the previous natural size while an outer step prevents measuring new full forms', () => {
   const el = document.createElement('div');
   el.style.setProperty('--fit-natural', '220px');
-  const room: FitRoom = { steppedAt: 180, spent: false, measured: true };
+  const room: FitRoom = { steppedAt: 180, spentAt: null, measured: true };
   forgetRoom(el, room);
   prepareRoom(el, room, 2, false);
   expect(el.style.getPropertyValue('--fit-natural')).toBe('');
@@ -56,7 +56,7 @@ it.each(['vertical-rl', 'sideways-lr'])('measures natural inline size in %s', (w
     clientWidth: { value: 20 },
     scrollWidth: { value: 21 },
   });
-  prepareRoom(el, { steppedAt: null, spent: false, measured: false }, 2, true);
+  prepareRoom(el, { steppedAt: null, spentAt: null, measured: false }, 2, true);
   const natural = el.style.getPropertyValue('--fit-natural');
   el.remove();
   expect(natural).toBe('106px');

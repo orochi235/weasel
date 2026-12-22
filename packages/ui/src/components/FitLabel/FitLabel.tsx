@@ -78,7 +78,7 @@ function useRoomObserver(
       } else if (depth >= 2 && shouldStep()) {
         flushSync(() => setOwn((s) => s + 1));
       }
-      if (room.spent || overflows.current(el)) recheck();
+      if (room.spentAt !== null || overflows.current(el)) recheck();
     });
   }, [el, depth, roomRef, shouldStep, recheck, setOwn, overflows]);
 }
@@ -129,7 +129,7 @@ export function useFitScope(
   const [check, setCheck] = useState(0);
   const recheck = useCallback(() => setCheck((c) => c + 1), []);
   const counted = useRef(new Map<symbol, number>());
-  const roomRef = useRef<FitRoom>({ steppedAt: null, spent: false, measured: false });
+  const roomRef = useRef<FitRoom>({ steppedAt: null, spentAt: null, measured: false });
   const step = Math.max(own, outer?.step ?? 0);
 
   // A host the scope lets go of, by unmounting or by a new element under its ref, keeps none of its marks.
