@@ -114,3 +114,26 @@ it('the test harness knows no node named for an Object.prototype key', () => {
   expect(opts.getScreenPose('constructor')).toBeNull();
   expect(opts.getText('constructor')).toBe('');
 });
+
+it('keeps an edit retryable when a rejected write blurs the overlay', () => {
+  const h = makeHarness({ a: 'hi' });
+  const control = document.createElement('button');
+  document.body.appendChild(control);
+  let reject = true;
+  h.opts.onChange = () => {
+    if (!reject) return;
+    control.focus();
+    throw new Error('rejected');
+  };
+  const { result } = renderHook(() => useTextEdit(h.opts));
+  act(() => result.current.startEdit('a'));
+  getOverlay(h.container)!.textContent = 'hello';
+  act(() => {
+    expect(() => result.current.commitEdit()).toThrow('rejected');
+  });
+  expect(result.current.editingId).toBe('a');
+  reject = false;
+  act(() => result.current.commitEdit());
+  expect(result.current.editingId).toBeNull();
+  control.remove();
+});
