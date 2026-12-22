@@ -50,13 +50,19 @@ export function assertNoReservedIds(pipeline: EffectPipeline, look: string): voi
   throw new Error(`the ${look} look can't draw ${what}: ids starting with "${RESERVED_ID_PREFIX}" are kept for the ones looks make`);
 }
 
-/** Every stage, group, and wire id in `pipeline`: a drawing gives each one scene id, so a minted id avoids them all. */
+/** Declared scene ids and their slash-delimited prefixes, which must stay free for generated children. */
 export function sceneIdsOf(pipeline: EffectPipeline): Set<string> {
-  return new Set([
+  const ids = new Set([
     ...pipeline.stages.map((s) => s.id),
     ...(pipeline.clusters ?? []).map((g) => g.id),
     ...pipeline.wires.flatMap((w) => (w.id === undefined ? [] : [w.id])),
   ]);
+  for (const id of [...ids]) {
+    for (let slash = id.indexOf('/'); slash !== -1; slash = id.indexOf('/', slash + 1)) {
+      ids.add(id.slice(0, slash));
+    }
+  }
+  return ids;
 }
 
 /** Everything wrong with `pipeline`. Never throws. */

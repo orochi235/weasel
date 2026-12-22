@@ -164,3 +164,7 @@ describe('cluster membership', () => {
     expect(parents.has('A')).toBe(false);
   });
 });
+
+it('leaves room for a new cluster title', () => {
+  expect(nextClusterId({ ...DOC.pipeline, stages: [stage('cluster/title')] })).toBe('cluster-2');
+});
