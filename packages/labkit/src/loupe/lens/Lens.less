@@ -42,8 +42,13 @@
 }
 
 // Stood down for the one hit-test that finds what lies beneath the lenses (probeUnderLens).
-.lk-lens-layer[data-probe='beneath'] .lk-lens-hit {
-  pointer-events: none;
+.lk-lens-layer[data-probe='beneath'] {
+  .lk-lens-hit,
+  .lk-lens-chrome,
+  .lk-lens-chrome *,
+  .lk-lens-zoom * {
+    pointer-events: none;
+  }
 }
 
 .lk-lens-interior {
