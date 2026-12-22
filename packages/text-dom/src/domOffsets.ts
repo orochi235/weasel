@@ -93,17 +93,18 @@ export function domPositionToCharOffset(
   const pieces = overlayPieces(parent);
   let total = 0;
   const isText = node.nodeType === 3;
+  const clamped = Math.max(0, Math.min(offset, isText ? (node as Text).data.length : node.childNodes.length));
   if (isText) {
     for (const piece of pieces) {
       if (!('text' in piece)) { total += 1; continue; }
-      if (piece.text === node) return total + (standInOf(piece.text) && offset > 0 ? piece.text.data.length : offset);
+      if (piece.text === node) return total + (standInOf(piece.text) && clamped > 0 ? piece.text.data.length : clamped);
       total += piece.text.data.length;
     }
     // An empty text node is no piece, so it is placed among them as an element position is.
     total = 0;
   }
   const point = docOf(parent).createRange();
-  point.setStart(node, Math.max(0, Math.min(offset, isText ? (node as Text).data.length : node.childNodes.length)));
+  point.setStart(node, clamped);
   point.collapse(true);
   for (const piece of pieces) {
     if ('text' in piece) {
