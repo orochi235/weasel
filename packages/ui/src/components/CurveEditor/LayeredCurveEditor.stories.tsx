@@ -238,6 +238,8 @@ export const FunctionPlusDerivative: StoryObj = {
   render: () => <StoryRoot><TwoLayersDemo /></StoryRoot>,
 };
 
+const [initialBevelMin, initialBevelMax] = seamBounds(BEVEL, SPLINE);
+
 export const RimContour: StoryObj<RimContourArgs> = {
   // A new initialB starts the demo afresh, so the control's change never sits outside the plot's undo history.
   render: (args) => <StoryRoot><RimContourDemo key={args.initialB} {...args} /></StoryRoot>,
@@ -247,8 +249,8 @@ export const RimContour: StoryObj<RimContourArgs> = {
   },
   argTypes: {
     initialB: {
-      control: { type: 'range', min: 0.05, max: 0.95, step: 0.01 },
-      description: 'Initial bevel width (model units, range 0..1); changing it starts the demo afresh. The on-plot handle adjusts it live afterward.',
+      control: { type: 'range', min: initialBevelMin, max: initialBevelMax, step: 0.01 },
+      description: 'Initial bevel width in model units; changing it starts the demo afresh. The on-plot handle adjusts it live afterward.',
     },
     width: {
       control: { type: 'range', min: 300, max: 900, step: 20 },
