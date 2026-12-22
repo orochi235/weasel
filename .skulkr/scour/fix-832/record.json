@@ -1,0 +1,285 @@
+{
+ "run": 832,
+ "areas": [
+  {
+   "area": "plot.xychart",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3303c256300df4d8e6e26557934db0cb038ad285",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/summary.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/summary.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/summary.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/summary.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/summary.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/compile.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/schema.ts",
+        "packages/plot/src/xychart/structure.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/schema.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/structure.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/sankey/compile.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/sankey/compile.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/radar/edit.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/timeline/schema.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] XY lines bridge missing rows (scour) | fixed `66b9017f49`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Single-bin line means disappear (scour) | fixed `16fd64ae8d`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Summary bins paint into chart margins (scour) | fixed `e3d54568f2`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Bar summary means include clipped heights (scour) | fixed `765652caad`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Line summaries omit segments crossing the plot (scour) | fixed `49a41d2359`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Empty timeline sections reserve header space (scour) | fixed `9a595bb8d4`",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Narrow timeline boxes drift off their slots (scour) | fixed `ea6d73f6f2`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Timeline event stacks exceed chart height (scour) | fixed `539d29adee`. Recorded the decision in `docs/unruled.md` to shrink rows, gaps, and labels together.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Narrow timeline headers spill into adjacent columns (scour) | fixed `ea6d73f6f2`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Equal explicit XY bounds silently widen the axis (scour) | fixed `653f669a4a`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Missing XY cells display zero or NaN (scour) | fixed `91f5771dd0`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Numbered XY charts discard inserted category labels (scour) | fixed `886be0c625`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Sankey endpoint labels overlap (scour) | fixed `78d10c18d3`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Parallel Sankey flow labels overlap (scour) | fixed `78d10c18d3`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Radar drags can round past the explicit rim (scour) | fixed `ce9d2f0d99`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Clearing a timeline event leaves its text (scour) | fixed `a892d0f0e4`",
+       "sha": null
+      }
+     ],
+     "commits": 15,
+     "branch": "scour832-plot.xychart-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 213,
+       "total": 213
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.660754,
+     "minutes": 7.70335
+    },
+    {
+     "n": 2,
+     "on": "20d4ff8cf80cbcc03bcedeb5253673528df75894",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/xychart/bins.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Sparse XY bins allocate storage for empty bins (scour) — fixed 80e61fb6ac",
+       "sha": "80e61fb6ac"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour832-plot.xychart-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 213,
+       "total": 213
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.5092037,
+     "minutes": 2.2652666666666668
+    }
+   ]
+  }
+ ],
+ "commit": "3303c256300df4d8e6e26557934db0cb038ad285",
+ "on": "main",
+ "started": "2026-12-22T11:22:00.865Z"
+}
