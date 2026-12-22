@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { deepEqual } from '@weasel-js/registry';
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeRoutingEntry, type Scene } from '@weasel-js/core';
 import type { PrefLeaf } from '@weasel-js/prefs';
@@ -42,14 +42,14 @@ export function PanelSurface({ leaf, value, mixed, renderers, onValue }: {
     return made;
   });
   const other = differingValue(leaf, value);
-  useEffect(() => {
+  useLayoutEffect(() => {
     hold(scene, FIRST, value);
     hold(scene, SECOND, mixed && other !== undefined ? other : value);
-  }, [scene, value, mixed, other]);
-  useEffect(() => scene.subscribe(() => {
-    const now = sampleOf(scene, FIRST);
-    if (!deepEqual(now, value)) onValue(now);
-  }), [scene, value, onValue]);
+    return scene.subscribe(() => {
+      const now = sampleOf(scene, FIRST);
+      if (!deepEqual(now, value)) onValue(now);
+    });
+  }, [scene, value, mixed, other, onValue]);
   return (
     <SelectionPanel scene={scene} selection={mixed ? BOTH : ONE} properties={[{ name: KIND, schema }]} routing={ROUTING}
       renderers={renderers} kindLabel={() => leaf.name || leaf.kind} />
