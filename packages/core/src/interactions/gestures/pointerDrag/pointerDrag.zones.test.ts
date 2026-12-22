@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { useHandleDrag } from '@weasel-js/routing/react';
 import { useDragHandle, useDropZone, type DragPayload, type DropZoneOptions } from './pointerDrag';
 
 beforeAll(() => {
@@ -286,4 +287,22 @@ it.each(['getPayload', 'createGhost'] as const)('abandons activation when %s rem
   firePointer('pointermove', 30, 0);
   expect(ghost.isConnected).toBe(true);
   firePointer('pointercancel', 30, 0);
+});
+
+it('leaves a press inside a draggable card to its spatial handle', () => {
+  const outer = document.body.appendChild(document.createElement('div'));
+  const inner = outer.appendChild(document.createElement('div'));
+  const onMove = vi.fn();
+  const outerPayload = vi.fn(() => ({ kind: 'item', ids: ['a'] }));
+  const innerHandle = renderHook(() => useHandleDrag<HTMLDivElement>({ onMove }));
+  const outerHandle = renderHook(() => useDragHandle(outerPayload));
+  innerHandle.result.current.onPointerDown({
+    pointerType: 'mouse', button: 0, pointerId: 1, clientX: 0, clientY: 0,
+    currentTarget: inner, target: inner, preventDefault: vi.fn(),
+  } as unknown as React.PointerEvent<HTMLDivElement>);
+  press(outerHandle.result.current, outer, inner);
+  firePointer('pointermove', 30, 0);
+  expect(onMove).toHaveBeenCalledOnce();
+  expect(outerPayload).not.toHaveBeenCalled();
+  firePointer('pointerup', 30, 0);
 });
