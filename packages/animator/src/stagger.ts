@@ -133,8 +133,8 @@ class CompositeHandle implements AnimationHandle {
     const { atEnd } = this.supervisor;
     if (!atEnd || this.pending.length === 0) this.rewound();
     if (this.finished) return;
-    const due = this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
-    this.pending = this.pending.filter((p) => p.at > virtualNow);
+    const due = atEnd ? this.pending : this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
+    this.pending = atEnd ? [] : this.pending.filter((p) => p.at > virtualNow);
     this.dispatching = true;
     try {
       this.startDue(due, virtualNow);
@@ -155,7 +155,7 @@ class CompositeHandle implements AnimationHandle {
         break;
       }
       const p = due[k]!;
-      this.supervisor.starting(atEnd, p.fire, virtualNow - p.at);
+      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - Math.max(p.at, 0));
     }
   }
 
@@ -303,7 +303,7 @@ function runStagger<TItem>(
       composite.addChild(child);
       watchCompletion(child.id, () => composite.noteChildDone(child));
     };
-    composite.schedule(atEnd ? ahead : Math.max(ms, 0), fire);
+    composite.schedule(atEnd ? ahead : ms, fire);
   });
   composite.fireDue(ahead);
   composite.opened();

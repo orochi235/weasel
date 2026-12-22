@@ -112,6 +112,7 @@ interface Chain {
   /** Joint `i`'s pivot, in skeleton space. */
   pivot(i: number): [number, number];
   tipWorld(): [number, number];
+  next(i: number): [number, number];
   /** Turn joint `i` to bring a downstream pivot, or the tip at index `n`, closest to `goal`. */
   aim(i: number, effector: number, goal: IkPoint): boolean;
   distance(): number;
@@ -166,6 +167,7 @@ function createChain(skeleton: Skeleton, pose: SkeletonPose, options: SolveIkOpt
     },
     pivot,
     tipWorld,
+    next: (i) => i + 1 < n ? pivot(i + 1) : tipWorld(),
     aim(i, effector, goal) {
       let point: [number, number] = effector === n ? [tip.x, tip.y] : [0, 0];
       for (let k = Math.min(effector, n - 1); k > i; k--) {
@@ -286,9 +288,8 @@ function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number
  * Rotate a joint chain so its tip reaches `target`, returning the result as an
  * ordinary {@link SkeletonPose}, its `pose`. Weighting the IK against an animated pose is
  * `animator.hold({ target: rig.target, value: solveIk(...).pose, weight: w })` beside the
- * clip at weight `1 - w`; with `axes` naming the chain's joints on both (a hold on `rig.target`
- * takes the joints' names, not `jointAxes`), the
- * rest of the body is left to whatever else holds it.
+ * clip at weight `1 - w`. Pass the same joint selection as `axes` on both. Use the indexes from
+ * `jointAxes` when a joint name also names an axis.
  *
  * The solver is cyclic coordinate descent, and limits clamp the rotation the
  * pose stores. A two-joint chain is solved analytically first: of the two bends
@@ -317,8 +318,7 @@ export function solveIk(skeleton: Skeleton, pose: SkeletonPose, options: SolveIk
   }
   const toTarget = Math.hypot(target.x - rx, target.y - ry);
 
-  // Under a frame scaled unevenly or sheared, a link's length changes as it turns: the sweeps,
-  // which aim in each joint's parent frame, are all that hold.
+  // Under an uneven or sheared frame, link lengths vary with joint rotation.
   if (!c.similar()) return c.result(sweep(c, options, maxIterations, tolerance));
   if (toTarget >= reach) {
     if (straighten(c, target)) return c.result(0);

@@ -27,9 +27,10 @@ export interface Supervisor {
   /** How far into its clock it was registered, in virtual ms: a composite started late, as an
    *  outer one's item that came due between frames. Its children due by then start that late. */
   readonly ahead: number;
+  /** Cancels animations registered during a start that throws. */
+  cancelStartsOnError<T>(start: () => T): T;
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
-  cancelStartsOnError<T>(start: () => T): T;
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   /** `cb` hears the entry canceled; at once, for one canceled before `cb` was installed. */
   setOnCancel(cb: () => void): void;
