@@ -55,6 +55,8 @@ export const C4_STENCILS: readonly (DiagramStencil | ContainerStencil)[] = [
   }),
   element({ id: 'c4-container-queue', label: 'Container queue', kind: 'container_queue', outline: 'queue', icon: icon('queue'), technology: 'Technology', width: 240, height: 120 }),
   element({ id: 'c4-component', label: 'Component', kind: 'component', outline: 'roundRect', icon: icon('umlComponent'), technology: 'Technology', height: 120 }),
+  element({ id: 'c4-component-db', label: 'Component database', kind: 'component_db', outline: 'cylinder', icon: icon('database'), technology: 'Technology', height: 150 }),
+  element({ id: 'c4-component-queue', label: 'Component queue', kind: 'component_queue', outline: 'queue', icon: icon('queue'), technology: 'Technology', width: 240, height: 120 }),
   boundary('c4-enterprise-boundary', 'Enterprise boundary', 'Enterprise [enterprise]'),
   boundary('c4-system-boundary', 'System boundary', 'System [system]'),
   boundary('c4-container-boundary', 'Container boundary', 'Container [container]'),
