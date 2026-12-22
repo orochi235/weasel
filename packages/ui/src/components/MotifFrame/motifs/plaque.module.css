@@ -43,12 +43,12 @@
   align-items: center;
   gap: var(--wzl-space-3);
   margin: 0 0 var(--wzl-prop-group-title-gap, 4px);
-  font-family: var(--_s-title-font);
-  font-weight: var(--_s-title-weight);
-  font-size: var(--_s-title-size);
 }
 
 .label {
+  font-family: var(--_s-title-font);
+  font-weight: var(--_s-title-weight);
+  font-size: var(--_s-title-size);
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
