@@ -6,7 +6,7 @@
 import { faceMetricsOf, glyphGeneration } from '@weasel-js/font';
 import { joinPaths, type PolygonPath } from '@weasel-js/geom';
 import type { Fill, Stroke } from '@weasel-js/paint';
-import { assertRunsOutlinable, paintsOf, placedGlyphOutline } from './glyphOutlines';
+import { assertOutlinable, assertRunsMeasurable, paintsOf, placedGlyphOutline } from './glyphOutlines';
 import { lineDecorations, type DecorationKind, type DecorationRule } from './layout/decorationMetrics';
 import { layoutRuns, type PlacedGlyph } from './layout/layoutRuns';
 import { textEngineGeneration } from './layout/engineGeneration';
@@ -75,8 +75,8 @@ const MIDDLE_FALLBACK = 0.25;
  * the slots it crosses (`rules`), each stretch of it in one slot only, the
  * first to reach it, where tracking sets a slot back over the one before.
  *
- * Throws `TextOutlinesError` as `textToPath` does, but only for runs before
- * the text's first line break, except that a color
+ * Requires font metrics before the first hard break and outlines for runs
+ * that ink the first laid line. A color
  * glyph, or one drawn by a fallback face with no outlines, keeps its slot
  * with no `paths`. Only a code point that inks its slot is drawn, so a color
  * cluster's leading code points stay blank too.
@@ -201,9 +201,11 @@ function clustersOf(data: TextOutlineSource, width: number, height: number, scal
   const box = { x: 0, y: 0, width, height };
   const { runs, opts: layoutOpts } = outlineLayoutInput(data, box, opts);
   // Checked before layout, which warns of a face it cannot measure.
-  assertRunsOutlinable(runs, firstBreakAt(runs), 'textClusters');
+  assertRunsMeasurable(runs, firstBreakAt(runs), 'textClusters');
   const line = layoutRuns(runs, layoutOpts).lines[0];
   if (!line || line.cells.length === 0) return [];
+  const inkingRuns = new Set(line.glyphs.filter((g) => line.cells[g.cell].drawsInk).map((g) => g.run));
+  for (const run of inkingRuns) assertOutlinable(runs[run]!, 'textClusters');
   const { paints, paintOf } = paintsOf(runs);
   const deco = lineDecorations(runs, runFaces(runs), rulePaintOf(runs));
   for (const g of line.glyphs) deco.add(g);
