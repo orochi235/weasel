@@ -141,12 +141,15 @@ const answers = (probe: () => unknown): boolean => {
 const getterOf = (proto: object, key: string) => Object.getOwnPropertyDescriptor(proto, key)!.get!;
 const mapSize = getterOf(Map.prototype, 'size');
 const setSize = getterOf(Set.prototype, 'size');
+const regexpSource = getterOf(RegExp.prototype, 'source');
+const viewLength = getterOf(DataView.prototype, 'byteLength');
+export const isDataView = (v: object): v is DataView => answers(() => viewLength.call(v));
 const byteLength = getterOf(ArrayBuffer.prototype, 'byteLength');
-const isMap = (v: object): v is Map<unknown, unknown> => answers(() => mapSize.call(v));
-const isSet = (v: object): v is Set<unknown> => answers(() => setSize.call(v));
+export const isMap = (v: object): v is Map<unknown, unknown> => answers(() => mapSize.call(v));
+export const isSet = (v: object): v is Set<unknown> => answers(() => setSize.call(v));
 const isDate = (v: object): v is Date => answers(() => Date.prototype.getTime.call(v));
 const isBuffer = (v: object): v is ArrayBuffer => answers(() => byteLength.call(v));
-const isRegExp = (v: object): v is RegExp => Object.prototype.toString.call(v) === '[object RegExp]';
+export const isRegExp = (v: object): v is RegExp => answers(() => regexpSource.call(v));
 
 export const isCloneBuiltin = (value: object): boolean =>
   isDate(value) || isRegExp(value) || isMap(value) || isSet(value) || isBuffer(value) || ArrayBuffer.isView(value);

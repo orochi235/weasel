@@ -1,29 +1,14 @@
 import { isPlainObject } from '@weasel-js/core';
 import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
-import { configKey } from '../protocol/messages';
+import { configKey, isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
 
-const g = globalThis as Record<string, unknown>;
-const CLONED_NAMES = [
-  'Date',
-  'RegExp',
-  'ArrayBuffer',
-  'DataView',
-  'Int8Array',
-  'Uint8Array',
-  'Uint8ClampedArray',
-  'Int16Array',
-  'Uint16Array',
-  'Int32Array',
-  'Uint32Array',
-  'Float16Array',
-  'Float32Array',
-  'Float64Array',
-  'BigInt64Array',
-  'BigUint64Array',
-] as const;
-const CLONED_WHOLE = new Set<unknown>(
-  CLONED_NAMES.map((name) => (g[name] as { prototype?: object } | undefined)?.prototype).filter(Boolean),
-);
+function hasBuiltinPrototype(value: object, proto: object): boolean {
+  const parent = Object.getPrototypeOf(proto);
+  const root = ArrayBuffer.isView(value) && !isDataView(value) && parent !== null
+    ? Object.getPrototypeOf(parent)
+    : parent;
+  return root !== null && isPlainPrototype(root);
+}
 
 /** Whether `proto` is some realm's `Array.prototype`, which is itself an array where a subclass's prototype is not. */
 const isArrayPrototype = (proto: object | null): boolean => proto !== null && Array.isArray(proto);
@@ -39,11 +24,11 @@ const hasOnlyClonedKeys = (v: object): boolean =>
 /** Whether a value cloned whole carries no own key of its own, which a clone would drop: a typed array's own keys are
  *  its indices, and a RegExp's `lastIndex` a clone resets. */
 const hasNoExpandos = (v: object): boolean => {
-  const indexed = ArrayBuffer.isView(v) && !(v instanceof DataView) ? (v as unknown as ArrayLike<unknown>).length : 0;
+  const indexed = ArrayBuffer.isView(v) && !isDataView(v) ? (v as unknown as ArrayLike<unknown>).length : 0;
   return Reflect.ownKeys(v).every(
     (key) =>
       typeof key === 'string' &&
-      ((v instanceof RegExp && key === 'lastIndex' && v.lastIndex === 0) || (/^(0|[1-9]\d*)$/.test(key) && Number(key) < indexed)),
+      ((isRegExp(v) && key === 'lastIndex' && v.lastIndex === 0) || (/^(0|[1-9]\d*)$/.test(key) && Number(key) < indexed)),
   );
 };
 
@@ -69,12 +54,11 @@ export function isPortSafe(value: unknown): boolean {
     if (seen.has(v)) return true;
     seen.add(v);
     const proto = Object.getPrototypeOf(v);
-    if (CLONED_WHOLE.has(proto)) return hasNoExpandos(v);
-    if (proto === Map.prototype)
-      return hasNoExpandos(v) && [...(v as Map<unknown, unknown>)].every(([key, member]) => safe(key) && safe(member));
-    if (proto === Set.prototype) return hasNoExpandos(v) && [...(v as Set<unknown>)].every(safe);
-    if (!isArrayPrototype(proto) && !isPlainPrototype(proto)) return false;
-    return hasOnlyClonedKeys(v) && Object.values(v).every(safe);
+    if (isArrayPrototype(proto) || isPlainPrototype(proto)) return hasOnlyClonedKeys(v) && Object.values(v).every(safe);
+    if (!hasBuiltinPrototype(v, proto) || !isCloneBuiltin(v) || !hasNoExpandos(v)) return false;
+    if (isMap(v)) return [...v].every(([key, member]) => safe(key) && safe(member));
+    if (isSet(v)) return [...v].every(safe);
+    return true;
   };
   try {
     return safe(value) && clones(value);

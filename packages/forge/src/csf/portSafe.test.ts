@@ -221,3 +221,20 @@ it('keeps ambiguous callbacks out of an edited list after a deletion', () => {
   const original = [{ label: 'A', run: () => 'A' }, { label: 'B', run: () => 'B' }];
   expect(withUnsent([{ label: 'B edited' }], original)).toEqual([{ label: 'B edited' }]);
 });
+
+it('accepts foreign-realm built-ins and rejects their subclasses', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const expressions = [
+    ['Date', '1'],
+    ['Map', '[["one", 1]]'],
+    ['Set', '[1]'],
+    ['RegExp', '"a", "g"'],
+    ['ArrayBuffer', '8'],
+    ['DataView', 'new ArrayBuffer(8)'],
+    ['Uint8Array', '[1, 2]'],
+  ];
+  for (const [name, args] of expressions) {
+    expect(isPortSafe(runInNewContext(`new ${name}(${args})`))).toBe(true);
+    expect(isPortSafe(runInNewContext(`new (class extends ${name} {})(${args})`))).toBe(false);
+  }
+});
