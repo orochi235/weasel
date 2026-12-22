@@ -70,7 +70,7 @@ export function moveRecordOf(pe: PointerEvent, t: number, target: Target, at: Mo
     ...modifiersOf(pe),
     ...penOf(pe),
     ...(!at.held && pe.pointerType !== 'mouse' ? { pointerType: pe.pointerType } : {}),
-    ...(!at.held && !pe.isPrimary ? { isPrimary: false } : {}),
+    ...(!at.held && (!pe.isPrimary || at.latest !== undefined) ? { isPrimary: pe.isPrimary } : {}),
     ...(named ? { pointerId: pe.pointerId } : {}),
     target,
   };
