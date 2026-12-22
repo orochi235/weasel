@@ -84,6 +84,17 @@ export function bakeMesh(
 ): BakedMesh | null {
   const box = meshBounds(patches);
   if (!box) return null;
+  const drawable = patches.flatMap((patch) => {
+    if (!isValidPatch(patch)) return [];
+    const corners = patch.colors.map((color) => tryParseColor(color));
+    const unread = patch.colors.find((_, i) => corners[i] === null);
+    if (unread !== undefined) {
+      warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
+      return [];
+    }
+    return [{ patch, rgba: corners as Rgba[] }];
+  });
+  if (drawable.length === 0) return null;
 
   const pixels = new Uint8ClampedArray(size * size * 4);
   const layer: PatchLayer = { pixels: new Uint8ClampedArray(size * size * 4), claims: new Uint8Array(size * size) };
@@ -98,16 +109,7 @@ export function bakeMesh(
     y: ((p.y - box.y) / box.height) * span + offset,
   });
 
-  for (const patch of patches) {
-    if (!isValidPatch(patch)) continue;
-    const corners = patch.colors.map((c) => tryParseColor(c));
-    const unread = patch.colors.find((_, i) => corners[i] === null);
-    if (unread !== undefined) {
-      warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
-      continue;
-    }
-    const rgba = corners as Rgba[];
-
+  for (const { patch, rgba } of drawable) {
     for (let i = 0; i < grid; i++) {
       for (let j = 0; j < grid; j++) {
         const u0 = i / grid;
