@@ -148,7 +148,7 @@ type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
 
 | Function | From | Carries |
 |---|---|---|
-| `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and each `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
+| `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and a matching `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
 | `createInPageTransports()` | `/protocol` | Both ends within one page, `{ page, panel }`. Delivery is a direct, synchronous call. |
 | `createWindowPageTransport(target?)` | `/protocol` | The page's end over `target.postMessage`; `target` defaults to `window`. |
 | `createWindowPanelTransport(target?)` | `/protocol` | The panel's end over `postMessage`, what a content script uses to reach the page. |
