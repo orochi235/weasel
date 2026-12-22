@@ -186,7 +186,7 @@ describe('WebGL and WebGPU sample and read back the same', () => {
     expect({ ...gpu, data: undefined }).toEqual({ ...gl, data: undefined });
     let over = 0;
     for (let i = 0; i < gl.data.length; i++) if (gl.data[i] !== gpu.data[i]) over++;
-    const line = report('ids of an off-center rect', { max: over > 0 ? 1 : 0, over, first: [] });
+    const line = report('ids of an off-center rect', { max: over > 0 ? 1 : 0, over, compared: gl.data.length, first: [] });
     expect(new Set(gl.data).size, line).toBe(3);
     expect(over, line).toBe(0);
   });

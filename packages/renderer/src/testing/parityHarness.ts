@@ -52,6 +52,7 @@ export interface Backends {
 export interface Diff {
   readonly max: number;
   readonly over: number;
+  readonly compared: number;
   readonly first: readonly string[];
 }
 
@@ -251,11 +252,13 @@ export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly =
   }
   let max = 0;
   let over = 0;
+  let compared = 0;
   const first: string[] = [];
   const height = a.length / 4 / width;
   for (let i = 0; i < a.length; i += 4) {
     const p = i / 4;
     if (interiorOnly && !interior(a, p, width, height)) continue;
+    compared++;
     let d = 0;
     for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(a[i + c] - b[i + c]));
     max = Math.max(max, d);
@@ -263,7 +266,7 @@ export function diff(a: Uint8Array, b: Uint8Array, width: number, interiorOnly =
     over++;
     if (first.length < 8) first.push(`${p % width},${Math.floor(p / width)}: ${a.subarray(i, i + 4).join(' ')} / ${b.subarray(i, i + 4).join(' ')}`);
   }
-  return { max, over, first };
+  return { max, over, compared, first };
 }
 
 /** Render `commands` on both backends: what each canvas holds, rows top-down. */
@@ -301,8 +304,10 @@ export async function renderBoth(b: Backends, commands: DrawCommand[], view?: Gl
 /** The line a failure prints, and every case logs, so a run's log is the parity table. */
 export function report(name: string, d: Diff, gpuErrors: readonly string[] = takeErrors()): string {
   const line = `parity ${name}: max ${d.max}, ${d.over} pixel(s) past ${TOLERANCE}`
+    + (d.compared === 0 ? '; no pixels compared' : '')
     + (d.first.length ? `; first ${d.first.join('; ')}` : '')
     + (gpuErrors.length ? `; WebGPU errors: ${[...new Set(gpuErrors)].slice(0, 4).join(' | ')}` : '');
   console.warn(line);
+  if (d.compared === 0 || gpuErrors.length > 0) throw new Error(line);
   return line;
 }

@@ -19,7 +19,7 @@ beforeEach(() => {
   });
 });
 
-const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, scoped, takeErrors } = await import('./parityHarness');
+const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, report, scoped, takeErrors } = await import('./parityHarness');
 
 afterEach(() => {
   closeBackends();
@@ -243,4 +243,18 @@ it('rejects a zero-area frame before acquiring a canvas texture', async () => {
   } as unknown as Parameters<typeof renderEach>[0];
   await expect(renderEach(b, [])).rejects.toThrow(/zero-area.*0×4/);
   expect(fake.textures).toHaveLength(0);
+});
+
+it('refuses a parity verdict when the interior filter skips every pixel', () => {
+  const reference = Uint8Array.of(0, 0, 0, 255, 255, 255, 255, 255);
+  const result = diff(reference, new Uint8Array(8), 2, true);
+  expect(() => report('gradient', result, [])).toThrow(/no pixels compared/);
+});
+
+it('fails a matching comparison when the device raised a validation error', async () => {
+  const device = await parityDevice();
+  requested[0].failPipelines = true;
+  device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+  const pixel = new Uint8Array(4);
+  expect(() => report('matching frame', diff(pixel, pixel, 1))).toThrow(/WebGPU errors:.*invalid pipeline/);
 });
