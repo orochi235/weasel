@@ -71,3 +71,11 @@ describe('a tiled layer changing level', () => {
     expect(write()).toEqual({ main: { fadeMs: 0 }, other: { fadeMs: 50 } });
   });
 });
+
+it('counts finer tiles drawn in place of missing tiles after zooming out', () => {
+  const r = rig({ fadeMs: 0 });
+  r.settle(2);
+  r.host.setBudget({ tiles: 0 });
+  r.frame(0.5);
+  expect(r.host.stats().standIns).toBeGreaterThan(0);
+});
