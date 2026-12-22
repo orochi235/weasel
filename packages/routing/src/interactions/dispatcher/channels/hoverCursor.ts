@@ -7,6 +7,7 @@ import { createCursorSink, resolveCursor, type CursorSink, type CursorSpec, type
 import { actionCursor } from '../../actions/action';
 import { capturedMoveOf, type DispatchCore } from '../dispatchCore';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
+import { immediateRunParams } from '../inputFacts';
 import type { InputEvent } from '../matcher';
 import { pressOpens } from '../pressOpens';
 import { underPointer, type UnderPointer } from '../underPointer';
@@ -105,9 +106,14 @@ function idleCursor(
   const press: InputEvent & { kind: 'pointerdown' } = { kind: 'pointerdown', x: w.x, y: w.y, clientX: h.clientX, clientY: h.clientY, ...where };
   if (ctx.trace?.recording()) ctx.trace.setLive(() => d.explain(pressOpens(d, press, ctx) ? { ...press, stage: 'press' } : press, ctx));
   if (where.affordance?.cursor) return where.affordance.cursor;
-  const click: InputEvent = { kind: 'click', x: w.x, y: w.y, pressX: w.x, pressY: w.y, ...where };
+  const click: InputEvent = { ...press, kind: 'click', pressX: w.x, pressY: w.y };
   const cursorOf = (r: ResolveOnlyResult | null) => (r ? actionCursor(r.action, r.params) : undefined);
-  return cursorOf(pressOpens(d, press, ctx) ?? d.resolveOnly(press, ctx)) ?? cursorOf(core.dispatcherNow().resolveOnly(click, ctx)) ?? null;
+  const dragCursor = cursorOf(pressOpens(d, press, ctx) ?? d.resolveOnly(press, ctx));
+  if (dragCursor !== undefined) return dragCursor;
+  const hit = d.resolveOnly(click, ctx);
+  if (!hit) return null;
+  const params = immediateRunParams(click, hit.params, { ...hit, viewId: ctx.viewId, apple: ctx.apple });
+  return actionCursor(hit.action, params) ?? null;
 }
 
 export interface HoverCursorSources {

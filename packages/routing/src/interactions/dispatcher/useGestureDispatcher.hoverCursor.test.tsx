@@ -249,6 +249,14 @@ describe('hover-cursor pump', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
+  it('passes the screen point to a click cursor callback', () => {
+    const action: Action = { ...altClickAction, cursor: (params) => params?.clientX === 10 ? 'copy' : 'crosshair' };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10, altKey: true }); });
+    expect(canvas.style.cursor).toBe('copy');
+  });
+
   it('asks the click action\u2019s gate about the hovered point', () => {
     const { container } = render(<Harness><Probe actionDef={altClickAction} /></Harness>);
     const canvas = container.querySelector('canvas')!;
