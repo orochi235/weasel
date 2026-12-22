@@ -175,3 +175,9 @@ it('keeps two adjacent wide participant boxes clear of each other', () => {
   const [a, b] = layout.boxes;
   expect(a!.box.x + a!.box.width).toBeLessThanOrEqual(b!.box.x);
 });
+
+it('keeps the number badge clear of a self-message label', () => {
+  const layout = sequenceLayout({ participants: [{ id: 'a' }], autonumber: 100, steps: [msg('m', 'a', 'a', 'retry')] });
+  const { number, text } = layout.messages[0]!;
+  expect(text!.y + text!.height).toBeLessThanOrEqual(number!.box.y);
+});

@@ -117,7 +117,10 @@ class RowWalk {
     if (!this.index.has(s.from) || !this.index.has(s.to)) return;
     this.y += SEQ.rowGap;
     const text = (s.text ?? '') === '' ? null : this.m.text(s.text!);
-    const lineY = this.y + Math.max(text === null ? 0 : text.height + SEQ.textGap, 6);
+    const n = this.number;
+    const badge = n === undefined ? 0 : Math.max(16, this.m.text(String(n), { fontSize: Math.max(8, this.m.font.fontSize - 2) }).width + 6);
+    const labelGap = Math.max(SEQ.textGap, badge / 2 + (badge > 0 ? SEQ.textGap : 0));
+    const lineY = this.y + Math.max(badge / 2, text === null ? 0 : text.height + labelGap, 6);
     if (s.activate !== undefined) this.open(s[s.activate], lineY, { message: s.id, flag: 'activate' });
     const self = s.from === s.to;
     const dir = self ? 1 : Math.sign(this.cx(s.to) - this.cx(s.from)) as 1 | -1;
@@ -127,13 +130,13 @@ class RowWalk {
     if (self) place.loopY = lineY + SEQ.loopHeight;
     if (text !== null) {
       const x = self ? x1 + SEQ.textGap + 2 : (x1 + x2) / 2 - text.width / 2;
-      place.text = { x, y: lineY - SEQ.textGap - text.height, ...text };
+      place.text = { x, y: lineY - labelGap - text.height, ...text };
       this.touch(place.text);
     }
-    if (this.number !== undefined) {
-      const n = this.m.text(String(this.number), { fontSize: Math.max(8, this.m.font.fontSize - 2) });
-      const d = Math.max(16, n.width + 6);
-      place.number = { n: this.number++, box: { x: x1 - d / 2, y: lineY - d / 2, width: d, height: d } };
+    if (n !== undefined) {
+      place.number = { n, box: { x: x1 - badge / 2, y: lineY - badge / 2, width: badge, height: badge } };
+      this.number = n + 1;
+      this.touch(place.number.box);
     }
     this.out.messages.push(place);
     this.touch(this.headRect(s.from));
@@ -145,8 +148,9 @@ class RowWalk {
       const line = this.lifeline.get(id);
       if (line !== undefined) line.y1 = self ? place.loopY! : lineY;
     }
-    this.y = place.loopY ?? lineY;
-    this.last = { y: this.y, ends: [s.from, s.to] };
+    const endY = place.loopY ?? lineY;
+    this.y = Math.max(endY, lineY + badge / 2);
+    this.last = { y: endY, ends: [s.from, s.to] };
   }
 
   note(s: SeqNote): void {
