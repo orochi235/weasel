@@ -50,7 +50,13 @@ export function blockFrame(block: Element, zoomed?: Element): BlockFrame {
   const root = block === block.ownerDocument.documentElement;
   const own = root || !isHtmlElement(block) ? UNSCALED : drawnFrame(block);
   const between = zoomed ? cssZoomOf(zoomed) / (root ? 1 : cssZoomOf(block)) : 1;
-  return between === 1 ? own : { ...own, scaleX: own.scaleX * between, scaleY: own.scaleY * between };
+  return between === 1 ? own : {
+    ...own,
+    scaleX: own.scaleX * between,
+    scaleY: own.scaleY * between,
+    insetLeft: own.insetLeft / between,
+    insetTop: own.insetTop / between,
+  };
 }
 
 function drawnFrame(block: HTMLElement): BlockFrame {
