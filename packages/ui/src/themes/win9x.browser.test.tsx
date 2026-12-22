@@ -95,7 +95,7 @@ describe.each(['light', 'dark'] as const)('win9x in %s mode', (mode) => {
     const strip = css(themed.strip);
     expect(strip.backgroundImage).toBe('linear-gradient(90deg, rgb(0, 0, 128), rgb(16, 132, 208))');
     expect(strip.color).toBe('rgb(255, 255, 255)');
-    expect(strip.fontWeight).toBe('700');
+    expect(css(themed.title).fontWeight).toBe('700');
     expect(css(themed.title).textTransform).toBe('none');
     expect(css(themed.group).boxShadow).toBe(raised);
     expect(css(themed.group).borderTopWidth).toBe('0px');
