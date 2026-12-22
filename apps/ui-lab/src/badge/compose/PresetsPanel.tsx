@@ -2,7 +2,7 @@ import { Badge } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { useMemo, useState } from 'react';
-import { CopyNote, useClipboardCopy } from '../clipboardCopy';
+import { CopyNote, useClipboardCopy } from '../../common/clipboardCopy';
 import { type ComposeConfig, composedBadgeProps } from './composeConfig';
 import { LAB_PRESETS, presetShape } from './presets';
 import { composeSnippet } from './snippet';

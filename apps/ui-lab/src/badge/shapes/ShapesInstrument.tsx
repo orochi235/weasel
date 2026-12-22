@@ -4,7 +4,7 @@ import {
 } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
 import { useState } from 'react';
-import { CopyNote, useClipboardCopy } from '../clipboardCopy';
+import { CopyNote, useClipboardCopy } from '../../common/clipboardCopy';
 import { badgeParams } from '../params';
 import { SHAPE_PARAMS } from '../shapeParams';
 import { type ShapesConfig, shapesConfig, shapeParamsSnippet } from './shapesConfig';

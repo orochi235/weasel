@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import { copyText } from '@weasel-js/react';
+import { CopyNote, useClipboardCopy } from '../common/clipboardCopy';
 import { Button } from '@weasel-js/ui/components/Button';
 import { CodeBlock } from '@weasel-js/ui/components/CodeBlock';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
@@ -32,13 +32,14 @@ function Target({ config, vars, className }: { config: ButtonLabConfig; vars: CS
 /** The tuned control magnified on its backdrop, its rest, hover, and disabled states at size, and the declarations to change
  *  in its stylesheet for the look as it stands. */
 export function ButtonLabView({ config }: { config: ButtonLabConfig }): ReactElement {
-  const [deltas, setDeltas] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const deltas = exportOpen ? exportDeltas(config) : null;
+  const { write, statusOf } = useClipboardCopy();
   const vars = asStyle(buttonVarsOf(config));
   const zoom = { '--zoom': String(config.view.zoom) } as CSSProperties;
   const exportNow = () => {
-    const text = exportDeltas(config);
-    setDeltas(text);
-    void copyText(text);
+    setExportOpen(true);
+    write(exportDeltas(config));
   };
   return (
     <div className={s.lab}>
@@ -60,6 +61,7 @@ export function ButtonLabView({ config }: { config: ButtonLabConfig }): ReactEle
         <Button variant="ghost" size="sm" onClick={exportNow}>Export deltas</Button>
       </div>
       {deltas !== null && <CodeBlock code={deltas} language="css" />}
+      <CopyNote status={statusOf(deltas)} />
     </div>
   );
 }
