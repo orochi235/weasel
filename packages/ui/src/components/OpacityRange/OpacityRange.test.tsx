@@ -91,15 +91,15 @@ describe('OpacityRange', () => {
     expect(range()).toHaveClass(s.range!);
     expect(range()).toHaveAttribute('data-disabled');
     for (const part of ['-webkit-slider-runnable-track', '-moz-range-track', '-webkit-slider-thumb', '-moz-range-thumb']) {
-      expect(css).toContain(`.range:is(:disabled, [data-disabled])::${part}`);
+      expect(css).toContain(`.range:is(:disabled, [data-disabled], [aria-readonly="true"])::${part}`);
     }
   });
 
   it('takes the accent fill off a dead range, and the bevel off its thumb', () => {
     const rule = (sel: string): string | undefined => css.split(`${sel} {`)[1]?.split('}')[0];
-    expect(rule('.range:is(:disabled, [data-disabled])')).toContain('--wzl-range-bg: transparent;');
+    expect(rule('.range:is(:disabled, [data-disabled], [aria-readonly="true"])')).toContain('--wzl-range-bg: transparent;');
     for (const part of ['-webkit-slider-thumb', '-moz-range-thumb']) {
-      expect(rule(`.range:is(:disabled, [data-disabled])::${part}`)).toContain('box-shadow: none;');
+      expect(rule(`.range:is(:disabled, [data-disabled], [aria-readonly="true"])::${part}`)).toContain('box-shadow: none;');
     }
   });
 });
