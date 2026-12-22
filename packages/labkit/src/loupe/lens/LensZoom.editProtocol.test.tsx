@@ -257,15 +257,18 @@ test('the keys are handed back once the drag is an undo step, and once only', ()
   expect(z.onRelease).toHaveBeenCalledTimes(1);
 });
 
-test.each([false, true])('cancel restores the first factor after another edit (more travel: %s)', (moreTravel) => {
-  const scene = sceneAt(4);
-  const writes = createZoomWrites();
-  writes.write(scene, 'a', 16);
-  applyLensOps(scene, setLensOps(scene, 'a', { shape: 'square' }));
-  if (moreTravel) writes.write(scene, 'a', 32);
+test.each([false, true])(
+  'cancel restores the first factor after another edit (more travel: %s)',
+  (moreTravel) => {
+    const scene = sceneAt(4);
+    const writes = createZoomWrites();
+    writes.write(scene, 'a', 16);
+    applyLensOps(scene, setLensOps(scene, 'a', { shape: 'square' }));
+    if (moreTravel) writes.write(scene, 'a', 32);
 
-  writes.cancel();
+    writes.cancel();
 
-  expect(factorOf(scene)).toBe(4);
-  expect(settingsOf(scene, 'a')?.shape).toBe('square');
-});
+    expect(factorOf(scene)).toBe(4);
+    expect(settingsOf(scene, 'a')?.shape).toBe('square');
+  },
+);
