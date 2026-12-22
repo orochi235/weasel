@@ -56,7 +56,7 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
   const { system } = inner;
   const maxPx = opts.maxPx ?? 140;
   const magnification = magnificationOf(opts.scopes);
-  const pxPerBase = opts.pxPerUnit * lengthInRoot(opts.scopes) * magnification;
+  const pxPerBase = opts.pxPerUnit * Math.abs(lengthInRoot(opts.scopes)) * magnification;
   const units = Object.entries(system.units)
     .map(([unit, entry]) => plain(unit, entryScale(entry)))
     .filter((u) => u.offset === 0 && u.factor > 0)
@@ -79,7 +79,7 @@ export function scaleBar(opts: ScaleBarOptions): ScaleBar {
 function spanOf(v: UnitValue, system: UnitSystem): number {
   if (typeof v === 'number') return v;
   try {
-    return v.value * unitScale(system, v.unit).factor;
+    return v.value * Math.abs(unitScale(system, v.unit).factor);
   } catch (e) {
     throw new Error(`scaleBar: ${e instanceof Error ? e.message : String(e)}`);
   }
