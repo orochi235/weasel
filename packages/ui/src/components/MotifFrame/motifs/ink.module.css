@@ -2,6 +2,8 @@
    in the bar's ink as its title is: the fold mark, a ghost button, an emphasis.
    The motif sets `--_ink` on the element composing this. */
 .inked {
+  composes: inkOn from '../../inkOn.module.css';
+  --wzl-ink-ground: var(--_ink);
   /* An emphasis resolved above against other colors; the frame's own is set again on the bar, inline. */
   --wzl-emphasis-fg: initial;
   --wzl-fg: var(--_ink);
@@ -19,6 +21,6 @@
   --wzl-border-strong: color-mix(in oklab, var(--_ink) 48%, transparent);
   --wzl-disclosure-fill: var(--_ink);
   /* The fold mark's lozenge is the ink, so its sign is the ink's opposite. */
-  --_disclosure-sign: oklch(from var(--_ink) calc(1 - l) 0 h);
+  --_disclosure-sign: var(--wzl-ink-on);
   color: var(--_ink);
 }
