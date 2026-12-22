@@ -195,3 +195,14 @@ it('resets pixel pack state before reading into a typed array', async () => {
     name: 'bindBuffer', args: [gl.PIXEL_PACK_BUFFER, null],
   }));
 });
+
+it('allows a scoped callback to await a nested scope on the same device', async () => {
+  const fake = fakeGpuDevice();
+  fake.failPipelines = true;
+  await scoped(fake.device, 'outer', async () => {
+    await scoped(fake.device, 'inner', () => {
+      fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+    });
+  });
+  expect(takeErrors()).toEqual(['inner: invalid pipeline']);
+});

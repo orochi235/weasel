@@ -19,7 +19,6 @@
  */
 import type { TestContext } from 'vitest';
 import type { GlMat3 } from '@weasel-js/geom';
-import { createPart } from '@weasel-js/registry';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { forgetRendererDevice, requestRendererDevice } from '../gpu/webgpu/requestRendererDevice';
@@ -110,31 +109,22 @@ export async function requireGpu(ctx: TestContext): Promise<void> {
   if (/swiftshader/i.test(gl) || /swiftshader/i.test(gpu)) ctx.skip(`parity needs a GPU under both backends; WebGL: ${gl}; WebGPU: ${gpu}`);
 }
 
-/** Each device's queue of validation scopes: `tail` settles when the last one queued has closed. */
-const scopeQueueOf = createPart((_gpu: GPUDevice): { tail: Promise<void> } => ({ tail: Promise.resolve() }));
-
-/** Run `fn` inside a validation scope, keeping its first error under `label`. */
-export function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
-  const queue = scopeQueueOf(gpu);
-  const result = queue.tail.then(() => runScoped(gpu, label, fn));
-  queue.tail = result.then(() => {}, () => {});
-  return result;
-}
-
-async function runScoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
+/** Scope the GPU calls issued synchronously by `fn`. */
+export async function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
   gpu.pushErrorScope('validation');
-  let out: T;
+  let result: Promise<T>;
   try {
-    out = await fn();
+    result = Promise.resolve(fn());
   } catch (err) {
-    // A lost device rejects the pop too; the error `fn` threw is the one to report.
-    const error = await gpu.popErrorScope().catch(() => null);
-    if (error) errors.push(`${label}: ${error.message}`);
-    throw err;
+    result = Promise.reject(err);
   }
-  const error = await gpu.popErrorScope();
-  if (error) errors.push(`${label}: ${error.message}`);
-  return out;
+  const popped = gpu.popErrorScope().then((error) => {
+    if (error) errors.push(`${label}: ${error.message}`);
+  });
+  const [outcome, scope] = await Promise.allSettled([result, popped]);
+  if (outcome.status === 'rejected') throw outcome.reason;
+  if (scope.status === 'rejected') throw scope.reason;
+  return outcome.value;
 }
 
 function openGlContext(canvas: HTMLCanvasElement, antialias?: boolean): WebGL2RenderingContext {
