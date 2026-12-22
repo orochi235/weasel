@@ -13,6 +13,7 @@ import type { DrawCommand } from '../../DrawCommand';
 import {
   closeBackends, diff, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu,
 } from '@weasel-js/renderer/testing/parityHarness';
+import { ownDrawRect, registerOwnDrawPaint } from '../../testing/ownDrawPaint';
 import { straightAtlasUrl } from './straightAtlas.fixture';
 import metricsUrl from '../../../../../assets/fonts/inter/inter.json?url';
 import atlasUrl from '../../../../../assets/fonts/inter/inter.png?url';
@@ -220,4 +221,20 @@ describe('WebGL and WebGPU draw the same pixels', () => {
       children: [rect(4, 4, 30, 30, '#c86432'), rect(20, 16, 40, 28, 'rgba(40, 160, 220, 0.7)')],
     }]);
   });
+});
+
+it('keeps the run-breaking paint transparent under an alpha bias', async () => {
+  const remove = registerOwnDrawPaint();
+  try {
+    const b = await openBackends({ width: W, height: H, dpr: 1 });
+    const { gl, gpu } = await renderEach(b, [{
+      kind: 'group',
+      colorMatrix: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.5],
+      children: [ownDrawRect(0)],
+    }]);
+    expect(gl.every((byte) => byte === 0)).toBe(true);
+    expect(gpu.every((byte) => byte === 0)).toBe(true);
+  } finally {
+    remove();
+  }
 });
