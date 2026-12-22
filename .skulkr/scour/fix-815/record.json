@@ -1,0 +1,313 @@
+{
+ "run": 815,
+ "areas": [
+  {
+   "area": "routing.interactions.dispatcher.channels_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "889e99243881a96cf6caac2eb7f6043618ca5380",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts",
+        "packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/ingest.ts",
+        "packages/routing/src/ingestion/ingestItems.ts",
+        "packages/routing/src/interactions/dispatcher/inputFacts.ts",
+        "packages/gestures/src/ui/inputEvent.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/dropPreview.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Click cursor screen coordinates (scour) | fixed 1f9e2f4d1e",
+       "sha": "1f9e2f4d1e"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Stale hit on delayed cursor refresh (scour) | fixed df8fa3674e",
+       "sha": "df8fa3674e"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Hover fallback when a pointer leaves (scour) | fixed 825da93862",
+       "sha": "825da93862"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Resting hover after another pointer releases (scour) | fixed 825da93862",
+       "sha": "825da93862"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Hover facts after release across views (scour) | fixed 792b94dcc6",
+       "sha": "792b94dcc6"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Keyboard routing during pointer capture (scour) | fixed 454258fc2e",
+       "sha": "454258fc2e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] App shortcuts on suppressed key repeats (scour) | fixed d512f4fb5d",
+       "sha": "d512f4fb5d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] AltGr ownership in open keymaps (scour) | fixed d512f4fb5d",
+       "sha": "d512f4fb5d"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Copy preview for sources that disallow copying (scour) | fixed d75d66cfe2",
+       "sha": "d75d66cfe2"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Drop ownership by readable file name (scour) | fixed c069496f75",
+       "sha": "c069496f75"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Preview reuse across file and string items (scour) | fixed 454c3f9871",
+       "sha": "454c3f9871"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour815-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4240,
+       "total": 4240
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.3699809444444446,
+     "minutes": 13.18352037037037
+    }
+   ]
+  },
+  {
+   "area": "routing.contributions",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "889e99243881a96cf6caac2eb7f6043618ca5380",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/toolOffhand.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/toolOffhand.ts",
+        "packages/routing/src/interactions/dispatcher/walk.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/types.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/modeDefinition.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useContributionRoles.ts",
+        "packages/routing/src/contributions/merge.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/useContributions.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/useOffhandAction.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Duplicate case-insensitive offhand triggers (scour) | fixed db8bac7e03",
+       "sha": "db8bac7e03"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Mode-barred offhand hold takes the key (scour) | fixed ad435cdd52",
+       "sha": "ad435cdd52"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Incompatible keymap eligibility roles (scour) | fixed 0e167e3a6a",
+       "sha": "0e167e3a6a"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Inapplicable mode lifecycle shortcuts (scour) | fixed c79ce81722",
+       "sha": "c79ce81722"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Undefined contribution dependency sources (scour) | fixed 6f9938e578",
+       "sha": "6f9938e578"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Dropped zero-valued overlay handle (scour) | fixed 4f8fb15fa6",
+       "sha": "4f8fb15fa6"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Offhand priority changes after caller updates (scour) | fixed cb1da53665",
+       "sha": "cb1da53665"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour815-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4240,
+       "total": 4240
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.8718060555555557,
+     "minutes": 8.389512962962963
+    }
+   ]
+  }
+ ],
+ "commit": "889e99243881a96cf6caac2eb7f6043618ca5380",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T09:09:54.269Z"
+}
