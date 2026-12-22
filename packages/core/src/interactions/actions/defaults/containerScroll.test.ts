@@ -186,3 +186,16 @@ describe('containerScrollAction', () => {
     expect(scene.scroll.get(inner)).toEqual({ x: 0, y: 30 });
   });
 });
+
+it('scrolls the branch of the painted hit when two containers overlap', () => {
+  const { scene, deps } = setup();
+  const other = scene.add({ kind: 'group', layer: 'l', pose: scene.get(C)!.pose, data: null, layout: overflowingStack() });
+  for (let i = 0; i < 5; i++) {
+    scene.add({ kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 5, height: 5 }, data: null, parent: other });
+  }
+  const id = scene.childrenOf(C)[0]!;
+  const onChild = { ...deps, hitAt: () => ({ bodyTarget: 'unselected-body', id }) } as unknown as ActionDeps;
+  expect(wheel(onChild, { x: 120, y: 150 }, 10)).toBeUndefined();
+  expect(scene.scroll.get(C)).toEqual({ x: 0, y: 5 });
+  expect(scene.scroll.get(other)).toBeUndefined();
+});

@@ -70,7 +70,7 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
 
 /** The viewport node that paints a view: what it draws, through its camera, in its rect. */
 function viewLayer({
-  id, label, parent, background, registry, drawnLayers, cameraAt, rectAt, frameIn, helpersRef,
+  id, label, parent, background, registry, drawnLayers, layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
 }: {
   id: string;
   label: string | undefined;
@@ -78,6 +78,7 @@ function viewLayer({
   background: CanvasViewProps['background'];
   registry: ViewRegistry | null;
   drawnLayers: () => readonly RenderLayer<unknown>[];
+  layerVisibility: () => CanvasViewProps['layerVisibility'];
   cameraAt: (outer: View, dims: Dims) => View;
   rectAt: (outer: View, dims: Dims) => ViewRect;
   frameIn: (outer: View, dims: Dims) => { clip?: ViewRect } | null;
@@ -87,6 +88,7 @@ function viewLayer({
     id,
     label: label ?? id,
     source: () => [...drawnLayers(), ...(registry?.markerLayers(id) ?? [])],
+    layerVisibility,
     view: cameraAt,
     bounds: (outer, dims) => rectAt(outer, dims),
     ...(parent !== undefined ? { clip: (outer: View, dims: Dims) => frameIn(outer, dims)?.clip ?? NO_RECT } : {}),
@@ -187,7 +189,7 @@ export function CanvasView(props: CanvasViewProps): null {
     aim,
     setAim,
     layer: viewLayer({
-      id, label, parent, background, registry, drawnLayers, cameraAt, rectAt, frameIn, helpersRef,
+      id, label, parent, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
     }),
     layerIsPainted,
     drawnLayers,

@@ -9,6 +9,7 @@ import {
 import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { markerPlacements, trimSpan } from '@weasel-js/stroke';
 import { hasSlop, slopForStrokeHit, widenSlop, type PickSlop } from 'core/viewport/screenSlop';
+import { strokeRegion } from 'domains/paths/strokeRegion';
 import type { NodeInk } from '../nodeShapeTypes';
 
 /** A trimmed stroke's outline in world, and the stretch of it that is drawn; `span` null draws nothing. */
@@ -58,6 +59,18 @@ export function inkCovers(
   if (trimmed.span && outlineWithin(trimmed.drawn, x, y, reach, slop, trimmed.span)) return true;
   // A fill's edge is grabbable by the tolerance alone, all the way round.
   return ink.filled && outlineWithin(fill, x, y, 0, opts.tolerance);
+}
+
+/** The painted dash region, with pick slop around its boundary and any fill. */
+export function dashedInkCovers(
+  local: Path, pose: unknown, fill: Path, ink: NodeInk, stroke: Stroke, x: number, y: number, opts: PickReach,
+): boolean {
+  if (ink.filled && (pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, opts.tolerance))) return true;
+  const frame = poseFrameOf(pose);
+  const path = frame ? pathThroughPoseFrame(asPolygonPath(local), pose) : local;
+  const scale = typeof opts.tolerance === 'object' ? opts.tolerance.scale : opts.scale;
+  const region = strokeRegion(path, stroke, frame, { scale });
+  return pathContainsPoint(region, x, y) || outlineWithin(region, x, y, 0, opts.tolerance);
 }
 
 function outlineWithin(

@@ -1,5 +1,6 @@
 import { boundsOfPath, hasOpenSubpath, type Path, type Rect } from '@weasel-js/geom';
 import { splitPathByPolyline, snipPathByPolyline } from '@weasel-js/geom/booleans';
+import { pieceData } from 'canvas/deps/pathLeaf';
 import type { Op } from 'core/ops/types';
 import { createDeleteOp } from 'core/ops/delete';
 import { createInsertOp } from 'core/ops/create';
@@ -100,7 +101,7 @@ export function computeSliceOps<TNode extends SliceableNode>(
         ...leaf.node,
         id: nextId(),
         pose: stored.pose,
-        data: { ...(leaf.node.data as object), path: stored.path },
+        data: { ...(pieceData(leaf.node.data) as object), path: stored.path },
       };
       ops.push(createInsertOp({ node, index: leaf.index + k, label: 'Slice' }));
       if (selected.has(sourceId)) inherited.push(node.id);

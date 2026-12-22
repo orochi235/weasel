@@ -1,7 +1,9 @@
+import { createMenuHost } from '@weasel-js/routing';
+import { pref } from '@weasel-js/prefs-schema';
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { keyboardAnchor, menuHitFor, openContextMenu } from './contextMenu';
+import { contextMenuAction, keyboardAnchor, menuHitFor, openContextMenu } from './contextMenu';
 
 function deps(over: Record<string, unknown> = {}) {
   const selected: string[] = ['a'];
@@ -130,4 +132,51 @@ describe('openContextMenu on a member of a group', () => {
       hit: { bodyTarget: 'selected-body', bodyKind: 'group' },
     }));
   });
+});
+
+it('keeps a mixed selection when right-clicking a selected group member', () => {
+  const scene = createScene<unknown, 'main', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+  const pose = { x: 0, y: 0, width: 10, height: 10 };
+  const g = scene.add({ kind: 'group', data: {}, layer: 'main', pose });
+  const m = scene.add({ kind: 'mark', data: {}, layer: 'main', pose, parent: g });
+  const d = deps({
+    scene,
+    selection: { get: () => [g, 'b'] },
+    hitAt: () => ({ bodyTarget: 'unselected-body', bodyKind: 'rect', id: m }),
+    kindOfNode: (id: string) => id === g ? 'group' : 'rect',
+  });
+  expect(menuHitFor(d, { x: 5, y: 5 })).toEqual({ hit: { bodyTarget: 'selected-body', bodyKind: undefined } });
+});
+
+it('preflights a keyboard menu at the view center', () => {
+  const view = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), hostSize: () => ({ width: 100, height: 80 }) };
+  const d = deps({
+    selection: { get: () => [] },
+    view,
+    menuHost: { has: ({ world }: { world?: { x: number; y: number } }) => world?.x === 50 && world.y === 40 },
+  });
+  expect(contextMenuAction.enabled?.(d)).toBe(true);
+});
+
+
+it.each([true, false])('preflights a menu whose rows depend on the proposed selection (%s)', (show) => {
+  let selected: string[] = [];
+  const menuHost = createMenuHost({
+    actions: () => [{ id: 'cut', label: 'Cut', invoker: { timing: 'immediate', run: () => {} } }],
+    depsFor: () => undefined,
+    trigger: () => true,
+    activeTool: () => null,
+    values: () => show && selected.length > 0,
+  });
+  menuHost.define({
+    id: 'shape',
+    when: { bodyTarget: 'selected-body' },
+    menu: pref.group('', { cut: pref.action('cut', { showIf: { path: 'on', is: true } }) }),
+  });
+  const d = deps({ menuHost, selection: { get: () => selected, set: (ids: string[]) => { selected = ids; } } });
+  const world = { x: 5, y: 6 };
+  expect(contextMenuAction.enabled?.(d, world)).toBe(true);
+  expect(selected).toEqual([]);
+  expect(openContextMenu(d, { world, clientX: 50, clientY: 60 })).toBe(show);
+  expect(selected).toEqual(show ? ['b'] : []);
 });

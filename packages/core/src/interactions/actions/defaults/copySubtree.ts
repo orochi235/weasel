@@ -20,13 +20,15 @@ function copySubtree(
   ops: Op[],
   copyOf: Map<NodeId, NodeId>,
   relock: NodeId[],
-  moveLayer: { from: string; to: string } | null,
+  layers: { move: { from: string; to: string } | null; rank: ReadonlyMap<string, number>; floor?: string },
 ): NodeId | null {
   const node = scene.get(id);
   if (!node) return null;
   const newId = scene.mintId();
   copyOf.set(id, newId);
-  const layer = moveLayer !== null && node.layer === moveLayer.from ? moveLayer.to : node.layer;
+  const { move, rank, floor } = layers;
+  const mapped = move !== null && node.layer === move.from ? move.to : node.layer;
+  const layer = floor !== undefined && (rank.get(mapped) ?? -1) < (rank.get(floor) ?? -1) ? floor : mapped;
   const copy = { ...node, id: newId, pose: poseOf(id, node, isRoot), parent, layer } as AnyNode;
   // Locked once its children are in: the scene refuses an add under a locked node.
   if (copy.locked === true) {
@@ -35,7 +37,7 @@ function copySubtree(
   }
   ops.push(createInsertOp<AnyNode>({ node: copy, label }));
   for (const child of scene.childrenOf(id)) {
-    copySubtree(scene, child, newId, false, poseOf, label, ops, copyOf, relock, moveLayer);
+    copySubtree(scene, child, newId, false, poseOf, label, ops, copyOf, relock, { ...layers, floor: layer });
   }
   return newId;
 }
@@ -45,6 +47,7 @@ function copySubtree(
  * produces a populated group. Ops are in pre-order: a parent is inserted
  * before its children. A copied root goes under `rootParent`, onto its layer with whatever of its
  * subtree shared the source's layer, or keeps its source's parent when that is undefined.
+ * Every copied child is at or above its copied parent's layer.
  *
  * A copy that derives from an id list follows the copy of each node in the
  * list that was copied with it, and the original of each that was not: the
@@ -61,12 +64,13 @@ export function copyOps(
   const copies: NodeId[] = [];
   const copyOf = new Map<NodeId, NodeId>();
   const relock: NodeId[] = [];
+  const rank = new Map(scene.layers.map(({ id }, index) => [id, index]));
   for (const id of copiedRoots(scene, ids)) {
     const parent = rootParent !== undefined ? rootParent : scene.get(id)?.parent ?? null;
     const from = scene.get(id)?.layer;
     const to = rootParent === undefined || rootParent === null ? undefined : scene.get(rootParent)?.layer;
     const moveLayer = from !== undefined && to !== undefined && from !== to ? { from, to } : null;
-    const newId = copySubtree(scene, id, parent, true, poseOf, label, ops, copyOf, relock, moveLayer);
+    const newId = copySubtree(scene, id, parent, true, poseOf, label, ops, copyOf, relock, { move: moveLayer, rank, floor: to });
     if (newId) copies.push(newId);
   }
   for (const op of ops) {

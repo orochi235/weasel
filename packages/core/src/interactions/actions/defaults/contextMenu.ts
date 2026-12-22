@@ -1,4 +1,4 @@
-import { ActionDisabledReason, type Action, type ActionDeps, type MenuHit } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, type MenuHit, type MenuOpenRequest } from '@weasel-js/routing';
 import { scenePoseFrame } from '../poseFrame';
 import { nodeDescriptors, poseDescriptorOf } from '../poseDescriptorDep';
 import { visualBoundsViaDescriptor } from '../../../core/geometry/poseDescriptor';
@@ -44,8 +44,10 @@ export function menuHitFor(deps: ActionDeps, at?: Point): { hit: MenuHit; select
     if (hit.bodyTarget === 'unselected-body' && hit.id === undefined) {
       return { hit: { bodyTarget: 'unselected-body', bodyKind: hit.bodyKind } };
     }
-    const target = hit.bodyTarget === 'unselected-body' && hit.id !== undefined ? groupFor(deps, hit.id) : undefined;
-    const ids = target !== undefined ? [target] : deps.selection?.get();
+    const selection = deps.selection?.get();
+    const candidate = hit.bodyTarget === 'unselected-body' && hit.id !== undefined ? groupFor(deps, hit.id) : undefined;
+    const target = candidate !== undefined && !selection?.includes(asNodeId(candidate)) ? candidate : undefined;
+    const ids = target !== undefined ? [target] : selection;
     const bodyKind = (deps.kindOfNode && ids?.length ? sharedKind(deps.kindOfNode, ids) : hit.bodyKind);
     return { hit: { bodyTarget: 'selected-body', bodyKind }, ...(target !== undefined ? { select: target } : {}) };
   }
@@ -120,8 +122,17 @@ export const contextMenuAction: Action & { requires: string[] } = {
   ],
   requires: ['menuHost', 'selection', 'scene', 'poseDescriptor', 'view', 'worldToClient', 'hitAt', 'kindOfNode', 'enteredGroup'],
   // Disabled when no menu would open, so the dispatcher leaves the press, click and drag to whatever else is bound.
-  enabled: (deps, at) => (deps?.menuHost?.has({ hit: menuHitFor(deps, at).hit, client: { x: 0, y: 0 }, world: at })
-    ? true
-    : ActionDisabledReason.NotApplicable),
+  enabled: (deps, at) => {
+    if (!deps?.menuHost) return ActionDisabledReason.NotApplicable;
+    const world = at ?? keyboardAnchor(deps);
+    const client = at ? { x: 0, y: 0 } : world && deps.worldToClient?.(world.x, world.y);
+    if (!world || !client) return ActionDisabledReason.NotApplicable;
+    const { hit, select } = menuHitFor(deps, at);
+    const req: MenuOpenRequest = { hit, client, world, source: at ? 'pointer' : 'keyboard' };
+    const available = select !== undefined && deps.selection && deps.menuHost.hasDefinition
+      ? deps.menuHost.hasDefinition(req)
+      : deps.menuHost.has(req);
+    return available ? true : ActionDisabledReason.NotApplicable;
+  },
   invoker: { timing: 'immediate', run: (deps, params) => (openContextMenu(deps, params) ? undefined : 'pass') },
 };

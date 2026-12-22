@@ -58,6 +58,10 @@ export interface CreateViewportLayerOptions<TData, TSource = TData> {
    *  space as `bounds` and recomputed with it — the rect of a viewport it is
    *  nested in. Omit to show all of `bounds`. */
   clip?: (outer: View, dims: Dims) => ViewRect;
+  /** Visibility overrides by source layer id, read when the stack is drawn. */
+  layerVisibility?: Record<string, boolean> | (() => Record<string, boolean> | undefined);
+  /** The complete list of source layer ids to draw, bottom first. */
+  layerOrder?: readonly string[];
   /** Optional opaque background painted before the source layers. */
   background?: string;
 }
@@ -92,7 +96,7 @@ export interface ViewportLayer<TData, TSource = TData> extends RenderLayer<TData
 export function createViewportLayer<TData, TSource = TData>(
   opts: CreateViewportLayerOptions<TData, TSource>,
 ): ViewportLayer<TData, TSource> {
-  const { id, label, source, view, bounds, clip: clipAt, background, data: sourceData } = opts;
+  const { id, label, source, view, bounds, layerVisibility, layerOrder, clip: clipAt, background, data: sourceData } = opts;
   const fixedView = typeof view === 'function' ? null : normalizeView(view);
   const viewAt = (outer: View, dims: Dims): View =>
     fixedView ?? normalizeView((view as (outer: View, dims: Dims) => View)(outer, dims));
@@ -103,6 +107,8 @@ export function createViewportLayer<TData, TSource = TData>(
   const sourceAt = typeof source === 'function' ? source : () => source;
   const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
     layers: sourceAt(),
+    layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
+    layerOrder,
     // The cast holds up because `TSource` defaults to `TData`: without a
     // thunk the two are the same type by construction.
     data: sourceData ? sourceData(data) : (data as unknown as TSource),

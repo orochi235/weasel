@@ -8,7 +8,7 @@ import { derivedPartsOf, resolvePartPaint, type DerivedPart } from 'core/scene/d
 import { derivesPath } from './memo';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
-import { inkCovers, trimmedOutline, type PickReach, type TrimmedOutline } from './pickOutline';
+import { dashedInkCovers, inkCovers, trimmedOutline, type PickReach, type TrimmedOutline } from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import {
   INHERIT, resolveFill, resolveStroke, strokeTrimKey,
@@ -167,6 +167,7 @@ export function partsCover(
     const framing = frame ? framedPart(part.path, pose, frame) : null;
     const world = framing?.world ?? part.path;
     const ink = { filled: fill !== null, ...inkReach(stroke, opts.scale), ...inkStroke(stroke) };
+    if (stroke?.paint != null && stroke.dash?.length) return dashedInkCovers(part.path, pose, world, ink, stroke, x, y, opts);
     const trim = stroke?.trim;
     let trimmed: TrimmedOutline | undefined;
     if (trim !== undefined) {
