@@ -55,9 +55,9 @@ export interface PointerInput {
    *  pointer's moves arrive through its session, which keeps seeing them once
    *  the pointer has left the canvas. */
   onHoverMove(e: PointerEvent): void;
-  /** A release on the canvas, heard for a pointer whose press an item's own session took mid-press. */
+  /** A release of a pointer whose press an item took mid-press. */
   onHoverUp(e: PointerEvent): void;
-  /** A cancel on the canvas, which ends such a press with no release. */
+  /** A cancellation of a pointer whose press an item took mid-press. */
   onHoverCancel(e: PointerEvent): void;
   onNativeDoubleClick(e: MouseEvent): void;
   /** Whether the native `contextmenu` `e` stands for a touch or pen hold in progress, firing its long-press if still pending. */

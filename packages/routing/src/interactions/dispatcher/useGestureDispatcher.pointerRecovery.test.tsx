@@ -91,7 +91,6 @@ describe('a held pointer whose release goes missing', () => {
     expect(clickSpy).not.toHaveBeenCalled();
   });
 
-
   it('cancels a stale drag when a fresh press arrives on the same pointer', () => {
     // The release landed on another window and the pointer never came back
     // over the canvas, so the missed-release rule never saw it. The next
