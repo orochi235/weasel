@@ -70,7 +70,7 @@ function readLiteral(m: RegExpExecArray, end: number, names: readonly string[]):
   if (names.length > 0) {
     for (let split = number.length - 1; split > 0; split--) {
       const unit = carriedUnitAt(m.input, start + split, names);
-      if (unit === undefined) continue;
+      if (unit === undefined || split + unit.length < number.length) continue;
       const prefix = number.slice(0, split);
       if (COMPLETE_NUMBER.test(prefix)) return { number: prefix, unit, end: start + split + unit.length };
     }
