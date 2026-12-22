@@ -40,10 +40,10 @@ export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointe
 export const KEY_TYPES = ['keydown', 'keyup'] as const;
 export const MOUSE_TYPES = ['wheel', 'contextmenu'] as const;
 
-export type PointerType = (typeof POINTER_TYPES)[number];
-export type KeyType = (typeof KEY_TYPES)[number];
+export type PointerType = RecordedPointer['type'];
 
-interface EventFields {
+/** What every `RecordedEvent` may carry, whatever its `type`. */
+export interface RecordedEventFields {
   /** Milliseconds since `start()`. Monotonic; first event is near 0. */
   t: number;
   clientX?: number;
@@ -88,13 +88,14 @@ interface EventFields {
   target: 'canvas' | 'document' | 'other';
 }
 
-export type RecordedPointer = EventFields & { type: PointerType; clientX: number; clientY: number };
+/** A pointer event in a recording, with the client position it fired at. */
+export type RecordedPointer = RecordedEventFields & { type: (typeof POINTER_TYPES)[number]; clientX: number; clientY: number };
 
 /** Positioned events require client coordinates. Keyboard events require the key reported by the browser. */
-export type RecordedEvent = EventFields & (
+export type RecordedEvent = RecordedEventFields & (
   | RecordedPointer
   | { type: (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
-  | { type: KeyType; key: string }
+  | { type: (typeof KEY_TYPES)[number]; key: string }
 );
 
 /** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.
