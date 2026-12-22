@@ -1,3 +1,5 @@
+import { classOf, coverageIndex, pairValue } from './gposPairValue.ts';
+
 /**
  * Pair kerning read straight from a font's GPOS `kern` feature.
  *
@@ -9,10 +11,10 @@
  * Scope: horizontal pair adjustment (PairPos formats 1 and 2), first glyph's
  * XAdvance, the `kern` lookups of one default LangSys in LookupList order (see
  * `lookupIndexSets`). Contextual and mark positioning are out of scope — they don't
- * change a Latin run's width.
+ * change a Latin run's width. Filtering applies to the two adjacent glyphs;
+ * this reader does not kern across a skipped mark.
  *
- * Self-contained on purpose: `scripts/gen-font.ts` imports it under plain
- * Node, which strips types but resolves nothing else.
+ * `scripts/gen-font.ts` imports this under plain Node, so imports need explicit extensions.
  */
 
 /** How many pairs a face remembers the kerning of before it starts over. */
@@ -71,16 +73,17 @@ function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKe
   }
   if (kernLookups.size === 0) return null;
 
-  const subtablesOf = new Map<number, number[]>();
-  const subtablesAt = new Map<number, number[]>();
-  const lookupSets: number[][][] = [];
+  const gdef = tableView(sfnt, 'GDEF');
+  const subtablesOf = new Map<number, PairLookup>();
+  const subtablesAt = new Map<number, PairLookup>();
+  const lookupSets: PairLookup[][] = [];
   for (const indexes of lookupIndexSets(v, kernLookups, spend)) {
-    const set: number[][] = [];
+    const set: PairLookup[] = [];
     for (const index of indexes) {
-      if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index, subtablesAt, spend));
+      if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index, subtablesAt, spend, gdef));
       const subtables = subtablesOf.get(index)!;
-      spend(subtables.length);
-      if (subtables.length > 0) set.push(subtables);
+      spend(subtables.offsets.length);
+      if (subtables.offsets.length > 0) set.push(subtables);
     }
     if (set.length > 0) lookupSets.push(set);
   }
@@ -218,10 +221,16 @@ function workBudget(bytes: number): (steps: number) => void {
  * The PairPos subtables of lookup `index`, extensions unwrapped. Indexes sharing one lookup share its walk, kept in
  * `walked` by the lookup's offset, and each walk is charged to `spend`.
  */
+interface PairLookup {
+  offsets: number[];
+  ignores?: (glyph: number) => boolean;
+}
+
 function pairSubtables(
-  v: DataView, lookupList: number, index: number, walked: Map<number, number[]>, spend: (steps: number) => void,
-): number[] {
-  let subtables: number[] = [];
+  v: DataView, lookupList: number, index: number, walked: Map<number, PairLookup>, spend: (steps: number) => void,
+  gdef: DataView | null,
+): PairLookup {
+  let subtables: PairLookup = { offsets: [] };
   inRange(() => {
     if (index >= v.getUint16(lookupList)) return;
     const lookup = lookupList + v.getUint16(lookupList + 2 + index * 2);
@@ -232,6 +241,12 @@ function pairSubtables(
     const count = v.getUint16(lookup + 4);
     if (lookup + 6 + count * 2 > v.byteLength) return;
     spend(count);
+    const flags = v.getUint16(lookup + 2);
+    if (gdef && (flags & 0xff1e)) {
+      const markSet = flags & 0x10 ? v.getUint16(lookup + 6 + count * 2) : null;
+      const ignores = lookupFilter(gdef, flags, markSet);
+      if (ignores) subtables.ignores = ignores;
+    }
     for (let j = 0; j < count; j++) {
       let sub = lookup + v.getUint16(lookup + 6 + j * 2);
       let subType = type;
@@ -241,21 +256,44 @@ function pairSubtables(
         subType = v.getUint16(sub + 2);
         sub += v.getUint32(sub + 4);
       }
-      if (subType === 2) subtables.push(sub);
+      if (subType === 2) subtables.offsets.push(sub);
     }
   });
   return subtables;
 }
 
+function lookupFilter(gdef: DataView, flags: number, markSet: number | null): ((glyph: number) => boolean) | null {
+  const glyphClasses = inRange(() => gdef.getUint16(4));
+  if (!glyphClasses) return null;
+  const markClasses = inRange(() => gdef.getUint16(10)) ?? 0;
+  const markCoverage = markSet === null ? null : inRange(() => {
+    if (gdef.getUint32(0) < 0x00010002) return null;
+    const sets = gdef.getUint16(12);
+    if (!sets || gdef.getUint16(sets) !== 1 || markSet >= gdef.getUint16(sets + 2)) return null;
+    const offset = gdef.getUint32(sets + 4 + markSet * 4);
+    return offset ? sets + offset : null;
+  });
+  return (glyph) => inRange(() => {
+    const kind = classOf(gdef, glyphClasses, glyph);
+    if (kind < 1 || kind > 3) return false;
+    if (flags & (1 << kind)) return true;
+    if (kind !== 3) return false;
+    if (markSet !== null) return markCoverage === null || coverageIndex(gdef, markCoverage, glyph) < 0;
+    const attachment = flags >>> 8;
+    return attachment !== 0 && (!markClasses || classOf(gdef, markClasses, glyph) !== attachment);
+  }) ?? false;
+}
+
 /** The pair's kerning under the first lookup set that kerns it: each of its lookups' first applying subtable, summed. */
 function pairKerning(
-  v: DataView, lookupSets: readonly (readonly number[][])[], left: number, right: number, deltaOf: ValueDelta | null,
+  v: DataView, lookupSets: readonly (readonly PairLookup[])[], left: number, right: number, deltaOf: ValueDelta | null,
 ): number {
   for (const lookups of lookupSets) {
     let total = 0;
     let applied = false;
-    for (const subtables of lookups) {
-      for (const sub of subtables) {
+    for (const { offsets, ignores } of lookups) {
+      if (ignores && (ignores(left) || ignores(right))) continue;
+      for (const sub of offsets) {
         // A subtable whose offsets run past the end of the table applies to no pair.
         const value = inRange(() => pairValue(v, sub, left, right, deltaOf));
         if (value !== null) { total += value; applied = true; break; }
@@ -290,115 +328,4 @@ function inRange<T>(read: () => T): T | null {
     if (err instanceof RangeError) return null;
     throw err;
   }
-}
-
-/** Bytes in a ValueRecord of this format: two per set bit. */
-function valueSize(format: number): number {
-  let n = 0;
-  for (let f = format; f; f >>= 1) n += f & 1;
-  return n * 2;
-}
-
-/** XAdvance of the ValueRecord at `at`, or 0 when the format carries none, with the instance's delta to it. `parent`
- *  is the table the record's device offsets count from. */
-function xAdvance(v: DataView, at: number, format: number, parent: number, deltaOf: ValueDelta | null): number {
-  const value = format & 0x4 ? v.getInt16(at + (format & 0x1 ? 2 : 0) + (format & 0x2 ? 2 : 0)) : 0;
-  return deltaOf && format & 0x40 ? value + deviceDelta(v, at + valueSize(format & 0x3f), parent, deltaOf) : value;
-}
-
-/** The whole-unit delta of the VariationIndex table the offset at `at` names, counted from `parent`; 0 for a null
- *  offset, a hinting Device table, or one that cannot be read. */
-function deviceDelta(v: DataView, at: number, parent: number, deltaOf: ValueDelta): number {
-  return inRange(() => {
-    const device = v.getUint16(at);
-    if (device === 0 || v.getUint16(parent + device + 4) !== 0x8000) return 0;
-    return Math.round(deltaOf(v.getUint16(parent + device), v.getUint16(parent + device + 2)));
-  }) ?? 0;
-}
-
-/** The subtable's adjustment for this pair, or `null` when it does not apply. */
-function pairValue(
-  v: DataView, sub: number, left: number, right: number, deltaOf: ValueDelta | null,
-): number | null {
-  const format = v.getUint16(sub);
-  const covIndex = coverageIndex(v, sub + v.getUint16(sub + 2), left);
-  if (covIndex < 0) return null;
-  const vf1 = v.getUint16(sub + 4);
-  const vf2 = v.getUint16(sub + 6);
-  const recordSize = 2 + valueSize(vf1) + valueSize(vf2);
-
-  if (format === 1) {
-    if (covIndex >= v.getUint16(sub + 8)) return null;
-    const pairSet = sub + v.getUint16(sub + 10 + covIndex * 2);
-    let lo = 0;
-    let hi = v.getUint16(pairSet) - 1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      const rec = pairSet + 2 + mid * recordSize;
-      const second = v.getUint16(rec);
-      if (second === right) return xAdvance(v, rec + 2, vf1, pairSet, deltaOf);
-      if (second < right) lo = mid + 1; else hi = mid - 1;
-    }
-    return null;
-  }
-  if (format === 2) {
-    const class1 = classOf(v, sub + v.getUint16(sub + 8), left);
-    const class2 = classOf(v, sub + v.getUint16(sub + 10), right);
-    const class1Count = v.getUint16(sub + 12);
-    const class2Count = v.getUint16(sub + 14);
-    if (class1 >= class1Count || class2 >= class2Count) return null;
-    const rec = sub + 16 + (class1 * class2Count + class2) * (recordSize - 2);
-    return xAdvance(v, rec, vf1, sub, deltaOf);
-  }
-  return null;
-}
-
-function coverageIndex(v: DataView, cov: number, glyph: number): number {
-  const format = v.getUint16(cov);
-  const count = v.getUint16(cov + 2);
-  let lo = 0;
-  let hi = count - 1;
-  if (format === 1) {
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      const g = v.getUint16(cov + 4 + mid * 2);
-      if (g === glyph) return mid;
-      if (g < glyph) lo = mid + 1; else hi = mid - 1;
-    }
-    return -1;
-  }
-  if (format === 2) {
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      const rec = cov + 4 + mid * 6;
-      const start = v.getUint16(rec);
-      const end = v.getUint16(rec + 2);
-      if (glyph < start) hi = mid - 1;
-      else if (glyph > end) lo = mid + 1;
-      else return v.getUint16(rec + 4) + glyph - start;
-    }
-  }
-  return -1;
-}
-
-function classOf(v: DataView, def: number, glyph: number): number {
-  const format = v.getUint16(def);
-  if (format === 1) {
-    const start = v.getUint16(def + 2);
-    const count = v.getUint16(def + 4);
-    const i = glyph - start;
-    return i >= 0 && i < count ? v.getUint16(def + 6 + i * 2) : 0;
-  }
-  if (format === 2) {
-    let lo = 0;
-    let hi = v.getUint16(def + 2) - 1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      const rec = def + 4 + mid * 6;
-      if (glyph < v.getUint16(rec)) hi = mid - 1;
-      else if (glyph > v.getUint16(rec + 2)) lo = mid + 1;
-      else return v.getUint16(rec + 4);
-    }
-  }
-  return 0;
 }

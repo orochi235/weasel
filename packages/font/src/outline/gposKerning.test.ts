@@ -258,3 +258,31 @@ it('does not follow a PairPos extension into bytes beyond the GPOS directory len
   view.setUint32(24, view.getUint32(24) - pairPos(2, -50).length);
   expect(gposPairKerning(bytes)?.(1, 2) ?? 0).toBe(0);
 });
+
+it('applies GDEF mark filtering to adjacent glyph pairs', () => {
+  const extension = kernExtension(8, 10);
+  const gpos = [...extension.slice(0, 36), ...u16(0), ...extension.slice(36), ...pairPos(2, -50)];
+  const gdef = [
+    ...u32(0x00010002), ...u16(14), ...u16(0), ...u16(0), ...u16(22), ...u16(30),
+    ...u16(1), ...u16(2), ...u16(1), ...u16(3),
+    ...u16(1), ...u16(2), ...u16(1), ...u16(1),
+    ...u16(1), ...u16(1), ...u32(8),
+    ...u16(1), ...u16(1), ...u16(2),
+  ];
+  const offset = 44;
+  const bytes = new Uint8Array(offset + gpos.length + gdef.length);
+  bytes.set(new Uint8Array(sfntWithGpos(gpos)).subarray(0, 28));
+  bytes.set([0x47, 0x44, 0x45, 0x46], 28);
+  bytes.set(gpos, offset);
+  bytes.set(gdef, offset + gpos.length);
+  const view = new DataView(bytes.buffer);
+  view.setUint16(4, 2);
+  view.setUint32(20, offset);
+  view.setUint32(36, offset + gpos.length);
+  view.setUint32(40, gdef.length);
+
+  for (const [flags, expected] of [[8, 0], [0x100, -50], [0x200, 0], [0x210, -50]] as const) {
+    view.setUint16(offset + 30, flags);
+    expect(gposPairKerning(bytes.buffer)?.(1, 2)).toBe(expected);
+  }
+});
