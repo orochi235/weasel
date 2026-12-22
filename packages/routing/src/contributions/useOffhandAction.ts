@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { compositeKey, createPart } from '@weasel-js/registry';
+import { matchKey } from '@weasel-js/gestures';
+import { createPart } from '@weasel-js/registry';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import type { ActionsRegistry } from '../interactions/actions/registry';
 import {
@@ -10,10 +11,12 @@ import {
 } from '../interactions/actions/toolOffhand';
 import type { Contribution, HotkeyTrigger } from './types';
 
+type Hold = ToolOffhandBindingSpec & { key: string };
+
 /** The holds every live caller over one registry declares, and the one action registered for them. */
 interface OffhandCallers {
   /** Newest last. */
-  readonly specs: (readonly ToolOffhandBindingSpec[])[];
+  readonly specs: (readonly Hold[])[];
   release: () => void;
 }
 
@@ -22,18 +25,19 @@ const callersOf = createPart((_registry: ActionsRegistry): OffhandCallers => ({ 
 /** Every caller's holds, the newest caller's first, so its hold wins a key two callers bind. A hold two callers
  *  declare alike is listed once. */
 function mergedSpecs(callers: OffhandCallers): ToolOffhandBindingSpec[] {
-  const out = new Map<string, ToolOffhandBindingSpec>();
+  const out: Hold[] = [];
   for (const specs of [...callers.specs].reverse()) {
     for (const s of specs) {
-      const key = compositeKey([s.toolId, ...[s.key].flat()]);
-      if (!out.has(key)) out.set(key, s);
+      if (!out.some((prior) => prior.toolId === s.toolId && (matchKey(prior.key, s.key) || matchKey(s.key, prior.key)))) {
+        out.push(s);
+      }
     }
   }
-  return [...out.values()];
+  return out;
 }
 
 /** Adds one caller's holds to `registry`'s `tool.offhand`; returns the removal. */
-function addHolds(registry: ActionsRegistry, specs: readonly ToolOffhandBindingSpec[]): () => void {
+function addHolds(registry: ActionsRegistry, specs: readonly Hold[]): () => void {
   const callers = callersOf(registry);
   const sync = (): void => {
     const before = callers.release;

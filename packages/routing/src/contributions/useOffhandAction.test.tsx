@@ -88,6 +88,11 @@ describe('useOffhandAction, from several callers under one provider', () => {
     expect(heldBy(' ')).toEqual(['loupe']);
   });
 
+  it('lists case variants of the same hold once', () => {
+    render(<App callers={[LOUPE, [holds('loupe', 'L')]]} />);
+    expect(offhands()[0]!.defaultBinding).toHaveLength(1);
+  });
+
   it('lists a hold two of them declare once', () => {
     render(<App callers={[HAND, HAND]} />);
     expect(offhands()[0]!.defaultBinding).toHaveLength(1);
