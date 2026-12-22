@@ -88,6 +88,14 @@ describe('useOffhandAction, from several callers under one provider', () => {
     expect(heldBy(' ')).toEqual(['loupe']);
   });
 
+  it('keeps mount precedence when the older caller updates its holds', () => {
+    const loupe = [holds('loupe', 'space')];
+    const view = render(<App callers={[HAND, loupe]} />);
+    view.rerender(<App callers={[[...HAND, holds('other', 'o')], loupe]} />);
+    expect(heldBy(' ')).toEqual(['loupe']);
+    expect(heldBy('o')).toEqual(['other']);
+  });
+
   it('lists case variants of the same hold once', () => {
     render(<App callers={[LOUPE, [holds('loupe', 'L')]]} />);
     expect(offhands()[0]!.defaultBinding).toHaveLength(1);
