@@ -6,6 +6,8 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 
 type Args = Record<string, unknown>;
 
+const isConfigArg = (key: string): boolean => !key.includes('.') && !isForgePath(key);
+
 const without = (local: LocalArgs, keys: string[]): LocalArgs =>
   Object.fromEntries(Object.entries(local).filter(([key]) => !keys.includes(key)));
 
@@ -28,7 +30,7 @@ export function useArgs(): [
     const kept: LocalArgs = {};
     for (const [key, value] of Object.entries(patch)) {
       // A config `undefined` means the story's own arg, so a cleared arg stays in the frame, as Storybook drops it.
-      if (value !== undefined && !isForgePath(key) && isPortSafe(value)) sent.push([key, value]);
+      if (value !== undefined && isConfigArg(key) && isPortSafe(value)) sent.push([key, value]);
       else setOwn(kept, key, { value, over: coverOf(getOwn(config, key)) });
     }
     setLocal((prev) => ({ ...without(prev, Object.keys(patch)), ...kept }));
@@ -39,8 +41,9 @@ export function useArgs(): [
     // A key with no control shows its original from the frame, so the render does not wait on the port.
     const overlay: LocalArgs = {};
     for (const key of keys) {
+      if (!isConfigArg(key)) continue;
       if (Object.hasOwn(defaults, key)) {
-        setConfig(key, defaults[key]);
+        setConfig(key, getOwn(defaults, key));
         continue;
       }
       const current = getOwn(config, key);
