@@ -100,12 +100,15 @@ function longestFitting(lengths: readonly number[], fit: number): number {
 function longestNice(factors: readonly number[], fit: number): number {
   let length = SHORTEST * (factors[0] ?? 1);
   factors.forEach((factor, i) => {
-    const n = Math.min(niceStep(fit / factor, 'down'), LONGEST);
-    const exact = n * factor;
-    const rounded = Number(exact.toPrecision(12));
-    // Rounding away binary noise must not round a length that fits past `fit`.
-    const l = rounded > fit && exact <= fit ? exact : rounded;
-    if (n >= (i === 0 ? SHORTEST : 1) && l > length) length = l;
+    const rough = fit / factor;
+    for (const direction of ['up', 'down'] as const) {
+      const n = Math.min(niceStep(rough, direction), LONGEST);
+      if (n < (i === 0 ? SHORTEST : 1)) continue;
+      const exact = n * factor;
+      const rounded = Number(exact.toPrecision(12));
+      const candidate = rounded <= fit ? rounded : exact;
+      if (candidate <= fit && candidate > length) length = candidate;
+    }
   });
   return length;
 }

@@ -14,3 +14,9 @@ it('measures reflected scopes and reversed units as distances', () => {
   expect(scaleBar({ scopes: [root], pxPerUnit: 2, lengths: [{ value: 10, unit: 'down' }] }))
     .toMatchObject({ px: 20, length: 10, label: '10up' });
 });
+
+it('includes round lengths at an exact decimal fit', () => {
+  const scopes = [{ system: { base: 'm', units: { m: 1, dm: 0.1 } } }];
+  expect(scaleBar({ scopes, pxPerUnit: 100, maxPx: 2 }).px).toBe(2);
+  expect(scaleBar({ scopes, pxPerUnit: 100, maxPx: 1.99 }).px).toBe(1);
+});
