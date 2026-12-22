@@ -36,7 +36,7 @@ export function isDataForkFont(bytes: ArrayBuffer): boolean {
   const dataLength = view.getUint32(8);
   const mapLength = view.getUint32(12);
   return dataOffset >= RESOURCE_HEADER_BYTES
-    && dataOffset + dataLength === mapOffset
+    && dataOffset + dataLength <= mapOffset
     && mapOffset + mapLength <= bytes.byteLength;
 }
 

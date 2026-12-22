@@ -44,6 +44,16 @@ describe('a .dfont\'s sfnt resources', () => {
     expect(sfntResources(fork)).toEqual([]);
   });
 
+  it('reads a collection with padding before its resource map', () => {
+    const map = new DataView(FORK).getUint32(4);
+    const padding = 8;
+    const padded = new Uint8Array(FORK.byteLength + padding);
+    padded.set(new Uint8Array(FORK, 0, map));
+    padded.set(new Uint8Array(FORK, map), map + padding);
+    new DataView(padded.buffer).setUint32(4, map + padding);
+    expect(sfntFromCollection(padded.buffer, 'Face-Bold').bytes).toEqual(BOLD.slice().buffer);
+  });
+
   it('hands back the first when no face is named', () => {
     const { bytes, matched } = sfntFromCollection(FORK);
     expect(asArray(bytes!)).toEqual(Array.from(REGULAR));
