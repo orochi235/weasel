@@ -56,6 +56,13 @@ That is his OK to run fix and triage drains (normally each round needs it).
   its 8 asks were settled: outlines D16/D18-D21 filed under the TODO ribbon-picking entry (73747d9513), drags D15 and groups D10 ruled
   fix, outlines D12 is rulings-form q89. Repairs so far all succeeded on their own; run 797's red gate was parseInline's timing test,
   which its reland repair rewrote to count reads (my interleaved-timing fix was reverted to avoid a conflict).
+- **Session 2 (from 07:58Z):** open defects 725 → 237 by 14:10Z. Triage drains ruled 37 fix-run questions; by hand,
+  labkit.trial.history D33 filed (TODO "`History` has no batch", 6f3011e50b) and Stoat 13-bindings D12, 12-gestures D13,
+  15-keys D8 filed under one TODO entry (`decodeSceneDocument` data guard, 7692f69365). Areas triage rules `fix` sit
+  below the fix cut: re-run `scour fix run` with fix-run.json's list plus them (through `bash -c`: zsh doesn't split
+  `$A`). **Stuck:** `ui.components.transport` (11 open) was recut away (its files are in another area now); the drain
+  drops it ("holds no files") and requeues it, and `scour carry ui.components.transport` says "another skulkr scour is
+  working on" it though its lease is free (a probe took it). A skulkr bug in carry; left below the cut.
 - **Watching:** `/private/tmp/claude-501/s/086848068518/scratchpad/watch.sh` under Monitor (30 min, re-arm on expiry) prints new
   starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
