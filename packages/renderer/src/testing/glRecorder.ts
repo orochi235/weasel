@@ -223,8 +223,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const liveTextures = new WeakSet<object>();
-  // Per program, as a real context keeps them: an attribute's index, which `bindAttribLocation` sets and
-  // a lookup otherwise picks the lowest free one for, and a uniform's location.
+  const bindings = new Map<unknown, Map<string, number>>();
   const attributes = new Map<unknown, Map<string, number>>();
   const uniforms = new Map<unknown, Map<string, number>>();
   const {
@@ -268,11 +267,15 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = args[0] !== null && typeof args[0] === 'object' && liveTextures.has(args[0]);
         break;
       case 'deleteProgram':
+        bindings.delete(args[0]);
         attributes.delete(args[0]);
         uniforms.delete(args[0]);
         break;
       case 'bindAttribLocation':
-        namesOf(attributes, args[0]).set(args[2] as string, args[1] as number);
+        namesOf(bindings, args[0]).set(args[2] as string, args[1] as number);
+        break;
+      case 'linkProgram':
+        attributes.set(args[0], new Map(bindings.get(args[0])));
         break;
       case 'getAttribLocation': {
         const names = namesOf(attributes, args[0]);

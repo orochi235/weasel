@@ -17,6 +17,8 @@ describe('createGLRecorder', () => {
     const a = gl.createProgram()!;
     const b = gl.createProgram()!;
     gl.bindAttribLocation(a, 3, 'a_position');
+    gl.linkProgram(a);
+    gl.linkProgram(b);
     expect(gl.getAttribLocation(a, 'a_position')).toBe(3);
     const color = gl.getAttribLocation(a, 'a_color');
     expect([0, 1, 2]).toContain(color);
@@ -133,4 +135,15 @@ it('reports the resized canvas dimensions', () => {
   gl.canvas.width = 40;
   gl.canvas.height = 30;
   expect([gl.drawingBufferWidth, gl.drawingBufferHeight]).toEqual([40, 30]);
+});
+
+it('keeps linked attribute locations until the next link', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.bindAttribLocation(program, 0, 'position');
+  gl.linkProgram(program);
+  gl.bindAttribLocation(program, 3, 'position');
+  expect(gl.getAttribLocation(program, 'position')).toBe(0);
+  gl.linkProgram(program);
+  expect(gl.getAttribLocation(program, 'position')).toBe(3);
 });
