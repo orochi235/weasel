@@ -93,6 +93,20 @@ describe('sand', () => {
     expect(commits[1].path).toEqual(commits[0].path);
   });
 
+  it('preserves live brush sizes when replay changes only tolerance', () => {
+    const { commits, at } = setup();
+    let radiusPx = 2;
+    const h = (sandAction.invoker as OngoingInvoker).start(at(100, 0), {
+      params: () => ({ radiusPx, tolerance: 0.5 }),
+    });
+    h.onMove?.(at(180, 0));
+    radiusPx = 60;
+    h.onMove?.(at(240, 0));
+    h.onEnd?.(at(240, 0), 'commit');
+    h.replay!({ radiusPx: 60, tolerance: 0.6 });
+    expect(anchorsOf(commits[1].path).some((a) => a.x === 110)).toBe(true);
+  });
+
   it('thins the brushed stretch, staying within the tolerance, as one undo step', () => {
     const { commits, at, original } = setup();
     const h = start(at(100, 20 * Math.sin(2.5)), { radiusPx: 6, tolerance: 0.5 });
