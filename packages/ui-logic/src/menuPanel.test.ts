@@ -54,6 +54,19 @@ describe('measureMenuPanel', () => {
     expect(undo.label.x + undo.label.width + 4).toBe(undo.trailing!.x);
   });
 
+  it('gives a short label no more than it needs, and splits the room evenly where the label and trailing part are both long', () => {
+    const widths = (label: string, trailing: number) => {
+      const row = measureMenuPanel({ rows: [{ kind: 'row', label, trailing }] }, exactly(180, 34), env).layout.rows[0]!;
+      if (row.kind !== 'row') throw new Error('a row');
+      return [row.label.width, row.trailing!.width];
+    };
+    // 138 between the columns: 180 less 9 either side, the 16 icon, and two gaps of 4. "Name" needs 20 + 16.
+    expect(widths('Name', 100)).toEqual([38, 100]);
+    expect(widths('Name', 200)).toEqual([36, 102]);
+    expect(widths(label, 200)).toEqual([69, 69]);
+    expect(widths(label, 30)).toEqual([108, 30]);
+  });
+
   it('is never narrower than the minimum width, and with no rows is its inset alone', () => {
     const m = measureMenuPanel({ rows: [] }, UNBOUNDED, env);
     expect([m.width, m.height]).toEqual([MENU_MIN_WIDTH, 10]);

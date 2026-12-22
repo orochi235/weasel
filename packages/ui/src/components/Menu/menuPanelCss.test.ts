@@ -43,7 +43,7 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
 
   it('sets a row a small control tall, its columns the icon, the label, and the trailing part, a --wzl-space-2 apart', () => {
     expect(rule('.row')).toMatchObject({
-      'grid-template-columns': `${MENU_ICON_SIZE}px minmax(min(8ch + var(--wzl-space-8), 40%), 1fr) minmax(0, max-content)`,
+      'grid-template-columns': `${MENU_ICON_SIZE}px minmax(0, auto) minmax(0, max-content)`,
       gap: 'var(--wzl-space-2)',
       'box-sizing': 'border-box',
       height: 'var(--wzl-control-h-sm)',
@@ -52,7 +52,7 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
   });
 
   it('pads a row\'s label --wzl-space-8 at its end, past the gap before the trailing part', () => {
-    expect(rule('.row .label')).toMatchObject({ 'padding-inline-end': 'min(var(--wzl-space-8), 50%)' });
+    expect(rule('.row .label')).toMatchObject({ 'padding-inline-end': 'var(--wzl-space-8)' });
   });
 
   it('leaves a label outside a row, such as a menu bar title, unpadded', () => {

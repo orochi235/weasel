@@ -15,9 +15,12 @@
   user-select: none;
 }
 
+/* The label's and the trailing part's tracks grow together from nothing to their contents, so where both do not fit
+   the longer gives way, neither below half; `auto` then takes the room left over. A floor on the label's track would
+   take room from the trailing part that a short label has no use for. */
 .row {
   display: grid;
-  grid-template-columns: 16px minmax(min(8ch + var(--wzl-space-8), 40%), 1fr) minmax(0, max-content);
+  grid-template-columns: 16px minmax(0, auto) minmax(0, max-content);
   align-items: center;
   gap: var(--wzl-space-2);
   box-sizing: border-box;
@@ -70,7 +73,7 @@ a.row {
 .row .label {
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-inline-end: min(var(--wzl-space-8), 50%);
+  padding-inline-end: var(--wzl-space-8);
 }
 
 .shortcut {

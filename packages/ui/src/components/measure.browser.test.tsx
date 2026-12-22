@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { pref } from '@weasel-js/prefs';
 import { ActionsProvider, useAction, useMenuHost, useMenus } from '@weasel-js/routing/react';
 import type { MenuDef, MenuHost } from '@weasel-js/routing';
-import { fixedWidth, LIST_END, measureMenuPanel, MENU_CARET_SIZE, UNBOUNDED, type MenuRowFace } from '@weasel-js/ui-logic';
+import { exactly, fixedWidth, LIST_END, measureMenuPanel, MENU_CARET_SIZE, UNBOUNDED, type MenuRowFace } from '@weasel-js/ui-logic';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { createDomMeasureEnv } from '@weasel-js/ui';
 import { Button, domButton, type ButtonProps } from '@weasel-js/ui/components/Button';
@@ -242,5 +242,30 @@ describe('a DOM menu panel is the box measureMenuPanel gives, as the HUD menu dr
       near(boxIn(lines[i]!.querySelector(`.${menu.label}`)!, panel).x, row.label.x);
       if (row.trailing) near(boxIn(lines[i]!.lastElementChild!, panel).x, row.trailing.x);
     });
+  });
+
+  test.each([
+    ['a short label and a trailing part that leaves it no spare room', 'Name', 105],
+    ['a short label and a trailing part too wide for the row', 'Name', 400],
+    ['a long label and a trailing part too wide for the row', 'Select every shape on the page', 400],
+    ['a long label and a short trailing part', 'Select every shape on the page', 30],
+  ])('shares a narrow row between %s', (_, label, trailing) => {
+    render(
+      <div className={menu.panel} data-testid="panel" style={{ width: 180 }}>
+        <div className={menu.row}>
+          <span className={menu.icon} />
+          <span className={menu.label}>{label}</span>
+          <span className={menu.shortcut}><span style={{ display: 'inline-block', width: trailing }} /></span>
+        </div>
+      </div>,
+    );
+    const panel = screen.getByTestId('panel');
+    const { layout } = measureMenuPanel({ rows: [{ kind: 'row', label, trailing }] }, exactly(180, 100), createDomMeasureEnv(panel));
+    const row = layout.rows[0]!;
+    if (row.kind !== 'row') throw new Error('a row');
+    const [, text, end] = [...panel.firstElementChild!.children];
+    near(boxIn(text!, panel).width, row.label.width);
+    near(boxIn(end!, panel).x, row.trailing!.x);
+    near(boxIn(end!, panel).width, row.trailing!.width);
   });
 });
