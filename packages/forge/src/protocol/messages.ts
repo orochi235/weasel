@@ -148,6 +148,9 @@ const isDate = (v: object): v is Date => answers(() => Date.prototype.getTime.ca
 const isBuffer = (v: object): v is ArrayBuffer => answers(() => byteLength.call(v));
 const isRegExp = (v: object): v is RegExp => Object.prototype.toString.call(v) === '[object RegExp]';
 
+export const isCloneBuiltin = (value: object): boolean =>
+  isDate(value) || isRegExp(value) || isMap(value) || isSet(value) || isBuffer(value) || ArrayBuffer.isView(value);
+
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
 /**

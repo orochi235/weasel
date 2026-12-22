@@ -293,6 +293,20 @@ describe('a number param outside its range', () => {
 });
 
 describe('sameKnob', () => {
+  it.each([
+    [new Date(123), new Date(124)],
+    [new Date(NaN), new Date(123)],
+    [/a/g, /a/i],
+    [new Map([[{ key: 1 }, 2]]), new Map([[{ key: 1 }, 3]])],
+    [new Set([1, 2]), new Set([1, 3])],
+    [new Uint8Array([1]).buffer, new Uint8Array([2]).buffer],
+    [new Uint8Array([1]), new Int8Array([1])],
+    [new DataView(new Uint8Array([1]).buffer), new DataView(new Uint8Array([2]).buffer)],
+  ])('compares cloned built-ins by contents', (value, different) => {
+    expect(sameKnob(value, structuredClone(value))).toBe(true);
+    expect(sameKnob(value, different)).toBe(false);
+  });
+
   it('tells the infinities, NaN, and null apart', () => {
     expect(sameKnob(Infinity, -Infinity)).toBe(false);
     expect(sameKnob(NaN, null)).toBe(false);
