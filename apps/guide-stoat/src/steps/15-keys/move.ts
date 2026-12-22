@@ -1,11 +1,10 @@
-import { defineAction, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { defineAction, scenePoseFrame, targetTransformOf, worldDeltaToLocal, type TargetTransform, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type MovedScene = Scene<unknown, string, RectPose>;
 
 /** Drags the selection by the pointer's travel. While the drag runs, the handle proposes each node's pose as a
- *  preview and writes nothing; letting go writes every pose in one batch, one undo entry, and a cancel writes none.
- *  It adds the world delta to the pose each node stores, which is right only for a node whose parent is not turned. */
+ *  preview and writes nothing; letting go writes every pose in one batch, one undo entry, and a cancel writes none. */
 export const moveBoxesAction = defineAction({
   id: 'stoat.move',
   label: 'Move',
@@ -20,12 +19,19 @@ export const moveBoxesAction = defineAction({
       // An empty handle declines the drag, and the dispatcher offers it to the next binding.
       if (!scene || ids.length === 0) return {};
       // Where each node stood at the press: every frame's poses are worked out from these, never from the last frame.
-      const from = new Map<NodeId, RectPose>();
-      for (const id of ids) from.set(id, scene.get(id)!.pose);
+      const frames = scenePoseFrame(scene);
+      const from = new Map<NodeId, { pose: RectPose; parent: TargetTransform }>();
+      for (const id of ids) {
+        const pose = scene.get(id)!.pose;
+        const parent = targetTransformOf(frames.parentWorld(id));
+        if (!parent.toLocal) return {};
+        from.set(id, { pose, parent });
+      }
       let delta = { x: 0, y: 0 };
       const movedPose = (id: NodeId): RectPose => {
-        const pose = from.get(id)!;
-        return { ...pose, x: pose.x + delta.x, y: pose.y + delta.y };
+        const { pose, parent } = from.get(id)!;
+        const local = worldDeltaToLocal(parent, delta.x, delta.y)!;
+        return { ...pose, x: pose.x + local.x, y: pose.y + local.y };
       };
       return {
         kind: 'move',
