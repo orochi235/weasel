@@ -141,3 +141,16 @@ it('compares the borders of a flat multisampled fill', () => {
   clipped.fill(0, 2 * 3 * 4);
   expect(diff(reference, clipped, 3, true).over).toBe(3);
 });
+
+it('unconfigures a canvas when renderer allocation fails after configuration', async () => {
+  const recorder = createGLRecorder();
+  const device = await parityDevice();
+  const fake = requested[0];
+  vi.spyOn(device, 'createBuffer').mockImplementation(() => { throw new Error('allocation failed'); });
+  const unconfigure = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    return kind === 'webgl2' ? recorder.gl : Object.assign(fake.contextOf(this), { unconfigure });
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('allocation failed');
+  expect(unconfigure).toHaveBeenCalledOnce();
+});
