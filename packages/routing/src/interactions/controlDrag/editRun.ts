@@ -43,8 +43,11 @@ export function editRun<P>(
         edit.cancel(edit.open ? opts.restore?.() ?? undefined : undefined);
         return;
       }
-      let final: P | null = edit.open ? opts.released?.(release) ?? null : null;
+      if (!edit.open) return;
+      let final: P | null = opts.released?.(release) ?? null;
+      if (!edit.open) return;
       if (final === null && release.moved) final = place(release.at, release.ctx);
+      if (!edit.open) return;
       if (final !== null) edit.commit(final);
       else if (last) edit.commit(last.at);
       else edit.commit();

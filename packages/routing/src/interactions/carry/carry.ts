@@ -134,10 +134,10 @@ export function startCarry(
       over?.receive('move', payload, at, pointerId);
       return;
     }
+    const wasOver = over !== null;
     leave(at);
-    // The leave can cancel the carry, which must enter nothing after it, or remove the surface it was bound for.
     if (ended) return;
-    const into = next && !surfaces.has(next) ? surfaceAt(doc, at.clientX, at.clientY) : next;
+    const into = wasOver ? surfaceAt(doc, at.clientX, at.clientY) : next;
     over = into;
     into?.receive('enter', payload, at, pointerId);
   };

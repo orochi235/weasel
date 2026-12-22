@@ -22,7 +22,7 @@ export function offerEscape(target: EventTarget, take: Taker): () => void {
       for (let i = takers.length - 1; i >= 0; i--) {
         if (!takers[i]!()) continue;
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         return;
       }
     };

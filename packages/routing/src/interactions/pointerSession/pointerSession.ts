@@ -109,6 +109,20 @@ export function heldWithin(pointerId: number, surface: Element, self?: PointerSe
   return false;
 }
 
+function recoverMissedRelease(
+  policy: PointerSessionOptions['missedRelease'], cancel: () => void, end: () => void,
+): void {
+  let how;
+  try {
+    how = typeof policy === 'function' ? policy() : policy;
+  } catch (error) {
+    cancel();
+    throw error;
+  }
+  if (how === 'cancel') cancel();
+  else end();
+}
+
 /**
  * Open a session for the pointer that `down` belongs to.
  *
@@ -175,9 +189,7 @@ export function openPointerSession(
   function onMove(e: PointerEvent) {
     if (!active || !mine(e)) return;
     if (buttonsReported && isMissedRelease(e, down)) {
-      const how = typeof opts.missedRelease === 'function' ? opts.missedRelease() : opts.missedRelease;
-      if (how === 'cancel') abort('missedrelease');
-      else end(e);
+      recoverMissedRelease(opts.missedRelease, () => { abort('missedrelease'); }, () => { end(e); });
       return;
     }
     cb.onMove?.(e);

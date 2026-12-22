@@ -6361,3 +6361,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (scour fix 931): `UseTextEditOptions` requires `setText` or `onChange` to persist committed text.
   Both callbacks are allowed, and `onChange` takes precedence when supplied.
+## Audit scour fix 936 (2026-12-22): routing interactions
+
+- 2026-12-22 (the fixer's call): a control sweep whose release the page missed commits its last held point.
+  The next move proves that the button was released, but does not tell the sweep where that happened.
