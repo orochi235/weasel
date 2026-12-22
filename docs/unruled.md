@@ -6472,3 +6472,8 @@ Calls the lanes made without a ruling:
   full frames that the measurement averages.
 - 2026-12-22 (the fixer's call): graph test fixtures reject repeated input port names before
   creating nodes. A named port identifies one input gain.
+
+## Mesh gradient rendering (2026-12-22)
+
+- 2026-12-22 (the fixer's call): The mesh gradient predicate exposes the mesh fields on a `Paint`. Its
+  predicate omits the extension's discriminant so the built-in `Paint.kind` union stays closed.

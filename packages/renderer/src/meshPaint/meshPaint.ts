@@ -47,8 +47,8 @@ export interface MeshGradientPaint {
 /** The kind's id, as `Paint['fill']` carries it. */
 export const MESH_GRADIENT_KIND = 'mesh-gradient';
 
-/** A mesh paint, narrowed. */
-export function isMeshGradientPaint(fill: Paint | null | undefined): fill is Paint & MeshGradientPaint {
+/** Expose the mesh fields without reopening the closed `Paint.kind` union. */
+export function isMeshGradientPaint(fill: Paint | null | undefined): fill is Paint & Omit<MeshGradientPaint, 'kind'> {
   // `Paint`'s discriminant stays closed over the built-in kinds — see
   // `asPaint` — so a registered kind reads it widened.
   return fill != null && (fill.kind as string | undefined) === MESH_GRADIENT_KIND;

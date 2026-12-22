@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { meshFromStops, meshStops } from './meshPaint';
+import { describe, it, expect, expectTypeOf } from 'vitest';
+import { isMeshGradientPaint, meshFromStops, meshStops, type MeshGradientPaint } from './meshPaint';
 import { meshBounds } from './bake';
-import { sampleGradientStops } from '@weasel-js/paint';
+import { sampleGradientStops, type Paint } from '@weasel-js/paint';
 
 describe('meshFromStops', () => {
   it('pads the span before the first stop and after the last in the end colors', () => {
@@ -61,4 +61,14 @@ it('keeps the left color first at a hard edge when both patches walk backward', 
     points: [...patch.points.slice(0, 4).reverse(), ...patch.points.slice(4).reverse()],
   }));
   expect(meshStops({ ...mesh, patches })).toEqual([{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }]);
+});
+
+it('narrows a Paint to readable mesh fields', () => {
+  const paint = meshFromStops([]) as unknown as Paint;
+  if (isMeshGradientPaint(paint)) {
+    expectTypeOf(paint.patches).toEqualTypeOf<MeshGradientPaint['patches']>();
+    expect(paint.patches).toHaveLength(1);
+  } else {
+    expectTypeOf(paint).toEqualTypeOf<Paint>();
+  }
 });
