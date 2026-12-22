@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { activeNear, focusIsNowhere } from './focusNear';
+import { activeNear, focusIsNowhere, rootOf } from './focusNear';
 
 /** A row as the keeper sees it: its id, and in a tree the id of the row it sits under. */
 export interface FocusRow {
@@ -40,7 +40,7 @@ export function useRemovedRowFocus<E extends HTMLElement>(
   const els = useRef(new Map<string, E>());
   /** Rows that held focus when their ref let go this commit, and the element they let go of. A row still drawn takes
    *  its ref straight back, on that element or, remounted under a new parent, on a new one. */
-  const held = useRef(new Map<string, E>());
+  const held = useRef(new Map<string, { element: E; root: Document | ShadowRoot }>());
   const drawn = useRef(rows);
 
   const settle = (before: readonly FocusRow[]) => {
@@ -48,8 +48,11 @@ export function useRemovedRowFocus<E extends HTMLElement>(
     held.current.clear();
     if (lost.length === 0) return;
     // Something else took focus in the same commit: leave it there.
-    if (!focusIsNowhere(lost[0]![1])) return;
-    const moved = lost.find(([id, was]) => els.current.has(id) && els.current.get(id) !== was);
+    const { element, root } = lost[0]![1];
+    const fellBackToHost = 'host' in root && root.activeElement === null
+      && activeNear(root.host) === root.host;
+    if (!fellBackToHost && !focusIsNowhere(element)) return;
+    const moved = lost.find(([id, was]) => els.current.has(id) && els.current.get(id) !== was.element);
     if (moved) {
       focus(moved[0], els.current);
       return;
@@ -68,7 +71,7 @@ export function useRemovedRowFocus<E extends HTMLElement>(
     }
     const was = els.current.get(id);
     if (was?.contains(activeNear(was))) {
-      held.current.set(id, was);
+      held.current.set(id, { element: was, root: rootOf(was) });
       // A row's own component can redraw it in a commit this hook's owner sits out; settle once that commit ends.
       queueMicrotask(() => settle(drawn.current));
     }

@@ -18,5 +18,6 @@ export function activeNear(el: Node | null | undefined): Element | null {
 /** Whether nothing on `el`'s page has focus, as once the element holding it is removed. */
 export function focusIsNowhere(el: Node): boolean {
   const doc = el.ownerDocument ?? document;
-  return doc.activeElement === null || doc.activeElement === doc.body;
+  const active = doc.activeElement;
+  return active === null || (active === doc.body && !active.matches(':focus'));
 }
