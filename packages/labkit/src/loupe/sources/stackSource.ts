@@ -75,7 +75,8 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
     const s = stack();
     const surface = s?.surface;
     if (!surface) return null;
-    const feed = surface.paints ?? (surface.layers.some((l) => l.timed) ? surface.ticks : undefined);
+    const feed =
+      surface.paints ?? (surface.layers.some((l) => l.timed) ? surface.ticks : undefined);
     // Heard before the stack can draw, too: its first paint may be all that says it now can.
     const owner = readyStack(s)?.el ?? surface.element;
     return { owner, presentation: surface.layers, subscribe: feed };
