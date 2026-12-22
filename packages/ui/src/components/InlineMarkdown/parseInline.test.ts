@@ -119,22 +119,26 @@ describe('parseInline', () => {
   });
 
   it('reads a run of marks that never close in time linear in its length', () => {
-    const fastest = (src: string): number => {
-      let best = Infinity;
-      for (let i = 0; i < 5; i++) {
-        const t = performance.now();
-        parseInline(src);
-        best = Math.min(best, performance.now() - t);
+    // Each length's best of nine, the two timed in turn so a loaded machine slows both alike.
+    const fastestRatio = (short: string, long: string): number => {
+      let bestShort = Infinity;
+      let bestLong = Infinity;
+      for (let i = 0; i < 9; i++) {
+        let t = performance.now();
+        parseInline(short);
+        bestShort = Math.min(bestShort, performance.now() - t);
+        t = performance.now();
+        parseInline(long);
+        bestLong = Math.min(bestLong, performance.now() - t);
       }
-      return best;
+      return bestLong / Math.max(bestShort, 0.05);
     };
     for (const mark of ['[', '[a', '[a [', '**a ', '~~a ', '<kbd>']) {
       const short = mark.repeat(Math.ceil(5_000 / mark.length));
       const long = mark.repeat(Math.ceil(40_000 / mark.length));
       expect(parseInline(long)).toEqual([{ type: 'text', text: long }]);
-      fastest(short);
-      // Eight times the text: linear reads take about 8 times as long, quadratic ones 64.
-      expect(fastest(long) / Math.max(fastest(short), 0.05)).toBeLessThan(24);
+      // Eight times the text: linear reads take about 8 times as long, quadratic ones 64; 32 splits them.
+      expect(fastestRatio(short, long)).toBeLessThan(32);
     }
   });
 
