@@ -20,7 +20,8 @@ chai.use(JestChaiExpect);
 chai.use(JestAsymmetricMatchers);
 
 type NegatedMatcher = 'stringContaining' | 'objectContaining' | 'arrayContaining' | 'stringMatching' | 'closeTo' | 'schemaMatching';
-type PlayExpect = Pick<ExpectStatic, NegatedMatcher | 'any' | 'anything' | 'fail'> & {
+/** The assertions and asymmetric matchers that work in a story page. */
+export type PlayExpect = Pick<ExpectStatic, NegatedMatcher | 'any' | 'anything' | 'fail'> & {
   <T>(actual: T, message?: string): Assertion<void, T>;
   not: Pick<ExpectStatic['not'], NegatedMatcher>;
 };
