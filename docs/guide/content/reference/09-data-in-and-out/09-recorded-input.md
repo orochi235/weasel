@@ -273,14 +273,14 @@ the element as both `canvas` and `surface`, so input on the app's chrome is left
 
 | `RecordingSessionOptions` | Default | Meaning |
 |---|---|---|
-| `recordKey` | none | The key that starts and stops a recording, in the form `matchKeyEvent` reads. The recorder leaves it out, or replaying a recording would end by starting another. |
+| `recordKey` | none | The key that starts and stops a recording with no other modifiers held. The recorder leaves out that shortcut so replay cannot start another recording. |
 | `filePrefix` | `'recording'` | How a saved file's name starts. |
 | `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes. |
 
 | `RecordingSession` | Rule |
 |---|---|
 | `attach(surface)` | Binds the session to `() => Element | null`. Replacing or tearing down the attachment drops its recording (calling `changed`) and stops its replay. The returned teardown does nothing after replacement. |
-| `recordKey` | The option, when given. |
+| `recordKey` | The configured Record key, when given. |
 | `recording`, `playing` | Whether a recording, or a replay, is in flight. |
 | `toggle()` | Starts a recording, or stops the one in flight, serializes it, and saves it as `<filePrefix>-<startedAt>.json.gz` (`.json` when not gzipped), the timestamp's `:` and `.` turned into `-`. Does nothing while a replay plays or with no element attached. |
 | `play(mode = 'realtime')` | While a replay plays, stops it. Otherwise asks `pick` for a file, reads it, and replays it over the attached element, restoring its baseline first. Does nothing while recording, while a picker is open, or with no element attached; and plays nothing if, by the time the file arrives, a replay or recording has started or the attachment or element has changed. |

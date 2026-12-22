@@ -1,4 +1,4 @@
-import { matchKeyEvent } from '@weasel-js/gestures';
+import { matchKeyEvent, matchSpec } from '@weasel-js/gestures';
 import { createInputRecorder, type RecordingBaseline, type RecordingProfile } from './recorder';
 import { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';
 import { replayRecording, type ReplayOptions } from './replay';
@@ -23,8 +23,8 @@ export interface RecordingHost<TView = unknown> {
 
 /** Options for {@link createRecordingSession}. */
 export interface RecordingSessionOptions {
-  /** The key that starts and stops a recording. The recorder leaves it out, or
-   *  replaying a recording would end by starting another. */
+  /** The key that starts and stops a recording with no other modifiers held.
+   *  The recorder leaves out that shortcut so replay cannot start another recording. */
   recordKey?: string;
   /** How a saved recording's file name starts; `'recording'` unless given. */
   filePrefix?: string;
@@ -63,10 +63,23 @@ export function createRecordingSession<TView = unknown>(
   let replay: AbortController | null = null;
   /** Whether a play's file picker is open; a session has at most one. */
   let picking = false;
+  const skipKey = recordKey === undefined ? undefined : (e: KeyboardEvent): boolean => (
+    e.type === 'keyup'
+      ? matchKeyEvent(e, recordKey)
+      : matchSpec({
+        kind: 'key',
+        key: e.key,
+        code: e.code,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        shiftKey: e.shiftKey,
+      }, { kind: 'key', key: recordKey })
+  );
   const recorder = createInputRecorder<TView>({
     canvas: () => surface(),
     surface: () => surface(),
-    ...(recordKey === undefined ? {} : { skipKey: (e: KeyboardEvent) => matchKeyEvent(e, recordKey) }),
+    ...(skipKey === undefined ? {} : { skipKey }),
   });
 
   function endAttachment(): boolean {

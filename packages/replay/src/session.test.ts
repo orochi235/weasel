@@ -354,7 +354,7 @@ describe('recording session hosts and attachments', () => {
     expect(rec.events.map((e) => e.type)).toEqual(['pointerdown']);
   });
 
-  it('leaves out its record key however its case differs from the key pressed, as the binding matches it', async () => {
+  it('leaves out the Record shortcut and keeps another shortcut on the same key', async () => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const saved: Blob[] = [];
     const session = createRecordingSession({
@@ -364,7 +364,10 @@ describe('recording session hosts and attachments', () => {
     session.attach(() => canvas);
     await session.toggle();
     document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9' }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'F9', shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'F9', shiftKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'F9' }));
     await session.toggle();
-    expect((await deserializeRecording(saved[0])).events).toEqual([]);
+    expect((await deserializeRecording(saved[0])).events.map((e) => e.type)).toEqual(['keydown', 'keyup']);
   });
 });
