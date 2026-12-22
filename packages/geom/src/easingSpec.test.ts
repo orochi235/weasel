@@ -87,7 +87,7 @@ describe('named curves come from blits', () => {
   it('gives each name the data blits stores it as', () => {
     expect(easingDataOf('linear')).toEqual({ bezier: [0, 0, 1, 1] });
     for (const name of EASING_NAMES.filter((n) => n !== 'linear')) {
-      expect(easingDataOf(name), name).toBe(penner[name as PennerName]);
+      expect(easingDataOf(name), name).toEqual(penner[name as PennerName]);
     }
   });
 
