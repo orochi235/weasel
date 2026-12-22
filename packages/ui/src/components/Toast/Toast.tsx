@@ -126,6 +126,13 @@ function useTopLayer(on: boolean): RefCallback<HTMLDivElement> {
       return;
     }
     el.setAttribute('popover', 'manual');
-    if (!el.matches(':popover-open')) el.showPopover();
+    if (el.matches(':popover-open')) return;
+    try {
+      el.showPopover();
+    } catch (error) {
+      if (!(error instanceof DOMException) && !(error instanceof (el.ownerDocument.defaultView?.DOMException ?? DOMException))) throw error;
+      if (error.name !== 'InvalidStateError') throw error;
+      el.removeAttribute('popover');
+    }
   }, [on]);
 }
