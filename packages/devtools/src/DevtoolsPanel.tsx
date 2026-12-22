@@ -60,10 +60,10 @@ export function DevtoolsPanel({ transport, tabs, defaultTab, className }: Devtoo
           ))}
         </Tabs>
       ) : (
-        <>
+        <div className={s.emptyBody}>
           <p className={s.empty}>{emptyText(state.status)}</p>
           {state.status === 'error' && <p className={s.reason}>{state.error ?? 'The connection failed.'}</p>}
-        </>
+        </div>
       )}
     </section>
   );
