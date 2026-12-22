@@ -299,7 +299,7 @@ export class WeaselRenderer {
       ...opts, width: device.width, height: device.height, dpr: this.dpr,
       scaleX: device.width / this.widthCss, scaleY: device.height / this.heightCss,
     };
-    this.effectTargets.reclaim();
+    this.effectTargets.reclaim('id');
     res.imageCache.beginOffscreen();
     try {
       return drawIdFrame(gpu, this.effectTargets, res.idComposite, spec, commands, (renderTarget, ids, culled) => drawStream(

@@ -22,16 +22,21 @@ export interface EffectTarget {
   readonly height: number;
 }
 
+type FrameKind = 'color' | 'id';
+const ID_IDLE_FRAMES = 4;
+
 interface Pooled extends EffectTarget {
-  /** Borrowed since the last `reclaim`. */
-  used: boolean;
+  used: Record<FrameKind, boolean>;
+  borrowed: boolean;
 }
 
 export class EffectTargets {
   private all: Pooled[] = [];
   private free: Pooled[] = [];
   /** At a tile bake's start: how many targets there were, and which the last frame borrowed. */
-  private bakeMark: { made: number; used: boolean[] } | null = null;
+  private bakeMark: { made: number; borrowed: boolean[] } | null = null;
+  private frame: FrameKind = 'color';
+  private idIdle = 0;
 
   constructor(private readonly gpu: GpuDevice) {}
 
@@ -46,7 +51,7 @@ export class EffectTargets {
   acquire(width: number, height: number, ids = false): EffectTarget {
     const i = this.free.findIndex((t) => t.width === width && t.height === height && (t.target.ids !== null) === ids);
     const target = i >= 0 ? this.free.splice(i, 1)[0] : this.create(width, height, ids);
-    target.used = true;
+    target.borrowed = true;
     return target;
   }
 
@@ -58,13 +63,18 @@ export class EffectTargets {
   /** At the start of a frame: take back every target still out on loan — a
    *  frame that threw inside a group with effects never released the one it
    *  was drawing into — and free every one the last frame did not borrow. */
-  reclaim(): void {
+  reclaim(frame: FrameKind = 'color'): void {
+    this.idIdle = frame === 'id' ? 0 : this.idIdle + 1;
     const kept: Pooled[] = [];
     for (const t of this.all) {
-      if (t.used) kept.push(t);
+      if (this.frame === 'color') t.used.color = t.borrowed;
+      else t.used.id = t.borrowed;
+      t.borrowed = false;
+      if (this.idIdle >= ID_IDLE_FRAMES) t.used.id = false;
+      if (t.used.color || t.used.id) kept.push(t);
       else this.gpu.deleteTarget(t.target);
-      t.used = false;
     }
+    this.frame = frame;
     this.all = kept;
     this.free = [...kept];
   }
@@ -72,7 +82,7 @@ export class EffectTargets {
   /** Open a tile bake, which draws between frames: no frame's `reclaim` follows it to take back
    *  what it borrowed or free what it made. */
   beginBake(): void {
-    this.bakeMark = { made: this.all.length, used: this.all.map((t) => t.used) };
+    this.bakeMark = { made: this.all.length, borrowed: this.all.map((t) => t.borrowed) };
   }
 
   /** End a tile bake: take back what it still has on loan, as after a throw, and free what it made. */
@@ -82,7 +92,7 @@ export class EffectTargets {
     this.bakeMark = null;
     for (const t of this.all.slice(mark.made)) this.gpu.deleteTarget(t.target);
     this.all.length = mark.made;
-    this.all.forEach((t, i) => { t.used = mark.used[i]!; });
+    this.all.forEach((t, i) => { t.borrowed = mark.borrowed[i]!; });
     this.free = [...this.all];
   }
 
@@ -97,7 +107,7 @@ export class EffectTargets {
 
   private create(width: number, height: number, ids: boolean): Pooled {
     const target = this.gpu.createTarget({ width, height, stencil: true, ids, filter: 'linear' });
-    const made: Pooled = { target, width, height, used: false };
+    const made: Pooled = { target, width, height, used: { color: false, id: false }, borrowed: false };
     this.all.push(made);
     return made;
   }
