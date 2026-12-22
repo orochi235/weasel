@@ -76,7 +76,23 @@ That is his OK to run fix and triage drains (normally each round needs it).
   quantity.units D52). Rulings form: q90–q94 added (routing.interactions D49/D51/D54, ui.components.part3 D72,
   editing.actions.resize D42, devtools D28, core.core.scene.serialization D29/D33/D34); next card is q95. Mike had
   answered nothing new since 2026-12-17 (db `answers`).
-- **Watching:** `/private/tmp/claude-501/s/762872664672/scratchpad/watch.sh` (session 3's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
+- **Session 4 (16:40Z–19:55Z):** landed and pushed devtools.toolkit, renderer.testing_2, renderer.shaders.programs +
+  renderer.cache + renderer.images, kernel3d.lines, text.synthetic, tooltip-zoom + MotifFrame_1, text-dom.harness,
+  routing.interactions, geom.paths.corners, replay, part8_2 + forge.vite.capture, hud.menu.layout + forge. The delve
+  drain (33006) has **exited**; triage is **empty** (passes 3-5 triaged 24 areas, `scour lanes --triage 2`), so every
+  area is now in the fix drain: 627 open over 54 areas at 18:20Z. Ruled: history D35 fix (precedent 10dd276286).
+  Filed in Scour filings: renderer.cache D22, renderer.effects D15, renderer.paints D34/D35, renderer.draw.effects
+  D23/D27; renderer.gpu.webgpu.device D26 beside the WGSL-parser entry. Rulings form: q95-q99 added (next is q100).
+  **In flight at handoff:** ui-logic's landing (fix 945) went red at the gate: `check:idle-deps` (ui-logic still
+  declares `@weasel-js/font`, attributed to ui-logic-b1, which the capstone left out) and `test:smoke:consumer`
+  (unattributed: `@weasel-js/ui` threw loading `@weasel-js/theme/dist/numeric.module.css`, ERR_UNKNOWN_FILE_EXTENSION;
+  ui's modules have composed from it since 2026-11-27, so check whether main itself fails). The capstone is retesting
+  the batch at main's tip 1494d881b4; six landings queue behind its merge lock (ItemList, CurveEditor.views, part3,
+  geom.paths.simplify (repairing 4 overlay browser tests), d3, layers.tiles+serialization, diagram.*). If the retest is
+  red on main alone, fix the smoke on main; then reland ui-logic with the font dep dropped (`scour fix ui-logic --land`).
+  Mistake: session 4 killed two harness git-wrapper shells (67210, 67219) thinking them watch.sh; check a PID's full
+  command line before stopping it.
+- **Watching:** `/private/tmp/claude-501/s/482272298297/scratchpad/watch.sh` (session 4's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
   starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
 ## In flight: working towards a release (2026-12-18)
