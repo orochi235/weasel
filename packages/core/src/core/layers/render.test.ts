@@ -607,3 +607,12 @@ it('warns about standalone screen-space tiling without a host', () => {
     warn.mockRestore();
   }
 });
+
+it('ends a cached entry when drawing the same layer without dependencies', () => {
+  const layer: RenderLayer<null> = { id: 'audit-art', label: 'Art', space: 'screen', draw: () => [] };
+  const cache: LayerCommandCache = new Map();
+  const cached = { ...layer, deps: () => ['static'] };
+  drawLayers([cached], null, {}, undefined, VIEW, DIMS, cache);
+  drawLayers([layer], null, {}, undefined, VIEW, DIMS, cache);
+  expect(cache.has(layer.id)).toBe(false);
+});

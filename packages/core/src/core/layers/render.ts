@@ -237,6 +237,7 @@ export function drawLayers<TData>(
   };
 
   for (const layer of paintedLayers(layers, visibility, order)) {
+    if (!layer.deps) cache?.delete(layer.id);
     const t0 = spans ? clockMs() : 0;
     const cmds = tiledHere(layer) && tiles
       ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError)
@@ -336,6 +337,7 @@ export function drawOneLayer<TData>(
   onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
   tiles?: LayerTiles,
 ): DrawCommand[] {
+  if (!layer.deps) cache?.delete(layer.id);
   if (tiledHere(layer) && tiles) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError);
   return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false);
 }
