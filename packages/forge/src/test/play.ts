@@ -19,7 +19,8 @@ chai.use(JestExtend);
 chai.use(JestChaiExpect);
 chai.use(JestAsymmetricMatchers);
 
-type NegatedMatcher = 'stringContaining' | 'objectContaining' | 'arrayContaining' | 'stringMatching' | 'closeTo' | 'schemaMatching';
+/** The asymmetric matchers that also have a negated form, under `expect.not`. */
+export type NegatedMatcher = 'stringContaining' | 'objectContaining' | 'arrayContaining' | 'stringMatching' | 'closeTo' | 'schemaMatching';
 /** The assertions and asymmetric matchers that work in a story page. */
 export type PlayExpect = Pick<ExpectStatic, NegatedMatcher | 'any' | 'anything' | 'fail'> & {
   <T>(actual: T, message?: string): Assertion<void, T>;
