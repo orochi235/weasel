@@ -50,7 +50,9 @@ export interface D3Binding<TData, TPose, TPayload = Record<string, unknown>, TPa
   /** Emit the diff against the scene as one batched op group. Returns the merged
    *  selection (enter + update). Order of the selection matches the order of the
    *  bound `data` array. A hole in a sparse array is no datum: it is skipped, and the
-   *  index every mapper and the selection see counts only the data present. */
+   *  index every mapper and the selection see counts only the data present.
+   *  To keep the joined pose when a transition is already running, call
+   *  `.join().interrupt()` (or pass the running transition's name to `interrupt`). */
   join(
     this: [TPayloadMapped] extends [true] ? unknown
       : Record<never, never> extends TPayload ? unknown

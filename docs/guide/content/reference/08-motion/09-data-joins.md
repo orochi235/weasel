@@ -97,6 +97,18 @@ Rules that bite:
   `.remove()` a transition holds for it. A node still fading out of an earlier exit rebinds as an update, and its
   exit chain stops for that node without an interrupt.
 
+Running transitions continue writing poses across a join. To snap to the joined poses, interrupt the running
+transition on the returned selection. For an unnamed transition:
+
+```ts
+d3Bind(scene, data, { key: (d) => d.id, animator })
+  .pose((d) => d.pose)
+  .join()
+  .interrupt();
+```
+
+Pass the transition's name to `interrupt(name)` for a named transition.
+
 ### Exit
 
 With `.exit(fn)` the exiting marks stay in the scene, and `fn` is called inside `join()`, after the batch, with a
