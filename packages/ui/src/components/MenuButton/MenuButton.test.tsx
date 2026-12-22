@@ -29,6 +29,21 @@ describe('MenuButton', () => {
     expect(trigger(/Add trial…/)).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('disables a row in place when the caller updates the open menu', () => {
+    const onAction = vi.fn();
+    const { rerender } = render(<MenuButton label="Add trial…" items={ITEMS} onAction={onAction} />);
+    press(trigger(/Add trial…/));
+    const menu = screen.getByRole('menu');
+    rerender(<MenuButton label="Add trial…" items={ITEMS.map((item) => (
+      item.value === 'garden' ? { ...item, disabled: true } : item
+    ))} onAction={onAction} />);
+    const garden = screen.getByRole('menuitem', { name: 'Garden' });
+    expect(screen.getByRole('menu')).toBe(menu);
+    expect(garden).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(garden);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
   it('acts on the row chosen and closes', () => {
     const onAction = vi.fn();
     render(<MenuButton label="Add trial…" items={ITEMS} onAction={onAction} />);

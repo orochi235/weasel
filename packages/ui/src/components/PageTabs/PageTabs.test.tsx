@@ -224,6 +224,22 @@ describe('PageTabs', () => {
     expect(onMove).toHaveBeenCalledWith('a', 2);
   });
 
+  it('drops a right-to-left tab into an intermediate gap', () => {
+    const { onMove } = setup();
+    screen.getByRole('tablist').style.direction = 'rtl';
+    const tabs = screen.getAllByRole('tab');
+    tabs.forEach((el, i) => {
+      const left = (2 - i) * 80;
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+        x: left, y: 0, top: 0, left, right: left + 80, bottom: 30, width: 80, height: 30,
+      } as DOMRect);
+    });
+    fireEvent.pointerDown(tabs[0]!, { pointerId: 1, button: 0, clientX: 200, clientY: 15 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 80, clientY: 15 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 80, clientY: 15 });
+    expect(onMove).toHaveBeenCalledWith('a', 1);
+  });
+
   it('moves a tab one place with Alt+Left and Alt+Right', () => {
     const { onMove } = setup();
     fireEvent.keyDown(tab('Page 2'), { key: 'ArrowRight', altKey: true });
