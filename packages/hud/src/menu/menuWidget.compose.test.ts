@@ -48,3 +48,24 @@ describe('createMenuWidget text input after a reflow', () => {
     expect(heard).toEqual([after.x]);
   });
 });
+
+it('replaces the original selection after a press elsewhere during composition', () => {
+  const writes: string[] = [];
+  const row: MenuEntry = { kind: 'text', key: 'name', label: 'Name', value: 'abcd', set: (text) => writes.push(text) };
+  const w = createMenuWidget({
+    open: { seq: 1, source: 'keyboard', client: { x: 100, y: 100 }, entries: [row] },
+    close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
+  w.onKey!(keydown('Enter'));
+  w.onKey!({ ...keydown('ArrowLeft'), shiftKey: true });
+  w.textInput!.compose('X');
+  const caret = w.textInput!.read()!.rect;
+  const x = caret.x - 22;
+  const y = caret.y + caret.height / 2;
+  w.onPointer({ type: 'down', x, y, native: null });
+  w.onPointer({ type: 'up', x, y, native: null });
+  w.textInput!.insert('Y');
+  w.onKey!(keydown('Enter'));
+  expect(writes).toEqual(['abcY']);
+});

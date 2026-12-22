@@ -7,7 +7,8 @@ import type { HudKeyEvent } from '../widget';
 import { THEME_METRICS as m, outlineFace } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 import { typedLine } from './typedLine';
-import { caretAt } from './valueRows';
+import { caretAt, caretX } from './valueRows';
+import { startEdit } from './textEdit';
 import { textLine } from './textWidth';
 
 /** Text laid out by the renderer in a face whose every glyph is 7 px wide. */
@@ -83,4 +84,20 @@ describe('typedLine', () => {
     const line = typedLine('abc', 100, lineOf('abc'));
     expect([0, 1, 2, 3].map((i) => line.xAt(i))).toEqual([79, 86, 93, 100]);
   });
+});
+
+it.each([
+  { direction: 'ltr', word: 'abc', edge: 80 },
+  { direction: 'rtl', word: 'שלום', edge: 120 },
+] as const)('holds the $direction caret inside the panel when trailing spaces hang', ({ direction, word, edge }) => {
+  const { row } = hebrewRow();
+  const metrics = { ...m, direction };
+  const short = startEdit(row, word + ' ');
+  const long = startEdit(row, word + ' '.repeat(12));
+  const x = (edit: typeof short) => caretX(edit, 200, metrics, lineOf, edge);
+  expect(x(short)).toBeGreaterThan(1);
+  expect(x(short)).toBeLessThan(199);
+  expect(x(long)).toBeGreaterThanOrEqual(1);
+  expect(x(long)).toBeLessThanOrEqual(199);
+  if (direction === 'rtl') expect(x(short)).toBeCloseTo(m.padX + 4 - lineOf(' ').width);
 });

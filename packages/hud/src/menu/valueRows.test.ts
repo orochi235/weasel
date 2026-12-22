@@ -40,7 +40,7 @@ const textRow = (extra: Partial<MenuTextEntry> = {}): MenuTextEntry => ({ ...tex
 
 describe('panelCommands: value rows', () => {
   it('draws a number row as its label, its value and unit, and a step chip either side', () => {
-    const cmds = panelCommands(ctx, b, [zoomRow()], null);
+    const cmds = panelCommands(ctx, { ...b, width: 320 }, [zoomRow()], null);
     expect(textOf(cmds)).toEqual(['Magnification', '8×']);
     const chips = numberChips(b.width, m);
     // One mark per chip: the minus and the plus.
