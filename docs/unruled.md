@@ -555,8 +555,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   enabled outright by a click's point, as Reach is, so the tool keeps the click and the run decides; with
   no click, `enabled` asks whether the press in their params reaches a piece to cut or a set width point to clear, and
   answers `NotApplicable` otherwise. Before, both were always enabled.
-- Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end within float32 rounding of a stroke (1e-6 of
-  its coordinates' magnitude) as already meeting it, so a second Reach is disabled rather than recording
+- Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end on a stroke within the float32 rounding of
+  both paths' stored coordinates as already meeting it, so a second Reach is disabled rather than recording
   an invisible step, after the Align ruling above.
 - Ruled 2026-11-10 (my call, overnight sweep): `toolStacksOf` reports no stack for a stacked set that names no tool, as
   `withoutTools` leaves one cut to nothing: a palette has no button to draw for it.
@@ -1024,7 +1024,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-05 (my call, scour fix 220): `segmentLength(coords, dim, a, b)` is signed, as an integral is: `b` before `a`
   gives minus the length from `b` to `a`, on a curve as a line already did, where a curve read 0.
 - Ruled 2026-11-20 (my call, audit round 49): `joinPaths` gives the joined path the `openFill` its parts holding
-  an open subpath share; where they disagree it takes the first such part's and warns, since one path holds one rule.
+  an open subpath with drawing commands share; where they disagree it takes the first such part's and warns, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no
   `viewBox`, for its percentages and its media and container queries: each side it sizes (an `em` side included), a
   missing one from the `viewBox` aspect. A percentage on a side it leaves unsized still warns and reads its number,
@@ -4119,9 +4119,9 @@ Calls the lanes made without a ruling:
   simulating a reload calls `unmountChartApp` first. Unmounting the earlier app silently was the alternative.
 ## Audit round sixty-nine (2026-11-22): geom paths, part two
 
-- 2026-11-22 (the fixer's call): `resamplePath` places at most 10,000 anchors before tolerance halving. A larger
-  `count` is read as 10,000, and a `spacing` that would place more spreads 10,000 by length; a spacing near 0 had
-  hung the call. Throwing on either was the alternative; a slider dragged toward 0 should not throw. The number is mine.
+- 2026-11-22 (the fixer's call): `resamplePath` caps the requested anchor count at 10,000. A tighter
+  `spacing` uses the same target, spread by length. Fixed anchors always stay, and they or tolerance halving can
+  take the result past the target. A spacing near 0 had hung the call. Throwing on either was the alternative; a slider dragged toward 0 should not throw. The number is mine.
 ## Audit round sixty-nine (2026-11-22): labkit.config
 
 - 2026-11-22 (the fixer's call): `configFromPrefs` (`f.prefs`) merges a group's `object` leaf with the dotted keys

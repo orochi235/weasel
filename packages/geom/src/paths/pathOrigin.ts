@@ -125,10 +125,11 @@ export function joinPathsFrom(
     commands.set(p.commands.subarray(skip), ci); ci += p.commands.length - skip;
     coords.set(sameOrigin(p.origin, origin) ? p.coords : coordsFrom(origin, worldCoords(p)), ki); ki += p.coords.length;
   });
-  const corners = joinedCorners(parts, leads);
+  const joined: PolygonPath = { kind: 'polygon', commands, coords, fillRule: 'nonzero' };
+  const corners = joinedCorners(parts, leads, joined);
   const openFill = joinedOpenFill(parts);
   return {
-    kind: 'polygon', commands, coords, fillRule: 'nonzero',
+    ...joined,
     ...(openFill !== undefined ? { openFill } : {}),
     ...(corners ? { corners } : {}),
     ...(origin ? { origin } : {}),
@@ -169,30 +170,32 @@ function joinedOrigin(parts: readonly PolygonPath[], nk: number): Origin {
   return fits ? first : originFor(world);
 }
 
-function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[]): (CornerSpec | null)[] | undefined {
+function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[], joined: PolygonPath): (CornerSpec | null)[] | undefined {
   if (!parts.some((p) => p.corners)) return undefined;
   const next: (CornerSpec | null)[] = [];
-  let offset = 0;
-  for (const [i, p] of parts.entries()) {
-    // An `M` given to a part numbers its start, an anchor no index numbered alone.
-    if (leads[i].move) offset++;
-    const flat = flatAnchorIndices(p);
-    const specs = p.corners;
-    if (specs) for (let j = 0; j < specs.length; j++) if (specs[j]) next[offset + j] = specs[j];
-    let count = 0;
-    for (let k = 0; k < flat.length; k++) count = Math.max(count, flat[k] + 1);
-    offset += count;
+  const joinedFlat = flatAnchorIndices(joined);
+  let command = 0;
+  for (const [i, part] of parts.entries()) {
+    if (leads[i].move) command++;
+    const sourceFlat = flatAnchorIndices(part);
+    for (const source of sourceFlat) {
+      const target = joinedFlat[command++];
+      const spec = part.corners?.[source];
+      if (!spec || target < 0 || next[target]) continue;
+      while (next.length < target) next.push(null);
+      next[target] = spec;
+    }
   }
   return compactCorners(next);
 }
 
-/** Whether a subpath of `commands` is left without the `Z` that closes it. */
+/** Whether a subpath draws a segment without the `Z` that closes it. */
 function holdsOpenSubpath(commands: Uint8Array): boolean {
   let open = false;
   for (let i = 0; i < commands.length; i++) {
     const c = commands[i];
     if (c === PATH_Z) open = false;
-    else if (c === PATH_M && open) return true;
+    else if (c === PATH_M) { if (open) return true; }
     else open = true;
   }
   return open;

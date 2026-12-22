@@ -46,3 +46,17 @@ describe('simplifySubpath', () => {
     expect(out.filter((a) => a.x === 0 && a.y === 0)).toHaveLength(1);
   });
 });
+
+it('carries a corner spec across an interior coincident stop', () => {
+  const sub: PenAnchor[] = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0, corner: ROUND }, { x: 10, y: 10 }];
+  for (const result of [simplifySpan(sub, false, 0, 3, 0.5), simplifySubpath(sub, false, 0.5)]) {
+    expect(result.find((a) => a.x === 10 && a.y === 0)?.corner).toEqual(ROUND);
+  }
+});
+
+it('carries a corner spec from a skipped closing stop onto the seam', () => {
+  const sub: PenAnchor[] = [
+    { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 0, corner: ROUND },
+  ];
+  expect(simplifySubpath(sub, true, 0.5)[0].corner).toEqual(ROUND);
+});

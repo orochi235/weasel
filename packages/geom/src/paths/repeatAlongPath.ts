@@ -52,7 +52,8 @@ export interface RepeatStation {
 export function stationsAlongPath(path: Path, opts: RepeatAlongPathOptions = {}, size = 0): RepeatStation[] {
   const shape = pathShape(path, opts.flattenTolerance === undefined ? {} : { flattenTolerance: opts.flattenTolerance });
   if (shape === null) return [];
-  const { length: L, closed } = shape;
+  const { length: L } = shape;
+  const closed = shape.closed && L > 0;
   const { n, gap, stacked, lead } = layout(L, closed, Math.max(size, 0), opts);
   if (n === 0) return [];
   const align = stacked ? 'center' : opts.align ?? 'start';
@@ -64,7 +65,7 @@ export function stationsAlongPath(path: Path, opts: RepeatAlongPathOptions = {},
   return places.filter((p) => p.clipped !== 'past').map(({ point, tangent, center }) => ({
     point,
     angle: Math.atan2(tangent.y, tangent.x),
-    distance: closed && L > 0 ? wrapPositive(center, L) : center,
+    distance: closed ? wrapPositive(center, L) : center,
   }));
 }
 

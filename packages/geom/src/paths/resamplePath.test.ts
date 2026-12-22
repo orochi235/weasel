@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PATH_L } from '../commands';
 import type { PolygonPath } from '../path';
 import { ellipsePath } from './builder';
 import { isAnchorSmooth, pathToAnchors } from './anchors';
@@ -6,7 +7,7 @@ import { pathFromD } from './pathFromD';
 import { pointAlongPath } from './pathAt';
 import { pathDistanceToPoint } from './pathDistance';
 import { arcRun } from './arcRun';
-import { resamplePath } from './resamplePath';
+import { resamplePath, resamplePathTracked } from './resamplePath';
 
 function polygon(d: string): PolygonPath {
   const path = pathFromD(d);
@@ -138,4 +139,41 @@ describe('resamplePath on a one-anchor loop', () => {
     expect(anchors[0]).toHaveLength(8);
     expect(deviation(loop, out)).toBeLessThan(0.5);
   });
+});
+
+it.each([
+  ['open controls', polygon('M0 0 C10 20 20 20 30 0'), 2],
+  ['closing controls and vertex', polygon('M0 0 C10 0 10 10 0 10 C-10 10 -10 0 0 0 Z'), 2],
+  ['implicit start', { ...polygon('M0 0 L100 0'), commands: Uint8Array.of(PATH_L), coords: Float32Array.of(100, 0) }, 3],
+] as const)('tracks every stored point for %s', (scenario, source, count) => {
+  const { path, origins } = resamplePathTracked(source, { count });
+  expect(origins).toHaveLength(path.coords.length / 2);
+  for (const origin of origins) {
+    expect(origin).not.toBeNull();
+    for (const index of [origin!.a, origin!.b]) {
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(index).toBeLessThan(source.coords.length / 2);
+    }
+  }
+  if (scenario === 'closing controls and vertex') expect(origins.at(-1)?.a).toBe(source.coords.length / 2 - 1);
+  if (scenario === 'open controls') expect(origins.map((origin) => origin!.a)).toEqual(
+    Array.from({ length: source.coords.length / 2 }, (_, i) => i),
+  );
+});
+
+it('retains fixed corners beyond the spacing budget', () => {
+  const points = Array.from({ length: 10_001 }, (_, i) => `${i} ${i % 2}`);
+  const source = polygon(`M${points.join(' L')}`);
+  expect(resamplePath(source, { spacing: 0.1 }).coords).toEqual(source.coords);
+});
+
+it('retains both handles at a smooth collinear cubic join', () => {
+  const source = polygon('M0 0 C10 0 20 0 30 0 C40 0 50 0 60 0');
+  expect(isAnchorSmooth(pathToAnchors(resamplePath(source, { count: 3 })).anchors[0][1])).toBe(true);
+});
+
+it('fits collinear reversals in their original travel order', () => {
+  const source = polygon('M0 0 L100 0 L20 0 L120 0');
+  const result = resamplePath(source, { count: 2, keepCorners: false });
+  expect(gaps(result).reduce((sum, length) => sum + length, 0)).toBeGreaterThan(275);
 });

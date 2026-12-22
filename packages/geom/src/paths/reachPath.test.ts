@@ -183,3 +183,25 @@ describe('an empty subpath (a bare M)', () => {
     expect(openEndRay(path, { sub: 1, end: 'first' })).toEqual({ at: { x: 0, y: 0 }, dir: { x: -1, y: 0 } });
   });
 });
+
+it.each([
+  ['last', 'M-30 50 C-20 1.5 -10 0 0 0 C0 0 0 0 0 0'],
+  ['first', 'M0 0 C0 0 0 0 0 0 C-10 0 -20 1.5 -30 50'],
+] as const)('ignores a full turn back to its own %s end beyond a zero-extent cubic', (end, d) => {
+  expect(reachToMeet(pathFromD(d), [], { sub: 0, end }, { mode: 'curvature' })).toBeNull();
+});
+
+it('measures and caps the drawn length of a quarter turn', () => {
+  const source = pathFromD('M-30 1.5 C-20 1.5 -10 0 0 0');
+  const wall = pathFromD('M90 100 H110');
+  const end = { sub: 0, end: 'last' } as const;
+  expect(reachToMeet(source, [wall], end, { mode: 'curvature' })?.distance).toBeCloseTo(157.102, 2);
+  expect(reachToMeet(source, [wall], end, { mode: 'curvature', maxDistance: 157.09 })).toBeNull();
+});
+
+it('meets a distinct stroke just ahead of a wide path', () => {
+  const path: PolygonPath = { kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L),
+    coords: Float32Array.of(0, 0, 100000, 0), fillRule: 'nonzero' };
+  const hit = reachToMeet(path, [pathFromD('M100000.05 -10 V10')], { sub: 0, end: 'last' });
+  expect(hit?.distance).toBeCloseTo(0.05, 2);
+});

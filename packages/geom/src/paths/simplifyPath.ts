@@ -135,18 +135,26 @@ function fitStops(sub: PenAnchor[], stops: readonly number[], tol: number, out: 
   // last run that does fit is the one that closes on the first anchor.
   let lastFitted = runs.length - 1;
   while (lastFitted >= 0 && runs[lastFitted].length < 2) lastFitted--;
-  for (let k = 0; k + 1 < stops.length; k++) {
+  if (lastFitted < 0) return;
+  let groupStart = 0;
+  for (let k = 0; k <= runs.length; k++) {
     const pts = runs[k];
-    if (pts.length < 2) continue;
-    const last = closing && k === lastFitted;
-    const fresh = out.length === 0;
-    fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, last);
-    // Skipped runs before the first fit sit on its start: the earliest stop there with a corner gives it.
-    if (fresh) for (let j = k; j >= 0; j--) keepCorner(out[0], sub[stops[j] % n]);
-    if (!last) keepCorner(out[out.length - 1], sub[stops[k + 1] % n]);
+    if (pts && pts.length < 2) continue;
+    if (pts && out.length === 0) out.push({ x: pts[0].x, y: pts[0].y });
+    const seam = closing && !pts;
+    const anchor = seam ? out[0] : out[out.length - 1];
+    const latest = !closing && !pts;
+    if (!seam || !anchor.corner) {
+      for (let j = groupStart; j <= k; j++) {
+        const stop = latest ? j : k + groupStart - j;
+        keepCorner(anchor, sub[stops[stop] % n]);
+      }
+    }
+    if (pts) {
+      fitPointRun(pts, unit(sub2(pts[1], pts[0])), unit(sub2(pts[pts.length - 2], pts[pts.length - 1])), tol, out, closing && k === lastFitted);
+    }
+    groupStart = k + 1;
   }
-  // And skipped runs after the last fit sit on its end, which the latest stop there with a corner gives.
-  if (!closing && out.length > 0) for (let j = lastFitted + 2; j < stops.length; j++) keepCorner(out[out.length - 1], sub[stops[j] % n]);
 }
 
 /** Whether the path turns at `sub[i]` by more than the corner angle. */

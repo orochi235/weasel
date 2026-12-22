@@ -3,25 +3,25 @@
  * curves refitted through them.
  */
 import type { PolygonPath } from '../path';
-import { nearestOnCubic, nearestOnSegment } from '../nearest';
-import { anchorsToPath, isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
-import { anchorPointIndices, type PointOrigin } from './anchorOrigins';
+import { nearestOnCubic, nearestOnSegment, type CurveNearest } from '../nearest';
+import { isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
+import { heldBy, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
-import type { Point } from './cubicMath';
+import { cubicPointAt, type Point } from './cubicMath';
 import { fitCubicWithTangents } from './schneiderFit';
 
 /** Options for {@link resamplePath}. */
 export interface ResamplePathOptions {
-  /** How many anchors the result holds across all its subpaths, at most
-   *  10,000. Default, and for a count that is not a finite number: as many as
-   *  `path` has. Ignored when `spacing` is given. */
+  /** Target anchor count across all subpaths, capped at 10,000. Defaults to the
+   *  source count for an omitted or nonfinite value. Ignored when positive
+   *  `spacing` is given. Fixed corners, open ends, and subpaths with no
+   *  segments are kept even above the cap, and tolerance can add anchors. */
   count?: number;
-  /** The distance along the path between neighboring anchors, in path units.
-   *  Each run between fixed anchors is cut into the whole number of equal
-   *  pieces nearest this. A spacing that would place more than 10,000 anchors
-   *  places 10,000, spread by length. */
+  /** Target distance in path units between neighboring anchors. Each run
+   *  between fixed anchors is cut into the nearest whole number of equal
+   *  pieces. A request above 10,000 uses the same capped target as `count`. */
   spacing?: number;
   /** Keep every corner anchor (`isAnchorSmooth` false) where it is, with its
    *  corner, and resample the runs between. Default `true`. Open ends are
@@ -69,14 +69,19 @@ export function resamplePathTracked(
   allocate(spansBySub, fixedBySub, opts, anchors, closed, segmented);
 
   const out: PenAnchor[][] = [];
-  const sourcePoints = anchorPointIndices(path);
-  const placements: PointOrigin[] = [];
-  let offset = 0;
+  const sources = heldBy(path, { anchors, closed });
+  const held: (ReturnType<typeof heldBy>[number][number] | undefined)[] = [];
+  const placements: (PointOrigin | null)[] = [];
   anchors.forEach((sub, s) => {
-    const base = offset;
-    offset += sub.length;
-    const point = (index: number) => sourcePoints[base + index % sub.length];
-    const keep = (index: number) => placements.push({ a: point(index), b: point(index), t: 0 });
+    const source = sources[s];
+    const point = (index: number) => source[index % sub.length].point;
+    const fallback = source.find((entry) => entry.point >= 0)?.point ?? source[0]?.closing ?? -1;
+    const keep = (index: number) => {
+      const entry = source[index % sub.length];
+      held.push(entry);
+      const a = entry.point < 0 ? fallback : entry.point;
+      placements.push(a < 0 ? null : { a, b: a, t: 0, ...(entry.point < 0 ? { made: true } : {}) });
+    };
     if (!segmented[s]) {
       sub.forEach((_, index) => keep(index));
       out.push(sub);
@@ -98,18 +103,22 @@ export function resamplePathTracked(
         const index = firstAbove(joints, station);
         const from = joints[index - 1] ?? 0;
         const to = joints[index] ?? length;
-        const a = point(span.start + index);
-        const b = point(span.start + index + 1);
-        placements.push({ a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
+        if (index > 0 && station === from) {
+          keep(span.start + index);
+          return;
+        }
+        const left = point(span.start + index);
+        const right = point(span.start + index + 1);
+        const a = left >= 0 ? left : right >= 0 ? right : fallback;
+        const b = right >= 0 ? right : a;
+        held.push(undefined);
+        placements.push(a < 0 ? null : { a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
       });
       if (!closing) keepCorner(result[result.length - 1], sub[fixed[k + 1]]);
     });
     out.push(result);
   });
-  const next = anchorsToPath(out, closed, path);
-  const origins = Array.from<PointOrigin | null>({ length: next.coords.length / 2 }).fill(null);
-  anchorPointIndices(next).forEach((point, index) => { origins[point] = placements[index]; });
-  return { path: next, origins };
+  return writeTrackedAnchors(path, { anchors: out, closed }, held, placements);
 }
 
 /** Indices of the anchors of `sub` that stay where they are, ascending. */
@@ -220,14 +229,17 @@ function fitPiece(
   const e = samples[samples.length - 1];
   const tStart = run.headingAt(s0);
   const into = run.headingAt(s1, true);
-  if (headsAlong(tStart, a, e) && headsAlong(into, a, e)
-    && worst(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y).distance) <= tol) {
+  if (!run.hasCurve(s0, s1) && headsAlong(tStart, a, e) && headsAlong(into, a, e)
+    && withinInOrder(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y),
+      (t) => ({ x: lerp(a.x, e.x, t), y: lerp(a.y, e.y, t) }), tol)) {
     out.push({ end: e, station: s1 });
     return;
   }
   const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params: at, passes: 3 });
-  const err = worst(samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y).distance);
-  if (err > tol && depth < MAX_HALVINGS) {
+  if (depth < MAX_HALVINGS && !withinInOrder(
+    samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y),
+    (t) => cubicPointAt(a, cp1, cp2, e, t), tol,
+  )) {
     const mid = (s0 + s1) / 2;
     fitPiece(run, s0, mid, tol, depth + 1, out);
     fitPiece(run, mid, s1, tol, depth + 1, out);
@@ -264,9 +276,18 @@ function headsAlong(heading: Point, a: Point, e: Point): boolean {
   return (heading.x * (e.x - a.x) + heading.y * (e.y - a.y)) / len > 1 - 1e-6;
 }
 
-function worst(samples: readonly Point[], dist: (p: Point) => number): number {
-  let max = 0;
-  for (let i = 1; i < samples.length - 1; i++) max = Math.max(max, dist(samples[i]));
-  return max;
+function withinInOrder(
+  samples: readonly Point[], nearest: (p: Point) => CurveNearest, pointAt: (t: number) => Point, tol: number,
+): boolean {
+  let reached = 0;
+  for (let i = 1; i < samples.length - 1; i++) {
+    const sample = samples[i];
+    const hit = nearest(sample);
+    if (hit.distance > tol) return false;
+    if (hit.t < reached) {
+      const point = pointAt(reached);
+      if (Math.hypot(point.x - sample.x, point.y - sample.y) > tol) return false;
+    } else reached = hit.t;
+  }
+  return true;
 }
-
