@@ -34,7 +34,7 @@ afterEach(() => {
 
 function Exiting({ open }: { open: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const exiting = useExitAnimation(ref, open);
+  const { exiting } = useExitAnimation(ref, open);
   return <div ref={ref} data-testid="overlay" data-exiting={exiting || undefined} />;
 }
 
@@ -65,4 +65,37 @@ describe('useEnterAnimation', () => {
     expect(entry.cancel).not.toHaveBeenCalled();
     expect(view.getByTestId('overlay').hasAttribute('data-entering')).toBe(true);
   });
+});
+
+it('cancels pre-placement transitions from the overlay document', () => {
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
+  const frame = iframe.contentDocument!.defaultView!;
+  class FrameTransition extends FakeTransition {}
+  const placing = new FrameTransition(200);
+  vi.stubGlobal('CSSTransition', class {});
+  Object.defineProperty(frame, 'CSSTransition', { value: FrameTransition });
+  Object.defineProperty(frame.HTMLElement.prototype, 'getAnimations', { value: () => [placing] });
+  const view = render(<Entering ready={false} />, { container: frame.document.body.appendChild(frame.document.createElement('div')) });
+  view.rerender(<Entering ready />);
+  expect(placing.cancel).toHaveBeenCalled();
+  view.unmount();
+  iframe.remove();
+});
+
+it('does not wait for an animation that was already running before exit', () => {
+  const highlight = new FakeTransition(2000);
+  animate(() => [highlight]);
+  const view = render(<Exiting open />);
+  view.rerender(<Exiting open={false} />);
+  expect(view.getByTestId('overlay').hasAttribute('data-exiting')).toBe(false);
+});
+
+it('waits for a finite animation started by the exit styles', () => {
+  const highlight = new FakeTransition(2000);
+  const exit = new FakeTransition(100);
+  animate((el) => el.hasAttribute('data-exiting') ? [highlight, exit] : [highlight]);
+  const view = render(<Exiting open />);
+  view.rerender(<Exiting open={false} />);
+  expect(view.getByTestId('overlay').hasAttribute('data-exiting')).toBe(true);
 });

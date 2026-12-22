@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 
 /**
@@ -16,31 +16,46 @@ export function useEnterAnimation(ref: RefObject<HTMLElement | null>, ready = tr
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el || !('getAnimations' in el)) return;
+    const Transition = el.ownerDocument.defaultView?.CSSTransition;
+    if (!Transition) return;
     const mark = el.getAttribute('data-entering');
     if (mark !== null) el.removeAttribute('data-entering');
-    for (const animation of el.getAnimations()) if (animation instanceof CSSTransition) animation.cancel();
+    for (const animation of el.getAnimations()) if (animation instanceof Transition) animation.cancel();
     if (mark !== null) el.setAttribute('data-entering', mark);
   }, [ref, active]);
   useAnimationEnd(ref, active, useCallback(() => setEntering(false), []));
   return active;
 }
 
-/** True from when `open` turns false until the exit animation it starts is done; the overlay stays mounted while it is. */
-export function useExitAnimation(ref: RefObject<HTMLElement | null>, open: boolean): boolean {
-  const [state, setState] = useState<'open' | 'exiting' | 'closed'>(open ? 'open' : 'closed');
-  if (state === 'open' && !open) setState('exiting');
-  else if (state !== 'open' && open) setState('open');
-  const exiting = state === 'exiting';
-  useAnimationEnd(ref, exiting, useCallback(() => setState((s) => (s === 'exiting' ? 'closed' : s)), []));
-  return exiting;
+/** Holds an overlay through the finite animations started by its exit styles. */
+export function useExitAnimation(ref: RefObject<HTMLElement | null>, open: boolean) {
+  const [state, setState] = useState(open ? 'open' : 'closed');
+  const beforeExit = useRef<WeakSet<Animation>>(undefined);
+  if (state !== 'open' && open) setState('open');
+  const exiting = !open && state === 'exiting';
+  useLayoutEffect(() => {
+    if (open || state !== 'open') return;
+    beforeExit.current = new WeakSet(animationsOf(ref.current));
+    // The DOM snapshot must precede exit styles, and both commits must happen before paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState('exiting');
+  }, [open, ref, state]);
+  useAnimationEnd(ref, exiting, useCallback(() => setState((s) => (s === 'exiting' ? 'closed' : s)), []), beforeExit);
+  return { exiting, mounted: open || state !== 'closed' };
 }
 
-function useAnimationEnd(ref: RefObject<HTMLElement | null>, active: boolean, onEnd: () => void): void {
+const animationsOf = (el: HTMLElement | null): Animation[] => el?.getAnimations?.() ?? [];
+
+function useAnimationEnd(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+  onEnd: () => void,
+  prior?: RefObject<WeakSet<Animation> | undefined>,
+): void {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el) return;
-    // jsdom's elements have no `getAnimations`.
-    const animations = 'getAnimations' in el ? el.getAnimations().filter(ends) : [];
+    const animations = animationsOf(el).filter((animation) => !prior?.current?.has(animation) && ends(animation));
     if (animations.length === 0) {
       onEnd();
       return;
@@ -52,7 +67,7 @@ function useAnimationEnd(ref: RefObject<HTMLElement | null>, active: boolean, on
     return () => {
       canceled = true;
     };
-  }, [ref, active, onEnd]);
+  }, [ref, active, onEnd, prior]);
 }
 
 /** Whether `animation` will finish by itself: running, and not repeating forever, as a spinner's does. */

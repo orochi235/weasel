@@ -9,8 +9,7 @@ const NATIVE: CheckVisibilityOptions = { visibilityProperty: true, checkVisibili
  *  `el` as it will be drawn then; where `checkVisibility` is missing (jsdom), only they are read anyway. */
 export const isRendered = (el: HTMLElement, within?: Element | null): boolean => {
   if (el.localName === 'area') {
-    const image = imageOfArea(el);
-    return image !== null && isRendered(image, within);
+    return areaIsRendered(el, within);
   }
   if (typeof el.checkVisibility === 'function') {
     if (el.checkVisibility(NATIVE)) return true;
@@ -25,23 +24,26 @@ function drawnBelow(el: HTMLElement, within: Element | null | undefined): boolea
   if (!el.isConnected) return false;
   if (!view) return true;
   const own = view.getComputedStyle(el);
-  if (own.visibility !== 'visible' || own.display === 'none') return false;
-  for (let at = drawnParentOf(el); at && at !== within; at = drawnParentOf(at)) {
+  if (own.display === 'none') return false;
+  const hidden = own.visibility !== 'visible';
+  if (hidden && !within) return false;
+  let at = drawnParentOf(el);
+  for (; at && at !== within; at = drawnParentOf(at)) {
     const style = view.getComputedStyle(at);
     // `content-visibility: hidden` lays the ancestor out but skips drawing what it holds.
+    if (hidden && style.visibility !== own.visibility) return false;
     if (style.display === 'none' || style.getPropertyValue('content-visibility') === 'hidden') return false;
   }
-  return true;
+  return !hidden || (at !== null && view.getComputedStyle(at).visibility === own.visibility);
 }
 
-/** The image whose `usemap` names the `<map>` holding `area`, or null where none does. */
-function imageOfArea(area: HTMLElement): HTMLElement | null {
+function areaIsRendered(area: HTMLElement, within?: Element | null): boolean {
   const map = area.closest('map');
   const name = map?.getAttribute('name') || map?.id;
-  if (!name) return null;
-  const ref = `#${name}`.toLowerCase();
+  if (!name) return false;
+  const ref = `#${name}`;
   for (const img of (area.getRootNode() as ParentNode).querySelectorAll<HTMLElement>('img[usemap]')) {
-    if (img.getAttribute('usemap')!.toLowerCase() === ref) return img;
+    if (img.getAttribute('usemap') === ref && isRendered(img, within)) return true;
   }
-  return null;
+  return false;
 }

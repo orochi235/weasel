@@ -3,7 +3,7 @@ import { useLatest, useVisibleRaf, watchResize } from '@weasel-js/react';
 import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuRect } from '@weasel-js/menu';
 import type { OpenMenu } from '@weasel-js/routing';
 import { inlineDirection } from '../../useRovingTabIndex';
-import { blockFrame, clientToBlock, containingBlock } from '../../overlays/blockFrame';
+import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, rectInLocalUnits } from '../../overlays/blockFrame';
 import { byIdNear, viewOf } from './menuDom';
 
 export function usePanelPlacement(
@@ -79,18 +79,23 @@ function rectOf({ x, y, width, height }: DOMRect): MenuRect {
 }
 
 function placePanel(el: HTMLElement, bounds: MenuRect, open: OpenMenu, under: MenuRect | undefined, row: MenuRect | null): MenuRect {
-  const frame = blockFrame(containingBlock(el));
-  const maxWidth = `${bounds.width / frame.scaleX}px`;
-  const maxHeight = `${bounds.height / frame.scaleY}px`;
+  const frame = blockFrame(containingBlock(el), el);
+  const local = rectInLocalUnits(new DOMRect(0, 0, bounds.width, bounds.height), 0, 0, frame);
+  const maxWidth = `${local.width}px`;
+  const maxHeight = `${local.height}px`;
   const style = el.style;
   if (style.getPropertyValue('--menu-max-width') !== maxWidth) style.setProperty('--menu-max-width', maxWidth);
   if (style.getPropertyValue('--menu-max-height') !== maxHeight) style.setProperty('--menu-max-height', maxHeight);
-  const size = { width: el.offsetWidth * frame.scaleX, height: el.offsetHeight * frame.scaleY };
+  const drawn = rectInClientUnits(new DOMRect(0, 0, el.offsetWidth, el.offsetHeight), frame);
+  const size = { width: drawn.width, height: drawn.height };
   const dir = open.dir ?? inlineDirection(el);
   const at = row ? placeSubmenu(size, row, bounds, dir)
     : under ? placeMenuUnder(size, under, bounds, open.side, dir)
       : placeMenu(size, open.client, bounds, dir);
-  const own = clientToBlock(at, frame);
+  const own = clientToBlock({
+    x: at.x - (drawn.left - frame.left),
+    y: at.y - (drawn.top - frame.top),
+  }, frame);
   const left = `${own.x}px`;
   const top = `${own.y}px`;
   if (style.left !== left) style.left = left;

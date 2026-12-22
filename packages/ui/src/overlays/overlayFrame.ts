@@ -2,7 +2,7 @@ import { isContainingBlock } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockFrame, clientToBlock, containingBlock, isScaled, realRect, zoomOf, type BlockFrame } from './blockFrame';
+import { blockForChildOf, blockFrame, containingBlock, isScaled, rectInClientUnits, rectInLocalUnits, zoomOf, type BlockFrame } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -27,14 +27,6 @@ const BOUNDARIES = new WeakMap<HTMLElement, HTMLElement>();
 const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.has(el);
 
 /** The containing block an absolutely positioned child of `el` would have. */
-function blockForChildOf(el: Element): Element {
-  const root = el.ownerDocument.documentElement;
-  for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
-    if (isContainingBlock(at, 'absolute')) return at;
-  }
-  return root;
-}
-
 interface Region {
   left: number;
   top: number;
@@ -58,24 +50,20 @@ function visibleRegion(block: Element): Region {
     const paint = /paint|strict|content/.test(style.contain ?? '') || (visibility !== '' && visibility !== 'visible');
     const clipX = paint || style.overflowX !== 'visible';
     const clipY = paint || style.overflowY !== 'visible';
-    if ((clipX || clipY) && isHtmlElement(at) && at.offsetWidth > 0 && at.offsetHeight > 0) {
-      const rect = realRect(at);
-      const sx = rect.width / at.offsetWidth;
-      const sy = rect.height / at.offsetHeight;
+    if ((clipX || clipY) && isHtmlElement(at)) {
+      const padding = rectInClientUnits(new DOMRect(at.clientLeft, at.clientTop, at.clientWidth, at.clientHeight), blockFrame(at));
       if (clipX) {
-        const left = rect.left + at.clientLeft * sx;
-        seen.left = Math.max(seen.left, left);
-        seen.right = Math.min(seen.right, left + at.clientWidth * sx);
+        seen.left = Math.max(seen.left, padding.left);
+        seen.right = Math.min(seen.right, padding.right);
       }
       if (clipY) {
-        const top = rect.top + at.clientTop * sy;
-        seen.top = Math.max(seen.top, top);
-        seen.bottom = Math.min(seen.bottom, top + at.clientHeight * sy);
+        seen.top = Math.max(seen.top, padding.top);
+        seen.bottom = Math.min(seen.bottom, padding.bottom);
       }
     }
     const parent = drawnParentOf(at);
     if (style.position === 'fixed') at = parent && fixedBlockFrom(parent);
-    else if (style.position === 'absolute') at = parent && blockForChildOf(parent);
+    else if (style.position === 'absolute') at = parent && blockForChildOf(parent, parent.ownerDocument);
     else at = parent;
   }
   return seen;
@@ -132,7 +120,7 @@ export function overlayFrameFor(container: Element | null | undefined): HTMLElem
   if (isFrame(container)) return container;
   // A positioned body is a containing block like any other, whose offset React Aria reads as the viewport's; and a
   // zoom above an overlay laid out against the viewport still zooms its offsets.
-  if (blockForChildOf(container) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
+  if (blockForChildOf(container, container.ownerDocument) === container.ownerDocument.documentElement && zoomOf(container) === 1) return null;
   return FRAMES(container);
 }
 
@@ -164,17 +152,16 @@ export function holdOverlayFrame(container: Element, frame: HTMLElement): () => 
  */
 export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTMLElement): DOMRect {
   const container = frame.parentElement;
-  frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container))));
+  frame.classList.toggle(s.fixed, !container || !isScaled(blockFrame(blockForChildOf(container, container.ownerDocument))));
   const blockEl = containingBlock(frame);
   const block = blockFrame(blockEl, frame);
   const seen = visibleRegion(blockEl);
-  // React Aria floors a placement in the frame's px; on a whole px of the block, that lands on the block's own grid.
-  const exact = clientToBlock({ x: seen.left, y: seen.top }, block);
+  const visible = new DOMRect(seen.left, seen.top, Math.max(0, seen.right - seen.left), Math.max(0, seen.bottom - seen.top));
+  const local = rectInLocalUnits(visible, block.left, block.top, block);
+  const exact = { x: local.x - block.insetLeft, y: local.y - block.insetTop };
+  // React Aria floors placement in frame px, so put the frame itself on the block's grid.
   const corner = { x: Math.floor(exact.x), y: Math.floor(exact.y) };
-  const size = {
-    width: Math.max(0, seen.right - seen.left) / block.scaleX + exact.x - corner.x,
-    height: Math.max(0, seen.bottom - seen.top) / block.scaleY + exact.y - corner.y,
-  };
+  const size = { width: local.width + exact.x - corner.x, height: local.height + exact.y - corner.y };
   frame.style.left = `${corner.x}px`;
   frame.style.top = `${corner.y}px`;
   frame.style.width = `${size.width}px`;
@@ -187,16 +174,12 @@ export function targetInFrame(rect: DOMRectReadOnly, target: Element, frame: HTM
  *  is not fixed. */
 function rectInFrame(rect: DOMRectReadOnly, el: Element, frame: HTMLElement, block: BlockFrame): DOMRect {
   const root = frame.ownerDocument.documentElement;
-  const at = realRect(frame);
+  const at = blockFrame(frame);
   const fixed = getComputedStyle(el).position === 'fixed';
   const shiftX = fixed ? 0 : root.clientLeft - root.scrollLeft;
   const shiftY = fixed ? 0 : root.clientTop - root.scrollTop;
-  return new DOMRect(
-    (rect.left - at.left) / block.scaleX + shiftX,
-    (rect.top - at.top) / block.scaleY + shiftY,
-    rect.width / block.scaleX,
-    rect.height / block.scaleY,
-  );
+  const local = rectInLocalUnits(rect, at.left, at.top, block);
+  return new DOMRect(local.x + shiftX, local.y + shiftY, local.width, local.height);
 }
 
 /** A stand-in in `frame` for `boundary`, which {@link boundaryInFrame} describes. */
