@@ -113,7 +113,7 @@ type Axis = 'x' | 'y';
 /** The pieces of a bar along its own run, in order: their extent along it and across it. */
 function barPieces(face: CutBarFace, m: CutPartMetrics, axis: Axis, env: MeasureEnv) {
   const label = face.label ? collapseLabelWhitespace(face.label) : '';
-  const text = label ? env.text(label, m.labelFont).width : 0;
+  const text = label ? env.text(label, axis === 'x' ? { ...m.labelFont, vertical: true } : m.labelFont).width : 0;
   const xs = m.labelFont.size;
   // A column's grip is turned a quarter by a transform, which leaves its layout box upright: 10 tall, 5 wide.
   const grip = axis === 'y' ? { along: CUT_GRIP_SIZE / 2, across: CUT_GRIP_SIZE } : { along: CUT_GRIP_SIZE, across: CUT_GRIP_SIZE / 2 };

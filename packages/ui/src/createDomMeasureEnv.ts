@@ -1,11 +1,11 @@
 import { serializeFontFamilies } from '@weasel-js/font';
 import type { Ref } from 'react';
-import type { MeasureEnv } from '@weasel-js/ui-logic';
+import type { FontSpec, MeasureEnv } from '@weasel-js/ui-logic';
 import { measureContextIn } from './measureContext';
 
 /**
  * A DOM {@link MeasureEnv}: tokens as `element` computes them, so a theme or a per-instance override in scope there
- * is read, text measured by the browser's own fonts on a canvas, and the direction it computes. Measure from any element inside the themed
+ * is read, text measured with the browser's own fonts, and the direction it computes. Measure from any element inside the themed
  * root, or read its inline declarations before it is mounted. In a document with no window (one `createHTMLDocument` made) no token or family
  * is set.
  */
@@ -26,18 +26,47 @@ export function createDomMeasureEnv(element: Element): MeasureEnv {
       return style?.direction === 'rtl' ? 'rtl' : 'ltr';
     },
     text(text, font) {
-      const context = measureContextIn(element.ownerDocument);
-      if (!context) return { width: 0, ascent: font.size * 0.8, descent: font.size * 0.2 };
       const prefix = `${font.style ?? 'normal'} ${font.weight ?? 400} ${font.size}px`;
       const family = serializeFontFamilies(font.family ?? '') || 'sans-serif';
+      const doc = element.ownerDocument;
+      const width = font.tabular || font.vertical ? layoutAdvance(doc, text, `${prefix} ${family}`, font) : undefined;
+      const context = measureContextIn(doc);
+      if (!context) return { width: width ?? 0, ascent: font.size * 0.8, descent: font.size * 0.2 };
       context.font = '10px sans-serif';
       context.font = `${prefix} sans-serif`;
       if (family !== 'sans-serif') context.font = `${prefix} ${family}`;
       const m = context.measureText(text);
-      const extent = { width: m.width, ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent };
+      const extent = { width: width ?? m.width, ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent };
       return trimsToCaps(element) ? { ...extent, capHeight: context.measureText('H').actualBoundingBoxAscent } : extent;
     },
   };
+}
+
+/** The canvas font shorthand cannot express these settings. */
+function layoutAdvance(doc: Document, text: string, cssFont: string, font: FontSpec): number | undefined {
+  if (!doc.defaultView || !doc.body) return undefined;
+  const probe = doc.createElement('span');
+  Object.assign(probe.style, {
+    all: 'initial',
+    position: 'fixed',
+    inset: '0 auto auto 0',
+    visibility: 'hidden',
+    whiteSpace: 'nowrap',
+    inlineSize: 'max-content',
+    font: cssFont,
+    lineHeight: '1',
+    fontVariantNumeric: font.tabular ? 'tabular-nums' : 'normal',
+    writingMode: font.vertical ? 'vertical-rl' : 'horizontal-tb',
+  });
+  probe.textContent = text;
+  doc.body.append(probe);
+  try {
+    const rect = probe.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return undefined;
+    return font.vertical ? rect.height : rect.width;
+  } finally {
+    probe.remove();
+  }
 }
 
 /** Whether this browser trims a label to its capitals, as theme's `capText` asks; one that cannot sets the whole line. */

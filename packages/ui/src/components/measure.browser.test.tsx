@@ -1,4 +1,6 @@
 import '@weasel-js/theme/tokens.css';
+import '@weasel-js/theme/faces.css';
+import type { CSSProperties } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { pref } from '@weasel-js/prefs';
@@ -164,6 +166,7 @@ describe('a DOM item list with cuts and group heads is the box measureRowList gi
       if (bar.label) {
         near(boxIn(label!, list).x, bar.label.x);
         near(boxIn(label!, list).y, bar.label.y);
+        near(boxIn(label!, list).height, bar.label.height);
       }
       const lines = rest.filter((el) => el.matches(`.${cutCss.line}`));
       expect(lines).toHaveLength(bar.lines.length);
@@ -194,10 +197,11 @@ describe('a DOM item list with cuts and group heads is the box measureRowList gi
       domItemList.measure({ props: emptyProps }, fixedWidth(55), createDomMeasureEnv(emptyList)).height);
   });
 
-  test('in a line', () => {
-    render(<div style={{ width: 2000 }}><ItemListHost rows={rows} axis="x" {...cuts} /></div>);
+  test.each(['Later', '区切り', '区切り ABC'])('in a line with cut label %s', (label) => {
+    const props = { rows, ...cuts, axis: 'x' as const, cutLabel: () => label };
+    render(<div style={{ width: 2000 }}><ItemListHost {...props} /></div>);
     const list = document.querySelector(`.${s.list}`)!;
-    check(list, domItemList.measure({ props: { rows, axis: 'x', ...cuts } }, fixedWidth(2000), createDomMeasureEnv(list)));
+    check(list, domItemList.measure({ props }, fixedWidth(2000), createDomMeasureEnv(list)));
   });
 });
 
@@ -256,6 +260,26 @@ describe('a DOM menu panel is the box measureMenuPanel gives, as the HUD menu dr
       near(boxIn(lines[i]!.querySelector(`.${menu.label}`)!, panel).x, row.label.x);
       if (row.trailing) near(boxIn(lines[i]!.lastElementChild!, panel).x, row.trailing.x);
     });
+  });
+
+  test('measures shortcuts with the numeric font’s tabular figures', async () => {
+    await document.fonts.load('400 32px Inter', 'Ctrl+1111');
+    const trailing = 'Ctrl+1111';
+    render(
+      <div className={menu.panel} data-testid="panel" style={{ '--wzl-font-numeric': 'Inter', '--wzl-font-size': '32px', fontSize: 32, width: 500 } as CSSProperties}>
+        <div className={menu.row}>
+          <span className={menu.icon} />
+          <span className={menu.label}>Name</span>
+          <span className={menu.shortcut}><span>{trailing}</span></span>
+        </div>
+      </div>,
+    );
+    const panel = screen.getByTestId('panel');
+    const { layout } = measureMenuPanel({ rows: [{ kind: 'row', label: 'Name', trailing }] }, exactly(500, 100), createDomMeasureEnv(panel));
+    const row = layout.rows[0]!;
+    if (row.kind !== 'row') throw new Error('a row');
+    const text = panel.querySelector(`.${menu.shortcut} > span`)!;
+    near(text.getBoundingClientRect().width, row.trailing!.width);
   });
 
   test.each([
