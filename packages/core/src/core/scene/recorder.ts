@@ -155,14 +155,19 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
 function applyCapturing(ops: readonly Op[], adapter: unknown, captured: Op[] | null): { applied: number; outer: Op[] } {
   let applied = 0;
   const outer: Op[] = [];
-  for (const op of ops) {
-    const before = captured?.length ?? 0;
-    const result = op.apply(adapter);
-    if (result === false || result === 'noop') continue;
-    applied++;
-    if (captured === null || captured.length > before) continue;
-    outer.push(bindOpToAdapter(op, adapter));
-    captured.push(...asRecorded(outer[outer.length - 1]!));
+  try {
+    for (const op of ops) {
+      const before = captured?.length ?? 0;
+      const result = op.apply(adapter);
+      if (result === false || result === 'noop') continue;
+      applied++;
+      if (captured === null || captured.length > before) continue;
+      outer.push(bindOpToAdapter(op, adapter));
+      captured.push(...asRecorded(outer[outer.length - 1]!));
+    }
+  } catch (err) {
+    unwind(outer);
+    throw err;
   }
   return { applied, outer };
 }
