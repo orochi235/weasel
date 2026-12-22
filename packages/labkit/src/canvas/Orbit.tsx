@@ -115,8 +115,8 @@ export function Orbit({
   const touch = touchMode(resolveGestures(gestures, { home: true }));
   useEffect(() => {
     // A caller's viewport may carry a touch policy of its own, which it gets back.
-    return areaEl ? claimAttribute(areaEl, 'data-lk-touch', touch).release : undefined;
-  }, [areaEl, touch]);
+    return viewport ? claimAttribute(viewport, 'data-lk-touch', touch).release : undefined;
+  }, [viewport, touch]);
 
   const surface = useSurfaceOptional();
   const onResizeRef = useLatest(onResize);
@@ -163,7 +163,9 @@ export function Orbit({
         ref={setHost}
         className="lk-orbit"
       >
-        {children}
+        {viewport ? children : (
+          <div className="lk-orbit__scene" data-lk-touch={touch}>{children}</div>
+        )}
         {overlay}
       </div>
     </>
