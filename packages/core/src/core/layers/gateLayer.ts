@@ -22,7 +22,7 @@ const layerKeys = [
 ] as const satisfies readonly (keyof RenderLayer<unknown>)[];
 
 type LayerKey = keyof RenderLayer<unknown>;
-
+type CompleteKeys = Exclude<LayerKey, typeof layerKeys[number]> extends never ? readonly LayerKey[] : never;
 
 /** Wrap a render layer so it only draws, and is only hit, while `visible()`
  *  is true. The predicate is consulted per frame. */
@@ -33,8 +33,10 @@ export function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TDa
     get id() { return layer.id; },
     get label() { return layer.label; },
     get tiles() {
+      const tiles = layer.tiles;
+      if (!tiles) return undefined;
       try {
-        return visible() ? layer.tiles : undefined;
+        return visible() ? tiles : undefined;
       } catch {
         // The live draw reports a failed predicate under the layer's id.
         return undefined;
@@ -44,7 +46,7 @@ export function gateLayer<TData>(opts: GateLayerOptions<TData>): RenderLayer<TDa
   if (layer.deps) wrapped.deps = (data, view, dims) => [visible(), ...layer.deps!(data, view, dims)];
   if (layer.hitTest) wrapped.hitTest = (...args) => (visible() ? layer.hitTest!(...args) : null);
   const bound = new WeakMap<WeakKey, unknown>();
-  for (const key of layerKeys satisfies (Exclude<LayerKey, typeof layerKeys[number]> extends never ? readonly LayerKey[] : never)) {
+  for (const key of layerKeys satisfies CompleteKeys) {
     if (Object.hasOwn(wrapped, key) || key === 'deps' || key === 'hitTest') continue;
     Object.defineProperty(wrapped, key, {
       enumerable: true,

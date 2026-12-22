@@ -72,7 +72,7 @@ const NEEDS_BACKDROP = Symbol('tile needs the layer backdrop');
 
 function needsBackdrop(commands: readonly DrawCommand[]): boolean {
   return commands.some((cmd) => cmd.kind === 'group'
-    && (isOwnComposite(cmd.composite) || (!cmd.isolate && !cmd.effects?.length && needsBackdrop(cmd.children))));
+    && (isOwnComposite(cmd.composite) || (!cmd.isolate && needsBackdrop(cmd.children))));
 }
 
 /** The tiles `layers` keeps for `id` under `opts`, made by `make` the first time or when their tile size changes. */
@@ -101,6 +101,30 @@ function takeDamage(l: LayerTiles, hit: ReturnType<TileDamage['since']>, reachPx
   if (hit === 'all') l.pyramid.dirtyAll();
   else for (const box of hit) l.pyramid.dirty(box, GUTTER + (reachPx?.(box) ?? 0));
   if (hit.length > 0) l.bakes.damaged(hit, reachPx);
+}
+
+function refreshTileLayer(
+  kept: LayerTiles | undefined, take: () => LayerTiles, opts: TileOptions, deps: readonly unknown[] | undefined,
+  damageOf: (feed: TileDamage) => ReturnType<TileDamage['since']>,
+): LayerTiles {
+  const priorSource = kept?.live.opts.damage;
+  const layer = take();
+  const depsMoved = layer === kept && (deps === undefined || layer.deps === undefined
+    ? deps !== layer.deps : !sameList(layer.deps, deps, Object.is));
+  const sourceMoved = layer === kept && priorSource !== opts.damage;
+  layer.deps = deps;
+  const damage = opts.damage && damageOf(opts.damage);
+  takeDamage(layer, depsMoved || sourceMoved ? 'all' : damage ?? [], opts.damage?.reachPx?.bind(opts.damage));
+  if (depsMoved || sourceMoved || damage?.length) layer.backdrop = false;
+  return layer;
+}
+
+function bakeWithoutBackdrop(draw: Parameters<TileHost['layerFrame']>[4]): typeof draw {
+  return (view, dims) => {
+    const commands = draw(view, dims);
+    if (needsBackdrop(commands)) throw NEEDS_BACKDROP;
+    return commands;
+  };
 }
 
 /** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
@@ -151,18 +175,8 @@ export function createTileHost(
   return {
     layerFrame(layerId, opts, view, dims, draw, deps) {
       open();
-      const kept = layers.get(layerId);
-      const priorSource = kept?.live.opts.damage;
-      const l = pyramidFor(layerId, opts);
-      const depsMoved = l === kept && (deps === undefined || l.deps === undefined
-        ? deps !== l.deps : !sameList(l.deps, deps, Object.is));
-      // Another damage source reports none of what changed before it: nothing held can be trusted.
-      const sourceMoved = l === kept && priorSource !== opts.damage;
-      l.deps = deps;
+      const l = refreshTileLayer(layers.get(layerId), () => pyramidFor(layerId, opts), opts, deps, damageOf);
       const { pyramid, tilePx } = l;
-      const damage = opts.damage && damageOf(opts.damage);
-      takeDamage(l, depsMoved || sourceMoved ? 'all' : damage ?? [], opts.damage?.reachPx?.bind(opts.damage));
-      if (depsMoved || sourceMoved || damage?.length) l.backdrop = false;
       const drawLive = () => {
         stats.liveDraws++;
         return draw(view, dims);
@@ -177,13 +191,11 @@ export function createTileHost(
       const ms = Math.max(0, share.ms - (t0 - frameStart));
       // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
       const spent = share.paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
+      const bakeDraw = bakeWithoutBackdrop(draw);
+      const bakedBefore = stats.baked;
       const bake = (key: PlaneTileKey) => {
         const b0 = clock();
-        const tile = l.bakes.bake(key, (at, size) => {
-          const commands = draw(at, size);
-          if (needsBackdrop(commands)) throw NEEDS_BACKDROP;
-          return commands;
-        }, t0 + ms, pyramid.frame);
+        const tile = l.bakes.bake(key, bakeDraw, t0 + ms, pyramid.frame);
         stats.bakeMs += clock() - b0;
         if (tile) stats.baked++;
         return tile;
@@ -195,6 +207,7 @@ export function createTileHost(
         });
       } catch (error) {
         if (error !== NEEDS_BACKDROP) throw error;
+        asked += stats.baked - bakedBefore;
         clearLayer(l);
         l.backdrop = true;
         return drawLive();
