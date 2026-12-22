@@ -6375,3 +6375,8 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): Drape measures and draws along the expanded outline, with the position
   of a cut anchor at the arc-length midpoint of its corner. Each half-cut and trimmed run maps to its
   corresponding part on the live outline.
+
+## Audit scour fix 943: Forge story tests
+
+- 2026-12-22 (the fixer's call): When another `runStory` starts in the same document, the earlier run rejects and
+  releases its host. Resolving the earlier run would let a test pass even if its play or check never finished.
