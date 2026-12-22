@@ -6316,3 +6316,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): A layer group buffers members whose composites read the backdrop, so those
   composites apply inside the group before the group's result joins the stack.
+
+- 2026-12-22 (the fixer's call): An empty visible layer participates in its group when the composite changes
+  uncovered pixels. A hidden layer or a layer whose draw failed contributes no pass.

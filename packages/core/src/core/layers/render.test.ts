@@ -660,3 +660,16 @@ it('isolates group members that blend with their backdrop', () => {
     expect(commands[0]).toMatchObject({ isolate: true, children: [{ composite: 'destination-out' }] });
   }
 });
+
+it('composites a visibly empty mask, while hidden and failed masks leave no pass', () => {
+  const mask: RenderLayer<null> = { id: 'empty-mask', label: 'Mask', draw: () => [] };
+  const group: LayerGroup = { id: 'mask-pass', layers: [mask.id], composite: 'destination-in' };
+  const report = vi.fn();
+  const draw = (layer: RenderLayer<null>, visibility = {}) =>
+    drawLayers([layer], null, visibility, undefined, VIEW, DIMS, undefined, report, [group]);
+  expect(draw(mask)).toEqual([{ kind: 'group', composite: 'destination-in', children: [] }]);
+  expect(draw(mask, { [mask.id]: false })).toEqual([]);
+  const error = new Error('mask draw failed');
+  expect(draw({ ...mask, draw: () => { throw error; } })).toEqual([]);
+  expect(report).toHaveBeenCalledExactlyOnceWith({ layerId: mask.id, error });
+});

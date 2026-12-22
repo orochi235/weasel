@@ -1,4 +1,4 @@
-import { viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
+import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
 import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
@@ -243,13 +243,13 @@ export function drawLayers<TData>(
       ? drawTiledLayer(layer, data, v, dims, tiles, onLayerError)
       : drawLayerOnce(layer, data, v, tiles && layer.tilesWithin && !layer.deps ? { ...dims, tiles: tilesUnder(tiles, layer.id) } : dims, cache, onLayerError, retain);
     const buildMs = spans ? clockMs() - t0 : 0;
-    // A layer that painted nothing neither joins a run nor breaks one.
-    if (cmds.length === 0) {
+    const group = groupOf?.get(layer.id);
+    const composite = group?.composite;
+    if (!cmds || (cmds.length === 0 && !(composite && isOwnComposite(composite) && !leavesUncovered(composite)))) {
       spans?.push({ id: layer.id, start: out.length, end: out.length, buildMs });
       continue;
     }
 
-    const group = groupOf?.get(layer.id);
     if (run && run.group !== group) closeRun();
     if (!group) {
       const start = out.length;
@@ -295,7 +295,7 @@ function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
 function drawTiledLayer<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
   onLayerError: (failure: LayerDrawFailure) => void,
-): DrawCommand[] {
+): DrawCommand[] | undefined {
   try {
     const options = layer.tiles!;
     const plane = options.plane;
@@ -313,7 +313,7 @@ function drawTiledLayer<TData>(
     return cmds.length === 0 ? [] : [{ kind: 'group', transform: viewToMat3(inner), children: cmds }];
   } catch (error) {
     onLayerError({ layerId: layer.id, error });
-    return [];
+    return undefined;
   }
 }
 
@@ -341,8 +341,8 @@ export function drawOneLayer<TData>(
   tiles?: LayerTiles,
 ): DrawCommand[] {
   if (!layer.deps) cache?.delete(layer.id);
-  if (tiledHere(layer) && tiles) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError);
-  return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false);
+  if (tiledHere(layer) && tiles) return drawTiledLayer(layer, data, view, dims, tiles, onLayerError) ?? [];
+  return drawLayerOnce(layer, data, view, dims, cache, onLayerError, false) ?? [];
 }
 
 function drawLayerOnce<TData>(
@@ -354,14 +354,14 @@ function drawLayerOnce<TData>(
   onLayerError: (failure: LayerDrawFailure) => void,
   retain: LayerRetainPolicy | false,
   resolved?: { effects: readonly Effect[] | undefined },
-): DrawCommand[] {
+): DrawCommand[] | undefined {
   let cmds: DrawCommand[];
   try {
     cmds = layerCommands(layer, data, view, dims, cache);
   } catch (error) {
     cache?.delete(layer.id);
     onLayerError({ layerId: layer.id, error });
-    return [];
+    return undefined;
   }
   if (cmds.length === 0) return [];
   const effects = resolved ? resolved.effects : effectsFor(layer, view, dims, (error) => onLayerError({ layerId: layer.id, error }));
