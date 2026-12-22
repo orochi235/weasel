@@ -8,7 +8,6 @@
  * correctness check: it sees the call sequence, never a pixel.
  */
 
-import { getOwn } from '@weasel-js/registry';
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
@@ -30,6 +29,7 @@ export interface GLRecorderOptions {
   drawingBufferHeight?: number;
   /** Returned by `gl.getContextAttributes()`. Default `{ stencil: true }`. */
   contextAttributes?: Partial<WebGLContextAttributes>;
+  activeUniforms?: readonly WebGLActiveInfo[];
 }
 
 /** A stand-in context and the calls made on it, oldest first. */
@@ -50,6 +50,14 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   SAMPLER_2D_SHADOW: 0x8B62,
   INT_SAMPLER_2D: 0x8DCA,
   UNSIGNED_INT_SAMPLER_2D: 0x8DD2,
+  FLOAT_VEC2: 0x8B50,
+  FLOAT_VEC3: 0x8B51,
+  INT_VEC2: 0x8B53,
+  UNSIGNED_INT_VEC4: 0x8DC8,
+  FLOAT_MAT2: 0x8B5A,
+  FLOAT_MAT3: 0x8B5B,
+  FLOAT_MAT4: 0x8B5C,
+  INT: 0x1404,
   FLOAT_VEC4: 0x8B52,
   // Buffer targets
   ARRAY_BUFFER: 0x8892,
@@ -256,8 +264,13 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = location;
         break;
       }
-      case 'getShaderParameter':
+      case 'getActiveUniform':
+        result = options.activeUniforms?.at(args[1] as number) ?? null;
+        break;
       case 'getProgramParameter':
+        result = args[1] === GL_CONSTANTS.ACTIVE_UNIFORMS ? options.activeUniforms?.length ?? 0 : true;
+        break;
+      case 'getShaderParameter':
         result = true;
         break;
       case 'getShaderInfoLog':

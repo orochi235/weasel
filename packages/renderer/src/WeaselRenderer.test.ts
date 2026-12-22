@@ -282,6 +282,9 @@ describe('WeaselRenderer context loss', () => {
   // A proxy, as with registerProgram below: the recorder answers every lookup,
   // so this proves only that the recompiled program asked for the vertex name.
   it('looks up vertex-stage uniforms when it recompiles a program after restore', () => {
+    recorder = createGLRecorder({ activeUniforms: [
+    { name: 'u_restoredModel', type: 35675, size: 1 },
+  ] });
     const canvas = makeFakeCanvas();
     const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });
     const vert = `#version 300 es
@@ -462,7 +465,10 @@ describe('dispose', () => {
   });
 
   it('looks up a uniform the program declares in its own vertex shader', () => {
-    const rec = createGLRecorder();
+    const rec = createGLRecorder({ activeUniforms: [
+    { name: 'u_model', type: 35675, size: 1 },
+    { name: 'u_ownMatrix', type: 35675, size: 1 },
+  ] });
     const r = new WeaselRenderer({ gl: rec.gl, width: 10, height: 10, dpr: 1 });
     const vert = `#version 300 es
 in vec2 a_position;

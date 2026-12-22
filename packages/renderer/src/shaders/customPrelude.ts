@@ -71,12 +71,6 @@ void main() {
 export const CUSTOM_ATTRIBUTES = ['a_position', 'a_uv'] as const;
 
 /**
- * Kit-managed uniform names for custom shader programs.
- * The renderer supplies these values. Each shader stage declares the uniforms it reads.
- */
-export const CUSTOM_KIT_UNIFORMS = ['u_bounds', 'u_view', 'u_proj', 'u_screenToLocal', 'u_worldOrigin'] as const;
-
-/**
  * Auto-quad geometry: 4 vertices covering NDC (-1..1) and UV (0..1), each
  * [a_position.x, a_position.y, a_uv.x, a_uv.y], in the order top-left,
  * top-right, bottom-right, bottom-left (UV space, screen y-down).

@@ -11,6 +11,7 @@ import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { setUniformData } from './uniformUpload';
+import { glUniformTypes } from './glUniformTypes';
 import { checkSamplerIndex } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
@@ -48,6 +49,7 @@ export class GlProgram implements GpuProgram {
   private stages: readonly [WebGLShader, WebGLShader] | null;
   /** Lookups asked for before the link finished, run when it has. */
   private pending: Lookup[] | null = [];
+  private readonly reflectUniforms: boolean;
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -57,6 +59,7 @@ export class GlProgram implements GpuProgram {
     options: GpuProgramOptions = {},
   ) {
     const gl = host.gl;
+    this.reflectUniforms = options.reflectUniforms ?? false;
     if (options.kitColor) fragSrc = withKitColor(fragSrc);
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
@@ -150,7 +153,7 @@ export class GlProgram implements GpuProgram {
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);
     gl.deleteShader(fs);
-    this.assignSamplerUnits();
+    this.readLinkedUniforms();
     for (const lookup of lookups) {
       if (lookup.kind === 'uniforms') this.lookupUniforms(lookup.names);
       else if (lookup.kind === 'arrays') this.lookupUniformArrays(lookup.decls);
@@ -247,17 +250,38 @@ export class GlProgram implements GpuProgram {
   /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
    *  samples the unset texel, as on WebGPU, rather than whatever unit 0 holds. A context that reports none
    *  (a stub) has a unit handed out when a sampler is first set. */
-  private assignSamplerUnits(): void {
+  private readLinkedUniforms(): void {
     const gl = this.host.gl;
     const handle = this.handle!;
     const count: unknown = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
     if (typeof count !== 'number') return;
     const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
+    const names = this.reflectUniforms ? glUniformTypes(gl) : undefined;
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(handle, i);
-      if (!info || !types.includes(info.type)) continue;
+      if (!info) continue;
+      const sampler = types.includes(info.type);
+      if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);
-      if (loc !== null) this.assignSamplerUnit(info.name.replace(/\[0\]$/, ''), loc, info.size);
+      if (loc === null) continue;
+      const base = info.name.replace(/\[0\]$/, '');
+      if (names) {
+        this.uniforms.set(info.name, loc);
+        if (base !== info.name) this.recordLinkedArray(base, info, loc, names.get(info.type) ?? 'unknown');
+      }
+      if (sampler) this.assignSamplerUnit(base, loc, info.size);
+    }
+  }
+
+  private recordLinkedArray(
+    base: string, info: WebGLActiveInfo, location: WebGLUniformLocation, type: string,
+  ): void {
+    this.arrays.set(base, { type, size: info.size, location });
+    const gl = this.host.gl;
+    for (let i = 1; i < info.size; i++) {
+      const name = `${base}[${i}]`;
+      const slot = gl.getUniformLocation(this.handle!, name);
+      if (slot !== null) this.uniforms.set(name, slot);
     }
   }
 

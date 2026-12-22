@@ -16,7 +16,6 @@ const DELTA = 'weasel_colorDelta';
 const BIAS = 'weasel_colorBias';
 
 /** The uniforms {@link withKitColor} adds, for a program to look up. */
-export const KIT_COLOR_UNIFORMS = [FADE, DELTA, BIAS] as const;
 
 /**
  * `source` with the group's color matrix and alpha applied to its output: on straight alpha and only where it

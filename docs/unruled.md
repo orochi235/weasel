@@ -6333,3 +6333,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): A pose-write listener receives departures as shown by the session it
   subscribed through. Each departure retains its last shown position when a removal changes its report frame.
+
+## Custom shader uniform arrays (2026-12-22)
+
+- 2026-12-22 (the fixer's call): WebGL custom shader arrays report the linked active length, which can be shorter than the declaration when the shader leaves its tail unused. WebGPU reports the declared length.
+- 2026-12-22 (the fixer's call): Whole-array uploads drop extra elements with a development warning. A declared-length upload can include elements WebGL optimized away. Partial elements still throw in development, and short values zero-fill the remainder.
