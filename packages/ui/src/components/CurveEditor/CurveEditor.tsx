@@ -25,6 +25,7 @@ import {
 } from './createFunctionLayer';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
 import { FunctionLayer } from './FunctionLayer';
+import { deepEqual } from '@weasel-js/registry';
 import { useLatest } from '@weasel-js/react';
 import type { Edit } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
@@ -83,8 +84,7 @@ export interface CurveEditorProps extends HoldProps {
 interface PointsEdit {
   edit: Edit<readonly ControlPoint[]> | null;
   part: PointsPart;
-  /** The layer's points as it last sent them. */
-  at: readonly ControlPoint[];
+  last: readonly ControlPoint[] | null;
 }
 
 type HeldAnchor = {
@@ -138,15 +138,19 @@ export function CurveEditor(props: CurveEditorProps) {
   const layerStateRef = useLatest(layerState);
 
   const handleLayerChange = useCallback((next: FunctionLayerState) => {
-    const from = layerStateRef.current.points;
-    if (next.points !== (driven.current?.at ?? from)) {
-      if (!driven.current) {
-        const part = pointsPart(from, next.points);
-        driven.current = { edit: edits.begin(part), part, at: from };
+    const current = layerStateRef.current;
+    if (!driven.current && next.points !== current.points) {
+      const part = pointsPart(current.points, next.points);
+      driven.current = { edit: edits.begin(part), part, last: null };
+    }
+    if (driven.current) {
+      const { edit, part, last } = driven.current;
+      const index = next.activeIndex ?? (next.points.length === current.points.length ? current.activeIndex : null);
+      const input = part.of(next.points, index);
+      if (!deepEqual(last, input)) {
+        driven.current.last = input;
+        edit?.input(input);
       }
-      const { edit, part } = driven.current;
-      driven.current.at = next.points;
-      edit?.input(part.of(next.points, next.activeIndex));
     }
     const index = next.activeIndex;
     setHeld(index === null ? null : {

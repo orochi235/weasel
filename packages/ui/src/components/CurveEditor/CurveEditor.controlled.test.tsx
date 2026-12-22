@@ -66,7 +66,7 @@ it('draws owner changes to other anchors while holding a pointer draft', () => {
   fireEvent.pointerMove(document, { clientX: 110, clientY: 40, pointerId: 1, buttons: 1 });
   rerender(plot([...INITIAL.slice(0, 2), { x: 0.7, y: 0.8 }]));
   expect(Number(middle().getAttribute('cy'))).toBeCloseTo(40);
-  expect(document.querySelector('[data-anchor-index="2"]')?.getAttribute('cx')).toBe('140');
+  expect(document.querySelector('[data-anchor-index="2"]')?.getAttribute('aria-label')).toBe('Point 3 at 0.7, 0.8');
   fireEvent.pointerMove(document, { clientX: 160, clientY: 40, pointerId: 1, buttons: 1 });
   expect(onInput.mock.lastCall?.[0][1].x).toBeCloseTo(0.699);
   fireEvent.pointerUp(document, { clientX: 160, clientY: 40, pointerId: 1 });
