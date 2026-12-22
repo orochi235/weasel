@@ -42,8 +42,8 @@ export function sliceCommitOf(opts: SliceOptions): { commit: SliceCommit; requir
  *
  * A leaf is cut when its `data.path` is a `Path` and `poseDescriptor` can read
  * its world pose as a box and a rotation; a leaf on a locked layer, one
- * whose geometry derives from other nodes, or one in a singular frame, where
- * no piece could be stored, is passed over. A piece keeps the
+ * whose geometry derives from other nodes, one whose removal would also
+ * remove another node, or one in a singular frame is passed over. A piece keeps the
  * source's rotation in its pose when the descriptor can write one
  * (`withRotation`), and has the rotation baked into its path otherwise. The
  * pieces of a leaf among `operands` take its place there.
@@ -61,7 +61,7 @@ export function slicePaths(cut: ReadonlyArray<Point2>, deps: ActionDeps): void {
   for (const node of nodes) {
     if (sc.isHidden(node.id)) continue;
     const path = leafPath(sc, node);
-    if (!path || !storesEdits(sc, node)) continue;
+    if (!path || !storesEdits(sc, node) || sc.removalClosure([node.id]).length !== 1) continue;
     const drawn = drawnPose(poseDescriptorForNode(descriptor, node), frame.world(node.id));
     if (!drawn) continue;
     drawnAt.set(node.id, drawn);

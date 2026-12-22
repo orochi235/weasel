@@ -335,3 +335,17 @@ describe('slicePaths on a canvas', () => {
     });
   });
 });
+
+it('keeps a slice source and its dependent intact while cutting an independent sibling', () => {
+  const scene = makeScene();
+  const source = asNodeId('sq');
+  const pose = scene.get(source)!.pose;
+  const dependent = scene.add({ kind: 'mark', layer: 'main', pose, data: {}, dependsOn: [source], derivePath: () => null });
+  scene.reorder(dependent, 0);
+  const free = scene.add({ kind: 'mark', layer: 'main', pose, data: { path: rectPath(0, 0, 100, 100) } });
+  const { commit } = mount(scene);
+  commit(across);
+  expect(scene.roots.slice(0, 2)).toEqual([dependent, source]);
+  expect(scene.get(free)).toBeUndefined();
+  expect(scene.roots).toHaveLength(4);
+});
