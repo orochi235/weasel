@@ -33,13 +33,27 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const config = storyConfig(ctx.config, heldConfig);
   if (config !== heldConfig) setHeldConfig(config);
 
-  // A trial opened on the provisional instrument starts at `null`; the story's own initial state fills it once.
-  const seeded = useRef(false);
+  const [seed] = useState(() => {
+    const initialize = story.initialState;
+    return ctx.state === null && initialize ? () => initialize(config) : null;
+  });
+  const [initialization, setInitialization] = useState<
+    { kind: 'pending' } | { kind: 'ready' } | { kind: 'fault'; error: unknown }
+  >({ kind: seed ? 'pending' : 'ready' });
+  const started = useRef(false);
   useEffect(() => {
-    if (seeded.current || ctx.state !== null || !story.initialState) return;
-    seeded.current = true;
-    ctx.setState(story.initialState(config));
-  }, [ctx, story, config]);
+    if (!seed || started.current) return;
+    started.current = true;
+    let result: { kind: 'ready' } | { kind: 'fault'; error: unknown } = { kind: 'ready' };
+    let state: unknown;
+    try {
+      state = seed();
+    } catch (error) {
+      result = { kind: 'fault', error };
+    }
+    if (result.kind === 'ready') latestRef.current.setState(state);
+    setInitialization(result);
+  }, [seed, latestRef]);
 
   // Stable, as the frame's were: a story may list them as effect dependencies.
   // The pins belong to the trial; a story cannot see them, so it cannot set them either.
@@ -69,10 +83,10 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
     decorators,
     onError: reportError,
   };
-  const render = (globals: StoryGlobals) => (
+  const render = (globals: StoryGlobals) => initialization.kind === 'pending' ? null : (
     <StoryRoleContext.Provider value={role}>
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} globals={globals} />
+        <StoryBody {...body} globals={globals} initializationFault={initialization.kind === 'fault' ? initialization : undefined} />
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
@@ -89,9 +103,9 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
       >
         {render}
       </TrialHost>
-      <LiveCopies trialId={trialId} layout={story.layout} setup={setup} trialConfig={ctx.config} {...(story.globals ? { storyGlobals: story.globals } : {})}>
+      {initialization.kind === 'ready' && <LiveCopies trialId={trialId} layout={story.layout} setup={setup} trialConfig={ctx.config} {...(story.globals ? { storyGlobals: story.globals } : {})}>
         {(globals, args) => <StoryCopy body={body} clock={clock} globals={globals} args={args} />}
-      </LiveCopies>
+      </LiveCopies>}
     </>
   );
 }
