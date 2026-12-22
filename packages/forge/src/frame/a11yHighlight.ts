@@ -49,16 +49,19 @@ function framesBetween(doc: Document, el: Element): Element[] {
 
 /** `el`'s rect in `doc`'s viewport: an element inside a frame is offset by each frame's content box. */
 function rectIn(doc: Document, el: Element): { left: number; top: number; width: number; height: number } {
-  const { left, top, width, height } = el.getBoundingClientRect();
-  let x = left;
-  let y = top;
+  let { left, top, width, height } = el.getBoundingClientRect();
   for (const frame of framesBetween(doc, el)) {
     const at = frame.getBoundingClientRect();
     const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
-    x += at.left + frame.clientLeft + (parseFloat(style?.paddingLeft ?? '') || 0);
-    y += at.top + frame.clientTop + (parseFloat(style?.paddingTop ?? '') || 0);
+    const { offsetWidth, offsetHeight } = frame as HTMLElement;
+    const scaleX = offsetWidth ? at.width / offsetWidth : 1;
+    const scaleY = offsetHeight ? at.height / offsetHeight : 1;
+    left = at.left + (left + frame.clientLeft + (parseFloat(style?.paddingLeft ?? '') || 0)) * scaleX;
+    top = at.top + (top + frame.clientTop + (parseFloat(style?.paddingTop ?? '') || 0)) * scaleY;
+    width *= scaleX;
+    height *= scaleY;
   }
-  return { left: x, top: y, width, height };
+  return { left, top, width, height };
 }
 
 export function createA11yHighlighter(doc: Document): A11yHighlighter {
