@@ -19,10 +19,17 @@ interface DropZone {
   onMove?: (payload: DragPayload, clientX: number, clientY: number) => void;
 }
 
-let activeDrag: { payload: DragPayload; ghost: HTMLElement; seat: FixedSeat; lastZone: DropZone | null } | null = null;
+interface ActiveDrag {
+  ghost: HTMLElement;
+  lastZone: DropZone | null;
+}
+
+let activeDrag: ActiveDrag | null = null;
 
 const dropZones = createHolds<DropZone>((zone) => () => {
-  if (activeDrag?.lastZone === zone) activeDrag.lastZone = null;
+  if (activeDrag?.lastZone !== zone) return;
+  activeDrag.lastZone = null;
+  zoneCall('onOver', () => zone.onOver?.(false));
 });
 
 /** The innermost zone under the point in `doc` that accepts `kind`. */
@@ -36,9 +43,9 @@ function findZone(doc: Document, x: number, y: number, kind: string): DropZone |
   let best: DropZone | null = null;
   for (const z of dropZones.keys()) {
     if (!z.el.contains(el) || (best && !best.el.contains(z.el))) continue;
-    if (zoneAccepts(z, kind)) best = z;
+    if (zoneAccepts(z, kind) && dropZones.has(z)) best = z;
   }
-  return best;
+  return best && dropZones.has(best) ? best : null;
 }
 
 function zoneAccepts(zone: DropZone, kind: string): boolean {
@@ -125,38 +132,46 @@ function beginPointerDrag(
   ghost.style.pointerEvents = 'none';
   seat.host.appendChild(ghost);
   positionGhost(ghost, seat, startX, startY);
-  activeDrag = { payload, ghost, seat, lastZone: null };
+  const drag: ActiveDrag = { ghost, lastZone: null };
+  activeDrag = drag;
 
   const teardown = () => {
-    activeDrag?.ghost.remove();
     activeDrag = null;
+    ghost.remove();
+    const { lastZone } = drag;
+    drag.lastZone = null;
+    zoneCall('onOver', () => lastZone?.onOver?.(false));
   };
 
   return {
     move(e) {
-      if (!activeDrag) return;
-      positionGhost(activeDrag.ghost, activeDrag.seat, e.clientX, e.clientY);
+      if (activeDrag !== drag) return;
+      positionGhost(ghost, seat, e.clientX, e.clientY);
       const zone = findZone(doc, e.clientX, e.clientY, payload.kind);
-      if (zone !== activeDrag.lastZone) {
-        const left = activeDrag.lastZone;
-        activeDrag.lastZone = zone;
+      if (activeDrag !== drag) return;
+      if (zone !== drag.lastZone) {
+        const left = drag.lastZone;
+        drag.lastZone = null;
         zoneCall('onOver', () => left?.onOver?.(false));
-        zoneCall('onOver', () => zone?.onOver?.(true));
+        if (activeDrag !== drag || drag.lastZone || !zone || !dropZones.has(zone)) return;
+        drag.lastZone = zone;
+        zoneCall('onOver', () => zone.onOver?.(true));
       }
-      zoneCall('onMove', () => zone?.onMove?.(payload, e.clientX, e.clientY));
+      if (activeDrag === drag && drag.lastZone === zone) {
+        zoneCall('onMove', () => zone?.onMove?.(payload, e.clientX, e.clientY));
+      }
     },
     drop(e) {
-      if (!activeDrag) return;
+      if (activeDrag !== drag) return;
       const zone = findZone(doc, e.clientX, e.clientY, payload.kind);
-      const { payload: dropped, lastZone } = activeDrag;
+      if (activeDrag !== drag) return;
       teardown();
-      zoneCall('onOver', () => lastZone?.onOver?.(false));
-      zoneCall('onDrop', () => zone?.onDrop(dropped, e.clientX, e.clientY));
+      if (zone && dropZones.has(zone)) {
+        zoneCall('onDrop', () => zone.onDrop(payload, e.clientX, e.clientY));
+      }
     },
     cancel() {
-      const lastZone = activeDrag?.lastZone;
-      teardown();
-      zoneCall('onOver', () => lastZone?.onOver?.(false));
+      if (activeDrag === drag) teardown();
     },
   };
 }
