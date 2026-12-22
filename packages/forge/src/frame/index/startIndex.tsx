@@ -93,16 +93,15 @@ export function startIndex(options: StartIndexOptions): () => void {
   const off = channel.on((msg) => {
     if (services.handle(msg)) return;
     switch (msg.type) {
+      case 'init':
+      case 'globals':
       case 'config':
       case 'state':
         seq += 1;
-        break;
-      case 'init':
-      case 'globals':
-        seq += 1;
         // A throw faults the frame as a story's input does; otherwise the trial would wait on a frame that never answers.
         try {
-          globals = msg.globals;
+          if (msg.type === 'init' || msg.type === 'globals') globals = msg.globals;
+          if (!globals) break;
           setup.applyGlobals?.(globals, globalsTarget);
           failed = false;
           revision += 1;
