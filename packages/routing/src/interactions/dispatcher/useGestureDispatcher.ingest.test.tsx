@@ -94,6 +94,23 @@ describe('useGestureDispatcher — ingest channels', () => {
     expect(params.world).toEqual({ x: 12, y: 34 });
   });
 
+  it('lets the drop gate inspect a readable file before claiming the drop', async () => {
+    const run = vi.fn();
+    const action: Action = {
+      ...makeProbeAction({ kind: 'drop' }, run),
+      enabled: (_deps, _point, carried) => carried?.items.some((item) =>
+        item.kind === 'file' && item.file.name.endsWith('.project')) ? true : 'not-applicable',
+    };
+    const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
+    const canvas = container.querySelector('canvas')!;
+    const file = new File(['x'], 'art.project');
+    const drop = makeDropEvent({ dataTransfer: { items: [], files: [file] }, clientX: 0, clientY: 0 });
+    act(() => { canvas.dispatchEvent(drop); });
+    expect(drop.defaultPrevented).toBe(true);
+    await flushMicrotasks();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
   it('withdraws drop acceptance when a source disallows copying', () => {
     const action = makeProbeAction({ kind: 'drop' }, vi.fn());
     const { container } = render(<Harness><Probe actionDef={action} /></Harness>);
