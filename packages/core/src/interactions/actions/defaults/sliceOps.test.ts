@@ -137,3 +137,13 @@ describe('computeSliceOps', () => {
     });
   });
 });
+
+it('keeps paint but drops the original shape generator from every cut piece', () => {
+  const data = { path: square, fill: 'red', generator: { kind: 'star', points: 5, innerRadiusRatio: 0.5, rotation: 0 } };
+  const pieces = inserted(computeSliceOps({ leaves: [leafOf({ data })], cut: across, nextId }).ops);
+  expect(pieces).toHaveLength(2);
+  for (const piece of pieces) {
+    expect(piece.data.fill).toBe('red');
+    expect(piece.data).not.toHaveProperty('generator');
+  }
+});
