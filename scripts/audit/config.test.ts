@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { blameStep } from '../../.skulkr/config.mjs';
 
@@ -48,6 +52,21 @@ describe('the fixer verify', () => {
   it("checks the changed packages' types last, built first, failing the verify but not stopping the tests", async () => {
     const { default: cfg } = await import('../../.skulkr/config.mjs');
     const command: string = cfg.checks.verify.command;
-    expect(command).toMatch(/; npm run -s check:unnameable -- --build \{files\} \|\| s=1; exit \$s$/);
+    expect(command).toMatch(/; npm run -s check:unnameable -- --build \{files\} \|\| \{ echo "skulkr: failed step: check:unnameable"; s=1; \}; exit \$s$/);
+  });
+
+  it("runs ci.yml's checks for a repair only where they failed, and only those", async () => {
+    const { default: cfg } = await import('../../.skulkr/config.mjs');
+    const bin = mkdtempSync(join(tmpdir(), 'weasel-verify-'));
+    try {
+      writeFileSync(join(bin, 'npx'), '#!/bin/bash\nprintf "[%s]" "$@"; echo\n', { mode: 0o755 });
+      const run = (files: string, tests = '') => execFileSync('/bin/bash', ['-c', cfg.checks.verify.repair.command.replaceAll('{files}', '$VERIFY_FILES')], {
+        env: { PATH: `${bin}:/usr/bin:/bin`, VERIFY_FILES: files, VERIFY_TESTS: tests }, encoding: 'utf8',
+      }).trim().split('\n');
+      expect(run('a.ts b.test.ts')).toEqual([expect.stringMatching(/^\[vitest\]\[related\].*\[a\.ts\]\[b\.test\.ts\]$/)]);
+      expect(run('a.ts scripts/ci-checks.gate.ts', 'npm run lint|npm run typecheck').at(-1)).toBe('[vitest][run][--project=gate][scripts/ci-checks.gate.ts][-t][npm run lint|npm run typecheck]');
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
   });
 });
