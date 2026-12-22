@@ -21,6 +21,7 @@
 
 import { isDataForkFont, sfntResources } from './dataFork';
 import { tagAt } from './tag';
+import { writeSfnt } from './writeSfnt';
 
 export { isDataForkFont };
 
@@ -33,7 +34,7 @@ export function isFontCollection(bytes: ArrayBuffer): boolean {
   return tagAt(new DataView(bytes), 0) === 'ttcf';
 }
 
-interface TableRecord { tag: string; offset: number; length: number; checksum: number }
+interface TableRecord { tag: string; offset: number; length: number }
 
 const truncatedDirectory = (): Error => new Error('font collection is truncated: a table directory runs past the end of the file');
 
@@ -46,7 +47,6 @@ function readTableDirectory(view: DataView, dirOffset: number): TableRecord[] {
     const at = dirOffset + SFNT_HEADER_BYTES + i * TABLE_RECORD_BYTES;
     records.push({
       tag: tagAt(view, at),
-      checksum: view.getUint32(at + 4),
       offset: view.getUint32(at + 8),
       length: view.getUint32(at + 12),
     });
@@ -204,46 +204,14 @@ function checkDistinctTables(records: readonly TableRecord[]): void {
 /** Re-emit the table directory at `dirOffset` as a standalone sfnt buffer. */
 function extractFont(source: ArrayBuffer, view: DataView, dirOffset: number): ArrayBuffer {
   const records = readTableDirectory(view, dirOffset);
-  // Tables are copied 4-byte aligned, which is what the format requires and
-  // what every checksum in the directory was computed over.
-  const padded = (n: number): number => (n + 3) & ~3;
-  let total = SFNT_HEADER_BYTES + records.length * TABLE_RECORD_BYTES;
   for (const r of records) {
     if (r.offset + r.length > source.byteLength) {
       throw new Error(`font collection is truncated: table "${r.tag}" runs past the end of the file`);
     }
-    total += padded(r.length);
   }
   checkDistinctTables(records);
-
-  const out = new ArrayBuffer(total);
-  const dst = new DataView(out);
-  const dstBytes = new Uint8Array(out);
-  const srcBytes = new Uint8Array(source);
-
-  dst.setUint32(0, view.getUint32(dirOffset));           // sfntVersion
-  dst.setUint16(4, records.length);
-  // searchRange / entrySelector / rangeShift are a binary-search hint over the
-  // table records. Recomputed rather than copied: the member directory's
-  // values describe its own table count, which is usually but not always the
-  // same, and a wrong hint is a parser walking off the end of the directory.
-  const entrySelector = Math.floor(Math.log2(records.length));
-  const searchRange = 2 ** entrySelector * 16;
-  dst.setUint16(6, searchRange);
-  dst.setUint16(8, entrySelector);
-  dst.setUint16(10, records.length * 16 - searchRange);
-
-  let cursor = SFNT_HEADER_BYTES + records.length * TABLE_RECORD_BYTES;
-  records.forEach((r, i) => {
-    const at = SFNT_HEADER_BYTES + i * TABLE_RECORD_BYTES;
-    for (let b = 0; b < 4; b++) dst.setUint8(at + b, r.tag.charCodeAt(b));
-    dst.setUint32(at + 4, r.checksum);
-    dst.setUint32(at + 8, cursor);
-    dst.setUint32(at + 12, r.length);
-    dstBytes.set(srcBytes.subarray(r.offset, r.offset + r.length), cursor);
-    cursor += padded(r.length);
-  });
-  return out;
+  const tables = new Map(records.map(({ tag, offset, length }) => [tag, new Uint8Array(source, offset, length)]));
+  return writeSfnt(tables, view.getUint32(dirOffset));
 }
 
 /**

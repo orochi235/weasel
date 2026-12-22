@@ -4,6 +4,9 @@
  * will parse rather than their compressed bytes.
  */
 
+import { tagAt } from './tag';
+import { writeSfnt } from './writeSfnt';
+
 const WOFF_HEADER_BYTES = 44;
 const WOFF_RECORD_BYTES = 20;
 /** zlib's most a deflate stream can expand: 1032 bytes out per byte in. */
@@ -28,7 +31,7 @@ export async function sfntFromWoff(bytes: ArrayBuffer): Promise<ArrayBuffer> {
     const compLength = view.getUint32(at + 8);
     const origLength = view.getUint32(at + 12);
     return {
-      tag: view.getUint32(at), offset: view.getUint32(at + 4), compLength, origLength, checksum: view.getUint32(at + 16),
+      tag: tagAt(view, at), offset: view.getUint32(at + 4), compLength, origLength,
       // As opentype.js reads it: a table no shorter compressed than whole is stored whole.
       stored: compLength < origLength ? compLength : origLength,
     };
@@ -40,43 +43,17 @@ export async function sfntFromWoff(bytes: ArrayBuffer): Promise<ArrayBuffer> {
   }
 
   // Inflated before the sfnt is sized, so a recorded length its stream does not reach never claims memory.
-  const tables: Uint8Array[][] = [];
+  const tables = new Map<string, Uint8Array>();
   for (const r of records) {
     const raw = new Uint8Array(bytes, r.offset, r.stored);
-    tables.push(r.compLength < r.origLength ? await inflate(raw, r.origLength) : [raw]);
+    tables.set(r.tag, r.compLength < r.origLength ? await inflate(raw, r.origLength) : raw);
   }
-  let size = 12 + numTables * 16;
-  for (const r of records) size += (r.origLength + 3) & ~3;
-  const out = new ArrayBuffer(size);
-  const outBytes = new Uint8Array(out);
-  const o = new DataView(out);
-  const entrySelector = numTables > 0 ? Math.floor(Math.log2(numTables)) : 0;
-  const searchRange = numTables > 0 ? 16 * 2 ** entrySelector : 0;
-  o.setUint32(0, flavor);
-  o.setUint16(4, numTables);
-  o.setUint16(6, searchRange);
-  o.setUint16(8, entrySelector);
-  o.setUint16(10, numTables * 16 - searchRange);
-  let at = 12 + numTables * 16;
-  for (const [i, r] of records.entries()) {
-    const rec = 12 + i * 16;
-    o.setUint32(rec, r.tag);
-    o.setUint32(rec + 4, r.checksum);
-    o.setUint32(rec + 8, at);
-    o.setUint32(rec + 12, r.origLength);
-    let to = at;
-    for (const chunk of tables[i]!) {
-      outBytes.set(chunk, to);
-      to += chunk.byteLength;
-    }
-    at += (r.origLength + 3) & ~3;
-  }
-  return out;
+  return writeSfnt(tables, flavor);
 }
 
 /** Refuse a table listed twice or tables sharing stored bytes, so one stored table cannot be inflated more than once. */
-function checkDistinct(records: readonly { tag: number; offset: number; stored: number }[]): void {
-  const tags = new Set<number>();
+function checkDistinct(records: readonly { tag: string; offset: number; stored: number }[]): void {
+  const tags = new Set<string>();
   for (const r of records) {
     if (tags.has(r.tag)) throw damaged('a table is listed twice');
     tags.add(r.tag);
@@ -87,8 +64,8 @@ function checkDistinct(records: readonly { tag: number; offset: number; stored: 
   }
 }
 
-/** Inflate `data` into the chunks its stream yields, refusing a stream that inflates to any length but `expected`. */
-async function inflate(data: Uint8Array, expected: number): Promise<Uint8Array[]> {
+/** Inflate `data` into a table, refusing a stream that inflates to any length but `expected`. */
+async function inflate(data: Uint8Array, expected: number): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let length = 0;
   try {
@@ -109,5 +86,11 @@ async function inflate(data: Uint8Array, expected: number): Promise<Uint8Array[]
     throw damaged(`a table does not decompress (${err instanceof Error ? err.message : String(err)})`);
   }
   if (length !== expected) throw wrongLength();
-  return chunks;
+  const table = new Uint8Array(expected);
+  let at = 0;
+  for (const chunk of chunks) {
+    table.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return table;
 }
