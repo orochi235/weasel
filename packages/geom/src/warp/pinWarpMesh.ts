@@ -120,7 +120,7 @@ function placePin(regions: Region[], pin: Point, k: number, h: number): void {
     .map((region) => ({ region, ...nearestEdge(region, pin.x, pin.y) }))
     .reduce((a, b) => (b.d < a.d ? b : a));
   const snap = 0.25 * h;
-  if (home && near.d > snap) {
+  if (home && near.d > 1e-9 * h) {
     const same = home.inner.find((p) => Math.hypot(p.x - pin.x, p.y - pin.y) < 1e-9 * h);
     if (same) same.pins.push(k);
     else home.inner.push({ x: pin.x, y: pin.y, pins: [k] });

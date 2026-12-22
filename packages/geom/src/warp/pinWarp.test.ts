@@ -276,3 +276,10 @@ it('keeps inspection edits out of later solves', () => {
   first.mesh.pinVertex.fill(-1);
   expect(pinWarpSolve(shape, pins)?.mesh).toEqual(original);
 });
+
+it('lands a dragged pin just inside the fill at its target', () => {
+  const from = { x: 50, y: 1 }, to = { x: 60, y: 1 };
+  const center = { x: 50, y: 50 };
+  const map = pinWarpMap(square(), [{ from: center, to: center }, { from, to }]);
+  close(map(from), to);
+});
