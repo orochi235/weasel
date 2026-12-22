@@ -214,3 +214,15 @@ describe('createSpecRouter', () => {
     expect(seen.flatMap((i) => i.edges.map((e) => e.id))).not.toContain(edgeIdOf(odd));
   });
 });
+
+it('preserves an authored route on a locked connector after routing the same specs unlocked', () => {
+  const route = createSpecRouter();
+  const specs = diagramScene(DATA, { layout: 'none' });
+  route(specs);
+  const authored = [{ x: 145, y: 12 }, { x: 175, y: 12 }];
+  const locked = specs.map((spec) => spec.id === AB
+    ? { ...spec, locked: true, data: { ...spec.data, diagram: { ...edgeOf(specs, AB), router: 'avoid' as const, route: authored } } }
+    : spec);
+  expect(edgeOf(route(locked), AB).route).toBe(authored);
+  expect(seen.at(-1)?.edges.find((edge) => edge.id === AB)).toMatchObject({ locked: true, route: authored });
+});
