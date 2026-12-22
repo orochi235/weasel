@@ -1,0 +1,203 @@
+{
+ "run": 823,
+ "areas": [
+  {
+   "area": "apps.ui-lab.src.along",
+   "ledgerCommit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/InputTraceView.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/InputTraceView.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/trackGeometry.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/trackGeometry.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/useEventLog.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/useEventLog.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/CurvedLabelView.tsx",
+        "apps/ui-lab/src/along/CurvedLabel.stories.module.css"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/LensRimView.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/ui-lab/src/along/TrackGeometry.stories.tsx",
+        "apps/ui-lab/src/along/TrackGeometryView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Stale tab order after removing Zoom (scour) | fixed 7768ed14db",
+       "sha": "7768ed14db"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Stale focus highlight with logging disabled (scour) | fixed 5e6677f664",
+       "sha": "5e6677f664"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Nearby handles produce a full circle (scour) | fixed 1ae74bef7e",
+       "sha": "1ae74bef7e"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Overlapping stations on a closed track (scour) | fixed 1359560716",
+       "sha": "1359560716"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Missing key releases (scour) | fixed 4d17d800dd",
+       "sha": "4d17d800dd"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Reversed focus departure wording (scour) | fixed 9d6e738035",
+       "sha": "9d6e738035"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Curved label guide at the wrong radius (scour) | fixed eff2e07783",
+       "sha": "eff2e07783"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Right clicks leave picture marks (scour) | fixed 721745b7ee",
+       "sha": "721745b7ee"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Preset undo leaves the wrong arc direction (scour) | fixed a78727fed0",
+       "sha": "a78727fed0"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour823-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.33070140000000003,
+     "minutes": 4.93494
+    }
+   ]
+  },
+  {
+   "area": "apps.theme-editor.src.layers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/theme-editor/src/layers/ScalesLayer.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "[D9] Typed scale values clamp to the slider track (scour) | not a defect (no longer applies). Scale fields already accept values beyond the track, and the existing test for typing −2 passed.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour823-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.0367446,
+     "minutes": 0.5483266666666666
+    }
+   ]
+  }
+ ],
+ "commit": "a6efe6fd00d33c857d70edd8f240d9770a26cace",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T11:11:42.387Z"
+}
