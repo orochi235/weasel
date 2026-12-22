@@ -4,8 +4,8 @@ import { layoutBoxOf } from '@weasel-js/routing';
 export interface FitRoom {
   /** The inline size when the last step was taken: growing past it retries the full forms. */
   steppedAt: number | null;
-  /** The inline size once marked spent, the room that marking gave it included. */
-  spentAt: number | null;
+  /** Whether the spent mark is applied. */
+  spent: boolean;
   /** Whether `--fit-natural` holds the inline size at the current labels' full forms. */
   measured: boolean;
 }
@@ -70,26 +70,22 @@ export function releaseRoom(el: HTMLElement, room: FitRoom): void {
   el.removeAttribute(SPENT);
   el.style.removeProperty(NATURAL);
   room.steppedAt = null;
-  room.spentAt = null;
+  room.spent = false;
   room.measured = false;
 }
 
 /** Forgets what `el`'s room learned of the old labels, so labels that may now fit are tried at their full forms. */
 export function forgetRoom(el: HTMLElement | null, room: FitRoom): void {
   room.steppedAt = null;
-  room.spentAt = null;
+  room.spent = false;
   room.measured = false;
   el?.removeAttribute(SPENT);
   el?.style.removeProperty(NATURAL);
 }
 
-/** Clears a spent mark `el` has grown out of, then marks it spent where it overflows at its labels' last forms. */
+/** Tests the room before applying the spent mark, which can change its size. */
 export function settleSpent(el: HTMLElement, room: FitRoom, atLastForms: boolean, overflows: (el: HTMLElement) => boolean): void {
-  if (room.spentAt !== null && inlineClientSize(el) > room.spentAt + 0.5) {
-    room.spentAt = null;
-    el.removeAttribute(SPENT);
-  }
-  if (room.spentAt !== null || !atLastForms || !overflows(el)) return;
-  el.setAttribute(SPENT, '');
-  room.spentAt = inlineClientSize(el);
+  if (room.spent) el.removeAttribute(SPENT);
+  room.spent = atLastForms && overflows(el);
+  if (room.spent) el.setAttribute(SPENT, '');
 }

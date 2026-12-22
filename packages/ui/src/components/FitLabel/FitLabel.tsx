@@ -78,7 +78,7 @@ function useRoomObserver(
       } else if (depth >= 2 && shouldStep()) {
         flushSync(() => setOwn((s) => s + 1));
       }
-      if (room.spentAt !== null || overflows.current(el)) recheck();
+      if (room.spent || overflows.current(el)) recheck();
     });
   }, [el, depth, roomRef, shouldStep, recheck, setOwn, overflows]);
 }
@@ -128,7 +128,7 @@ export function useFitScope(
   const [check, setCheck] = useState(0);
   const recheck = useCallback(() => setCheck((c) => c + 1), []);
   const counted = useRef(new Map<symbol, number>());
-  const roomRef = useRef<FitRoom>({ steppedAt: null, spentAt: null, measured: false });
+  const roomRef = useRef<FitRoom>({ steppedAt: null, spent: false, measured: false });
   const el = useCommittedElement(ref);
   const step = Math.max(own, outer?.step ?? 0);
 
@@ -167,11 +167,13 @@ export function useFitScope(
     return true;
   }, [el, depth, overflows]);
 
-  const fittedFor = useRef({ labels, el: null as HTMLElement | null, own, predicate: overflowsOption });
+  const mutations = useRef<MutationObserver | null>(null);
+  const fittedFor = useRef({ labels, el: null as HTMLElement | null, own, step, predicate: overflowsOption });
   useLayoutEffect(() => {
     const room = roomRef.current;
     const previous = fittedFor.current;
-    fittedFor.current = { labels, el, own, predicate: overflowsOption };
+    fittedFor.current = { labels, el, own, step, predicate: overflowsOption };
+    if (previous.step !== step) mutations.current?.takeRecords();
     // An inline predicate can change identity when this effect commits its own step.
     const changedPredicate = previous.own === own && previous.predicate !== overflowsOption;
     if (previous.labels !== labels || previous.el !== el || changedPredicate) {
@@ -200,6 +202,22 @@ export function useFitScope(
     [],
   );
   useFontLoads(el, refit);
+
+  useLayoutEffect(() => {
+    if (!el || depth < 1) return;
+    const observer = new MutationObserver(() => flushSync(() => refit(el)));
+    observer.observe(el, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['hidden', 'class'],
+    });
+    mutations.current = observer;
+    return () => {
+      observer.disconnect();
+      mutations.current = null;
+    };
+  }, [el, depth, refit]);
 
   useRoomObserver(el, depth, roomRef, shouldStep, recheck, setOwn, overflows);
 
