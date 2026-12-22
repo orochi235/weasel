@@ -97,6 +97,20 @@ describe('CustomPrograms re-registration', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
+  it('retries a failed source after release and registration', () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    const source = { glsl: { frag: FRAG } };
+    const release = programSourceRegistry.register('fx', source);
+    state.lost = true;
+    expect(programs.ensure('fx')).toBeNull();
+    release();
+    programs.refresh();
+    programSourceRegistry.register('fx', source);
+    state.lost = false;
+    expect(programs.ensure('fx')).not.toBeNull();
+  });
+
   it('compiles nothing again for a program already built from its registered source', () => {
     const { gpu, state } = countingDevice();
     const programs = new CustomPrograms(gpu);

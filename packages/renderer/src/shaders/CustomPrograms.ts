@@ -2,7 +2,7 @@ import type { GpuDevice } from '../gpu/types';
 import type { ShaderProgram } from './ShaderProgram';
 import { CUSTOM_ATTRIBUTES, CUSTOM_KIT_UNIFORMS, CUSTOM_VERT_SRC } from './customPrelude';
 import { extractUniformArrays, extractUniformNames } from './extractUniformNames';
-import { getProgramSource, sameProgramSource, type ProgramSource } from './registerProgram';
+import { getProgramSource, programSourceRegistry, sameProgramSource, type ProgramSource } from './registerProgram';
 import { wgslModuleOf } from '../gpu/webgpu/wgsl/customPrelude';
 import { wgslUniformNames } from '../gpu/webgpu/wgslNames';
 import { warnMissingProgram } from '../warnOnce';
@@ -60,6 +60,7 @@ export class CustomPrograms {
   /** The source last failed to compile for each id, so that source is
    *  reported once and not compiled again every frame. */
   private readonly declined = new Map<string, ProgramSource>();
+  private sourceVersion = programSourceRegistry.getVersion();
   /** A replacement still compiling for each id, which the program it replaces draws in place of until it has. */
   private readonly pending = new Map<string, { src: ProgramSource; program: ShaderProgram }>();
 
@@ -146,6 +147,13 @@ export class CustomPrograms {
    *  source that fails keeps the old program drawing. */
   refresh(): void {
     this.settlePending();
+    const version = programSourceRegistry.getVersion();
+    if (version !== this.sourceVersion) {
+      this.sourceVersion = version;
+      for (const [id, source] of this.declined) {
+        if (getProgramSource(id) !== source) this.declined.delete(id);
+      }
+    }
     for (const [id, compiled] of this.sources) {
       const src = getProgramSource(id);
       if (!src) {
