@@ -5,8 +5,7 @@ import { inRange } from './inRange';
 
 const HEADER = 10;
 
-/** One feature: its tag and the lookups it applies. */
-interface Feature { tag: string; lookups: number[] }
+interface Feature { tag: string; lookups: number[]; hasParameters: boolean }
 
 /**
  * `layout`, a `GSUB` or `GPOS` table, with each feature the instance at `coords` replaces replaced, and the conditions
@@ -64,15 +63,16 @@ function readFeatures(v: DataView, list: number, swaps: ReadonlyMap<number, numb
     const table = swaps.get(i) ?? list + v.getUint16(record + 4);
     const count = v.getUint16(table + 2);
     if ((left -= count) < 0) throw new RangeError('features share more lookups than the table holds');
-    return { tag: tagAt(v, record), lookups: Array.from({ length: count }, (_lookup, k) => v.getUint16(table + 4 + k * 2)) };
+    return { tag: tagAt(v, record), hasParameters: v.getUint16(table) !== 0, lookups: Array.from({ length: count }, (_lookup, k) => v.getUint16(table + 4 + k * 2)) };
   });
 }
 
 /**
  * `layout` as a version 1.0 table whose feature list is `features`, written ahead of everything the header names so that
- * 16-bit offsets still reach it all; `null` when they do not. The parameters of a feature, names for a menu, are not kept.
+ * 16-bit offsets still reach it all; `null` when they do not or when a feature has parameters to preserve.
  */
 function withFeatureList(layout: Uint8Array, v: DataView, features: readonly Feature[]): Uint8Array | null {
+  if (features.some((feature) => feature.hasParameters)) return null;
   const records = 2 + features.length * 6;
   const size = features.reduce((n, f) => n + 4 + f.lookups.length * 2, records);
   const [scripts, lookups] = [v.getUint16(4), v.getUint16(8)].map((at) => at + size);
