@@ -15,6 +15,6 @@ describe('ZoomControl stories', () => {
   it('follows a zoom arg a control changes', () => {
     render(<Host />);
     act(() => { setArgs({ zoom: 2 }); });
-    expect(screen.getByRole('textbox')).toHaveValue('200%');
+    expect(screen.getByRole('spinbutton')).toHaveValue('200%');
   });
 });
