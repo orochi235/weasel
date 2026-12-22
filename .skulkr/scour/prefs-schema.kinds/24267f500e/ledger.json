@@ -12,6 +12,7 @@
   "packages/prefs-schema/src/map.ts",
   "packages/prefs-schema/src/number.ts",
   "packages/prefs-schema/src/object.ts",
+  "packages/prefs-schema/src/order.ts",
   "packages/prefs-schema/src/params.ts",
   "packages/prefs-schema/src/paths.ts"
  ],
@@ -71,6 +72,28 @@
    "at": "2026-12-05T19:00:36.729Z",
    "matcher": "gpt-6.2-sol",
    "findings": 12
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3330578,
+   "minutes": 1.2525,
+   "at": "2026-12-22T14:33:11.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3285688,
+   "minutes": 1.2882500000000001,
+   "at": "2026-12-22T14:34:30.615Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -275,13 +298,17 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     6,
+     7
     ]
    }
   },
@@ -695,6 +722,193 @@
      6
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Schema ordering can split the items for a stored key",
+   "where": "packages/prefs-schema/src/order.ts:35 (resolveOrder)",
+   "severity": "low",
+   "scenario": "Pass items with keys `a,b,a`, stored order `['a']`, and missing policy `schema`. The two stored `a` items initially form a group, then inserting `b` at index 1 splits that group despite the documented guarantee that a stored key puts its items together.",
+   "size": "design",
+   "cause": "missing-item insertion can land inside a stored bucket",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/order.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Dotted union tags are typed as literal object keys",
+   "where": "packages/prefs-schema/src/paths.ts:102 (PrefHeldValueOf)",
+   "severity": "medium",
+   "scenario": "A union with literal tag `paint.type` and a `linear` variant stores `{ paint: { type: 'linear' } }`, as produced by `prefVariantDefault`. The inferred value type requires `{ 'paint.type': 'linear' }`, which the runtime variant lookup cannot recognize.",
+   "size": "design",
+   "cause": "tag mapped type skips the nesting used for dotted fields",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/paths.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Clearing a missing nested field can delete its parent object",
+   "where": "packages/prefs-schema/src/object.ts:53 (withField)",
+   "severity": "low",
+   "scenario": "Clear `nib.angle` on an object holding `{ nib: {} }`. The field was already absent, but the write returns `{}` and erases the existing `nib` object. The documented no-op applies when the value holds no such field.",
+   "size": "function",
+   "cause": "pruning checks emptiness without checking whether a field was removed",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/object.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Dotted keys in scalar maps have no schema leaf at their entry path",
+   "where": "packages/prefs-schema/src/holding.ts:108 (prefEntrySplit)",
+   "severity": "medium",
+   "scenario": "A map of encoded boolean preferences has a key `en.US`. Schema lookup for `regions.en.US` splits it into key `en` and field `US`, which a boolean has no way to describe. The map's item should describe the entry at the whole key, so condition decoding and schema precedence can use the boolean leaf.",
+   "fix": [
+    "packages/prefs-schema/src/judge.ts",
+    "packages/prefs-schema/src/holding.ts"
+   ],
+   "size": "function",
+   "cause": "only maps with object or union items permit dotted keys",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Encoded auto values disappear from conditions on unset fields",
+   "where": "packages/prefs-schema/src/judge.ts:181 (shownValue)",
+   "severity": "medium",
+   "scenario": "An encoded boolean declares default false and `auto: { on: true, value: true }`. Its encoding stores `'on'` and reads both `'on'` and true as on, with undefined reading as false. With no persisted value, `prefReader` returns true, while a condition evaluated by `prefJudge` sees false because its stored-form reader substitutes undefined before checking auto.",
+   "size": "function",
+   "cause": "encoding fallback bypasses auto resolution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Dotted union tags prevent variant-specific field decoding",
+   "where": "packages/prefs-schema/src/holding.ts:80 (insideLeaf)",
+   "severity": "medium",
+   "scenario": "A union uses the documented tag 'paint.type'. The active linear variant stores an encoded toggle as 'on'. The holder records the dotted tag and the shown reader checks it as a literal property on the union value. The reader returns 'on', so a condition asking whether the toggle is true fails.",
+   "fix": [
+    "packages/prefs-schema/src/shown.ts"
+   ],
+   "size": "line",
+   "cause": "variant guard reads a dotted tag as one property",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Builder-made encoded leaves expose the control type as their stored type",
+   "where": "packages/prefs-schema/src/paths.ts:91 (PrefHeldValueOf)",
+   "severity": "medium",
+   "scenario": "A caller builds an Italic toggle with pref.boolean and an encoding that writes 'italic', as in packages/routing/src/menus/resolveMenu.test.ts. The builder's return type has optional encoding, so PrefValueOf takes the boolean branch. A typed reader then exposes a boolean where storage holds a string, and a typed write rejects the encoded value.",
+   "fix": [
+    "packages/prefs-schema/src/build.ts",
+    "packages/prefs-schema/src/paths.ts"
+   ],
+   "size": "design",
+   "cause": "builders erase encoding presence and the conditional requires it",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Widened enums can return undefined through a string-only value type",
+   "where": "packages/prefs-schema/src/paths.ts:87 (PrefUnsetValueOf)",
+   "severity": "medium",
+   "scenario": "A function returns a PrefEnum<'basic' | 'advanced'> with no clearable flag and default undefined, a supported unset enum. The caller uses the returned leaf in a group. Reading it before a value is stored gives undefined, but the schema-derived value type excludes undefined because the declared default is a union containing undefined.",
+   "fix": [
+    "packages/prefs-schema/src/paths.ts"
+   ],
+   "size": "line",
+   "cause": "unset inference checks for an exactly undefined default",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -763,7 +977,8 @@
     "at": "2026-11-26T16:16:43.987Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3544
  },
  "lines": 902,
  "firstArea": "prefs-schema_2",
@@ -778,7 +993,7 @@
    "changed": true
   }
  ],
- "reviewAt": "a971eceb1b90f50f1e105ec0a7c43cac8fc7849f",
+ "reviewAt": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
  "fixMoves": [
   {
    "run": 744,
@@ -786,6 +1001,22 @@
    "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "to": "a971eceb1b90f50f1e105ec0a7c43cac8fc7849f",
    "changed": true
+  },
+  {
+   "run": 763,
+   "after": 5,
+   "from": "a971eceb1b90f50f1e105ec0a7c43cac8fc7849f",
+   "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
+   "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "kept": 0.966,
+   "gained": 1
   }
  ]
 }
