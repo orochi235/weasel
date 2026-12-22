@@ -48,7 +48,7 @@ export interface PlacedSpan {
   readonly track: number;
   readonly trackSpan: number;
   readonly tracks: number;
-  /** Nothing starts at or after its end on any stripe it covers, so its label may run on over the empty track. */
+  /** The span is visible and every stripe it covers is empty past its end, so its label may run on. */
   readonly open: boolean;
 }
 
@@ -85,37 +85,40 @@ export function stripWindow(spans: readonly SpanStripSpan[], window?: Span): Spa
   return { from: 0, to };
 }
 
-/** Each stripe's latest start, the index of the span making it, and the latest start of any other span there. */
 interface Latest { first: number; by: number; second: number }
 
-function latestStarts(all: readonly Timed[]): Map<number, Latest> {
+function latestByStripe(all: readonly Timed[], edge: 'start' | 'end'): Map<number, Latest> {
   const latest = new Map<number, Latest>();
-  all.forEach(({ span, start }, i) => {
-    if (Number.isNaN(start)) return;
-    for (const t of coveredBy(span)) {
+  all.forEach((timed, i) => {
+    const value = edge === 'start' ? timed.start : timed.end;
+    if (Number.isNaN(value)) return;
+    for (const t of coveredBy(timed.span)) {
       const l = latest.get(t);
-      if (!l) latest.set(t, { first: start, by: i, second: -Infinity });
-      else if (start >= l.first) latest.set(t, { first: start, by: i, second: l.first });
-      else if (start > l.second) l.second = start;
+      if (!l) latest.set(t, { first: value, by: i, second: -Infinity });
+      else if (value >= l.first) latest.set(t, { first: value, by: i, second: l.first });
+      else if (value > l.second) l.second = value;
     }
   });
   return latest;
 }
+
+const otherEdge = (latest: Latest | undefined, i: number): number =>
+  latest === undefined ? -Infinity : latest.by === i ? latest.second : latest.first;
 
 /** Every span placed along `win`, a fraction of it from its start and a fraction long. */
 export function placeSpans(spans: readonly SpanStripSpan[], win: Span): PlacedSpan[] {
   let tracks = 1;
   for (const span of spans) tracks = Math.max(tracks, trackOf(span) + trackSpanOf(span));
   const all = timed(spans, win.from);
-  const latest = latestStarts(all);
-  const othersStartBy = (i: number, end: number, span: SpanStripSpan) => coveredBy(span).some((t) => {
-    const l = latest.get(t);
-    return l !== undefined && (l.by === i ? l.second : l.first) >= end;
-  });
+  const starts = latestByStripe(all, 'start');
+  const ends = latestByStripe(all, 'end');
+  const occupiedPast = (i: number, end: number, span: SpanStripSpan) => coveredBy(span).some((t) =>
+    otherEdge(starts.get(t), i) >= end || otherEdge(ends.get(t), i) > end);
+
   return all.map(({ span, start, end }, i) => ({
     span, start, end, from: spanFraction(win, start), share: spanShare(win, end - start),
     track: trackOf(span), trackSpan: trackSpanOf(span), tracks,
-    open: !othersStartBy(i, end, span),
+    open: end > win.from && start < win.to && !occupiedPast(i, end, span),
   }));
 }
 

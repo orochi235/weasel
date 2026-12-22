@@ -49,7 +49,7 @@
   white-space: nowrap;
 }
 
-/* The label is cut short with an ellipsis at the segment's end, or, where nothing follows it on its stripe, at the
+/* The label is cut short with an ellipsis at the segment's end, or, for a visible span with empty track past its end, at the
    strip's: its width there is the rest of the strip past its start, whatever the segment's own width. It holds the
    padding, not the segment, whose painted width is its time's. */
 .label {
