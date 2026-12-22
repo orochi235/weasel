@@ -16,9 +16,9 @@ const joinPaths = (paths: readonly (readonly string[])[]): string[] => paths.map
 /**
  * The axes of `skeletonAxes(skeleton)` that belong to `joints`, as indexes, for a caller with
  * a skeleton and no target. Each is a joint's whole name, dots and all, never an axis's, so a
- * joint named `arm.rotation` beside `arm` answers its own five. Throws on a name no joint has. A
- * hold or a track on a rig's target takes the joints' names themselves:
- * `animator.hold({ target: rig.target, value: pose, axes: arm })`.
+ * joint named `arm.rotation` beside `arm` answers its own five. Throws on a name no joint has. Use these
+ * indexes when a joint name also names another joint's axis:
+ * `animator.hold({ target: rig.target, value: pose, axes: jointAxes(skeleton, ['arm.rotation']) })`.
  */
 export function jointAxes(skeleton: Skeleton, joints: readonly string[]): number[] {
   const out = new Set<number>();
