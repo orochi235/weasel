@@ -5,7 +5,7 @@
 
 import { tableOf } from '../sfnt';
 import { copyTables, writeSfnt } from '../writeSfnt';
-import { longMetrics } from './advances';
+import { longMetrics, variationMetrics } from './advances';
 import { withFeaturesAt } from './featureVariations';
 import type { FontInstance } from './fontInstance';
 import { type Bounds, type Glyph, writeGlyph } from './glyf';
@@ -59,6 +59,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
   const sides = { horizontal: [] as Side[], vertical: [] as Side[] };
   const horizontal = longMetrics(sfnt, 'hmtx', 'hhea');
   const vertical = longMetrics(sfnt, 'vmtx', 'vhea');
+  const hBearing = variationMetrics(sfnt, 'HVAR', instance.normalized)?.bearing;
   glyphs.forEach(({ glyph, bounds }, gid) => {
     const was = glyf.defaultBounds(gid);
     const { left, top, bottom } = glyf.phantoms(gid);
@@ -66,7 +67,7 @@ export function staticFont(sfnt: ArrayBuffer, instance: FontInstance): ArrayBuff
     const h = horizontal?.(gid) ?? { advance: 0, bearing: 0 };
     sides.horizontal.push({
       advance: instance.advanceOf(gid) ?? 0,
-      bearing: Math.round(bounds.xMin - (was.xMin - h.bearing + left)),
+      bearing: hBearing ? h.bearing + Math.round(hBearing(gid)) : Math.round(bounds.xMin - (was.xMin - h.bearing + left)),
       extent: drawn ? bounds.xMax - bounds.xMin : null,
     });
     const v = vertical?.(gid) ?? { advance: 0, bearing: 0 };
