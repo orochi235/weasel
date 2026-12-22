@@ -113,7 +113,7 @@ describe('registerFont', () => {
     await registerFont('inter', {}, '/d.json', '/d.png', { replace: true });
     release();
     await slow;
-    expect(made.map((b) => b.close.mock.calls.length)).toEqual([1, 1, 0, 1]);
+    await vi.waitFor(() => expect(made.map((b) => b.close.mock.calls.length)).toEqual([1, 1, 0, 1]));
     expect(getAtlasFont('inter')!.bitmap).toBe(made[2]);
   });
 
@@ -140,6 +140,40 @@ describe('registerFont', () => {
     release();
     await slow;
     expect(getAtlasFont('inter', 400, 'normal')).toBe(replaced);
+  });
+
+  it.each([true, false])('follows the replacement when it succeeds=%s', async (succeeds) => {
+    const stub = vi.mocked(global.fetch);
+    const answer = stub.getMockImplementation()!;
+    const stale = Promise.withResolvers<void>();
+    const active = Promise.withResolvers<void>();
+    stub.mockImplementation((url, init) => {
+      const path = String(url);
+      if (path.startsWith('/a')) return stale.promise.then(() => answer(url, init));
+      return active.promise.then(() => {
+        if (!succeeds) throw new Error('replacement failed');
+        return answer(url, init);
+      });
+    });
+    const original = registerFont('inter', {}, '/a.json', '/a.png');
+    const family = warmFonts(['inter']);
+    const variant = warmFonts([{ family: 'inter' }]);
+    const settled = vi.fn();
+    void original.then(settled, settled);
+    const replacement = registerFont('inter', {}, '/b.json', '/b.png', { replace: true });
+    const outcomes = Promise.allSettled([original, family, variant, replacement]);
+    if (succeeds) {
+      stale.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(settled).not.toHaveBeenCalled();
+      active.resolve();
+      expect((await outcomes).map((result) => result.status)).toEqual(Array(4).fill('fulfilled'));
+    } else {
+      active.resolve();
+      await expect(replacement).rejects.toThrow('replacement failed');
+      stale.resolve();
+      expect((await outcomes).map((result) => result.status)).toEqual(Array(4).fill('rejected'));
+    }
   });
 
   it('points a lazy declaration at the URLs that replace its own', async () => {
