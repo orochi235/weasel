@@ -41,7 +41,8 @@ export type KitInsertKind = InsertExtras extends infer E
   ? E extends { kind: infer K extends string } ? (string extends K ? never : K) : never
   : never;
 
-type KitInsertExtrasByKind = { [K in KitInsertKind]: Extract<InsertExtras, { kind: K }> };
+/** The extras each of the kit's own insert kinds carries, which {@link InsertExtrasByKind} starts from. */
+export type KitInsertExtrasByKind = { [K in KitInsertKind]: Extract<InsertExtras, { kind: K }> };
 
 /** Extras supplied to factories by insert kind. Augment this interface to register custom kinds. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Consumers augment this interface.

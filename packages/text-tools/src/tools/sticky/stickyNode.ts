@@ -34,7 +34,8 @@ export interface StickyStyle {
  *  stand over `background` and `fill`. */
 export type StickyLook = StickyStyle & { paper?: Paint | null; ink?: Paint | null };
 
-type StickyInsertExtras = StickyLook & { kind: 'sticky'; text?: string; [extra: string]: unknown };
+/** What a `sticky` insert carries: the note's look, and any text it starts with. */
+export type StickyInsertExtras = StickyLook & { kind: 'sticky'; text?: string; [extra: string]: unknown };
 
 declare module '@weasel-js/core' {
   interface InsertExtrasByKind {

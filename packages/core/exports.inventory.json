@@ -547,6 +547,7 @@
     "KeymapUnbound": "type",
     "KeymapVerdict": "type",
     "KitHandlersOption": "type",
+    "KitInsertExtrasByKind": "type",
     "KitInsertKind": "type",
     "KitInsertShape": "type",
     "KitMarkerKey": "type",
