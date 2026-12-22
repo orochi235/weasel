@@ -89,3 +89,10 @@ it('recognizes complete exponent-like and digit-leading unit names', () => {
     }
   }
 });
+
+it('only treats signs on a literal as part of a temperature point', () => {
+  const unitSystem = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
+  expect(resolveUnitExpr('-10degC', { unitSystem })).toBeCloseTo(263.15);
+  expect(() => resolveUnitExpr('-(10degC)', { unitSystem })).toThrow(/point/);
+  expect(() => resolveUnitExpr('+(10degC)', { unitSystem })).toThrow(/point/);
+});

@@ -174,15 +174,13 @@ export function parseUnitExpr(text: string, unitSystem?: UnitSystem): UnitExpr {
     return left;
   };
   const unary = (): UnitExpr => {
-    if (isOp('+')) {
-      i++;
-      return deeper(unary);
-    }
-    if (!isOp('-')) return primary();
+    const minus = isOp('-');
+    if (!minus && !isOp('+')) return primary();
     i++;
+    const signsLiteral = tokens[i]?.kind === 'value';
     const of = deeper(unary);
-    // Folded into the literal so an offset unit keeps its meaning: −10degC is 263.15K.
-    return of.op === 'value' ? { ...of, value: -of.value } : { op: 'neg', of };
+    if (signsLiteral && of.op === 'value') return minus ? { ...of, value: -of.value } : of;
+    return minus ? { op: 'neg', of } : { op: 'mul', left: { op: 'value', value: 1 }, right: of };
   };
   const primary = (): UnitExpr => {
     if (isOp('(')) {
