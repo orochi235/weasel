@@ -3,7 +3,7 @@ import { isPrefLeaf, type PrefAlias } from '../index';
 import {
   childrenOf, editChildren, joinPath, keyOf, keysOf, nodeAt, outermost, parentPath, pathOf, type ChildMap, type SchemaNode, type SchemaRoot, type SchemaTarget,
 } from './schemaTree';
-import { claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, uniqueLeafKey } from './schemaKeys';
+import { claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, leafClaims, panelScopeAt, uniqueLeafKey } from './schemaKeys';
 import { valueRootsAt } from './valuePaths';
 
 /** The tree paths of the aliases showing a value at or beneath one of `values`; at one only, where it is `exact`. */
@@ -87,7 +87,7 @@ export function planMove<R extends SchemaRoot>(root: R, paths: readonly string[]
   const panel = panelScopeAt(lifted, dest);
   const entries = moving.map(({ key, node }): [string, SchemaNode] => {
     const placed = isPrefLeaf(node)
-      ? uniqueLeafKey({ ...taken, ...leafKeys }, keyFor(host, node, key), holdsValue(node))
+      ? uniqueLeafKey(leafClaims(leafKeys, taken), keyFor(host, node, key), holdsValue(node))
       : claimTopSectionKey(taken, leafKeys, key, node, panel);
     const next = claimLeafKeys(node, leafKeys, panel);
     setOwn(taken, placed, next);
