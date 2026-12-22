@@ -740,6 +740,12 @@ these entries are what is left of them.
   resolves aliases and evaluates integer constant expressions, and have directives, bindings, uniform layouts, and
   entry inputs and outputs all read that. Closes when each of the eleven scenarios passes as a test and no regex
   reads WGSL declarations in those three files; then re-read the defect count once both areas have been delved again.
+- **(P3) [agent] [scour] WebGPU charges every binding to both shader stages (renderer.gpu.webgpu.device D26).**
+  `layoutEntry` (wgpuProgram.ts) makes every binding visible to vertex and fragment, so a valid module with 10
+  vertex-only and 10 fragment-only textures is refused at the default 16 per stage; `layout: 'auto'` is out because the
+  uniform ring needs dynamic offsets. Once the WGSL parser above lands, have it also report which module variables each
+  entry point reaches through its calls, and set each layout entry's visibility from that. Closes when that module draws
+  on a device with the default limits and the kit programs' parity tests still pass.
 
 (WebGL1 fallback explicitly rejected — WebGL2 only.)
 
