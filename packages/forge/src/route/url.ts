@@ -1,3 +1,4 @@
+import { encodeJson, encodeKnob } from './encodeKnob';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { type PrefLeaf, type PrefNumber, type PrefObject, prefClampNumber, prefSectionLeaves } from '@weasel-js/prefs-schema';
@@ -103,32 +104,6 @@ function codecOf(leaf: KnobLeaf): Codec | null {
   const d = leaf.default;
   if (typeof d === 'number' || typeof d === 'boolean' || typeof d === 'string') return typeof d as Codec;
   return Array.isArray(d) || isPlainObject(d) ? 'json' : null;
-}
-
-/** A value as one param. Undefined for a value no param can carry, such as a function, or a list or object that JSON
- *  cannot write, such as one holding itself or a BigInt. */
-function encodeJson(value: unknown): string | undefined {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return undefined;
-  }
-}
-
-export function encodeKnob(value: unknown): string | undefined {
-  switch (typeof value) {
-    case 'string':
-      return value;
-    case 'number':
-    case 'boolean':
-      return String(value);
-    case 'object':
-      if (value === null) return 'null';
-      if (!Array.isArray(value) && !isPlainObject(value)) return undefined;
-      return encodeJson(value);
-    default:
-      return undefined;
-  }
 }
 
 /** Whether `value` is something a leaf of kind `kind` holding `parts` could hold. A leaf of a kind it does not know
@@ -400,3 +375,5 @@ export function paramsToPins(
   }
   return pins;
 }
+
+export { encodeKnob } from './encodeKnob';

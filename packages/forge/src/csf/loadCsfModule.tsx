@@ -208,14 +208,12 @@ export function loadCsfModule(
     const fromProps = render === undefined || takesArgs(render) ? propArgTypes : undefined;
     const argTypes = combineParameters(fromProps, meta.argTypes, spec.argTypes) as Record<string, ArgType>;
     const holder = createLocalsHolder();
-    const globalAnswers = createGlobalAnswers(holder);
     const storyGlobals = { ...meta.globals, ...spec.globals };
+    const globalAnswers = createGlobalAnswers(holder, storyGlobals);
     const config = argsToSchema(
       args, argTypes, isPlainObject(matchers) ? matchers : {},
       (config, trialId) => appliedLocal(holder.current(trialId), config),
-      (_config, key, trialId) => Object.hasOwn(storyGlobals, key)
-        ? getOwn(storyGlobals, key)
-        : getOwn(globalAnswers.current(trialId), key),
+      globalAnswers.read,
     );
     const choices = argChoices(argTypes);
     const defaults = config.defaults() as Args;
@@ -293,11 +291,7 @@ export function loadCsfModule(
             play({ ...csfContext(config, globals, holder.current(null)), canvasElement, step: async (_label, fn) => fn() })
         : null,
       timeline: timelineOf(forgeParams?.timeline, (config, trialId) => csfContext(config, {}, holder.current(trialId)).args),
-      answers: {
-        subscribe: globalAnswers.subscribe,
-        version: globalAnswers.version,
-        setGlobals: globalAnswers.set,
-      },
+      answers: globalAnswers,
     });
   }
   return stories;

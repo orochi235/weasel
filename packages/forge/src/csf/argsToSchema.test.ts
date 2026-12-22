@@ -232,7 +232,7 @@ describe('argsToSchema', () => {
             kind: { name: 'enum', value: [kind] },
             size: at,
           },
-        })),
+        } as const)),
       } as const;
       const node = leaf({ shape: { family: 'shape', kind: 'circle', size: 2 } }, { shape: { type } }, 'shape');
       expect(variants(node).tag).toBe('kind');
