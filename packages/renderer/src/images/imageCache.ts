@@ -90,6 +90,8 @@ const SHRINK_SLACK = 4;
 /** Decoded RGBA the cache holds before it starts dropping images: 256MB. */
 const DEFAULT_BUDGET_BYTES = 256 * 1024 * 1024;
 
+const MAX_FAILED_IMAGES = 256;
+const failedImages = new Set<string>();
 const cache = new Map<string, Entry>();
 let budgetBytes = DEFAULT_BUDGET_BYTES;
 let reads = 0;
@@ -204,6 +206,11 @@ function startLoad(src: string): void {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
       cache.set(src, { status: 'error', readAt: entry.readAt });
+      failedImages.add(src);
+      if (failedImages.size > MAX_FAILED_IMAGES) {
+        const oldest = failedImages.values().next().value;
+        if (oldest !== undefined) releaseImage(oldest);
+      }
       notify();
     },
   );
@@ -286,6 +293,10 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     return undefined;
   }
   entry.readAt = ++reads;
+  if (entry.status === 'error') {
+    failedImages.delete(src);
+    failedImages.add(src);
+  }
   if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   return entry.bitmap;
 }
@@ -299,6 +310,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
  */
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
+  failedImages.delete(src);
   const old = cache.get(src)?.bitmap;
   if (old !== bitmap) owned(bitmap);
   cache.set(src, { status: 'ready', bitmap, readAt: ++reads });
@@ -366,6 +378,7 @@ export function releaseImage(src: string): void {
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
+  failedImages.delete(src);
   forgetDecodedVector(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   unregisterTexture({ id: imagePatternTextureId(src) });
@@ -373,9 +386,9 @@ export function releaseImage(src: string): void {
 }
 
 /** Load a `src` whose last load failed again. Does nothing for a `src` in any
- *  other state; one that failed otherwise stays `'error'` for the page's life. */
+ *  other state. Failed sources stay cached until released or evicted. */
 export function retryImage(src: string): void {
-  if (cache.get(src)?.status !== 'error') return;
+  if (!failedImages.delete(src)) return;
   startLoad(src);
   notify();
 }
@@ -396,6 +409,7 @@ export function __setImageLoaderForTests(fn: ImageLoader): void {
  *  loader. Not part of the public barrel. */
 export function _resetImageCacheForTests(): void {
   cache.clear();
+  failedImages.clear();
   _resetBitmapNamesForTests();
   ready = createEmitter();
   forgetDecodedVector();
