@@ -30,8 +30,8 @@ export function variationMetrics(sfnt: ArrayBuffer, tag: 'HVAR' | 'VVAR', coords
     const deltaOf = itemVariationStore(table, table.getUint32(4), coords);
     if (!deltaOf) return null;
     const lookup = (map: number) => (gid: number) => inRange(() => {
-      const [outer, inner] = map === 0 ? [0, gid] : deltaSetIndexes(table, map, gid);
-      return deltaOf(outer!, inner!);
+      const [outer, inner]: [number, number] = map === 0 ? [0, gid] : deltaSetIndexes(table, map, gid);
+      return deltaOf(outer, inner);
     }) ?? 0;
     const advance = lookup(table.getUint32(8));
     const bearingMap = table.byteLength >= 16 ? table.getUint32(12) : 0;
@@ -40,7 +40,7 @@ export function variationMetrics(sfnt: ArrayBuffer, tag: 'HVAR' | 'VVAR', coords
 }
 
 /** The delta set the DeltaSetIndexMap at `at` gives `index`, its last entry standing for every index past it. */
-function deltaSetIndexes(table: DataView, at: number, index: number): [outer: number, inner: number] {
+export function deltaSetIndexes(table: DataView, at: number, index: number): [outer: number, inner: number] {
   const [count, data] = table.getUint8(at) === 0 ? [table.getUint16(at + 2), at + 4] : [table.getUint32(at + 2), at + 6];
   if (count === 0) return [0, index];
   const format = table.getUint8(at + 1);
