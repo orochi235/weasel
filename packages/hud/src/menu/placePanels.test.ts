@@ -23,3 +23,19 @@ describe('createPlacer', () => {
     expect(rect.y + rect.height).toBeLessThanOrEqual(300);
   });
 });
+
+it('keeps scroll on resize and when open entries are replaced', () => {
+  const items = Array.from({ length: 30 }, (_, i) => ({ ...entries[0]!, key: String(i) }));
+  const c = createMenuController({ entries: items, onClose: () => {} });
+  let width = 800;
+  const place = createPlacer({
+    anchor: { x: 0, y: 0 }, canvasSize: () => ({ width, height: 160 }),
+    measure: (t, size) => lineBy((s) => measure(s, size))(t),
+  });
+  place(c, 'Inter', tokens);
+  expect(place.scrollTo(0, 100)).toBe(true);
+  width = 700;
+  expect(place(c, 'Inter', tokens)[0]!.scroll).toBe(100);
+  c.setEntries(items.map((item) => ({ ...item })));
+  expect(place(c, 'Inter', tokens)[0]!.scroll).toBe(100);
+});

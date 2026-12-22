@@ -29,6 +29,7 @@ export interface PlacedPanel extends PanelView {
 interface Placed {
   entries: readonly MenuEntry[];
   parentRow: number | null;
+  parentKey: string | null;
   rect: MenuRect;
   layout: MenuPanelLayout;
   height: number;
@@ -54,6 +55,7 @@ export interface Placer {
  */
 export function createPlacer(opts: PlaceOptions): Placer {
   let placed: Placed[] = [];
+  let dirtyFrom = Infinity;
   let measured: { family: string | null; faces: number; tokens: ResolvedTheme; direction: InlineDirection; width: number; height: number } | null = null;
 
   const place = (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme, direction: InlineDirection = 'ltr'): PlacedPanel[] => {
@@ -63,7 +65,7 @@ export function createPlacer(opts: PlaceOptions): Placer {
       measured?.family !== fontFamily || measured.faces !== faces || measured.tokens !== tokens
       || measured.direction !== direction || measured.width !== width || measured.height !== height
     ) {
-      placed = [];
+      dirtyFrom = 0;
       measured = { family: fontFamily, faces, tokens, direction, width, height };
     }
     const env = menuMeasureEnv(tokens, fontFamily ?? '',
@@ -73,11 +75,14 @@ export function createPlacer(opts: PlaceOptions): Placer {
     const stack = c.stack();
     const next: Placed[] = [];
     let kept = true;
+    let samePath = true;
     for (let level = 0; level < stack.length; level++) {
       const entries = c.entriesAt(level);
       const parentRow = level === 0 ? null : stack[level - 1] ?? null;
       const old = placed[level];
-      if (kept && old && old.entries === entries && old.parentRow === parentRow) {
+      const parentKey = parentRow === null ? null : c.entriesAt(level - 1)[parentRow]?.key ?? null;
+      samePath = samePath && old !== undefined && old.parentKey === parentKey;
+      if (kept && level < dirtyFrom && samePath && old && old.entries === entries && old.parentRow === parentRow) {
         next.push(old);
         continue;
       }
@@ -95,10 +100,13 @@ export function createPlacer(opts: PlaceOptions): Placer {
         }, bounds, direction);
       }
       const rect = { x: at.x, y: at.y, ...size };
-      next.push({ entries, parentRow, rect, layout: box.layout, height: box.height, scroll: 0 });
+      const panel = { entries, parentRow, parentKey, rect, layout: box.layout, height: box.height, scroll: 0 };
+      if (samePath && old) panel.scroll = Math.min(old.scroll, maxScroll(panel));
+      next.push(panel);
       c.setPanel(level, rect);
     }
     placed = next;
+    dirtyFrom = Infinity;
     return next.map(({ rect, layout, height: h, scroll }) => ({ rect, layout, height: h, scroll }));
   };
   return Object.assign(place, {
@@ -107,7 +115,7 @@ export function createPlacer(opts: PlaceOptions): Placer {
       const to = p ? Math.max(0, Math.min(maxScroll(p), y)) : 0;
       if (!p || to === p.scroll) return false;
       p.scroll = to;
-      placed.length = level + 1;
+      dirtyFrom = Math.min(dirtyFrom, level + 1);
       return true;
     },
   });
