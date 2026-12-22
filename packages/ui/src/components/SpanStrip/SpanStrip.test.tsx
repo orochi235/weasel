@@ -358,5 +358,5 @@ it('announces the topmost span on the first occupied stripe', () => {
     { id: 'overlay', label: 'Overlay', start: 250, ms: 500, trackSpan: 2 },
     { id: 'other', label: 'Other', start: 0, ms: 1000, track: 2 },
   ];
-  expect(spanAt(placeSpans(spans, WIN), 500)?.id).toBe('overlay');
+  expect(spanAt(placeSpans(spans, { from: 0, to: 1000 }), 500)?.id).toBe('overlay');
 });
