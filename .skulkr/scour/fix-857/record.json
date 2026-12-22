@@ -1,0 +1,211 @@
+{
+ "run": 857,
+ "areas": [
+  {
+   "area": "diagram.effect.chart",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ffb55dc31e24f30205c40de4cb834177035f1dbe",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/draw.ts",
+        "packages/diagram/src/edgeId.ts",
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts",
+        "packages/diagram/src/effect/check.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/clusterEdit.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectChart.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectChart.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/chainEdit.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/effect/EffectEditor.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Wire IDs reserved by looks (scour) | fixed `932f570a85`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Explicit and generated wire ID collisions (scour) | fixed `932f570a85`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Missing self-wire diagnostic (scour) | fixed `8de498a6f0`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Minted cluster ID collides with a generated title (scour) | fixed `1a4fec3891`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Grouping revives an ignored membership claim (scour) | fixed `8436c77c1d`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Dissolving a cluster revives a cyclic reference (scour) | fixed `8436c77c1d`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Moving a stale selection adds missing members (scour) | fixed `8436c77c1d`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Moving a member to its current parent changes its order (scour) | fixed `8436c77c1d`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Cluster contents include missing stages (scour) | fixed `8436c77c1d`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Chart build errors prevent diagnostics from reaching callers (scour) | fixed `9a5e5b2a8c`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Chart drops pages supplied by a custom look (scour) | fixed `33b4683f91`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Chain moves miss compatible port pairs (scour) | fixed `8495d9afdf`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] New stage ID collides with a normalized wire ID (scour) | fixed `090b6f63fa`",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour857-diagram.effect.chart-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 332,
+       "total": 332
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5587861999999999,
+     "minutes": 7.762416666666667
+    }
+   ]
+  }
+ ],
+ "commit": "ffb55dc31e24f30205c40de4cb834177035f1dbe",
+ "on": "main",
+ "started": "2026-12-22T14:14:17.312Z"
+}
