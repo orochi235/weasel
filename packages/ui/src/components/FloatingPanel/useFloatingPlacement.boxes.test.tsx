@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { type CSSProperties, useRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Corner } from 'windease';
 import { useFloatingPlacement } from './useFloatingPlacement';
 
@@ -71,19 +71,10 @@ function Offset() {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { style } = useFloatingPlacement({ panelRef, containerRef, placement: HOME, onPlacementChange: () => {} });
-  // jsdom does no layout: the wrapper is given its place 100px into the positioned block, and the panel that block.
-  const intoContainer = (node: HTMLDivElement | null) => {
-    containerRef.current = node;
-    if (node) node.getBoundingClientRect = () => new DOMRect(100, 40, 400, 300);
-  };
-  const intoPanel = (node: HTMLDivElement | null) => {
-    panelRef.current = node;
-    if (node) Object.defineProperty(node, 'offsetParent', { configurable: true, get: () => node.closest('[data-block]') });
-  };
   return (
-    <div data-block="">
-      <div data-box="host" ref={intoContainer}>
-        <div data-box="panel" ref={intoPanel} style={style} />
+    <div data-block="" style={{ position: 'relative' }}>
+      <div data-box="host" ref={containerRef}>
+        <div data-box="panel" ref={panelRef} style={style} />
       </div>
     </div>
   );
@@ -128,9 +119,16 @@ describe('useFloatingPlacement measuring', () => {
   });
 
   it('places against an explicit container that sits inside the panel\'s offset parent, not at that parent\'s origin', () => {
-    const { container } = render(<Offset />);
-    const panel = container.querySelector('[data-box="panel"]') as HTMLElement;
-    expect(panel.style.left).toBe('112px'); // 100 + 12
-    expect(panel.style.top).toBe('52px'); // 40 + 12
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this.getAttribute('data-box') === 'host' ? new DOMRect(100, 40, 400, 300) : new DOMRect();
+    });
+    try {
+      const { container } = render(<Offset />);
+      const panel = container.querySelector('[data-box="panel"]') as HTMLElement;
+      expect(panel.style.left).toBe('112px');
+      expect(panel.style.top).toBe('52px');
+    } finally {
+      rect.mockRestore();
+    }
   });
 });

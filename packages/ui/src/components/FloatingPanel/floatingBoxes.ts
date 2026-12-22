@@ -1,3 +1,4 @@
+import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, type BlockFrame } from '../../overlays/blockFrame';
 import { cssPx, watchResize } from '@weasel-js/react';
 import { type RefObject, useLayoutEffect, useState } from 'react';
 
@@ -11,6 +12,7 @@ export interface Size {
 export interface FloatingElements {
   el: HTMLElement;
   parent: Element;
+  block: Element;
 }
 
 /** What {@link useFloatingBoxes} measures. */
@@ -29,28 +31,29 @@ export interface FloatingBoxes {
 const UNMEASURED: Size = { w: 0, h: 0 };
 const AT_BLOCK = { x: 0, y: 0 };
 
-/**
- * How much `el`'s rendered box is scaled from its layout box on each axis, by a transform on it or above it. 1 within
- * a pixel, since `offsetWidth` is rounded and the rendered box is not.
- */
-export function scaleOf(el: Element): { x: number; y: number } {
-  if (!(el instanceof HTMLElement) || el.offsetWidth === 0 || el.offsetHeight === 0) return { x: 1, y: 1 };
-  const rect = el.getBoundingClientRect();
-  const axis = (rendered: number, laid: number) => (Math.abs(rendered - laid) < 1 ? 1 : rendered / laid || 1);
-  return { x: axis(rect.width, el.offsetWidth), y: axis(rect.height, el.offsetHeight) };
+export function floatingFrame(el: HTMLElement, block: Element): BlockFrame {
+  const frame = blockFrame(block, el);
+  if (block !== el.ownerDocument.documentElement) return frame;
+  const view = el.ownerDocument.defaultView;
+  if (view?.getComputedStyle(el).position === 'fixed') return frame;
+  return { ...frame, left: -(view?.scrollX ?? 0), top: -(view?.scrollY ?? 0) };
 }
 
-/** {@link FloatingBoxes.origin} for `el` floating over `container`. */
-function originOf(el: HTMLElement, container: Element): { x: number; y: number } {
-  const block = el.offsetParent;
-  if (!block || block === container) return AT_BLOCK;
-  const from = block.getBoundingClientRect();
-  const to = container.getBoundingClientRect();
-  const scale = scaleOf(block);
-  return {
-    x: (to.left - from.left) / scale.x + container.clientLeft - block.clientLeft + block.scrollLeft,
-    y: (to.top - from.top) / scale.y + container.clientTop - block.clientTop + block.scrollTop,
-  };
+export function containerInBlock({ el, parent, block }: FloatingElements, size: Size, frame = floatingFrame(el, block)) {
+  if (parent === block && frame.scaleX === blockFrame(block).scaleX) {
+    return { size, origin: AT_BLOCK };
+  }
+  const source = blockFrame(parent);
+  const x = source.insetLeft + parent.scrollLeft;
+  const y = source.insetTop + parent.scrollTop;
+  const corners = [[x, y], [x + size.w, y], [x, y + size.h], [x + size.w, y + size.h]].map(([left, top]) => {
+    const client = rectInClientUnits(new DOMRect(left, top, 0, 0), source);
+    return clientToBlock(client, frame);
+  });
+  const xs = corners.map((corner) => corner.x);
+  const ys = corners.map((corner) => corner.y);
+  const origin = { x: Math.min(...xs), y: Math.min(...ys) };
+  return { size: { w: Math.max(...xs) - origin.x, h: Math.max(...ys) - origin.y }, origin };
 }
 
 /** An origin update that keeps the old object when nothing moved, so an unmoved container rerenders nothing. */
@@ -82,8 +85,7 @@ function paddingBoxOf(el: Element, content: { width: number; height: number }): 
 }
 
 /**
- * Measures the box at `panelRef` and the container it floats over: `containerRef`, else the box's offset parent, else
- * its parent. A measurement belongs to the element it was taken from, so a box or container swapped for another is
+ * Measures the box at `panelRef` and the container it floats over: `containerRef`, else the box's containing block, or its parent when placed against the document. A measurement belongs to the element it was taken from, so a box or container swapped for another is
  * unmeasured until the new one is.
  */
 export function useFloatingBoxes(
@@ -99,28 +101,30 @@ export function useFloatingBoxes(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = panelRef.current;
-    const parent = containerRef?.current ?? el?.offsetParent ?? el?.parentElement ?? null;
-    if (el === boxes?.el && parent === boxes?.parent) return;
-    setBoxes(el && parent ? { el, parent } : null);
-    if (el && parent) setOrigin(movedTo(originOf(el, parent)));
-    // Measured before the first paint, since the observer's first report lands a frame later and the box has no place
-    // until then. jsdom reports 0 for every DOM size, so there only the observer's entries count.
+    const block = el && containingBlock(el);
+    const parent = containerRef?.current ?? (block === el?.ownerDocument.documentElement ? el?.parentElement : block);
+    if (el === boxes?.el && parent === boxes?.parent && block === boxes?.block) return;
+    setBoxes(el && parent && block ? { el, parent, block } : null);
     if (el !== boxes?.el) setSize(el && el.offsetWidth > 0 ? { w: el.offsetWidth, h: el.offsetHeight } : UNMEASURED);
-    if (parent !== boxes?.parent) {
-      setContainer(parent && parent.clientWidth > 0 ? { w: parent.clientWidth, h: parent.clientHeight } : UNMEASURED);
-    }
   });
 
   useLayoutEffect(() => {
     if (!boxes) return;
-    const { el, parent } = boxes;
+    const { el, parent, block } = boxes;
+    let padding = { w: parent.clientWidth, h: parent.clientHeight };
+    const measure = () => {
+      const next = containerInBlock(boxes, padding);
+      setContainer((was) => was.w === next.size.w && was.h === next.size.h ? was : next.size);
+      setOrigin(movedTo(next.origin));
+    };
+    measure();
     const onPanel = (entries: readonly ResizeObserverEntry[]) => {
       for (const entry of entries) setSize(borderBoxOf(entry));
-      setOrigin(movedTo(originOf(el, parent)));
+      measure();
     };
     const onContainer = (entries: readonly ResizeObserverEntry[]) => {
-      for (const entry of entries) setContainer(paddingBoxOf(parent, entry.contentRect));
-      setOrigin(movedTo(originOf(el, parent)));
+      for (const entry of entries) padding = paddingBoxOf(parent, entry.contentRect);
+      measure();
     };
     // Each box observed is the one that moves when what places the panel does: the panel's border box, and the
     // container's padding box, which changes with its content box or, at a fixed content size, its border box.
@@ -128,6 +132,7 @@ export function useFloatingBoxes(
       watchResize(el, onPanel, { box: 'border-box' }),
       watchResize(parent, onContainer),
       watchResize(parent, onContainer, { box: 'border-box' }),
+      ...(block === parent ? [] : [watchResize(block, measure, { box: 'border-box' })]),
     ];
     return () => {
       for (const stop of stops) stop();

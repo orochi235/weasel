@@ -11,7 +11,8 @@ import {
 } from 'react';
 import { type Corner, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { dragPlacement, floatingItem, ITEM_ID, shownPlacement, STRATEGY } from './dragPlacement';
-import { scaleOf, useFloatingBoxes } from './floatingBoxes';
+import { containerInBlock, floatingFrame, useFloatingBoxes } from './floatingBoxes';
+import { clientToBlock, containingBlock } from '../../overlays/blockFrame';
 import { isElement, isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 
 /** What {@link useFloatingPlacement} reads. */
@@ -65,7 +66,7 @@ const NO_DRAGS: readonly ControlDrag[] = [];
  * first changes or the next press, whose drag still starts from the drop. That hold compares `placement` by identity,
  * so a host passes a stable object, not one built afresh each render. Each move places the box from where it was
  * pressed by the pointer's whole travel, so a corner it passed or an edge it was held against does not offset it from
- * the pointer; that travel is divided by the container's scale, measured at the press, so the box stays under the
+ * the pointer; travel is mapped through the containing block as measured at the press, so the box stays under the
  * pointer in a transformed container. Only the primary button drags.
  * Escape puts it back. Persists nothing.
  */
@@ -115,17 +116,26 @@ export function useFloatingPlacement({
     const held = (): boolean => holder.current === mine;
     const el = panelRef.current;
     setLive(null);
-    // The pointer moves in viewport pixels and the panel in the container's, which a transform can scale apart.
-    const scale = boxes ? scaleOf(boxes.parent) : { x: 1, y: 1 };
+    const block = el && containingBlock(el);
+    const frame = el && block ? floatingFrame(el, block) : null;
+    const startPoint = frame ? clientToBlock(press, frame) : press;
     let last = press;
     const over = latest.current.placement;
     // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
-    const from = shownPlacement(latest.current.rest, latest.current);
+    const parent = containerRef?.current ?? boxes?.parent;
+    const measured = el && block && frame && parent && parent.clientWidth > 0
+      ? containerInBlock({ el, block, parent }, { w: parent.clientWidth, h: parent.clientHeight }, frame)
+      : null;
+    const current = latest.current;
+    const from = shownPlacement(current.rest, measured ? { ...current, container: measured.size } : current);
     let at: FloatingPlacement | null = null;
     const follow = (to: { x: number; y: number }): void => {
       if (!held() || (to.x === last.x && to.y === last.y)) return;
       last = to;
-      at = dragPlacement(from, (to.x - press.x) / scale.x, (to.y - press.y) / scale.y, latest.current);
+      const point = frame ? clientToBlock(to, frame) : to;
+      const current = latest.current;
+      const bounds = measured && current.container === container ? { ...current, container: measured.size } : current;
+      at = dragPlacement(from, point.x - startPoint.x, point.y - startPoint.y, bounds);
       setLive({ at, over, dragging: true });
     };
     return {
