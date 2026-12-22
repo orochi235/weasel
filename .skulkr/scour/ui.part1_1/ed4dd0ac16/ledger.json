@@ -8,13 +8,15 @@
   "packages/ui/src/color/ColorRamp.stories.tsx",
   "packages/ui/src/createDomFocusScope.ts",
   "packages/ui/src/createDomMeasureEnv.ts",
-  "packages/ui/src/cssPx.ts",
   "packages/ui/src/cursors/cursors.stories.module.css",
   "packages/ui/src/cursors/cursors.stories.tsx",
   "packages/ui/src/dlog.ts",
+  "packages/ui/src/drawnParentOf.ts",
   "packages/ui/src/dropTarget.ts",
+  "packages/ui/src/focusNear.ts",
   "packages/ui/src/fontCascade.fixtures.tsx",
-  "packages/ui/src/handles.ts"
+  "packages/ui/src/handles.ts",
+  "packages/ui/src/holdPointer.ts"
  ],
  "occasions": [
   {
@@ -71,6 +73,61 @@
    "at": "2026-12-06T04:07:23.084Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2723727,
+   "minutes": 1.0408,
+   "at": "2026-12-20T04:53:22.167Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3270795,
+   "minutes": 1.4286666666666668,
+   "at": "2026-12-20T04:54:50.494Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2619489,
+   "minutes": 0.8823333333333334,
+   "at": "2026-12-20T04:55:44.317Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3091518,
+   "minutes": 1.2020666666666666,
+   "at": "2026-12-20T04:56:57.833Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2842847,
+   "minutes": 1.0524166666666668,
+   "at": "2026-12-20T04:58:01.912Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
   }
  ],
  "defects": [
@@ -434,9 +491,348 @@
      5
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Invalid contenteditable values are treated as editing hosts and introduce false tab stops.",
+   "where": "packages/ui/src/createDomFocusScope.ts:22 (isEditingHost)",
+   "severity": "low",
+   "scenario": "A div with contenteditable=\"inherit\" outside an editing host is included in tabOrder as a zero-index editing host, although the browser treats the invalid value as inherited and the div is not editable or tabbable.",
+   "fix": [
+    "packages/ui/src/createDomFocusScope.ts"
+   ],
+   "size": "function",
+   "cause": "attribute presence substituted for effective editability",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Focusing an SVG element leaves the focus subscriber on the old HTML target.",
+   "where": "packages/ui/src/createDomFocusScope.ts:106 (subscribeFocus)",
+   "severity": "medium",
+   "scenario": "A button in the scope has focus, then a sibling SVG element with tabindex receives focus through native Tab or focus(). The outgoing event is ignored because the destination is contained, and the incoming event is ignored because its target is SVG. focused now reads null but the subscriber never hears that the button lost scope focus.",
+   "fix": [
+    "packages/ui/src/createDomFocusScope.ts"
+   ],
+   "size": "function",
+   "cause": "containment test differs from the focus target contract",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Measuring a quoted font family named like a generic uses the browser's generic family instead.",
+   "where": "packages/ui/src/createDomMeasureEnv.ts:39 (cssFamilyList)",
+   "severity": "medium",
+   "scenario": "A themed element uses font-family: \"system-ui\", Arial to select a named face with Arial as fallback. family() returns the computed list, but text() strips the quotes around \"system-ui\" and emits the system-ui keyword. The measurement can use a different face and produce a different width from the DOM label.",
+   "fix": [
+    "packages/font/src/cssFamily.ts",
+    "packages/ui/src/createDomMeasureEnv.ts"
+   ],
+   "size": "design",
+   "cause": "decoded family names discard the distinction between strings and keywords",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A radio group only partly inside the focus scope gains a false tab stop.",
+   "where": "packages/ui/src/createDomFocusScope.ts:78 (createDomFocusScope)",
+   "severity": "medium",
+   "scenario": "A form places an unchecked named radio inside the scoped div and its checked same-name sibling outside the div. The scoped order includes the unchecked radio and moveFocus can focus it directly. Browser Tab skips it because the checked member owns the group's tab stop.",
+   "fix": [
+    "packages/ui/src/createDomFocusScope.ts"
+   ],
+   "size": "function",
+   "cause": "radio grouping starts after scope filtering",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The cursor proof sheet clips its samples in a narrow preview.",
+   "where": "packages/ui/src/cursors/cursors.stories.module.css:24 (.sheet)",
+   "severity": "low",
+   "scenario": "Open AtProofSize in a 320px preview. After the wrapper padding the single grid track is 272px wide, while the unwrapped comparison row requires 350px. The row cannot fit and overflows the preview horizontally, so all three grounds cannot be inspected together.",
+   "fix": [
+    "packages/ui/src/cursors/cursors.stories.module.css"
+   ],
+   "size": "function",
+   "cause": "the grid track shrinks but its sample row has a fixed intrinsic width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A shadow-root scope lists controls as tabbable when the shadow host is inert.",
+   "where": "packages/ui/src/createDomFocusScope.ts:32 (isTabbable)",
+   "severity": "medium",
+   "scenario": "Put a scoped div with a button in a custom element's shadow root, then mark the host inert while a modal is open. The button remains rendered and closest cannot cross to the host, so tabOrder still lists it even though browser focus cannot reach it.",
+   "fix": [
+    "packages/ui/src/createDomFocusScope.ts"
+   ],
+   "size": "function",
+   "cause": "inert ancestry uses DOM ancestors instead of flat-tree ancestors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An explicitly focused document body is treated as lost focus.",
+   "where": "packages/ui/src/focusNear.ts:19 (focusIsNowhere)",
+   "severity": "low",
+   "scenario": "A page gives its body tabindex=\"-1\" and intentionally focuses it as a fallback while removing a focused list row. useRemovedRowFocus sees body as nowhere and can move focus back into the list, overriding the explicit fallback.",
+   "fix": [
+    "packages/ui/src/focusNear.ts"
+   ],
+   "size": "line",
+   "cause": "the activeElement body fallback is conflated with explicitly focused body",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Slotted content in a closed shadow tree skips its layout ancestors.",
+   "where": "packages/ui/src/drawnParentOf.ts:4 (drawnParentOf)",
+   "severity": "low",
+   "scenario": "Put a light-DOM overlay container into the slot of a closed shadow root, with a transformed clipping wrapper around the slot. The container's assignedSlot getter returns null for the closed root. The ancestor walk in overlayFrame jumps directly to the host and misses the containing block and clipping wrapper used by the browser.",
+   "fix": [
+    "packages/ui/src/drawnParentOf.ts",
+    "packages/ui/src/overlays/overlayFrame.ts",
+    "packages/ui/src/overlays/blockFrame.ts",
+    "packages/ui/src/isRendered.ts"
+   ],
+   "size": "design",
+   "cause": "closed shadow assignment is opaque to the DOM walk",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An outdented drop draws its indicator above the rows the pointer is below.",
+   "where": "packages/ui/src/dropTarget.ts:87 (gapAfter)",
+   "severity": "medium",
+   "scenario": "With an expanded top-level folder and two children, drag over the lower half of the last child at the top-level indent. The resolver correctly targets the slot after the folder and its subtree, but returns the folder's row ID for the after marker. The indicator belongs below the last child at the top-level indent.",
+   "fix": [
+    "packages/ui/src/dropTarget.ts",
+    "packages/ui/src/components/Tree/Tree.tsx"
+   ],
+   "size": "design",
+   "cause": "insertion depth and indicator row share one anchor",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Measuring text with an unresolved font variable reuses the font left by another measurement.",
+   "where": "packages/ui/src/createDomMeasureEnv.ts:28 (createDomMeasureEnv.text)",
+   "severity": "medium",
+   "scenario": "Measure one label at 32px, then measure a 12px label with family 'var(--label-family, sans-serif)'. The helper preserves the variable in the canvas font assignment. Canvas has no element variable scope and rejects the shorthand, leaving the previous 32px font on the shared context.",
+   "size": "function",
+   "cause": "invalid canvas font assignment retains shared mutable font state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Focus recovery inside a shadow tree mistakes the focused shadow host for surviving focus, so lost focus is not recovered.",
+   "where": "packages/ui/src/focusNear.ts:20 (focusIsNowhere)",
+   "severity": "medium",
+   "scenario": "Mount Tree inside a shadow root and delete its focused row. When focus falls back to the host and the shadow root has no focused element, useRemovedRowFocus checks the detached row's document. The document still reports the host, so recovery is skipped and the surviving row does not get focus.",
+   "fix": [
+    "packages/ui/src/useRemovedRowFocus.ts"
+   ],
+   "size": "function",
+   "cause": "focus recovery loses the original shadow focus root",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A measure environment created for a detached element loses the styles declared on that element.",
+   "where": "packages/ui/src/createDomMeasureEnv.ts:13 (createDomMeasureEnv)",
+   "severity": "low",
+   "scenario": "Create an element, set its inline font-family and a custom sizing property, and measure before inserting it, as the API allows for elements not yet mounted. The browser supplies no computed declarations for the disconnected element, so family and token read as undefined even for styles declared on that element.",
+   "size": "function",
+   "cause": "computed style requires the element to participate in the document",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.part1",
- "lines": 811
+ "lines": 811,
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 320,
+   "after": 5,
+   "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "to": "8eca10b5c85af80aeed9b67704c595fa04a8f126",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "8eca10b5c85af80aeed9b67704c595fa04a8f126",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.948,
+   "gained": 3,
+   "lost": 1
+  }
+ ]
 }
