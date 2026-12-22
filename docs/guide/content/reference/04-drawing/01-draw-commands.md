@@ -251,8 +251,8 @@ a `columns` that is not a positive whole number or an `index` that is not a whol
 |---|---|---|---|---|---|---|---|---|---|
 | Float | `dx` | `dy` | `dw` | `dh` | `sx` | `sy` | `sw` | `sh` | `opacity` |
 
-The destination is in the group's space and the source in bitmap pixels, as an image's `source`. A negative
-`sw` or `sh` mirrors that axis within the source rect. A trailing partial sprite is ignored. The sprites are one
+The destination is in the group's space and the source in bitmap pixels, as an image's `source`. The source point `sx, sy` lands at `dx, dy`. A negative `sw` or `sh` starts at the far edge of the cell.
+For example, mirror a cell at x = 16 with width 8 using `sx = 24, sw = -8`. A trailing partial sprite is ignored. The sprites are one
 run: they share the texture, the filter, and whatever transform, alpha, color matrix, and clip are live, so
 anything that varies per sprite has to be in the array. Sprites never sample mipmaps, so a whole bitmap drawn at half size or smaller can alias. Packing also avoids
 walking an object per quad; the source puts the point where that matters past a few thousand sprites.

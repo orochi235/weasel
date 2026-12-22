@@ -289,8 +289,9 @@ export interface SpritesDrawCommand {
    * `dx, dy, dw, dh, sx, sy, sw, sh, opacity`.
    *
    * Destination is in the group's coordinates; source is in bitmap pixels,
-   * like `ImageDrawCommand.source`. A negative `sw` or `sh` mirrors that axis
-   * within the source rect, which is what `flipX` / `flipY` do. A trailing
+   * like `ImageDrawCommand.source`. The source point `sx, sy` lands at `dx, dy`.
+   * A negative `sw` or `sh` starts at the far edge of the cell. For example,
+   * mirror the cell at x = 16 with width 8 using `sx = 24, sw = -8`. A trailing
    * partial sprite is ignored.
    */
   sprites: Float32Array;
