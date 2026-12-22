@@ -300,6 +300,11 @@ describe('createBvh', () => {
     expect(intersectRayAabb({ origin, direction }, { min, max })).toBe(2);
   });
 
+  it('rejects a 2D direction passed to a 3D tree', () => {
+    const tree = createBvh<string>(3, [['box', [1, -1, -1, 2, 1, 1]]]);
+    expect(() => tree.raycast([0, 0, 0], [1, 0], () => {})).toThrow(RangeError);
+  });
+
   it('raycast takes a ray through a box edge that intersectRayAabb takes', () => {
     // Aimed at the edge x = 0.7, z = 1.3; a reciprocal slab test rounds this ray out.
     const origin = { x: 9.125, y: 7.375, z: -5 };
