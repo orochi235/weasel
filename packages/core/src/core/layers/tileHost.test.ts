@@ -361,3 +361,24 @@ it('passes the plane flag to split and whole bakes', () => {
   expect(begin).toHaveBeenCalled();
   expect(whole).toHaveBeenCalled();
 });
+
+it('finishes split bakes in three layers sharing a single tile slot', () => {
+  let now = 0;
+  const baker = fakeBaker();
+  const host = createTileHost(baker, { ms: 2, tiles: 1 }, () => now);
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const finished = new Set<string>();
+  for (let frame = 0; frame < 60 && finished.size < 3; frame++) {
+    for (const layer of ['first', 'second', 'third']) {
+      const before = baker.baked;
+      host.layerFrame(layer, { tilePx: 64, fadeMs: 0 }, view, DIMS, (_view, dims) => {
+        now += 40 * dims.width * dims.height / (64 + 2 * GUTTER) ** 2;
+        return [];
+      }, undefined);
+      if (baker.baked > before) finished.add(layer);
+    }
+    host.endFrame();
+    expect(host.stats().baked).toBeLessThanOrEqual(1);
+  }
+  expect(finished.size).toBe(3);
+});
