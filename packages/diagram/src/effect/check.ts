@@ -29,7 +29,7 @@ export function splitProblem(stage: EffectStage): string | null {
 }
 
 /** What a stage, port or cluster id starts with when a look made it: the lanes look's
- *  lane nodes, the rack look's skip and tap ports. No pipeline's may. */
+ *  lane nodes, the rack look's skip and tap ports. Reserved wire ids are reported and omitted from drawn edges. */
 export const RESERVED_ID_PREFIX = '~';
 
 /** The first stage, port or cluster id in `pipeline` that starts with `RESERVED_ID_PREFIX`, as the words naming it. */
@@ -92,6 +92,9 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
   const feeds = new Map<string, string[]>();
   pipeline.wires.forEach((wire, index) => {
     if (wire.id !== undefined) {
+      if (wire.id.startsWith(RESERVED_ID_PREFIX)) {
+        out.push({ kind: 'reserved-id', wire: index, message: `Wire ${index} starts with "${RESERVED_ID_PREFIX}", which is kept for the ids looks make.` });
+      }
       const owner = wireIds.has(wire.id) ? 'an earlier wire' : stages.has(wire.id) ? 'a stage' : clusterNames.has(wire.id) ? 'a group' : undefined;
       if (owner !== undefined) out.push({ kind: 'duplicate-wire', wire: index, message: `Wire ${index} has the id "${wire.id}" of ${owner}.` });
       wireIds.add(wire.id);

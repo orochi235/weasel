@@ -2,12 +2,12 @@
  *  styled, and the lookups a look does over a pipeline. */
 import { getOwn } from '@weasel-js/registry';
 import type { Row } from '../body';
-import { edgeIdOf } from '../fromData';
+import { edgeIdOf, GENERATED_EDGE_ID_PREFIX } from '../edgeId';
 import { type DataEdge, type DataNode, type DiagramData, type DiagramSceneOptions, type EdgeStyle, type NodeStyle } from '../dataTypes';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { defaultRoleStyle, type DiagramTheme } from '../theme/types';
 import type { PortSpec } from '../types';
-import { checkPipeline } from './check';
+import { checkPipeline, RESERVED_ID_PREFIX } from './check';
 import { formatParam } from './stageTypes';
 import type { EffectCluster, EffectPipeline, EffectPort, EffectStage, EffectWire } from './types';
 import type { Rect } from '@weasel-js/geom';
@@ -139,15 +139,16 @@ export interface DrawableWire {
 /** The wires a look can draw: each one whose two stages and two ports exist,
  *  in the pipeline's order. A wire `checkPipeline` reported and that still has
  *  both ends is kept, with `problem` set; one whose id a stage, a group, or an earlier wire has is
- *  kept without it, since `diagramScene` throws on a scene id naming two things. */
+ *  kept without it, as are ids starting with `~` or `edge:`, since `diagramScene` throws on a scene id naming two things. */
 export function drawableWires(pipeline: EffectPipeline): DrawableWire[] {
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
   const flagged = new Set(checkPipeline(pipeline).flatMap((p) => (p.wire === undefined ? [] : [p.wire])));
   const ids = new Set([...stages.keys(), ...(pipeline.clusters ?? []).map((g) => g.id)]);
   return pipeline.wires.flatMap((given, index) => {
-    const repeat = given.id !== undefined && ids.has(given.id);
+    const unusable = given.id !== undefined && (ids.has(given.id)
+      || given.id.startsWith(RESERVED_ID_PREFIX) || given.id.startsWith(GENERATED_EDGE_ID_PREFIX));
     if (given.id !== undefined) ids.add(given.id);
-    const wire = repeat ? (({ id: _id, ...rest }) => rest)(given) : given;
+    const wire = unusable ? (({ id: _id, ...rest }) => rest)(given) : given;
     const fromStage = stages.get(wire.from.stage);
     const toStage = stages.get(wire.to.stage);
     const from = portOn(fromStage, wire.from.port);

@@ -186,3 +186,8 @@ describe('checkPipeline', () => {
     expect(() => assertNoReservedIds(p, 'lanes')).toThrow(/group "~lane:image"/);
   });
 });
+
+it('reports a wire in the reserved namespace', () => {
+  expect(checkPipeline({ stages: [], wires: [{ id: '~lane:image', from: { stage: 'a', port: 'out' }, to: { stage: 'b', port: 'in' } }] }))
+    .toContainEqual(expect.objectContaining({ kind: 'reserved-id', wire: 0 }));
+});

@@ -55,7 +55,7 @@ export interface EffectPort {
 
 /** A connection from one stage's output to another stage's input. */
 export interface EffectWire {
-  /** Carried to the drawn edge's `DataEdge.id`, so the wire can be found again. */
+  /** Carried to the drawn edge unless it conflicts with another id or starts with `~` or `edge:`. */
   id?: string;
   from: { stage: string; port: string };
   to: { stage: string; port: string };
