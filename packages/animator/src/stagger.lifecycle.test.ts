@@ -204,3 +204,37 @@ describe('composites: another animator\'s animation', () => {
       .toThrow(/pass 0's factory returned another animator's animation/);
   });
 });
+
+it('holds immediately due items when the first pauses the stagger', () => {
+  const { animator, advance } = mountAnimator();
+  const started: number[] = [];
+  animator.stagger([0, 1], 0, (item) => {
+    started.push(item);
+    if (item === 0) animator.pauseKey('items');
+    return animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} });
+  }, { cancelKey: 'items' });
+  expect(started).toEqual([0]);
+  animator.resumeKey('items');
+  advance(16);
+  expect(started).toEqual([0, 1]);
+});
+
+it('cleans up a throwing factory and preserves its error', () => {
+  const { animator } = mountAnimator();
+  expect(() => animator.stagger([0, 1], 0, (item) => {
+    const handle = animator.tween({
+      from: 0, to: 1, ms: 100, onTick: () => {},
+      onCancel: () => { throw new Error('cleanup'); },
+    });
+    if (item === 1) throw new Error('factory');
+    return handle;
+  })).toThrow('factory');
+  expect(animator.isActive()).toBe(false);
+});
+
+it('rejects a delayed factory returning its own stagger', () => {
+  const { animator, advance } = mountAnimator();
+  const handle = animator.stagger([0], () => 16, () => handle);
+  advance(16);
+  expect(animator.isActive()).toBe(false);
+});
