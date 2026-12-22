@@ -76,12 +76,14 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
     const previews: Record<string, ImageBitmap> = {};
     try {
       for (const port of shownPorts(stage)) {
-        const value = Object.hasOwn(outputs, port.id) ? outputs[port.id] : getOwn(inputs, port.id);
+        const value = getOwn((stage.outputs?.length ?? 0) > 0 ? outputs : inputs, port.id);
         if (value === undefined) continue;
+        const items = (stage.outputs?.length ?? 0) === 0 && port.many === true ? value as readonly unknown[] : [value];
         const kind = kindOf(port.type);
-        const text = kind?.show !== undefined ? kind.show(value) : plainText(value);
-        if (text !== undefined) setOwn(values, port.id, text);
-        const preview = opts.previews === false ? undefined : await kind?.preview?.(value, size);
+        const texts = items.map((item) => kind?.show !== undefined ? kind.show(item) : plainText(item))
+          .filter((text) => text !== undefined);
+        if (texts.length > 0) setOwn(values, port.id, texts.join(', '));
+        const preview = opts.previews === false || items.length !== 1 ? undefined : await kind?.preview?.(items[0], size);
         if (preview !== undefined) setOwn(previews, port.id, preview);
       }
     } catch (err) {

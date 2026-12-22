@@ -240,3 +240,18 @@ it('releases values made by an evaluator that settles after disposal', async () 
   expect(dispose).toHaveBeenCalledExactlyOnceWith(2);
   expect(await pass.step()).toBeUndefined();
 });
+
+it('shows each value that reaches a many-input sink', async () => {
+  const show = vi.fn((value: unknown) => String(value));
+  const preview = vi.fn();
+  const run = await runPipeline({
+    stages: [
+      stage('a', 'two'), stage('b', 'two'),
+      stage('sink', 'given', [], [], { inputs: [{ ...num('in'), many: true }] }),
+    ],
+    wires: [wire('a', 'sink'), wire('b', 'sink')],
+  }, { evaluators: { ...EVAL, given: () => ({ outputs: {} }) }, kinds: { number: { show, preview } } });
+  expect(show.mock.calls).toEqual([[2], [2], [2], [2]]);
+  expect(preview).toHaveBeenCalledTimes(2);
+  expect(run.stages.sink?.values).toEqual({ in: '2, 2' });
+});
