@@ -3649,6 +3649,9 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): text-shaping refuses embedded NUL in feature settings and language tags.
   HarfBuzz reads both as NUL-terminated strings, so accepting them silently applies only the prefix. There is no
   override. Treating the suffix as padding was the alternative.
+- 2026-12-22 (the fixer's call): a text-shaping face buffer keeps its bytes unchanged after first use. A caller
+  with new font bytes passes a fresh buffer. Comparing font contents on each shaping, outline, or feature lookup
+  was the alternative.
 ## Audit round fifty (2026-11-20): labkit annotations
 
 - 2026-11-20 (the fixer's call): a mark store reads a target's marks against the last content box with an area it

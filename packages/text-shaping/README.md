@@ -49,8 +49,8 @@ for (const g of shaper.shape(fontBytes, 'بيت')) {
 and marks with the letters around them and a closing bracket with its opening one, and
 shapes each piece in its letters' direction, then returns the glyphs in logical order. Its optional fourth argument is a BCP 47
 language tag. `glyphD` is em-space SVG path data, y
-down. Pass the same `ArrayBuffer` for the same face every time: the parsed face is held
-against it.
+down. Reuse the same `ArrayBuffer` for the same face and leave its bytes unchanged after
+first use. Pass a fresh buffer when the font bytes change.
 
 ## Bundling
 

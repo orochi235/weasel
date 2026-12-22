@@ -37,7 +37,9 @@ export interface ShapedGlyph {
   rtl: boolean;
 }
 
-/** A shaping engine for weasel's text layout: what `registerShaper` takes. */
+/** A shaping engine for weasel's text layout: what `registerShaper` takes.
+ *  Keep the bytes of each face buffer unchanged after first use. Pass a fresh
+ *  buffer when the font bytes change. */
 export interface TextShaper {
   /**
    * Shape `text` set in the face whose font file is `face` (an sfnt: TrueType
