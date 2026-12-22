@@ -118,7 +118,9 @@ export function getProgramSource(id: string): ProgramSource | null {
  *
  * The kit's GLSL vertex shader exposes `v_uv`, `v_screen`, `v_world`
  * and `v_worldLocal` varyings plus `u_bounds`, `u_view` and `u_worldOrigin`
- * uniforms. Far from the origin `v_world` is as coarse as any float32 that
+ * uniforms. Declare the kit uniforms your fragment shader reads with the
+ * same types as in the vertex shader. The renderer supplies their values.
+ * Far from the origin `v_world` is as coarse as any float32 that
  * size; `v_worldLocal` is the same point measured from `u_worldOrigin`, a
  * world point near the bounds, and stays exact, so a shader drawing detail
  * there reads it (a periodic one, `mod(u_worldOrigin, P) + v_worldLocal`).

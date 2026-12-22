@@ -97,6 +97,54 @@ describe('CustomPrograms re-registration', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
+  it('retries a failed source after release and registration', () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    const source = { glsl: { frag: FRAG } };
+    const release = programSourceRegistry.register('fx', source);
+    state.lost = true;
+    expect(programs.ensure('fx')).toBeNull();
+    release();
+    programs.refresh();
+    programSourceRegistry.register('fx', source);
+    state.lost = false;
+    expect(programs.ensure('fx')).not.toBeNull();
+  });
+
+  it('invalidates retained output when a skipped program becomes drawable', () => {
+    const { gpu } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', { glsl: { frag: 'BROKEN' } });
+    expect(programs.ensure('fx')).toBeNull();
+    const epoch = programs.epoch;
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.register('fx');
+    expect(programs.epoch).toBeGreaterThan(epoch);
+  });
+
+  it('leaves retained output alone when a program nothing was skipped for first compiles', () => {
+    const programs = new CustomPrograms(countingDevice().gpu);
+    registerProgram('fx', { glsl: { frag: FRAG } });
+    const epoch = programs.epoch;
+    expect(programs.ensure('fx')).not.toBeNull();
+    expect(programs.epoch).toBe(epoch);
+  });
+
+  it('invalidates retained output once a skipped program has a new source to compile', () => {
+    const programs = new CustomPrograms(countingDevice().gpu);
+    registerProgram('fx', { glsl: { frag: 'BROKEN' } });
+    expect(programs.ensure('fx')).toBeNull();
+    const epoch = programs.epoch;
+    registerProgram('other', { glsl: { frag: FRAG } });
+    programs.refresh();
+    expect(programs.epoch).toBe(epoch);
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.refresh();
+    expect(programs.epoch).toBe(epoch + 1);
+    expect(programs.ensure('fx')).not.toBeNull();
+    expect(programs.epoch).toBe(epoch + 1);
+  });
+
   it('compiles nothing again for a program already built from its registered source', () => {
     const { gpu, state } = countingDevice();
     const programs = new CustomPrograms(gpu);

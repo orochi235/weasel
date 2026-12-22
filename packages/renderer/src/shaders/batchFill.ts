@@ -267,8 +267,8 @@ uniform mat4 u_colorMatrix[${matrices}];
 uniform vec4 u_colorBias[${matrices}];
 out vec4 outColor;
 
-vec4 sampleSlot(int slot, vec2 uv) {
-${sampleTree(0, BATCH_TEXTURE_SLOTS - 1, 'texture(%s, uv)')}
+vec4 sampleSlot(int slot, vec2 uv, vec2 uvDx, vec2 uvDy) {
+${sampleTree(0, BATCH_TEXTURE_SLOTS - 1, 'textureGrad(%s, uv, uvDx, uvDy)')}
   // Never reached: every slot returns above.
   return vec4(0.0);
 }
@@ -278,26 +278,17 @@ ${STRAIGHT_RGB_GLSL}
 ${hulls ? HULL_COVERAGE_GLSL : ''}
 void main() {
   float isGrad = step(2.5, v_paintMode) * step(v_paintMode, ${PAINT_MODE_CONIC + 0.5});
-  // A radial or conic vertex carries a gradient-space coordinate rather than a
-  // texture coordinate, and its atlas row rather than an alpha. The sample is
-  // split across the branch rather than the coordinate selected before it: an
-  // arm that reads v_uv straight is a fetch the hardware can schedule against a
-  // varying, and one reading a coordinate the shader computed is not. Selecting
-  // the coordinate first and sampling once costs 29-54% of a fragment that is
-  // not a gradient; splitting it is within the measurement's own spread of free
-  // (tests/perf/fill-rate.spec.ts, teitou, 2026-10-05).
-  //
-  // Branching at all is safe here where it would not be around the glyph math:
-  // v_paintMode is flat, so every fragment of a quad takes the same arm, and
-  // nothing in either arm is a derivative.
+  // A fragment quad can cross a primitive boundary even with flat mode and slot varyings.
+  vec2 uvDx = dFdx(v_uv);
+  vec2 uvDy = dFdy(v_uv);
   vec4 texel;
   if (isGrad > 0.5) {
     float t = v_paintMode > ${PAINT_MODE_CONIC - 0.5}
       ? fract(atan(v_uv.y, v_uv.x) * ${INV_TAU})
       : length(v_uv);
-    texel = texture(u_samplers[${RAMP_SLOT}], vec2(${rampU('t')}, v_post));
+    texel = textureLod(u_samplers[${RAMP_SLOT}], vec2(${rampU('t')}, v_post), 0.0);
   } else {
-    texel = sampleSlot(v_texSlot, v_uv);
+    texel = sampleSlot(v_texSlot, v_uv, uvDx, uvDy);
   }
   float isGlyph = step(0.5, v_paintMode) * step(v_paintMode, 2.5);
   // Every texel but a glyph's field is premultiplied: an image's, the ramp's, and white, which comes back exactly.
