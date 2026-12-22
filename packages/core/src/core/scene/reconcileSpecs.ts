@@ -41,11 +41,14 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
     const offset = scene.scroll.get(id);
     return offset === undefined ? [] : [[id, offset] as const];
   });
-  // `setLayer` carries a node's subtree with it, so a member whose own layer did not change is put back after.
+  const changedLayers = new Map<NodeId, TLayer>();
   const startLayer = new Map<NodeId, TLayer>();
   for (const spec of next) {
-    const node = scene.get(spec.id!);
-    if (node !== undefined) startLayer.set(spec.id!, node.layer);
+    const id = spec.id!;
+    const before = prevById.get(id);
+    if (!before || spec.layer === before.layer || !scene.get(id) || removed.has(id)) continue;
+    changedLayers.set(id, spec.layer);
+    rememberSubtreeLayers(scene, id, startLayer);
   }
 
   // Syncing to outside data reaches a node a lock guards, as a replay does.
@@ -68,7 +71,6 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       if (layerFirst) scene.setLayer(id, spec.layer);
       if (moves) scene.move(id, parent);
       if (relayers && !layerFirst) scene.setLayer(id, spec.layer);
-      else if (!relayers) restoreLayer(scene, id, startLayer.get(id));
       // A retarget moves the data's `foundHidden` along, so it goes first: data `next` states is already in its order.
       if (!same(spec.dependsOn, before.dependsOn)) scene.setDependsOn(id, spec.dependsOn);
       if (!same(spec.data, before.data)) scene.update(id, { data: spec.data });
@@ -80,6 +82,12 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       if (!same(spec.pose, before.pose)) scene.setPose(id, spec.pose);
       if ((spec.hidden === true) !== (before.hidden === true)) scene.setHidden(id, spec.hidden === true);
       if ((spec.locked === true) !== (before.locked === true)) scene.setLocked(id, spec.locked === true);
+    }
+    if (startLayer.size) {
+      for (const node of scene.renderOrderNodes()) {
+        if (removed.has(node.id)) continue;
+        restoreLayer(scene, node.id, changedLayers.get(node.id) ?? startLayer.get(node.id));
+      }
     }
     reorderToSpecs(scene, prev, next);
     for (const [id, offset] of scrolled) if (scene.get(id) !== undefined) scene.scroll.set(id, offset);
@@ -116,6 +124,20 @@ function restoreLive<TData, TLayer extends string, TPose>(
   }
   if ((spec.locked === true) === (before.locked === true) && (live.locked === true) !== (spec.locked === true)) {
     scene.setLocked(id, live.locked === true);
+  }
+}
+
+function rememberSubtreeLayers<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  root: NodeId,
+  layers: Map<NodeId, TLayer>,
+): void {
+  const pending = [root];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (layers.has(id)) continue;
+    layers.set(id, scene.get(id)!.layer);
+    for (const child of scene.childrenOf(id)) pending.push(child);
   }
 }
 

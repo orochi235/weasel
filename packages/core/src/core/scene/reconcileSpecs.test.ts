@@ -157,3 +157,16 @@ describe('reconcileSpecs', () => {
     expect(ids(scene)).toEqual(['c', 'x', 'b', 'y', 'a']);
   });
 });
+
+it("preserves a scene-authored child's layer when its parent moves to a lower layer", () => {
+  type Layer = 'low' | 'main' | 'high';
+  const prev: AddNodeSpec<D, Layer, RectPose>[] = [box('layer-parent', 0, { kind: 'group' })];
+  const scene = createScene<D, Layer, RectPose>({
+    systemLayers: [{ id: 'low' }, { id: 'main' }, { id: 'high' }],
+    initial: prev,
+  });
+  scene.add({ ...box('live-layer-child', 0), layer: 'high', parent: id('layer-parent') });
+  reconcileSpecs(scene, prev, [{ ...prev[0]!, layer: 'low' }]);
+  expect(scene.get(id('layer-parent'))?.layer).toBe('low');
+  expect(scene.get(id('live-layer-child'))?.layer).toBe('high');
+});
