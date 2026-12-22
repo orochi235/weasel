@@ -1,19 +1,16 @@
+import { createPart } from '@weasel-js/registry';
 import { createContext, createElement, type ReactNode, useContext, useState } from 'react';
 import type { LabStore } from '../state/store';
 
-const resets = new WeakMap<LabStore, Map<string, number>>();
+/** How many times each trial of a store has been Reset, by its id. */
+const resetsOf = createPart((_store: LabStore) => new Map<string, number>());
 
 function resetCount(store: LabStore, id: string): number {
-  return resets.get(store)?.get(id) ?? 0;
+  return resetsOf(store).get(id) ?? 0;
 }
 
 export function markTrialReset(store: LabStore, id: string): void {
-  let counts = resets.get(store);
-  if (!counts) {
-    counts = new Map();
-    resets.set(store, counts);
-  }
-  counts.set(id, resetCount(store, id) + 1);
+  resetsOf(store).set(id, resetCount(store, id) + 1);
 }
 
 /** How many times the trial around a component has been Reset while mounted; `0` outside a trial. */
