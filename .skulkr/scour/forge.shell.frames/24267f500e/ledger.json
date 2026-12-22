@@ -3,6 +3,9 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/forge/src/shell/breadcrumb.ts",
+  "packages/forge/src/shell/captureBaseline.ts",
+  "packages/forge/src/shell/captureLive.ts",
+  "packages/forge/src/shell/captureShadow.ts",
   "packages/forge/src/shell/checkShellConfig.ts",
   "packages/forge/src/shell/dependencies.ts",
   "packages/forge/src/shell/documentInstrument.tsx",
@@ -23,6 +26,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.6353199,
+   "minutes": 3.385066666666667,
+   "at": "2026-12-20T04:41:30.642Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3910619,
+   "minutes": 1.3138166666666666,
+   "at": "2026-12-20T04:42:50.583Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
   }
  ],
  "defects": [
@@ -55,6 +80,403 @@
    ],
    "size": "function",
    "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "A responsive picture or cleared select can break capture of a following shadow host",
+   "where": "packages/forge/src/shell/captureShadow.ts:31 (flattenShadows)",
+   "severity": "medium",
+   "scenario": "An ordinary decoded responsive picture precedes an open shadow host in the story. keepImages removes the copy's source elements before flattenShadows pairs the trees by position. The host gets paired with a later element or undefined, so its shadow content goes into the wrong element or is skipped. A single select with selectedIndex set to -1 similarly shifts the copy's offsets by inserting a blank option.",
+   "fix": [
+    "packages/forge/src/shell/storyMarks.ts",
+    "packages/forge/src/shell/captureLive.ts"
+   ],
+   "size": "design",
+   "cause": "positional pairing after structural mutations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Responsive sources can override embedded image pixels inside a shadow root",
+   "where": "packages/forge/src/shell/captureLive.ts:118 (keepImage)",
+   "severity": "medium",
+   "scenario": "A shadow component renders a picture with a same-origin source and an img fallback. flatNode calls keepLive on the img before appending it to its cloned picture. keepImage embeds the chosen pixels but sees no parent, so the picture retains the source and can select its external URL over the embedded pixels when the capture is drawn as an image.",
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ],
+   "size": "function",
+   "cause": "responsive-source cleanup before attachment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An already embedded responsive image can be reselected during capture",
+   "where": "packages/forge/src/shell/captureLive.ts:101 (keepImage)",
+   "severity": "medium",
+   "scenario": "A responsive img selects a data URL candidate from srcset on the live page. keepImage returns early, leaving both candidate selection and the fallback src in the copy. The SVG capture has its own viewport, so a sizes or picture media condition can select a different candidate there.",
+   "size": "function",
+   "cause": "decoded data URL bypasses responsive-source cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Flattening a shadow checkbox loses its native mixed indicator",
+   "where": "packages/forge/src/shell/captureLive.ts:67 (LIVE_STATE_CSS)",
+   "severity": "medium",
+   "scenario": "A shadow component displays a native tri-state checkbox with indeterminate set. keepChecked marks the copy, but the mixed indicator rule has normal priority and the same copy receives FLAT_CSS's important reset. The serialized checkbox has no indeterminate property and is drawn without the mixed indicator.",
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ],
+   "size": "function",
+   "cause": "mixed-state fallback loses to flattening reset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A canvas snapshot drops the story's background image",
+   "where": "packages/forge/src/shell/captureLive.ts:85 (keepCanvas)",
+   "severity": "medium",
+   "scenario": "A story draws sparse strokes onto a transparent canvas styled with a checkerboard background so alpha is visible. The capture replaces the checkerboard layer with the canvas bitmap and its transparent pixels show through to the page. On the flattened shadow path, a computed background-image written as important is replaced by the same assignment.",
+   "size": "function",
+   "cause": "bitmap uses the existing background layer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Document rules can override the styles of flattened shadow content",
+   "where": "packages/forge/src/shell/captureBaseline.ts:8 (FLAT_CSS)",
+   "severity": "medium",
+   "scenario": "A workshop stylesheet uses .fg-story button { text-transform: uppercase !important } for its light DOM. A button in a shadow component uses the default text-transform. The diff omits that default, and the workshop selector outranks the flattening reset once the button sits inside the serialized light DOM. The capture uppercases text that was lowercase live.",
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ],
+   "size": "design",
+   "cause": "attribute reset competes with author selectors",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Independent CSS transforms lose their authored origin in flattened captures",
+   "where": "packages/forge/src/shell/captureBaseline.ts:81 (differing)",
+   "severity": "medium",
+   "scenario": "A shadow component styles a child with rotate: 30deg and transform-origin: top left. The transform shorthand computes to none, so differing drops transform-origin while preserving rotate. The serialized child rotates around its default center.",
+   "size": "line",
+   "cause": "transform-origin depends on individual transform properties too",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Shadow list markers lose their authored content and styling",
+   "where": "packages/forge/src/shell/captureShadow.ts:76 (restate)",
+   "severity": "low",
+   "scenario": "A shadow component draws its list bullets with li::marker { content: \"→ \"; color: red }. Flattening removes the scoped stylesheet and only restates ::before and ::after, so the capture draws default bullets.",
+   "fix": [
+    "packages/forge/src/shell/captureBaseline.ts"
+   ],
+   "size": "function",
+   "cause": "visible marker pseudo-element omitted",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The indeterminate selector rewrite changes quoted CSS content",
+   "where": "packages/forge/src/shell/captureLive.ts:64 (liveCss)",
+   "severity": "low",
+   "scenario": "A story teaching CSS generates the literal label \":indeterminate\" with ::before { content: \":indeterminate\" }. The capture displays \":is(:indeterminate, [data-fg-indeterminate])\" because the rewrite also changes strings.",
+   "size": "function",
+   "cause": "CSS replacement ignores token context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Breadcrumbs discard different names in scripts that use combining marks",
+   "where": "packages/forge/src/shell/breadcrumb.ts:10 (restatesTitle)",
+   "severity": "medium",
+   "scenario": "A story named “दिन” under a component titled “दान” loses its own name in the breadcrumb, and in a lone story row. Both Hindi words reduce to the same consonants after their vowel marks are discarded.",
+   "size": "function",
+   "cause": "comparison strips meaningful Unicode marks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dotted global names produce pins that cannot update the named global",
+   "where": "packages/forge/src/shell/checkShellConfig.ts:6 (checkShellConfig)",
+   "severity": "medium",
+   "scenario": "A shell declares a global called “color.mode”. The toolbar and effectiveGlobals look up the literal key, but a trial's pin is addressed as $globals.color.mode. Labkit splits that path at dots, so selecting the pin cannot update the literal “color.mode” slot. The config is accepted even though that global cannot be pinned through its generated control.",
+   "size": "line",
+   "cause": "global names may contain the config path separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Duplicate global option values make a toolbar choice ambiguous",
+   "where": "packages/forge/src/shell/checkShellConfig.ts:8 (checkShellConfig)",
+   "severity": "low",
+   "scenario": "A shell declares “Compact” and “Comfortable” options and accidentally gives both the value “compact”. Both pass validation and become select options with the same key. Selecting either stores the same value and the UI cannot represent separate choices.",
+   "size": "line",
+   "cause": "option values are not checked for uniqueness",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Hot-update listeners keep calling a workshop after it unmounts",
+   "where": "packages/forge/src/shell/followEdits.ts:26 (followEdits)",
+   "severity": "medium",
+   "scenario": "A dev shell uses the exported mountWorkshop and followEdits helpers, unmounts the workshop, then mounts another one in the same module. The original HMR listeners still hold the first workshop, and the next forge:index calls render on its unmounted root. Repeated mounts accumulate listeners.",
+   "fix": [
+    "packages/forge/src/vite/entries.ts"
+   ],
+   "size": "design",
+   "cause": "registrations have no teardown API",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An initial render fault can leave an accessibility audit pending indefinitely",
+   "where": "packages/forge/src/shell/frameLink.ts:208 (receive)",
+   "severity": "medium",
+   "scenario": "An isolated story's applyGlobals throws for the selected theme during init. The frame sends a render fault before it can schedule rendered. The startup timer was cleared at ready, and the automatically requested audit stays queued. With the theme unchanged, the panel remains at Checking… and its promise never settles even though the frame has reported a fault.",
+   "size": "function",
+   "cause": "first-render fault leaves queued audits waiting without a deadline",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A frame that starts after the handshake timeout stays unauditable",
+   "where": "packages/forge/src/shell/frameLink.ts:224 (openLink)",
+   "severity": "medium",
+   "scenario": "A slow isolated story finishes its module load just after the ten-second handshake timeout. The link treats the timeout as a permanent audit failure, then accepts ready, clears the displayed fault, and successfully renders the story. Every subsequent Re-check resolves with the earlier startup timeout because broken is never cleared and the failed audit remains in the registry.",
+   "size": "function",
+   "cause": "successful handshake does not reset the timeout's audit state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Annotation exports can show a blank WebGL canvas that is visibly drawn live",
+   "where": "packages/forge/src/shell/captureLive.ts:81 (keepCanvas)",
+   "severity": "medium",
+   "scenario": "Export an annotated capture of the on-demand WebGL canvas in packages/labkit/src/loupe/lens/LensOverlay.stories.tsx after its last draw has composited. The story deliberately uses a non-preserved drawing buffer and gives its canvas source a redraw path. keepCanvas reads toDataURL directly, so it captures the cleared buffer instead of the visible frame.",
+   "size": "design",
+   "cause": "capture reads outside the lifetime of a non-preserved drawing buffer",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Document instruments replace an explicit undefined initial state with null",
+   "where": "packages/forge/src/shell/documentInstrument.tsx:39 (documentInstrument)",
+   "severity": "low",
+   "scenario": "A typed story uses undefined as its initial state and null as a distinct state, such as an explicitly cleared value. Opening a trial from the loaded document instrument seeds null. Labkit passes the instrument's return value through, so the story starts cleared instead of uninitialized.",
+   "size": "line",
+   "cause": "nullish fallback conflates an absent initializer with its return value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Flattening keeps original inline animations running in the capture",
+   "where": "packages/forge/src/shell/captureShadow.ts:71 (restate)",
+   "severity": "medium",
+   "scenario": "A shadow element has `style=\"animation: pulse 2s infinite\"` and the keyframes are also available in the document → shallow cloning copies the animation declaration, and restate never clears it. The capture can restart motion instead of holding the sampled frame.",
+   "size": "function",
+   "cause": "excluding motion from the computed delta leaves cloned inline motion intact",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Handing off a frame drops its visible fault and leaves startup faults tied to the old view",
+   "where": "packages/forge/src/shell/frameLink.ts:297 (adopt)",
+   "severity": "medium",
+   "scenario": "A trial is handed to a replacement view while its frame is still starting or its first render has failed. The replacement gets only the render flag. An already displayed fault is lost, and a subsequent startup timeout still calls the old view's setter captured by openLink. The replacement can stay blank with its pending iframe hidden instead of showing the fault.",
+   "size": "design",
+   "cause": "fault state and asynchronous fault delivery are owned by the initial view",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -73,8 +495,28 @@
     "at": "2026-11-25T21:18:09.344Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3015
  },
  "lines": 671,
- "firstArea": "forge.shell.part1_3"
+ "firstArea": "forge.shell.part1_3",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 645,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.75,
+   "gained": 3
+  }
+ ]
 }
