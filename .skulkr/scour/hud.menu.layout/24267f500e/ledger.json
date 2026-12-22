@@ -3,6 +3,7 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/hud/src/menu/placePanels.ts",
+  "packages/hud/src/menu/segments.ts",
   "packages/hud/src/menu/textEdit.ts",
   "packages/hud/src/menu/textWidth.ts",
   "packages/hud/src/menu/typedLine.ts",
@@ -64,6 +65,50 @@
    "at": "2026-12-06T04:24:38.854Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3557329,
+   "minutes": 1.4485,
+   "at": "2026-12-22T14:34:05.100Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3567037,
+   "minutes": 1.4210166666666666,
+   "at": "2026-12-22T14:35:31.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.34316579999999997,
+   "minutes": 1.398,
+   "at": "2026-12-22T14:36:59.780Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3688479,
+   "minutes": 1.7096333333333333,
+   "at": "2026-12-22T14:38:43.803Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -638,6 +683,282 @@
      8
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Panel widths stay stale when the text engine changes",
+   "where": "packages/hud/src/menu/placePanels.ts:59 (createPlacer)",
+   "severity": "medium",
+   "scenario": "Open a menu with a long Arabic label, then register the shaper while it remains open → text measurement starts returning shaped widths, but the placer keeps the old column geometry and hit rectangle until another placement invalidator changes.",
+   "size": "function",
+   "cause": "placement cache omits text engine generation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Remeasuring an open panel resets its scroll to the top",
+   "where": "packages/hud/src/menu/placePanels.ts:67 (createPlacer)",
+   "severity": "medium",
+   "scenario": "Scroll a tall menu to its lower rows, then resize the canvas slightly or let a font finish loading → the same open entries jump back to the top even if the previous scroll still fits. A submenu can then be positioned from a parent row outside the visible scroll window.",
+   "size": "function",
+   "cause": "geometry invalidation discards scroll state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Extending a selection loses the anchor's bidi edge",
+   "where": "packages/hud/src/menu/textEdit.ts:174 (moveFor)",
+   "severity": "medium",
+   "scenario": "In `abשם`, click the right edge of the Hebrew run at offset 2 with `onNext`, Shift+Left once, then press Right without Shift → the selection should collapse to the clicked right edge. The anchor is compared at the other x for offset 2, after the Latin run, so Right leaves the caret at its current position instead.",
+   "size": "design",
+   "cause": "selection anchor retains only the logical offset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A disabled replacement row still accepts draft edits",
+   "where": "packages/hud/src/menu/textEdit.ts:300 (createTextEditor.follow)",
+   "severity": "medium",
+   "scenario": "Start typing into a text row, then refresh an open menu with the same key now disabled → the widget follows the disabled row and continues to consume text and clipboard input. Enter discards the visible draft because the controller rejects writes to disabled rows. The row should stop offering an active edit once disabled.",
+   "size": "function",
+   "cause": "edit continuation skips the disabled check used at edit start",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/hud/src/menu/menuWidget.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A wide menu places its trailing controls off the canvas",
+   "where": "packages/hud/src/menu/placePanels.ts:85 (createPlacer)",
+   "severity": "medium",
+   "scenario": "Open a menu with a number row and a long label on a narrow canvas → its intrinsic width can exceed the canvas. The placement helper pins the panel to x=0 and the widget draws the plus chip at the panel's far right, outside the canvas, so it cannot be clicked. Panel sizing and trailing control placement need to honor the available width.",
+   "fix": [
+    "packages/hud/src/menu/panelCommands.ts",
+    "packages/hud/src/menu/valueRows.ts",
+    "packages/hud/src/menu/menuPointer.ts",
+    "packages/hud/src/menu/chipRepeat.ts"
+   ],
+   "size": "design",
+   "cause": "only height is constrained during placement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Pasting multiple lines breaks the one-line caret geometry",
+   "where": "packages/hud/src/menu/textEdit.ts:112 (insertText)",
+   "severity": "medium",
+   "scenario": "Paste two lines of text into a HUD menu text row → the draft retains the newline, the renderer draws multiple lines, and textLine flattens their cells into the same horizontal coordinates. Pointer placement and visual arrows then move across overlapping columns from different lines. Pasted text should be normalized for the one-line editor.",
+   "size": "function",
+   "cause": "clipboard insertion preserves line breaks in a one-line field",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Trailing spaces can carry the edit caret off the right edge",
+   "where": "packages/hud/src/menu/valueRows.ts:147 (fieldLine)",
+   "severity": "medium",
+   "scenario": "Type an English word followed by several spaces in a left-to-right menu. Trailing whitespace hangs past the right-aligned ink, so the end caret can be beyond the panel's right edge. The slide calculation only reacts to the label-side edge, leaving the caret clipped and reporting the off-panel position to the input method.",
+   "size": "function",
+   "cause": "horizontal scrolling checks only the inner edge",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Number cells are sized in a different locale from their displayed values",
+   "where": "packages/hud/src/menu/valueRows.ts:30 (numberCell)",
+   "severity": "medium",
+   "scenario": "On an English-language page, open a HUD menu with an explicit number locale and large grouped bounds in a font where its separators or digits measure wider than the default locale's. The width reserved for the bounds can be too small, and the number painter ellipsizes a value that the measured bounds were meant to accommodate.",
+   "fix": [
+    "packages/hud/src/menu/panelCommands.ts",
+    "packages/hud/src/menu/placePanels.ts",
+    "packages/hud/src/menu/menuWidget.ts",
+    "packages/hud/src/menu/menuPointer.ts",
+    "packages/hud/src/menu/chipRepeat.ts"
+   ],
+   "size": "design",
+   "cause": "cell sizing omits the locale used to paint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Moving the caret during an IME composition moves the composed text",
+   "where": "packages/hud/src/menu/textEdit.ts:291 (createTextEditor.place)",
+   "severity": "medium",
+   "scenario": "Compose text over a selection, then click another position in the same HUD text row during preedit. The click changes the selection while retaining preedit, so the preview jumps to the click and composition end inserts there, leaving the originally selected text in the value.",
+   "fix": [
+    "packages/hud/src/menu/menuPointer.ts"
+   ],
+   "size": "function",
+   "cause": "composition range shares mutable selection",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A right-to-left value with trailing spaces shifts when its row enters edit mode",
+   "where": "packages/hud/src/menu/valueRows.ts:143 (fieldLine)",
+   "severity": "low",
+   "scenario": "In an RTL menu, start editing a Hebrew value ending in spaces. Resting text aligns its ink to the left inset and hangs the spaces farther left. Editing aligns the full advance box to the inset, shifting the visible Hebrew text right by the space widths even when the field has ample room.",
+   "size": "function",
+   "cause": "resting and editing align different bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Ellipsizing a number value switches away from the HUD's custom text measurement",
+   "where": "packages/hud/src/menu/valueRows.ts:96 (numberCommands)",
+   "severity": "medium",
+   "scenario": "Supply a custom HUD text measure and step a number until the callback says its display is wider than the cell. The fit check uses that callback but the truncation uses the built-in font measure. If the built-in measure says the full string fits, it returns the same string the HUD just rejected.",
+   "fix": [
+    "packages/hud/src/menu/textWidth.ts"
+   ],
+   "size": "function",
+   "cause": "truncation uses a different measurement backend",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -733,7 +1054,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 1408
  },
  "lines": 651,
  "firstArea": "hud.menu_2",
@@ -748,5 +1070,23 @@
    "changed": true
   }
  ],
- "reviewAt": "4825e274d8aa497278cb2751457a25b23d93cdd8"
+ "reviewAt": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+ "fixMoves": [
+  {
+   "run": 755,
+   "after": 5,
+   "from": "4825e274d8aa497278cb2751457a25b23d93cdd8",
+   "to": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "fa8b746943e40ae8e8ba66a035b57a8073bb163d",
+   "to": "a9a18d764eea1ddfa12b23cf0a5a3f2a87b6c58b",
+   "kept": 0.556,
+   "gained": 1
+  }
+ ]
 }

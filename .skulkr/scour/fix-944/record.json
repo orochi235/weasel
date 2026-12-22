@@ -1,0 +1,176 @@
+{
+ "run": 944,
+ "areas": [
+  {
+   "area": "hud.menu.layout",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/placePanels.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/panelCommands.ts",
+        "packages/hud/src/menu/valueRows.ts",
+        "packages/hud/src/menu/menuPointer.ts",
+        "packages/hud/src/menu/chipRepeat.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuPointer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/panelCommands.ts",
+        "packages/hud/src/menu/placePanels.ts",
+        "packages/hud/src/menu/menuWidget.ts",
+        "packages/hud/src/menu/menuPointer.ts",
+        "packages/hud/src/menu/chipRepeat.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/textEdit.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/textWidth.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Stale panel widths after text-engine registration (scour) | fixed `68e03761f3`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Open panels lose their scroll position during reflow (scour) | fixed `eb660c8609`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Wide panels put number steppers off-canvas (scour) | fixed `24dc895693`. Recorded the narrow-canvas behavior in `docs/unruled.md`.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A caret press moves an active IME composition (scour) | fixed `3d111e377c`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A disabled replacement row keeps accepting edits (scour) | fixed `c0fbd8f309`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Number cells are sized using a different locale from the display (scour) | fixed `c3cbc9c82e`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] RTL text with trailing spaces shifts on entering edit mode (scour) | fixed `9c297ccca2`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Trailing spaces push the caret outside the panel (scour) | fixed `9c297ccca2`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Extending a bidi selection loses the anchor’s visual edge (scour) | fixed `e03ae57d2e`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Number ellipsizing ignores custom text measurement (scour) | fixed `f02ad1878f`",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour944-hud.menu.layout-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 128,
+       "total": 128
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.097868,
+     "minutes": 11.385933333333334
+    }
+   ]
+  }
+ ],
+ "commit": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+ "on": "main",
+ "started": "2026-12-22T18:20:23.390Z"
+}
