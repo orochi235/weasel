@@ -169,6 +169,7 @@ export async function runStory(
       } catch (error) {
         throw phased('check', error);
       }
+      checkRender();
     }
   } catch (error) {
     failure = { error };
