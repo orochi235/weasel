@@ -4,7 +4,7 @@ import type { EffectCluster, EffectPipeline, EffectStage } from './types';
 export interface EffectProblem {
   kind: 'missing-stage' | 'missing-port' | 'wrong-direction' | 'type-mismatch'
     | 'duplicate-stage' | 'duplicate-port' | 'duplicate-wire' | 'duplicate-cluster' | 'missing-member' | 'duplicate-member' | 'cluster-loop' | 'bad-split'
-    | 'reserved-id' | 'crowded-input';
+    | 'reserved-id' | 'crowded-input' | 'self-wire';
   message: string;
   stage?: string;
   port?: string;
@@ -119,6 +119,9 @@ export function checkPipeline(pipeline: EffectPipeline): EffectProblem[] {
       out.push({ kind: 'type-mismatch', wire: index, message: `Wire ${index} joins a "${from.type}" output to a "${to.type}" input.` });
     }
     if (from && to) {
+      if (wire.from.stage === wire.to.stage) {
+        out.push({ kind: 'self-wire', wire: index, stage: wire.from.stage, message: `Wire ${index} connects stage "${wire.from.stage}" to itself.` });
+      }
       const input = `${wire.to.stage}.${wire.to.port}`;
       const source = `${wire.from.stage}.${wire.from.port}`;
       const inputKey = JSON.stringify([wire.to.stage, wire.to.port]);
