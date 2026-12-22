@@ -120,7 +120,7 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
   const trailingWidth = (t: string | number | undefined, current?: boolean) => {
     if (typeof t !== 'string') return t ?? 0;
     const font = current ? m.currentFont : m.font;
-    return env.text(collapseLabelWhitespace(t), { ...font, family: m.shortcutFamily ?? font.family }).width;
+    return env.text(collapseLabelWhitespace(t), { ...font, family: m.shortcutFamily ?? font.family, tabular: true }).width;
   };
   const labelText = (r: { label: string; current?: boolean }) => env.text(collapseLabelWhitespace(r.label), r.current ? m.currentFont : m.font);
   const intrinsic = maxOf(face.rows, (r) => (r.kind === 'separator' ? 0

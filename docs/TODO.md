@@ -878,6 +878,18 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P2) [agent] A Pixels capture carries a null state and a state entry holding undefined as the screen has them (scour
+  forge.shell.loupe.lenses D16, D20).** `null` doubles as "not initialized", so `CaptureView` runs `initialState` over a
+  story that set its state to null (D20), and `withoutUndefined` strips an entry holding undefined, so a story testing
+  `Object.hasOwn` renders another branch (D16). One change across forge.shell.loupe, forge.vite.capture and forge.frame:
+  `capturePayload.ts` encodes state so undefined entries survive JSON, with `payload.ts` owning the encoding and its
+  decoding; the endpoint cache key is taken from the encoded form; the payload or the published `TrialInputs` says
+  whether the trial has initialized its state, so `CaptureView` never infers it from null; a trial whose `initialState`
+  is pending or threw is reported as not capturable. `StoryTrial` and `storySession` read null as uninitialized on a
+  remount too, and change with it. Refusing undefined entries instead would undo 7d3a1d67e3 (2026-11-22), which made
+  those stories capturable on purpose. Closes when a story that sets its state to null, and one whose state is
+  `{ hovered: undefined }` and tests `Object.hasOwn`, each capture as the screen shows them.
+
 - **(P2) [agent] Pick inside nested isolated groups by the chain of composites they land through (scour
   renderer.draw.effects D23, D27).** `composeMapping` collapses enclosing isolated groups into one matrix and one alpha,
   but what is drawn is a chain (per level: 0 stays 0, matrix, clamp, opacity), so intermediate clamps are lost (D23) and

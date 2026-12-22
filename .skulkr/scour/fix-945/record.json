@@ -1,0 +1,153 @@
+{
+ "run": 945,
+ "areas": [
+  {
+   "area": "ui-logic",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/rowListParts.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/rowListParts.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/cuts.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/measure.ts",
+        "packages/ui-logic/src/menuPanel.ts",
+        "packages/ui/src/createDomMeasureEnv.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/rowList.test.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/rowList.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/CutBar.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Blank empty-state height and baseline (scour) | fixed `9a521b4fc1`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Vertical cut-label advances (scour) | fixed `7160307078`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Duplicate cut names move together (scour) | fixed `d9f3a0bff8`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Tabular shortcut advances (scour) | fixed `7160307078` with a dedicated font fixture in `3f7d074626`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] First text baseline includes group headings (scour) | fixed `0cabade1c3`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Unicode wrapping in headings and empty messages (scour) | fixed `0d49137dbb` with a lockfile correction in `40e8b59f7d`",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Whitespace-only cut labels keep their spacing (scour) | fixed `930debde0e`",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour945-ui-logic-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6967,
+       "total": 6967
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4506882,
+     "minutes": 18.319233333333333
+    }
+   ]
+  }
+ ],
+ "commit": "fae03baa06d430d074e475ed204108d6edc2fcbb",
+ "on": "main",
+ "started": "2026-12-22T18:23:14.288Z",
+ "landing": "left out: scour945-ui-logic-b1 is not in main; main fast-forwarded to 87d84958e2 and pushed to origin; capstone repair: left out ui-logic-b1, whose repair still failed; unattributed: npm run test:smoke:consumer; the capstone ran again green",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 2,
+   "ok": true,
+   "commits": 2,
+   "verify": {
+    "ok": true,
+    "files": 28,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6966,
+     "total": 6966
+    },
+    "gui": true
+   },
+   "costUsd": 1.1002842,
+   "at": "2026-12-22T20:25:41.579Z"
+  }
+ ]
+}

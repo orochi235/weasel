@@ -183,6 +183,7 @@
       "@weasel-js/symmetry": ["./packages/symmetry/src/index.ts"],
       "@weasel-js/symmetry/react": ["./packages/symmetry/src/react.ts"],
       "@weasel-js/text": ["./packages/text/src/index.ts"],
+      "@weasel-js/text/line-break": ["./packages/text/src/line-break.entry.ts"],
       "@weasel-js/text/test-seams": ["./packages/text/src/test-seams.ts"],
       "@weasel-js/text-dom": ["./packages/text-dom/src/index.ts"],
       "@weasel-js/text-dom/testing/*": ["./packages/text-dom/src/testing/*"],
