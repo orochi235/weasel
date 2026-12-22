@@ -248,3 +248,13 @@ describe('pathToMultiPolygon ring grouping', () => {
     expect(mp[1]).toHaveLength(1);
   });
 });
+
+it('emits a hole even when its ring runs in the same direction as its shell', () => {
+  const shell: Ring = [[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]];
+  const hole: Ring = [[30, 30], [70, 30], [70, 70], [30, 70], [30, 30]];
+  for (const ring of [hole, hole.slice().reverse()]) {
+    const path = multiPolygonToPath([[shell, ring]]);
+    expect(pathContainsPoint(path, 10, 10)).toBe(true);
+    expect(pathContainsPoint(path, 50, 50)).toBe(false);
+  }
+});

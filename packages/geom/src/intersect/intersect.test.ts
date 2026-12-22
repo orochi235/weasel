@@ -168,3 +168,27 @@ describe('segmentCrossings with a zero-length line', () => {
     expect(segmentCrossings([P(5, 0), P(5, 0)], [P(5, 1), P(5, 1)])).toEqual([]);
   });
 });
+
+describe('line and curve crossings', () => {
+  it('finds a tangency between subdivision samples in either segment order', () => {
+    const curve = [P(0, 1), P(15, -2), P(30, 4)];
+    const line = [P(0, 0), P(30, 0)];
+    for (const hits of [segmentCrossings(curve, line), segmentCrossings(line, curve)]) {
+      expect(hits).toHaveLength(1);
+      expect(hits[0].x).toBeCloseTo(10);
+    }
+  });
+
+  it('keeps separated strokes apart at any translation', () => {
+    for (const x of [0, 100]) {
+      expect(segmentCrossings([P(x, 0), P(x + 5, 0.00005), P(x + 10, 0)], [P(x + 4, 0), P(x + 6, 0)]))
+        .toEqual([]);
+    }
+  });
+
+  it('keeps overlap counts within the requested budget', () => {
+    const line = [P(0, 0), P(10, 0)];
+    expect(segmentCrossings(line, [P(2, 0), P(8, 0)], 1)).toHaveLength(1);
+    expect(segmentCrossings(line, [P(2, 0), P(5, 0), P(8, 0)], 1)).toHaveLength(1);
+  });
+});

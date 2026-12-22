@@ -95,3 +95,13 @@ describe('named curves come from blits', () => {
     expect(() => easingDataOf('constructor' as never)).toThrow(/unknown easing/i);
   });
 });
+
+it('exports independent editable preset data', () => {
+  for (const name of ['linear', 'easeInQuad'] as const) {
+    const original = structuredClone(easingDataOf(name));
+    const editable = easingDataOf(name);
+    if (!('bezier' in editable)) throw new Error('Expected a Bézier preset');
+    editable.bezier = [0.42, 0, 1, 1];
+    expect(easingDataOf(name)).toEqual(original);
+  }
+});

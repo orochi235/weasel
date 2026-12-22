@@ -73,3 +73,12 @@ describe('createSettledCache', () => {
     expect(() => createSettledCache({ reads: 1.5 })).toThrow(RangeError);
   });
 });
+
+it('keeps an inner build under its own key', () => {
+  const cache = createSettledCache<number>({ reads: 1 });
+  expect(cache.read(['outer'], () => {
+    expect(cache.read(['inner'], () => 2)).toBe(2);
+    return 1;
+  })).toBe(1);
+  expect(cache.read(['inner'], () => 3)).toBe(2);
+});
