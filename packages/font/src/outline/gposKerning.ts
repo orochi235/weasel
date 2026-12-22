@@ -82,6 +82,7 @@ function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKe
     for (const index of indexes) {
       if (!subtablesOf.has(index)) subtablesOf.set(index, pairSubtables(v, lookupList, index, subtablesAt, spend));
       const subtables = subtablesOf.get(index)!;
+      spend(subtables.length);
       if (subtables.length > 0) set.push(subtables);
     }
     if (set.length > 0) lookupSets.push(set);
