@@ -33,3 +33,38 @@ export function createPreviewLedger() {
     },
   };
 }
+
+/** Published runs in display order, partitioned by the resets still awaiting acknowledgement. */
+export function publishedPreviews(ledger: ReturnType<typeof createPreviewLedger>) {
+  const published: Array<{ run: EffectRun; epoch: number; release: () => void }> = [];
+  const resets: number[] = [];
+  let epoch = 0;
+  const releaseBefore = (at: number) => {
+    for (const entry of published.splice(0, at)) entry.release();
+  };
+  return {
+    add(run: EffectRun) {
+      published.push({ run, epoch, release: ledger.hold(previewsOf(run)).release });
+    },
+    reset() {
+      if (published.at(-1)?.epoch === epoch) resets.push(++epoch);
+    },
+    drawn(run: EffectRun | undefined) {
+      if (run === undefined) {
+        const boundary = resets.shift();
+        if (boundary === undefined) return;
+        const at = published.findIndex((entry) => entry.epoch >= boundary);
+        releaseBefore(at < 0 ? published.length : at);
+      } else {
+        const at = published.findIndex((entry) => entry.run === run);
+        if (at < 0) return;
+        while (resets[0] !== undefined && resets[0] <= published[at]!.epoch) resets.shift();
+        releaseBefore(at);
+      }
+    },
+    release() {
+      releaseBefore(published.length);
+      resets.length = 0;
+    },
+  };
+}

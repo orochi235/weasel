@@ -1,7 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { EffectPipeline, EffectRun } from '../types';
 import { createOwnedPass, type EffectPass, type RunPipelineOptions } from './pass';
-import { createPreviewLedger, previewsOf } from './previews';
+import { createPreviewLedger, publishedPreviews } from './previews';
 
 /** What `createEffectRunner` is made with. */
 export interface EffectRunnerOptions extends Omit<RunPipelineOptions, 'time' | 'signal'> {
@@ -107,14 +107,8 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   let tail: Promise<void> = Promise.resolve();
   let pending = 0;
   let behind = false;
-  // Runs published and not yet known to be off screen, oldest first.
   const ledger = createPreviewLedger();
-  const published: Array<{ run: EffectRun; epoch: number; release: () => void }> = [];
-  const resets: number[] = [];
-  let epoch = 0;
-  const releaseBefore = (at: number) => {
-    for (const entry of published.splice(0, at)) entry.release();
-  };
+  const published = publishedPreviews(ledger);
   const listeners = createEmitter();
 
   const set = (next: Partial<EffectRunnerState>) => {
@@ -122,7 +116,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
     listeners.emit();
   };
   const publish = (run: EffectRun) => {
-    published.push({ run, epoch, release: ledger.hold(previewsOf(run)).release });
+    published.add(run);
     set({ run });
   };
   const passOptions = (time: number): RunPipelineOptions => ({ ...options, time, signal: controller.signal });
@@ -151,7 +145,7 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
   const stepOnce = (time: number) => (signal: AbortSignal) =>
     stepRun(stepping, () => createOwnedPass(pipeline, passOptions(time), ledger), signal, publish);
   const reset = () => {
-    if (published.at(-1)?.epoch === epoch) resets.push(++epoch);
+    published.reset();
     controller.abort();
     controller = new AbortController();
     dropStepping();
@@ -204,24 +198,11 @@ export function createEffectRunner(opts: EffectRunnerOptions): EffectRunner {
       options = merged;
       dropStepping();
     },
-    drawn(run) {
-      if (run === undefined) {
-        const boundary = resets.shift();
-        if (boundary === undefined) return;
-        const at = published.findIndex((entry) => entry.epoch >= boundary);
-        releaseBefore(at < 0 ? published.length : at);
-      } else {
-        const at = published.findIndex((entry) => entry.run === run);
-        if (at < 0) return;
-        while (resets[0] !== undefined && resets[0] <= published[at]!.epoch) resets.shift();
-        releaseBefore(at);
-      }
-    },
+    drawn: published.drawn,
     subscribe: listeners.subscribe,
     dispose() {
       reset();
-      releaseBefore(published.length);
-      resets.length = 0;
+      published.release();
     },
   };
 }

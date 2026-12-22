@@ -1,4 +1,5 @@
 import type { Vec2 } from '@weasel-js/core/math';
+import { lerp } from '@weasel-js/geom';
 import { samePoints } from '../edgeTrait';
 import { exitOf, routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { labelObstacles } from './labels';
@@ -25,7 +26,7 @@ function trimStub(a: Vec2, b: Vec2, end: AvoidEnd, ctx: EdgeRouteContext): numbe
   return Math.min(1, Math.hypot(exit.x - a.x, exit.y - a.y) / length);
 }
 
-const at = (a: Vec2, b: Vec2, t: number): Vec2 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+const at = (a: Vec2, b: Vec2, t: number): Vec2 => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
 
 /** The distinct peer labels entered by a found route outside its port stubs. */
 export function crossedLabels(edge: AvoidEdge, route: readonly Vec2[], ctx: EdgeRouteContext): Set<string> {
