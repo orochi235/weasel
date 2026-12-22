@@ -1,3 +1,4 @@
+import { writeWithRollback } from '../writeWithRollback';
 import { sameList } from '@weasel-js/registry';
 import type { Op } from '../types';
 import { registerKitOpFactory } from '../registry';
@@ -81,18 +82,19 @@ function createPartitionedReorderOp(args: {
         byParent.set(parent, list);
       }
       const snapshots: ReorderRestoreEntry[] = [];
-      let mutated = false;
-      for (const [parentId, parentIds] of byParent) {
-        const before = a.getChildren(parentId);
-        const after = fn(before, parentIds);
-        if (sameList(before, after)) continue; // already at the desired order
-        snapshots.push({ parentId, before: before.slice() });
-        a.setChildOrder(parentId, after);
-        mutated = true;
-      }
+      writeWithRollback((onRollback) => {
+        for (const [parentId, parentIds] of byParent) {
+          const before = a.getChildren(parentId).slice();
+          const after = fn(before, parentIds);
+          if (sameList(before, after)) continue;
+          a.setChildOrder(parentId, after);
+          onRollback(() => a.setChildOrder(parentId, before));
+          snapshots.push({ parentId, before });
+        }
+      });
       restore = snapshots;
       argsForSerial.prevOrders = snapshots.map((e) => ({ ...e, before: e.before.slice() }));
-      return mutated;
+      return snapshots.length > 0;
     },
     invert() {
       const captured = restore;
