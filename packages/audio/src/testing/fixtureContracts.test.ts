@@ -55,7 +55,8 @@ it('restores absent properties after worker and worklet stubs', () => {
     const ctx = createFakeAudioContext();
     installFakeWorklet(ctx).restore();
     expect('audioWorklet' in ctx).toBe(false);
-    for (const { target, key } of properties) expect(key in target).toBe(false);
+    // Own properties: vitest's `URL` subclasses another, whose statics `in` would still find.
+    for (const { target, key } of properties) expect(Object.hasOwn(target, key), key).toBe(false);
   } finally {
     for (const { target, key, descriptor } of properties) {
       if (descriptor) Object.defineProperty(target, key, descriptor);
