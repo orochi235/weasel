@@ -195,3 +195,13 @@ it('drops a deferred request while retaining the active partial bake', () => {
   expect(dropped).toEqual([deferred]);
   expect(r.bakes.inFlight).toBe(true);
 });
+
+it('keeps a partial bake in place when the next part cannot fit the remaining time', () => {
+  const r = rig(40 / (SIZE * SIZE), 1.8);
+  const key = { z: 0, x: 0, y: 0 };
+  expect(r.bakes.bake(key, r.draw, 2, 0)).toBeNull();
+  const before = r.parts.length;
+  expect(r.bakes.bake(key, r.draw, r.at() + 0.5, 1, false)).toBeNull();
+  expect(r.parts).toHaveLength(before);
+  expect(r.bakes.inFlight).toBe(true);
+});
