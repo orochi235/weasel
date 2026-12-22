@@ -175,18 +175,20 @@ export function registerPaintDrawKindLoader(
   const loader: Loader = { load, register, has, disposed: false };
   const was = LOADERS.get(id);
   const dropLoader = LOADERS.push(id, loader, { fallback: options.fallback });
-  if (was && LOADERS.get(id) === loader && was.drop) {
-    was.drop();
-    was.drop = undefined;
-    was.started = undefined;
-  }
+  if (was && LOADERS.get(id) === loader) leaveLoader(was);
   return () => {
     if (loader.disposed) return;
     loader.disposed = true;
     dropLoader();
-    loader.drop?.();
-    loader.drop = undefined;
+    leaveLoader(loader);
   };
+}
+
+function leaveLoader(loader: Loader): void {
+  const drop = loader.drop;
+  loader.drop = undefined;
+  loader.started = undefined;
+  drop?.();
 }
 
 function startLoad(id: string): Promise<void> {
@@ -202,11 +204,11 @@ function startLoad(id: string): Promise<void> {
   const done = pending.then(
     (entry) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader ? land(id, loader, entry) : handOn(id, loader);
+      return LOADERS.get(id) === loader && loader.started === done ? land(id, loader, entry) : handOn(id);
     },
     (err: unknown) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader ? failed(id, err) : handOn(id, loader);
+      return LOADERS.get(id) === loader && loader.started === done ? failed(id, err) : handOn(id);
     },
   );
   loader.started = done;
@@ -223,7 +225,10 @@ function land(id: string, loader: Loader, entry: PaintDrawKind): void {
   // Another registration holds the id: forget this load, so the kind loads again once that one is disposed.
   if (loader.has(id)) { loader.started = undefined; return; }
   try {
-    loader.drop = loader.register(entry);
+    const started = loader.started;
+    const drop = loader.register(entry);
+    if (LOADERS.get(id) === loader && loader.started === started) loader.drop = drop;
+    else drop();
   } catch (err) {
     failed(id, err);
   }
@@ -231,8 +236,7 @@ function land(id: string, loader: Loader, entry: PaintDrawKind): void {
 
 /** A load that settled after its loader was displaced or disposed, whatever its outcome: the live loader answers
  *  instead, and this one loads again should it be uncovered. */
-function handOn(id: string, loader: Loader): Promise<void> | void {
-  loader.started = undefined;
+function handOn(id: string): Promise<void> | void {
   const live = LOADERS.get(id);
   if (live) return live.has(id) ? undefined : startLoad(id);
   if (!KINDS.has(id)) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
