@@ -42,7 +42,7 @@ export interface ToolPresentation {
  * Roles an entry can combine outside a keymap. The hand tool can be both
  * palette-selectable and engaged by holding Space.
  */
-interface ContributionRoles {
+type ContributionRoles = {
   /** Selectable as the focused entry — exclusive, one at a time. */
   focus?: boolean;
   /** Also live while this key is held. */
@@ -55,7 +55,7 @@ interface ContributionRoles {
    *  Input that hit no affordance, a keystroke among it, never reaches it.
    *  `always` outranks it when both are set. */
   claimed?: true | readonly string[];
-}
+};
 
 /** A keymap is live only while it is the innermost one open. */
 export type Eligibility = {
