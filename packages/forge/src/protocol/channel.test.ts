@@ -60,3 +60,15 @@ describe('openChannel', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 });
+
+it('releases remaining subscribers when a listener closes the channel', async () => {
+  const { shell, frame } = pair();
+  const close = vi.fn(() => frame.close());
+  const later = vi.fn();
+  frame.on(close);
+  frame.on(later);
+  shell.send({ type: 'config', config: {} });
+  await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(later).not.toHaveBeenCalled();
+  shell.close();
+});

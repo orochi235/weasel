@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createKeyedEmitter } from '@weasel-js/registry';
 import { type Envelope, PROTOCOL_VERSION } from './messages';
 
 export interface PortLike {
@@ -23,7 +23,8 @@ export interface ChannelOptions {
 }
 
 export function openChannel<In, Out>(port: PortLike, options: ChannelOptions = {}): Channel<In, Out> {
-  const messages = createEmitter<[msg: In]>();
+  const messages = createKeyedEmitter<null, [msg: In]>();
+  let closed = false;
   const onMessage = (event: MessageEvent) => {
     const data: unknown = event.data;
     if (typeof data !== 'object' || data === null || !('msg' in data)) {
@@ -35,14 +36,17 @@ export function openChannel<In, Out>(port: PortLike, options: ChannelOptions = {
       options.onMismatch?.({ reason: 'version', version: envelope.v });
       return;
     }
-    messages.emit(envelope.msg as In);
+    messages.emit(null, envelope.msg as In);
   };
   port.addEventListener('message', onMessage);
   port.start?.();
   return {
     send: (msg) => port.postMessage({ v: PROTOCOL_VERSION, msg } satisfies Envelope<Out>),
-    on: messages.subscribe,
+    on: (fn) => (closed ? () => {} : messages.subscribe(null, fn)),
     close: () => {
+      if (closed) return;
+      closed = true;
+      messages.clear(null);
       port.removeEventListener('message', onMessage);
       port.close();
     },
