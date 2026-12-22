@@ -12,7 +12,7 @@ vi.mock('../gpu/webgpu/requestRendererDevice', () => ({
   },
 }));
 
-const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped } = await import('./parityHarness');
+const { diff, openBackends, parityDevice, releaseDevice, renderEach, scoped, takeErrors } = await import('./parityHarness');
 
 afterEach(() => {
   releaseDevice();
@@ -102,4 +102,17 @@ describe('diff', () => {
     expect(() => diff(new Uint8Array(8), new Uint8Array(4), 2)).toThrow(/differ in size/);
     expect(() => diff(new Uint8Array(4), new Uint8Array(8), 1)).toThrow(/differ in size/);
   });
+});
+
+it('attributes errors to overlapping scope callers on the same device', async () => {
+  const fake = fakeGpuDevice();
+  fake.failPipelines = true;
+  await Promise.all([
+    scoped(fake.device, 'first', async () => { await Promise.resolve(); }),
+    scoped(fake.device, 'second', async () => {
+      fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }),
+  ]);
+  expect(takeErrors()).toEqual(['second: invalid pipeline']);
 });

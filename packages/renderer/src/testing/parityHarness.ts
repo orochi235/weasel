@@ -107,8 +107,16 @@ export async function requireGpu(ctx: TestContext): Promise<void> {
   if (/swiftshader/i.test(gl) || /swiftshader/i.test(gpu)) ctx.skip(`parity needs a GPU under both backends; WebGL: ${gl}; WebGPU: ${gpu}`);
 }
 
+const scopeTails = new WeakMap<GPUDevice, Promise<void>>();
+
 /** Run `fn` inside a validation scope, keeping its first error under `label`. */
-export async function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
+export function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
+  const result = (scopeTails.get(gpu) ?? Promise.resolve()).then(() => runScoped(gpu, label, fn));
+  scopeTails.set(gpu, result.then(() => {}, () => {}));
+  return result;
+}
+
+async function runScoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
   gpu.pushErrorScope('validation');
   let out: T;
   try {
