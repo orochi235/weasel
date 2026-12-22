@@ -273,3 +273,11 @@ it('suppresses an inner WebKit pinch wheel copy ahead of an outer wheel-first bi
   expect(copy.defaultPrevented).toBe(true);
   expect(outer).not.toHaveBeenCalled();
 });
+
+it('leaves a direct wheel that an ancestor already canceled', () => {
+  const outer = vi.fn();
+  const { container } = render(<Root><Nested outer={outer} noInner /></Root>);
+  container.addEventListener('wheel', (e) => { e.preventDefault(); }, { capture: true });
+  container.firstElementChild!.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, bubbles: true, cancelable: true }));
+  expect(outer).not.toHaveBeenCalled();
+});

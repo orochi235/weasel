@@ -24,6 +24,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: 
   const { routeAt, toWorld, target, dispatch } = core;
 
   const onWheel = (e: WheelEvent) => {
+    if (e.defaultPrevented) return;
     core.activate(e);
     // Safari can report one trackpad pinch as both a gesture stream and
     // ctrl+wheel. While a claimed gesture is live it is the only driver.
@@ -62,7 +63,6 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: 
 
   return {
     capture: (e) => { if (!landedNestedIn(core.canvas, e) || first()) onWheel(e); },
-    // A wheel an element in the nested surface handled is spent, though it still bubbles.
-    bubble: (e) => { if (!e.defaultPrevented && landedNestedIn(core.canvas, e) && !first()) onWheel(e); },
+    bubble: (e) => { if (landedNestedIn(core.canvas, e) && !first()) onWheel(e); },
   };
 }
