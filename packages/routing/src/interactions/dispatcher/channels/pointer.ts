@@ -302,9 +302,11 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);
-    doubles.released(recognizer.release(sampleOf(e)));
-    // Everything this release synthesizes has been dispatched, so the pointer's view can be unpinned.
-    routeRelease(e.pointerId);
+    try {
+      doubles.released(recognizer.release(sampleOf(e)));
+    } finally {
+      routeRelease(e.pointerId);
+    }
     opts.hover.released(e);
   };
 
@@ -318,8 +320,11 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     drop(pointerId);
     menus.ended(pointerId);
     routeAt(pointerId, at.x, at.y);
-    recognizer.cancel(pointerId);
-    routeRelease(pointerId);
+    try {
+      recognizer.cancel(pointerId);
+    } finally {
+      routeRelease(pointerId);
+    }
   };
 
   return {
