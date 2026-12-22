@@ -246,7 +246,8 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     return hits.map((h) => h.id);
   }
 
-  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+  inScreenRect(viewport: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+    const vp = inWorld(this.world, viewport);
     const drawn = this.asDrawn(lod);
     const found: string[] = [];
     this.tree.collect({ wanted: EVERY, regions: [{ planes: sidePlanes(vp, rect) }] }, (id) => {
