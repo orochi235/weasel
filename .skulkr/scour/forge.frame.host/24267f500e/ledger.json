@@ -7,6 +7,7 @@
   "packages/forge/src/frame/a11y.ts",
   "packages/forge/src/frame/a11yContrast.ts",
   "packages/forge/src/frame/a11yHighlight.ts",
+  "packages/forge/src/frame/afterPaint.ts",
   "packages/forge/src/frame/capture/CaptureView.tsx",
   "packages/forge/src/frame/capture/capture.css",
   "packages/forge/src/frame/capture/mountCapture.tsx",
@@ -34,6 +35,28 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4025372,
+   "minutes": 1.4043333333333332,
+   "at": "2026-12-20T04:19:42.544Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4020049,
+   "minutes": 1.1782166666666667,
+   "at": "2026-12-20T04:20:54.264Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 12
   }
  ],
  "defects": [
@@ -96,6 +119,295 @@
      1
     ]
    }
+  },
+  {
+   "id": "D4",
+   "claim": "A highlight can resolve a missing frame or shadow step in the outer document",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:32 (resolveTarget)",
+   "severity": "low",
+   "scenario": "A story replaces an iframe with a placeholder carrying the same id after the audit. Selecting the old two-step target can highlight an unrelated outer element matching the inner selector. Resolution should stop when the required inner scope is missing.",
+   "size": "line",
+   "cause": "scope retained after a missing boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A slow older capture can supersede a newer request",
+   "where": "packages/forge/src/frame/capture/mountCapture.tsx:105 (mountCapture)",
+   "severity": "medium",
+   "scenario": "Request an uncached story whose prepare is slow, then request a cached story while it loads. If the first request finishes loading while the newer view waits to paint, it rejects the newer request as superseded and renders the older story. Supersession should follow request order.",
+   "size": "function",
+   "cause": "supersession begins after asynchronous preparation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Isolated capture applies globals to a different root from the live frame",
+   "where": "packages/forge/src/frame/capture/CaptureView.tsx:97 (CaptureView)",
+   "severity": "medium",
+   "scenario": "A frame setup sets the color scheme or background on the documented globals target. The live isolated frame receives document.documentElement, while its capture receives the inner capture div. Root background and viewport scrollbars can therefore render differently in the screenshot. An explicit cssVarsScope of :root also loses its document-root declaration in capture.",
+   "fix": [
+    "packages/forge/src/shell/hostConditions.ts"
+   ],
+   "size": "design",
+   "cause": "workshop host conditions reused for isolated capture",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Variable values declared directly on body disappear when body is empty",
+   "where": "packages/forge/src/frame/cssVars.ts:50 (resolveValues)",
+   "severity": "medium",
+   "scenario": "Scan a document with a body rule setting --surface and using it as the body's background while the body has no children. The report finds the reference but returns an empty value because the fallback searches body descendants and skips body itself.",
+   "size": "line",
+   "cause": "fallback excludes its starting element",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Variable dependencies after a semicolon in a CSS function are lost",
+   "where": "packages/forge/src/frame/cssVarUse.ts:32 (readBlock)",
+   "severity": "low",
+   "scenario": "Chrome outside the story defines an inherited --icon using image-set(url(\"data:image/svg+xml;utf8,...\") 1x, var(--icon-hi) 2x), and the story uses var(--icon). The definition is truncated at the data URL's semicolon and --icon-hi is never traced as used.",
+   "size": "function",
+   "cause": "declarations split without CSS token context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Globals undo callbacks can restore the previous theme instead of the original state",
+   "where": "packages/forge/src/frame/globalsTarget.ts:37 (createGlobalsTarget)",
+   "severity": "medium",
+   "scenario": "A documented applyGlobals callback saves the target's current theme attribute before changing it and registers a restoration. An isolated frame applies light and then dark on the same target. Teardown restores the original attribute first and then restores light, leaving the frame modified.",
+   "size": "function",
+   "cause": "restorations run in registration order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/forge/src/frame/globalsTarget.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A highlight stays at the old position when story layout changes",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:115 (createA11yHighlighter)",
+   "severity": "medium",
+   "scenario": "Highlight a button and expand a section above it through a story control. The button moves without a scroll or window resize, leaving the outline at the previous location. The outline should follow the named element during story updates.",
+   "size": "design",
+   "cause": "placement only updates on scroll and window resize",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The variables panel can miss styles from a newly loaded stylesheet",
+   "where": "packages/forge/src/frame/cssVarsWatch.ts:48 (watchCssVars)",
+   "severity": "medium",
+   "scenario": "A story appends a same-origin stylesheet link that takes longer than the 100 ms settle delay to load. The insertion scan runs before the sheet is available and completing the load causes neither a DOM mutation nor a window resize. The panel stays stale until another scan trigger.",
+   "size": "function",
+   "cause": "stylesheet load completion is not observed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Transformed iframes produce misplaced accessibility outlines",
+   "where": "packages/forge/src/frame/a11yHighlight.ts:55 (rectIn)",
+   "severity": "low",
+   "scenario": "Audit text inside a same-origin iframe shown at transform: scale(.75). The frame's bounding box uses transformed coordinates, but the inner rect's offset and size are used at full scale. The displayed outline misses the text.",
+   "size": "function",
+   "cause": "iframe coordinates translated without applying its transform",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Contrast recheck counts a rule as passing alongside its violations",
+   "where": "packages/forge/src/frame/a11y.ts:146 (recheckContrast)",
+   "severity": "medium",
+   "scenario": "Axe flags failing contrast on one label and leaves another label over workshop chrome undecided. When the second label passes the recheck, Forge adds a passing rule even though the same rule still has a violation. The pass count should only include the rule once its remaining nodes all pass.",
+   "size": "line",
+   "cause": "any passing node promotes the whole rule",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "CSS variable usage drops tokens read by animations",
+   "where": "packages/forge/src/frame/cssVarUse.ts:80 (walk)",
+   "severity": "medium",
+   "scenario": "A story applies an animation whose keyframe uses transform: translateX(var(--travel)). The scanner finds --travel in the stylesheet but the usage walk drops the keyframe declaration, marking the animation's token unused. An animation used by the story should contribute its variable reads.",
+   "size": "design",
+   "cause": "keyframe declarations are excluded from reach analysis",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Pseudo-state stripping can exclude live variable uses in negative selectors",
+   "where": "packages/forge/src/frame/cssVarUse.ts:21 (reach)",
+   "severity": "low",
+   "scenario": "A story's stylesheet uses .swatch:not(.disabled:hover) { color: var(--accent); } on a disabled swatch at rest. The live declaration reads --accent, but scanning rewrites the selector to .swatch:not(.disabled) and marks the token unused. State handling should preserve the possibility of a match through negation.",
+   "size": "function",
+   "cause": "textual removal ignores selector polarity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A globals cleanup failure leaves the stopped frame mounted",
+   "where": "packages/forge/src/frame/FrameController.tsx:102 (startFrame)",
+   "severity": "medium",
+   "scenario": "A setup registers an onDispose callback that throws while releasing its theme integration. Stopping the frame exits at globals disposal, leaving the frame wrapper, React root, and services active. The host should still release its owned resources.",
+   "fix": [
+    "packages/forge/src/frame/globalsTarget.ts"
+   ],
+   "size": "function",
+   "cause": "independent teardown steps share a fail-fast sequence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Paint readiness uses the caller window's animation frames",
+   "where": "packages/forge/src/frame/afterPaint.ts:29 (afterPaint)",
+   "severity": "low",
+   "scenario": "A parent document hosts a Forge element in a same-origin iframe and asks afterPaint to wait on that element. It waits for the iframe’s fonts but schedules on the parent window, which can run while the iframe has yet to render. The callback should wait for the host document’s rendering opportunity.",
+   "size": "function",
+   "cause": "animation frame APIs come from the module realm",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -114,8 +426,28 @@
     "at": "2026-11-25T21:18:01.855Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2974
  },
  "lines": 1419,
- "firstArea": "forge.frame_1"
+ "firstArea": "forge.frame_1",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 641,
+   "after": 1,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 1,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.967,
+   "gained": 1
+  }
+ ]
 }

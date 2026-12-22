@@ -1,0 +1,221 @@
+{
+ "run": 855,
+ "areas": [
+  {
+   "area": "forge.frame.host",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "54cfb1c4d98d8fa3ef092b599e79a37963f0a5e5",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11yHighlight.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarUse.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/globalsTarget.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/globalsTarget.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/a11y.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/afterPaint.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/hostConditions.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/capture/mountCapture.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVars.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/cssVarsWatch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Missing frame or shadow boundary (scour) | fixed afc051b608",
+       "sha": "afc051b608"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Misplaced outlines in scaled iframes (scour) | fixed 0f74d660f6 for axis-aligned scaling",
+       "sha": "0f74d660f6"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Stale outlines after story layout changes (scour) | fixed 101729c65c",
+       "sha": "101729c65c"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Variable reads dropped from negated state selectors (scour) | fixed 90e62c7e8c",
+       "sha": "90e62c7e8c"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Dependencies after semicolons inside CSS values (scour) | fixed f0bef051b7",
+       "sha": "f0bef051b7"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Variable reads from story animations (scour) | fixed 051e44dae1",
+       "sha": "051e44dae1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Frame resources left mounted after cleanup throws (scour) | fixed bb03fac005",
+       "sha": "bb03fac005"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Globals restored in application order (scour) | fixed 9480b21a06",
+       "sha": "9480b21a06"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Contrast counted as passing with violations or unresolved nodes (scour) | fixed 18d9eb4ba8",
+       "sha": "18d9eb4ba8"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Paint scheduled in the caller window (scour) | fixed 56073bd99f",
+       "sha": "56073bd99f"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Isolated capture globals applied to the inner box (scour) | fixed 1d61bc3eaa",
+       "sha": "1d61bc3eaa"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Older captures superseding newer requests (scour) | fixed 875edfea4e",
+       "sha": "875edfea4e"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] CSS values missing from an empty body (scour) | fixed 1d52eb9ee4",
+       "sha": "1d52eb9ee4"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Variable report stale after stylesheet load (scour) | fixed a0320bcb3f",
+       "sha": "a0320bcb3f"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour855-forge.frame.host-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 292,
+       "total": 292
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7377708000000001,
+     "minutes": 14.20045
+    }
+   ]
+  }
+ ],
+ "commit": "54cfb1c4d98d8fa3ef092b599e79a37963f0a5e5",
+ "on": "main",
+ "started": "2026-12-22T13:53:36.086Z"
+}
