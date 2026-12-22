@@ -583,3 +583,30 @@ describe('a WebGPU buffer write', () => {
     expect(() => gpu.writeBuffer(buffer, 4, new Uint8Array(4))).toThrow(/buffer write/);
   });
 });
+
+describe('reflection of custom WGSL uniforms', () => {
+  it('reads spaced attributes, flat nested array sizes, and independent numbered textures', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const program = gpu.createProgram({ wgsl: `
+      struct Nested { items: array<vec4f, 2> }
+      struct Uniforms { weights: array<array<vec4f, 2>, 2>, wrapped: array<Nested, 2> }
+      @ group(1) @ binding(0) var<uniform> uniforms: Uniforms;
+      @ group(1) @ binding(1) var detail: texture_2d<f32>;
+      @ group(1) @ binding(2) var detail_1: texture_2d<f32>;
+      @ group(1) @ binding(3) var single_0: texture_2d<f32>;
+      @/* stage */vertex fn vs(@ location(0) p: vec2f) -> @ builtin(position) vec4f {
+        return vec4f(p, 0, 1);
+      }
+      @ fragment fn fs() -> @ location(0) vec4f { return uniforms.weights[0][0]; }
+    ` });
+    program.lookupUniforms(['weights', 'wrapped', 'detail', 'detail_1', 'single', 'single_0']);
+    expect(program.array('weights')).toEqual({ type: 'vec4', size: 4 });
+    expect(program.array('wrapped')).toEqual({ type: 'vec4', size: 4 });
+    expect(program.array('detail')).toBeUndefined();
+    expect(() => program.setTexture('detail', null, 1)).toThrow(RangeError);
+    expect(program.has('detail_1')).toBe(true);
+    expect(program.has('single_0')).toBe(true);
+    expect(program.has('single')).toBe(false);
+  });
+});

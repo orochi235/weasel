@@ -45,7 +45,7 @@ describe('encodeReadTexture', () => {
       },
     } as unknown as GPUDevice;
     const encoder = {
-      copyTextureToBuffer(from: GPUTexelCopyTextureInfo, to: GPUTexelCopyBufferInfo, extent: GPUExtent3DStrict) {
+      copyTextureToBuffer(from: GPUTexelCopyTextureInfo, to: GPUTexelCopyBufferInfo, extent: GPUExtent3D) {
         const [, y] = from.origin as number[];
         const [, rows] = extent as number[];
         const bytes = buffers.get(to.buffer)!;
