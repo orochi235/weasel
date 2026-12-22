@@ -220,6 +220,12 @@ it('restores ancestor links to the edited records and keeps named array properti
 it('keeps ambiguous callbacks out of an edited list after a deletion', () => {
   const original = [{ label: 'A', run: () => 'A' }, { label: 'B', run: () => 'B' }];
   expect(withUnsent([{ label: 'B edited' }], original)).toEqual([{ label: 'B edited' }]);
+  expect(withUnsent([{ label: 'new' }, { label: 'B edited' }], [original[1]])).toEqual([
+    { label: 'new' }, { label: 'B edited' },
+  ]);
+  expect(withUnsent([{ label: 'A' }, { label: 'B edited' }, { label: 'new' }], original)).toEqual([
+    original[0], { ...original[1], label: 'B edited' }, { label: 'new' },
+  ]);
 });
 
 it('accepts foreign-realm built-ins and rejects their subclasses', async () => {

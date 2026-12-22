@@ -148,6 +148,7 @@ function matchRows(sent: unknown[], original: unknown[]): Map<number, string> {
   const pairs = new Map<number, string>();
   const used = new Set<string>();
   const edited: number[] = [];
+  const ambiguous: number[] = [];
   sent.forEach((member, i) => {
     const key = configKey(member);
     const matches = keys.filter((j) => !used.has(j) && parts.get(j) === key);
@@ -156,17 +157,23 @@ function matchRows(sent: unknown[], original: unknown[]): Map<number, string> {
     if (match !== undefined) {
       used.add(match);
       pairs.set(i, match);
-    }
+    } else if (matches.length > 1) ambiguous.push(i);
   });
   if (sent.length === original.length) {
     for (const i of edited) if (parts.has(String(i)) && !used.has(String(i))) pairs.set(i, String(i));
   } else {
-    matchGaps(sent.length > original.length, keys, edited, pairs);
+    matchGaps(sent.length > original.length, keys, edited, ambiguous, pairs);
   }
   return pairs;
 }
 
-function matchGaps(added: boolean, keys: string[], edited: number[], pairs: Map<number, string>): void {
+function matchGaps(
+  added: boolean,
+  keys: string[],
+  edited: number[],
+  ambiguous: number[],
+  pairs: Map<number, string>,
+): void {
   let previousSent = -1;
   let previousOriginal = -1;
   const anchors = [...pairs].sort(([a], [b]) => a - b);
@@ -174,7 +181,9 @@ function matchGaps(added: boolean, keys: string[], edited: number[], pairs: Map<
   for (const [endSent, endOriginal] of [...anchors, [Infinity, 'Infinity'] as const]) {
     const start = edited.filter((i) => i > previousSent && i < endSent);
     const from = keys.filter((key) => Number(key) > previousOriginal && Number(key) < Number(endOriginal));
-    if (start.length === from.length || (added && endSent === Infinity && start.length >= from.length)) {
+    const uncertain = ambiguous.some((i) => i > previousSent && i < endSent);
+    const trailingAddition = added && previousSent >= 0 && endSent === Infinity && start.length > from.length;
+    if (!uncertain && (start.length === from.length || trailingAddition)) {
       from.forEach((key, i) => pairs.set(start[i]!, key));
     }
     previousSent = endSent;
