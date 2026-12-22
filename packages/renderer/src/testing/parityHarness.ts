@@ -285,6 +285,7 @@ function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
     if (width !== drawingBufferWidth || height !== drawingBufferHeight) {
       throw new Error(`parity: the drawing buffers differ in size (WebGL ${drawingBufferWidth}×${drawingBufferHeight}, WebGPU ${width}×${height})`);
     }
+    if (width === 0 || height === 0) throw new Error(`parity: cannot read a zero-area drawing buffer (${width}×${height})`);
     const gl = readGl(b.glContext, width, height);
     const gpu = await readGpu(b, width, height);
     return { gl, gpu, width };

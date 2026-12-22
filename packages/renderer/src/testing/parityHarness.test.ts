@@ -233,3 +233,14 @@ it('disposes an opening pair during validation and rejects the open', async () =
   await expect(openBackends({ width: 4, height: 4, dpr: 1 })).rejects.toThrow('backends closed during setup');
   expect(dispose).toHaveBeenCalledTimes(2);
 });
+
+it('rejects a zero-area frame before acquiring a canvas texture', async () => {
+  const fake = fakeGpuDevice(0, 4);
+  const { gl } = createGLRecorder({ drawingBufferWidth: 0, drawingBufferHeight: 4 });
+  const b = {
+    gl: { render() {} }, gpu: { render() {} }, glContext: gl, device: fake.device, width: 0, height: 4,
+    canvas: Object.assign(fake.canvas, { getContext: () => fake.context }),
+  } as unknown as Parameters<typeof renderEach>[0];
+  await expect(renderEach(b, [])).rejects.toThrow(/zero-area.*0×4/);
+  expect(fake.textures).toHaveLength(0);
+});
