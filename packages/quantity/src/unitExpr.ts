@@ -1,5 +1,5 @@
 import { MINUS_SIGN } from './number';
-import { unitScale, withSpellings, type Unit, type UnitSystem } from './units';
+import { convertUnitValue, entryScale, unitScale, withSpellings, type Unit, type UnitSystem } from './units';
 
 /**
  * Arithmetic over values in different units, as plain data: `50% + 2ft`
@@ -285,7 +285,7 @@ function resolveValue(value: number, unit: Unit | undefined, ctx: UnitExprContex
   } catch (e) {
     throw new Error(`unitExpr: ${e instanceof Error ? e.message : String(e)}`);
   }
-  return { n: value * scale.factor + scale.offset, measure: true, offset: scale.offset !== 0 };
+  return { n: convertUnitValue(value, scale, entryScale(1)), measure: true, offset: scale.offset !== 0 };
 }
 
 /**

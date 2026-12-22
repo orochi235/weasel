@@ -5,7 +5,7 @@ import { parseAs, partsOf, partsToHtml, present, type PresentOptions } from './p
 import { amount, displayOf, retag, tag, unitOf, type Display, type Quantity, type Retagged, type Tagged } from './quantity';
 import type { UnitDisplay } from './kinds/measure';
 import { rescaledTones, toneOf, type ValueTone } from './tones';
-import { entryScale, systemNameOf, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
+import { convertUnitValue, entryScale, systemNameOf, unitScale, type UnitScale, type Unit, type UnitSystem } from './units';
 
 /**
  * A short-lived view of a quantity with its presentation as methods. Nothing
@@ -68,9 +68,7 @@ export class QuantityView<Q extends Quantity = Quantity> {
     const source = this.shownUnit ?? system.base;
     const from = unitScale(system, source);
     const to = unitScale(system, target);
-    // The offsets cancel before they meet `n`, so a same-unit conversion is exact rather than a trip past a large offset.
-    const offset = (from.offset - to.offset) / to.factor;
-    const convert = (n: number): number => (n * from.factor) / to.factor + offset;
+    const convert = (n: number): number => convertUnitValue(n, from, to);
     const value = convert(this.value);
     const sameUnit = source === target || systemNameOf(system, source) === systemNameOf(system, target);
     const shown = (d: Display | undefined): Display | undefined => {

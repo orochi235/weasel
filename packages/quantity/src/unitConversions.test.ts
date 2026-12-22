@@ -38,3 +38,11 @@ it.each<Tones>([{ stops }, { stops, blend: true }, { stops, over: [10, 10] }])(
     }
   },
 );
+
+it('retains exact values at equal scales and decimal halves across offsets', () => {
+  expect(qty(tag(0.1, unit(), 'ft')).to('ft', IMPERIAL_INCHES).value).toBe(0.1);
+  const system = { base: 'K', units: { K: 1, degC: { factor: 1, offset: 273.15 } } };
+  expect(formatUnit(274.155, 'degC', system)).toBe('1.01degC');
+  expect(qty(tag(274.155, unit(), 'K')).to('degC', system).value).toBe(1.005);
+  expect(resolveUnit({ value: 1.005, unit: 'degC' }, system)).toBe(274.155);
+});

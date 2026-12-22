@@ -1,7 +1,7 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { unitTexts } from './catalog';
-import { roundToPlaces } from './places';
+import { decimalPlaces, fixedTo, roundToPlaces } from './places';
 
 /**
  * Units — a tiny customizable unit system.
@@ -93,6 +93,20 @@ export function entryScale(entry: UnitEntry): Required<UnitScale> {
     : { factor: entry.factor, offset: entry.offset ?? 0 };
 }
 
+const BASE_SCALE = { factor: 1, offset: 0 };
+
+function addDecimals(a: number, b: number): number {
+  if (b === 0) return a;
+  return fixedTo(a + b, Math.max(decimalPlaces(a), decimalPlaces(b)), a, b);
+}
+
+/** Carry a value between affine scales with their offsets canceled first. */
+export function convertUnitValue(value: number, from: Required<UnitScale>, to: Required<UnitScale>): number {
+  const offset = addDecimals(from.offset, -to.offset) / to.factor;
+  const scaled = from.factor === to.factor ? value : (value * from.factor) / to.factor;
+  return addDecimals(scaled, offset);
+}
+
 /** Value at a unit-aware API boundary: bare number (in base units) or `{ value, unit }` tag. */
 export type UnitValue = number | { value: number; unit: Unit };
 
@@ -109,8 +123,7 @@ export function resolveUnit(v: UnitValue | Quantity, unitSystem?: UnitSystem): n
       `resolveUnit: tagged value { value: ${v.value}, unit: '${v.unit}' } requires a UnitSystem`,
     );
   }
-  const { factor, offset } = scaleOrThrow('resolveUnit', unitSystem, v.unit);
-  return v.value * factor + offset;
+  return convertUnitValue(v.value, scaleOrThrow('resolveUnit', unitSystem, v.unit), BASE_SCALE);
 }
 
 /** How {@link formatUnit} writes a value. */
@@ -134,7 +147,7 @@ export function formatUnit(
   unitSystem: UnitSystem,
   opts?: FormatUnitOptions,
 ): string {
-  const { factor, offset } = scaleOrThrow('formatUnit', unitSystem, displayUnit);
+  const scale = scaleOrThrow('formatUnit', unitSystem, displayUnit);
   const places = opts?.places ?? 2;
   if (!Number.isInteger(places) || places < 0 || places > 100) {
     throw new RangeError(`formatUnit: places must be a whole number from 0 to 100, not ${places}`);
@@ -144,7 +157,7 @@ export function formatUnit(
   const suffix = opts?.suffix ?? true;
   // Rounded as written, a half away from zero, as `Intl` rounds for the `unit` kind: 1.005 is 1.01, not 1.00.
   // Shifted past a double's whole numbers, it has nothing at `places` to round, and the shift can overflow.
-  const value = (baseValue - offset) / factor;
+  const value = convertUnitValue(baseValue, BASE_SCALE, scale);
   const display = roundToPlaces(value, places);
   let s = display.toFixed(places);
   if (Number(s) === 0) s = s.replace(/^-/, '');
