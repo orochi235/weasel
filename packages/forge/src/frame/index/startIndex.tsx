@@ -66,6 +66,7 @@ export function startIndex(options: StartIndexOptions): () => void {
       graph: null,
       globals,
       decorators: frameDecorators(setup),
+      workshopUrl: () => window.parent.location.href,
       open: (id) => send({ type: 'open', id }),
     });
     root.render(
