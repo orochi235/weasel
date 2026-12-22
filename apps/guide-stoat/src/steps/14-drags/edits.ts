@@ -80,8 +80,8 @@ export function boxColorAvailability(scene: StoatScene, id: NodeId): true | stri
   return !scene.isLocked(id) || 'Start is locked';
 }
 
-export function boxWithColor(scene: StoatScene, id: NodeId, color: string): StoatData | undefined {
-  if (boxColorAvailability(scene, id) !== true) return;
+export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
+  if (color === undefined || boxColorAvailability(scene, id) !== true) return undefined;
   const data = scene.get(id)?.data;
-  if (data?.role === 'box') return { ...data, fill: { paint: { color } } };
+  return data?.role === 'box' ? { ...data, fill: { paint: { color } } } : undefined;
 }

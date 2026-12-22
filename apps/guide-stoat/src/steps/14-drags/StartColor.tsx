@@ -16,14 +16,16 @@ export function StartColor({ scene, id }: { scene: Scene<StoatData, StoatLayer>;
     <Field orientation="row" label="Start's color">
       <Slider
         className="stoat-color"
-        min={0} max={BOX_COLORS.length - 1} step={1}
-        thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[color] ?? 'Outside the palette' }]}
+        min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+        thumbs={[{ value: color, valueText: BOX_COLORS[color] ?? 'Outside the palette' }]}
         disabled={availability !== true}
         disabledReason={availability === true ? undefined : availability}
         onInput={([thumb]) => {
           const data = boxWithColor(scene, id, BOX_COLORS[thumb.value]);
           if (data?.role === 'box') {
             preview.show([[id, { data: (stored) => stored.role === 'box' ? { ...stored, fill: data.fill } : stored }]]);
+          } else {
+            preview.drop();
           }
         }}
         onChange={([thumb]) => {
