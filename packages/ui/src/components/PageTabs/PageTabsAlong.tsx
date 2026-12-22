@@ -9,6 +9,7 @@ import { RunBand, RunEnds } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
 import { TabList, Tabs } from '../Tabs';
 import { TabSlotsContext } from '../Tabs/Tabs';
+import { tabSlotKey } from '../Tabs/tabSlotKey';
 import { TabRule } from '../Tabs/TabRule';
 import type { PageTabItem, PageTabsProps } from './PageTabs';
 import { NONE, usePageTabs, type PageTabsParts } from './usePageTabs';
@@ -16,7 +17,7 @@ import t from '../Tabs/Tabs.module.css';
 import s from './PageTabs.module.css';
 
 /** The + button's key on the run: one no page id can be. */
-const ADD = '\u0000add';
+const ADD = ':add';
 
 /** Props for {@link PageTabsAlong}: a page strip's, with the shape it lies along settled. */
 export type PageTabsAlongProps<P extends PageTabItem> = PageTabsProps<P> & { shape: TrackShape; align: RunAlign };
@@ -65,7 +66,7 @@ export function PageTabsAlong<P extends PageTabItem>(props: PageTabsAlongProps<P
       data-held={parts.hold.held}
     >
       <RunBand row={host} run={run} />
-      <TabRule run={run} host={host} selected={current} drop={drop} ref={frame} />
+      <TabRule run={run} host={host} selected={current === null ? null : tabSlotKey(current)} drop={drop} ref={frame} />
       <TabSlotsContext.Provider value={slots}>
         <RunScope fresh>
           <Tabs className={s.tabs} selectedKey={current ?? NONE} onSelectionChange={parts.onSelectionChange}>
@@ -97,8 +98,9 @@ function dropAt(
   if (target === null || pages.length === 0) return null;
   const before = target < pages.length;
   const page = pages[before ? target : pages.length - 1]!;
-  const place = host.placeOf(page.id);
+  const key = tabSlotKey(page.id);
+  const place = host.placeOf(key);
   if (place === undefined) return null;
-  const reach = host.lengthOf(page.id) / 2 + gap / 2;
+  const reach = host.lengthOf(key) / 2 + gap / 2;
   return place.at * length + (before ? -reach : reach);
 }

@@ -12,9 +12,10 @@ export default meta;
 
 type Story = StoryObj<typeof ToastRegion>;
 
-/** The demo's buttons and region, on a queue of its own each time the story mounts. */
+/** The demo's buttons and region, with a fresh queue when none is supplied. */
 function InteractiveDemo(args: ToastRegionProps) {
-  const [queue] = useState(createToastQueue);
+  const [fallbackQueue] = useState(createToastQueue);
+  const queue = args.queue ?? fallbackQueue;
   return (
     <>
       <div className={st.buttons}>
@@ -25,7 +26,7 @@ function InteractiveDemo(args: ToastRegionProps) {
         <Button onClick={() => queue.add('info', 'Layer deleted', { action: { label: 'Undo', onPress: () => queue.add('success', 'Layer restored') } })}>with an action</Button>
         <Button variant="ghost" onClick={() => queue.add('info', 'Deduped', { id: 'dedupe-demo', description: 'Re-click: replaces, never stacks.' })}>deduped id</Button>
       </div>
-      <ToastRegion {...args} queue={queue} />
+      <ToastRegion refusals={false} {...args} queue={queue} />
     </>
   );
 }

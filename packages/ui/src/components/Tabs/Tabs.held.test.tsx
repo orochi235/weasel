@@ -232,3 +232,20 @@ describe('a disabled Tab', () => {
     warn.mockRestore();
   });
 });
+
+it('keeps disabled link tabs focusable without a navigation destination', () => {
+  render(
+    <Tabs>
+      <TabList aria-label="Links">
+        <Tab id="a">A</Tab>
+        <Tab id="b" disabled href="/disabled-tab">B</Tab>
+        <Tab id="c" href="/enabled-tab">C</Tab>
+      </TabList>
+    </Tabs>,
+  );
+  expect(tab('B')).not.toHaveAttribute('href');
+  expect(tab('C')).toHaveAttribute('href', '/enabled-tab');
+  act(() => tab('A').focus());
+  arrow(tab('A'));
+  expect(document.activeElement).toBe(tab('B'));
+});
