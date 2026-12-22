@@ -19,7 +19,6 @@ const inClosedDetails = (el: HTMLElement): boolean => {
   return false;
 };
 
-/** Whether `el` is an editing host: editable, under nothing editable that would make it part of a larger host. */
 const editability = (el: Element): boolean | undefined => {
   const value = el.getAttribute('contenteditable')?.toLowerCase();
   if (value === '' || value === 'true' || value === 'plaintext-only') return true;
@@ -102,7 +101,8 @@ export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> 
     }
     const outside = [...rootOf(root).querySelectorAll('input')].filter(isHtmlElement).filter((el) =>
       !root.contains(el) && (el as HTMLInputElement).type === 'radio' && isTabbable(el));
-    return oneRadioPerGroup(tabSort([...local, ...outside], placeOf), direction).filter(isTarget);
+    const ordered = [...local, ...outside].sort((a, b) => a === b ? 0 : inTabOrder(a, b) ? -1 : 1);
+    return oneRadioPerGroup(ordered, direction).filter(isTarget);
   };
 
   return {
