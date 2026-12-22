@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 /** What a member of a {@link FitScale} measured: the largest scale its form fits its room at, and whether it prints
  *  at the scope's shared scale or at its own. */
@@ -77,12 +77,12 @@ export class ScaleStage implements FitScale {
   private readonly dirty = new Set<string>();
   private queued = false;
   private resize: ResizeObserver | null = null;
+  private host: HTMLElement | null = null;
   private fonts: FontFaceSet | undefined;
   private scale: number | null = null;
   min: number;
 
   constructor(
-    private readonly scope: RefObject<HTMLElement | null>,
     private property: string,
     min: number,
   ) {
@@ -91,7 +91,7 @@ export class ScaleStage implements FitScale {
 
   configure(min: number, property: string): void {
     if (property !== this.property) {
-      this.scope.current?.style.removeProperty(this.property);
+      this.host?.style.removeProperty(this.property);
       this.property = property;
       this.write();
     }
@@ -102,12 +102,13 @@ export class ScaleStage implements FitScale {
     this.markAll();
   }
 
-  attach(): void {
+  attach(host: HTMLElement): void {
+    this.host = host;
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(this.resized);
       for (const m of this.members.values()) this.resize.observe(m.el);
     }
-    this.fonts = (this.scope.current?.ownerDocument ?? document).fonts;
+    this.fonts = host.ownerDocument.fonts;
     this.fonts?.addEventListener?.('loadingdone', this.markAll);
     this.write();
   }
@@ -117,7 +118,8 @@ export class ScaleStage implements FitScale {
     this.resize = null;
     this.fonts?.removeEventListener?.('loadingdone', this.markAll);
     this.fonts = undefined;
-    this.scope.current?.style.removeProperty(this.property);
+    this.host?.style.removeProperty(this.property);
+    this.host = null;
   }
 
   join<T extends ScaleFit>(id: string, { el, measure, onFit, same = sameFit }: ScaleMember<T>): void {
@@ -184,7 +186,7 @@ export class ScaleStage implements FitScale {
   }
 
   private write(): void {
-    const el = this.scope.current;
+    const el = this.host;
     if (!el) return;
     if (this.scale === null) el.style.removeProperty(this.property);
     else el.style.setProperty(this.property, String(this.scale));
@@ -217,16 +219,17 @@ export class ScaleStage implements FitScale {
 }
 
 /** The scale stage a `useFitScope` scope runs while given `options`, or null. */
-export function useScaleStage(ref: RefObject<HTMLElement | null>, options: FitScaleOptions | undefined): ScaleStage | null {
+export function useScaleStage(host: HTMLElement | null, options: FitScaleOptions | undefined): ScaleStage | null {
   const min = options?.min;
   const property = options?.property;
-  const create = () => (options ? new ScaleStage(ref, options.property, options.min) : null);
+  const create = () => (options ? new ScaleStage(options.property, options.min) : null);
   const [stage, setStage] = useState(create);
   if ((options !== undefined) !== (stage !== null)) setStage(create);
   useLayoutEffect(() => {
-    stage?.attach();
-    return () => stage?.detach();
-  }, [stage]);
+    if (!stage || !host) return;
+    stage.attach(host);
+    return () => stage.detach();
+  }, [stage, host]);
   useLayoutEffect(() => {
     if (stage && min !== undefined && property !== undefined) stage.configure(min, property);
   }, [stage, min, property]);

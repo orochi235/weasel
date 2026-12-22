@@ -64,6 +64,24 @@ describe('useFitScope with a scale stage', () => {
     expect(heard).toHaveBeenCalledTimes(3);
   });
 
+  it('moves the shared scale when the host changes under the same ref', () => {
+    const fit = { scale: 0.75, shared: true };
+    const heard = vi.fn();
+    function Swappable({ swap }: { swap: boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref, { scale: { min: 0.6, property: '--test-scale' } });
+      return <>
+        <div key={String(swap)} ref={ref} data-testid="host" />
+        <FitScope value={scope}><Member fit={fit} heard={heard} /></FitScope>
+      </>;
+    }
+    const { getByTestId, rerender } = render(<Swappable swap={false} />);
+    const old = getByTestId('host');
+    expect(scaleOf(old)).toBe('0.75');
+    rerender(<Swappable swap />);
+    expect([scaleOf(old), scaleOf(getByTestId('host'))]).toEqual(['', '0.75']);
+  });
+
   it('re-resolves when a member leaves, and drops the property once none is shared', () => {
     const heard = vi.fn();
     const tree = (members: ScaleFit[]) => (
@@ -154,8 +172,8 @@ describe('ScaleStage', () => {
       disconnect() {}
     });
     const scope = document.createElement('div');
-    const stage = new ScaleStage({ current: scope }, '--s', min);
-    stage.attach();
+    const stage = new ScaleStage('--s', min);
+    stage.attach(scope);
     vi.unstubAllGlobals();
     const resize = (el: HTMLElement, width: number) => {
       Object.defineProperty(el, 'clientWidth', { value: width, configurable: true });

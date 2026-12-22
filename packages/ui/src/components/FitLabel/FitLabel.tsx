@@ -122,14 +122,14 @@ export function useFitScope(
 ): FitScopeValue {
   const overflows = useLatest(overflowsOption ?? overflowsInline);
   const outer = useContext(FitContext);
-  const scale = useScaleStage(ref, scaleOptions) ?? outer?.scale ?? null;
+  const el = useCommittedElement(ref);
+  const scale = useScaleStage(el, scaleOptions) ?? outer?.scale ?? null;
   const [own, setOwn] = useState(0);
   const [labels, setLabels] = useState<readonly number[]>([]);
   const [check, setCheck] = useState(0);
   const recheck = useCallback(() => setCheck((c) => c + 1), []);
   const counted = useRef(new Map<symbol, number>());
   const roomRef = useRef<FitRoom>({ steppedAt: null, spent: false, measured: false });
-  const el = useCommittedElement(ref);
   const step = Math.max(own, outer?.step ?? 0);
 
   // A host the scope lets go of, by unmounting or by a new element under its ref, keeps none of its marks.
