@@ -307,7 +307,7 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
       }
       const { icons } = control;
       const node = f.enum(
-        choiceLabel(choice, def()) as string,
+        (has ? choiceLabel(choice, def()) : undefined) as string,
         icons ? choice.labels.map((value) => {
           const ref = iconFromData(getOwn(icons, value));
           return { value, label: value, ...(ref ? { icon: ref } : {}) };
@@ -376,10 +376,11 @@ export function argsToSchema(
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
     if (!isConfigSegment(key)) continue;
-    const has = Object.hasOwn(args, key);
+    const hasArg = Object.hasOwn(args, key);
     // A control carries only what crosses the port; the frame puts the rest back from `args` (`withUnsent`).
-    const part = has ? portSafePart(getOwn(args, key)) : null;
-    if (has && !part) continue;
+    const part = hasArg ? portSafePart(getOwn(args, key)) : null;
+    if (hasArg && !part && !getOwn(choices, key)) continue;
+    const has = hasArg && part !== null;
     const value = part?.value;
     const argType = getOwn(argTypes, key);
     const control = argType ? controlOf(argType) : false;
