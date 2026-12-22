@@ -6,7 +6,7 @@ export { markedGlyph, placeCursorPath } from './mark';
 export { cursorCss, resolveCursor } from './resolve';
 export { brushRing } from './brushRing';
 export type { BrushRingUnit } from './brushRing';
-export type { CursorSpec, CursorGlyphSpec, ResolvedCursor } from './resolve';
+export type { CursorSpec, CursorGlyphSpec, CursorSizing, ResolvedCursor } from './resolve';
 export {
   chromeLineWidthScale,
   cursorPaintMatrix,

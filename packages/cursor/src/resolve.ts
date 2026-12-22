@@ -12,7 +12,8 @@ import { CURSOR_MAX_CSS_PX } from './types';
  */
 export type CursorSpec = string | CursorGlyphSpec;
 
-type CursorSizing =
+/** How large a cursor glyph draws: a fixed CSS size, or a world radius that scales with zoom. */
+export type CursorSizing =
   | {
       /** Rendered size in CSS px. Defaults to 24 for a nonpositive or nonfinite value. Infinity throws. */
       readonly size?: number;
