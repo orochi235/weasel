@@ -146,7 +146,7 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
  */
 export function meshFromStops(stops: readonly GradStop[], space: ColorSpace = 'rgb'): MeshGradientPaint {
   if (stops.length === 0) {
-    return { kind: MESH_GRADIENT_KIND, patches: [bandPatch(0, 1, '#00000000', '#00000000')], units: 'bounds' };
+    return { kind: MESH_GRADIENT_KIND, patches: [bandPatch(0, 1, '#00000000', '#00000000')], units: 'bounds', interpolate: space };
   }
   const sorted = [...stops].sort((a, b) => a.offset - b.offset);
   const inside = sorted
@@ -167,7 +167,7 @@ export function meshFromStops(stops: readonly GradStop[], space: ColorSpace = 'r
     const b = inside[i + 1];
     if (b.offset > a.offset) patches.push(bandPatch(a.offset, b.offset, a.color, b.color));
   }
-  return { kind: MESH_GRADIENT_KIND, patches, units: 'bounds' };
+  return { kind: MESH_GRADIENT_KIND, patches, units: 'bounds', interpolate: space };
 }
 
 /**

@@ -49,3 +49,7 @@ describe('meshStops', () => {
     expect(meshStops(reversed)).toEqual([{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }]);
   });
 });
+
+it.each(['rgb', 'oklab'] as const)('preserves %s interpolation in a converted mesh', (space) => {
+  expect(meshFromStops([{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }], space).interpolate).toBe(space);
+});
