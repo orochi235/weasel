@@ -32,8 +32,10 @@ function hiddenBy(dialog: Element, el: Element): boolean {
 /** True when everything in the document outside `dialog` is hidden from interaction, and there is something outside it. */
 function hiddenOutside(dialog: Element): boolean {
   let outside = 0;
-  for (let el: Element = dialog; el.parentElement && el !== el.ownerDocument.body; el = el.parentElement) {
-    for (const sib of el.parentElement.children) {
+  for (let el: Element | null = dialog; el && el !== el.ownerDocument.body; el = flatParentOf(el)) {
+    const slot = el.assignedSlot;
+    const siblings = slot ? slot.assignedElements({ flatten: true }) : el.parentNode?.children ?? [];
+    for (const sib of siblings) {
       if (sib === el || INERT_TAGS.has(sib.tagName) || sib.matches('[aria-live]')) continue;
       if (!sib.matches(HIDDEN)) return false;
       outside++;

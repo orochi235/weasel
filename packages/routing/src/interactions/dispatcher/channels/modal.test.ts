@@ -83,3 +83,11 @@ describe('inModalOver across a shadow root', () => {
     expect(inModalOver(button, canvas)).toBe(true);
   });
 });
+
+it('counts the hidden page around a dialog inside a shadow root', () => {
+  const { button, dialog } = page({ inert: '' });
+  const host = document.createElement('div');
+  dialog.replaceWith(host);
+  host.attachShadow({ mode: 'open' }).append(dialog);
+  expect(inModalOver(button, null)).toBe(true);
+});

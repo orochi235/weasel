@@ -93,6 +93,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/actions/tunedForm.ts', 'records what a wrap was made from, walked as a chain of reads'],
   ['packages/routing/src/interactions/actions/tuning.ts', ['records what a wrap was made from, walked as a chain of reads', 2]],
   ['packages/routing/src/interactions/dispatcher/channels/keyPeers.ts', 'deleted when empty, and read when iterated'],
+  ['packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts', 'overwritten by each surface that claims a gesture, deleted when it ends, and read without being made'],
   ['packages/routing/src/interactions/pointerSession/escapeTakers.ts', 'deleted when its last drag withdraws, its listener removed with it'],
   ['packages/routing/src/interactions/dispatcher/useKeyLease.ts', 'a count that is replaced and deleted'],
   ['packages/svg/src/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],

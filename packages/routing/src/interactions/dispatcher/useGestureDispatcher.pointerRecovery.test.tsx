@@ -74,6 +74,23 @@ describe('a held pointer whose release goes missing', () => {
     expect(endSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('does not click when a move reveals a missed release', () => {
+    const clickSpy = vi.fn();
+    const clickAction: Action = {
+      id: 'demo.click',
+      label: 'click',
+      defaultBinding: { kind: 'click' },
+      invoker: { timing: 'immediate', run: () => clickSpy() },
+    };
+    const { container } = render(
+      <Harness><Probe actionDef={clickAction} classifyTarget={() => ({ bodyTarget: 'empty' })} /></Harness>,
+    );
+    const canvas = container.querySelector('canvas')!;
+    act(() => { fire(canvas, 'pointerdown', { clientX: 10, clientY: 10, pointerId: 1, buttons: 1 }); });
+    act(() => { fire(canvas, 'pointermove', { clientX: 10, clientY: 10, pointerId: 1, buttons: 0 }); });
+    expect(clickSpy).not.toHaveBeenCalled();
+  });
+
   it('cancels a stale drag when a fresh press arrives on the same pointer', () => {
     // The release landed on another window and the pointer never came back
     // over the canvas, so the missed-release rule never saw it. The next

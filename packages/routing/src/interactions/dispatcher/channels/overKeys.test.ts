@@ -59,3 +59,22 @@ describe('followPointer.arrive for a key AltGr typed', () => {
     expect(held.has('KeyQ')).toBe(true);
   });
 });
+
+it('tries an unclaimed down key when entering a different view', () => {
+  const on = { inFlight: () => new Map() } as unknown as Dispatcher;
+  let view: string | null = null;
+  const dispatch = vi.fn((): 'handled' | 'unhandled' => view === 'right' ? 'handled' : 'unhandled');
+  const core = {
+    dispatch, dispatcherNow: () => on,
+    routeAt: (_id: null, x: number) => { view = x > 0 ? 'right' : 'left'; },
+    routedView: () => view, setRoutedView: (next: string | null) => { view = next; },
+  };
+  const down = new Map([['Space', { key: ' ', code: 'Space', withCmd: false }]]);
+  const held = new Map<string, HeldKey>();
+  const pointer = followPointer(core, down, held);
+  pointer.arrive(new PointerEvent('pointerenter'));
+  pointer.cross(new PointerEvent('pointermove'));
+  expect(dispatch).toHaveBeenCalledOnce();
+  pointer.cross(new PointerEvent('pointermove', { clientX: 10 }));
+  expect(held.get('Space')?.view).toBe('right');
+});

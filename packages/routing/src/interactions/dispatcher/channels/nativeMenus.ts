@@ -37,19 +37,20 @@ const MENU_AFTER_RELEASE_MS = 500;
  */
 export function nativeMenus() {
   const held = new Set<number>();
-  let released: { x: number; y: number; at: number } | null = null;
+  let released: { pointerId: number; x: number; y: number; at: number } | null = null;
   return {
     pressed(pointerId: number): void { held.add(pointerId); released = null; },
     ended(pointerId: number, up?: PointerEvent): void {
-      if (held.delete(pointerId) && up) released = { x: up.clientX, y: up.clientY, at: up.timeStamp };
+      if (held.delete(pointerId) && up) released = { pointerId, x: up.clientX, y: up.clientY, at: up.timeStamp };
     },
     take(e: MouseEvent): boolean {
       const named = menuPointerOf(e);
       if (named === null) return false;
       if (named !== undefined ? held.has(named) : held.size > 0) return true;
       const r = released;
+      if (r === null || (named !== undefined && named !== r.pointerId)) return false;
       released = null;
-      return r !== null && r.x === e.clientX && r.y === e.clientY && e.timeStamp - r.at < MENU_AFTER_RELEASE_MS;
+      return r.x === e.clientX && r.y === e.clientY && e.timeStamp - r.at < MENU_AFTER_RELEASE_MS;
     },
   };
 }

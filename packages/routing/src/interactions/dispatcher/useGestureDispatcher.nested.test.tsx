@@ -38,18 +38,18 @@ function WheelOn({ surface, run, kind, spec, wheelFirst }: {
   return null;
 }
 
-function Nested({ outer, inner, kind = 'wheel', innerSpec, outerFirst, noInner }: {
-  outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding'];
-  outerFirst?: () => boolean; noInner?: boolean;
+function Nested({ outer, inner, kind = 'wheel', innerSpec, outerSpec, outerFirst, noInner, innerKind }: {
+  outer: () => void; inner?: () => void; kind?: Kind; innerSpec?: Action['defaultBinding']; outerSpec?: Action['defaultBinding'];
+  outerFirst?: () => boolean; noInner?: boolean; innerKind?: Kind;
 }): ReactNode {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLCanvasElement | null>(null);
   return (
     <div ref={outerRef}>
-      <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} />
+      <WheelOn surface={outerRef} run={outer} kind={kind} wheelFirst={outerFirst} {...(outerSpec ? { spec: outerSpec } : {})} />
       {noInner ? null : (
         <Root>
-          <WheelOn surface={innerRef} kind={kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
+          <WheelOn surface={innerRef} kind={innerKind ?? kind} {...(inner ? { run: inner } : {})} {...(innerSpec ? { spec: innerSpec } : {})} />
           <canvas ref={innerRef} />
         </Root>
       )}
@@ -258,4 +258,32 @@ describe('a wheel over a surface nested in one that asks for it first', () => {
     wheel();
     expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 1]);
   });
+});
+
+it('suppresses an inner WebKit pinch wheel copy ahead of an outer wheel-first binding', () => {
+  const outer = vi.fn();
+  render(
+    <Root>
+      <Nested outer={outer} inner={vi.fn()} innerKind="pinch" outerFirst={() => true} outerSpec={{ kind: 'wheel', mods: { ctrl: true } }} />
+    </Root>,
+  );
+  const canvas = document.querySelector('canvas')!;
+  const copy = new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true });
+  act(() => {
+    canvas.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true }));
+    canvas.dispatchEvent(copy);
+    canvas.dispatchEvent(new Event('gestureend', { bubbles: true, cancelable: true }));
+  });
+  expect(copy.defaultPrevented).toBe(true);
+  expect(outer).not.toHaveBeenCalled();
+  canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, ctrlKey: true, bubbles: true, cancelable: true }));
+  expect(outer).toHaveBeenCalledOnce();
+});
+
+it('leaves a direct wheel that an ancestor already canceled', () => {
+  const outer = vi.fn();
+  const { container } = render(<Root><Nested outer={outer} noInner /></Root>);
+  container.addEventListener('wheel', (e) => { e.preventDefault(); }, { capture: true });
+  container.firstElementChild!.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, bubbles: true, cancelable: true }));
+  expect(outer).not.toHaveBeenCalled();
 });

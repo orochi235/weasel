@@ -3,7 +3,7 @@
  * and does for it what needs a DOM — sessions, timers, haptics.
  */
 import {
-  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, pastDragThreshold, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
+  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
   type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -17,6 +17,7 @@ import { underPointer } from '../underPointer';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { menuHeldPointer, nativeMenus } from './nativeMenus';
+import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
 
 type WorldObserver = ((world: { x: number; y: number }) => void) | undefined;
@@ -55,9 +56,9 @@ export interface PointerInput {
    *  pointer's moves arrive through its session, which keeps seeing them once
    *  the pointer has left the canvas. */
   onHoverMove(e: PointerEvent): void;
-  /** A release on the canvas, heard for a pointer whose press an item's own session took mid-press. */
+  /** A release of a pointer whose press an item took mid-press. */
   onHoverUp(e: PointerEvent): void;
-  /** A cancel on the canvas, which ends such a press with no release. */
+  /** A cancellation of a pointer whose press an item took mid-press. */
   onHoverCancel(e: PointerEvent): void;
   onNativeDoubleClick(e: MouseEvent): void;
   /** Whether the native `contextmenu` `e` stands for a touch or pen hold in progress, firing its long-press if still pending. */
@@ -213,35 +214,6 @@ function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, 
   });
 }
 
-/**
- * What decides whether this surface keeps a press it opened a session for:
- * it gives one up to an element inside it that opened a session of its own
- * (an item's drag), and captures a press on a control it takes only once the
- * press travels far enough to be a drag, so the control's click survives.
- */
-function pressClaims(canvas: Element | null, dragPx: () => number | undefined, firm: PointerInputOptions['firm']) {
-  const uncaptured = new Map<number, PointerSample>();
-  /** Pointers whose press an item's session took on a move: their release reaches no session here. */
-  const takenOnMove = new Set<number>();
-  return {
-    uncaptured: (press: PointerSample): void => { uncaptured.set(press.pointerId, press); },
-    /** It is captured, or is not to be. */
-    captured: (pointerId: number): void => { uncaptured.delete(pointerId); },
-    drop: (pointerId: number): void => { uncaptured.delete(pointerId); takenOnMove.delete(pointerId); },
-    tookOnMove: (pointerId: number): void => { takenOnMove.add(pointerId); },
-    /** Whether a release on `pointerId` lets go of a press an item took on a move. */
-    releasesTaken: (pointerId: number): boolean => takenOnMove.delete(pointerId),
-    yielded: (e: PointerEvent, session: PointerSession | undefined): boolean =>
-      session !== undefined && canvas !== null && firm?.(e.pointerId) !== true && heldWithin(e.pointerId, canvas, session),
-    moved(e: PointerEvent, session: PointerSession | undefined): void {
-      const press = uncaptured.get(e.pointerId);
-      if (!session || !press || !pastDragThreshold(press, e, dragPx())) return;
-      uncaptured.delete(e.pointerId);
-      session.capture();
-    },
-  };
-}
-
 /** The button a press on `canvas` is taken with, and whether it landed on a
  *  control, or null when the press is not this surface's to take. */
 function takesPress(
@@ -271,6 +243,55 @@ function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: Point
   };
 }
 
+function pointerEnding(
+  core: PointerDispatchCore,
+  state: {
+    hover: PointerInputOptions['hover'];
+    endsBy: PointerInputOptions['endsBy'];
+    claims: ReturnType<typeof pressClaims>;
+    drop: (id: number) => void;
+    menus: ReturnType<typeof nativeMenus>;
+    doubles: ReturnType<typeof nativeDoubleClicks>;
+    recognizer: ReturnType<typeof createRecognizer>;
+  },
+) {
+  const { routeAt, routeRelease } = core;
+  const { hover, endsBy, claims, drop, menus, doubles, recognizer } = state;
+  const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
+    // Released before it moved, and the item's own session took the press: it clicks, not this surface.
+    if (claims.yielded(e, session)) { onCancel(e.pointerId); hover.released(e); return; }
+    if (e.type !== 'pointerup') endsBy?.(e.pointerId, 'missed');
+    routeAt(e.pointerId, e.clientX, e.clientY);
+    drop(e.pointerId);
+    menus.ended(e.pointerId, e);
+    try {
+      doubles.released(recognizer.release(sampleOf(e)));
+    } finally {
+      routeRelease(e.pointerId);
+    }
+    hover.released(e);
+  };
+
+  // Every way a gesture ends without a release.
+  const onCancel = (pointerId: number): void => {
+    // On teardown every session is canceled at once, and `cancelAll` ends
+    // those gestures: dispatching here would end them twice.
+    if (core.disposed()) return;
+    const at = recognizer.positionOf(pointerId);
+    if (!at) return;
+    drop(pointerId);
+    menus.ended(pointerId);
+    routeAt(pointerId, at.x, at.y);
+    try {
+      recognizer.cancel(pointerId);
+    } finally {
+      routeRelease(pointerId);
+    }
+  };
+
+  return { onUp, onCancel };
+}
+
 export function pointerInput(core: PointerDispatchCore, opts: PointerInputOptions): PointerInput {
   const { canvas, routeAt, routeDown, routeRelease } = core;
   const sessions = new Map<number, PointerSession>();
@@ -295,36 +316,12 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     opts.hover.moved(e);
   };
 
-  const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
-    // Released before it moved, and the item's own session took the press: it clicks, not this surface.
-    if (claims.yielded(e, session)) { onCancel(e.pointerId); opts.hover.released(e); return; }
-    if (e.type !== 'pointerup') opts.endsBy?.(e.pointerId, 'missed');
-    routeAt(e.pointerId, e.clientX, e.clientY);
-    drop(e.pointerId);
-    menus.ended(e.pointerId, e);
-    doubles.released(recognizer.release(sampleOf(e)));
-    // Everything this release synthesizes has been dispatched, so the pointer's view can be unpinned.
-    routeRelease(e.pointerId);
-    opts.hover.released(e);
-  };
-
-  // Every way a gesture ends without a release.
-  const onCancel = (pointerId: number): void => {
-    // On teardown every session is canceled at once, and `cancelAll` ends
-    // those gestures: dispatching here would end them twice.
-    if (core.disposed()) return;
-    const at = recognizer.positionOf(pointerId);
-    if (!at) return;
-    drop(pointerId);
-    menus.ended(pointerId);
-    routeAt(pointerId, at.x, at.y);
-    recognizer.cancel(pointerId);
-    routeRelease(pointerId);
-  };
+  const { onUp, onCancel } = pointerEnding(core, { hover: opts.hover, endsBy: opts.endsBy, claims, drop, menus, doubles, recognizer });
 
   return {
     onPointerDown(e) {
       doubles.pressed();
+      claims.releasesTaken(e.pointerId);
       if (!canvas) return;
       const taken = takesPress(e, canvas, opts);
       if (!taken) return;
@@ -348,7 +345,13 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
         onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
-      }, { capture: !late });
+      }, {
+        capture: !late,
+        missedRelease: () => {
+          routeAt(e.pointerId, e.clientX, e.clientY);
+          return opened(core, e.pointerId) || e.pointerType === 'touch' ? 'end' : 'cancel';
+        },
+      });
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));
       if (late) claims.uncaptured(press);
@@ -362,7 +365,9 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       if (landedNestedIn(canvas, e)) opts.hover.onLeave(e);
       else onMove(e);
     },
-    onHoverUp: (e) => { if (claims.releasesTaken(e.pointerId)) opts.hover.released(e); },
+    onHoverUp: (e) => {
+      if (claims.releasesTaken(e.pointerId) && canvas && e.composedPath().includes(canvas)) opts.hover.released(e);
+    },
     onHoverCancel: (e) => { claims.releasesTaken(e.pointerId); },
     onNativeDoubleClick: doubles.take,
     takeNativeMenu: (e) => menus.take(e),
@@ -373,6 +378,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       return recognizer.takeHold(id);
     },
     cancelHeld() {
+      claims.clearTaken();
       for (const session of [...sessions.values()]) session.cancel();
     },
     cancel: (id) => { sessions.get(id)?.cancel(); },
@@ -383,6 +389,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     neverCapture: claims.captured,
     ...heldMoves(lastSample, (s) => { routeAt(s.pointerId, s.clientX, s.clientY); recognizer.move(s); }),
     dispose() {
+      claims.clearTaken();
       recognizer.reset();
       for (const [id, session] of sessions) { session.cancel(); routeRelease(id); }
       sessions.clear();
