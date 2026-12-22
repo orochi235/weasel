@@ -56,9 +56,9 @@ describe('holdForFaces', () => {
       load: vi.fn(() => new Promise<FontFace[]>((resolve) => { loaded = () => resolve([]); })),
     };
     const doc = { fonts } as unknown as Document;
-    const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc);
+    const hold = holdForFaces(resolveTextStyle({ fontFamily: 'Web Font' }), [], doc, '日本語');
     expect(hold).not.toBeNull();
-    expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'));
+    expect(fonts.load).toHaveBeenCalledWith(expect.stringContaining('Web Font'), '日本語');
     let done = false;
     void hold!.then(() => { done = true; });
     await Promise.resolve();
