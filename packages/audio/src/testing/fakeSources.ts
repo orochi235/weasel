@@ -12,6 +12,7 @@ export interface FakeSource extends FakeNode {
   ended: boolean;
   onended: (() => void) | null;
   start(when?: number, offset?: number): void;
+  _playedTo(time: number): boolean;
   stop(when?: number): void;
 }
 
@@ -33,6 +34,9 @@ export interface FakeOscillator extends FakeNode {
 
 /** A buffer source whose `start` and `stop` default to `now()`. */
 export function createFakeBufferSource(now: () => number): FakeSource {
+  let settledAt = Infinity;
+  let position = 0;
+  const duration = (): number | undefined => (s.buffer as { duration?: number } | null)?.duration;
   const s: FakeSource = node('source', {
     buffer: null as unknown,
     loop: false,
@@ -47,8 +51,24 @@ export function createFakeBufferSource(now: () => number): FakeSource {
       if (s.started.length > 0) {
         throw new Error('InvalidStateError: start may only be called once');
       }
+      settledAt = Math.max(when, now());
+      position = Math.min(Math.max(offset, 0), duration() ?? Infinity);
       s.started.push(when);
       s.offsets.push(offset);
+    },
+    _playedTo(time: number) {
+      if (time < settledAt) return false;
+      const elapsed = time - settledAt;
+      settledAt = time;
+      const length = duration();
+      const rate = s.playbackRate.value * 2 ** (s.detune.value / 1200);
+      if (length == null || rate === 0) return false;
+      position += elapsed * rate;
+      if (s.loop) {
+        if (length > 0) position = ((position % length) + length) % length;
+        return false;
+      }
+      return rate > 0 ? position + 1e-9 >= length : position <= 1e-9;
     },
     stop(when = now()) {
       if (s.started.length === 0) {
@@ -89,21 +109,6 @@ export function createFakeOscillator(now: () => number): FakeOscillator {
 }
 
 /**
- * When a non-looping buffer source runs out, in context seconds: what is left
- * of its buffer after the start offset (clamped to the buffer, as the
- * specification clamps it), at the computed rate `playbackRate · 2^(detune/1200)`.
- * A rate of 0 never runs out; a negative one plays back to the buffer's start.
- */
-function bufferEnd(s: FakeSource): number {
-  const duration = (s.buffer as { duration?: number } | null)?.duration;
-  if (s.loop || duration == null) return Infinity;
-  const offset = Math.min(Math.max(s.offsets[0] ?? 0, 0), duration);
-  const rate = s.playbackRate.value * 2 ** (s.detune.value / 1200);
-  if (rate === 0) return Infinity;
-  return s.started[0] + (rate > 0 ? duration - offset : offset) / Math.abs(rate);
-}
-
-/**
  * Whether a started source has reached its end by `now`: its last `stop` (the
  * specification lets a later call replace an earlier one), or the end of a
  * non-looping buffer.
@@ -111,6 +116,5 @@ function bufferEnd(s: FakeSource): number {
 export function dueToEnd(s: FakeSource | FakeOscillator, now: number): boolean {
   if (s.ended || s.started.length === 0) return false;
   const stopAt = s.stopped.length > 0 ? s.stopped[s.stopped.length - 1] : Infinity;
-  const endsAt = 'buffer' in s ? bufferEnd(s) : Infinity;
-  return now + 1e-9 >= Math.min(stopAt, endsAt);
+  return now + 1e-9 >= stopAt || ('buffer' in s && s._playedTo(now));
 }

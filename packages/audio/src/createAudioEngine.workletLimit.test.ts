@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { workletHarness, type CatchUp } from './testing/workletHarness';
-import type { AudioEngineOptions, NoteOptions } from './types';
+import type { NoteOptions } from './types';
 
 let restore: (() => void) | null = null;
 afterEach(() => { restore?.(); restore = null; });
 
 const ORDERS: CatchUp[] = ['messages first', 'pass first'];
 
-async function harness(over: AudioEngineOptions) {
+async function harness(over: Parameters<typeof workletHarness>[0]) {
   const h = await workletHarness(over);
   restore = h.restore;
   return h;
