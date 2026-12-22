@@ -139,6 +139,8 @@ export class CanvasTarget implements PassAttachments {
    *  in as a WebGL canvas's preserved buffer does, so it can be read back. */
   private resolved: GPUTexture | null = null;
   private depth: GPUTexture | null = null;
+  private allocationWidth = 0;
+  private allocationHeight = 0;
   private views: { color: GPUTextureView; resolved?: GPUTextureView; depth: GPUTextureView } | null = null;
 
   constructor(
@@ -159,8 +161,10 @@ export class CanvasTarget implements PassAttachments {
     // A zero-sized canvas still gets 1×1 buffers, which have to count as matching it.
     const width = Math.max(1, this.width);
     const height = Math.max(1, this.height);
-    if (this.views && this.color!.width === width && this.color!.height === height) return this.views;
+    if (this.views && this.matchesCanvas()) return this.views;
     this.dispose();
+    this.allocationWidth = this.width;
+    this.allocationHeight = this.height;
     const size = [width, height];
     const device = this.host.device;
     const sampleCount = this.sampleCount;
@@ -178,11 +182,15 @@ export class CanvasTarget implements PassAttachments {
    *  resizing a WebGL canvas clears its buffer. */
   frameTexture(): GPUTexture | null {
     const drawn = this.drawn();
-    if (drawn && (drawn.width !== Math.max(1, this.width) || drawn.height !== Math.max(1, this.height))) {
+    if (drawn && !this.matchesCanvas()) {
       this.dispose();
       return null;
     }
     return drawn;
+  }
+
+  private matchesCanvas(): boolean {
+    return this.allocationWidth === this.width && this.allocationHeight === this.height;
   }
 
   private drawn(): GPUTexture | null { return this.resolved ?? this.color; }
