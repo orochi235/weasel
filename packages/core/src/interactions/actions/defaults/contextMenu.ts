@@ -44,8 +44,10 @@ export function menuHitFor(deps: ActionDeps, at?: Point): { hit: MenuHit; select
     if (hit.bodyTarget === 'unselected-body' && hit.id === undefined) {
       return { hit: { bodyTarget: 'unselected-body', bodyKind: hit.bodyKind } };
     }
-    const target = hit.bodyTarget === 'unselected-body' && hit.id !== undefined ? groupFor(deps, hit.id) : undefined;
-    const ids = target !== undefined ? [target] : deps.selection?.get();
+    const selection = deps.selection?.get();
+    const candidate = hit.bodyTarget === 'unselected-body' && hit.id !== undefined ? groupFor(deps, hit.id) : undefined;
+    const target = candidate !== undefined && !selection?.includes(asNodeId(candidate)) ? candidate : undefined;
+    const ids = target !== undefined ? [target] : selection;
     const bodyKind = (deps.kindOfNode && ids?.length ? sharedKind(deps.kindOfNode, ids) : hit.bodyKind);
     return { hit: { bodyTarget: 'selected-body', bodyKind }, ...(target !== undefined ? { select: target } : {}) };
   }

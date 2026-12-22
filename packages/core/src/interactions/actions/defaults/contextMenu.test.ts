@@ -131,3 +131,17 @@ describe('openContextMenu on a member of a group', () => {
     }));
   });
 });
+
+it('keeps a mixed selection when right-clicking a selected group member', () => {
+  const scene = createScene({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
+  const pose = { x: 0, y: 0, width: 10, height: 10 };
+  const g = scene.add({ kind: 'group', data: {}, layer: 'main', pose });
+  const m = scene.add({ kind: 'mark', data: {}, layer: 'main', pose, parent: g });
+  const d = deps({
+    scene,
+    selection: { get: () => [g, 'b'] },
+    hitAt: () => ({ bodyTarget: 'unselected-body', bodyKind: 'rect', id: m }),
+    kindOfNode: (id: string) => id === g ? 'group' : 'rect',
+  });
+  expect(menuHitFor(d, { x: 5, y: 5 })).toEqual({ hit: { bodyTarget: 'selected-body', bodyKind: undefined } });
+});
