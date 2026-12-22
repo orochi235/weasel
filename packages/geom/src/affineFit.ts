@@ -28,18 +28,24 @@ export function fitAffine(from: ArrayLike<number>, to: ArrayLike<number>): Affin
   // mean. Distinct points far from the origin can be closer than any fixed share of their distance from it.
   const noise = 4 * n * Number.EPSILON;
   if (!(spread > noise * noise * (spread + n * (fx * fx + fy * fy)))) return null;
-  const det = sxx * syy - sxy * sxy;
-  let a: number, b: number, c: number, d: number;
-  if (det > 1e-12 * spread * spread) {
-    a = (sxu * syy - syu * sxy) / det;
-    c = (syu * sxx - sxu * sxy) / det;
-    b = (sxv * syy - syv * sxy) / det;
-    d = (syv * sxx - sxv * sxy) / det;
-  } else {
-    a = (sxu + syv) / spread;
-    b = (sxv - syu) / spread;
-    c = -b;
-    d = a;
+  const swap = syy > sxx;
+  const major = swap ? syy : sxx;
+  const projection = sxy / major;
+  let residual = 0, ru = 0, rv = 0;
+  for (let i = 0; i < n; i++) {
+    const x = from[2 * i] - fx, y = from[2 * i + 1] - fy;
+    const orthogonal = swap ? x - projection * y : y - projection * x;
+    residual += orthogonal * orthogonal;
+    ru += orthogonal * (to[2 * i] - tx);
+    rv += orthogonal * (to[2 * i + 1] - ty);
+  }
+  let a = (sxu + syv) / spread, b = (sxv - syu) / spread;
+  let c = -b, d = a;
+  if (residual > noise * noise * spread) {
+    const minorU = ru / residual, minorV = rv / residual;
+    const majorU = (swap ? syu : sxu) / major - projection * minorU;
+    const majorV = (swap ? syv : sxv) / major - projection * minorV;
+    [a, b, c, d] = swap ? [minorU, minorV, majorU, majorV] : [majorU, majorV, minorU, minorV];
   }
   return [a, b, c, d, tx - a * fx - c * fy, ty - b * fx - d * fy];
 }
