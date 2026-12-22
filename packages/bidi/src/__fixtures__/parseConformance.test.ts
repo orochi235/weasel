@@ -142,6 +142,25 @@ describe('parseBidiTest', () => {
 });
 
 describe('parser edge cases', () => {
+  it.each([
+    ['0061junk;0;0;0;0', 'code point'],
+    ['110000;0;0;0;0', 'code point'],
+    ['D800;0;0;0;0', 'code point'],
+    ['0061;;0;0;0', 'direction'],
+    ['0061;0;;0;0', 'paragraph level'],
+    ['0061;0;-1;0;0', 'paragraph level'],
+    ['0061;0;0;0x0;0', 'level'],
+    ['0061;0;0;0;0e0', 'index'],
+  ])('rejects malformed character fixture row %s', (row, field) => {
+    expect(() => parseBidiCharacterTest(row)).toThrow(`line 1: bad ${field} "`);
+  });
+
+  it.each(['7junk', '0x7', '8'])('rejects paragraph-direction bitset %s', (mask) => {
+    expect(() => parseBidiTest(`@Levels: 0\n@Reorder: 0\nL; ${mask}`)).toThrow(
+      `line 3: bad paragraph-direction bitset "${mask}"`,
+    );
+  });
+
   it('treats @Levels and @Reorder as independent state', () => {
     const cases = parseBidiTest(
       ['@Reorder:\t1 0', '@Levels:\t1 1', 'R R; 4', '@Levels:\tx 2', 'RLE L; 4'].join('\n'),
