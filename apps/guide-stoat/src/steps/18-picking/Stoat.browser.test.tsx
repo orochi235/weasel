@@ -39,19 +39,19 @@ async function atHome() {
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, START_CORNER.x, START_CORNER.y)).toBe(START);
   const rect = canvas.getBoundingClientRect();
-  const pointer = (type: string, at: At, buttons = type === 'pointerup' ? 0 : 1) => canvas.dispatchEvent(new PointerEvent(type, {
+  const pointer = (type: string, at: At, buttons = type === 'pointerup' ? 0 : 1, shiftKey = false) => canvas.dispatchEvent(new PointerEvent(type, {
     bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
-    button: 0, buttons, clientX: rect.left + at.x, clientY: rect.top + at.y,
+    button: 0, buttons, shiftKey, clientX: rect.left + at.x, clientY: rect.top + at.y,
   }));
   /** Rests the pointer at `at` with no button held. */
   const hover = (at: At) => pointer('pointermove', at, 0);
   /** Presses at `from`, moves in steps to `to`, and lets go. */
-  const drag = (from: At, to: At) => {
-    pointer('pointerdown', from);
+  const drag = (from: At, to: At, shiftKey = false) => {
+    pointer('pointerdown', from, 1, shiftKey);
     for (let i = 1; i <= 10; i++) {
-      pointer('pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 });
+      pointer('pointermove', { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }, 1, shiftKey);
     }
-    pointer('pointerup', to);
+    pointer('pointerup', to, 0, shiftKey);
   };
   /** A key event sent to `window`, where every dispatcher listens. */
   const keyEvent = (type: 'keydown' | 'keyup', key: string, code: string) => {
@@ -79,7 +79,7 @@ it('draws a handle on the selected box, with a cursor of its own', async () => {
   expect(canvas.style.cursor).toContain('crosshair');
 });
 
-it('connects two boxes from the handle under the box tool, which would otherwise draw a box', async () => {
+it.each([false, true])('connects under the box tool with Shift held: %s', async (shiftKey) => {
   const { drag, keyEvent, current, entries, selectStart, color } = await atHome();
   await selectStart();
   keyEvent('keydown', 'r', 'KeyR');
@@ -88,7 +88,7 @@ it('connects two boxes from the handle under the box tool, which would otherwise
 
   // The handle claims the press, so the box tool's drag never sees it.
   const before = entries();
-  drag(ON_HANDLE, WORK_CENTER);
+  drag(ON_HANDLE, WORK_CENTER, shiftKey);
   await expect.poll(entries).toEqual([...before, 'Connect']);
   await expect.poll(() => color(ON_LINK)).toBe(LINK);
 });

@@ -42,6 +42,7 @@ async function atHome() {
   const list = view.getByRole('listbox', { name: 'Boxes' });
   const row = (name: string) => within(list).getByRole('option', { name });
   const status = view.getByRole('status', { name: 'File status' });
+  const lastStep = () => view.getByRole('status', { name: 'Last step' }).textContent;
   // The kit's select is a button named for its value and its label ("20 Grid"); its list opens in a layer over
   // the page, outside the app's own element.
   const grid = {
@@ -51,11 +52,11 @@ async function atHome() {
       fireEvent.click(within(document.body).getByRole('option', { name: spacing }));
     },
   };
-  return { canvas, button, row, status, grid };
+  return { canvas, button, row, status, lastStep, grid };
 }
 
 it('reopens a saved file with the history it was saved with', async () => {
-  const { canvas, button, row, status } = await atHome();
+  const { canvas, button, row, status, lastStep } = await atHome();
   fireEvent.click(row('Start'));
   fireEvent.click(button('Paint'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#ffeda0');
@@ -65,8 +66,10 @@ it('reopens a saved file with the history it was saved with', async () => {
   // Undone after saving: Open brings the painted box back.
   fireEvent.click(button('Undo'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
+  expect(lastStep()).toMatch(/undo/i);
   fireEvent.click(button('Open'));
   await expect.poll(() => status.textContent).toBe('Opened stoat.json, history restored');
+  expect(lastStep()).toBe('Last step: none');
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#ffeda0');
 
   // Loading cleared the history, so this undo steps the restored one.
