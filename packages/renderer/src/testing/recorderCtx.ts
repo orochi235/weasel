@@ -8,6 +8,7 @@ import { onTestFinished } from 'vitest';
 import { PATH_M as M, PATH_L as L, PATH_Z as Z } from '@weasel-js/geom';
 import type { PolygonPath } from '@weasel-js/geom';
 import { createGLRecorder } from './glRecorder';
+import { recordedDraw, recordedUpload } from './recordedVertices';
 import { WeaselRenderer } from '../WeaselRenderer';
 import { flushBatch, type DrawContext } from '../draw';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from '../drawBatch';
@@ -78,17 +79,6 @@ export function isBatchBuild(ctx: DrawContext, handle: unknown): boolean {
   return BATCH_BUILDS.get(ctx)?.has(handle) === true;
 }
 
-/** The floats a batch upload sent: `bufferSubData` names a window into a
- *  scratch array the batch reuses across frames, so the recorded argument is
- *  the whole scratch with the previous run's tail still in it. */
-function batchUpload(c: { name: string; args: readonly unknown[] }): Float32Array | null {
-  if (c.name !== 'bufferSubData' || c.args[0] !== 0x8892 || !(c.args[2] instanceof Float32Array)) return null;
-  const data = c.args[2];
-  const srcOffset = typeof c.args[3] === 'number' ? c.args[3] : 0;
-  const length = typeof c.args[4] === 'number' ? c.args[4] : data.length - srcOffset;
-  return data.subarray(srcOffset, srcOffset + length);
-}
-
 /**
  * Every vertex the batch staged this frame, concatenated, after draining
  * whatever run is still open.
@@ -101,14 +91,17 @@ function batchUpload(c: { name: string; args: readonly unknown[] }): Float32Arra
 export function stagedVertices(ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): Float32Array {
   flushBatch(ctx);
   const runs: Float32Array[] = [];
-  let pending: Float32Array[] = [];
-  let bound: unknown = null;
+  let pending: NonNullable<ReturnType<typeof recordedUpload>>[] = [];
   for (const c of calls) {
-    if (c.name === 'useProgram') bound = c.args[0];
-    const upload = batchUpload(c);
-    if (upload) pending.push(upload);
-    if (c.name === 'drawElements') {
-      if (isBatchBuild(ctx, bound)) runs.push(...pending);
+    const upload = recordedUpload(c);
+    if (upload && c.name === 'bufferSubData') pending.push(upload);
+    const draw = recordedDraw(c);
+    if (draw) {
+      if (isBatchBuild(ctx, draw.program)) {
+        for (const run of pending) {
+          if (run.buffer && draw.buffers.has(run.buffer)) runs.push(run.data);
+        }
+      }
       pending = [];
     }
   }

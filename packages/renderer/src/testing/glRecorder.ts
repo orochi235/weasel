@@ -11,6 +11,7 @@
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
+import { recordVertexState } from './recordedVertices';
 import { NOT_METHODS } from './standInKeys';
 
 /** One recorded call on the context: its name, its arguments, and what it returned. */
@@ -176,6 +177,7 @@ function snapshot(value: unknown): unknown {
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
+  const vertices = recordVertexState();
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const liveTextures = new WeakSet<object>();
@@ -265,7 +267,10 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       default:
         result = undefined;
     }
-    calls.push({ name, args: args.map(snapshot), result });
+    if (calls.length === 0) vertices.clearLog();
+    const call = { name, args: args.map(snapshot), result };
+    vertices.record(call);
+    calls.push(call);
     return result;
   };
 
@@ -287,6 +292,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
     calls,
     reset() {
       calls.length = 0;
+      vertices.clearLog();
     },
   };
 }
