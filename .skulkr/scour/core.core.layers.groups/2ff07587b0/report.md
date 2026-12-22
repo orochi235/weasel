@@ -1,6 +1,6 @@
 # core.core.layers.groups: saturation
 
-Repeated blind reviews of the area `core.core.layers.groups` (9 files, 721 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.layers.groups` (10 files, 721 lines) at the frozen commit
 `2ff07587b0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
@@ -27,7 +27,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       12 |       17.3 |    5.3 |    33.3% |       – |
 | all sources | Chao2     |         9 |       16 |        4.0 |    8.9 |    38.6% |       – |
 
 ## Defects

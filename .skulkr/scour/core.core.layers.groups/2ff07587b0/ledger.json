@@ -10,7 +10,8 @@
   "packages/core/src/core/layers/layerStack.ts",
   "packages/core/src/core/layers/layerVisibility.ts",
   "packages/core/src/core/layers/redrawSource.ts",
-  "packages/core/src/core/layers/render.ts"
+  "packages/core/src/core/layers/render.ts",
+  "packages/core/src/core/layers/renderLayer.ts"
  ],
  "occasions": [
   {
@@ -461,13 +462,20 @@
  },
  "lines": 721,
  "firstArea": "core.core.layers_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
  "fixMoves": [
   {
    "run": 487,
    "after": 1,
    "from": "2ff07587b03d229f360c542322d98b715f86d1c1",
    "to": "791b84386010a5931f510e727d7f54746e5385ca",
+   "changed": true
+  },
+  {
+   "run": 864,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
    "changed": true
   }
  ],

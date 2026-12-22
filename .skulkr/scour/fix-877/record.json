@@ -1,0 +1,292 @@
+{
+ "run": 877,
+ "areas": [
+  {
+   "area": "core.interactions.actions.defaults_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/contextMenu.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/contextMenu.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/slice/slicePaths.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/slice/slicePaths.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/containerScroll.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/menus/menuHost.ts",
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/copySubtree.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/insertPathAnchor.ts",
+        "packages/geom/src/paths/anchorEdits.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/sliceOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Right-click on a selected group member collapses the selection (scour) — fixed `11a4aa5060`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Keyboard menu preflight omits its world anchor (scour) — fixed `0c69db93b0`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Slicing a source deletes its dependents (scour) — fixed `b1a51608e1`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "duplicate",
+       "line": "[D9] A slice cascade shifts unrelated siblings (scour) — duplicate of [D10]. The slice now skips any source whose removal would also remove another node, preventing the cascade that shifted the insertion slot.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Overlapping containers suppress scrolling on the painted branch (scour) — fixed `4db721a6e7`",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Menu preflight evaluates rows against the old selection (scour) — fixed `17e6dac742`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Copying a mixed-layer group can put children below their parent (scour) — fixed `c45949e51b`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Segment reach overrides anchor reach (scour) — fixed `c8e73e4879`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Slice pieces retain source geometry metadata (scour) — fixed `2952b8b24d`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour877-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5500,
+       "total": 5500
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.1135772,
+     "minutes": 15.746618181818182
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.deps_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertFactories.ts",
+        "packages/core/src/canvas/SceneCanvas/props.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "question",
+       "line": "[D10] Custom insert factories accept mismatched kinds (scour) — question (published type). Should `SceneCanvas` require consumers to declare a kind-to-extras map for custom factories? This would require a migration for registrations that rely on the open index.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour877-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5500,
+       "total": 5500
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Dash gaps pick unfilled shapes (scour) — fixed `ad81354f60`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour877-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5500,
+       "total": 5500
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.1237308,
+     "minutes": 1.7496242424242425
+    }
+   ]
+  },
+  {
+   "area": "core.core.layers.groups",
+   "ledgerCommit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/layerStack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Raster and embedded stacks draw hidden layers (scour) — fixed `4aeaa517bf`",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour877-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5500,
+       "total": 5500
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.1237308,
+     "minutes": 1.7496242424242425
+    }
+   ]
+  }
+ ],
+ "commit": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T15:32:47.629Z"
+}
