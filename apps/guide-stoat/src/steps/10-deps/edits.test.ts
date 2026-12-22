@@ -8,7 +8,10 @@ import { paintAction } from './paint';
 function fixture() {
   const scene = createScene<StoatData, StoatLayer>({ systemLayers: [{ id: 'boxes' }] });
   const start = asNodeId('start');
-  scene.add({ id: start, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 }, data: { role: 'box', fill: { paint: { color: '#9ecae1' } } } });
+  scene.add({
+    id: start, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 120, height: 80 },
+    data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } },
+  });
   addBox(scene);
   return { scene, start };
 }
