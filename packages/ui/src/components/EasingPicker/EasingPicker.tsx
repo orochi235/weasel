@@ -1,6 +1,7 @@
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import type { HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
+import { useFieldControl } from '../Field/fieldSemantics';
 import { usePropertyRow } from '../Properties/rowScope';
 import {
   EASING_NAMES, easingBezier, easingDataOf, easingLabel, sampleEasing, type EasingName, type EasingSpec,
@@ -39,12 +40,15 @@ export interface EasingPickerProps extends HoldProps {
  *  curve to its cubic-bezier control points, and a plot of the curve. */
 export function EasingPicker(props: EasingPickerProps): ReactElement {
   const { value } = props;
-  const hold = useNativeHold(props);
-  const convertHold = useNativeHold(props, { readonlyRole: false, changes: true });
-  const { onChange } = hold.callbacks({ onChange: props.onChange });
   const row = usePropertyRow();
   const shown = props.label ?? (row ? false : 'Easing');
-  const name = shown !== false ? shown : typeof row?.label === 'string' && row.label !== '' ? row.label : 'Easing';
+  const field = useFieldControl({
+    labeled: shown !== false,
+    'aria-label': props.label === false ? 'Easing' : undefined,
+  });
+  const hold = useNativeHold({ ...props, 'aria-describedby': field['aria-describedby'] });
+  const convertHold = useNativeHold(props, { readonlyRole: false, changes: true });
+  const { onChange } = hold.callbacks({ onChange: props.onChange });
   const bezier = easingBezier(value);
   const label = easingLabel(value);
   const named = bezier === null && (EASING_NAMES as string[]).includes(label);
@@ -63,9 +67,9 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
 
   const menu = (
     <select
+      {...field}
       {...hold.attrs}
       className={s.menu}
-      aria-label={shown === false ? name : undefined}
       value={selectValue}
       onMouseDown={hold.refuses ? refuseMenuPress : undefined}
       onKeyDown={hold.refuses ? refuseMenuKey : undefined}
