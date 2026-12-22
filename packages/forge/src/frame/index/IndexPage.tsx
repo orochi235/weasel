@@ -70,7 +70,7 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
 
 function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexStoryProps['config']; near: boolean }) {
   const env = useEnv();
-  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over ?? {}));
+  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
   const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
   const ctx: StoryContext = {
     config,
