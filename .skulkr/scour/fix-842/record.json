@@ -1,0 +1,209 @@
+{
+ "run": 842,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.15-keys",
+   "ledgerCommit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+     "defects": [
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/edits.ts",
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/file.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/file.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/commands.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/DispatchLog.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/move.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/15-keys/TreePanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D3",
+       "verdict": "not a defect",
+       "line": "[D3] Duplicates consume Add box capacity (scour) | not a defect (no longer applies). Duplicates get fresh IDs, and only reserved slot IDs count toward capacity.",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "[D2] Add box reuses an occupied slot (scour) | not a defect (no longer applies). Add box picks the first unoccupied slot ID.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Sidebar overflows the guide frame (scour) | fixed 43e23d8064",
+       "sha": "43e23d8064"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Start’s slider accepts edits on a locked or deleted box (scour) | fixed 9b60ba9f9e",
+       "sha": "9b60ba9f9e"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Start’s slider announces blue for a gradient (scour) | fixed 9b60ba9f9e",
+       "sha": "9b60ba9f9e"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Overview lacks the main canvas’s drag bindings (scour) | fixed abf94be261",
+       "sha": "abf94be261"
+      },
+      {
+       "id": "D8",
+       "verdict": "question",
+       "line": "[D8] Open accepts incompatible node payloads (scour) | question (cross-package decoder migration). The ruling changes the published `decodeSceneDocument` return type and requires guards across all Stoat Open chapters. Chapter 15 still accepts incompatible payloads.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Open reports failure after replacing the scene (scour) | not a defect (no longer applies). History restoration failure now reports that the document opened without its history.",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "not a defect",
+       "line": "[D5] Locked group commands remain enabled (scour) | not a defect (no longer applies). The menu and command execution use the same lock check.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Dispatch log mixes records across canvases (scour) | fixed 444e549a35",
+       "sha": "444e549a35"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Own move follows a turned group’s axes (scour) | fixed bf0d104f30. Chapter 16 still has the same issue. Chapter 14 deliberately demonstrates it.",
+       "sha": "bf0d104f30"
+      },
+      {
+       "id": "D1",
+       "verdict": "not a defect",
+       "line": "[D1] Selection indentation stops after three ancestors (scour) | not a defect (no longer applies). Row padding now uses the full ancestor count.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "not a defect",
+       "line": "[D6] Paint order solo takes multiple undos (scour) | not a defect (no longer applies). Each visibility change map is applied in one history batch.",
+       "sha": null
+      }
+     ],
+     "commits": 5,
+     "branch": "scour842-apps.guide-stoat.src.steps.15-keys-b1",
+     "verify": {
+      "ok": true,
+      "files": 6,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3,
+       "total": 3
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.39490109999999995,
+     "minutes": 7.74975
+    }
+   ]
+  }
+ ],
+ "commit": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+ "on": "main",
+ "started": "2026-12-22T12:12:56.108Z"
+}
