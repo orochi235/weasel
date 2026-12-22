@@ -1,4 +1,3 @@
-import { obstacleBounds } from './obstacleBounds';
 /**
  * A diagram scene as the avoid router reads it: every participant, container,
  * pool, cluster box, and header as an obstacle, and every `avoid` connector not
@@ -7,6 +6,7 @@ import { obstacleBounds } from './obstacleBounds';
  */
 import {
   documentPose,
+  visualBoundsViaDescriptor,
   AUTO_POSE_DESCRIPTOR,
   type PoseDescriptor,
   type Scene,
@@ -102,14 +102,15 @@ export function avoidSceneInput<TPose>(
     const container = diagramContainerOf(node);
     const isParticipant = diagramNodeOf(node as never, opts.read) !== null;
     if (!isParticipant && container?.role !== 'lane') continue;
-    const box = poseDescriptor.getBounds(pose(node));
+    const worldPose = pose(node);
+    const box = poseDescriptor.getBounds(worldPose);
     const header = container === null ? null : headerBox(box, regionHeaderOf(node));
     if (header !== null) obstacles.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     const region = container !== null || diagramClusterOf(node) !== null;
     obstacles.push(region
       ? { id: node.id, kind: 'region', box, members: members(sc, node, new Set()) }
-      : { id: node.id, kind: 'shape', box: obstacleBounds(box, poseDescriptor.getRotation?.(pose(node))) });
+      : { id: node.id, kind: 'shape', box: visualBoundsViaDescriptor(worldPose, poseDescriptor) });
   }
 
   for (const id of unrouted) {

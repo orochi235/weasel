@@ -1,10 +1,9 @@
-import { obstacleBounds } from './obstacleBounds';
 /**
  * Routes for a data-backed diagram: the specs `diagramScene` builds, with
  * every edge routed around the shapes. The routes derive from the data, so
  * they live in the specs and are never reported back to the host.
  */
-import { RIGID_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, axisAlignedBounds, type PoseComposition, type RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { diagramClusterOf } from '../clusterBox';
 import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/trait';
@@ -53,7 +52,7 @@ function obstaclesOf(specs: readonly DiagramSpec[], world: ReadonlyMap<string, R
     if (header !== null) out.push({ id: headerIdOf(node.id), kind: 'shape', box: header });
     if (container?.role === 'lane') continue;
     out.push(container === null && !cluster
-      ? { id: node.id, kind: 'shape', box: obstacleBounds(box, box.rotation) }
+      ? { id: node.id, kind: 'shape', box: axisAlignedBounds(box) }
       : { id: node.id, kind: 'region', box, members: inside(node.id, new Set()) });
   }
   return out;
