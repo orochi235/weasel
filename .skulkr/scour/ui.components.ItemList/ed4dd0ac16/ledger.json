@@ -10,6 +10,8 @@
   "packages/ui/src/components/ItemList/ItemList.stories.tsx",
   "packages/ui/src/components/ItemList/ItemList.tsx",
   "packages/ui/src/components/ItemList/cutDrag.tsx",
+  "packages/ui/src/components/ItemList/cutDragSession.ts",
+  "packages/ui/src/components/ItemList/cutKeys.ts",
   "packages/ui/src/components/ItemList/domItemList.tsx",
   "packages/ui/src/components/ItemList/index.ts",
   "packages/ui/src/components/ItemList/listCuts.tsx",
@@ -70,6 +72,61 @@
    "at": "2026-12-06T03:07:49.149Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3576952,
+   "minutes": 2.0810666666666666,
+   "at": "2026-12-22T14:58:30.806Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.37663080000000004,
+   "minutes": 2.4501,
+   "at": "2026-12-22T15:00:58.590Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3132555,
+   "minutes": 1.2675333333333334,
+   "at": "2026-12-22T15:02:15.600Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.360584,
+   "minutes": 1.5664500000000001,
+   "at": "2026-12-22T15:03:52.490Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.41420369999999995,
+   "minutes": 1.9810999999999999,
+   "at": "2026-12-22T15:05:53.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -764,6 +821,464 @@
      5
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "A cut whose anchor row disappears mid-drag can resume an obsolete drag",
+   "where": "packages/ui/src/components/ItemList/cutDragSession.ts:59 (startCutDrag)",
+   "severity": "medium",
+   "scenario": "Drag a cut anchored to Sketch, filter Sketch out while keeping other rows, then restore it before pointer-up. The controlled cuts deliberately retain names of filtered rows. The session therefore stays live even while its original cut cannot split the rows, then resumes and can commit a move when Sketch returns. Losing the cut during the drag should cancel the gesture.",
+   "fix": [
+    "packages/ui/src/components/ItemList/cutDrag.tsx",
+    "packages/ui/src/components/ItemList/cutDragSession.ts"
+   ],
+   "size": "function",
+   "cause": "checks the saved cut name without checking whether it still draws",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A deferred keyboard move can drop focus from the cut",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:92 (useListCuts)",
+   "severity": "medium",
+   "scenario": "A controlled list uses cutBusy to show that an arrow-key move is waiting on confirmation. The busy render still has the old cuts and clears the pending focus request. When confirmation moves the bar to a different gap and its DOM node is moved or replaced, focus falls to the document and the user cannot keep moving it with the arrows.",
+   "size": "function",
+   "cause": "clears pending focus on the first unrelated render",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ItemList/listCuts.tsx",
+    "packages/ui/src/components/ItemList/ItemList.tsx"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "A horizontal list clips its leading drop marker at the scrollport edge",
+   "where": "packages/ui/src/components/ItemList/ItemList.module.css:103",
+   "severity": "medium",
+   "scenario": "Show a row reorder with axis=\"x\", no leading cut or group head, dropIndex={0}, and the list scrolled to its start. The whole marker lies outside the first row on the clipped side of the overflow-x scrollport, so there is no visible drop feedback before that row.",
+   "size": "function",
+   "cause": "external shadow at scrollport boundary",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.module.css"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A nested grid's controls can be mistaken for the outer row's controls",
+   "where": "packages/ui/src/components/ItemList/useRowInput.ts:71 (useRowInput)",
+   "severity": "medium",
+   "scenario": "Put an inner list with buttons in an outer grid row's label and also give the outer row trailing buttons. Right from the outer label in a vertical list can enter the inner list's first trailing button because the descendant query finds that cell first, skipping the outer row's actual controls.",
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.tsx",
+    "packages/ui/src/components/ItemList/useRowInput.ts"
+   ],
+   "size": "line",
+   "cause": "searches all descendants for a direct child cell",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Suppressing the empty placeholder still reserves a text line in measurement",
+   "where": "packages/ui/src/components/ItemList/domItemList.tsx:36 (itemListFaceOf)",
+   "severity": "low",
+   "scenario": "Measure and draw a rowless list with empty={false} to suppress the default dash. The DOM draws only the padded box, but the adapter supplies an empty string and measureEmpty counts the one empty line returned by wrapWords, making the measured height one line taller.",
+   "fix": [
+    "packages/ui-logic/src/rowList.ts"
+   ],
+   "size": "function",
+   "cause": "empty text always counts as a line",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A keyboard move back to the saved gap leaves the cut at its drag preview",
+   "where": "packages/ui/src/components/ItemList/listCuts.tsx:120 (useListCuts)",
+   "severity": "medium",
+   "scenario": "Focus the earliest legal cut, drag it several gaps forward, then press Home while holding the pointer. Home targets the original gap and the handler compares against the owner's cuts, so it returns without ending the drag. Releasing the pointer then saves the forward position despite the keyboard request to return to the start.",
+   "fix": [
+    "packages/ui/src/components/ItemList/cutDrag.tsx",
+    "packages/ui/src/components/ItemList/CutBar.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard move treats matching controlled state as a no-op while a preview is active",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A list configured only for keyboard reordering has no keyboard entry point",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:136 (ItemList)",
+   "severity": "medium",
+   "scenario": "Pass rows and the documented useReorderDragList nudge callback without selectionMode or onAction. The list chooses static list mode, with neither the row focus target nor the composed key handler, so Alt+Down cannot reorder the rows.",
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.tsx"
+   ],
+   "size": "line",
+   "cause": "list mode ignores onNudge",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Appearance of the first fixed cut can eject keyboard focus from its row",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:237 (ItemList)",
+   "severity": "medium",
+   "scenario": "Focus a selected option in a list with selectionMode and no trailing controls. The owner adds a fixed cut while that row survives. The list becomes a grid and the focused row loses its tabIndex and transfers the focus target to a new cell, but the surviving row ID does not trigger removed-row focus recovery. Keyboard input no longer reaches the row navigation target until the user focuses the list again.",
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.tsx"
+   ],
+   "size": "function",
+   "cause": "focus target changes without focus transfer",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A drag preview keeps an obsolete numeric gap after rows change mid-drag",
+   "where": "packages/ui/src/components/ItemList/cutDragSession.ts:82 (startCutDrag.sync)",
+   "severity": "medium",
+   "scenario": "While dragging a cut above a row, have the owner insert a row ahead of it without moving the pointer. The layout effect re-runs sync, which clamps and reuses the last gap index against the longer row array. The preview moves to a different row even when the new row geometry places the pointer in another gap. The release remeasures and can commit a different cut from the stationary preview.",
+   "fix": [
+    "packages/ui/src/components/ItemList/cutDragSession.ts"
+   ],
+   "size": "function",
+   "cause": "stores a gap index instead of the last pointer position",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A vertical list's rotated grip occupies the wrong layout box",
+   "where": "packages/ui/src/components/ItemList/CutBar.module.css:52 (.grip)",
+   "severity": "low",
+   "scenario": "Render an editable vertical list with an unlabeled cut and standard tokens. The SVG lays out as 5 px wide and 10 px tall, then rotation paints it 10 px wide and 5 px tall. The DOM reserves a 10 px cut height while shared measurement accounts for the rotated 5 px thickness and applies a 9 px minimum. Measured positions drift by one pixel per cut, and the measured line starts after a 10 px grip instead of the DOM's 5 px layout box.",
+   "fix": [
+    "packages/ui/src/components/ItemList/CutBar.module.css",
+    "packages/ui/src/components/ItemList/CutBar.tsx"
+   ],
+   "size": "function",
+   "cause": "transform rotates paint without rotating the flex item dimensions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Explicit line breaks in an empty message disappear during measurement",
+   "where": "packages/ui/src/components/ItemList/domItemList.tsx:36 (itemListFaceOf)",
+   "severity": "low",
+   "scenario": "With no rows and enough width for both phrases, pass `<>No layers<br />Try another filter</>` as the empty message. The DOM draws two lines while nodeText concatenates the phrases and shared measurement reserves one line.",
+   "fix": [
+    "packages/ui/src/components/ItemList/domItemList.tsx"
+   ],
+   "size": "design",
+   "cause": "empty-state measurement flattens explicit line breaks without a size override",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Moving a cut to or from the list end remounts its group header",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:243 (ItemList)",
+   "severity": "medium",
+   "scenario": "Set minGroup={0} and render a header with an input using renderGroup. Move the last cut from above the last row to LIST_END, or back again. The header moves between the flatMap child array and a separate JSX child array, so React remounts it despite its stable key and discards its local state.",
+   "size": "function",
+   "cause": "terminal parts have a separate reconciliation scope",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A row focus handler cannot veto the list's focus bookkeeping",
+   "where": "packages/ui/src/components/ItemList/useRowInput.ts:102 (onFocus)",
+   "severity": "low",
+   "scenario": "Supply a rowProps.onFocus handler that calls preventDefault and redirects focus to a different row. The redirected row first takes the tab stop and range anchor, then the original row's handler resumes and overwrites both. The next Shift+Arrow can extend from the wrong row and re-entry can tab to the wrong row despite the documented handler veto.",
+   "fix": [
+    "packages/ui/src/components/ItemList/useRowInput.ts"
+   ],
+   "size": "line",
+   "cause": "focus path skips the defaultPrevented check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Disabled selected rows lose the forced-colors text color",
+   "where": "packages/ui/src/components/ItemList/ItemList.module.css:144 (disabled row color)",
+   "severity": "medium",
+   "scenario": "Disable a list with a selected row in Windows high contrast. The selected row keeps the Highlight background and opts out of forced color adjustment, but the more specific disabled rule changes the text from HighlightText to the theme's subtle foreground. The combination can make the label unreadable with a custom high-contrast palette.",
+   "fix": [
+    "packages/ui/src/components/ItemList/ItemList.module.css"
+   ],
+   "size": "line",
+   "cause": "disabled selector overrides the system color paired with Highlight",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A second touch can replace the first cut drag's preview",
+   "where": "packages/ui/src/components/ItemList/cutDrag.tsx:39 (CutDragger)",
+   "severity": "medium",
+   "scenario": "On a touch screen, drag one cut with a finger and a second cut with another finger. The dispatcher tracks runs by pointer, but each run writes the same active ref and preview. Ending either clears the preview and the active ref even while the other drag is still running.",
+   "size": "function",
+   "cause": "shared drag state without a pointer ownership guard",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A held grid loses the disabled state and its reason on the grid itself",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:196 (ItemList)",
+   "severity": "low",
+   "scenario": "Render a disabled ItemList with trailing switches and a disabledReason. The nonempty grid root carries neither aria-disabled nor the reason's aria-describedby, although its rows carry both and the empty root supplies both. The computed hold should also be exposed on the nonempty container alongside any consumer description.",
+   "size": "line",
+   "cause": "hold attributes omitted from nonempty root",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Horizontal drop indicator points to the opposite edge under CSS direction",
+   "where": "packages/ui/src/components/ItemList/ItemList.module.css:105 (horizontal drop seam)",
+   "severity": "medium",
+   "scenario": "Put axis=\"x\" inside a sidebar styled with direction: rtl, and pass a drop index before a row. Flex lays rows from right to left and keyboard code reads the computed RTL direction, but :dir(rtl) does not match CSS direction alone. The default shadow marks the left edge, while the before edge is on the right.",
+   "size": "function",
+   "cause": "drop styling uses document language direction instead of layout direction",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Empty lists omit their documented overlay",
+   "where": "packages/ui/src/components/ItemList/ItemList.tsx:174 (ItemList)",
+   "severity": "low",
+   "scenario": "A caller supplies an overlay for an external drag and filters out the last row. The empty branch drops the overlay entirely, so the caller's drop affordance disappears precisely when the list is empty. The overlay is documented as container content.",
+   "size": "line",
+   "cause": "early return bypasses overlay rendering",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Clicking a nested cut can activate its enclosing row",
+   "where": "packages/ui/src/components/ItemList/useRowInput.ts:94 (useRowInput)",
+   "severity": "medium",
+   "scenario": "Put an editable ItemList in an outer row's label and click an inner separator without crossing the drag threshold. The separator has no click handler and role=\"separator\" is outside the control-target selector. The event bubbles to the outer row, passes the containment check, and calls its onAction even though the click was on the inner list.",
+   "fix": [
+    "packages/ui/src/components/ItemList/CutBar.tsx"
+   ],
+   "size": "function",
+   "cause": "click ownership excludes editable separators",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A blank cut label changes the DOM separator but leaves its measurement unchanged",
+   "where": "packages/ui/src/components/ItemList/CutBar.tsx:63 (CutBar)",
+   "severity": "low",
+   "scenario": "A cutLabel callback formats two optional fields separated by a space and returns a single space when both fields are empty. CutBar creates an empty label box and a second line with extra gaps, and supplies the blank string as the accessible name. The shared measurement treats the label as absent. The DOM should use the same absent-label layout and the normal Cut name.",
+   "size": "line",
+   "cause": "raw label truthiness disagrees with normalized measurement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": null,
@@ -779,5 +1294,23 @@
    "changed": true
   }
  ],
- "reviewAt": "b36bc17ca5280e57b13def57695b56559c2187af"
+ "reviewAt": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+ "fixMoves": [
+  {
+   "run": 530,
+   "after": 5,
+   "from": "b36bc17ca5280e57b13def57695b56559c2187af",
+   "to": "53d6c9fc3ffb850e70a3dd4f52b48aa9a75a1410",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "53d6c9fc3ffb850e70a3dd4f52b48aa9a75a1410",
+   "to": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+   "kept": 0.888,
+   "gained": 2
+  }
+ ]
 }

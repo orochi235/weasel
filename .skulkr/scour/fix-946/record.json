@@ -1,0 +1,314 @@
+{
+ "run": 946,
+ "areas": [
+  {
+   "area": "ui.components.ItemList",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "14aa845c890e4093fdd3c20aff11f37263d3838c",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/ItemList/listCuts.tsx",
+        "packages/ui/src/components/ItemList/ItemList.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.tsx",
+        "packages/ui/src/components/ItemList/useRowInput.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/useRowInput.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/CutBar.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/cutDrag.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/cutDrag.tsx",
+        "packages/ui/src/components/ItemList/cutDragSession.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/cutDragSession.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/cutDrag.tsx",
+        "packages/ui/src/components/ItemList/CutBar.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/CutBar.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui-logic/src/rowList.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/domItemList.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Keyboard entry for reorder-only lists (scour) | fixed `753d48538b`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Overlay persistence after the last row disappears (scour) | fixed `8c4900faf4`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Disabled grid state and reason (scour) | fixed `8c4900faf4`",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Row focus when a listbox becomes a grid (scour) | fixed `beeae046c2`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Group header state when a cut moves to or from the end (scour) | fixed `d590663f88`",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Cut focus after delayed keyboard move confirmation (scour) | fixed `b46b588e45`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Trailing control navigation in nested grids (scour) | fixed `eee8f77793`",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Row focus handler veto (scour) | fixed `a1e46ac51a`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Blank cut label layout and accessible name (scour) | fixed `b498a601bf`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Cut drag ownership across simultaneous touches (scour) | fixed `29d4e9c111`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Drag cancellation when a cut disappears (scour) | fixed `a889dcf757`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Stationary drag preview after row geometry changes (scour) | fixed `f6dc8ca4cb`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Keyboard cancellation of an active cut preview (scour) | fixed `b88f3a61b7`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Click ownership for nested cuts and rows (scour) | fixed `aaa092fcc2`, `b9c34fce0a`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Padding-only measurement for suppressed empty messages (scour) | fixed `c64c1de52e`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Explicit size for multiline empty messages (scour) | fixed `c64c1de52e`. The DOM adapter’s `emptySize` option is recorded in `docs/unruled.md`.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour946-ui.components.ItemList-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1837,
+       "total": 1837
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6237016999999999,
+     "minutes": 6.8
+    },
+    {
+     "n": 2,
+     "on": "60061d5e59baf9c84040c831f904f1d4b8278626",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.module.css"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.module.css"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ItemList/ItemList.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Horizontal drop marker clips at the scrollport edge (scour) | fixed 6bc321145d",
+       "sha": "6bc321145d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Horizontal drop marker lands on the wrong edge under CSS RTL (scour) | fixed 6bc321145d",
+       "sha": "6bc321145d"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Disabled selected rows lose HighlightText in forced colors (scour) | fixed 93ee27f56e",
+       "sha": "93ee27f56e"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour946-ui.components.ItemList-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1837,
+       "total": 1837
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.8678442,
+     "minutes": 2.8069166666666665
+    }
+   ]
+  }
+ ],
+ "commit": "14aa845c890e4093fdd3c20aff11f37263d3838c",
+ "on": "main",
+ "started": "2026-12-22T18:46:59.696Z"
+}
