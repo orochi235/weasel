@@ -253,7 +253,9 @@ export function useDragHandle(
         ghost = beginPointerDrag(
           payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, () => session.active,
         );
-        if (ghost) dropClickGuard = swallowClick(target);
+        if (!ghost) return;
+        dropClickGuard = swallowClick(target);
+        ghost.move(ev);
       },
       onEnd: (ev) => {
         live.current = null;
