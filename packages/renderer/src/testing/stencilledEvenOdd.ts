@@ -5,13 +5,8 @@ import { flatSubpaths, PATH_L, PATH_M, PATH_Z, type PolygonPath } from '@weasel-
  *  the tessellator's budget. */
 const PADDING = Math.ceil(Math.sqrt(MAX_EVENODD_RESOLVE_WORK)) + 1;
 
-/**
- * `path` as an even-odd fill that still draws for itself through the stencil.
- * An even-odd fill is triangulated and joins the batch unless resolving its
- * crossings would cost too much, so this adds a contour of no area running
- * back and forth between two distinct points on the outline, which touches the outline, paints
- * nothing, and holds enough edges to put the fill past that budget.
- */
+/** Add a zero-area contour to force the stencil route for fills and clips.
+ * Stroking the path would also stroke the added contour. */
 export function stencilledEvenOdd(path: Omit<PolygonPath, 'fillRule'> & { fillRule?: string }): PolygonPath {
   const evenOdd: PolygonPath = { ...path, fillRule: 'evenodd' };
   const { open, closed } = flatSubpaths(evenOdd, 0.25);

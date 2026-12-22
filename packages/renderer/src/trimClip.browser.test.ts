@@ -19,6 +19,7 @@ describe('a trimmed stroke clipped in the shader', () => {
       const clipped = paint(frame(zigzag, stroke), false, true);
       const rebuilt = paint(frame(zigzag, stroke), false, false);
       expect(clipped.programs).toBe(1);
+      expect(rebuilt.programs).toBe(0);
       const inset = strokeInsets(stroke as Stroke, 6).end;
       const edges = edgesOf(zigzag, stroke, { end: inset });
       expect(offCuts(clipped.px, rebuilt.px, cutsOf(zigzag, trim), edges, 1 / 16, 0), JSON.stringify(trim)).toEqual([]);

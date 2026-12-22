@@ -4,6 +4,8 @@ import type { RectPath, PolygonPath } from '@weasel-js/geom';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import { FLOATS_PER_VERTEX } from './drawBatch';
+import { tessellate } from '@weasel-js/geom/tessellate';
+import { stencilledOutline } from './testing/stencilledOutline';
 import { stencilledEvenOdd } from './testing/stencilledEvenOdd';
 
 /** A square notched to its center from below: not convex. */
@@ -145,7 +147,8 @@ describe('WeaselRenderer.render — kind: path with stroke', () => {
   });
 
   it('uses stencil two-pass when stroking a fill that draws through the stencil with align: inner', () => {
-    const path = stencilledEvenOdd(notch());
+    const path = stencilledOutline(50, 50, 40);
+    expect(tessellate(path).requiresStencil).toBe(true);
     r.render([{ kind: 'path', path, stroke: { paint: { color: '#000' }, width: 10, align: 'inner' } }]);
     const enableCalls = recorder.calls.filter((c) => c.name === 'enable');
     expect(enableCalls.some((c) => c.args[0] === recorder.gl.STENCIL_TEST)).toBe(true);
@@ -212,7 +215,8 @@ describe('WeaselRenderer.render — stencil bit discipline', () => {
   });
 
   it('drawPathStrokeStenciled only touches bit 0 — clip-level bits 1-7 survive', () => {
-    const path = stencilledEvenOdd(notch());
+    const path = stencilledOutline(50, 50, 40);
+    expect(tessellate(path).requiresStencil).toBe(true);
     r.render([{ kind: 'path', path, stroke: { paint: { color: '#000' }, width: 10, align: 'inner' } }]);
 
     // The function must only set stencilMask to 0x01 (bit 0) or 0xFF (frame-start restore).
