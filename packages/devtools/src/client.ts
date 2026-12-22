@@ -6,7 +6,7 @@
 import {
   DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsArea, type DevtoolsHistorySlice, type DevtoolsNodeDetail, type DevtoolsNodeSummary,
   type DevtoolsRegistry, type DevtoolsRequest, type DevtoolsRootInfo, type DevtoolsRootState, type DevtoolsTraceSlice,
-  type PanelTransport, type SerializedValue,
+  type PageMessage, type PanelTransport, type SerializedValue,
 } from './protocol';
 import { after, createEmitter, deepEqual } from '@weasel-js/registry';
 
@@ -93,6 +93,52 @@ function withRoot(roots: DevtoolsClientState['roots'], root: DevtoolsClientState
   return roots.some((r) => r.id === root.id) ? roots.map((r) => (r.id === root.id ? root : r)) : [...roots, root];
 }
 
+interface PageMessageHandlers {
+  state: DevtoolsClientState;
+  set(patch: Partial<DevtoolsClientState>): void;
+  pending: Map<number, Pending>;
+  settleHandshake(): void;
+  end(reason: string): void;
+  onChanged(rootId: string, areas: DevtoolsArea[]): void;
+}
+
+/** Apply a validated message belonging to the current session. */
+function handlePageMessage(m: PageMessage, handlers: PageMessageHandlers): void {
+  const { state, set, pending, settleHandshake, end, onChanged } = handlers;
+  switch (m.type) {
+    case 'sup': {
+      settleHandshake();
+      const lost = takeAll(pending, (id) => !m.roots.some((r) => r.id === id));
+      set({ status: 'connected', kitVersion: m.kitVersion, roots: m.roots, error: null });
+      rejectGone(lost);
+      return;
+    }
+    case 'root-added':
+      set({ roots: withRoot(state.roots, m.root) });
+      return;
+    case 'root-removed': {
+      const lost = takeAll(pending, (id) => id === m.rootId);
+      set({ roots: state.roots.filter((r) => r.id !== m.rootId) });
+      rejectGone(lost);
+      return;
+    }
+    case 'changed': {
+      const areas = Object.keys(m.areas) as DevtoolsArea[];
+      onChanged(m.rootId, areas);
+      return;
+    }
+    case 'result':
+      pending.get(m.requestId)?.resolve(m.result);
+      pending.delete(m.requestId);
+      return;
+    case 'error':
+      if (m.requestId === null) return end(m.message);
+      pending.get(m.requestId)?.reject(new Error(m.message));
+      pending.delete(m.requestId);
+      return;
+  }
+}
+
 /** A connection over `transport`, sending nothing until it is opened. It is connected once the page says `sup`. */
 export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient {
   let state: DevtoolsClientState = { status: 'closed', kitVersion: null, roots: [], error: null };
@@ -138,38 +184,9 @@ export function createDevtoolsClient(transport: PanelTransport): DevtoolsClient 
       if (m.type === 'sup' && state.status === 'connected') replaced();
       return;
     }
-    switch (m.type) {
-      case 'sup': {
-        settleHandshake();
-        const lost = takeAll(pending, (id) => !m.roots.some((r) => r.id === id));
-        set({ status: 'connected', kitVersion: m.kitVersion, roots: m.roots, error: null });
-        rejectGone(lost);
-        return;
-      }
-      case 'root-added':
-        set({ roots: withRoot(state.roots, m.root) });
-        return;
-      case 'root-removed': {
-        const lost = takeAll(pending, (id) => id === m.rootId);
-        set({ roots: state.roots.filter((r) => r.id !== m.rootId) });
-        rejectGone(lost);
-        return;
-      }
-      case 'changed': {
-        const areas = Object.keys(m.areas) as DevtoolsArea[];
-        changeListeners.emit(m.rootId, areas);
-        return;
-      }
-      case 'result':
-        pending.get(m.requestId)?.resolve(m.result);
-        pending.delete(m.requestId);
-        return;
-      case 'error':
-        if (m.requestId === null) return end(m.message);
-        pending.get(m.requestId)?.reject(new Error(m.message));
-        pending.delete(m.requestId);
-        return;
-    }
+    handlePageMessage(m, {
+      state, set, pending, settleHandshake, end, onChanged: changeListeners.emit,
+    });
   };
 
   let off: (() => void) | null = null;

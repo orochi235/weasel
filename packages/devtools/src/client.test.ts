@@ -454,7 +454,7 @@ describe('createInPagePanelTransport', () => {
 });
 
 it('captures history entry options when reads are queued', async () => {
-  const scene = createScene();
+  const scene = createScene({ systemLayers: [{ id: 'main' }] });
   const history = createTraceRing<DevtoolsHistoryRecord>(10, false);
   const t = setup({ scene: () => scene, history });
   const follower = followHistory(connectDevtools(t.transport), t.root.id);
