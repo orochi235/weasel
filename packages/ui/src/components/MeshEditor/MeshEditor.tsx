@@ -107,7 +107,8 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
   const access = useControlAccess(props);
   const { onInput, onChange, onCancel } = useHeldCallbacks(access)(props);
   // A commit-only caller sees the corner's draft in its patch's swatch too.
-  const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
+  const mesh = props.value.patches ? props.value : { ...props.value, patches: [] };
+  const { shown: value, edits } = useControlEdits<MeshGradientPaint>(mesh, {
     onInput: onInput && ((next) => onInput(asPaint(next))),
     onChange: (next) => onChange(asPaint(next)),
     onCancel,
