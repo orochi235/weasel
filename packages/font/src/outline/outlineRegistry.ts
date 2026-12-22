@@ -296,8 +296,10 @@ export async function loadFontOutlines(
 function beginLoad(slot: FaceSlot): Promise<void> {
   if (slot.load) return slot.load;
   slot.status = 'loading';
-  // Held before anyone hears of it, so a subscriber that asks for the face joins this load.
-  slot.load = Promise.race([runLoad(slot), slot.retired]);
+  // Held before the source runs or anyone hears of it, so one that asks for the face joins this load.
+  let follow!: (run: Promise<void>) => void;
+  slot.load = Promise.race([new Promise<void>((r) => { follow = r; }), slot.retired]);
+  follow(runLoad(slot));
   slots.bump();
   return slot.load;
 }
@@ -388,9 +390,12 @@ function announceBytes(slot: FaceSlot, bytes: ArrayBuffer): void {
 function readSlot(slot: FaceSlot): Promise<ArrayBuffer> {
   if (slot.readTaken) return readSource(slot.source);
   if (slot.read) return slot.read;
-  const read = Promise.resolve().then(() => readSource(slot.source));
+  // Held before the source runs, so one that asks for its own face joins this read.
+  let follow!: (bytes: Promise<ArrayBuffer>) => void;
+  const read = new Promise<ArrayBuffer>((r) => { follow = r; });
   read.catch(() => { if (slot.read === read) slot.read = null; });
   slot.read = read;
+  follow(readSource(slot.source));
   return read;
 }
 
