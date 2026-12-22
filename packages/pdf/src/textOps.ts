@@ -82,11 +82,14 @@ function widest(font: EmbeddedFont, glyphs: readonly { gid: number }[]): number 
 /** Glyphs of one line, side by side, that only the renderer can draw: a span of the command to raster, in its frame. */
 interface RasterSpan {
   raster: true;
+  lang: string | undefined;
   x0: number;
   y0: number;
   x1: number;
   y1: number;
 }
+
+type TextItem = TextSegment | { command: DrawCommand; lang: string | undefined } | RasterSpan;
 
 /** Says, once a document, that text in `g`'s face is drawn as an image. */
 function sayRastered(ctx: PageCtx, g: PlacedGlyph): void {
@@ -123,7 +126,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
   const dx = cmd.x;
   const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
 
-  const items: (TextSegment | DrawCommand | RasterSpan)[] = [];
+  const items: TextItem[] = [];
   let seg: TextSegment | undefined;
   // Whether any of the command is written otherwise than through the raster.
   let written = false;
@@ -159,7 +162,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       const outline = outlineCommand(ctx, g, cmd, dx, dy);
       // The glyphs after it paint over it, so they cannot join the text drawn before it.
       if ('kind' in outline) {
-        items.push(outline);
+        items.push({ command: outline, lang: run.lang });
         seg = undefined;
         written = true;
       } else if (ctx.opts.rasterize) {
@@ -167,47 +170,16 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
         sayRastered(ctx, g);
         const last = items.at(-1);
         const [x0, x1] = [g.x + dx, g.x + g.advance + dx];
-        if (last && 'raster' in last && last.y0 === box.y0 + dy) {
+        if (last && 'raster' in last && last.y0 === box.y0 + dy && last.lang?.toLowerCase() === run.lang?.toLowerCase()) {
           last.x0 = Math.min(last.x0, x0);
           last.x1 = Math.max(last.x1, x1);
-        } else items.push({ raster: true, x0, y0: box.y0 + dy, x1, y1: box.y1 + dy });
+        } else items.push({ raster: true, lang: run.lang, x0, y0: box.y0 + dy, x1, y1: box.y1 + dy });
         seg = undefined;
       } else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
     }
   }
 
-  // Consecutive text in one language other than the document's is one span marked with it.
-  let open: string | undefined;
-  const rastered = withoutRules(cmd);
-  let whole = false;
-  for (const item of items) {
-    if ('kind' in item) {
-      await writeCommands(ctx, [item], state);
-      continue;
-    }
-    if ('raster' in item) {
-      // Cut to its slots, so it draws none of what is written as text; ink reaching past its line box is cut with it.
-      if (written) {
-        const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
-        await rasterText(ctx, rastered, clip, state);
-      } else if (!whole) {
-        whole = true;
-        await rasterText(ctx, rastered, undefined, state);
-      }
-      continue;
-    }
-    const lang = cmd.runs[item.glyphs[0].g.run].lang;
-    const key = lang?.toLowerCase();
-    if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
-    const mark = lang && lang.toLowerCase() !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
-    if (mark !== open) {
-      if (open) ctx.out.op('EMC');
-      if (mark) ctx.out.op('BDC', '/Span', writeDict({ Lang: pdfText(mark) }));
-      open = mark;
-    }
-    await writeSegment(ctx, item, cmd, dx, dy, state);
-  }
-  if (open) ctx.out.op('EMC');
+  await writeTextItems(ctx, items, cmd, dx, dy, written, state);
 
   const { decorations } = cachedPaintRuns(laid, cmd.runs, {});
   const rules: PathDrawCommand[] = decorations.map((d) => ({
@@ -216,4 +188,42 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
     fill: d.fill as CommandFill,
   }));
   await writeCommands(ctx, rules, state);
+}
+
+async function writeTextItems(
+  ctx: PageCtx,
+  items: readonly TextItem[],
+  cmd: TextDrawCommand,
+  dx: number,
+  dy: number,
+  written: boolean,
+  state: DrawState,
+): Promise<void> {
+  const languageOf = (item: (typeof items)[number]) =>
+    'glyphs' in item ? cmd.runs[item.glyphs[0].g.run].lang : item.lang;
+  const languages = new Set(items.map((item) => languageOf(item)?.toLowerCase()));
+  const whole = !written && languages.size === 1;
+  const rastered = withoutRules(cmd);
+  let open: string | undefined;
+  for (const item of items) {
+    const lang = languageOf(item);
+    const key = lang?.toLowerCase();
+    if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
+    const mark = key !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
+    if (mark?.toLowerCase() !== open?.toLowerCase()) {
+      if (open) ctx.out.op('EMC');
+      if (mark) ctx.out.op('BDC', '/Span', writeDict({ Lang: pdfText(mark) }));
+      open = mark;
+    }
+    if ('glyphs' in item) await writeSegment(ctx, item, cmd, dx, dy, state);
+    else if ('command' in item) await writeCommands(ctx, [item.command], state);
+    else if (whole) {
+      await rasterText(ctx, rastered, undefined, state);
+      break;
+    } else {
+      const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
+      await rasterText(ctx, rastered, clip, state);
+    }
+  }
+  if (open) ctx.out.op('EMC');
 }

@@ -81,6 +81,12 @@ function rastered(): { text: TextDrawCommand; clip: GroupDrawCommand['clip'] }[]
 }
 
 describe('text in a face with no font file and no outlines', () => {
+  it('marks fallback images with their own language and leaves the catalog language unset for mixed text', async () => {
+    const { s } = await render(textCmd([run('Ab', 'sans-serif', { lang: 'fr' }), run('Cd', CANVAS, { lang: 'ja' })]));
+    expect(s).toMatch(/EMC\n\/Span <<\/Lang \(ja\)>> BDC[\s\S]*? Do\n/);
+    expect(s.match(/\/Lang /g)).toHaveLength(2);
+  });
+
   it('uses the raster hook when outline lookup throws', async () => {
     const { bytes } = await writePdf(
       [{ width: 300, height: 200, commands: [textCmd([run('Hi', CANVAS)])] }],
