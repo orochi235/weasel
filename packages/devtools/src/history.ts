@@ -16,7 +16,7 @@ export function followHistory(client: DevtoolsClient, rootId: string): HistoryFo
   let historyEntries = false;
   let last: Promise<unknown> = Promise.resolve();
 
-  const readOnce = async (): Promise<DevtoolsHistorySlice> => {
+  const readOnce = async (historyEntries: boolean): Promise<DevtoolsHistorySlice> => {
     const slice = await client.request(rootId, { type: 'get-history', cursor, ...(historyEntries ? { historyEntries } : {}) });
     cursor = slice.cursor;
     return slice;
@@ -24,7 +24,9 @@ export function followHistory(client: DevtoolsClient, rootId: string): HistoryFo
 
   return {
     read() {
-      const next = last.then(readOnce, readOnce);
+      const entries = historyEntries;
+      const read = () => readOnce(entries);
+      const next = last.then(read, read);
       last = next.catch(() => undefined);
       return next;
     },

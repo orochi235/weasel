@@ -33,8 +33,12 @@ export function createPortTransport(tabId: number, connect: (name: string) => Po
    */
   const asked = new Map<number, { requestId: number; rootId: string }>();
   let nextId = 1;
+  const notify = (message: PageMessage): void => {
+    const session = yo?.session;
+    listeners.emit(session === undefined ? message : { ...message, session });
+  };
   const answer = (requestId: number, message = 'weasel devtools: the connection to the page restarted'): void =>
-    listeners.emit({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
+    notify({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
   const answerAll = (message?: string): void => {
     const lost = [...asked.values()];
     asked.clear();
@@ -58,7 +62,7 @@ export function createPortTransport(tabId: number, connect: (name: string) => Po
     port = null;
     p.disconnect();
     answerAll(message);
-    listeners.emit({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message });
+    notify({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId: null, message });
   };
 
   const open = (): PortLike | null => {

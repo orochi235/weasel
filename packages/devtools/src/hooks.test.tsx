@@ -21,6 +21,19 @@ function deferred<T>() {
 }
 
 describe('useRootQuery', () => {
+  it('reads again when dependencies are added and removed', async () => {
+    const { result, rerender } = renderHook(
+      ({ filter }: { filter?: string }) =>
+        useRootQuery(quietClient, 'root', ['scene'], async () => filter ?? 'all', filter ? [filter] : []),
+      { initialProps: {} },
+    );
+    await waitFor(() => expect(result.current.data).toBe('all'));
+    rerender({ filter: 'selected' });
+    await waitFor(() => expect(result.current.data).toBe('selected'));
+    rerender({});
+    await waitFor(() => expect(result.current.data).toBe('all'));
+  });
+
   it('drops the previous answer when a dependency changes', async () => {
     const reads = new Map([['a', deferred<string>()], ['b', deferred<string>()]]);
     const { result, rerender } = renderHook(

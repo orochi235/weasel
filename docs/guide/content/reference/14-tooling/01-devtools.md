@@ -148,7 +148,7 @@ type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
 
 | Function | From | Carries |
 |---|---|---|
-| `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and each `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
+| `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and a matching `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
 | `createInPageTransports()` | `/protocol` | Both ends within one page, `{ page, panel }`. Delivery is a direct, synchronous call. |
 | `createWindowPageTransport(target?)` | `/protocol` | The page's end over `target.postMessage`; `target` defaults to `window`. |
 | `createWindowPanelTransport(target?)` | `/protocol` | The panel's end over `postMessage`, what a content script uses to reach the page. |
@@ -177,7 +177,7 @@ The panel tab appears once any frame has a hook. Roots of frames other than the 
 |---|---|
 | `{ type: 'yo', protocol, session? }` | Opens a session. A second `yo` is a new panel instance: what the last one laid over the canvases goes. |
 | `{ type: 'bye', protocol, session? }` | The panel is closing: drop its overlays and highlight and stop tracing for it. A `bye` naming another session closes nothing. |
-| a `DevtoolsRequest` | `{ protocol, requestId, rootId }` plus one of the requests below. |
+| a `DevtoolsRequest` | `{ protocol, requestId, rootId, session? }` plus one of the requests below. A request naming another session is ignored. Untagged requests remain supported for older panels. |
 
 | `PageMessage` | Meaning |
 |---|---|
@@ -247,7 +247,7 @@ function connectDevtools(transport: PanelTransport): DevtoolsClient; // created 
 | `state()` | `DevtoolsClientState`: `status` (`'connecting'`, `'connected'`, `'error'`, or `'closed'`), `kitVersion`, `roots`, `error`. |
 | `subscribe(listener)` | Hears each change to `state()`. |
 | `onChanged(listener)` | Hears `changed` notices as `(rootId, areas)`. |
-| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, and root. Resolves to `DevtoolsResultMap[type]`; rejects with the page's message. |
+| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, root, and session. Resolves to `DevtoolsResultMap[type]`; rejects with the page's message. |
 | `open()` | Says `yo` with a fresh session and listens. No `sup` within 5 seconds leaves it in `'error'`, rejecting what is pending. Callable again after `close()`. |
 | `close()` | Says `bye` and stops listening; pending requests reject. It closes even when sending the `bye` throws. |
 
@@ -305,12 +305,14 @@ the selection's move, resize, and rotate, in the `contribution` slot.
 | `ActionTable` | `actions` | Each registered action: bindings, required deps, and whether it is enabled now. |
 | `RouteTable` | `routes`, `slots` | Every route those bind, with owner, slot, modifiers, and specificity. |
 | `ConflictTable` | `conflicts` | Routes more than one binding claims, as a tie or a shadow. |
-| `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
+| `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?`, `resolve?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
 | `RegistryBrowser` | `categories`, `selected`, `onSelectionChange`, `detail`, `defaultOpen?`, `filter?`, `onFilterChange?` | A filterable list of categories beside a detail pane; the Registry tab is built on it. |
 | `GestureRoute` | `route` | A dispatcher route drawn as a chain of badges; `gestureRouteSegments(route)` gives the segments. |
 
-`ResolutionView` resolves a synthesized input against a stub dep registry, so a row whose target is a predicate, or
-whose verdict is a `disabled` reason, carries a `?`: the live canvas may differ. `slottedTools` and
+Pass `resolve` to evaluate the synthesized input against a live canvas, for example with
+`input => canvas.resolveAll(input, { evaluateShadowed: true })`. The view still marks predicates that
+may need more than the synthesized hit provides. The standalone view uses a stub dep registry and also
+marks disabled reasons that may differ on a live canvas. `slottedTools` and
 `toolSetSignature` are the helpers `useToolReflection` is built on.
 
 ## In production

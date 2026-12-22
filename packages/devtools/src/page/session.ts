@@ -145,6 +145,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
         return close();
       }
       if (!greeted) return fail(requestId, 'send yo before any request');
+      if (message.session !== undefined && message.session !== tag) return;
       const root = host.root(message.rootId);
       if (!root) return fail(requestId, `no root "${message.rootId}"`);
       let result: DevtoolsResult;

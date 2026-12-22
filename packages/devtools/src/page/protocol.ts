@@ -24,7 +24,7 @@ export interface DevtoolsRootInfo {
 export type DevtoolsOverlays = Partial<Record<DebugFeature, boolean>>;
 
 /** A request a panel sends about one root. */
-export type DevtoolsRequest = { protocol: number; requestId: number; rootId: string } & (
+export type DevtoolsRequest = { protocol: number; requestId: number; rootId: string; session?: string } & (
   | { type: 'get-children'; nodeId?: string }
   | { type: 'get-node'; nodeId: string }
   | { type: 'get-state' }
@@ -43,7 +43,7 @@ export type DevtoolsRequest = { protocol: number; requestId: number; rootId: str
 /**
  * Every message a panel sends the page. `session` names the connection a `yo` opens: the page tags every message
  * it sends that connection with it, so a panel sharing a channel with another hears only its own, and a `bye`
- * naming another connection closes nothing. A `yo` or `bye` without one is any panel's, as before.
+ * naming another connection closes nothing. An untagged `bye` closes only an untagged connection.
  */
 export type PanelMessage =
   | { type: 'yo'; protocol: number; session?: string }

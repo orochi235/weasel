@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-export { useGestureDispatcher } from './interactions/dispatcher/useGestureDispatcher';
+export { useGestureDispatcher, type LiveBindingResolver } from './interactions/dispatcher/useGestureDispatcher';
 export { usePageActions } from './interactions/dispatcher/usePageActions';
 export { useControlDrags, type StartControlDrag } from './interactions/controlDrag/useControlDrags';
 export type { ControlDragPress } from './interactions/controlDrag/controlDragInput';

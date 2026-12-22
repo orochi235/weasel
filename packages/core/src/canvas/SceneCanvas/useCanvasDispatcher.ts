@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createDispatcher, type ActionsRegistry, type Dispatcher } from '@weasel-js/routing';
+import type { SceneCanvasApi } from '../canvasExtension';
 import type { GestureSource } from '../gestureBounds';
 import { createDispatcherPreviewSources, createGestureSource } from './dispatcherGestureBounds';
 import { publishPreviews } from '../publishPreviews';
@@ -15,6 +16,8 @@ import type { Scene } from 'core/scene/types';
  */
 export function useCanvasDispatcher(registry: ActionsRegistry | null, scene: Scene<unknown, string, unknown>): {
   dispatcher: Dispatcher;
+  resolveAll: SceneCanvasApi['resolveAll'];
+  resolverRef: RefObject<SceneCanvasApi['resolveAll'] | null>;
   /** In-flight preview ids, nascent-insert bounds, and the pump signal. */
   gestureSource: GestureSource;
   /** Ids whose committed paint an in-flight ghost hides. */
@@ -30,10 +33,13 @@ export function useCanvasDispatcher(registry: ActionsRegistry | null, scene: Sce
     });
   }
   const dispatcher = dispatcherRef.current;
+  const resolverRef = useRef<SceneCanvasApi['resolveAll'] | null>(null);
+  const resolveAll = useCallback<SceneCanvasApi['resolveAll']>((input, options) =>
+    resolverRef.current?.(input, options) ?? [], []);
   const [gestureSource] = useState(() => createGestureSource(() => dispatcherRef.current));
   const [{ previewIdsExtra, previewPoseExtra }] = useState(
     () => createDispatcherPreviewSources(() => dispatcherRef.current),
   );
   useEffect(() => publishPreviews(scene, dispatcher), [scene, dispatcher]);
-  return { dispatcher, gestureSource, previewIdsExtra, previewPoseExtra };
+  return { dispatcher, resolveAll, resolverRef, gestureSource, previewIdsExtra, previewPoseExtra };
 }
