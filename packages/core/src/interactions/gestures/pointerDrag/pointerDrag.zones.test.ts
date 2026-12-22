@@ -3,6 +3,9 @@ import { renderHook } from '@testing-library/react';
 import { useDragHandle, useDropZone, type DragPayload, type DropZoneOptions } from './pointerDrag';
 
 beforeAll(() => {
+  if (!('elementsFromPoint' in document)) {
+    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, writable: true, value: () => [] });
+  }
   if (!('elementFromPoint' in document)) {
     Object.defineProperty(document, 'elementFromPoint', { configurable: true, writable: true, value: () => null });
   }
@@ -22,6 +25,7 @@ function firePointer(type: string, clientX: number, clientY: number) {
 function zone(el: HTMLElement, opts: DropZoneOptions) {
   const { result } = renderHook(() => useDropZone<HTMLElement>(opts));
   result.current(el);
+  return () => result.current(null);
 }
 
 function press(handle: { onPointerDown: (e: React.PointerEvent<HTMLElement>) => void }, source: HTMLElement, target: Element = source) {
@@ -127,6 +131,7 @@ describe('the default drag ghost', () => {
     press(result.current, src);
     firePointer('pointermove', 100, 60);
     const ghost = host.lastElementChild as HTMLElement;
+    expect(ghost.style.boxSizing).toBe('border-box');
     expect(ghost.style.width).toBe('40px');
     expect(ghost.style.height).toBe('10px');
     firePointer('pointerup', 100, 60);
@@ -187,4 +192,98 @@ describe('the default ghost', () => {
     firePointer('pointerup', 40, 0);
     expect(radio.checked).toBe(true);
   });
+});
+
+it('enters a zone on the crossing move and exits once when the zone detaches', () => {
+  const source = document.body.appendChild(document.createElement('div'));
+  const target = document.body.appendChild(document.createElement('div'));
+  const onOver = vi.fn();
+  const onMove = vi.fn();
+  const detach = zone(target, { accepts: () => true, onDrop: vi.fn(), onOver, onMove });
+  const hit = vi.spyOn(document, 'elementFromPoint').mockReturnValue(target);
+  const { result } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  press(result.current, source);
+  firePointer('pointermove', 30, 0);
+  expect(onOver.mock.calls).toEqual([[true]]);
+  expect(onMove).toHaveBeenCalledOnce();
+  detach();
+  target.remove();
+  hit.mockReturnValue(null);
+  firePointer('pointerup', 30, 0);
+  expect(onOver.mock.calls).toEqual([[true], [false]]);
+});
+
+it('looks below hit-testable ghost descendants for hover and drop', () => {
+  const source = document.body.appendChild(document.createElement('div'));
+  const target = document.body.appendChild(document.createElement('div'));
+  const ghost = document.createElement('div');
+  const badge = ghost.appendChild(document.createElement('span'));
+  badge.style.pointerEvents = 'auto';
+  const onOver = vi.fn();
+  const onDrop = vi.fn();
+  const detach = zone(target, { accepts: () => true, onDrop, onOver });
+  vi.spyOn(document, 'elementFromPoint').mockReturnValue(badge);
+  vi.spyOn(document, 'elementsFromPoint').mockReturnValue([badge, ghost, target]);
+  const { result } = renderHook(() => useDragHandle(
+    () => ({ kind: 'item', ids: ['a'] }), { createGhost: () => ghost },
+  ));
+  press(result.current, source);
+  firePointer('pointermove', 30, 0);
+  expect(onOver).toHaveBeenCalledWith(true);
+  firePointer('pointerup', 30, 0);
+  expect(onDrop).toHaveBeenCalledOnce();
+  detach();
+});
+
+it.each([true, false])('routes a nested press when the inner handle accepts it: %s', (accepts) => {
+  const outer = document.body.appendChild(document.createElement('div'));
+  const inner = outer.appendChild(document.createElement('div'));
+  const payload = { kind: 'item', ids: ['a'] };
+  const innerPayload = vi.fn(() => accepts ? payload : null);
+  const outerPayload = vi.fn(() => payload);
+  const innerHandle = renderHook(() => useDragHandle(innerPayload));
+  const outerHandle = renderHook(() => useDragHandle(outerPayload));
+  press(innerHandle.result.current, inner);
+  press(outerHandle.result.current, outer, inner);
+  firePointer('pointermove', 30, 0);
+  expect(innerPayload).toHaveBeenCalledOnce();
+  expect(outerPayload).toHaveBeenCalledTimes(accepts ? 0 : 1);
+  const ghost = document.body.lastElementChild!;
+  expect(ghost).not.toBe(outer);
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  expect(ghost.isConnected).toBe(false);
+  firePointer('pointercancel', 30, 0);
+});
+
+it.each(['getPayload', 'createGhost'] as const)('abandons activation when %s removes the source', (callback) => {
+  const source = document.body.appendChild(document.createElement('div'));
+  const ghost = document.createElement('div');
+  const payload = { kind: 'item', ids: ['a'] };
+  const removeSource = () => {
+    handle.unmount();
+    source.remove();
+  };
+  const handle = renderHook(() => useDragHandle(() => {
+    if (callback === 'getPayload') removeSource();
+    return payload;
+  }, {
+    createGhost: () => {
+      if (callback === 'createGhost') removeSource();
+      return ghost;
+    },
+  }));
+  press(handle.result.current, source);
+  firePointer('pointermove', 30, 0);
+  expect(ghost.isConnected).toBe(false);
+  const click = vi.fn();
+  source.addEventListener('click', click);
+  source.click();
+  expect(click).toHaveBeenCalledOnce();
+
+  const next = document.body.appendChild(document.createElement('div'));
+  const nextHandle = renderHook(() => useDragHandle(() => payload, { createGhost: () => ghost }));
+  press(nextHandle.result.current, next);
+  firePointer('pointermove', 30, 0);
+  expect(ghost.isConnected).toBe(true);
+  firePointer('pointercancel', 30, 0);
 });
