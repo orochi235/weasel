@@ -15,14 +15,14 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Select } from '@weasel-js/ui/components/Select';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
+import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
+import { StartColor } from './StartColor';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
@@ -167,7 +167,6 @@ function StoatEditor() {
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
-  const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -204,16 +203,7 @@ function StoatEditor() {
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-        <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
-          <Slider
-            className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
-          />
-        </Field>
+        <StartColor key={documentKey} scene={scene} id={ID.start} />
         <Field orientation="row" label="Grid">
           <Select
             width="fit"
