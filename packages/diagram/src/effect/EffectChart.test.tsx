@@ -216,12 +216,12 @@ it('passes a custom look’s placed pages and page fill to the view', () => {
     return {
       ...drawn,
       data: { ...drawn.data, pages: [{ id: 'one', width: 200, height: 100 }, { id: 'two', width: 150, height: 100 }] },
-      scene: { ...drawn.scene, theme: { ...LOOK_THEME, page: { color: '#123456' } } },
+      scene: { ...drawn.scene, theme: { ...LOOK_THEME, page: '#123456' } },
     };
   };
   const { rerender } = render(<EffectChart pipeline={pipeline} look={look} />);
   const pages = seen.at(-1)?.pages;
-  expect(pages).toMatchObject({ placed: [{ id: 'one' }, { id: 'two' }], fill: { color: '#123456' } });
+  expect(pages).toMatchObject({ placed: [{ id: 'one' }, { id: 'two' }], fill: '#123456' });
   rerender(<EffectChart pipeline={pipeline} look={look} run={{ stages: {} }} />);
   expect(seen.at(-1)?.pages).toBe(pages);
 });
