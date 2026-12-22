@@ -72,7 +72,7 @@ function repair(
   current: ReturnType<typeof arrangement>, bundleOf: Bundle,
 ): Map<string, HeldRoute> | undefined {
   const fresh = new Map<string, Vec2[]>();
-  const crossings = new SegmentIndex(new Map());
+  const crossings = new SegmentIndex(true);
   for (const edge of input.edges) crossings.add(edge.id, routes.get(edge.id)?.full ?? fallback(edge));
   for (const edge of current.crossing) {
     const full = routeEdge(edge, { ...current.ctx, crossings });

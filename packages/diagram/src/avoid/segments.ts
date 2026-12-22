@@ -34,7 +34,11 @@ export class SegmentIndex {
   private readonly hash = new SpatialHash<RouteSegment>();
   private readonly scratch: RouteSegment[] = [];
 
-  constructor(private readonly replaceable?: Map<string, RouteSegment[]>) {}
+  private readonly replaceable: Map<string, RouteSegment[]> | undefined;
+
+  constructor(trackRoutes = false) {
+    if (trackRoutes) this.replaceable = new Map();
+  }
 
   replace(edge: string, points: readonly Vec2[]): void {
     for (const segment of this.replaceable?.get(edge) ?? []) this.hash.remove(segment, boxOf(segment));
