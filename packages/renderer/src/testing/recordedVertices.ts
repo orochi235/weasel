@@ -42,6 +42,10 @@ export function recordVertexState() {
           vao = args[0] as object | null;
           if (vao && !layouts.has(vao)) layouts.set(vao, new Map());
           break;
+        case 'deleteVertexArray':
+          if (vao === args[0]) vao = null;
+          layouts.delete(args[0] as object);
+          break;
         case 'vertexAttribPointer': {
           if (!buffer) break;
           const stride = (args[4] as number) / Float32Array.BYTES_PER_ELEMENT || (args[1] as number);

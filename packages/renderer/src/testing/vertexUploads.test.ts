@@ -63,3 +63,17 @@ it('keeps the layout used by each draw of a streaming buffer', () => {
   }
   expect(createUploadTracker(recorder).uploads().map(({ stride }) => stride)).toEqual([2, 3]);
 });
+
+it('restores the default layout when the bound vertex array is deleted', () => {
+  const recorder = createGLRecorder();
+  const { gl } = recorder;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(6), gl.DYNAMIC_DRAW);
+  const temporary = gl.createVertexArray();
+  gl.bindVertexArray(temporary);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.deleteVertexArray(temporary);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  expect(createUploadTracker(recorder).uploads()[0].stride).toBe(2);
+});
