@@ -151,7 +151,6 @@ export function buildKeyframeLayer(
     played: cfg.played,
     clip,
   };
-  const snapRadiusPx = (ctx: LayerCtx): number => cfg.snapRadiusPx ?? kitSnapRadiusPx(ctx.kitSettings);
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
     return keyframeMarks(state, ctx, looks);
