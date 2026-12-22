@@ -78,7 +78,6 @@ export function MenuButton<T extends string = string>({
 }: MenuButtonProps<T>) {
   const off = useDisabled({ disabled, disabledReason }).disabled;
   const held = useButtonAccess({ disabled, disabledReason, holdsValue: current === true }).state !== 'enabled';
-  const trigger = useMenuTrigger(portalContainer, held);
   // A row runs the `onAction` of the latest render, not the one the menu opened under.
   const latestAction = useLatest(onAction);
   const triggerButtonRef = trigger.button;
@@ -106,6 +105,7 @@ export function MenuButton<T extends string = string>({
     })) : null,
     [items, latestAction],
   );
+  const trigger = useMenuTrigger(portalContainer, held, typeof entries === 'function' ? undefined : entries ?? fromItems ?? undefined);
   const build = (): ReadonlyArray<MenuEntry> =>
     typeof entries === 'function' ? entries() : entries ?? fromItems ?? [];
   return (

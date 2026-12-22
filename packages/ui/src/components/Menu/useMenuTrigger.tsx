@@ -37,7 +37,7 @@ export interface MenuTrigger {
 /** The opening logic of a button that opens a DOM menu: placement under the button, a press on the open button
  *  closing it for good, and focus coming back to the button when it closes. While `held`, as when the button is
  *  disabled, an open menu closes and none opens. */
-export function useMenuTrigger(portalContainer?: Element | null, held = false): MenuTrigger {
+export function useMenuTrigger(portalContainer?: Element | null, held = false, entries?: readonly MenuEntry[]): MenuTrigger {
   const [open, setOpen] = useState<OpenMenu | null>(null);
   if (held && open !== null) setOpen(null);
   // Opened silently: it takes focus only once the reader moves focus into it.
@@ -89,7 +89,7 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false): 
   }, [heldNow, show]);
 
   const portal = open && target
-    ? createPortal(<OpenPanels key={open.seq} open={open} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
+    ? createPortal(<OpenPanels key={open.seq} open={entries === undefined ? open : { ...open, entries }} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
     : null;
   return { button, id, open: open !== null, show, close, press, click, anchor, portal };
 }
