@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { EffectPipeline, EffectStage } from '../types';
+import { createPass } from './pass';
 import { runPipeline } from './runPipeline';
 
 import type { EffectEvaluators } from './types';
@@ -216,4 +217,13 @@ it('rejects an aborted run that has no stages to evaluate', async () => {
   await expect(runPipeline({ stages: [], wires: [] }, {
     evaluators: {}, signal: AbortSignal.abort(),
   })).rejects.toMatchObject({ name: 'AbortError' });
+});
+
+it('steps dependent stages in order when both steps are requested together', async () => {
+  const pass = createPass({
+    stages: [stage('source', 'two'), stage('sink', 'double', ['in'])],
+    wires: [wire('source', 'sink')],
+  }, { evaluators: EVAL });
+  expect(await Promise.all([pass.step(), pass.step()])).toEqual(['source', 'sink']);
+  pass.dispose();
 });

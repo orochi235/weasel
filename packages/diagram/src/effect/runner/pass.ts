@@ -126,19 +126,26 @@ export function createPass(pipeline: EffectPipeline, opts: RunPipelineOptions): 
     }
   };
 
+  const advance = async (): Promise<string | undefined> => {
+    signal.throwIfAborted();
+    while (queue.length > 0) {
+      const stage = stages.get(queue.shift()!)!;
+      const inputs = inputsOf(stage);
+      if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
+      await evaluate(stage, inputs);
+      signal.throwIfAborted();
+      return stage.id;
+    }
+    return undefined;
+  };
+  let tail = Promise.resolve();
+
   return {
     get run() { return run; },
-    async step() {
-      signal.throwIfAborted();
-      while (queue.length > 0) {
-        const stage = stages.get(queue.shift()!)!;
-        const inputs = inputsOf(stage);
-        if ((stage.inputs?.length ?? 0) > 0 && Object.keys(inputs).length === 0) continue;
-        await evaluate(stage, inputs);
-        signal.throwIfAborted();
-        return stage.id;
-      }
-      return undefined;
+    step() {
+      const next = tail.then(advance);
+      tail = next.then(() => {}, () => {});
+      return next;
     },
     dispose() {
       const given = new Set(Object.values(sources));
