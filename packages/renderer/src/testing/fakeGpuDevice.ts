@@ -37,8 +37,13 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const buffers: FakeGpuObject[] = [];
   const textures: FakeGpuObject[] = [];
   const passCalls: unknown[][] = [];
-  let lose!: (info: GPUDeviceLostInfo) => void;
-  const lost = new Promise<GPUDeviceLostInfo>((resolve) => { lose = resolve; });
+  let isLost = false;
+  let settleLost!: (info: GPUDeviceLostInfo) => void;
+  const lost = new Promise<GPUDeviceLostInfo>((resolve) => { settleLost = resolve; });
+  const lose = (reason: GPUDeviceLostReason, message: string): void => {
+    isLost = true;
+    settleLost({ reason, message });
+  };
   const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
   const state = { failMaps: false, failPipelines: false };
   const events = new EventTarget();
@@ -55,7 +60,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     return {
       size: desc.size, usage: desc.usage,
       destroy: () => { record.destroyed = true; },
-      mapAsync: () => (state.failMaps ? Promise.reject(new DOMException('lost', 'OperationError')) : Promise.resolve()),
+      mapAsync: () => (isLost || state.failMaps ? Promise.reject(new DOMException('lost', 'OperationError')) : Promise.resolve()),
       getMappedRange: () => bytes,
       unmap: () => {},
     } as unknown as GPUBuffer;
@@ -97,7 +102,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     popErrorScope: () => (scopes.length === 0
       ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
       : Promise.resolve(scopes.pop()?.error ?? null)),
-    destroy: () => { lose({ reason: 'destroyed', message: 'destroyed' } as GPUDeviceLostInfo); },
+    destroy: () => { lose('destroyed', 'destroyed'); },
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
     dispatchEvent: events.dispatchEvent.bind(events),
@@ -117,7 +122,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   return {
     device, context, contextOf, canvas, buffers, textures, passCalls,
-    lose: (reason = 'unknown') => lose({ reason, message: 'lost' } as GPUDeviceLostInfo),
+    lose: (reason = 'unknown') => lose(reason as GPUDeviceLostReason, 'lost'),
     get failMaps() { return state.failMaps; },
     set failMaps(v) { state.failMaps = v; },
     get failPipelines() { return state.failPipelines; },

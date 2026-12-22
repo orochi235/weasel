@@ -54,3 +54,11 @@ it('routes pipeline errors past scopes with other filters', async () => {
   expect(await fake.device.popErrorScope()).toBeNull();
   expect(await fake.device.popErrorScope()).toMatchObject({ message: 'invalid pipeline' });
 });
+
+it.each(['lose', 'destroy'] as const)('rejects buffer mapping after %s', async (end) => {
+  const fake = fakeGpuDevice();
+  const buffer = fake.device.createBuffer({ size: 4, usage: 1 });
+  if (end === 'lose') fake.lose();
+  else fake.device.destroy();
+  await expect(buffer.mapAsync(1)).rejects.toThrow();
+});
