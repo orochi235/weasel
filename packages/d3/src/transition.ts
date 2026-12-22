@@ -269,7 +269,10 @@ function makeStage<TData, TPose>(
   let seeds = new Map<NodeId, Seed<TPose>>();
   const keys = ids.map((id) => transitionCancelKey(scene, name, id));
   // Interrupted on a node: this transition and those chained after it, not a sibling chained off the same one.
-  const stops = ids.map((_, i) => (): void => stage.cancelItem(i, true));
+  const stops = ids.map((_, i) => (): void => {
+    if (presentIn(ctx, i)) stage.cancelItem(i, true);
+    else stage.root.cancelItem(i);
+  });
   const runs = createItemRuns(ctx.animator, keys, stops, nextOrder++);
 
   const present = (i: number): boolean => presentIn(ctx, i);
