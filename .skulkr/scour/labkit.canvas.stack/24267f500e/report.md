@@ -4,8 +4,8 @@ Repeated blind reviews of the area `labkit.canvas.stack` (11 files, 1246 lines) 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report labkit.canvas.stack` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Stopped: D25 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report labkit.canvas.stack` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       14 |   6 |       20 |  12 |   7 |       26.9 |    6.9 |    26.1% | $0.41 |    $0.04 |     2.9 |
 |   4 | codex  |       12 |   2 |       22 |   9 |   8 |       25.8 |    3.8 |    13.8% | $0.37 |    $0.05 |     2.5 |
 |   5 | codex  |       11 |   2 |       24 |  11 |   4 |       36.1 |   12.1 |    17.9% | $0.33 |    $0.06 |     2.2 |
+|   6 | codex  |        5 |   5 |       29 |  16 |   4 |       55.7 |   26.7 |    25.5% | $0.33 |    $0.06 |     1.1 |
+|   7 | codex  |        5 |   1 |       30 |  13 |   8 |       39.1 |    9.1 |    17.4% | $0.32 |    $0.07 |     1.0 |
+|   8 | codex  |        9 |   4 |       34 |  15 |   7 |       48.1 |   14.1 |    18.6% | $0.39 |    $0.07 |     1.4 |
+|   9 | codex  |        6 |   2 |       36 |  17 |   5 |       61.7 |   25.7 |    20.6% | $0.36 |    $0.08 |     1.2 |
+|  10 | codex  |        7 |   0 |       36 |  15 |   6 |       52.9 |   16.9 |    16.4% | $0.33 |    $0.09 |     1.2 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       24 |       36.6 |   12.6 |    18.5% |       – |
-| all sources | Chao2     |         6 |       24 |        5.0 |   12.6 |    18.5% |       – |
+| codex       | Chao2     |         5 |       12 |       15.2 |    3.2 |    10.0% |       – |
+| all sources | Chao2     |        11 |       36 |       10.0 |   17.0 |    16.5% |       – |
 
 ## Defects
 
@@ -61,3 +66,15 @@ Each source's column counts the occasions that found the defect.
 | D22 | Orbit misses viewport size changes caused by CSS transforms.                                                                              | packages/labkit/src/canvas/Orbit.tsx:127 (Orbit)                                                        |     4 |     1 | low      |
 | D23 | A relayed wheel event can reach a common ancestor twice.                                                                                  | packages/labkit/src/canvas/CameraWheelContext.ts:26 (useCameraWheelSlot)                                |     5 |     1 | low      |
 | D24 | HostActions leaves its dispatcher attached to a replaced host.                                                                            | packages/labkit/src/canvas/HostActions.tsx:48 (HostDispatch)                                            |     5 |     1 | medium   |
+| D25 | A 2D camera with no tap callback still captures clicks                                                                                    | packages/labkit/src/canvas/CameraInput.tsx:236 (CameraDispatch)                                         |     6 |     5 | medium   |
+| D26 | Orbit applies its touch policy to overlay controls                                                                                        | packages/labkit/src/canvas/Orbit.tsx:113 (Orbit)                                                        |     6 |     4 | medium   |
+| D27 | A mounted camera can leave the trial's wheel slot empty                                                                                   | packages/labkit/src/canvas/CameraWheelContext.ts:64 (useCameraWheelSlot)                                |     6 |     4 | medium   |
+| D28 | Replacing the orbit viewport resets its zoom reference                                                                                    | packages/labkit/src/canvas/Orbit.tsx:243 (OrbitDispatch)                                                |     6 |     4 | medium   |
+| D29 | HostActions drops pointer opt-in when it joins a camera                                                                                   | packages/labkit/src/canvas/HostActions.tsx:53 (CameraJoin)                                              |     6 |     4 | medium   |
+| D30 | A forwarded wheel can be consumed by an ancestor before it reaches the camera.                                                            | packages/labkit/src/canvas/CameraWheelContext.ts:24 (copyForCamera)                                     |     7 |     3 | medium   |
+| D31 | An unclaimed annotation wheel skips a scrollable element under the annotation.                                                            | packages/labkit/src/canvas/CameraWheelContext.ts:56 (useCameraWheelSlot)                                |     8 |     1 | medium   |
+| D32 | A contribution without pointer bindings turns on pointer capture.                                                                         | packages/labkit/src/canvas/CameraInput.tsx:236 (CameraDispatch)                                         |     8 |     1 | medium   |
+| D33 | HostActions can join a registry other than the camera's.                                                                                  | packages/labkit/src/canvas/HostActions.tsx:109 (HostActions)                                            |     8 |     2 | medium   |
+| D34 | Orbit detaches its public host ref on ordinary camera updates.                                                                            | packages/labkit/src/canvas/Orbit.tsx:158 (Orbit)                                                        |     8 |     1 | low      |
+| D35 | A nested camera's pointer move is also published as a move of the outer camera.                                                           | packages/labkit/src/canvas/CameraInput.tsx:277 (usePublishPointer)                                      |     9 |     2 | medium   |
+| D36 | CameraInput leaves its touch claims on a host element that has been replaced.                                                             | packages/labkit/src/canvas/CameraInput.tsx:251 (CameraDispatch)                                         |     9 |     1 | medium   |

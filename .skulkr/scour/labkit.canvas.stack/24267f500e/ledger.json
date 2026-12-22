@@ -70,6 +70,61 @@
    "at": "2026-12-05T22:00:27.947Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.33304090000000003,
+   "minutes": 1.1024666666666667,
+   "at": "2026-12-20T16:31:12.190Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3178903,
+   "minutes": 1.0265833333333334,
+   "at": "2026-12-20T16:32:14.461Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3897602,
+   "minutes": 1.4460833333333334,
+   "at": "2026-12-20T16:33:41.940Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.35650709999999997,
+   "minutes": 1.2097000000000002,
+   "at": "2026-12-20T16:34:55.230Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3332368,
+   "minutes": 1.21465,
+   "at": "2026-12-20T16:36:08.889Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -611,6 +666,304 @@
      5
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "A 2D camera with no tap callback still captures clicks",
+   "where": "packages/labkit/src/canvas/CameraInput.tsx:236 (CameraDispatch)",
+   "severity": "medium",
+   "scenario": "An embedded CanvasStack disables drag and touch pinch and supplies no onHitTest, leaving tap at its default. CameraDispatch still enables the pointer channel and registers a click action whose callback does nothing. A press on non-control overlay content can be captured by the host, taking the click from the original target even though the camera has no tap work.",
+   "size": "function",
+   "cause": "tap routing ignores callback presence",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Orbit applies its touch policy to overlay controls",
+   "where": "packages/labkit/src/canvas/Orbit.tsx:113 (Orbit)",
+   "severity": "medium",
+   "scenario": "Embed Orbit in a scrolling page with its default gestures, no separate viewport, and an overlay button. A finger starting on the button cannot scroll the page because the orbit wrapper is in its touch-action chain and declares none. The canvas guide requires the policy on the drawing surface and excludes overlays.",
+   "fix": [
+    "packages/labkit/src/canvas/Orbit.less"
+   ],
+   "size": "design",
+   "cause": "touch policy attached to scene and overlay wrapper",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A mounted camera can leave the trial's wheel slot empty",
+   "where": "packages/labkit/src/canvas/CameraWheelContext.ts:64 (useCameraWheelSlot)",
+   "severity": "medium",
+   "scenario": "Mount a camera while an already active sibling input scope holds focus, or replace Orbit's viewport while its scope is inactive and it is the only camera on the slot. Registration adds the forwarder to the array, but claim returns without filling the empty slot. An annotation wheel then goes through the no-camera path until the camera is activated directly, despite a camera being mounted.",
+   "size": "line",
+   "cause": "fallback installed only during removal",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Replacing the orbit viewport resets its zoom reference",
+   "where": "packages/labkit/src/canvas/Orbit.tsx:243 (OrbitDispatch)",
+   "severity": "medium",
+   "scenario": "Use Orbit without home and read its published CameraView at distance 10, then dolly to distance 5. Its zoom reads 200%. Replace the viewport element, for example when switching the layout of a split pane. The new hostRef rebuilds camera3d and zoomView, and orbitZoomView starts its opening-distance cache at 5, so the same camera pose reads 100%.",
+   "size": "function",
+   "cause": "zoom baseline lifetime tied to input element",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/canvas/orbitZoom.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "HostActions drops pointer opt-in when it joins a camera",
+   "where": "packages/labkit/src/canvas/HostActions.tsx:53 (CameraJoin)",
+   "severity": "medium",
+   "scenario": "Mount HostActions with pointer enabled and a drag action on the same element as a CanvasStack configured with drag, touch pinch, tap and home disabled. The action is registered, but CameraJoin ignores pointer and the camera dispatcher leaves its pointer channel off. The same action receives presses on a separate host with pointer enabled.",
+   "fix": [
+    "packages/labkit/src/canvas/CameraInput.tsx"
+   ],
+   "size": "design",
+   "cause": "pointer channel demand is lost on registry join",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A forwarded wheel can be consumed by an ancestor before it reaches the camera.",
+   "where": "packages/labkit/src/canvas/CameraWheelContext.ts:24 (copyForCamera)",
+   "severity": "medium",
+   "scenario": "Nest a camera inside a host dispatcher whose wheelFirst returns true and whose action handles the wheel. Forward a wheel from a portalled annotation to the camera. The synthetic event still traverses the camera's ancestors during capture, so the host can consume it before the intended camera receives it. The wheel slot promises delivery to the chosen camera alone.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+   ],
+   "size": "design",
+   "cause": "non-bubbling events still traverse the capture phase",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An unclaimed annotation wheel skips a scrollable element under the annotation.",
+   "where": "packages/labkit/src/canvas/CameraWheelContext.ts:56 (useCameraWheelSlot)",
+   "severity": "medium",
+   "scenario": "Put an annotation over scrollable trial content and configure its camera with wheel disabled or wheel set to mod. A plain wheel over the portalled input box reaches the camera slot, but the camera declines it. The handoff returns just because the slot exists, so its scroll-under path never runs and default scrolling starts from the portal instead of the covered content.",
+   "fix": [
+    "packages/labkit/src/annotations/wheelScroll.ts"
+   ],
+   "size": "function",
+   "cause": "forwarding does not return whether the camera handled the wheel",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A contribution without pointer bindings turns on pointer capture.",
+   "where": "packages/labkit/src/canvas/CameraInput.tsx:236 (CameraDispatch)",
+   "severity": "medium",
+   "scenario": "Configure a camera with only wheel gestures and add a contribution with only a wheel binding or a dep. Its entry makes the pointer channel open and capture primary presses on non-control descendants. Clicks that previously reached interactive content can be retargeted despite the contribution having no use for them. Orbit uses the same entry-count condition.",
+   "fix": [
+    "packages/labkit/src/canvas/Orbit.tsx"
+   ],
+   "size": "design",
+   "cause": "contribution presence used as evidence of pointer bindings",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "HostActions can join a registry other than the camera's.",
+   "where": "packages/labkit/src/canvas/HostActions.tsx:109 (HostActions)",
+   "severity": "medium",
+   "scenario": "Under a CanvasStack, render an InputScope containing HostActions whose hostRef points to the stack's element. CameraContext still identifies the stack's element, so HostActions chooses CameraJoin, but the registry it passes is the nearer child scope's. Actions registered there are invisible to the stack's dispatcher, which routes from its own scope.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraScope.tsx",
+    "packages/labkit/src/canvas/CanvasStack.tsx",
+    "packages/labkit/src/canvas/Stage.tsx"
+   ],
+   "size": "design",
+   "cause": "matching the camera's element without using its registry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Orbit detaches its public host ref on ordinary camera updates.",
+   "where": "packages/labkit/src/canvas/Orbit.tsx:158 (Orbit)",
+   "severity": "low",
+   "scenario": "Pass an object hostRef and render a child overlay that reads it in a layout effect after view changes, for example to position chrome during drag. Each new view creates a new callback ref. React detaches the old callback during mutation, then runs descendant layout effects before it attaches the div's new ref, so the overlay sees null on updates even though the host never moved.",
+   "size": "line",
+   "cause": "unstable host callback ref",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A nested camera's pointer move is also published as a move of the outer camera.",
+   "where": "packages/labkit/src/canvas/CameraInput.tsx:277 (usePublishPointer)",
+   "severity": "medium",
+   "scenario": "Put a CanvasStack inside another CanvasStack's overlay and move the pointer across the inner canvas. CameraScope shares the outer pointer store, and core's native pointermove listeners run at both hosts as the event bubbles. The outer listener runs last and replaces the inner view id and world point, so linked cursors use the outer camera's coordinates even though the pointer is over the inner camera.",
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ],
+   "size": "design",
+   "cause": "pointer publication does not respect nested camera ownership",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "CameraInput leaves its touch claims on a host element that has been replaced.",
+   "where": "packages/labkit/src/canvas/CameraInput.tsx:251 (CameraDispatch)",
+   "severity": "medium",
+   "scenario": "Keep CameraInput mounted with drag disabled and touch pinch enabled while swapping the pane held by the same hostRef. The dispatcher and pointer publisher follow the replacement, but useTouchClaims snapshots the element in an effect keyed by the ref object and scroll policy. The new pane loses the touch cancellation that protects a pinch with a moving midpoint from browser scrolling, and the old pane retains its listeners until cleanup.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraTouchClaims.ts"
+   ],
+   "size": "function",
+   "cause": "touch claim effect tracks ref identity instead of the element",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -629,8 +982,29 @@
     "at": "2026-11-26T05:08:38.018Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 2114
  },
  "lines": 1246,
- "firstArea": "labkit.canvas_1"
+ "firstArea": "labkit.canvas_1",
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
+   "changed": true
+  }
+ ],
+ "reviewAt": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "04dfb0ed9554b7a6b93a34f5dc92ff7e439005f9",
+   "to": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+   "kept": 0.925
+  }
+ ]
 }

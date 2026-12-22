@@ -533,11 +533,12 @@
     "at": "2026-11-26T05:10:00.471Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 2883
  },
  "lines": 1485,
  "firstArea": "labkit.lab.part1_1",
- "reviewAt": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+ "reviewAt": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
  "fixMoves": [
   {
    "run": 399,
@@ -551,6 +552,13 @@
    "after": 5,
    "from": "a3fd70ff43d73bce3c9f8a6fe18827a23ab603be",
    "to": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "changed": false
+  },
+  {
+   "run": 763,
+   "after": 5,
+   "from": "570be4f1ee88d856564dea2b9afabcf02dbcb36d",
+   "to": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
    "changed": false
   }
  ]
