@@ -71,8 +71,8 @@ export function isPortSafe(value: unknown): boolean {
     const proto = Object.getPrototypeOf(v);
     if (CLONED_WHOLE.has(proto)) return hasNoExpandos(v);
     if (proto === Map.prototype)
-      return hasOnlyClonedKeys(v) && [...(v as Map<unknown, unknown>)].every(([key, member]) => safe(key) && safe(member));
-    if (proto === Set.prototype) return hasOnlyClonedKeys(v) && [...(v as Set<unknown>)].every(safe);
+      return hasNoExpandos(v) && [...(v as Map<unknown, unknown>)].every(([key, member]) => safe(key) && safe(member));
+    if (proto === Set.prototype) return hasNoExpandos(v) && [...(v as Set<unknown>)].every(safe);
     if (!isArrayPrototype(proto) && !isPlainPrototype(proto)) return false;
     return hasOnlyClonedKeys(v) && Object.values(v).every(safe);
   };
