@@ -43,7 +43,7 @@ const surface = (name: string, of: ParamsSurface) =>
 export const uiKitSettingsSchema = pref.group('Components', {
   numberField: pref.group('Number fields', {
     repeatDelayMs: ms('Repeat delay', REPEAT_DELAY_MS, 2000, 'How long a held stepper waits before it repeats.'),
-    repeatEveryMs: ms('Repeat interval', REPEAT_EVERY_MS, 1000, 'How often a held stepper steps once it repeats.'),
+    repeatEveryMs: ms('Repeat interval', REPEAT_EVERY_MS, 1000, 'How often a held stepper steps once it repeats.', 10),
   }),
   typing: pref.group('Typing', {
     settleWhenIdle: pref.boolean('Write when idle', SETTLE_WHEN_IDLE, {
