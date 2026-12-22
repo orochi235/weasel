@@ -92,7 +92,21 @@ That is his OK to run fix and triage drains (normally each round needs it).
   red on main alone, fix the smoke on main; then reland ui-logic with the font dep dropped (`scour fix ui-logic --land`).
   Mistake: session 4 killed two harness git-wrapper shells (67210, 67219) thinking them watch.sh; check a PID's full
   command line before stopping it.
-- **Watching:** `/private/tmp/claude-501/s/482272298297/scratchpad/watch.sh` (session 4's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
+- **Session 5 (19:55Z–21:45Z):** ui-logic (945) landed and pushed (ecd8e389da): its red gate was its own branch,
+  not main: `createDomMeasureEnv.ts` imported `@weasel-js/theme/numeric.module.css` from JS, which stays external in
+  ui's dist and Node can't load (the capstone called it unattributed), plus the unused `@weasel-js/font` peer; the
+  reland repair composed the class in a ui-local module and dropped the peer. Also landed and pushed: CurveEditor.views,
+  ItemList, geom.paths.simplify, editing.actions.resize, layers.tiles + serialization, part3, diagram group + d3 +
+  font.registry, core.canvas.deps_1, part2_3 + part3 (main 17caf3cdad). Fixed in skulkr (68b0c0e): a train freed the
+  fleet gate it took while boarding only when the merge lock was held, so a combining landing sat behind it; only new
+  `scour fix` processes have it. A **delve drain (pid 67657) and triage drain (pid 43117) are running again** (not
+  started here), so fix ls rose to 695 open over 61 areas at 21:30Z; the loop is: each `triage #N <area>` line from the
+  watcher, run `take.sh <area>` (prints asks, queues the area) and rule its asks. Ruled: geom.curves D30 fix (open ends
+  only), routing.contributions D19 fix (newest hold on top), plot.gitgraph D31 fix (legend <= 1/3 width, shrink to
+  fit, in legendGrid + journey/pie/radar). Filed in Scour filings: forge.shell.loupe.lenses D16/D20 (0639054015),
+  geom.warp D19 (835b3a1075). Rulings form: q100 (Along.textRuns D61), q101 (dispatcher.matching D59); next is q102.
+  No new answers from Mike since 2026-12-17.
+- **Watching:** `/private/tmp/claude-501/s/316670524811/scratchpad/watch.sh` (session 5's copy; its `watch.seen` and `take.sh` beside it) under Monitor (30 min, re-arm on expiry) prints new
   starts, landings, deaths, gave-ups, and asks from the drain logs and each run's log. Copy it into the new session's scratchpad.
 
 ## In flight: working towards a release (2026-12-18)
