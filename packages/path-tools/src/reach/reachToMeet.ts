@@ -2,7 +2,7 @@
 import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import {
   anchorAt, anchorsToPath, DEG_TO_RAD, distance, editAnchorSetTracked, reachToMeet, tugPathEnd, openEndAt, openEndRay,
-  openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors, splitSubpaths,
+  openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors, splitSubpaths, scale, transformPath,
   type AnchorSet, type ReachToMeetOptions, type OpenPathEnd, type PenAnchor, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
@@ -60,12 +60,16 @@ function endsAt(path: PolygonPath, anchors: ReadonlySet<number>): OpenPathEnd[] 
 /** The topmost stroke within reach of `press` with an open end, and that end
  *  of it nearest the press. */
 function endNearPress(all: readonly PathNode[], press: StrokePress) {
+  const { x: sx, y: sy } = press.scale;
+  const toScreen = scale(sx, sy);
+  const at = { x: press.at.x * sx, y: press.at.y * sy };
+  const gapToPress = (point: { x: number; y: number }) => distance(at, { x: point.x * sx, y: point.y * sy });
   for (let i = all.length - 1; i >= 0; i--) {
     const node = all[i];
     let sub = -1;
-    let closest = press.radius;
+    let closest = press.radiusPx;
     splitSubpaths(node.path).forEach((path, index) => {
-      const gap = pathDistanceToPoint(path, press.at.x, press.at.y);
+      const gap = pathDistanceToPoint(transformPath(path, toScreen), at.x, at.y);
       if (gap <= closest) {
         closest = gap;
         sub = index;
@@ -75,7 +79,7 @@ function endNearPress(all: readonly PathNode[], press: StrokePress) {
       .filter((end) => end.sub === sub)
       .map((end) => ({ end, ray: openEndRay(node.path, end) }))
       .filter((e) => e.ray)
-      .sort((a, b) => distance(a.ray!.at, press.at) - distance(b.ray!.at, press.at))[0];
+      .sort((a, b) => gapToPress(a.ray!.at) - gapToPress(b.ray!.at))[0];
     if (near) return [{ node, ends: [near.end] }];
   }
   return [];
