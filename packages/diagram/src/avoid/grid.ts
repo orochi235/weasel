@@ -87,5 +87,14 @@ export function interestingPoints(window: Box, boxes: readonly Box[], ends: read
     ]) if (holds(window, p)) out.push(p);
   }
   for (const p of [...channelMiddles(boxes, 'x'), ...channelMiddles(boxes, 'y')]) if (holds(window, p)) out.push(p);
+  const first = out[0];
+  if (first !== undefined && out.every((p) => p.y === first.y)) {
+    out.push({ x: first.x, y: (window.y + first.y) / 2 });
+    out.push({ x: first.x, y: (window.y + window.height + first.y) / 2 });
+  }
+  if (first !== undefined && out.every((p) => p.x === first.x)) {
+    out.push({ x: (window.x + first.x) / 2, y: first.y });
+    out.push({ x: (window.x + window.width + first.x) / 2, y: first.y });
+  }
   return out;
 }

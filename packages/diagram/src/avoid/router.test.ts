@@ -291,3 +291,12 @@ it('searches beyond a tall attached label in a commit and an unseeded preview', 
     expect(createAvoidRouter().update(input, { preview }).get(top.id)?.length).toBeGreaterThan(0);
   }
 });
+
+it('finds a detour when aligned ports face the same direction in open space', () => {
+  const edge: AvoidEdge = {
+    id: 'aligned',
+    from: { node: 'a', ports: [{ point: { x: 0, y: 0 }, normal: { x: 1, y: 0 } }] },
+    to: { node: 'b', ports: [{ point: { x: 100, y: 0 }, normal: { x: 1, y: 0 } }] },
+  };
+  expect(createAvoidRouter().update({ edges: [edge], obstacles: [] }).get(edge.id)?.length).toBeGreaterThan(0);
+});
