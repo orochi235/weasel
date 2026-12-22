@@ -38,7 +38,7 @@ export function GhostSurface({ leaf, renderers, value, disabled = false }: {
   return (
     <div ref={stage} className={s.ghostStage}>
       <div ref={handle} className={s.ghostHandle} data-dragging={at ? '' : undefined}>
-        <NodeGhost node={leaf} renderers={renderers} value={value} />
+        <div inert><NodeGhost node={leaf} renderers={renderers} value={value} /></div>
       </div>
       {!disabled && at && stage.current && <DragGhost at={at} from={stage.current}><NodeGhost node={leaf} renderers={renderers} value={value} /></DragGhost>}
     </div>
