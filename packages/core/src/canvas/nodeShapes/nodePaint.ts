@@ -94,9 +94,9 @@ export function withAnimatedVertexColors(cmds: DrawCommand[], ctx: NodePaintCtx 
   const strokeChanged = stroke?.length === expected && stroke !== body.stroke?.vertexColors;
   if (!fillChanged && !strokeChanged) return cmds;
   const next: PathDrawCommand = fillChanged && paint !== undefined
-    ? { ...body, fill: { ...body.fill, paint }, vertexColors: fill }
+    ? { ...body, fill: { ...body.fill, paint }, vertexColors: fill as number[] }
     : { ...body };
-  if (strokeChanged && body.stroke) next.stroke = { ...body.stroke, vertexColors: stroke };
+  if (strokeChanged && body.stroke) next.stroke = { ...body.stroke, vertexColors: stroke as number[] };
   return [next, ...cmds.slice(1)];
 }
 
