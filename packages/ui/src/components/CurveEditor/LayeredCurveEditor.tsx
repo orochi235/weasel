@@ -149,9 +149,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     }
     if (step && hold.refuses) return;
     if (step) {
-      if (step === 'redo') redo();
-      else undo();
-      e.preventDefault();
+      if (step === 'redo' ? redo() : undo()) e.preventDefault();
       return;
     }
     // A layer prevents default on the native event, which the synthetic
