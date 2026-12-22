@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
+import { GLTextureCache } from './GLTextureCache';
 import { GLImageCache, imageSourceInLatestFrame, maxImageTextureSide, releaseImageSource } from './GLImageCache';
 
 /** The GL texture behind a cache's handle. */
@@ -291,4 +292,22 @@ it('tracks and releases a registered-only draw after disposal', () => {
   releaseImageSource(key);
   expect(imageSourceInLatestFrame(key)).toBe(false);
   cache.dispose();
+});
+
+it.each(['image', 'registered'])('leaves a failed %s upload out of draw history', (kind) => {
+  const { gl } = createGLRecorder();
+  const gpu = webglDevice(gl);
+  const cache = new GLImageCache(gpu);
+  const textures = new GLTextureCache(gpu, (source) => cache.noteDrawn(source));
+  const allocation = vi.spyOn(gpu, 'createTexture').mockImplementation(() => { throw new Error('allocation failed'); });
+  const source = { width: 8, height: 8 } as ImageBitmap;
+  try {
+    cache.beginFrame();
+    const upload = () => kind === 'image' ? cache.upload(source, source) : textures.uploadRegistered('image', source);
+    expect(upload).toThrow('allocation failed');
+    expect(imageSourceInLatestFrame(source)).toBe(false);
+  } finally {
+    allocation.mockRestore();
+    cache.dispose();
+  }
 });

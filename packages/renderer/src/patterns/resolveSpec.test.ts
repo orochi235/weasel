@@ -205,12 +205,30 @@ describe('resolvePatternSpec, reviving an evicted tile', () => {
     const handle = resolvePatternSpec(HATCH)!;
     for (let i = 0; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec({ ...HATCH, color: `#${i}` });
     let made = 0;
+    let available = false;
+    const Canvas = OffscreenCanvas;
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
     (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas = class {
-      constructor() { made++; }
-      getContext() { return null; }
+      private readonly canvas: OffscreenCanvas;
+
+      constructor(width: number, height: number) {
+        this.canvas = new Canvas(width, height);
+        made++;
+      }
+
+      getContext() { return available ? this.canvas.getContext('2d') : null; }
+      transferToImageBitmap() { return this.canvas.transferToImageBitmap(); }
     };
-    expect(getTexture(handle.id)).toBeNull();
-    expect(getTexture(handle.id)).toBeNull();
-    expect(made).toBe(1);
+    try {
+      expect(getTexture(handle.id)).toBeNull();
+      available = true;
+      expect(resolvePatternSpec(HATCH)).toBeNull();
+      expect(made).toBe(1);
+      now.mockReturnValue(2000);
+      expect(getTexture(handle.id)).not.toBeNull();
+      expect(made).toBe(2);
+    } finally {
+      now.mockRestore();
+    }
   });
 });
