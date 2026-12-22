@@ -47,3 +47,19 @@ it('raises a run\'s own script or shift from the node\'s baseline, not the line 
   expect(flat.style.verticalAlign).toBe('calc(var(--weasel-node-size, 1em) * 0 - var(--weasel-node-rise, 0px))');
   opened.remove();
 });
+
+it('removes the editor and its selection stylesheet when opening placement throws', () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const styles = [...document.head.children];
+  const style = resolveTextStyle({});
+  const frame = {
+    pose: () => { throw new Error('missing node'); },
+    clip: () => null,
+    style: () => style,
+  };
+  expect(() => openEditOverlay(container, { text: 'abc', runs: undefined, style }, frame, 0, 'all')).toThrow('missing node');
+  expect(container.childElementCount).toBe(0);
+  expect([...document.head.children]).toEqual(styles);
+  container.remove();
+});

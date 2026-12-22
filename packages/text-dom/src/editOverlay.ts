@@ -73,7 +73,14 @@ export function openEditOverlay(
   const place = () => {
     placeOverlay(overlay, boxes, frame.pose(), frame.clip(), frame.style(), frame.tracking?.());
   };
-  place();
+  try {
+    place();
+  } catch (error) {
+    boxes.remove();
+    styleEl?.remove();
+    if (node.carried) node.carried.content.append(...overlay.childNodes);
+    throw error;
+  }
   // Measured again on release: the first `place` ran in the fallback face.
   let held = hold !== null;
   const onLoad: { current: (() => void) | null } = { current: null };
