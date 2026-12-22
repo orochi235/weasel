@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createGLRecorder } from './glRecorder';
-import { disposeAfterEach, paint } from './trimClip';
+import { paint } from './trimClip';
 
 let lost = 0;
 const loseContext = (): void => { lost++; };
@@ -17,14 +17,9 @@ beforeAll(() => {
 });
 afterAll(() => { vi.restoreAllMocks(); });
 
-disposeAfterEach();
-
-it('paints on a context of its own', () => {
+it('releases each context as soon as its pixels have been copied', () => {
   paint([], false, false);
+  expect(lost).toBe(1);
   paint([], false, true);
-  expect(lost).toBe(0);
-});
-
-it('lets go of each context once the test that painted on it ends', () => {
   expect(lost).toBe(2);
 });

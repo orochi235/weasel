@@ -4,9 +4,7 @@
  * once there (`./testing/trimClip.ts` says what may differ).
  */
 import { describe } from 'vitest';
-import { disposeAfterEach, stencilCases, wholeCases } from '@weasel-js/renderer/testing/trimClip';
-
-disposeAfterEach();
+import { stencilCases, wholeCases } from '@weasel-js/renderer/testing/trimClip';
 
 for (const antialias of [false, true]) {
   describe(`a stroke clipped from its cached ribbon${antialias ? ', multisampled' : ''}`, () => {

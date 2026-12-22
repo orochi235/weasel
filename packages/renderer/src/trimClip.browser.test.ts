@@ -6,9 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { strokeInsets } from '@weasel-js/stroke';
 import type { CommandStroke, Stroke } from '@weasel-js/paint';
-import { capCases, paintCases, metricCases, cutsOf, disposeAfterEach, edgesOf, frame, offCuts, paint, TRIMS, zigzag } from '@weasel-js/renderer/testing/trimClip';
-
-disposeAfterEach();
+import { capCases, paintCases, metricCases, cutsOf, edgesOf, frame, offCuts, paint, TRIMS, zigzag } from '@weasel-js/renderer/testing/trimClip';
 
 describe('a trimmed stroke clipped in the shader', () => {
   capCases(false);

@@ -7,7 +7,7 @@
  * one on the chord beside it, so pixels beside the chord a cut lands on may
  * differ too. Nothing else may.
  */
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { countPathAnchors, mat3, pathFromD, pointAlongPath, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
 import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, type StrokeMetric } from '@weasel-js/stroke';
 import { quantizeStrokeScale } from '../cache/strokeMeshCache';
@@ -22,19 +22,6 @@ const W = 200;
 const H = 160;
 const TOLERANCE = 0.25;
 
-const painted: { renderer: WeaselRenderer; gl: WebGL2RenderingContext }[] = [];
-
-/** Disposes every renderer `paint` made, after each test of the file that calls it, and lets go of its
- *  context now rather than at collection: a page holds only so many. */
-export function disposeAfterEach(): void {
-  afterEach(() => {
-    for (const { renderer, gl } of painted.splice(0)) {
-      renderer.dispose();
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    }
-  });
-}
-
 interface Frame { px: Uint8Array; programs: number }
 
 export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean): Frame {
@@ -42,17 +29,27 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
   canvas.width = W;
   canvas.height = H;
   const gl = canvas.getContext('webgl2', { stencil: true, preserveDrawingBuffer: true, antialias })!;
-  const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
-  painted.push({ renderer: r, gl });
-  if (!clip) Object.defineProperty(rendererParts(r).batchVariants, 'trimClip', { value: false });
-  let used = 0;
-  const select = gl.useProgram.bind(gl);
-  const trimmed = glProgramHandle(rendererParts(r).batchVariants.trimmedRibbon());
-  gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
-  r.render(commands);
-  const px = new Uint8Array(W * H * 4);
-  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  return { px, programs: used };
+  try {
+    const r = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, flattenTolerance: TOLERANCE });
+    try {
+      const variants = rendererParts(r).batchVariants;
+      if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
+      let used = 0;
+      if (clip) {
+        const select = gl.useProgram.bind(gl);
+        const trimmed = glProgramHandle(variants.trimmedRibbon());
+        gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
+      }
+      r.render(commands);
+      const px = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return { px, programs: used };
+    } finally {
+      r.dispose();
+    }
+  } finally {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
 }
 
 /** The stroke alone: with nothing staged before it, any ribbon past the batch's smallest cap clips. */
