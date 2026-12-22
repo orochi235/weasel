@@ -44,14 +44,11 @@ export function specFromHandles(h: HandlePoints, direction: 'cw' | 'ccw'): ArcTr
   return {
     center: h.center,
     radius: Math.hypot(h.radius.x - h.center.x, h.radius.y - h.center.y),
-    start: round(bearing(h.start, h.center)),
-    end: round(bearing(h.end, h.center)),
+    start: bearing(h.start, h.center),
+    end: bearing(h.end, h.center),
     direction,
   };
 }
-
-/** Whole degrees, so a handle dropped by hand reads as the angle it is near. */
-const round = (deg: number): number => Math.round(deg) % 360;
 
 /**
  * Where each handle sits for `spec`: the angle handles on the circle, the radius handle at the arc's middle. Where both
