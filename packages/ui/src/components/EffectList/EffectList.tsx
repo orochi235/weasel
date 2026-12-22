@@ -171,6 +171,7 @@ export function EffectList<T extends EffectListItem>({
             drop={side}
             onGripDown={held ? undefined : drag.rowProps(item.id, i).onPointerDown}
             onToggleOpen={() => onSelectionChange?.(selected === item.id ? null : item.id)}
+            focusNumber={() => numbers.current.get(item.id)?.focus()}
             onKeyDown={(e) => nudge(e, item, i)}
             onPatch={(next) => patch(item.id, next)}
             onSolo={() => solo(item.id)}

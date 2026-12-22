@@ -74,6 +74,14 @@ describe('EffectList', () => {
     expect(ids(onItems.mock.lastCall![0])).toEqual(['b', 'a', 'c']);
   });
 
+  it('returns focus to the card handle when its focused settings close', () => {
+    const renderBody = () => <input aria-label="Strength" />;
+    const { rerender } = renderWithIcons(<Held selected="a" renderBody={renderBody} />);
+    act(() => screen.getByRole('textbox', { name: 'Strength' }).focus());
+    rerender(<Held selected={null} renderBody={renderBody} />);
+    expect(handle('A')).toHaveFocus();
+  });
+
   it('moves a card dragged by its number', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);
