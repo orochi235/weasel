@@ -1,3 +1,4 @@
+import { isConfigSegment } from '../configSegment';
 import { encodeJson, encodeKnob } from './encodeKnob';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
@@ -248,7 +249,7 @@ export function knobPaths(schema: Pick<ConfigSchema<unknown>, 'nodes'>): KnobPat
   const walk = (shape: ConfigShape, at: string): void => {
     for (const [key, entry] of Object.entries(shape)) {
       // An empty key's path would read as its parent's, so like a dotted one it has no param.
-      if (key === '' || key.includes('.')) continue;
+      if (!isConfigSegment(key)) continue;
       const path = at === '' ? key : `${at}.${key}`;
       if (isConfigBranch(entry)) walk(entry.children, path);
       else if (codecOf(entry) !== null && isKnobParam(path)) out.push({ path, leaf: entry });

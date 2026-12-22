@@ -1,3 +1,4 @@
+import { isConfigSegment } from '../configSegment';
 import { type ConfigNode, type ConfigPredicate, type ConfigSchema, type ConfigShape, f, ObjectNode, UnionNode } from '@weasel-js/labkit/config';
 import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
@@ -161,7 +162,7 @@ function fieldsOf(shape: ObjectShape, value: unknown, omit?: string): Record<str
   const fields: Record<string, Leaf> = {};
   for (const [key, field] of Object.entries(shape.value)) {
     // A dotted key reads as a path, which f.object refuses: no control edits it.
-    if (key === omit || key.includes('.')) continue;
+    if (key === omit || !isConfigSegment(key)) continue;
     const leaf = shaped(field, getOwn(held, key));
     if (leaf) setOwn(fields, key, leaf);
   }
@@ -364,6 +365,7 @@ export function argsToSchema(
     return held === undefined ? original : withUnsent(choiceValue(getOwn(choices, arg), held), original);
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
+    if (!isConfigSegment(key)) continue;
     const has = Object.hasOwn(args, key);
     // A control carries only what crosses the port; the frame puts the rest back from `args` (`withUnsent`).
     const part = has ? portSafePart(getOwn(args, key)) : null;
