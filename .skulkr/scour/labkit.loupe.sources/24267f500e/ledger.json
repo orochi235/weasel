@@ -2,15 +2,17 @@
  "area": "labkit.loupe.sources",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/labkit/src/loupe/sourceLens.ts",
+  "packages/labkit/src/loupe/sources/canvasHold.ts",
   "packages/labkit/src/loupe/sources/captureRect.ts",
   "packages/labkit/src/loupe/sources/frameCell.ts",
   "packages/labkit/src/loupe/sources/lensSource.ts",
   "packages/labkit/src/loupe/sources/pixelSource.ts",
+  "packages/labkit/src/loupe/sources/relay.ts",
   "packages/labkit/src/loupe/sources/renderSource.tsx",
   "packages/labkit/src/loupe/sources/sampling.ts",
   "packages/labkit/src/loupe/sources/sceneSource.tsx",
-  "packages/labkit/src/loupe/sources/stackSource.ts"
+  "packages/labkit/src/loupe/sources/stackSource.ts",
+  "packages/labkit/src/loupe/sources/useFrameSchedule.ts"
  ],
  "occasions": [
   {
@@ -68,6 +70,61 @@
    "at": "2026-12-05T22:36:02.402Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.37625169999999997,
+   "minutes": 1.4222000000000001,
+   "at": "2026-12-20T15:54:41.766Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4050317,
+   "minutes": 1.5967666666666664,
+   "at": "2026-12-20T15:56:19.276Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3621609,
+   "minutes": 1.4833500000000002,
+   "at": "2026-12-20T15:57:50.360Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3220138,
+   "minutes": 1.2746,
+   "at": "2026-12-20T15:59:08.980Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3840572,
+   "minutes": 1.7379833333333332,
+   "at": "2026-12-20T16:00:54.281Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
   }
  ],
  "defects": [
@@ -96,7 +153,11 @@
     ]
    },
    "size": "line",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "labkit.loupe_2",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -474,6 +535,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "labkit.loupe_2",
+    "id": "D2"
    }
   },
   {
@@ -544,6 +609,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "labkit.loupe_2",
+    "id": "D3"
    }
   },
   {
@@ -609,6 +678,368 @@
      5
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "The frame scheduler drops unrelated callbacks once one throws",
+   "where": "packages/labkit/src/loupe/lens/useFrameSchedule.ts:10 (useFrameSchedule)",
+   "severity": "low",
+   "scenario": "Two sources share a frame scheduler. A source callback throws while drawing, and a second callback is already queued to redraw another source. The queue was emptied before the loop, so the second callback never executes unless separately scheduled again.",
+   "size": "function",
+   "cause": "a shared callback loop aborts after clearing its pending work",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "labkit.loupe.lens.api",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D17",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A failed initial redraw can strand a canvas hold and an attached reader",
+   "where": "packages/labkit/src/loupe/sources/canvasHold.ts:34 (hold)",
+   "severity": "medium",
+   "scenario": "A captured WebGL source uses the documented requestRedraw callback to paint on the first retain. If that paint throws while a resource is temporarily unavailable, createCanvasSource rolls back its reader count, but the hold still records that source with a no-op release. The first lens attach also leaves its reader count incremented without returning a handle. Subsequent attempts while the source identity is unchanged skip retain even after drawing can recover, and the phantom reader can keep a later hold alive after all real readers detach.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts",
+    "packages/labkit/src/loupe/sources/canvasHold.ts"
+   ],
+   "size": "function",
+   "cause": "provisional hold and reader count survive failed setup",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The Pixels label can describe a resized canvas while capture still reads the old backing store",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:103 (createPixelSource)",
+   "severity": "low",
+   "scenario": "A retained captured canvas has a 200 px frame over a 100 CSS px box, then its backing width is set to 300 before the drawer produces the next frame. Capture and the attached lens still use the 200 px frame, but the label says Pixels 3× instead of Pixels 2×. The source explicitly supports sampling the prior frame through this resize interval.",
+   "size": "function",
+   "cause": "label measures canvas backing while paint and capture measure the presented frame",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A new subscription can hide a canvas replacement from existing subscribers",
+   "where": "packages/labkit/src/loupe/sources/relay.ts:33 (createRelay.subscribe)",
+   "severity": "medium",
+   "scenario": "A lens is subscribed to a Pixels source while its canvas getter returns null. The canvas ref fills, and a second lens subscribes before the host's after-render refresh. The second subscription silently binds the relay to the canvas, so refresh sees no identity change and the first lens is never notified. For an ordinary canvas with no frame emissions, its cached unavailable status can persist until an unrelated render.",
+   "size": "function",
+   "cause": "subscribe consumes a feed change without notifying existing listeners",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A static hand-assembled stack can mount without notifying source subscribers",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:71 (createStackSource)",
+   "severity": "medium",
+   "scenario": "Subscribe when the stack getter returns null. Then supply a hand-assembled stack with a visible static layer and no optional paints feed, as supported by the stack source tests, and call refresh. Status now returns true, but the relay sees null both before and after because there is no timed layer. A lens subscribed to the unavailable status misses the transition. Removing such a stack similarly goes unreported.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/relay.ts"
+   ],
+   "size": "function",
+   "cause": "availability identity is represented only by an optional repaint feed",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A source can declare pixel output without implementing the required capture",
+   "where": "packages/labkit/src/loupe/sources/lensSource.ts:57 (LensSource)",
+   "severity": "low",
+   "scenario": "A custom LiteLoupe source follows the documented LensSource extension point and implements the common attach-only shape with produces set to pixels. The definition typechecks and can be reused in a full loupe. The ordinary slot accepts it, while Difference and Pixel grid refuse it with NO_CAPTURE. The documented requirement for pixel sources can be checked when the source is declared.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/stackSource.ts",
+    "packages/labkit/src/loupe/regions/routedSource.ts"
+   ],
+   "size": "design",
+   "cause": "capture is optional independently of the output discriminator",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A scene lens can keep the last dynamic camera after its getter switches to a static camera",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:101 (createSceneSource.follow)",
+   "severity": "low",
+   "scenario": "A host uses the live spec getter and frame scheduler to follow a camera outside React. While a lens is attached and its reticle is still, the getter switches from a camera thunk to a different fixed View as the camera settles. The follow loop drops its previous snapshot and never refreshes the portal with the new fixed camera until another render or request arrives.",
+   "size": "function",
+   "cause": "camera watcher discards thunk-to-value transitions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A mounted but hidden canvas still wins source selection",
+   "where": "packages/labkit/src/loupe/sources/pixelSource.ts:106 (createPixelSource.status)",
+   "severity": "medium",
+   "scenario": "A lens offers Pixels and Live, and the selected Pixels canvas stays mounted when its panel is switched to display:none. Pixels still reports available, so the lens keeps the empty pixel cell instead of falling back to Live. The same pixel source already recognizes this zero-area box as NOT_SHOWN when asked to capture.",
+   "size": "function",
+   "cause": "status checks canvas identity without checking its box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A followed scene can disappear while its lens still shows the old scene",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:108 (follow)",
+   "severity": "medium",
+   "scenario": "Use a live spec getter with a camera thunk, attach a lens, let it paint, then change the getter's result to null outside React, as the scene-source test does. Frames continue, but follow only resets seen and neither invalidates the portal nor notifies source listeners. The last scene remains displayed until some other render or refresh, even though status now returns NO_SCENE. Switching directly to a fixed View likewise leaves the previous camera displayed.",
+   "size": "function",
+   "cause": "frame follower only publishes changes when the new view is a thunk",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Hiding a static stack layer can leave a subscribed color readout stale",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:69 (createStackSource)",
+   "severity": "medium",
+   "scenario": "A listener samples opaque red from a static overlay over blue. The stack hides or removes the red layer while the reticle stays still. The layer scheduler emits no paint when there is nothing visible to repaint, and the source refresh sees the same paints subscription identity. The listener receives no invalidation even though sampling now returns blue.",
+   "fix": [
+    "packages/labkit/src/canvas/CanvasStack.tsx",
+    "packages/labkit/src/canvas/useLayerScheduler.ts"
+   ],
+   "size": "function",
+   "cause": "subscriptions track paint events and feed identity but miss presentation changes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A failed vector layer can leave the lens canvas clipped even after rendering recovers",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:105 (createStackSource.attach)",
+   "severity": "medium",
+   "scenario": "A stack layer applies a clip and then throws once during vector lens rendering. The frame cell schedules a retry, but drawCanvasLens skipped restoring its reusable scratch context. The next frame clears and renders through the old clip, and restores to the same clipped state. The lens stays clipped until its backing size changes, while the original stack's paintLayer restores its context in a finally block.",
+   "fix": [
+    "packages/labkit/src/loupe/canvasLens.ts"
+   ],
+   "size": "function",
+   "cause": "vector lens rendering does not restore canvas state on failure",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A scene source reports availability while its host is missing",
+   "where": "packages/labkit/src/loupe/sources/sceneSource.tsx:91 (createSceneSource)",
+   "severity": "low",
+   "scenario": "A scene spec is ready while the documented host getter still returns null, with Pixels available as a fallback. The Live source wins resolution because status checks only the spec. Its portal renders nothing until there is a host, leaving the lens blank despite the available fallback.",
+   "size": "line",
+   "cause": "status and rendering use different readiness checks",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Replacing a canvas attachment leaves the previous canvas painting into the slot",
+   "where": "packages/labkit/src/loupe/sources/frameCell.ts:22 (attachFrameCell)",
+   "severity": "low",
+   "scenario": "Attach a Pixels or Stack source to a slot and attach the next request to that same slot before disposing the old handle. Both canvases remain mounted and both keep painting, with the old request continuing to draw even if the new handle is detached. The equivalent replacement on a RenderSource gives the slot a single owner and makes old handles inert.",
+   "fix": [
+    "packages/labkit/src/loupe/sources/pixelSource.ts",
+    "packages/labkit/src/loupe/sources/stackSource.ts"
+   ],
+   "size": "design",
+   "cause": "canvas attachment lifetime is keyed only to its handle",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Each update can start another permanent paint loop for the same cell",
+   "where": "packages/labkit/src/loupe/sources/frameCell.ts:47 (attachFrameCell)",
+   "severity": "medium",
+   "scenario": "The browser fixture lensOver passes a requestAnimationFrame wrapper to createPixelSource and updates the attached reticle. Each update queues run in addition to the continuous chain already queued. Both callbacks now paint and each schedules itself. With repeated pointer moves, the lens accumulates one extra paint every frame per update until detach.",
+   "size": "function",
+   "cause": "one outstanding frame per cell depends on incidental scheduler deduplication",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A retained frame scheduler keeps accepting callbacks after unmount",
+   "where": "packages/labkit/src/loupe/sources/useFrameSchedule.ts:7 (useFrameSchedule)",
+   "severity": "medium",
+   "scenario": "A host constructs a public pixel or stack source with the hook's callback and keeps the source after the scheduler's component unmounts. A later attach queues its paint into due, but useVisibleRaf declines every request after cleanup. Detaching removes the canvas while the queued closure still holds it. Repeated attach/detach cycles accumulate distinct unconsumed callbacks in the retained source's scheduler. Even a single pending callback survives cleanup if the caller retains the scheduler.",
+   "size": "function",
+   "cause": "the callback queue has no lifecycle cleanup or guard",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A mounted stack surface is considered available before it has a drawable element",
+   "where": "packages/labkit/src/loupe/sources/stackSource.ts:83 (createStackSource)",
+   "severity": "low",
+   "scenario": "A stack source is built over a live getter. During replacement or ref detachment the getter can still return the old context value with surface.element.current cleared. Resolution still selects that source, but attach clears its cell and capture returns NO_STACK. A usable fallback is skipped while the surface is detached.",
+   "size": "line",
+   "cause": "status checks only the surface object",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -627,8 +1058,49 @@
     "at": "2026-11-26T05:10:29.150Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 1958
  },
  "lines": 908,
- "firstArea": "labkit.loupe_2"
+ "firstArea": "labkit.loupe_2",
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "fixMoves": [
+  {
+   "run": 324,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "5c1345bce55093eaec947692b1d895059cae6e1d",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5c1345bce55093eaec947692b1d895059cae6e1d",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.973,
+   "gained": 3,
+   "lost": 1
+  }
+ ]
 }
