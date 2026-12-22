@@ -9,6 +9,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 /** Where a read-back picture goes in the lens: `source`, the part of the bitmap the aimed-at crop holds, drawn over
  *  `at`, its share of the lens (0 to 1 each way). Only at the canvas's edge is it less than all of either. */
 interface Placement { source: Rect; at: Rect }
+interface PixelPicture { image: ImageBitmap; place: Placement; data: ImageData }
 
 /** The part of `got`, a device-px crop the readback clamped inside the canvas, that the `w` × `h` crop centered on
  *  device pixel `c` asked for, and its share of that crop: so the pixel at `c` lands in the middle of the lens. */
@@ -34,6 +35,25 @@ function bitmapOf(image: ImageData): Promise<ImageBitmap> {
     bytes[i + 2] *= scale;
   }
   return createImageBitmap(new ImageData(bytes, image.width, image.height));
+}
+
+function framebufferCrop(
+  canvas: HTMLCanvasElement, pane: Rect | undefined, aim: Point, width: number, height: number, factor: number,
+) {
+  let dpr = 1, w = 1, h = 1;
+  const region = regionOnCanvas(canvas, pane, aim,
+    (ratio) => {
+      dpr = ratio;
+      return (w = Math.max(1, Math.round(width * ratio / factor)));
+    },
+    (ratio) => (h = Math.max(1, Math.round(height * ratio / factor))),
+  );
+  if (!region) return null;
+  const center = {
+    x: Math.round((pane?.x ?? 0) * dpr) + Math.round(aim.x * dpr),
+    y: Math.round((pane?.y ?? 0) * dpr) + Math.round(aim.y * dpr),
+  };
+  return { region, place: placementFor(region, center, w, h) };
 }
 
 /** What a pixel-mode lens reads off its canvas's framebuffer: the picture it magnifies, and the color at a point. */
@@ -66,8 +86,8 @@ export function createPixelReadback(
   canvas: HTMLCanvasElement, surface: () => Rect | undefined, settled: (later: boolean) => void,
 ): PixelReadback {
   const reader = createCanvasReader(canvas);
-  let pixels: { image: ImageBitmap; place: Placement; data: ImageData } | null = null;
-  let drawn: Pick<NonNullable<typeof pixels>, 'place' | 'data'> | null = null;
+  let pixels: PixelPicture | null = null;
+  let drawn: Pick<PixelPicture, 'place' | 'data'> | null = null;
   const sample = createSampler([{ premultiplied: true, pixel: (p) => {
     if (!drawn) return null;
     const { at, source } = drawn.place;
@@ -92,27 +112,8 @@ export function createPixelReadback(
     pixels = null;
   };
 
-  /** The device-px rect of the lens's region around `at`, or `null` when the framebuffer cannot answer. A
-   *  view-backed lens knows its canvas, so over a detached pane it reads that pane's pixels without being told
-   *  where the pane is. */
-  const cropAt = (at: Point, width: number, height: number, factor: number) => {
-    if (!landed) return null;
-    const pane = surface();
-    let dpr = 1, w = 1, h = 1;
-    const region = regionOnCanvas(canvas, pane, at,
-      (ratio) => {
-        dpr = ratio;
-        return (w = Math.max(1, Math.round(width * ratio / factor)));
-      },
-      (ratio) => (h = Math.max(1, Math.round(height * ratio / factor))),
-    );
-    if (!region) return null;
-    const center = {
-      x: Math.round((pane?.x ?? 0) * dpr) + Math.round(at.x * dpr),
-      y: Math.round((pane?.y ?? 0) * dpr) + Math.round(at.y * dpr),
-    };
-    return { region, place: placementFor(region, center, w, h) };
-  };
+  const cropAt = (at: Point, width: number, height: number, factor: number) =>
+    landed ? framebufferCrop(canvas, surface(), at, width, height, factor) : null;
 
   return {
     draw(ctx, backdrop) {
