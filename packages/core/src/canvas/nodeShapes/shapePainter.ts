@@ -9,10 +9,9 @@ import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { RectPose } from 'core/scene/types';
-import { commandFill, commandStroke } from '@weasel-js/renderer';
 import { PAINT_SLOT } from './memo';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
-import { inkReach, inkStroke, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
+import { inkReach, inkStroke, pathCommand, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import { paintsPose, poseBoxBounds } from './poseBox';
 import { poseOutlineDrawnBounds } from './strokedBounds';
@@ -37,23 +36,7 @@ export const SHAPE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     const s = (node.data as { shape?: string } | null)?.shape;
     return s != null && SHAPE_KINDS.has(s);
   },
-  // Memoized: a pure function of `(data, pose)`, and `pathForShape` builds a
-  // fresh `Uint8Array` + `Float32Array` for every ellipse, polygon and star.
-  // See PAINT_SLOT.
-  paint: (node, pose, ctx) => withAnimatedTrim(withAnimatedVertexColors(nodeMemo(node, PAINT_SLOT, pose, () => {
-    const d = (node.data ?? {}) as ShapeData;
-    const path = pathForShape(d, pose);
-    const declaredFill = resolveFill(d.fill, ctx?.inherited?.fill);
-    const shapeFill = declaredFill && commandFill(declaredFill, pose);
-    const strokeSpec = resolveStroke(d.stroke, ctx?.inherited?.stroke);
-    const stroke = strokeSpec && commandStroke(strokeSpec, pose);
-    return [{
-      kind: 'path',
-      path,
-      ...(shapeFill ? { fill: shapeFill } : {}),
-      ...(stroke ? { stroke } : {}),
-    }];
-  }, ctx?.inherited), ctx), ctx),
+  paint: paintShape,
   silhouette: (node, pose) => {
     const d = node.data as { shape: string; sides?: number; points?: number };
     return pathForShape(d, pose);
@@ -77,6 +60,21 @@ export const SHAPE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     return poseOutlineDrawnBounds(node, pose, stroke, ctx, outline, (at) => pathForShape(d, at));
   },
 };
+
+export function paintShape(
+  node: Parameters<NodeShapeEntry<unknown, RectPose>['paint']>[0],
+  pose: RectPose,
+  ctx: Parameters<NodeShapeEntry<unknown, RectPose>['paint']>[2],
+  vertexColors?: number[],
+): ReturnType<NodeShapeEntry<unknown, RectPose>['paint']> {
+  return withAnimatedTrim(withAnimatedVertexColors(nodeMemo(node, PAINT_SLOT, pose, () => {
+    const d = (node.data ?? {}) as ShapeData;
+    const path = pathForShape(d, pose);
+    const fill = resolveFill(d.fill, ctx?.inherited?.fill);
+    const stroke = resolveStroke(d.stroke, ctx?.inherited?.stroke);
+    return [pathCommand(path, fill, stroke, vertexColors, pose)];
+  }, ctx?.inherited), ctx), ctx);
+}
 
 export const SHAPE_KINDS = new Set(['rect', 'ellipse', 'polygon', 'star']);
 
