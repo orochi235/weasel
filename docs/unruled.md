@@ -6338,3 +6338,7 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): WebGL custom shader arrays report the linked active length, which can be shorter than the declaration when the shader leaves its tail unused. WebGPU reports the declared length.
 - 2026-12-22 (the fixer's call): Whole-array uploads drop extra elements with a development warning. A declared-length upload can include elements WebGL optimized away. Partial elements still throw in development, and short values zero-fill the remainder.
+
+## Marker draw commands (2026-12-22)
+
+- 2026-12-22 (the fixer's call): `markerDrawCommands` returns groups for a head’s own paint so its paint turns with the head, as in the renderer. Keeping the path-only return type would leave a bounds-relative gradient aligned with the axes of the placed bounds.

@@ -313,7 +313,7 @@ commands. A head whose fill and outline both resolve to no paint is dropped.
 
 | Function | Returns |
 |---|---|
-| `markerDrawCommands(path, stroke, strokeWidth, flattenTolerance, spaces?)` | `PathDrawCommand[]`, each head placed, in the stroke's paint. |
+| `markerDrawCommands(path, stroke, strokeWidth, flattenTolerance, spaces?)` | `(PathDrawCommand | GroupDrawCommand)[]`. A head’s own paint turns with its group. Draws in the stroke’s paint are placed paths. |
 | `placedMarkerCommands(path, stroke, strokeWidth, flattenTolerance, spaces?, paints = 'all')` | `(PathDrawCommand | GroupDrawCommand)[]`. A head in its own paint is its unplaced shape in a group that places it, so the paint turns with the head; one in the line's paint is the placed shape. `paints: 'own'` leaves the line-paint draws out. |
 
 ## Drop shadows
