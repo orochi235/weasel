@@ -85,8 +85,8 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false): 
   const click = useCallback((e: MouseEvent, build: () => ReadonlyArray<MenuEntry>, side?: MenuSide) => {
     const swallow = closedByPress.current && e.detail !== 0;
     closedByPress.current = false;
-    if (!swallow) show(build(), e.detail === 0 ? 'keyboard' : 'pointer', false, side);
-  }, [show]);
+    if (!swallow && !heldNow.current) show(build(), e.detail === 0 ? 'keyboard' : 'pointer', false, side);
+  }, [heldNow, show]);
 
   const portal = open && target
     ? createPortal(<OpenPanels key={open.seq} open={open} close={close} takeFocus={!quiet} labelledBy={id} inside={inside} />, target)
