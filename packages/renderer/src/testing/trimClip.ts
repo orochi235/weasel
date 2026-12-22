@@ -8,8 +8,8 @@
  * differ too. Nothing else may.
  */
 import { expect, it } from 'vitest';
-import { countPathAnchors, mat3, pathFromD, pointAlongPath, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
-import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, type StrokeMetric } from '@weasel-js/stroke';
+import { countPathAnchors, mat3, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
+import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
 import { quantizeStrokeScale } from '../cache/strokeMeshCache';
 import { stencilledEvenOdd } from './stencilledEvenOdd';
 import type { CommandPaint, CommandStroke, Stroke, StrokeTrim } from '@weasel-js/paint';
@@ -68,8 +68,15 @@ export const TRIMS: StrokeTrim[] = [{ end: 0.23 }, { start: 0.31, end: 0.67 }, {
 
 /** Where each cut a trim makes lands on the path. */
 export function cutsOf(path: Path, trim: StrokeTrim): { x: number; y: number }[] {
-  return [trim.start, trim.end].filter((t): t is number => typeof t === 'number' && t > 0 && t < 1)
-    .map((t) => pointAlongPath(path, t)!.point);
+  const span = trimSpan(path, trim);
+  if (!span) return [];
+  const table = pathLengthTable(path);
+  return [span.from, span.to].flatMap((at) => {
+    const length = lengthAtCurve(table, at);
+    if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
+    const { point: [x, y] } = pointAtLength(table, length);
+    return [{ x, y }];
+  });
 }
 
 /** Every triangle edge of either build of `stroke` along `path`, as x0, y0, x1, y1, on
