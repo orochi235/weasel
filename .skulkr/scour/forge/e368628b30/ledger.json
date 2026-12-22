@@ -55,6 +55,17 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5628773,
+   "minutes": 2.5548333333333333,
+   "at": "2026-12-20T03:23:42.576Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 17
   }
  ],
  "defects": [
@@ -122,7 +133,360 @@
      2
     ]
    }
+  },
+  {
+   "id": "D5",
+   "claim": "The build output policy reads a different Vite configuration from the one the build uses",
+   "where": "packages/forge/src/cli/cli.ts:21 (run)",
+   "severity": "medium",
+   "scenario": "A Vite config uses `isPreview === false` to select its build root. The manual load omits that flag and Vite's actual build supplies it, so the policy can approve a directory that the actual build uses as its root. The policy should use the root and settings of the build it controls.",
+   "size": "function",
+   "cause": "separate config loads with different environments",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A union control can collapse distinct variants into one choice",
+   "where": "packages/forge/src/csf/argsToSchema.ts:143 (variantsOf)",
+   "severity": "medium",
+   "scenario": "An inferred union has members with `family: 'shape'` followed by `kind: 'circle'` or `kind: 'rect'`. The editor picks family and merges the members under shape, losing the ability to select circle or rect. The discriminant should distinguish the variants.",
+   "size": "function",
+   "cause": "singleton field selected without checking its distinct values",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Conditions on globals leave controls visible regardless of the toolbar",
+   "where": "packages/forge/src/csf/argsToSchema.ts:314 (conditionOf)",
+   "severity": "medium",
+   "scenario": "A typed CSF control declares `if: { global: 'mode', eq: 'dark' }`. Switching the toolbar to light leaves the control visible because the predicate is discarded. The exposed condition should follow the effective story global.",
+   "fix": [
+    "packages/forge/src/csf/loadCsfModule.tsx",
+    "packages/forge/src/csf/argsToSchema.ts"
+   ],
+   "size": "design",
+   "cause": "no global reader for supported conditions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Map and Set expandos are accepted as port-safe even though the port drops them",
+   "where": "packages/forge/src/csf/portSafe.ts:73 (isPortSafe)",
+   "severity": "medium",
+   "scenario": "A story updates an arg with `Object.assign(new Map([['alice', 1]]), { label: 'Scores' })`. The shim sends it as port-safe and the returned Map lacks label. A Set with the same metadata has the same problem. These values should stay local.",
+   "size": "line",
+   "cause": "collection expandos checked like plain object keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reset-all misses uncontrolled args that were previously cleared",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:38 (resetArgs)",
+   "severity": "medium",
+   "scenario": "A story calls `updateArgs({ extra: 'new' })` for an undeclared arg, then clears it with `updateArgs({ extra: undefined })`. After the clear renders, reset-all misses extra because it appears in neither rendered args nor schema defaults. Clearing the local overlay then reveals the old config value 'new' instead of restoring the absent original arg.",
+   "size": "line",
+   "cause": "reset keys omit config-only args",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Conditions see a partial object while the story renders the restored object",
+   "where": "packages/forge/src/csf/argsToSchema.ts:355 (argsToSchema)",
+   "severity": "medium",
+   "scenario": "An arg defaults to `{ label: 'Save', onClick: save }` and a second control tests it with an eq condition using that same object. The default config contains only label. The story restores onClick before rendering but the condition compares the projection and hides the control.",
+   "fix": [
+    "packages/forge/src/csf/argsToSchema.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "function",
+   "cause": "condition reader skips restoration of unsent fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Stateful color matchers classify identical names differently",
+   "where": "packages/forge/src/csf/argsToSchema.ts:337 (matched)",
+   "severity": "low",
+   "scenario": "Two stories use the same project color matcher `/color$/gi` and each has a string arg named color. The first test advances the shared regex's lastIndex, so the second story gets a text control. Both arg names should match.",
+   "size": "line",
+   "cause": "shared RegExp state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "CSF args with literal dotted names are written as nested config",
+   "where": "packages/forge/src/csf/shims/preview-api.ts:35 (useArgs)",
+   "severity": "medium",
+   "scenario": "A CSF story adds a display-only arg with `updateArgs({ 'button.label': 'Go' })`. The setter creates a nested button object, and the story reading `args['button.label']` gets undefined. The patch should update the named arg.",
+   "fix": [
+    "packages/forge/src/csf/shims/preview-api.ts",
+    "packages/forge/src/csf/loadCsfModule.tsx"
+   ],
+   "size": "design",
+   "cause": "literal arg name passed to dotted config setter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Removing a dated list item can attach the removed item's callback to its neighbor",
+   "where": "packages/forge/src/csf/portSafe.ts:155 (listWithUnsent)",
+   "severity": "medium",
+   "scenario": "Two rows contain different Date values and separate onClick callbacks. Delete the first row in the config editor. The port-cloned Date on the surviving row fails sameKnob against both originals, so index fallback supplies the first row's callback. The surviving row should keep its own callback.",
+   "size": "function",
+   "cause": "identity comparison for cloned built-ins before index fallback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Rebuilt schemas can overflow the stack while describing a cyclic nested default",
+   "where": "packages/forge/src/protocol/schema.ts:113 (dataOf)",
+   "severity": "medium",
+   "scenario": "A story builds a list using a custom item leaf whose default is a self-referential data object. The outer default can cross the port, but the nested item description recursively follows the cycle without a visited set. Describing the schema should terminate and preserve the cloneable default.",
+   "size": "function",
+   "cause": "unguarded recursive annotation traversal",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A shared URL can lose a JSON knob set to a string",
+   "where": "packages/forge/src/route/url.ts:326 (knobsToParams)",
+   "severity": "medium",
+   "scenario": "Change `f.custom('json', true as unknown)` to the string `'hello'` and open the generated URL. The writer emits hello without JSON quotes and the JSON reader discards it. A string such as `'true'` instead reads back as a boolean.",
+   "size": "line",
+   "cause": "value-based writer paired with schema-based JSON reader",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "JSON knobs can reject their own links after a valid change of value shape",
+   "where": "packages/forge/src/route/url.ts:173 (fits)",
+   "severity": "medium",
+   "scenario": "A story uses `f.custom('json', { label: 'Auto' } as unknown)` and the caller sets it to null to clear the setting. The generated link contains valid JSON null, but the reader rejects it because the default is an object. The JSON leaf should restore the valid value.",
+   "size": "line",
+   "cause": "JSON validation infers a type from the default",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Stories that use their timeline throw when run through the test helper",
+   "where": "packages/forge/src/test/runStory.tsx:137 (runStory)",
+   "severity": "medium",
+   "scenario": "Pass the timeline story in packages/forge/src/timeline/Playhead.stories.tsx to runStory. StoryTrial asks labkit for its trial clock, but the test mount supplies only StoryGlobalsContext, so usePlayhead throws despite the declared timeline. The test should supply a trial clock as the workshop does.",
+   "size": "design",
+   "cause": "test mount lacks trial clock context",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A render fault during the asynchronous check can pass the story test",
+   "where": "packages/forge/src/test/runStory.tsx:168 (runStory)",
+   "severity": "medium",
+   "scenario": "A check clicks a story button that triggers a render throw and then awaits the next event turn. The boundary reports the fault, but runStory has already made its last checkRender call and returns successfully. The reported render fault should fail the run.",
+   "size": "line",
+   "cause": "render fault unchecked after check callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A story that suspends before its first commit leaves a stopped run pending",
+   "where": "packages/forge/src/test/runStory.tsx:152 (runStory)",
+   "severity": "medium",
+   "scenario": "A story suspends on a pending React data request and another run starts after the test times out. Cleanup unmounts the first root, so the first run can never receive onRendered, yet its rendered promise stays pending. Stopping the run should release the render wait.",
+   "size": "function",
+   "cause": "teardown does not settle the initial render wait",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A bounded range control disappears when the component supplies its default",
+   "where": "packages/forge/src/csf/argsToSchema.ts:261 (controlled)",
+   "severity": "medium",
+   "scenario": "A component defaults its opacity prop to 1 and the story declares an opacity range with min 0 and max 1, leaving args empty. A number control with the same declaration is exposed, but the range control is omitted, so the user cannot adjust opacity. The declared range should be editable while allowing the component default initially.",
+   "size": "function",
+   "cause": "range creation requires an explicit arg value",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Config answer keys collapse shared and distinct object references into the same key",
+   "where": "packages/forge/src/protocol/messages.ts:137 (configKey)",
+   "severity": "low",
+   "scenario": "A config holds `selected` and a list of selectable objects. A validator tests `items.includes(selected)`. Setting selected to a separately created object with the same fields changes validation, but the two configs have one key because stringify expands acyclic references by value. Structured clone preserves the reference relationship, so answer lookup should distinguish the two configs.",
+   "size": "function",
+   "cause": "reference topology discarded in cache keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
   }
  ],
- "lines": 2478
+ "lines": 2478,
+ "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "fixMoves": [
+  {
+   "run": 640,
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
+   "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 0.995
+  }
+ ]
 }
