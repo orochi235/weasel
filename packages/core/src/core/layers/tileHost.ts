@@ -127,6 +127,17 @@ function bakeWithoutBackdrop(draw: Parameters<TileHost['layerFrame']>[4]): typeo
   };
 }
 
+function runTilePyramid(layer: LayerTiles, ...args: Parameters<Pyramid['run']>): ReturnType<Pyramid['run']> | undefined {
+  try {
+    return layer.pyramid.run(...args);
+  } catch (error) {
+    if (error !== NEEDS_BACKDROP) throw error;
+    clearLayer(layer);
+    layer.backdrop = true;
+    return undefined;
+  }
+}
+
 /** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
  *  when something a bake could not draw, an image still loading say, has become drawable: every tile is then stale. */
 export function createTileHost(
@@ -200,16 +211,11 @@ export function createTileHost(
         if (tile) stats.baked++;
         return tile;
       };
-      let frame;
-      try {
-        frame = pyramid.run({ box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
-          ms, tiles: spent ? 0 : Math.max(1, share.tiles - asked), clock,
-        });
-      } catch (error) {
-        if (error !== NEEDS_BACKDROP) throw error;
+      const frame = runTilePyramid(l, { box, pxPerUnit, ...(motion ? { motion } : {}) }, t0, bake, {
+        ms, tiles: spent ? 0 : Math.max(1, share.tiles - asked), clock,
+      });
+      if (!frame) {
         asked += stats.baked - bakedBefore;
-        clearLayer(l);
-        l.backdrop = true;
         return drawLive();
       }
       l.bakes.prune(pyramid.frame);

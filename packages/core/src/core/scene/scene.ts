@@ -68,6 +68,20 @@ function removalView<TData, TLayer extends string, TPose>(
   };
 }
 
+function scenePoseWrites<TData, TLayer extends string, TPose>(
+  scene: () => Scene<TData, TLayer, TPose>, sessions: SessionHost, changes: Notifier,
+  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose } | undefined,
+) {
+  const views = new WeakMap<SessionState, RemovalView<TPose, Node<TData, TLayer, TPose>>>();
+  return createPoseWriteLog({
+    untracked, changes, composition, stored,
+    view() {
+      const acting = sessions.acting();
+      return views.get(acting) ?? views.set(acting, removalView(scene(), acting)).get(acting)!;
+    },
+  });
+}
+
 let defaultIdCounter = 0;
 const defaultGenerateId = (): NodeId =>
   asNodeId(`n${(defaultIdCounter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
@@ -182,15 +196,7 @@ function buildScene<TData, TLayer extends string, TPose>(
   const mode = createEditMode();
   const sessions = sceneSessions(doc, notifier);
   const composition = options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
-  const views = new WeakMap<SessionState, RemovalView<TPose, Node<TData, TLayer, TPose>>>();
-  const poseWrites = createPoseWriteLog({
-    untracked: mode.untracked, changes: notifier, composition,
-    stored: (id) => state.nodes.get(id),
-    view() {
-      const acting = sessions.acting();
-      return views.get(acting) ?? views.set(acting, removalView(scene, acting)).get(acting)!;
-    },
-  });
+  const poseWrites = scenePoseWrites(() => scene, sessions, notifier, mode.untracked, composition, (id) => state.nodes.get(id));
   const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);

@@ -119,11 +119,43 @@ const NOTHING = (): void => {};
 interface Posed<TPose> { id: NodeId; pose: TPose }
 interface Parented { id: NodeId; parent: NodeId | null }
 
-export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPose, TNode>): PoseWriteLog<TPose, TNode> {
+function poseListeners<TPose, TNode>(viewOf: () => RemovalView<TPose, TNode>) {
   type Reports = [writes: readonly PoseWrite<TPose>[], removed: readonly PoseRemoval<TPose, TNode>[]];
-  const listeners = new Map<RemovalView<TPose, TNode>, { count: number; emitter: ReturnType<typeof createEmitter<Reports>> }>();
+  type View = RemovalView<TPose, TNode>;
+  const listeners = new Map<View, { count: number; emitter: ReturnType<typeof createEmitter<Reports>> }>();
+  return {
+    views: () => listeners.keys(),
+    active: () => listeners.size > 0,
+    subscribe(listener: (...report: Reports) => void) {
+      const view = viewOf();
+      let group = listeners.get(view);
+      if (!group) {
+        group = { count: 0, emitter: createEmitter<Reports>() };
+        listeners.set(view, group);
+      }
+      const off = group.emitter.subscribe((...report) => listener(...report));
+      group.count++;
+      let on = true;
+      return () => {
+        if (!on) return;
+        on = false;
+        off();
+        if (--group.count === 0) listeners.delete(view);
+      };
+    },
+    emit(writes: Reports[0], removed: ReadonlyMap<View, Reports[1]>) {
+      for (const [view, group] of [...listeners]) {
+        const departures = removed.get(view) ?? [];
+        if (writes.length || departures.length) group.emitter.emit(writes, departures);
+      }
+    },
+  };
+}
+
+export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPose, TNode>): PoseWriteLog<TPose, TNode> {
+  const listeners = poseListeners(() => env.view());
   const pending = new Map<NodeId, PoseWrite<TPose>>();
-  const removals = createRemovalLog(env.composition, () => listeners.keys());
+  const removals = createRemovalLog(env.composition, listeners.views);
   // Two fields rather than one object: every bare scene call opens an edit.
   let editLabel: string | null = null;
   let editVia: 'call' | 'ops' = 'call';
@@ -131,7 +163,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
   let layouts = 0;
   let quiets = 0;
 
-  const collecting = (): boolean => listeners.size > 0 && quiets === 0;
+  const collecting = (): boolean => listeners.active() && quiets === 0;
 
   function stamp(reverted: boolean): Pick<PoseWrite<TPose>, 'origin' | 'label'> {
     if (replays > 0) return { origin: reverted ? 'undo' : 'redo' };
@@ -208,32 +240,12 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     const removed = removals.drain();
     const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
     pending.clear();
-    for (const [view, listenersForView] of [...listeners]) {
-      const departures = removed.get(view) ?? [];
-      if (writes.length || departures.length) listenersForView.emitter.emit(writes, departures);
-    }
+    listeners.emit(writes, removed);
   }
   env.changes.subscribe(flush);
 
   return {
-    subscribe(listener) {
-      const view = env.view();
-      let listenersForView = listeners.get(view);
-      if (!listenersForView) {
-        listenersForView = { count: 0, emitter: createEmitter<Reports>() };
-        listeners.set(view, listenersForView);
-      }
-      const group = listenersForView;
-      const off = group.emitter.subscribe((...report) => listener(...report));
-      group.count++;
-      let on = true;
-      return () => {
-        if (!on) return;
-        on = false;
-        off();
-        if (--group.count === 0) listeners.delete(view);
-      };
-    },
+    subscribe: listeners.subscribe,
     labeled(label, via, fn) {
       if (editLabel !== null) return fn();
       editLabel = label;
