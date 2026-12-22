@@ -174,6 +174,12 @@ function snapshot(value: unknown): unknown {
     : value;
 }
 
+function namesOf(table: Map<unknown, Map<string, number>>, program: unknown): Map<string, number> {
+  let names = table.get(program);
+  if (!names) table.set(program, names = new Map());
+  return names;
+}
+
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
@@ -185,11 +191,6 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // a lookup otherwise picks the lowest free one for, and a uniform's location.
   const attributes = new Map<unknown, Map<string, number>>();
   const uniforms = new Map<unknown, Map<string, number>>();
-  const namesOf = (table: Map<unknown, Map<string, number>>, program: unknown): Map<string, number> => {
-    let names = table.get(program);
-    if (!names) table.set(program, names = new Map());
-    return names;
-  };
   const {
     drawingBufferWidth = 800,
     drawingBufferHeight = 600,
