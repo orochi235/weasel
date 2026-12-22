@@ -29,8 +29,7 @@ export function cubicTravelAt(p0: Point, p1: Point, p2: Point, p3: Point, t: num
   const ax = p1.x - p0.x, ay = p1.y - p0.y;
   const bx = p2.x - p1.x, by = p2.y - p1.y;
   const cx = p3.x - p2.x, cy = p3.y - p2.y;
-  const eps = 1e-9 * (Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy));
-  if (!(eps > 0)) return null;
+  const eps = Number.EPSILON * (Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy));
   const u = 1 - t;
   const along = (x: number, y: number, sign: number): Point | null => {
     const l = Math.hypot(x, y);
