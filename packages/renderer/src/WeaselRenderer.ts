@@ -14,7 +14,6 @@ import { drawInPass, drawStream, now } from './drawStream';
 import { drawIdFrame } from './draw/idRender';
 import { readPixels, readPixelsSync } from './readPixels';
 import { createIdComposite } from './draw/idComposite';
-import { registerRendererParts } from './rendererParts';
 import type { ShaderProgramHandle } from './shaders/registerProgram';
 import { CustomPrograms } from './shaders/CustomPrograms';
 import { EffectTargets } from './effects/EffectTargets';
@@ -119,11 +118,7 @@ export class WeaselRenderer {
 
       const res = new ContextResources(this.gpu, this.imageMinification);
       this.res = res;
-      registerRendererParts(this, () => ({
-        drawBatch: res.drawBatch, batchVariants: res.batchVariants, meshCache: res.meshCache,
-        textureCache: res.textureCache, imageCache: res.imageCache, gradRamps: res.gradRamps,
-        groupState: this.groupState,
-      }));
+      res.registerParts(this, this.groupState);
       // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
       // A context lost before this was built sent its loss event to no one.
       this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
@@ -328,28 +323,9 @@ export class WeaselRenderer {
     target: Pick<DrawContext, 'renderTarget' | 'fragOrigin' | 'retained' | 'ids' | 'canvasPass'>,
   ): DrawContext {
     const device = this.deviceRect();
-    const res = this.res;
-    const { pathFill, pathFillVColor, gradFill, patternFill, glyphPaintPrograms, glyphLayerPrograms } = res;
-    return {
-      gpu: this.gpu,
-      get pathFill() { return pathFill.get(); },
-      get pathFillVColor() { return pathFillVColor.get(); },
-      batchFill: res.batchFill,
-      batchVariants: res.batchVariants,
-      get gradFill() { return gradFill.get(); },
-      get patternFill() { return patternFill.get(); },
-      meshCache: res.meshCache,
-      textureCache: res.textureCache,
-      imageCache: res.imageCache,
-      gradRamps: res.gradRamps,
+    return this.res.drawContext({
       programRegistry: this.programs.registry,
       ensureProgram: (id) => (this.disposed ? null : this.programs.ensure(id)),
-      glyphPaintProgram: (kind) => glyphPaintPrograms[kind].get(),
-      glyphLayerProgram: (area) => glyphLayerPrograms[Number(area)].get(),
-      textLayers: res.textLayers,
-      quad: res.quad,
-      drawBatch: res.drawBatch,
-      whiteTexture: res.whiteTexture,
       state: this.groupState,
       widthCss: this.widthCss,
       heightCss: this.heightCss,
@@ -362,11 +338,10 @@ export class WeaselRenderer {
       paintScratch: this.paintScratch,
       deviceWidth: device.width,
       deviceHeight: device.height,
-      paintResources: res.paintResources,
       tiles: this.tileTextures,
       stats,
       ...target,
-    };
+    });
   }
 
   /** Tiles baked for `TileDrawCommand`s: see `RendererTiles`. */
