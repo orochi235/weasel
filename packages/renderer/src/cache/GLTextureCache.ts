@@ -240,7 +240,7 @@ export class GLTextureCache {
 /** What an image element shows, which changes when it loads a new src; `undefined` for any other source, whose
  *  pixels its identity fixes. */
 function shownPixels(source: TexSource): string | undefined {
-  if (typeof HTMLImageElement === 'undefined' || !(source instanceof HTMLImageElement)) return undefined;
+  if (!('naturalWidth' in source)) return undefined;
   return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}`;
 }
 
