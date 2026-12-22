@@ -218,6 +218,17 @@ var Blob = class {
 	}
 };
 //#endregion
+// weasel: the WASM build does not export hb_face_get_glyph_count.
+function faceGlyphCount(face) {
+	const blob = exports.hb_face_reference_table(face.ptr, hb_tag("maxp"));
+	try {
+		if (exports.hb_blob_get_length(blob) < 6) return 0;
+		const ptr = exports.hb_blob_get_data(blob, 0);
+		return new DataView(Module.HEAPU8.buffer).getUint16(ptr + 4);
+	} finally {
+		exports.hb_blob_destroy(blob);
+	}
+}
 //#region src/face.ts
 const HB_OT_NAME_ID_INVALID = 65535;
 const GlyphClass = {
@@ -2383,4 +2394,4 @@ function otTagsToScriptAndLanguage(scriptTag, languageTag) {
 	};
 }
 //#endregion
-export { init, withBuffer, withBufferText, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };
+export { init, faceGlyphCount, withBuffer, withBufferText, AxisFlags, Blob, Buffer, BufferContentType, BufferFlag, BufferSerializeFlag, BufferSerializeFormat, ClusterLevel, ColorPaletteFlags, Direction, DrawFuncs, Face, Feature, Font, FontFuncs, GlyphClass, GlyphFlag, MetricsTag, PaintCompositeMode, PaintExtend, PaintFuncs, TracePhase, Variation, otTagToLanguage, otTagToScript, otTagsFromScriptAndLanguage, otTagsToScriptAndLanguage, shape, shapeWithTrace, version, versionString };

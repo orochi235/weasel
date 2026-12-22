@@ -57,7 +57,8 @@ export interface TextShaper {
   shape(face: ArrayBuffer, text: string, features?: readonly string[], language?: string): readonly ShapedGlyph[];
   /** Em-space SVG path data for glyph `gid` of `face`, moved by `(dx, dy)`
    *  ems; y grows downward and the origin is the pen on the baseline. Null for
-   *  a glyph with no contours. Throws a `RangeError` for an offset that is not finite. */
+   *  a missing glyph or a glyph with no contours. Throws a `RangeError` for
+   *  a non-integer glyph ID or a non-finite offset. */
   glyphD(face: ArrayBuffer, gid: number, dx?: number, dy?: number): string | null;
   /** Whether `face` has the OpenType feature `tag` (`'smcp'`, `'liga'`) in its
    *  substitutions or positioning. */
@@ -70,6 +71,7 @@ interface Command { type: string; values: number[] }
 interface FaceRecord {
   font: HbFont;
   upem: number;
+  glyphCount: number;
   features: ReadonlySet<string>;
   paths: Map<number, readonly Command[]>;
   shapes: Map<string, readonly ShapedGlyph[]>;
@@ -116,6 +118,7 @@ class HarfBuzzShaper implements TextShaper {
     rec = {
       font: new hb.Font(face),
       upem: face.upem,
+      glyphCount: hb.faceGlyphCount(face),
       features: new Set([...face.getTableFeatureTags('GSUB'), ...face.getTableFeatureTags('GPOS')]),
       paths: new Map(),
       shapes: new Map(),
@@ -222,7 +225,11 @@ class HarfBuzzShaper implements TextShaper {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
       throw new RangeError(`weasel glyphD: the offset (${dx}, ${dy}) is not finite; a glyph is drawn at a finite pen position`);
     }
+    if (!Number.isInteger(gid)) {
+      throw new RangeError(`weasel glyphD: the glyph ID (${gid}) is not an integer`);
+    }
     const rec = this.#face(bytes);
+    if (gid < 0 || gid >= rec.glyphCount) return null;
     let cmds = rec.paths.get(gid);
     if (cmds === undefined) {
       cmds = rec.font.glyphToJson(gid) as readonly Command[];

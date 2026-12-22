@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { Feature } from './vendor/harfbuzzjs/index';
+import { Feature, Font } from './vendor/harfbuzzjs/index';
 import { loadShaper, type TextShaper } from './index';
 import { ARABIC, DEVANAGARI, LATIN } from './__fixtures__/fonts';
 
@@ -113,6 +113,16 @@ describe('loadShaper — features, outlines and mixed scripts', () => {
 });
 
 describe('loadShaper — refusals', () => {
+  it('does not ask HarfBuzz to draw a glyph ID absent from the face', () => {
+    const draw = vi.spyOn(Font.prototype, 'glyphToJson');
+    try {
+      expect(shaper.glyphD(LATIN, 1000)).toBeNull();
+      expect(draw).not.toHaveBeenCalled();
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
   it('refuses a non-finite glyph offset', () => {
     const [a] = shaper.shape(LATIN, 'A');
     for (const [dx, dy] of [[Infinity, 0], [0, -Infinity], [NaN, 0], [0, NaN]]) {
