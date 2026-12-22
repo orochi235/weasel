@@ -27,3 +27,7 @@ describe('resolveOrder over items sharing a key', () => {
   it('keeps every copy of a bare key', () =>
     expect(resolveOrder(['a', 'b', 'a'], ['b', 'a'], 'schema')).toEqual(['b', 'a', 'a']));
 });
+
+it('keeps stored buckets intact and missing items in schema order', () => {
+  expect(resolveOrder(['a', 'b', 'c', 'a', 'a'], ['a'], 'schema')).toEqual(['a', 'a', 'a', 'b', 'c']);
+});

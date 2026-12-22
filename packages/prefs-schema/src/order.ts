@@ -5,7 +5,7 @@
  *
  * Given `keyOf`, it orders items by the key of each. Items sharing a key are
  * all kept: a stored key puts them together, in the order `items` has them, and
- * ones the store lacks each keep a place of their own.
+ * ones the store lacks each keep a place of their own. A schema position inside a stored bucket goes after it.
  */
 export function resolveOrder(
   keys: readonly string[],
@@ -31,7 +31,20 @@ export function resolveOrder<T>(
     if (together) together.push(item);
     else rest.push({ item, index });
   });
-  const out = [...named.values()].flat();
-  for (const { item, index } of rest) out.splice(missing === 'end' ? out.length : Math.min(index, out.length), 0, item);
+  const buckets = named.values();
+  if (missing === 'end') return [...buckets].flat().concat(rest.map(({ item }) => item));
+  const out: T[] = [];
+  let bucket = buckets.next();
+  for (const { item, index } of rest) {
+    while (out.length < index && !bucket.done) {
+      for (const member of bucket.value) out.push(member);
+      bucket = buckets.next();
+    }
+    out.push(item);
+  }
+  while (!bucket.done) {
+    for (const member of bucket.value) out.push(member);
+    bucket = buckets.next();
+  }
   return out;
 }
