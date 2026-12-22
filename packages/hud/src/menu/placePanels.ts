@@ -18,6 +18,7 @@ export interface PlaceOptions {
   side?: MenuSide;
   canvasSize(): { width: number; height: number };
   measure: TextMeasure;
+  locale?: string | undefined;
 }
 
 /** An open level's panel: where it sits, no taller than the canvas, where its rows sit inside it, and how far they
@@ -88,7 +89,7 @@ export function createPlacer(opts: PlaceOptions): Placer {
         continue;
       }
       kept = false;
-      const box = measurePanel(entries, env);
+      const box = measurePanel(entries, env, undefined, opts.locale);
       const size = { width: box.width, height: Math.min(box.height, height) };
       let at: XY;
       if (level === 0) {

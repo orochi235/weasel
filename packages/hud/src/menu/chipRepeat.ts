@@ -1,8 +1,9 @@
 import { createStepRepeat, type StepRepeatOptions } from '@weasel-js/ui-input';
 import { menuNumberCanStep, type MenuController, type MenuNumberEntry, type MenuRect } from '@weasel-js/menu';
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
-import { rowUnder, type PanelView } from './menuScroll';
-import { chipAt, numberCell } from './valueRows';
+import { rowUnder } from './menuScroll';
+import type { PlacedPanel } from './placePanels';
+import { chipAt, numberCellFromColumn } from './valueRows';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 
 /** A number row's step chip: the row, and which way it steps. */
@@ -18,18 +19,20 @@ export function levelAt(panels: readonly MenuRect[], x: number, y: number): numb
 }
 
 /** The step chip under (x, y) of a number row that takes input, or null, the rows of each of `panels` read through
- *  its scroll. `measure` gives the width of a run of a row's text, which sizes a number's value cell. */
+ *  its scroll. */
 export function chipUnder(
-  c: Pick<MenuController, 'entriesAt'>, panels: readonly PanelView[], m: MenuPanelMetrics, x: number, y: number,
-  measure?: (text: string) => number,
+  c: Pick<MenuController, 'entriesAt'>, panels: readonly PlacedPanel[], m: MenuPanelMetrics, x: number, y: number,
 ): MenuChip | null {
   const level = levelAt(panels.map((v) => v.rect), x, y);
   if (level < 0) return null;
-  const p = panels[level]!.rect, entries = c.entriesAt(level);
-  const index = rowUnder(entries, m, panels[level]!, y);
-  const entry = index === null ? undefined : entries[index];
-  if (entry?.kind !== 'number' || entry.disabled) return null;
-  const dir = chipAt(p.width, m, x - p.x, numberCell(entry, m, measure));
+  const panel = panels[level]!;
+  const entries = c.entriesAt(level);
+  const index = rowUnder(entries, m, panel, y);
+  if (index === null) return null;
+  const entry = entries[index];
+  const box = panel.layout.rows[index];
+  if (entry?.kind !== 'number' || entry.disabled || box?.kind !== 'row') return null;
+  const dir = chipAt(panel.rect.width, m, x - panel.rect.x, numberCellFromColumn(box.trailing?.width ?? 0, m));
   return dir === null ? null : { entry, dir };
 }
 

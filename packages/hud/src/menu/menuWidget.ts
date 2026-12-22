@@ -166,7 +166,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     ...(opts.open.under ? { under: underOnCanvas(opts.open.under, opts.toCanvas) } : {}),
     ...(opts.open.side ? { side: opts.open.side } : {}),
     canvasSize: opts.canvasSize,
-    measure,
+    measure, locale,
   });
   // The hud's font, theme and direction are known only once it draws.
   let family: string | null = null;
@@ -181,7 +181,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let disposed = false;
   const lineOf = (s: string) => measure(s, metrics().font.size, family ?? '');
   const typing = createTextEditor(texts, rev.changed, lineOf);
-  const chips = createChipHold(c, (x, y) => chipUnder(c, placed, metrics(), x, y, (s) => lineOf(s).width), opts.repeat);
+  const chips = createChipHold(c, (x, y) => chipUnder(c, placed, metrics(), x, y), opts.repeat);
   c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
   /** Scroll `level` to `y`, redrawing when its rows moved. */
   const scrollTo = (level: number, y: number) => {

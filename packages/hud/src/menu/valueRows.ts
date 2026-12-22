@@ -24,11 +24,10 @@ export const valueEdge = (trailing: Span | undefined, m: MenuPanelMetrics): numb
 /** The width of a number row's value cell: two rows, or as wide as the widest text the row shows at its value and
  *  its finite bounds, so stepping moves nothing. `measure` gives the width of a run of the row's text; without it,
  *  two rows. */
-export function numberCell(e: MenuNumberEntry, m: MenuPanelMetrics, measure?: (text: string) => number): number {
+export function numberCell(e: MenuNumberEntry, m: MenuPanelMetrics, measure: (text: string) => number, locale?: string): number {
   const rows = 2 * m.rowHeight;
-  if (!measure) return rows;
   const shown = [e.value, e.min, e.max].filter((v, i) => i === 0 || (v !== undefined && Number.isFinite(v)));
-  return Math.max(rows, ...shown.map((v) => measure(menuNumberText(v, e))));
+  return Math.max(rows, ...shown.map((v) => measure(menuNumberText(v, e, locale))));
 }
 
 /**
@@ -48,6 +47,10 @@ export function numberChips(
   return { minus: { x: end - width, width: s }, value: { x: end - s - cell, width: cell }, plus: { x: end - s, width: s }, width };
 }
 
+export function numberCellFromColumn(trailingWidth: number, m: MenuPanelMetrics): number {
+  return Math.max(0, trailingWidth - 2 * m.rowHeight);
+}
+
 /** Which way the chip under panel-local `x` steps a number row whose value cell is `cell` wide: 1, -1, or null off
  *  both. */
 export function chipAt(panelW: number, m: MenuPanelMetrics, x: number, cell?: number): 1 | -1 | null {
@@ -58,8 +61,8 @@ export function chipAt(panelW: number, m: MenuPanelMetrics, x: number, cell?: nu
 
 /** A value row's trailing column's width, for sizing the panel; undefined for any other row. `measure` gives the
  *  width of a run of the row's text. */
-export function valueRowWidth(e: MenuEntry, m: MenuPanelMetrics, measure: (text: string) => number): number | undefined {
-  if (e.kind === 'number') return numberChips(0, m, numberCell(e, m, measure)).width;
+export function valueRowWidth(e: MenuEntry, m: MenuPanelMetrics, measure: (text: string) => number, locale?: string): number | undefined {
+  if (e.kind === 'number') return numberChips(0, m, numberCell(e, m, measure, locale)).width;
   if (e.kind === 'color') return measure(e.value ?? '—');
   // Room to type into, as the DOM menu's 12ch field gives.
   if (e.kind === 'text') return Math.max(measure(e.value ?? '—') + CARET_ROOM, m.font.size * 7);
@@ -81,12 +84,12 @@ const mark = (d: string, color: string): DrawCommand => ({
 export interface ValueInk { fg: string; muted: string; border: string; font: { fontFamily: string; fontSize: number } }
 
 /** A number row's chips and value, the value cut short with `…` where it is wider than its cell. A chip with nowhere
- *  to step to is muted, as is all of a disabled row. `measure` gives the width of a run of the row's text. */
+ *  to step to is muted, as is all of a disabled row. `lineOf` lays out the text. */
 export function numberCommands(
   b: WidgetBounds, r: { y: number; height: number }, e: MenuNumberEntry, value: number | undefined, m: MenuPanelMetrics, ink: ValueInk,
-  locale?: string, lineOf?: (text: string) => TextLine,
+  trailingWidth: number, locale: string | undefined, lineOf: (text: string) => TextLine,
 ): DrawCommand[] {
-  const { minus, value: cell, plus } = numberChips(b.width, m, numberCell(e, m, lineOf && ((text) => lineOf(text).width)));
+  const { minus, value: cell, plus } = numberChips(b.width, m, numberCellFromColumn(trailingWidth, m));
   const cy = b.y + r.y + r.height / 2;
   const color = (live: boolean) => (live && !e.disabled ? ink.fg : ink.muted);
   const cx = (s: Span) => b.x + s.x + s.width / 2;

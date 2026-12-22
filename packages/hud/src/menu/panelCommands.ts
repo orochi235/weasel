@@ -31,12 +31,12 @@ export const shortcutOf = (e: MenuEntry): string | undefined => {
 /** `entries` as `measureMenuPanel` reads them: each row's label, and its trailing column, which is a value row's
  *  value, a shortcut, or a submenu's caret. `measure` gives the width of a run of a row's text. */
 export function menuFace(
-  entries: readonly MenuEntry[], m: MenuPanelMetrics, measure: (text: string) => number,
+  entries: readonly MenuEntry[], m: MenuPanelMetrics, measure: (text: string) => number, locale?: string,
 ): MenuPanelFace {
   return {
     rows: entries.map((e): MenuRowFace => {
       if (e.kind === 'separator') return { kind: 'separator' };
-      const trailing = valueRowWidth(e, m, measure) ?? shortcutOf(e) ?? (e.kind === 'submenu' ? MENU_CARET_SIZE : undefined);
+      const trailing = valueRowWidth(e, m, measure, locale) ?? shortcutOf(e) ?? (e.kind === 'submenu' ? MENU_CARET_SIZE : undefined);
       const current = e.kind === 'item' && e.current === true;
       return { kind: 'row', label: e.label, ...(trailing !== undefined ? { trailing } : {}), ...(current ? { current } : {}) };
     }),
@@ -45,10 +45,10 @@ export function menuFace(
 
 /** A panel of `entries` at its own size, measured in `env`, or held to `c`. */
 export function measurePanel(
-  entries: readonly MenuEntry[], env: MeasureEnv, c: Constraints = UNBOUNDED,
+  entries: readonly MenuEntry[], env: MeasureEnv, c: Constraints = UNBOUNDED, locale?: string,
 ): Measured<MenuPanelLayout> {
   const m = menuPanelMetrics(env);
-  return measureMenuPanel(menuFace(entries, m, (t) => env.text(t, m.font).width), c, env);
+  return measureMenuPanel(menuFace(entries, m, (t) => env.text(t, m.font).width, locale), c, env);
 }
 
 const rect = (x: number, y: number, width: number, height: number, color: string): DrawCommand => ({
@@ -113,7 +113,7 @@ export function panelCommands(
   const radius = tokenPx('--wzl-radius-md', t);
   const measure = values.measure ?? textLine;
   const { rows, metrics: m } = layout ?? measurePanel(
-    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width, ctx.direction), exactly(b.width, b.height),
+    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width, ctx.direction), exactly(b.width, b.height), values.locale,
   ).layout;
   const rtl = m.direction === 'rtl';
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
@@ -170,7 +170,7 @@ export function panelCommands(
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
     const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
-    if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, values.locale, lineOf));
+    if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, box.trailing?.width ?? 0, values.locale, lineOf));
     if (e.kind === 'color') drawn.push(...colorCommands(rb, r, e, m, ink));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
