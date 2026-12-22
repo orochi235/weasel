@@ -1,5 +1,5 @@
 import {
-  ActionDisabledReason, defineAction, gesturing, not, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, defineAction, gesturing, not, worldPoseOf,
   type FeaturePreset, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { LINK_PAINTER, type StoatData } from './drawBox';
@@ -91,8 +91,8 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
-      { spec: { kind: 'drag', target }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
-      { spec: { kind: 'click', target }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
+      { spec: { kind: 'drag', target, mods: ANY_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      { spec: { kind: 'click', target, mods: ANY_MODS }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };
 }
