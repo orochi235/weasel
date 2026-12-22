@@ -114,6 +114,74 @@
    "at": "2026-12-03T02:07:20.912Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2271518,
+   "minutes": 0.30975,
+   "at": "2026-12-04T04:51:24.286Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.1668298,
+   "minutes": 0.133,
+   "at": "2026-12-20T16:19:16.518Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3458517,
+   "minutes": 1.3998666666666668,
+   "at": "2026-12-20T16:20:41.343Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3838817,
+   "minutes": 1.6529166666666666,
+   "at": "2026-12-20T16:22:26.152Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3007165,
+   "minutes": 1.0523333333333333,
+   "at": "2026-12-20T16:23:30.275Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3546451,
+   "minutes": 1.5292666666666666,
+   "at": "2026-12-20T16:25:02.719Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
   }
  ],
  "defects": [
@@ -139,13 +207,22 @@
    "severity": "medium",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    9
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     9
     ]
-   }
+   },
+   "scenario": "An adapter returns its live child array and updates it in place; a two-parent reorder succeeds on the first parent and is refused on the second; rollback leaves the first parent's new order in place despite the all-or-nothing promise",
+   "cause": "rollback entries alias the live array instead of copying it",
+   "fix": [
+    "packages/core/src/core/ops/reorder/setChildOrder.ts"
+   ],
+   "size": "line",
+   "confidence": "likely"
   },
   {
    "id": "D3",
@@ -413,7 +490,409 @@
      7
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A reorder spanning multiple parents that throws on a later parent's write leaves the earlier parents reordered, with no rollback and no undo entry",
+   "where": "packages/core/src/core/ops/reorder/index.ts:85 (createPartitionedReorderOp)",
+   "severity": "medium",
+   "scenario": "A reorder spans several parents and a later parent's write fails, e.g. the scene adapter calls scene.reorder on a locked sibling; the op throws, and history's applyAllOrNothing unwinds only ops whose apply returned, so the earlier parent stays changed with no undo entry.",
+   "cause": "Each parent's order is written before the next is attempted, with snapshots saved only after all succeed and no rollback",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/ops/reorder/index.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Passing an arrange op with recorded placements to writtenBy moves nodes in the live scene through the inherited setLayoutPose and omits those pose changes from the returned map",
+   "where": "packages/core/src/core/ops/writtenBy.ts:34 (writtenBy)",
+   "severity": "high",
+   "scenario": "Transform preview or a lock check calls writtenBy on an arrange op with recorded placements; createArrangeOp prefers setLayoutPose, so each placement is written to the live scene during inspection and bypasses the map.",
+   "cause": "The recorder spreads sceneMutators(sc) and overrides setPose but inherits the live setLayoutPose",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "size": "line",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "writtenBy reports pose or data writes for nodes that the same batch deletes",
+   "where": "packages/core/src/core/ops/writtenBy.ts:39 (writtenBy)",
+   "severity": "medium",
+   "scenario": "Inspect a batch that sets a node's pose and then deletes it. removeNode is a no-op, so the returned map still claims a final pose for the deleted node. Deleting a parent also leaves recorded writes to its removed descendants.",
+   "size": "function",
+   "cause": "removals omitted from recorder state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An arrange op whose later placement is refused leaves the earlier placements applied",
+   "where": "packages/core/src/core/ops/arrange.ts:50 (createArrangeOp)",
+   "severity": "medium",
+   "scenario": "Push an arrange op against a history adapter that accepts the first placement and throws on the second, for example after the second node was removed from an external store. History only unwinds completed ops, so it propagates the exception and the first pose remains changed without an undo entry.",
+   "size": "function",
+   "cause": "multi-write op leaves partial writes on throw",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Reads through the writtenBy recorder ignore earlier writes in the same batch, so later ops see stale values",
+   "where": "packages/core/src/core/ops/writtenBy.ts:36 (writtenBy)",
+   "severity": "medium",
+   "scenario": "Follow a setPose or insert op with a registered host op that reads getNode and writes a data payload based on the node's pose. It sees the original pose or no node at all, because getNode still reads the scene. The returned data differs from applying the same batch to the scene.",
+   "size": "design",
+   "cause": "recorder reads bypass staged state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A computed arrangement is missing from what the writtenBy recorder reports",
+   "where": "packages/core/src/core/ops/writtenBy.ts:61 (copyOf)",
+   "severity": "medium",
+   "scenario": "Inspect createArrangeOp({}, () => [{ id, from, to }]) before its first apply. Its registered copy is rebuilt with no placements and no compute callback, and reports an empty map. Real application computes and writes the pose. The recorder should return null if it cannot read the op faithfully.",
+   "size": "design",
+   "cause": "rebuilding from args loses pending computation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Undoing a set-selection op restores the selection captured at op construction rather than the one live when it applied",
+   "where": "packages/core/src/core/ops/select.ts:38 (createSetSelectionOp)",
+   "severity": "medium",
+   "scenario": "Queue a selection op from [a] to [c], change the selection to [b] before applying it, and push through history with a getSelection adapter and no separate selection snapshots. Application reads [b] to detect a change, but undo selects [a] instead of [b].",
+   "size": "function",
+   "cause": "live selection read is discarded",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/select.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Undoing a setLayout op restores a stale layout strategy rather than the one the node held when it applied",
+   "where": "packages/core/src/core/ops/setLayout.ts:50 (createSetLayoutOp)",
+   "severity": "medium",
+   "scenario": "Queue a keyed layout op from grid to stack, switch the container to flow, then apply the queued op through a standalone history with sceneMutators. Undo installs grid instead of the flow strategy the op replaced.",
+   "size": "function",
+   "cause": "inverse uses stated from instead of live layout",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Child-order rollback loses its snapshot when the adapter mutates the child array in place, so the original order is not restored",
+   "where": "packages/core/src/core/ops/reorder/setChildOrder.ts:48 (createSetChildOrderOp)",
+   "severity": "low",
+   "scenario": "A host returns its current backing array from getChildren and splices it in place in setChildOrder. When the second parent refuses a reorder, the first parent's saved held array already contains the new order, so the rollback preserves the change.",
+   "size": "line",
+   "cause": "rollback keeps a mutable order reference",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Redoing a move-to-index op keeps the undo order captured on an earlier apply, so a later undo restores an obsolete child order",
+   "where": "packages/core/src/core/ops/reorder/index.ts:181 (createMoveToIndexOp)",
+   "severity": "medium",
+   "scenario": "Move a from the start to the end of [a,b,c], then undo. Reorder the same siblings outside this history to [b,a,c], then redo the move. Undo restores [a,b,c] instead of the [b,a,c] that redo actually replaced.",
+   "size": "function",
+   "cause": "apply never refreshes its inverse snapshot after the first write",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A whole-order write that fails can leave a wrong captured order behind, so the inverse of a retried apply restores the wrong child order",
+   "where": "packages/core/src/core/ops/reorder/setChildOrder.ts:38 (createSetChildOrderOp)",
+   "severity": "medium",
+   "scenario": "Apply an order affecting two parents, with the second write refused because a child is locked. The first parent rolls back. Reorder that first parent, unlock the child, and retry the same op. The retry succeeds, but undo restores the order captured before the failed attempt and discards the intervening reorder.",
+   "size": "function",
+   "cause": "first-apply snapshot is retained even when apply throws",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Deleting a nested node that carries no stored parent loses its parent slot, so undo does not restore it to its original position",
+   "where": "packages/core/src/core/ops/delete.ts:134 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Use the parentless node representation exercised in delete.test.ts, with the adapter storing parent relationships separately. Delete the middle child under g without an explicit index. The op asks for its slot among roots, leaves the slot unspecified, and undo appends the child under g on an adapter that supplies its parent separately.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "function",
+   "cause": "slot capture and resolution assume parent is stored on the node",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "When an op's factory is missing from the registry, previewing it through writtenBy can consume the original op's first apply",
+   "where": "packages/core/src/core/ops/writtenBy.ts:49 (writtenBy)",
+   "severity": "medium",
+   "scenario": "Use a scene registry with parent null and pass a move-to-index op to writtenBy before committing it. The registry miss runs the original op and freezes its prevPositions. If the sibling order changes before commit, undo restores the order from preview instead of the one the actual write replaced.",
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ],
+   "size": "function",
+   "cause": "live op used as fallback when reconstruction fails",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Whole-order ops report a mutation when the requested order is a prefix that leaves the child order unchanged",
+   "where": "packages/core/src/core/ops/reorder/setChildOrder.ts:43 (createSetChildOrderOp)",
+   "severity": "low",
+   "scenario": "Through sceneMutators, set the order of children [A,B,C] using ids [A,B]. The adapter supports applying the given positions and performs zero reorders because A and B already occupy those positions. The op returns true, so a history using that adapter can retain a reorder that changed nothing.",
+   "fix": [
+    "packages/core/src/core/ops/reorder/setChildOrder.ts"
+   ],
+   "size": "function",
+   "cause": "comparing the requested prefix against the entire list",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A reparent whose sibling placement is refused leaves the node already moved to the new parent",
+   "where": "packages/core/src/core/ops/reparent.ts:103 (createReparentOp)",
+   "severity": "medium",
+   "scenario": "A host adapter allows adding a child to a group but guards its first slot for a pinned child. Push a reparent into that group with toIndex 0. The parent write appends the node, then the adapter refuses the requested order. The node remains under the new parent after the failed history push.",
+   "size": "function",
+   "cause": "parent and slot written in separate operations",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Undoing a delete can restore only part of the deleted cascade",
+   "where": "packages/core/src/core/ops/create.ts:50 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "With core createHistory and sceneMutators, delete a source and its dependent on a second layer. Lock the dependent's layer before undoing, with the layer lock made outside that history. The inverse can restore the source, then throw attempting to add the dependent. History treats the inverse as a single failed op and leaves the source restored.",
+   "size": "function",
+   "cause": "cascade insert lacks rollback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
- "lines": 1512
+ "lines": 1512,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "changed": true
+  }
+ ],
+ "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "drifts": [
+  {
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.991
+  }
+ ]
 }

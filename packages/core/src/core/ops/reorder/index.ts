@@ -1,3 +1,4 @@
+import { writeWithRollback } from '../writeWithRollback';
 import { sameList } from '@weasel-js/registry';
 import type { Op } from '../types';
 import { registerKitOpFactory } from '../registry';
@@ -81,18 +82,19 @@ function createPartitionedReorderOp(args: {
         byParent.set(parent, list);
       }
       const snapshots: ReorderRestoreEntry[] = [];
-      let mutated = false;
-      for (const [parentId, parentIds] of byParent) {
-        const before = a.getChildren(parentId);
-        const after = fn(before, parentIds);
-        if (sameList(before, after)) continue; // already at the desired order
-        snapshots.push({ parentId, before: before.slice() });
-        a.setChildOrder(parentId, after);
-        mutated = true;
-      }
+      writeWithRollback((onRollback) => {
+        for (const [parentId, parentIds] of byParent) {
+          const before = a.getChildren(parentId).slice();
+          const after = fn(before, parentIds);
+          if (sameList(before, after)) continue;
+          a.setChildOrder(parentId, after);
+          onRollback(() => a.setChildOrder(parentId, before));
+          snapshots.push({ parentId, before });
+        }
+      });
       restore = snapshots;
       argsForSerial.prevOrders = snapshots.map((e) => ({ ...e, before: e.before.slice() }));
-      return mutated;
+      return snapshots.length > 0;
     },
     invert() {
       const captured = restore;
@@ -143,10 +145,7 @@ export interface MoveToIndexArgs {
   parentId: string | null;
   index: number;
   label?: string;
-  /** Optional pre-mutation child order for the parent. When present, the op
-   *  uses it as the invert target instead of capturing at apply time — this
-   *  is how a deserialized op (whose original `apply` already ran in a prior
-   *  session) restores its invert behavior across an IDB round-trip. */
+  /** The last order replaced, used to invert a deserialized op before it is applied again. */
   prevPositions?: string[];
 }
 
@@ -154,9 +153,6 @@ export interface MoveToIndexArgs {
 export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
   const { ids, parentId, label } = args;
   const index = serialIndex(args.index);
-  // Outer args record we'll mutate so the captured `before` lands in the
-  // serialized form. `prevPositions` arrives populated when reconstructed
-  // from a snapshot; otherwise it's filled in on first apply.
   const argsForSerial: MoveToIndexArgs = {
     ids,
     parentId,
@@ -174,17 +170,12 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
       const a = adapter as ReorderAdapter;
       // Filter to ids whose current parent matches target parent.
       const eligible = ids.filter((id) => a.getParent(id) === parentId);
-      const current = a.getChildren(parentId);
-      // Only overwrite `before` the first time we apply; redo (a second
-      // apply) must not clobber the originally-captured order, otherwise
-      // invert would replay the post-move state and undo nothing.
-      if (before === null) {
-        before = current.slice();
-        argsForSerial.prevPositions = before.slice();
-      }
+      const current = a.getChildren(parentId).slice();
       const after = moveToIndex(current, eligible, index);
       if (sameList(current, after)) return false;
       a.setChildOrder(parentId, after);
+      before = current;
+      argsForSerial.prevPositions = current.slice();
       return true;
     },
     invert() {
