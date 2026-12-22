@@ -73,17 +73,22 @@ export function depthOf(p: Vec3, cam: Camera3d = camera): number {
   return (z / w + 1) / 2;
 }
 
-/** Whether the pixel under CSS point `p` (top-left origin) was painted. */
-export const inked = (px: Uint8Array, p: P): boolean => {
+function pixelOffset(p: P): number | undefined {
   const x = Math.floor(p.x);
   const y = H - 1 - Math.floor(p.y);
-  return x >= 0 && x < W && y >= 0 && y < H && px[(y * W + x) * 4 + 3]! > 0;
+  return x >= 0 && x < W && y >= 0 && y < H ? (y * W + x) * 4 : undefined;
+}
+
+/** Whether the pixel under CSS point `p` (top-left origin) was painted. */
+export const inked = (px: Uint8Array, p: P): boolean => {
+  const i = pixelOffset(p);
+  return i !== undefined && px[i + 3]! > 0;
 };
 
 /** The RGBA bytes of the pixel under CSS point `p` (top-left origin). */
 export const pixelAt = (px: Uint8Array, p: P): number[] => {
-  const i = ((H - 1 - Math.floor(p.y)) * W + Math.floor(p.x)) * 4;
-  return Array.from(px.subarray(i, i + 4));
+  const i = pixelOffset(p);
+  return i === undefined ? [] : Array.from(px.subarray(i, i + 4));
 };
 
 export const painted = (px: Uint8Array): P[] => {
