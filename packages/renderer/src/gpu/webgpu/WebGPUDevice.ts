@@ -31,6 +31,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   readonly ndcLayout: GPUBindGroupLayout;
   readonly dummyTexture: res.WgpuTexture;
   readonly standardLayout = navigator.gpu?.wgslLanguageFeatures?.has('uniform_buffer_standard_layout') ?? false;
+  private disposed = false;
   private readonly frame: Frame;
   private readonly ring: UniformRing;
   private readonly utility: UtilityDraws;
@@ -272,6 +273,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.frame.end();
     this.canvas.release();
     releaseCanvasContext(this.context);
