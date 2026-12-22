@@ -54,8 +54,7 @@ export class CustomPrograms {
   readonly registry = new Map<string, ShaderProgram>();
   /** The source each compiled program was built from. */
   private readonly sources = new Map<string, ProgramSource>();
-  /** Advanced when a program is compiled again over one already drawn with, or
-   *  dropped, which leaves every retained surface drawn by the old one stale. */
+  /** Advances whenever a retained surface could have drawn with a different set of programs. */
   epoch = 0;
   /** The source last failed to compile for each id, so that source is
    *  reported once and not compiled again every frame. */
@@ -99,10 +98,8 @@ export class CustomPrograms {
       this.pending.set(id, { src, program });
       return;
     }
-    if (previous) {
-      this.gpu.deleteProgram(previous);
-      this.epoch++;
-    }
+    if (previous) this.gpu.deleteProgram(previous);
+    this.epoch++;
     this.registry.set(id, program);
     this.sources.set(id, src);
     this.declined.delete(id);
