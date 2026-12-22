@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
-import { createPlaneScheme } from '@weasel-js/tiles';
+import { createPlaneScheme, type PlaneTileKey } from '@weasel-js/tiles';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { createTileBakes, type TileBaker } from './tileSplit';
@@ -9,7 +9,7 @@ const TILE_PX = 254;
 const SIZE = TILE_PX + 2;
 
 /** A clock the draws move: each costs `msPerTexel` for every texel it covers, and `fixedMs` whatever it covers. */
-function rig(msPerTexel: number, fixedMs = 0) {
+function rig(msPerTexel: number, fixedMs = 0, dropped?: (key: PlaneTileKey) => void) {
   let now = 0;
   const parts: number[][] = [];
   const whole: number[] = [];
@@ -31,7 +31,7 @@ function rig(msPerTexel: number, fixedMs = 0) {
     return [];
   };
   const scheme = createPlaneScheme(TILE_PX);
-  const bakes = createTileBakes(baker, scheme, TILE_PX, () => now);
+  const bakes = createTileBakes(baker, scheme, TILE_PX, () => now, dropped);
   return { bakes, draw, parts, whole, cancels: () => cancels, at: () => now, step: (ms: number) => { now += ms; } };
 }
 
@@ -184,4 +184,25 @@ describe('tile bakes under a frame budget', () => {
     expect(parts.every(([w, h]) => w! >= 1 && h! >= 1)).toBe(true);
     expect(parts.reduce((a, [w, h]) => a + w! * h!, 0)).toBe(16);
   });
+});
+
+it('drops a deferred request while retaining the active partial bake', () => {
+  const dropped: PlaneTileKey[] = [];
+  const r = rig(40 / (SIZE * SIZE), 0, (key) => dropped.push(key));
+  expect(r.bakes.bake({ z: 0, x: 0, y: 0 }, r.draw, 2, 0)).toBeNull();
+  const deferred = { z: 0, x: 1, y: 0 };
+  expect(r.bakes.bake(deferred, r.draw, r.at() + 2, 1)).toBeNull();
+  expect(dropped).toEqual([deferred]);
+  expect(r.bakes.inFlight).toBe(true);
+});
+
+it('keeps a partial bake in place when the next part cannot fit the remaining time', () => {
+  const r = rig(40 / (SIZE * SIZE), 1.8);
+  const key = { z: 0, x: 0, y: 0 };
+  expect(r.bakes.bake(key, r.draw, 2, 0)).toBeNull();
+  expect(r.bakes.bake(key, r.draw, r.at() + 0.5, 1)).toBeNull();
+  const before = r.parts.length;
+  expect(r.bakes.bake(key, r.draw, r.at() + 0.5, 2, false)).toBeNull();
+  expect(r.parts).toHaveLength(before);
+  expect(r.bakes.inFlight).toBe(true);
 });

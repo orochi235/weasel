@@ -21,7 +21,8 @@ import type {
 } from './types';
 import { getOwn } from '@weasel-js/registry';
 
-/** Whether `value` is a snapshot `specsFromSerialized` reads, as against a live scene. */
+/** Distinguish snapshots from live scenes by version and the nodes array.
+ *  loadScene and specsFromSerialized validate the snapshot and throw SnapshotShapeError on invalid shape. */
 export function isSerializedScene<TData, TLayer extends string, TPose>(
   value: unknown,
 ): value is SavedScene<TData, TLayer, TPose> {

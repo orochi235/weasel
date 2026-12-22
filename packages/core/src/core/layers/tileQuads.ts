@@ -16,7 +16,7 @@ type Scheme = TileScheme<PlaneTileKey, unknown>;
 /** What a frame of a tiled layer draws, and how much of it stands in or draws live. */
 export interface TileCommands {
   commands: DrawCommand[];
-  /** Quads drawn from a coarser tile in place of a missing or fading one. */
+  /** Quads drawn from a coarser or finer tile in place of a missing or fading one. */
   standIns: number;
   /** The layer was drawn live over some spots. */
   drewLive: boolean;
@@ -61,7 +61,7 @@ export function tileCommandsFor(
     if (through && edited.has(spot)) return;
     // A spot with one pass over it has no second share to add to.
     (d.alpha >= 1 || passesOver.get(spot) === 0 ? commands : (passes[d.pass] ??= [])).push(quadOf(d, scheme, tilePx));
-    if (d.tile.id !== scheme.idOf(d.at)) standIns++;
+    if (d.tile.id !== spot) standIns++;
   });
   const shares = passes.filter((p) => p !== undefined);
   if (shares.length > 0) commands.push(sumOf(shares));

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
 import { reconcileSpecs } from './reconcileSpecs';
+import { derivedDepOf, derivedPose } from './effectivePose';
+import { pathFromD } from '@weasel-js/geom';
 import { asNodeId, type AddNodeSpec, type RectPose } from './types';
 
 type D = { label?: string };
@@ -182,4 +184,18 @@ it('keeps a node’s live pose, stacking, and scene-authored connections when it
   expect(scene.childrenOf(id('a'))).toEqual(['child']);
   expect(scene.get(id('edge'))?.dependsOn).toEqual(['a']);
   expect(scene.get(id('a'))).toMatchObject({ pickable: false, data: { label: 'changed' }, pose: { x: 90 } });
+});
+
+it('refreshes derived geometry when reconciliation replaces its callbacks', () => {
+  const oldPath = pathFromD('M0 0H5');
+  const newPath = pathFromD('M0 0H9');
+  const anchor = box('anchor', 0);
+  const before = box('a', 0, { dependsOn: [id('anchor')], derivePose: () => box('a', 5).pose, derivePath: () => oldPath });
+  const scene = sceneOf([anchor, before]);
+  const node = scene.get(id('a'))!;
+  expect(derivedPose(scene, node)!.x).toBe(5);
+  expect(derivedDepOf(scene, node.id)!.path).toEqual(oldPath);
+  reconcileSpecs(scene, [anchor, before], [anchor, { ...before, derivePose: () => box('a', 9).pose, derivePath: () => newPath }]);
+  expect(derivedPose(scene, node)!.x).toBe(9);
+  expect(derivedDepOf(scene, node.id)!.path).toEqual(newPath);
 });

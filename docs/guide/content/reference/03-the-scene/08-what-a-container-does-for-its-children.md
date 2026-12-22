@@ -252,7 +252,7 @@ interface ScrollOffset { readonly x: number; readonly y: number; readonly z?: nu
 |---|---|
 | `createScrollOffsets()` | An empty `ScrollOffsets`. |
 | `scrolledFrames(scene)` | The view-side fold's `childFrame`, `(id, world) => frame`, moving each scrolled container's frame by its offset. `undefined` when the scene has no scroll store, its composition cannot scroll, or it is a `documentOf` view. |
-| `viewPoseAdapter(scene, adapter)` | `adapter` with `scrolledFrames(scene)` as its `childFrame`; the same adapter when nothing can scroll. |
+| `viewPoseAdapter(scene, adapter)` | A view of the unscrolled adapter that applies offsets to its child frames. When nothing can scroll, returns the original adapter. |
 
 ### Wheel scrolling
 

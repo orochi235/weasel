@@ -6402,3 +6402,11 @@ Calls the lanes made without a ruling:
   cancels. A simultaneous press on another cut cannot replace its preview.
 - 2026-12-22 (the fixer's call): a horizontal ItemList draws the drop seam just inside the marked row at its
   logical edge. The seam follows the list's CSS direction and stays visible at either end of the scrollport.
+
+## Shared tile bake budget
+
+- 2026-12-22 (the fixer's call): Layers waiting for the shared bake budget take turns with the first bake allowance, in the order they started waiting.
+
+## Scrolled pose adapters
+
+- 2026-12-22 (the fixer's call): `viewPoseAdapter` returns the `PoseAdapter` interface. Consumers can keep the original adapter to call subtype-specific methods.
