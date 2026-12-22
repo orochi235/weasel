@@ -95,6 +95,7 @@ function Chip(props: {
           if (!reported) props.onTargetChange(slot);
           // Shift-click is the none toggle, and leaves the editor shut.
           if (e.shiftKey && props.onToggleNone) {
+            setOpen(false);
             props.onToggleNone(slot);
             return;
           }
