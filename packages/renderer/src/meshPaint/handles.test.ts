@@ -237,3 +237,11 @@ it('keeps coincident edge controls separate when the rest of the cubic differs',
 it('keeps coincident tensor interiors independently editable', () => {
   expect(meshHandles(mesh(tensor(), tensor())).filter((h) => h.kind === 'interior')).toHaveLength(8);
 });
+
+it('skips a retained corner’s carried points when its patch disappears or becomes invalid', () => {
+  const handle = handleAt(meshHandles(mesh(square(), square(3))), 'corner', 3, 0);
+  for (const paint of [mesh(square()), mesh(square(), { ...square(3), points: [] })]) {
+    expect(meshHandlePoints(paint, handle)).toEqual(handle.refs);
+    expect(moveMeshHandle(paint, handle, { x: 4, y: 1 })).toEqual(paint);
+  }
+});

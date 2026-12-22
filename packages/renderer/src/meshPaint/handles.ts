@@ -108,6 +108,12 @@ function carriedBy(patch: MeshPatch, corner: number): number[] {
   return carried;
 }
 
+function cornerOf(patches: readonly MeshPatch[], { patch, index }: MeshPointRef) {
+  const current = patches[patch];
+  if (!current || !isValidPatch(current) || kindOf(index) !== 'corner' || !current.points[index]) return undefined;
+  return { points: current.points, carried: carriedBy(current, index) };
+}
+
 /**
  * Every stored point moving `handle` writes: its own copies, then the edge controls and interior neighbor each corner
  * copy carries. A patch `mesh` does not have contributes only the handle's own refs.
@@ -116,8 +122,7 @@ export function meshHandlePoints(mesh: MeshGradientPaint, handle: MeshHandle): M
   if (handle.kind !== 'corner') return [...handle.refs];
   const patches = patchesOf(mesh);
   return [...handle.refs, ...handle.refs.flatMap(({ patch, index }) => {
-    const at = patches[patch];
-    return at ? carriedBy(at, index).map((carried) => ({ patch, index: carried })) : [];
+    return cornerOf(patches, { patch, index })?.carried.map((carried) => ({ patch, index: carried })) ?? [];
   })];
 }
 
@@ -138,13 +143,15 @@ export function moveMeshHandle(
   if (handle.kind === 'corner') {
     for (const { patch, index } of handle.refs) {
       // Measured from the corner as `mesh` has it, not `handle.at`: a handle kept across moves is where it was found.
-      const points = patches[patch].points;
+      const corner = cornerOf(patches, { patch, index });
+      if (!corner) continue;
+      const { points, carried } = corner;
       const dx = to.x - points[index].x;
       const dy = to.y - points[index].y;
-      for (const carried of carriedBy(patches[patch], index)) {
-        const key = `${patch}:${carried}`;
+      for (const i of carried) {
+        const key = `${patch}:${i}`;
         if (placed.has(key)) continue;
-        const from = points[carried];
+        const from = points[i];
         placed.set(key, { x: from.x + dx, y: from.y + dy });
       }
     }
