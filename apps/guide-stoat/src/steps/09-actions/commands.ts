@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import { CANVAS, PAGE, type StoatLayer } from './Stoat';
 import type { StoatData } from './drawBox';
-import { recolor } from './edits';
+import { canRecolor, recolor } from './edits';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -59,6 +59,7 @@ function commandsOf({ scene, canvas, group }: CommandsOf): Action[] {
     defineAction({
       id: 'stoat.recolor', label: 'Recolor',
       invoker: { timing: 'immediate', run: () => recolor(scene) },
+      enabled: () => canRecolor(scene),
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
