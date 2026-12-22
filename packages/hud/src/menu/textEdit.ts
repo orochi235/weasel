@@ -294,10 +294,12 @@ export function createTextEditor(
       changed();
     },
     /** Keep typing into the row a redraw put in place of the one being typed into, as `find` names it, keeping the
-     *  draft. A row `find` gives nothing for keeps its edit, for the caller to end. */
+     *  draft while the replacement is enabled. A disabled replacement discards the draft. A row `find` gives nothing for keeps its edit, for the caller to end. */
     follow(find: (e: MenuTextEntry) => MenuEntry | undefined) {
       const to = edit && find(edit.entry);
-      if (edit && to?.kind === 'text' && to !== edit.entry) edit = { ...edit, entry: to };
+      if (!edit || to?.kind !== 'text') return;
+      if (to.disabled) end();
+      else if (to !== edit.entry) edit = { ...edit, entry: to };
     },
     /** End the edit keeping what was typed, as a blur does, unless it is `e`'s. */
     leave(e?: MenuEntry) { if (edit && edit.entry !== e) end(editEnd('blur') === 'commit' ? edit.draft : undefined); },
