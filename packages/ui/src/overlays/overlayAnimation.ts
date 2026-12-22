@@ -30,12 +30,14 @@ export function useEnterAnimation(ref: RefObject<HTMLElement | null>, ready = tr
 /** Holds an overlay through the finite animations started by its exit styles. */
 export function useExitAnimation(ref: RefObject<HTMLElement | null>, open: boolean) {
   const [state, setState] = useState(open ? 'open' : 'closed');
-  const beforeExit = useRef<ReadonlySet<Animation>>(undefined);
+  const beforeExit = useRef<WeakSet<Animation>>(undefined);
   if (state !== 'open' && open) setState('open');
   const exiting = !open && state === 'exiting';
   useLayoutEffect(() => {
     if (open || state !== 'open') return;
-    beforeExit.current = new Set(animationsOf(ref.current));
+    beforeExit.current = new WeakSet(animationsOf(ref.current));
+    // The DOM snapshot must precede exit styles, and both commits must happen before paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setState('exiting');
   }, [open, ref, state]);
   useAnimationEnd(ref, exiting, useCallback(() => setState((s) => (s === 'exiting' ? 'closed' : s)), []), beforeExit);
@@ -48,7 +50,7 @@ function useAnimationEnd(
   ref: RefObject<HTMLElement | null>,
   active: boolean,
   onEnd: () => void,
-  prior?: RefObject<ReadonlySet<Animation> | undefined>,
+  prior?: RefObject<WeakSet<Animation> | undefined>,
 ): void {
   useLayoutEffect(() => {
     const el = ref.current;
