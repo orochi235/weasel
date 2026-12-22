@@ -58,16 +58,18 @@ interface Binding {
   readonly block?: BlockSlot;
 }
 
-/** The GLSL element type of a WGSL array element, as `GpuProgram.array` names it. */
-function glslType(t: WgslType, structs: ReturnType<typeof reflectWgsl>['structs']): string {
+function uniformElements(t: WgslType, structs: ReturnType<typeof reflectWgsl>['structs']): GpuUniformArray {
   switch (t.kind) {
-    case 'scalar': return t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint';
-    case 'vector': return `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`;
-    case 'matrix': return t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`;
-    case 'array': return glslType(t.element, structs);
+    case 'scalar': return { type: t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint', size: 1 };
+    case 'vector': return { type: `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`, size: 1 };
+    case 'matrix': return { type: t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`, size: 1 };
+    case 'array': {
+      const { type, size } = uniformElements(t.element, structs);
+      return { type, size: size * t.count };
+    }
     case 'struct': {
       const only = structs.get(t.name)?.members;
-      return only && only.length === 1 ? glslType(only[0].type, structs) : t.name;
+      return only?.length === 1 ? uniformElements(only[0].type, structs) : { type: t.name, size: 1 };
     }
   }
 }
@@ -134,7 +136,7 @@ export class WgpuProgram implements GpuProgram {
         const slot: BlockSlot = { group: b.group, binding: b.binding, block, dirty: true, offset: 0, lap: -1 };
         this.blocks.push(slot);
         for (const m of reflection.structs.get(b.struct!)!.members) {
-          const array = m.type.kind === 'array' ? { type: glslType(m.type, reflection.structs), size: m.type.count } : undefined;
+          const array = m.type.kind === 'array' ? uniformElements(m.type, reflection.structs) : undefined;
           const named = this.members.get(m.name) ?? [];
           named.push({ slot, member: m.name, array });
           this.members.set(m.name, named);

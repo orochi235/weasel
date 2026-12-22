@@ -162,6 +162,7 @@ export type GpuUniformType =
 /** An array uniform: its element type and length (active on WebGL for reflected programs, declared on WebGPU). */
 export interface GpuUniformArray {
   readonly type: string;
+  /** Number of elements of `type` in the flat input. */
   readonly size: number;
 }
 
