@@ -1,7 +1,7 @@
 import { serializeFontFamilies } from '@weasel-js/font';
-import numeric from '@weasel-js/theme/numeric.module.css';
 import type { Ref } from 'react';
 import type { FontSpec, MeasureEnv } from '@weasel-js/ui-logic';
+import styles from './createDomMeasureEnv.module.css';
 import { measureContextIn } from './measureContext';
 
 /**
@@ -60,7 +60,7 @@ function layoutAdvance(doc: Document, text: string, prefix: string, family: stri
   });
   // Its own element, since the box's inline `font` resets the figures the class asks for.
   const run = probe.appendChild(doc.createElement('span'));
-  if (font.tabular) run.className = numeric.numeric!;
+  if (font.tabular) run.className = styles.tabular!;
   run.style.fontFamily = 'inherit';
   run.textContent = text;
   doc.body.append(probe);
