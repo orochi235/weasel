@@ -78,8 +78,13 @@ type WithInternals = LengthTable & { [INTERNALS]?: LengthTableInternals };
  * back to the authored ones, so anchor queries answer in authored numbering:
  * an anchor rounded into an arc sits at the arc's midpoint.
  */
-export function lengthTable(runs: readonly LengthRun[], dim: 2 | 3, anchorSources?: Uint32Array | null): LengthTable {
-  runs.forEach(checkControls(dim));
+export function lengthTable(input: readonly LengthRun[], dim: 2 | 3, anchorSources?: Uint32Array | null): LengthTable {
+  input.forEach(checkControls(dim));
+  const runs = input.map((run) => ({
+    ...run,
+    points: Float64Array.from(run.points),
+    controls: run.controls?.map((controls) => controls && Float64Array.from(controls)),
+  }));
   const runStart = new Float64Array(runs.length + 1);
   const cum: Float64Array[] = [];
   let total = 0;

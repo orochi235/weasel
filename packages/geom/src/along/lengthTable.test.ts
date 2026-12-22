@@ -20,6 +20,15 @@ function anchored(points: number[], closed: boolean, first: number, dim = 2): Le
 const openL = () => lengthTable([anchored([0, 0, 3, 0, 3, 4], false, 0)], 2);
 
 describe('lengthTable', () => {
+  it('measures curves against the geometry supplied at construction', () => {
+    const controls = [5, 0];
+    const points = [0, 0, 10, 0];
+    const table = lengthTable([{ points, controls: [controls], closed: false }], 2);
+    controls[1] = 10;
+    points[2] = 20;
+    expect(pointAtLength(table, table.total).point).toEqual([10, 0, 0]);
+  });
+
   it('measures an open L', () => {
     const t = openL();
     expect(t.total).toBe(7);
