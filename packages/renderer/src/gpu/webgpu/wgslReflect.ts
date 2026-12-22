@@ -2,7 +2,7 @@
  *  structs, laid out under WGSL's uniform address-space rules, and its group bindings. */
 
 import { getOwn } from '@weasel-js/registry';
-import { attributeInt, moduleConsts, stripWgslComments, WGSL_INT, wgslInt } from './wgslLexical';
+import { attributeInt, moduleConsts, wgslReaderSource, WGSL_INT, wgslInt } from './wgslLexical';
 
 export type WgslScalar = 'f32' | 'i32' | 'u32';
 
@@ -209,7 +209,7 @@ function plainStruct(
 /** Reflect the structs and `@group`/`@binding` variables a WGSL module declares. Every struct is laid out by
  *  WGSL's one set of rules; `target` says whether a uniform struct must also keep the stricter uniform ones. */
 export function reflectWgsl(source: string, target: WgslTarget): WgslReflection {
-  const src = stripWgslComments(source);
+  const src = wgslReaderSource(source);
   const structs = new Map<string, WgslStruct>();
   const consts = moduleConsts(src);
   const unlaid = new Map<string, Error>();

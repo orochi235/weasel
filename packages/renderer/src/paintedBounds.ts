@@ -10,7 +10,7 @@ import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { fragmentHasPositionInput } from './gpu/webgpu/wgslEntries';
-import { stripWgslComments } from './gpu/webgpu/wgslLexical';
+import { wgslReaderSource } from './gpu/webgpu/wgslLexical';
 import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
 import { textBox, textLayerBox } from './textBounds';
 import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
@@ -99,7 +99,7 @@ function glslRawFragPosition(glsl: ShaderSource): boolean {
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
 function wgslRawFragPosition(wgsl: ShaderSource): boolean {
-  const frag = stripWgslComments(wgsl.frag);
+  const frag = wgslReaderSource(wgsl.frag);
   if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
   return /\.position\b/.test(frag) && !/\bfragOrigin\b/.test(frag);
 }

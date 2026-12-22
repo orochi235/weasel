@@ -39,6 +39,7 @@ describe('WebGLDevice samplers nothing set', () => {
     const b = gpu.createTexture('rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' }, pixels) as GlTexture;
     // Another draw left a texture on unit 0.
     gpu.cache.bindTextures([stale], [], () => { throw new Error('every texture here samples'); });
+    program.lookupUniformArrays(new Map([['u_b', { type: 'sampler2D', size: 2 }]]));
     program.setTexture('u_b', b, 1);
     const vertices = gpu.createBuffer('vertex', new Float32Array(6), 'static');
     const indices = gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static');

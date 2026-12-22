@@ -38,8 +38,9 @@ export function canvasPassFor(
 
 /** Size a canvas's drawing buffer for a CSS size at `dpr`. */
 export function sizeCanvas(
-  canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number, dpr: number,
+  canvas: HTMLCanvasElement | OffscreenCanvas, gpu: GpuDevice, width: number, height: number, dpr: number,
 ): void {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
+  gpu.canvasResized();
 }

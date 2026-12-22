@@ -10,7 +10,7 @@ import { ShaderStage } from './flags';
 import { reflectWgsl, type WgslType } from './wgslReflect';
 import { createUniformBlock, type UniformBlock } from './wgslUniforms';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
-import { KIT_WGSL_ALIASES as ALIASES } from './wgslNames';
+import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
@@ -58,16 +58,18 @@ interface Binding {
   readonly block?: BlockSlot;
 }
 
-/** The GLSL element type of a WGSL array element, as `GpuProgram.array` names it. */
-function glslType(t: WgslType, structs: ReturnType<typeof reflectWgsl>['structs']): string {
+function uniformElements(t: WgslType, structs: ReturnType<typeof reflectWgsl>['structs']): GpuUniformArray {
   switch (t.kind) {
-    case 'scalar': return t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint';
-    case 'vector': return `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`;
-    case 'matrix': return t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`;
-    case 'array': return glslType(t.element, structs);
+    case 'scalar': return { type: t.scalar === 'f32' ? 'float' : t.scalar === 'i32' ? 'int' : 'uint', size: 1 };
+    case 'vector': return { type: `${t.scalar === 'f32' ? '' : t.scalar[0]}vec${t.n}`, size: 1 };
+    case 'matrix': return { type: t.cols === t.rows ? `mat${t.cols}` : `mat${t.cols}x${t.rows}`, size: 1 };
+    case 'array': {
+      const { type, size } = uniformElements(t.element, structs);
+      return { type, size: size * t.count };
+    }
     case 'struct': {
       const only = structs.get(t.name)?.members;
-      return only && only.length === 1 ? glslType(only[0].type, structs) : t.name;
+      return only?.length === 1 ? uniformElements(only[0].type, structs) : { type: t.name, size: 1 };
     }
   }
 }
@@ -134,7 +136,7 @@ export class WgpuProgram implements GpuProgram {
         const slot: BlockSlot = { group: b.group, binding: b.binding, block, dirty: true, offset: 0, lap: -1 };
         this.blocks.push(slot);
         for (const m of reflection.structs.get(b.struct!)!.members) {
-          const array = m.type.kind === 'array' ? { type: glslType(m.type, reflection.structs), size: m.type.count } : undefined;
+          const array = m.type.kind === 'array' ? uniformElements(m.type, reflection.structs) : undefined;
           const named = this.members.get(m.name) ?? [];
           named.push({ slot, member: m.name, array });
           this.members.set(m.name, named);
@@ -172,12 +174,9 @@ export class WgpuProgram implements GpuProgram {
 
   /** `u_samplers_0`… answer to `u_samplers` as GLSL's sampler array does. */
   private collectTextureArrays(): void {
-    const counts = new Map<string, number>();
-    for (const name of this.textures.keys()) {
-      const m = /^(\w+)_(\d+)$/.exec(name);
-      if (m) counts.set(m[1], Math.max(counts.get(m[1]) ?? 0, Number(m[2]) + 1));
+    for (const [name, size] of wgslTextureArrays(new Set(this.textures.keys()))) {
+      this.textureArrays.set(name, { type: 'sampler2D', size });
     }
-    for (const [name, size] of counts) this.textureArrays.set(name, { type: 'sampler2D', size });
   }
 
   /** Stop drawing with the pipeline of `key` once the GPU's refusal of it
@@ -212,10 +211,11 @@ export class WgpuProgram implements GpuProgram {
   }
 
   private textureName(name: string, index: number): string | undefined {
-    const alias = getOwn(ALIASES, name);
-    const base = this.textures.has(name) ? name : alias && this.textures.has(alias) ? alias : undefined;
-    if (base !== undefined && index === 0) return base;
-    const slot = `${name}_${index}`;
+    const base = declaredTextureName(this.textures, name);
+    if (base !== undefined) return index === 0 ? base : undefined;
+    const array = this.textureArrayName(name);
+    if (array === undefined) return undefined;
+    const slot = `${array}_${index}`;
     return this.textures.has(slot) ? slot : undefined;
   }
 
@@ -257,8 +257,15 @@ export class WgpuProgram implements GpuProgram {
   private reflectedArray(name: string): GpuUniformArray | undefined {
     const member = this.member(name);
     if (member) return member.array;
+    if (declaredTextureName(this.textures, name)) return undefined;
+    const array = this.textureArrayName(name);
+    return array === undefined ? undefined : this.textureArrays.get(array);
+  }
+
+  private textureArrayName(name: string): string | undefined {
+    if (this.textureArrays.has(name)) return name;
     const alias = getOwn(ALIASES, name);
-    return this.textureArrays.get(name) ?? (alias ? this.textureArrays.get(alias) : undefined);
+    return alias && this.textureArrays.has(alias) ? alias : undefined;
   }
 
   attribute(name: string): number | undefined {
@@ -298,6 +305,7 @@ export class WgpuProgram implements GpuProgram {
   }
 
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
+    if (!this.lookedUpName(name)) return;
     const slot = this.textureName(name, index);
     if (slot !== undefined) {
       this.textures.set(slot, texture as WgpuTexture | null);

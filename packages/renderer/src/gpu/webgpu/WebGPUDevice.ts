@@ -1,3 +1,4 @@
+import { checkResolveTarget } from '../resolveTarget';
 /**
  * The GPU layer over a WebGPU device. Uniforms go through one ring buffer at
  * dynamic offsets (`UniformRing`); everything else a draw is drawn under
@@ -31,6 +32,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   readonly ndcLayout: GPUBindGroupLayout;
   readonly dummyTexture: res.WgpuTexture;
   readonly standardLayout = navigator.gpu?.wgslLanguageFeatures?.has('uniform_buffer_standard_layout') ?? false;
+  private disposed = false;
   private readonly frame: Frame;
   private readonly ring: UniformRing;
   private readonly utility: UtilityDraws;
@@ -73,6 +75,10 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   isContextLost(): boolean {
     return deviceIsLost(this.device);
+  }
+
+  canvasResized(): void {
+    this.canvas.dispose();
   }
 
   canvasSize(): { width: number; height: number } {
@@ -166,14 +172,14 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setViewport(rect: GpuRect): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.viewport = rect;
+    pass.viewport = { ...rect };
     this.frame.applyViewport(pass);
   }
 
   setScissor(rect: GpuRect | null): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.scissor = rect;
+    pass.scissor = rect && { ...rect };
     this.frame.applyScissor(pass);
   }
 
@@ -245,6 +251,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
+    checkResolveTarget(dest);
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
     this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
@@ -272,6 +279,8 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.frame.end();
     this.canvas.release();
     releaseCanvasContext(this.context);

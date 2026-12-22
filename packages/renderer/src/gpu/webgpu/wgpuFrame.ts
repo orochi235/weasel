@@ -7,7 +7,7 @@
 import type { GpuPassDesc, GpuRect } from '../types';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
-import { topDown, type PassAttachments } from './wgpuTargets';
+import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
 import type { UtilityDraws } from './wgpuUtility';
 
 /** Uniform values, every draw's at an offset of its own, uploaded in one
@@ -126,7 +126,8 @@ export class Frame implements ResourceHost {
     if (this.pass) this.end();
     target.markUsed(this.serial);
     const pass: OpenPass = {
-      desc, target, encoder: null as unknown as GPURenderPassEncoder, viewport: desc.viewport, scissor: desc.scissor ?? null,
+      desc, target, encoder: null as unknown as GPURenderPassEncoder,
+      viewport: { ...desc.viewport }, scissor: desc.scissor ? { ...desc.scissor } : null,
       ndc: new Float32Array([1, 1, 0, 0]), ndcOffset: 0, ndcLap: -1, skip: false, pipeline: null,
     };
     const full = covers(desc.scissor, target.width, target.height);
@@ -161,6 +162,10 @@ export class Frame implements ResourceHost {
 
   private open(pass: OpenPass, clearColor: boolean, clearStencil: boolean): void {
     const { target } = pass;
+    if (target instanceof CanvasTarget && !target.frameTexture()) {
+      clearColor = true;
+      clearStencil = true;
+    }
     const color: GPURenderPassColorAttachment = {
       view: target.colorView(), resolveTarget: target.resolveView(), loadOp: clearColor ? 'clear' : 'load', storeOp: 'store',
       clearValue: [0, 0, 0, 0],

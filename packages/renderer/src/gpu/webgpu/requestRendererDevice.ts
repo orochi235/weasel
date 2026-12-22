@@ -34,6 +34,11 @@ async function open(forget: () => void): Promise<GPUDevice | null> {
   }
   // WebGPU's default is 8192 whatever the GPU takes, where a WebGL context offers the GPU's own.
   const device = await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: adapter.limits.maxTextureDimension2D } });
-  void device.lost.then(forget);
-  return device;
+  let lost = false;
+  void device.lost.then(() => {
+    lost = true;
+    forget();
+  });
+  await Promise.resolve();
+  return lost ? null : device;
 }

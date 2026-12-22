@@ -113,7 +113,7 @@ export class WeaselRenderer {
       this.textOutlineMinScreenSize = opts.textOutlineMinScreenSize ?? OUTLINE_MIN_SCREEN_PX;
 
       this.canvas = opts.gpu?.canvas ?? opts.canvas ?? null;
-      if (this.canvas) sizeCanvas(this.canvas, opts.width, opts.height, opts.dpr);
+      if (this.canvas) sizeCanvas(this.canvas, this.gpu, opts.width, opts.height, opts.dpr);
       this.gpu.beginFrame();
 
       const res = new ContextResources(this.gpu, this.imageMinification);
@@ -381,7 +381,7 @@ export class WeaselRenderer {
     this.widthCss = dims.width;
     this.heightCss = dims.height;
     this.dpr = dims.dpr;
-    if (this.canvas) sizeCanvas(this.canvas, dims.width, dims.height, dims.dpr);
+    if (this.canvas) sizeCanvas(this.canvas, this.gpu, dims.width, dims.height, dims.dpr);
   }
 
   /** @internal */ _gpu(): GpuDevice { return this.gpu; }

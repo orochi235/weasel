@@ -162,6 +162,7 @@ export type GpuUniformType =
 /** An array uniform: its element type and length (active on WebGL for reflected programs, declared on WebGPU). */
 export interface GpuUniformArray {
   readonly type: string;
+  /** Number of elements of `type` in the flat input. */
   readonly size: number;
 }
 
@@ -275,6 +276,8 @@ export interface GpuDevice {
   readonly compilesInBackground: boolean;
   readonly limits: GpuLimits;
   isContextLost(): boolean;
+  /** Discard preserved canvas contents after writing its backing dimensions, even if the size is unchanged. */
+  canvasResized(): void;
   /** The canvas target's size in pixels. */
   canvasSize(): { readonly width: number; readonly height: number };
   /** Put the device in its frame-start state, forgetting anything it believed
@@ -320,7 +323,7 @@ export interface GpuDevice {
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): void;
 
   /** Copy the bottom-left `width × height` of multisampled `source` into
-   *  `dest` at `x, y`, leaving the source's color undefined until a pass clears it. Not inside a pass. */
+   *  single-sampled `dest` at `x, y`, leaving the source's color undefined until a pass clears it. Not inside a pass. */
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void;
   /** The id attachment's RGBA8 texels inside `rect`, rows bottom-up; zeros, no id, for a target without one. */
   readIds(target: GpuTarget, rect: GpuRect): Promise<Uint8Array>;
