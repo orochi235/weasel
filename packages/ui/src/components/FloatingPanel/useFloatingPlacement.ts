@@ -62,10 +62,11 @@ const NO_DRAGS: readonly ControlDrag[] = [];
  * no zone tree, so the node model would be all cost. The drag is threshold-gated and captures the pointer only once
  * it is a drag, so a press on a non-native control inside the box still clicks it. The box follows the pointer
  * while dragging; the release reports the result once, and the box stays where it was dropped until `placement`
- * first changes. That hold compares `placement` by identity, so a host passes a stable object, not one
- * built afresh each render. Each move places the box from where it was pressed by the pointer's whole travel, so a
- * corner it passed or an edge it was held against does not offset it from the pointer; that travel is divided by the
- * container's scale, measured at the press, so the box stays under the pointer in a transformed container. Only the primary button drags.
+ * first changes or the next press, whose drag still starts from the drop. That hold compares `placement` by identity,
+ * so a host passes a stable object, not one built afresh each render. Each move places the box from where it was
+ * pressed by the pointer's whole travel, so a corner it passed or an edge it was held against does not offset it from
+ * the pointer; that travel is divided by the container's scale, measured at the press, so the box stays under the
+ * pointer in a transformed container. Only the primary button drags.
  * Escape puts it back. Persists nothing.
  */
 export function useFloatingPlacement({
@@ -97,10 +98,14 @@ export function useFloatingPlacement({
     })
     .placements.get(ITEM_ID);
 
+  // Where the next drag starts: a drop the host has yet to answer, but never a drag still under way, which
+  // the press that takes it over cancels.
+  const rest = live?.dragging ? placement : shown;
+
   // A drag outlives the render that started it, so the reducer's inputs are
   // read here and not from that render's closure — a container resized
   // mid-drag would otherwise place the panel against its old box.
-  const latest = useLatest({ container, options, item, placement, shown, onPlacementChange });
+  const latest = useLatest({ container, options, item, placement, rest, onPlacementChange });
   // The press that has the panel. A later one takes it over, and the one before hears nothing more.
   const holder = useRef<object | null>(null);
 
@@ -109,13 +114,13 @@ export function useFloatingPlacement({
     holder.current = mine;
     const held = (): boolean => holder.current === mine;
     const el = panelRef.current;
+    setLive(null);
     // The pointer moves in viewport pixels and the panel in the container's, which a transform can scale apart.
     const scale = boxes ? scaleOf(boxes.parent) : { x: 1, y: 1 };
     let last = press;
     const over = latest.current.placement;
     // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
-    const start = latest.current.shown;
-    const from = shownPlacement(start, latest.current);
+    const from = shownPlacement(latest.current.rest, latest.current);
     let at: FloatingPlacement | null = null;
     const follow = (to: { x: number; y: number }): void => {
       if (!held() || (to.x === last.x && to.y === last.y)) return;
@@ -132,7 +137,7 @@ export function useFloatingPlacement({
         if (release && why !== 'missed') follow(release.at);
         holder.current = null;
         if (!release || !at) {
-          setLive(start === over ? null : { at: start, over, dragging: false });
+          setLive(null);
           return;
         }
         setLive({ at, over, dragging: false });
