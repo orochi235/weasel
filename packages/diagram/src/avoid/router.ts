@@ -145,7 +145,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
     for (const e of input.edges) {
       if (dirtyIds.has(e.id)) continue;
       crossings.add(e.id, routeOf(e));
-      clean.add(e.id, rawOf(e));
+      if (e.route !== undefined && e.locked !== true) clean.add(e.id, rawOf(e));
     }
     const fresh = routeDirty(dirty, { index, options: opts, limit, crossings });
     for (const edge of dirty) keys.set(edge.id, stopsKey(edge));
