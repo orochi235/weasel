@@ -3,7 +3,7 @@ import { menuNumberCanStep, type MenuController, type MenuNumberEntry, type Menu
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { rowUnder } from './menuScroll';
 import type { PlacedPanel } from './placePanels';
-import { chipAt, numberCellFromColumn } from './valueRows';
+import { chipInSpans, numberChipsInColumn } from './valueRows';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 
 /** A number row's step chip: the row, and which way it steps. */
@@ -32,7 +32,7 @@ export function chipUnder(
   const entry = entries[index];
   const box = panel.layout.rows[index];
   if (entry?.kind !== 'number' || entry.disabled || box?.kind !== 'row') return null;
-  const dir = chipAt(panel.rect.width, m, x - panel.rect.x, numberCellFromColumn(box.trailing?.width ?? 0, m));
+  const dir = chipInSpans(x - panel.rect.x, numberChipsInColumn(panel.rect.width, m, box.trailing?.width ?? 0));
   return dir === null ? null : { entry, dir };
 }
 

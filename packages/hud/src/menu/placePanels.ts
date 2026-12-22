@@ -1,8 +1,8 @@
 import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuEntry, type MenuRect, type MenuSide } from '@weasel-js/menu';
 import { faceGeneration } from '@weasel-js/font';import { textEngineGeneration } from '@weasel-js/text';
-import { menuPanelMetrics, menuRowSpans, type InlineDirection, type MenuPanelLayout } from '@weasel-js/ui-logic';
+import { UNBOUNDED, menuPanelMetrics, menuRowSpans, type InlineDirection, type MenuPanelLayout } from '@weasel-js/ui-logic';
 import type { ResolvedTheme } from '@weasel-js/theme';
-import { measurePanel } from './panelCommands';
+import { fitRows, measurePanel } from './panelCommands';
 import { estimateWidth, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
 import { maxScroll, type PanelView } from './menuScroll';
@@ -48,7 +48,7 @@ export interface Placer {
 /**
  * Places each open level once, when it opens: a level keeps its rect and its
  * scroll for as long as its entries and the parent row it hangs from stay the
- * same. A panel taller than the canvas is cut to the canvas's height, and its
+ * same. Columns share the available canvas width. A panel taller than the canvas is cut to the canvas's height, and its
  * rows scroll inside it. Under `'rtl'` a level opens to the left. A new font family, theme or direction, or a face landing,
  * re-measures everything, and a new canvas size places everything again. With
  * no family yet — the hud has not drawn — widths are estimated rather than
@@ -89,7 +89,8 @@ export function createPlacer(opts: PlaceOptions): Placer {
         continue;
       }
       kept = false;
-      const box = measurePanel(entries, env, undefined, opts.locale);
+      const box = measurePanel(entries, env, { ...UNBOUNDED, maxWidth: width }, opts.locale);
+      if (fontFamily !== null) fitRows(entries, box.layout, fontFamily, opts.measure);
       const size = { width: box.width, height: Math.min(box.height, height) };
       let at: XY;
       if (level === 0) {

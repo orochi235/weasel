@@ -22,8 +22,7 @@ export const valueEdge = (trailing: Span | undefined, m: MenuPanelMetrics): numb
   (trailing && (readsLeft(m) ? trailing.x + trailing.width : trailing.x));
 
 /** The width of a number row's value cell: two rows, or as wide as the widest text the row shows at its value and
- *  its finite bounds, so stepping moves nothing. `measure` gives the width of a run of the row's text; without it,
- *  two rows. */
+ *  its finite bounds, so stepping moves nothing. */
 export function numberCell(e: MenuNumberEntry, m: MenuPanelMetrics, measure: (text: string) => number, locale?: string): number {
   const rows = 2 * m.rowHeight;
   const shown = [e.value, e.min, e.max].filter((v, i) => i === 0 || (v !== undefined && Number.isFinite(v)));
@@ -35,9 +34,8 @@ export function numberCell(e: MenuNumberEntry, m: MenuPanelMetrics, measure: (te
  * ({@link numberCell}), and a plus chip, in the panel's reading order. `width` is all three.
  */
 export function numberChips(
-  panelW: number, m: MenuPanelMetrics, cell = 2 * m.rowHeight,
+  panelW: number, m: MenuPanelMetrics, cell = 2 * m.rowHeight, s = m.rowHeight,
 ): { minus: Span; value: Span; plus: Span; width: number } {
-  const s = m.rowHeight;
   const width = 2 * s + cell;
   const end = panelW - m.padX;
   if (readsLeft(m)) {
@@ -47,14 +45,18 @@ export function numberChips(
   return { minus: { x: end - width, width: s }, value: { x: end - s - cell, width: cell }, plus: { x: end - s, width: s }, width };
 }
 
-export function numberCellFromColumn(trailingWidth: number, m: MenuPanelMetrics): number {
-  return Math.max(0, trailingWidth - 2 * m.rowHeight);
+export function numberChipsInColumn(panelW: number, m: MenuPanelMetrics, width: number): ReturnType<typeof numberChips> {
+  const chip = Math.min(m.rowHeight, width / 2);
+  return numberChips(panelW, m, width - 2 * chip, chip);
 }
 
 /** Which way the chip under panel-local `x` steps a number row whose value cell is `cell` wide: 1, -1, or null off
  *  both. */
 export function chipAt(panelW: number, m: MenuPanelMetrics, x: number, cell?: number): 1 | -1 | null {
-  const { minus, plus } = numberChips(panelW, m, cell);
+  return chipInSpans(x, numberChips(panelW, m, cell));
+}
+
+export function chipInSpans(x: number, { minus, plus }: ReturnType<typeof numberChips>): 1 | -1 | null {
   const inside = (s: Span) => x >= s.x && x < s.x + s.width;
   return inside(plus) ? 1 : inside(minus) ? -1 : null;
 }
@@ -89,21 +91,22 @@ export function numberCommands(
   b: WidgetBounds, r: { y: number; height: number }, e: MenuNumberEntry, value: number | undefined, m: MenuPanelMetrics, ink: ValueInk,
   trailingWidth: number, locale: string | undefined, lineOf: (text: string) => TextLine,
 ): DrawCommand[] {
-  const { minus, value: cell, plus } = numberChips(b.width, m, numberCellFromColumn(trailingWidth, m));
+  const { minus, value: cell, plus } = numberChipsInColumn(b.width, m, trailingWidth);
   const cy = b.y + r.y + r.height / 2;
   const color = (live: boolean) => (live && !e.disabled ? ink.fg : ink.muted);
   const cx = (s: Span) => b.x + s.x + s.width / 2;
+  const arm = Math.min(4, minus.width / 4);
   const low = !menuNumberCanStep(e, value, -1);
   const high = !menuNumberCanStep(e, value, 1);
   const full = menuNumberText(value, e, locale);
   const text = ellipsize(full, cell.width, ink.font.fontSize, ink.font.fontFamily, lineOf);
   return [
-    mark(`M ${cx(minus) - 4} ${cy} L ${cx(minus) + 4} ${cy}`, color(!low)),
+    mark(`M ${cx(minus) - arm} ${cy} L ${cx(minus) + arm} ${cy}`, color(!low)),
     textCommandFromRuns(
       b.x + cell.x, b.y + r.y, [{ text, fill: solidFill(color(true)) }],
       { ...ink.font, align: 'center' }, undefined, r.height, 'center', undefined, cell.width,
     ),
-    mark(`M ${cx(plus) - 4} ${cy} L ${cx(plus) + 4} ${cy} M ${cx(plus)} ${cy - 4} L ${cx(plus)} ${cy + 4}`, color(!high)),
+    mark(`M ${cx(plus) - arm} ${cy} L ${cx(plus) + arm} ${cy} M ${cx(plus)} ${cy - arm} L ${cx(plus)} ${cy + arm}`, color(!high)),
   ];
 }
 
@@ -230,11 +233,12 @@ export function swatchCommand(
 /** The swatch a color row draws in its icon column, and its hex at the row's end. */
 export function colorCommands(
   b: WidgetBounds, r: { y: number; height: number }, e: MenuColorEntry, m: MenuPanelMetrics, ink: ValueInk,
+  trailing: Span, text: string,
 ): DrawCommand[] {
   const out: DrawCommand[] = e.value === undefined ? [] : [swatchCommand(b, r, e.value, m, ink.border)];
   out.push(textCommandFromRuns(
-    b.x + m.padX, b.y + r.y, [{ text: e.value ?? '—', fill: solidFill(ink.muted) }],
-    { ...ink.font, align: endAlign(m) }, undefined, r.height, 'center', undefined, b.width - m.padX * 2,
+    b.x + trailing.x, b.y + r.y, [{ text, fill: solidFill(ink.muted) }],
+    { ...ink.font, align: endAlign(m) }, undefined, r.height, 'center', undefined, trailing.width,
   ));
   return out;
 }

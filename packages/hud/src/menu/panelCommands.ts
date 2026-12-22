@@ -15,7 +15,7 @@ import { iconCommands } from '../glyph';
 import type { HudDrawCtx, WidgetBounds } from '../widget';
 import { startX } from '../measureEnv';
 import { colorCommands, endAlign, numberCommands, swatchCommand, textCommands, typingCommands, valueEdge, valueRowWidth } from './valueRows';
-import { textLine, type TextMeasure } from './textWidth';
+import { ellipsize, textLine, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
 import { cutEdges, rowWindow, scrollMarkCommands, type PanelView } from './menuScroll';
 import type { HudTextEdit } from './textEdit';
@@ -97,6 +97,42 @@ export interface MenuDrawValues {
 /** Each value row as it opened, with nothing being typed. */
 export const OPENED_VALUES: MenuDrawValues = { number: (e) => e.value, text: (e) => e.value };
 
+interface RowText {
+  label: string;
+  labelWidth: number;
+  trailing: string;
+}
+
+const panelText = new WeakMap<MenuPanelLayout, {
+  entries: readonly MenuEntry[];
+  family: string;
+  measure: TextMeasure;
+  rows: RowText[];
+}>();
+
+export function fitRows(entries: readonly MenuEntry[], layout: MenuPanelLayout, family: string, measure: TextMeasure): RowText[] {
+  const cached = panelText.get(layout);
+  if (cached?.entries === entries && cached.family === family && cached.measure === measure) return cached.rows;
+  const m = layout.metrics;
+  const lineOf = (s: string) => measure(s, m.font.size, family);
+  const rows = entries.map((e, i) => {
+    const box = layout.rows[i]!;
+    if (box.kind === 'separator' || e.kind === 'separator') return { label: '', labelWidth: 0, trailing: '' };
+    const labelLine = e.kind === 'item' && e.current
+      ? (s: string) => measure(s, m.font.size, family, m.currentFont.weight)
+      : lineOf;
+    const label = ellipsize(e.label, box.label.width - m.labelPad, m.font.size, family, labelLine);
+    const end = e.kind === 'color' ? e.value ?? '—' : shortcutOf(e);
+    return {
+      label,
+      labelWidth: m.direction === 'rtl' ? labelLine(label).width : 0,
+      trailing: end && box.trailing ? ellipsize(end, box.trailing.width, m.font.size, family, lineOf) : '',
+    };
+  });
+  panelText.set(layout, { entries, family, measure, rows });
+  return rows;
+}
+
 /** One panel's commands: its rounded face and the DOM panel's box shadow, a highlight behind row
  *  `highlight`, and every row, with the glyph `icons` holds for each row's icon. Rows sit where `layout` puts
  *  them, by default where {@link measurePanel} does in `b`. A value row shows what `values` says it holds, by
@@ -112,9 +148,11 @@ export function panelCommands(
   const muted = resolveCurrentColor(t['--wzl-fg-muted'], fg);
   const radius = tokenPx('--wzl-radius-md', t);
   const measure = values.measure ?? textLine;
-  const { rows, metrics: m } = layout ?? measurePanel(
+  const panel = layout ?? measurePanel(
     entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width, ctx.direction), exactly(b.width, b.height), values.locale,
   ).layout;
+  const { rows, metrics: m } = panel;
+  const fitted = fitRows(entries, panel, ctx.defaultFont, measure);
   const rtl = m.direction === 'rtl';
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
   const shadow = boxShadowCommands(b, radius, parseBoxShadow(expandVars(PANEL_SHADOW, t)), fg,
@@ -146,10 +184,11 @@ export function panelCommands(
     const color = e.disabled || e.kind === 'color' ? muted : gradedInk(e, t) ?? fg;
     // A current row is drawn in the weight it was measured in.
     const current = e.kind === 'item' && e.current === true;
-    const labelWidth = rtl ? measure(e.label, m.font.size, ctx.defaultFont, current ? m.currentFont.weight : undefined).width : 0;
+    const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
+    const { label, labelWidth, trailing } = fitted[i]!;
     drawn.push(textCommandFromRuns(
       rb.x + startX(box.label, labelWidth, m.direction), rb.y + r.y,
-      [{ text: e.label, fill: solidFill(color) }],
+      [{ text: label, fill: solidFill(color) }],
       current ? { ...font, fontWeight: m.currentFont.weight } : font, undefined, r.height, 'center',
     ));
     const iconX = rb.x + box.icon.x + box.icon.width / 2;
@@ -161,17 +200,15 @@ export function panelCommands(
       drawn.push(swatchCommand(rb, r, swatch, m, held ? fg : t['--wzl-border'], held ? 2 : 1));
     } else if (e.kind === 'item' && e.checked) drawn.push(check(iconX, iconY, color));
     else if (spec && icons) drawn.push(...iconCommands(icons, spec, { x: rb.x + box.icon.x, y: rb.y + box.icon.y, size: box.icon.width, color }));
-    const chip = shortcutOf(e);
-    if (chip) {
+    if (e.kind === 'item' && trailing && box.trailing) {
       drawn.push(textCommandFromRuns(
-        rb.x + m.padX, rb.y + r.y, [{ text: chip, fill: solidFill(muted) }],
-        { ...font, align: endAlign(m) }, undefined, r.height, 'center', undefined, rb.width - m.padX * 2,
+        rb.x + box.trailing.x, rb.y + r.y, [{ text: trailing, fill: solidFill(muted) }],
+        { ...font, align: endAlign(m) }, undefined, r.height, 'center', undefined, box.trailing.width,
       ));
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
-    const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
     if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, box.trailing?.width ?? 0, values.locale, lineOf));
-    if (e.kind === 'color') drawn.push(...colorCommands(rb, r, e, m, ink));
+    if (e.kind === 'color' && box.trailing) drawn.push(...colorCommands(rb, r, e, m, ink, box.trailing, trailing));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
       drawn.push(...(edit

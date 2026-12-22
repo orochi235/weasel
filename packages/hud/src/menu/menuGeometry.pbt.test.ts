@@ -12,7 +12,7 @@ import { measurePanel, rowAt } from './panelCommands';
 import { envOf, menuTheme, lineBy } from './menu.fixture';
 import { startEdit, type HudTextEdit } from './textEdit';
 import { clusterStops } from './segments';
-import { caretAt, caretX, chipAt, numberChips, typingCommands } from './valueRows';
+import { caretAt, caretX, chipAt, chipInSpans, numberChips, numberChipsInColumn, typingCommands } from './valueRows';
 
 const RUNS = 300;
 
@@ -99,8 +99,8 @@ describe('menu hit tests', () => {
       const box = views[level]!.layout.rows[index]!;
       expect(box.kind).toBe('row');
       if (box.kind !== 'row') return;
-      const cell = Math.max(0, (box.trailing?.width ?? 0) - 2 * m.rowHeight);
-      expect(chip.dir).toBe(chipAt(panels[level]!.width, m, x - panels[level]!.x, cell));
+      const spans = numberChipsInColumn(panels[level]!.width, m, box.trailing?.width ?? 0);
+      expect(chip.dir).toBe(chipInSpans(x - panels[level]!.x, spans));
     }), runs(RUNS));
     seen.atLeast('chip', 5);
     seen.atLeast('none', 10);
