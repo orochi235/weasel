@@ -1,5 +1,4 @@
-import type { AnimationHandle } from '@weasel-js/animator';
-import { after } from '@weasel-js/registry';
+import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import { interruptNode, trackItem, untrackItem } from './liveTransitions';
 import type { TweenJob } from './transitionTweens';
 
@@ -7,16 +6,10 @@ import type { TweenJob } from './transitionTweens';
 export interface ItemRuns {
   /** Run `fn` after `ms`, unless item `i` is stopped first. */
   wait(i: number, ms: number, fn: () => void): void;
-  /**
-   * After `delayMs`, unless `canceled()` by then, build item `i`'s jobs with `prepare` (null: it
-   * has gone), interrupt other transitions on its node and start them, calling `onDone` once every
-   * one has finished. A job stopped short of its
-   * end from outside (`animator.cancelKey`, `cancelAll`, a tick that threw) stops the item
-   * through `stops[i]`, as an interrupt, since that job will never finish.
-   */
-  launch(
-    i: number, prepare: () => readonly TweenJob[] | null, delayMs: number, canceled: () => boolean, onDone: () => void,
-  ): void;
+  /** Claim the node and stop the runs it supersedes. */
+  claim(i: number, active: () => boolean): void;
+  /** Start an item's prepared jobs and finish once all of them finish. */
+  launch(i: number, jobs: readonly TweenJob[], onDone: () => void): void;
   /** Register item `i` as waiting to run on its node. */
   track(i: number): void;
   untrack(i: number): void;
@@ -29,75 +22,79 @@ export interface ItemRuns {
  * stops through `stops[i]` when another transition starting on its node interrupts it.
  */
 export function createItemRuns(
-  animator: object,
+  animator: Animator,
   keys: readonly string[],
   stops: readonly (() => void)[],
   order: number,
 ): ItemRuns {
   /** Each item's running tweens; `gone` once the animator has stopped one itself. */
   const handles = new Map<number, Array<{ handle: AnimationHandle | null; gone: boolean }>>();
-  const pendingDelays = new Map<number, () => void>();
+  const pendingDelays = new Map<number, { handle: AnimationHandle | null }>();
   const untrack = (i: number): void => untrackItem(animator, keys[i], stops[i]);
   const runs: ItemRuns = {
     wait(i, ms, fn) {
-      pendingDelays.set(i, after(ms, () => {
+      const wait: { handle: AnimationHandle | null } = { handle: null };
+      pendingDelays.set(i, wait);
+      let reachedEnd = false;
+      const finish = (next: () => void): void => {
+        if (pendingDelays.get(i) !== wait) return;
         pendingDelays.delete(i);
-        fn();
-      }));
+        next();
+      };
+      wait.handle = animator.tween({
+        from: 0,
+        to: 1,
+        ms,
+        onTick: (value) => { reachedEnd = ms < Infinity && value === 1; },
+        onDone: () => finish(reachedEnd ? fn : stops[i]),
+        onCancel: () => finish(stops[i]),
+      });
+      if (pendingDelays.get(i) !== wait) wait.handle.cancel();
     },
-    launch(i, prepare, delayMs, canceled, onDone) {
-      const spawn = (): void => {
-        if (canceled()) return;
-        const jobs = prepare();
-        // `prepare` emits `start`, whose listener may have interrupted the item.
-        if (!jobs || canceled()) return;
-        let jobsLeft = jobs.length;
-        const jobDone = (): void => {
-          if (--jobsLeft === 0) onDone();
-        };
-        interruptNode(animator, keys[i], { stop: stops[i], order });
-        const list = handles.get(i) ?? [];
-        handles.set(i, list);
-        for (const job of jobs) {
-          const run: { handle: AnimationHandle | null; gone: boolean } = { handle: null, gone: false };
-          list.push(run);
-          // A finished tween stays on the animator's table until its frame is done, so a chained
-          // one starting from this `onDone` under the same key retires it, as a cancel: gone first.
-          try {
-            run.handle = job(() => {
-              run.gone = true;
-              jobDone();
-            }, () => {
-              if (run.gone) return;
-              // Marked first: the stop below cancels this item's handles, and this one is already off the table.
-              run.gone = true;
-              stops[i]();
-            });
-          } catch (err) {
-            // The animator refuses a value it cannot tween (a custom tween with no interpolate, over
-            // neither a number nor numeric axes): drop the item as an interrupt, or it never ends.
-            console.error(`d3Bind.transition: a tween could not start for item ${i}; dropping it`, err);
+    claim: (i, active) => interruptNode(animator, keys[i], { stop: stops[i], order, active }),
+    launch(i, jobs, onDone) {
+      let jobsLeft = jobs.length;
+      const jobDone = (): void => {
+        if (--jobsLeft === 0) onDone();
+      };
+      const list = handles.get(i) ?? [];
+      handles.set(i, list);
+      for (const job of jobs) {
+        const run: { handle: AnimationHandle | null; gone: boolean } = { handle: null, gone: false };
+        list.push(run);
+        // A finished tween stays on the animator's table until its frame is done, so a chained
+        // one starting from this `onDone` under the same key retires it, as a cancel: gone first.
+        try {
+          run.handle = job(() => {
+            run.gone = true;
+            jobDone();
+          }, () => {
+            if (run.gone) return;
+            // Marked first: the stop below cancels this item's handles, and this one is already off the table.
             run.gone = true;
             stops[i]();
-            break;
-          }
-          // Stopped while this one started: it may have missed that stop's cancel, and the rest never start.
-          if (handles.get(i) !== list) {
-            run.handle?.cancel();
-            break;
-          }
+          });
+        } catch (err) {
+          // The animator refuses a value it cannot tween (a custom tween with no interpolate, over
+          // neither a number nor numeric axes): drop the item as an interrupt, or it never ends.
+          console.error(`d3Bind.transition: a tween could not start for item ${i}; dropping it`, err);
+          run.gone = true;
+          stops[i]();
+          break;
         }
-      };
-      // A delay callback may have interrupted the item already, its teardown finding no timer to clear.
-      if (canceled()) return;
-      if (delayMs > 0) runs.wait(i, delayMs, spawn);
-      else spawn();
+        // Stopped while this one started: it may have missed that stop's cancel, and the rest never start.
+        if (handles.get(i) !== list) {
+          run.handle?.cancel();
+          break;
+        }
+      }
     },
     track: (i) => trackItem(animator, keys[i], stops[i], order),
     untrack,
     stop(i) {
-      pendingDelays.get(i)?.();
+      const wait = pendingDelays.get(i);
       pendingDelays.delete(i);
+      wait?.handle?.cancel();
       const list = handles.get(i) ?? [];
       handles.delete(i);
       for (const run of list) {

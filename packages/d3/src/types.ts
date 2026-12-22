@@ -1,23 +1,22 @@
-import type { NodeId, PoseDescriptor } from '@weasel-js/core';
+import type { NodeId, PoseDescriptor, RectPose } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
 
 /**
  * Configuration for a `d3Bind` binding: how data keys map to scene nodes, and
- * what the binding needs in order to place and animate them.
+ * what the binding needs in order to place and animate them. An animator is required for
+ * transitions, and animated bindings for non-rect poses also require a pose descriptor.
  */
-export interface D3BindOptions<TData, TPose> {
+export type D3BindOptions<TData, TPose> = {
   /** Stable id derivation per datum — the binding diffs old vs new state by this key. `join()` throws on two data sharing one, and on a key the scene already gives a node other than a mark on the binding's layer. */
   key: (d: TData, i: number) => string;
   /** Which scene layer the binding enters, updates and exits leaves on. Defaults to the one a top-level insert goes on (`insertLayerOf`): the first unlocked and shown. */
   layer?: string;
-  /** Animator used by `.transition()` chains. Optional — only required if a
-   *  transition is actually spawned. Calling `.transition()` without it throws. */
-  animator?: Animator;
-  /** Pose descriptor with `lerp(from, to, t)`. Default `RECT_POSE_DESCRIPTOR`
-   *  (lerps x/y/width/height, turns rotation the short way, lerps a linear matrix). Override for non-rect poses
-   *  (e.g. `pathPoseDescriptor`). */
-  poseDescriptor?: PoseDescriptor<TPose>;
-}
+} & (
+  [TPose] extends [RectPose]
+    ? { animator?: Animator; poseDescriptor?: PoseDescriptor<TPose> }
+    : { animator?: undefined; poseDescriptor?: PoseDescriptor<TPose> }
+      | { animator?: Animator; poseDescriptor: PoseDescriptor<TPose> }
+);
 
 /**
  * Builder produced by `d3Bind`. Configure with `.pose()` / `.payload()` / `.enterFrom()`,
@@ -50,7 +49,9 @@ export interface D3Binding<TData, TPose, TPayload = Record<string, unknown>, TPa
   /** Emit the diff against the scene as one batched op group. Returns the merged
    *  selection (enter + update). Order of the selection matches the order of the
    *  bound `data` array. A hole in a sparse array is no datum: it is skipped, and the
-   *  index every mapper and the selection see counts only the data present. */
+   *  index every mapper and the selection see counts only the data present.
+   *  To keep the joined pose when a transition is already running, call
+   *  `.join().interrupt()` (or pass the running transition's name to `interrupt`). */
   join(
     this: [TPayloadMapped] extends [true] ? unknown
       : Record<never, never> extends TPayload ? unknown

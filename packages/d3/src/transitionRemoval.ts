@@ -37,8 +37,7 @@ export function createStageRemoval<TPose>(
         const release = registerRemoval(scene, id, () => hooks.cancelItem(i));
         releases.push([id, release]);
         hooks.whenItemDone(i, () => {
-          release();
-          if (hooks.present(i)) removeOrWarn(scene, id);
+          if (release() && hooks.present(i)) removeOrWarn(scene, id);
         });
       });
     },

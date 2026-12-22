@@ -6,7 +6,7 @@ export interface TransitionProgress {
   readonly ended: boolean;
   /** Resolves once every item is done, or the transition is interrupted. */
   readonly end: Promise<void>;
-  /** Mark item `i` finished, run `onMarked`, then what waits on it, every one even when one throws,
+  /** Mark item `i` finished, run `onMarked`, then what waits on it, while active, even when one throws,
    *  rethrowing the first error after. Does nothing once done or canceled. */
   finish(i: number, onMarked: () => void): void;
   /** Mark item `i` done without running what waits on it, then or later; true when it was still running. */
@@ -64,9 +64,10 @@ export function createTransitionProgress(count: number): TransitionProgress {
       onMarked();
       const waiters = itemWaiters.get(i);
       itemWaiters.delete(i);
-      // One waiter throwing still runs the rest and ends the transition, then rethrows.
+      // Preserve the first error while letting other waiters run until cancellation.
       let failure: { err: unknown } | null = null;
       for (const fn of waiters ?? []) {
+        if (canceled) break;
         try {
           fn();
         } catch (err) {
@@ -88,7 +89,7 @@ export function createTransitionProgress(count: number): TransitionProgress {
     done: (i) => itemDone[i],
     dropped: (i) => itemDropped[i],
     whenDone(i, fn, defer) {
-      if (itemDropped[i]) return;
+      if (canceled || itemDropped[i]) return;
       if (!itemDone[i]) {
         const list = itemWaiters.get(i) ?? [];
         list.push(fn);
@@ -108,8 +109,9 @@ export function createTransitionProgress(count: number): TransitionProgress {
       onStart.emit();
     },
     cancel(teardown) {
-      if (canceled || ended) return;
+      if (canceled) return;
       canceled = true;
+      if (ended) return;
       teardown();
       itemWaiters.clear();
       onInterrupt.emit();

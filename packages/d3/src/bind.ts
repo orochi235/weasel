@@ -1,6 +1,7 @@
 import { asNodeId, insertLayerOf } from '@weasel-js/core';
 import type { NodeId, Scene } from '@weasel-js/core';
-import { cancelPendingRemoval } from './pendingRemovals';
+import { captureJoinPoses } from './joinPoses';
+import { snapshotPendingRemovals } from './pendingRemovals';
 import { createSelection } from './selection';
 import type {
   D3BindOptions,
@@ -53,7 +54,7 @@ export function d3Bind<
 >(
   scene: Scene<TPayload, TLayer, TPose>,
   data: readonly TData[],
-  options: D3BindOptions<TData, TPose>,
+  options: D3BindOptions<TData, NoInfer<TPose>>,
 ): D3Binding<TData, TPose, TPayload> {
   const mappers: JoinMappers<TData, TPose, TPayload> = { pose: null, payload: null, enterFrom: null };
   let exitFn: ((exit: D3Selection<TPayload, TPose>) => void) | null = null;
@@ -76,8 +77,8 @@ export function d3Bind<
       return binding;
     },
     join() {
-      const layer = (options.layer ?? insertLayerOf(scene)) as TLayer;
-      if (!layer) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
+      const layer = options.layer ?? insertLayerOf(scene);
+      if (layer === undefined) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
 
       // A hole in a sparse array is no datum: every index from here on counts the data present.
       const present = data.filter(() => true);
@@ -87,20 +88,20 @@ export function d3Bind<
       // Captured BEFORE the batch mutates them so `.transition()` can
       // interpolate from prior → new.
       const priorPoses = priorPosesOf(scene, diff, values);
-      applyJoin(scene, diff, layer, values, exitFn === null);
-      // Only once the join has applied, since a refused one reverts: a node already on its way
-      // out stops that exit here, re-entering keys rebinding as UPDATE and still-absent ones
-      // exiting afresh.
-      for (const id of [...diff.keys, ...diff.exit]) cancelPendingRemoval(scene, id);
-      // Before the exit callback, which may replace a bound node under its id.
-      const incarnations = new Map(diff.keys.map((id) => [id, scene.incarnation(id)]));
-      if (exitFn) exitFn(exitSelection(scene, diff.exit, options));
+      const touched = [...diff.keys, ...diff.exit];
+      const { incarnations, cancelRemovals, poses } = applyJoin(scene, diff, layer, values, exitFn === null, () => {
+        const incarnations = new Map(touched.map((id) => [id, scene.incarnation(id)]));
+        const cancelRemovals = snapshotPendingRemovals(scene, touched);
+        return { incarnations, cancelRemovals, ...captureJoinPoses(scene, touched, priorPoses) };
+      });
+      cancelRemovals();
+      if (exitFn) exitFn(exitSelection(scene, diff.exit, incarnations, options));
 
       return createSelection<TData, TPose>(
         scene,
         diff.keys,
         present,
-        priorPoses,
+        poses,
         options.animator,
         options.poseDescriptor,
         incarnations,
@@ -188,50 +189,62 @@ function priorPosesOf<TPose, TPayload>(
 }
 
 /** Add the entering marks, write the updating ones, and remove the exiting ones when `removeExits`, in one batch. */
-function applyJoin<TLayer extends string, TPose, TPayload>(
+function applyJoin<TLayer extends string, TPose, TPayload, TRecord extends { rollback: () => void }>(
   scene: Scene<TPayload, TLayer, TPose>,
   diff: JoinDiff,
   layer: TLayer,
   values: JoinValues<TPose, TPayload>,
   removeExits: boolean,
-): void {
-  scene.batch('d3Bind.join', () => {
-    diff.enter.forEach((i, k) => {
-      const { pose, payload } = values.enter[k];
-      scene.add({ id: diff.keys[i], kind: 'mark', layer, pose, data: payload });
+  capture: () => TRecord,
+): TRecord {
+  let record: TRecord | undefined;
+  try {
+    return scene.batch('d3Bind.join', () => {
+      diff.enter.forEach((i, k) => {
+        const { pose, payload } = values.enter[k];
+        scene.add({ id: diff.keys[i], kind: 'mark', layer, pose, data: payload });
+      });
+      diff.update.forEach((i, k) => {
+        const id = diff.keys[i];
+        const { pose, payload } = values.update[k];
+        if (pose) scene.setPose(id, pose[0]);
+        if (payload) scene.update(id, { data: payload[0] });
+      });
+      if (removeExits) {
+        for (const id of diff.exit) scene.remove(id);
+      }
+      record = capture();
+      return record;
     });
-    diff.update.forEach((i, k) => {
-      const id = diff.keys[i];
-      const { pose, payload } = values.update[k];
-      if (pose) scene.setPose(id, pose[0]);
-      if (payload) scene.update(id, { data: payload[0] });
-    });
-    if (removeExits) {
-      for (const id of diff.exit) scene.remove(id);
-    }
-  });
+  } catch (err) {
+    record?.rollback();
+    throw err;
+  }
 }
 
 /** The exiting marks as a selection over their scene payloads, posed where they stand. */
 function exitSelection<TPayload, TPose>(
   scene: Scene<TPayload, string, TPose>,
   exitIds: readonly NodeId[],
+  incarnations: ReadonlyMap<NodeId, number | undefined>,
   options: Pick<D3BindOptions<unknown, TPose>, 'animator' | 'poseDescriptor'>,
 ): D3Selection<TPayload, TPose> {
-  const exitPoses = new Map<NodeId, TPose>();
+  const surviving: NodeId[] = [];
   const exitData: TPayload[] = [];
   for (const id of exitIds) {
-    const node = scene.get(id)!;
-    exitPoses.set(id, node.pose);
+    const node = scene.get(id);
+    if (!node || scene.incarnation(id) !== incarnations.get(id)) continue;
+    surviving.push(id);
     exitData.push(node.data as TPayload);
   }
   return createSelection<TPayload, TPose>(
     scene,
-    exitIds,
+    surviving,
     exitData,
-    exitPoses,
+    new Map(),
     options.animator,
     options.poseDescriptor,
+    incarnations,
   );
 }
 

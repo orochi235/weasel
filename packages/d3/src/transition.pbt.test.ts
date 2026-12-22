@@ -4,7 +4,7 @@
  * `to`; `start` and `end` fire once each, the end promise settles, and no tick writes a non-finite pose. An
  * interrupted chain leaves the nodes where it stopped and settles as interrupted.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { asNodeId } from '@weasel-js/core';
 import { d3Bind } from './bind';
@@ -12,8 +12,6 @@ import { makeAnimator, makeScene, num, pose, runs, tally, timeoutFor, type Pose 
 
 const RUNS = 150;
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
 
 const eases: Record<string, (t: number) => number> = {
   linear: (t) => t,
@@ -70,7 +68,6 @@ describe('d3 transitions', () => {
         while (!settled && elapsed <= cap) {
           const step = steps[i++] ?? 16;
           elapsed += step;
-          vi.advanceTimersByTime(step);
           clock.advance(step);
           await Promise.resolve();
         }

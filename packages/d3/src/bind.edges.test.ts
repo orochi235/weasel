@@ -67,3 +67,45 @@ describe('d3Bind.join — an exit callback replacing a bound node', () => {
     expect(s.x('a')).toBe(7);
   });
 });
+
+it('binds the mark written by the join even if a subscriber replaces it', async () => {
+  const s = createTransitionRig();
+  const id = s.bind([{ id: 'a', x: 0 }]).ids[0];
+  const off = s.scene.current.subscribe(() => {
+    if (s.x('a') !== 100) return;
+    s.scene.current.remove(id);
+    s.scene.current.add({ id, kind: 'mark', layer: 'graph', pose: { x: 50, y: 0, width: 10, height: 10 }, data: {} });
+  });
+  const joined = s.bind([{ id: 'a', x: 100 }]);
+  off();
+  const end = joined.transition().duration(100).end();
+  expect(s.x('a')).toBe(50);
+  s.play(100);
+  await end;
+  expect(s.x('a')).toBe(50);
+});
+
+it('passes only surviving exits to the exit callback', () => {
+  const s = createTransitionRig();
+  const b = s.bind([{ id: 'a', x: 0 }, { id: 'b', x: 0 }]).ids[1];
+  const off = s.scene.current.subscribe(() => {
+    if (s.scene.current.get(b)) s.scene.current.remove(b);
+  });
+  let exits: readonly NodeId[] | undefined;
+  s.binding([{ id: 'a', x: 100 }]).exit((selection) => { exits = selection.ids; }).join();
+  off();
+  expect(exits).toEqual([]);
+});
+
+it('leaves a removal armed by a join subscriber pending', async () => {
+  const s = createTransitionRig();
+  const previous = s.bind([{ id: 'a', x: 0 }]);
+  const removal = previous.transition().duration(0);
+  const off = s.scene.current.subscribe(() => { removal.remove(); });
+  s.bind([{ id: 'a', x: 100 }]);
+  off();
+  const end = removal.end();
+  s.play(50);
+  await end;
+  expect(s.x('a')).toBeUndefined();
+});

@@ -1,5 +1,4 @@
 import { renderHook, act } from '@testing-library/react';
-import { vi } from 'vitest';
 import { useScene } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
@@ -50,16 +49,12 @@ export function createTransitionRig(poseDescriptor?: PoseDescriptor<Pose>) {
   const bind = (data: Datum[]) => binding(data).join();
   const pose = (id: string) => scene.current.get(id as never)?.pose;
   const x = (id: string) => pose(id)?.x;
-  /** Runs frames of `ms` each until `total` has passed. */
+  /** Runs frames of at most `ms` until `total` has passed. */
   const play = (total: number, ms = 50) => {
     act(() => clock.advance(0));
-    for (let t = 0; t < total; t += ms) act(() => clock.advance(ms));
+    for (let t = 0; t < total; t += ms) act(() => clock.advance(Math.min(ms, total - t)));
   };
-  /** Advances `setTimeout` (faked by the caller) and then the frame clock by `ms`. */
-  const tick = (ms: number) => act(() => {
-    vi.advanceTimersByTime(ms);
-    clock.advance(ms);
-  });
+  const tick = (ms: number) => act(() => clock.advance(ms));
   return { clock, scene, binding, bind, pose, x, play, tick, animator: () => animator.current as Animator };
 }
 
