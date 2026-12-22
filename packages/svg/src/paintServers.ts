@@ -207,5 +207,10 @@ function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void):
  * honest, where an invented black is not.
  */
 function paintFallback(paint: Paint): string {
-  return getPaintKind(paint.kind)?.colorOf(paint) || 'none';
+  const color = getPaintKind(paint.kind)?.colorOf(paint);
+  if (!color) return 'none';
+  // A renderer that needs the fallback may predate 8-digit hex, so an opaque
+  // color goes out in 6; a translucent one keeps the alpha it would lose.
+  const opaque = /^#([0-9a-f]{6})ff$/i.exec(color);
+  return opaque ? `#${opaque[1].toLowerCase()}` : color;
 }
