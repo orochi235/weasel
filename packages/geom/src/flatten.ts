@@ -41,7 +41,10 @@ function finite8(
   return finite6(a, b, c, d, e, f) && Number.isFinite(g) && Number.isFinite(h);
 }
 
-/** The derivative is a positive blend of the nonzero legs, so their cone bounds its normals. */
+/** Whether edges `offset` out from a curve stay within `tolerance` of the line
+ *  `offset` out from its chord. The derivative is a positive blend of the
+ *  nonzero legs, so none of its normals leans farther from the chord's than the
+ *  farthest leg does, and a lean of `t` strays from that line by `offset * (1 - cos t)`. */
 function edgesWithin(
   x0: number, y0: number, x1: number, y1: number,
   x2: number, y2: number, x3: number, y3: number,
@@ -54,8 +57,8 @@ function edgesWithin(
   const within = (x: number, y: number): boolean => {
     const leg = Math.hypot(x, y);
     if (leg === 0) return true;
-    const vx = x / leg, vy = y / leg;
-    return vx * ux + vy * uy > 0 && Math.abs(offset) * Math.hypot(vx - ux, vy - uy) <= tolerance;
+    const cos = (x * ux + y * uy) / leg;
+    return cos > 0 && Math.abs(offset) * (1 - cos) <= tolerance;
   };
   return within(x1 - x0, y1 - y0) && within(x2 - x1, y2 - y1) && within(x3 - x2, y3 - y2);
 }
