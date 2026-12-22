@@ -2,4 +2,6 @@
 "@weasel-js/ui": patch
 ---
 
-Controls on painted motif surfaces use local colors for their fills, borders, disclosure marks, and focus rings.
+Controls on painted motifs use local colors.
+
+<!-- entry: fix -->

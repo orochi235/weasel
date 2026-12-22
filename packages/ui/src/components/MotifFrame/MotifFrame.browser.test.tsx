@@ -3,7 +3,12 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { afterEach, describe, expect, it } from 'vitest';
 import { contrast as byteContrast } from '@weasel-js/ui/testing/paintedContrast';
-import { MotifFrame, notch, plaque, stereo, tab } from '@weasel-js/ui/components/MotifFrame';
+import { Button } from '@weasel-js/ui/components/Button';
+import { DisclosureMark } from '@weasel-js/ui/components/Disclosure';
+import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
+import { Input } from '@weasel-js/ui/components/Input';
+import type { CSSProperties } from 'react';
+import { divider, MotifFrame, notch, plaque, rule, sheet, stereo, tab, titlebar, well } from '@weasel-js/ui/components/MotifFrame';
 
 // Where a motif puts its title, and whether its ink reads, are layout and
 // color questions, so only a real browser can answer them.
@@ -154,4 +159,102 @@ describe('ink', () => {
     const bar = titleOf('IN').parentElement!;
     expect(contrast(getComputedStyle(bar).backgroundColor, getComputedStyle(titleOf('IN')).color)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+it.each([divider(), notch(), plaque(), rule(), sheet(), stereo(), tab(), titlebar(), well()])(
+  '$id leaves action typography at the surrounding values',
+  (motif) => {
+    render(
+      <div data-testid="outer" style={{ fontFamily: 'serif', fontSize: '17px', fontWeight: 400, letterSpacing: '1px', textTransform: 'lowercase' }}>
+        <MotifFrame motif={motif} title="Details" actions={<span data-testid="action">MiXeD</span>} />
+      </div>,
+    );
+    const properties = ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'text-transform'];
+    const typography = (id: string) => {
+      const style = getComputedStyle(screen.getByTestId(id));
+      return properties.map((property) => style.getPropertyValue(property));
+    };
+    expect(typography('action')).toEqual(typography('outer'));
+  },
+);
+
+it('paints readable fields and solid buttons on a pale plaque in dark mode', () => {
+  render(
+    <div data-wzl-mode="dark">
+      <MotifFrame title="Settings" motif={plaque()} tint={cssColorLiteral('#f0e0b0')}>
+        <MotifFrame title="Account" motif={rule()}>
+          <Input aria-label="Name" value="card" onChange={() => {}} />
+        </MotifFrame>
+        <Button>Save</Button>
+      </MotifFrame>
+    </div>,
+  );
+  const field = screen.getByRole('textbox', { name: 'Name' });
+  const inputSurface = getComputedStyle(field).getPropertyValue('--wzl-input-surface');
+  expect(contrast(getComputedStyle(field).color, inputSurface)).toBeGreaterThanOrEqual(4.5);
+  const button = getComputedStyle(screen.getByRole('button', { name: 'Save' }));
+  expect(contrast(button.color, button.getPropertyValue('--wzl-surface-raised'))).toBeGreaterThanOrEqual(4.5);
+});
+
+it.each([
+  ['plaque', plaque(), cssColorLiteral('#000'), undefined],
+  ['titlebar', titlebar(), undefined, { '--wzl-titlebar-surface': 'white', '--wzl-titlebar-fg': 'oklch(0.5 0 0)' }],
+] as const)('%s paints a readable disclosure sign', (_, motif, tint, style) => {
+  const { container } = render(
+    <div style={style as CSSProperties}>
+      <MotifFrame title="Settings" motif={motif} tint={tint} twisty={<DisclosureMark open />} />
+    </div>,
+  );
+  const [lozenge, sign] = container.querySelectorAll('svg > *');
+  const fill = getComputedStyle(lozenge!).fill;
+  expect(contrast(getComputedStyle(sign!).stroke, fill)).toBeGreaterThanOrEqual(4.5);
+  if (tint) expect(contrast(fill, 'black')).toBeGreaterThanOrEqual(3);
+});
+
+it('uses the stereo bar ink for keyboard focus', () => {
+  render(
+    <MotifFrame title="Settings" motif={stereo({ side: 'top' })} tint={cssColorLiteral('#ffd600')}
+      actions={<Button variant="ghost">Clear</Button>} />,
+  );
+  const button = screen.getByRole('button', { name: 'Clear' });
+  button.focus();
+  const outline = getComputedStyle(button);
+  expect(outline.outlineStyle).toBe('solid');
+  expect(contrast(outline.outlineColor, getComputedStyle(titleOf('Settings').parentElement!).backgroundColor)).toBeGreaterThanOrEqual(3);
+});
+
+it.each([plaque(), titlebar()])('$id resolves inherited emphasis against its own palette', (motif) => {
+  render(
+    <SidebarPanel emphasis="low">
+      <MotifFrame title="Inherited" motif={motif} actions={<Button variant="ghost">Inherited action</Button>} />
+      <MotifFrame title="Explicit" motif={motif} emphasis="high" actions={<Button variant="ghost">Explicit action</Button>} />
+    </SidebarPanel>,
+  );
+  for (const [name, token] of [['Inherited action', '--wzl-fg-muted'], ['Explicit action', '--wzl-accent-fg']] as const) {
+    const action = getComputedStyle(screen.getByRole('button', { name }));
+    const expected = action.getPropertyValue(token).trim();
+    expect(expected).not.toBe('');
+    expect(action.getPropertyValue('--wzl-emphasis-fg').trim()).toBe(expected);
+  }
+});
+
+it('gives plaque controls a palette independent of the surrounding theme', () => {
+  const tokens = [
+    '--wzl-fg', '--wzl-fg-muted', '--wzl-fg-subtle', '--wzl-fg-on-accent',
+    '--wzl-surface', '--wzl-surface-raised', '--wzl-surface-sunken', '--wzl-surface-hover', '--wzl-surface-pressed',
+    '--wzl-input-surface', '--wzl-border', '--wzl-border-strong', '--wzl-focus-ring',
+  ];
+  const colors = Object.fromEntries(tokens.map((token) => [token, '#f0f']));
+  render(
+    <div data-testid="outside" style={colors as CSSProperties}>
+      <MotifFrame title="Settings" motif={plaque()} tint={cssColorLiteral('#f0e0b0')}>
+        <span data-testid="inside" />
+      </MotifFrame>
+    </div>,
+  );
+  const outside = getComputedStyle(screen.getByTestId('outside'));
+  const inside = getComputedStyle(screen.getByTestId('inside'));
+  for (const token of tokens) {
+    expect(contrast(outside.getPropertyValue(token), inside.getPropertyValue(token)), token).toBeGreaterThan(1);
+  }
 });

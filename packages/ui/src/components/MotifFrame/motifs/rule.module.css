@@ -37,7 +37,6 @@
 /* The basis and alignment hooks the sheet's actions read, so content lining up with the body does here too. */
 .actions {
   composes: actions from './actions.module.css';
-  gap: var(--wzl-space-2);
 }
 
 .title {
