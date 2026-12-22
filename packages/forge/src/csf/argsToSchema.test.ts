@@ -222,6 +222,23 @@ describe('argsToSchema', () => {
       expect(Object.keys(byName.fraction!.children)).toEqual(['mixed', 'of']);
     });
 
+    it('picks the tag that distinguishes the most members', () => {
+      const type = {
+        name: 'union',
+        value: ['circle', 'rect'].map((kind) => ({
+          name: 'object',
+          value: {
+            family: { name: 'enum', value: ['shape'] },
+            kind: { name: 'enum', value: [kind] },
+            size: at,
+          },
+        })),
+      } as const;
+      const node = leaf({ shape: { family: 'shape', kind: 'circle', size: 2 } }, { shape: { type } }, 'shape');
+      expect(variants(node).tag).toBe('kind');
+      expect(Object.keys(variants(node).variants)).toEqual(['circle', 'rect']);
+    });
+
     it('starts a union at its first variant when the arg names none of them', () => {
       expect(leaf({ display: { kind: 'roman' } }, { display: { type: display } }, 'display')?.default).toEqual({ kind: 'fraction' });
     });
@@ -282,6 +299,7 @@ describe('argsToSchema', () => {
       ['boolean', { control: 'boolean' }, 'boolean'],
       ['switch', { control: 'switch' }, 'boolean'],
       ['number', { control: { type: 'number' } }, 'number'],
+      ['range', { control: { type: 'range', min: 0, max: 20, step: 0.5 } }, 'number'],
       ['bounded number', { control: { type: 'number', min: 1, max: 50, step: 1 } }, 'number'],
       ['text', { control: 'text' }, 'string'],
       ['textarea', { control: 'textarea' }, 'string'],
@@ -297,7 +315,6 @@ describe('argsToSchema', () => {
     });
 
     it.each([
-      ['range', { control: { type: 'range', min: 0, max: 20, step: 0.5 } }],
       ['slider', { control: 'slider' }],
       ['object', { control: 'object' }],
       ['type object', { type: { name: 'object', value: { a: { name: 'number' } } } }],
@@ -417,10 +434,13 @@ describe('argsToSchema', () => {
       expect(node.options.showIf?.({ size: '8' })).toBe(false);
     });
 
-    it('ignores a condition on a global, which a story’s config does not hold', () => {
-      const node = argsToSchema(args, { gridDivisions: { control: 'number', if: { global: 'theme', eq: 'dark' } } }).nodes
-        .gridDivisions as ConfigNode<unknown>;
-      expect(node.options.showIf).toBeUndefined();
+    it('reads a global condition under the globals the story renders with', () => {
+      const argTypes = { gridDivisions: { control: 'number', if: { global: 'theme', eq: 'dark' } } } as const;
+      let theme = 'light';
+      const node = argsToSchema(args, argTypes, {}, undefined, () => theme).nodes.gridDivisions as ConfigNode<unknown>;
+      expect(node.options.showIf?.({})).toBe(false);
+      theme = 'dark';
+      expect(node.options.showIf?.({})).toBe(true);
     });
   });
 });

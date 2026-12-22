@@ -140,10 +140,11 @@ function variantsOf(members: readonly ArgShape[]): { tag: string; variants: Map<
     const field = getOwn(m.value, key);
     return field?.name === 'enum' && field.value.length === 1 ? field.value[0] : undefined;
   };
-  const tag = Object.keys(objects[0]!.value).find((key) => {
+  const candidates = Object.keys(objects[0]!.value).flatMap((key) => {
     const values = new Set(objects.map((member) => pinned(member, key)));
-    return !values.has(undefined) && values.size === objects.length;
+    return values.has(undefined) || values.size < 2 ? [] : [{ key, count: values.size }];
   });
+  const tag = candidates.sort((a, b) => b.count - a.count)[0]?.key;
   if (tag === undefined) return null;
   const variants = new Map<string, ObjectShape>();
   for (const member of objects) {
@@ -261,7 +262,7 @@ function controlled(control: Control, key: string, argType: ArgType, has: boolea
     }
     case 'range':
     case 'slider':
-      return bounded(f.number(def()), control).slider();
+      return has || hasRange(control) ? bounded(f.number(def()), control).slider() : null;
     case 'boolean':
       return f.boolean(def());
     case 'switch':

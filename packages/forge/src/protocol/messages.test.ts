@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { configKey } from './messages';
 
 describe('configKey', () => {
+  it('distinguishes shared references and retains the key across a port clone', () => {
+    const selected = { label: 'A' };
+    const shared = { selected, items: [selected] };
+    expect(configKey(shared)).toBe(configKey(structuredClone(shared)));
+    expect(configKey(shared)).toBe(configKey({ items: [selected], selected }));
+    expect(configKey(shared)).not.toBe(configKey({ ...shared, selected: { ...selected } }));
+  });
   it('writes the contents of a Map, a Set, a RegExp, a buffer, and a typed array', () => {
     const apart: [unknown, unknown][] = [
       [new Map([['a', 1]]), new Map([['a', 2]])],
