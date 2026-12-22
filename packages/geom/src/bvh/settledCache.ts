@@ -45,8 +45,10 @@ export function createSettledCache<T>({ reads = 2 }: SettledCacheOptions = {}): 
       }
       if (built !== null) return built.value;
       if (++count < reads) return null;
-      built = { value: build() };
-      return built.value;
+      const entry = seen;
+      const value = build();
+      if (seen === entry && built === null) built = { value };
+      return value;
     },
     clear() {
       seen = undefined;
