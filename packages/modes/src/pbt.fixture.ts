@@ -44,7 +44,7 @@ export function allowsTag(mode: ModeDefinition, tag: string): boolean {
   if (tag.endsWith('.navigate')) return true;
   const [noun, verb] = tag.split('.');
   const matches = (p: string) => { const [n, v] = p.split('.'); return (n === '*' || n === noun) && (v === '*' || v === verb); };
-  return Array.isArray(mode.allows) ? mode.allows.some(matches) : !mode.allows.except.some(matches);
+  return 'except' in mode.allows ? !mode.allows.except.some(matches) : mode.allows.some(matches);
 }
 
 /** One to four modes with distinct ids, each allowing a few tags or all but a few, some scoping. */

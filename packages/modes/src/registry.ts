@@ -35,7 +35,7 @@ export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistr
   const modes = createReflectable<ModeDefinition>({ name: 'modes' });
   const list: readonly ModeDefinition[] = Object.freeze(opts.modes.map(frozen));
   for (const m of list) {
-    checkCapabilities(Array.isArray(m.allows) ? m.allows : m.allows.except, `mode "${m.id}"`, true);
+    checkCapabilities('except' in m.allows ? m.allows.except : m.allows, `mode "${m.id}"`, true);
     if (modes.get(m.id)) throw new Error(`createModeRegistry: duplicate mode id "${m.id}"`);
     modes.set(m.id, m);
   }

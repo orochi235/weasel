@@ -1,9 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { createModeRegistry, createActiveModeReader } from './registry';
 import { DEFAULT_MODES, NORMAL, PATH_EDIT } from './presets/default';
 import type { CapabilityPattern } from './capabilities';
 
 describe('createModeRegistry', () => {
+  it('exposes preset and registered capability patterns as read-only', () => {
+    type Allows = readonly CapabilityPattern[] | { readonly except: readonly CapabilityPattern[] };
+    expectTypeOf(PATH_EDIT.allows).toEqualTypeOf<Allows>();
+    expectTypeOf<ReturnType<ReturnType<typeof createModeRegistry>['byId']>['allows']>()
+      .toEqualTypeOf<Allows>();
+  });
+
   it('starts in the initial mode', () => {
     const r = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
     expect(r.current().id).toBe('normal');
