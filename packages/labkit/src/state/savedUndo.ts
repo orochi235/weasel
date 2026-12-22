@@ -79,39 +79,26 @@ export function withoutSessionSteps<T extends SerializedHistory>(saved: T): T {
   };
 }
 
-function readSettings(value: Record<string, unknown> | undefined): TrialSettings | undefined {
-  if (!value || !Object.hasOwn(value, 'config')) return undefined;
+function isSettings(value: unknown): value is TrialSettings {
+  if (!isPlainObject(value) || !Object.hasOwn(value, 'config')) return false;
   const auto = getOwn(value, 'auto');
-  if (auto !== undefined && (!Array.isArray(auto) || auto.some((path) => typeof path !== 'string')))
-    return undefined;
-  return { config: getOwn(value, 'config'), auto };
+  return auto === undefined || (Array.isArray(auto) && auto.every((p) => typeof p === 'string'));
 }
 
-/** Reads saved edit args, including older snapshots that omitted an undefined state. */
+/**
+ * `value` as a saved edit's args, or null where its snapshots are not what its `fields` restore. An `'edit'` side with
+ * no `state` is one whose state was undefined, which saving drops. It answers `value` itself, never a copy: a scene
+ * rebuilds the op apart for undo and for redo, and redo reads the `after` that undo wrote into these args.
+ */
 export function readSavedTrialEdit(value: unknown): TrialEditArgs | null {
   if (!isPlainObject(value)) return null;
   const fields = getOwn(value, 'fields');
-  const rawBefore = getOwn(value, 'before');
-  const rawAfter = getOwn(value, 'after');
-  if (!isPlainObject(rawBefore)) return null;
-  const afterRecord = isPlainObject(rawAfter) ? rawAfter : undefined;
-  const before = readSettings(rawBefore);
-  const after = readSettings(afterRecord);
-  if (!before || (rawAfter !== undefined && !after)) return null;
-  if (fields === 'edit') {
-    return {
-      fields,
-      before: { ...before, state: getOwn(rawBefore, 'state') },
-      ...(after ? { after: { ...after, state: getOwn(afterRecord, 'state') } } : {}),
-    };
-  }
-  if (
-    fields !== 'settings' ||
-    Object.hasOwn(rawBefore, 'state') ||
-    (afterRecord && Object.hasOwn(afterRecord, 'state'))
-  )
-    return null;
-  return { fields, before, ...(after ? { after } : {}) };
+  const before = getOwn(value, 'before');
+  const after = getOwn(value, 'after');
+  if (!isSettings(before) || (after !== undefined && !isSettings(after))) return null;
+  const holdsState = 'state' in before || (after !== undefined && 'state' in after);
+  if (fields !== 'edit' && (fields !== 'settings' || holdsState)) return null;
+  return value as unknown as TrialEditArgs;
 }
 
 /** `saved`, with `map` run over the state each trial edit holds. */
@@ -156,7 +143,9 @@ function withTrialEdits(
   const op = (o: SerializedOp): SerializedOp => {
     if (o.name !== TRIAL_EDIT_OP) return o;
     const args = readSavedTrialEdit(o.args);
-    return args ? { ...o, args: map(args) } : o;
+    if (!args) return o;
+    const mapped = map(args);
+    return mapped === args ? o : { ...o, args: mapped };
   };
   const entry = (e: SerializedHistoryEntry): SerializedHistoryEntry => ({
     ...e,
