@@ -24,8 +24,7 @@ export function useDocumentState(scene: DrawScene, pages: DocPages, hasSelection
   if (hasSelection && docSelected) setDocSelected(false);
 
   const doc = useMemo((): PersistedDoc => ({ filename }), [filename]);
-  const records = sessionRecords();
-  useAutosave(() => ({ primary: [DOC_KEY, docEntry(doc)] }), { revision: doc, records, target: [scene, DOC_KEY, records] });
+  useAutosave(() => ({ primary: [DOC_KEY, docEntry(doc)] }), { revision: doc, records: sessionRecords() });
 
   const { shown } = pages;
   const paperSize = shown ? paperOf(shown) : DEFAULT_PAPER;
