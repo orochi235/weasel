@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createTarget, type Target } from './target';
+import type { StaggerItemSpringOptions, StaggerItemTweenOptions } from './staggerTypes';
 import { useAnimator } from './useAnimator';
 
 function mountAnimator() {
@@ -119,4 +120,13 @@ describe('animator.stagger over targets: the onTick form', () => {
     expect(() => builder.spring({ from: { x: 0 }, to: { x: 1 }, onTick: () => {} })).toThrow();
     expect(held).toEqual([0, 0]);
   });
+});
+
+it('requires a shared target value type for implicit target options', () => {
+  type WithLabel = Target<number> | string;
+  type MixedTargets = Target<number> | Target<{ x: number }>;
+  expectTypeOf<StaggerItemTweenOptions<WithLabel>>().toBeNever();
+  expectTypeOf<StaggerItemSpringOptions<WithLabel>>().toBeNever();
+  expectTypeOf<StaggerItemTweenOptions<MixedTargets>>().toBeNever();
+  expectTypeOf<StaggerItemSpringOptions<MixedTargets>>().toBeNever();
 });

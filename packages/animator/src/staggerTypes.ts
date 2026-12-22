@@ -93,10 +93,14 @@ export interface StaggerTargetSpringOptions<T, TItem> extends StaggerOnTarget<T,
 
 /** `.tween`'s options where the items are targets, each moved by its own tween. No options
  *  fit where they are not. */
-export type StaggerItemTweenOptions<TItem> = TItem extends Target<infer T> ? StaggerTargetTweenOptions<T, TItem> : never;
+export type StaggerItemTweenOptions<TItem> = [TItem] extends [Target<infer T>]
+  ? [Target<T>] extends [TargetsIn<TItem>] ? StaggerTargetTweenOptions<T, TItem> : never
+  : never;
 
 /** `.spring`'s options where the items are targets, as {@link StaggerItemTweenOptions}. */
-export type StaggerItemSpringOptions<TItem> = TItem extends Target<infer T> ? StaggerTargetSpringOptions<T, TItem> : never;
+export type StaggerItemSpringOptions<TItem> = [TItem] extends [Target<infer T>]
+  ? [Target<T>] extends [TargetsIn<TItem>] ? StaggerTargetSpringOptions<T, TItem> : never
+  : never;
 
 /** The members of `TItem` that are targets: `never` where none is. */
 export type TargetsIn<TItem> = TItem extends Target<infer T> ? Target<T> : never;

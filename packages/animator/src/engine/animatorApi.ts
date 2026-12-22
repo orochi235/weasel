@@ -116,12 +116,13 @@ export function createAnimatorApi(host: ApiHost): Animator {
     ahead: ctx.ahead,
     starting: ctx.starting,
     register: table.register,
+    cancelStartsOnError: table.cancelStartsOnError,
     finish: table.finish,
     sleep: ctx.sleep,
     afterTicks: host.afterTicks,
     rateOf: (id) => {
       const a = animations.get(id);
-      return a ? table.rateOf(a) : 0;
+      return a && !clock.paused && clock.timeScale !== 0 ? table.rateOf(a) : 0;
     },
   });
 

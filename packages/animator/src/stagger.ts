@@ -47,6 +47,7 @@ class CompositeHandle implements AnimationHandle {
   private finished = false;
   /** While its first items start: one already done then does not end it before the rest start. */
   private opening = true;
+  private dispatching = false;
 
   constructor(
     private supervisor: Supervisor,
@@ -84,7 +85,7 @@ class CompositeHandle implements AnimationHandle {
     this.outstanding -= 1;
     this.running -= 1;
     if (this.outstanding <= 0) this.finish();
-    else if (!this.opening) this.rewound();
+    else if (!this.opening && !this.dispatching) this.rewound();
   }
 
   /** Its first items have started: from here a backward run ends once none is running. */
@@ -103,7 +104,7 @@ class CompositeHandle implements AnimationHandle {
   /** Played backward, it ends once every item running has run back to its start: the items
    *  still waiting are not reached going that way. */
   private rewound(): void {
-    if (this.running <= 0 && this.supervisor.rate() < 0) this.finish();
+    if (this.running <= 0 && !(this.supervisor.atEnd && this.pending.length > 0) && this.supervisor.rate() < 0) this.finish();
   }
 
   /** Whether it has been canceled or has finished: it starts nothing more. */
@@ -127,24 +128,35 @@ class CompositeHandle implements AnimationHandle {
     this.pending.push({ at: delayMs, fire });
   }
 
-  private fireDue(virtualNow: number): void {
+  fireDue(virtualNow: number): void {
     if (this.canceled || this.finished) return;
-    this.rewound();
-    if (this.finished || this.pending.length === 0) return;
-    const due = this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
-    this.pending = this.pending.filter((p) => p.at > virtualNow);
-    // Each starts as far in as it came due before this frame. One an earlier item's start paused
-    // the stagger waits again, for the resume.
+    const { atEnd } = this.supervisor;
+    if (!atEnd || this.pending.length === 0) this.rewound();
+    if (this.finished) return;
+    const due = atEnd ? this.pending : this.pending.filter((p) => p.at <= virtualNow).sort((a, b) => a.at - b.at);
+    this.pending = atEnd ? [] : this.pending.filter((p) => p.at > virtualNow);
+    this.dispatching = true;
+    try {
+      this.startDue(due, virtualNow);
+    } finally {
+      this.dispatching = false;
+    }
+    if (!this.opening && this.pending.length === 0) this.rewound();
+    this.waitFrom(virtualNow);
+  }
+
+  private startDue(due: PendingEntry[], virtualNow: number): void {
+    const { atEnd } = this.supervisor;
     for (let k = 0; k < due.length; k++) {
-      if (this.canceled) return;
-      if (this.paused_) {
+      if (this.ended()) return;
+      const rate = this.supervisor.rate();
+      if (rate === 0 || (!atEnd && rate < 0)) {
         this.pending.push(...due.slice(k));
         break;
       }
       const p = due[k]!;
-      this.supervisor.starting(false, p.fire, virtualNow - p.at);
+      this.supervisor.starting(atEnd, p.fire, atEnd ? 0 : virtualNow - Math.max(p.at, 0));
     }
-    this.waitFrom(virtualNow);
   }
 
   /** Sleeps until the next item waiting is due, its clock at `virtualNow`: a frame between has
@@ -270,11 +282,17 @@ function runStagger<TItem>(
       if (composite.ended()) return;
       let child: AnimationHandle;
       try {
-        child = factory(item, i);
+        child = supervisor.cancelStartsOnError(() => {
+          const handle = factory(item, i);
+          if (handle.id === supervisor.id) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger`);
+          }
+          return handle;
+        });
       } catch (err) {
         // An item that cannot start ends the stagger, the items started before it with it: left
         // registered, it would wait on that item for good.
-        composite.cancel();
+        try { composite.cancel(); } catch { /* Preserve the factory error. */ }
         throw err;
       }
       if (!supervisor.owns(child)) {
@@ -285,12 +303,10 @@ function runStagger<TItem>(
       composite.addChild(child);
       watchCompletion(child.id, () => composite.noteChildDone(child));
     };
-    if (atEnd) supervisor.starting(true, fire);
-    else if (ms <= ahead) supervisor.starting(false, fire, ahead - Math.max(ms, 0));
-    else composite.schedule(ms, fire);
+    composite.schedule(atEnd ? ahead : ms, fire);
   });
+  composite.fireDue(ahead);
   composite.opened();
-  composite.waitFrom(ahead);
   return composite;
 }
 

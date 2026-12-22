@@ -27,6 +27,8 @@ export interface Supervisor {
   /** How far into its clock it was registered, in virtual ms: a composite started late, as an
    *  outer one's item that came due between frames. Its children due by then start that late. */
   readonly ahead: number;
+  /** Cancels animations registered during a start that throws. */
+  cancelStartsOnError<T>(start: () => T): T;
   /** Runs `start`, which starts the composite's children: at their ends, given `end`, else
    *  `ahead` ms into themselves. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
@@ -70,6 +72,7 @@ export interface SupervisorHost {
   /** Runs `start`, starting what it starts at its end where `end` says, else `ahead` ms in. */
   starting<T>(end: boolean, start: () => T, ahead?: number): T;
   register(seed: AnimationSeed): AnimationHandle;
+  cancelStartsOnError<T>(start: () => T): T;
   /** Takes an entry off the table as finished. */
   finish(id: number): void;
   /** Leaves entry `id` unticked until its clock has run `ms` more. */
@@ -126,6 +129,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       ahead,
       owns: (handle) => host.issued(handle.id),
       starting: host.starting,
+      cancelStartsOnError: host.cancelStartsOnError,
       setOnCancel: (cb) => {
         onCancelCb = cb;
         if (canceledEarly) {
