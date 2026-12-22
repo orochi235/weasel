@@ -97,6 +97,7 @@ export {
   parseFontStyle,
 } from './outline/localFonts';
 export type {
+  HeldLocalFontOutlines,
   LocalFontOutlinesOptions,
   LocalFontOutlinesResult,
 } from './outline/localFonts';
@@ -104,6 +105,7 @@ export {
   MACHINE_FONT_CANDIDATES,
   disableMachineFontOutlines,
   enableMachineFontOutlines,
+  holdMachineFontOutlines,
   installedFamiliesIn,
   registerAvailableFonts,
 } from './machineFonts';

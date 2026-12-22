@@ -66,7 +66,7 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
     show(next);
     setCommitted(next);
   }, [show]);
-  useAutosave(() => ({ primary: [storageKey, encodeSnapshot(committed)] }), { revision: committed, onSaved: reportPipelineSave });
+  useAutosave(() => ({ primary: [storageKey, encodeSnapshot(committed)] }), { revision: committed, target: [storageKey], onSaved: reportPipelineSave });
 
   // --8<-- [start:change]
   const change = useCallback((next: EffectDoc, label: string) => {

@@ -151,6 +151,12 @@ export interface LocalFontOutlinesResult {
 
 /** The registrations this module made, which a later call may replace whatever `replace` says. */
 const registeredHere = new WeakSet<OutlineFaceInfo>();
+const sharedHolds = new WeakMap<OutlineFaceInfo, { count: number; release: () => void }>();
+
+function retain(hold: { count: number; release: () => void }): () => void {
+  hold.count++;
+  return () => { if (--hold.count === 0) hold.release(); };
+}
 
 /**
  * Ask for permission to read installed fonts, and register outline sources
@@ -166,16 +172,17 @@ export async function enableLocalFontOutlines(
   return (await registerLocalFontOutlines(opts)).result;
 }
 
-/** What {@link registerLocalFontOutlines} registered, and the release of those registrations. */
+/** The outline faces one request registered or shares, and the release of its hold on them. */
 export interface HeldLocalFontOutlines {
   readonly result: LocalFontOutlinesResult;
-  /** Drops each face this call registered that nothing has registered over since. */
+  /** Lets go of this request's faces. Each is dropped once nothing else holds it, unless something has registered over it since. */
   release(): void;
 }
 
 /** {@link enableLocalFontOutlines}, keeping hold of the registrations it made. In-package only. */
 export async function registerLocalFontOutlines(
   opts: LocalFontOutlinesOptions = {},
+  share = false,
 ): Promise<HeldLocalFontOutlines> {
   const query = (globalThis as LocalFontWindow).queryLocalFonts;
   if (typeof query !== 'function') {
@@ -208,6 +215,7 @@ export async function registerLocalFontOutlines(
   const families = new Set<string>();
   const releases: (() => void)[] = [];
   let kept = 0;
+  let faces = 0;
   for (const { font } of chosen.values()) {
     const variant = parseFontStyle(font.style);
     const existing = outlineCssSource(font.family, variant.weight, variant.style)?.registration;
@@ -216,18 +224,32 @@ export async function registerLocalFontOutlines(
       kept++;
       continue;
     }
-    releases.push(registerFontOutlines(font.family, variant, () => font.blob(), {
+    const held = share && existing ? sharedHolds.get(existing) : undefined;
+    if (held && !opts.replace) {
+      releases.push(retain(held));
+      continue;
+    }
+    const release = registerFontOutlines(font.family, variant, () => font.blob(), {
       // The PostScript name is how a member is picked out of a `.ttc`
       // collection, which is what most macOS system families ship as.
       parser: createOpenTypeParser(font.postscriptName || undefined),
       // The DOM already has every installed face; naming it avoids reading
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
-    }));
-    registeredHere.add(outlineCssSource(font.family, variant.weight, variant.style)!.registration);
+    });
+    const registration = outlineCssSource(font.family, variant.weight, variant.style)!.registration;
+    registeredHere.add(registration);
+    faces++;
+    if (share) {
+      const hold = { count: 0, release };
+      sharedHolds.set(registration, hold);
+      releases.push(retain(hold));
+    } else {
+      releases.push(release);
+    }
   }
   return {
-    result: { families: [...families].sort((a, b) => a.localeCompare(b)), faces: chosen.size - kept, kept },
+    result: { families: [...families].sort((a, b) => a.localeCompare(b)), faces, kept },
     release: () => { for (const release of releases.splice(0)) release(); },
   };
 }

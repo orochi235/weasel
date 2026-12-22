@@ -216,6 +216,16 @@ describe('enableLocalFontOutlines', () => {
     expect(listFontOutlines().map((f) => [f.weight, f.style])).toEqual([[300, 'normal'], [400, 'italic'], [400, 'normal']]);
   });
 
+  it('keeps a shared outline until its last holder releases it', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Inter', 'Regular')]));
+    const first = await registerLocalFontOutlines({}, true);
+    const second = await registerLocalFontOutlines({}, true);
+    second.release();
+    expect(listFontOutlines().map((face) => face.family)).toEqual(['Inter']);
+    first.release();
+    expect(listFontOutlines()).toEqual([]);
+  });
+
   it('honors a family filter', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
       fontData('Georgia', 'Regular'),
