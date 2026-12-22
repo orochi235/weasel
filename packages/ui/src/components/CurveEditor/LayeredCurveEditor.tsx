@@ -127,7 +127,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
-  useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);
+  useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, presses, cancel]);
 
   const onSvgPointerDown = useLayerPresses({
     plotRef,
