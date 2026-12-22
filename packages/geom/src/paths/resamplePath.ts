@@ -5,6 +5,7 @@
 import type { PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import { anchorsToPath, isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
+import { anchorPointIndices, type PointOrigin } from './anchorOrigins';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
@@ -40,6 +41,7 @@ const MAX_ANCHORS = 10_000;
 interface Span {
   run: ArcRun;
   pieces: number;
+  start: number;
 }
 
 /**
@@ -51,6 +53,13 @@ interface Span {
  * over.
  */
 export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}): PolygonPath {
+  return resamplePathTracked(path, opts).path;
+}
+
+/** Resample a path and keep the original arc-length position of each new anchor. */
+export function resamplePathTracked(
+  path: PolygonPath, opts: ResamplePathOptions = {},
+): { path: PolygonPath; origins: (PointOrigin | null)[] } {
   const { anchors, closed } = pathToAnchors(path);
   const keepCorners = opts.keepCorners ?? true;
   const tol = fitTolerance(opts.tolerance);
@@ -60,8 +69,16 @@ export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}):
   allocate(spansBySub, fixedBySub, opts, anchors, closed, segmented);
 
   const out: PenAnchor[][] = [];
+  const sourcePoints = anchorPointIndices(path);
+  const placements: PointOrigin[] = [];
+  let offset = 0;
   anchors.forEach((sub, s) => {
+    const base = offset;
+    offset += sub.length;
+    const point = (index: number) => sourcePoints[base + index % sub.length];
+    const keep = (index: number) => placements.push({ a: point(index), b: point(index), t: 0 });
     if (!segmented[s]) {
+      sub.forEach((_, index) => keep(index));
       out.push(sub);
       return;
     }
@@ -69,14 +86,30 @@ export function resamplePath(path: PolygonPath, opts: ResamplePathOptions = {}):
     const first = sub[fixed[0]];
     const result: PenAnchor[] = [{ x: first.x, y: first.y }];
     keepCorner(result[0], first);
+    keep(fixed[0]);
     spansBySub[s].forEach((span, k) => {
       const closing = closed[s] && k === spansBySub[s].length - 1;
-      appendSpan(span, tol, result, closing);
+      appendSpan(span, tol, result, closing, (station, last) => {
+        if (last) {
+          keep(fixed[k + 1]);
+          return;
+        }
+        const { joints, length } = span.run;
+        const index = firstAbove(joints, station);
+        const from = joints[index - 1] ?? 0;
+        const to = joints[index] ?? length;
+        const a = point(span.start + index);
+        const b = point(span.start + index + 1);
+        placements.push({ a, b, t: to > from ? (station - from) / (to - from) : 0, made: true });
+      });
       if (!closing) keepCorner(result[result.length - 1], sub[fixed[k + 1]]);
     });
     out.push(result);
   });
-  return anchorsToPath(out, closed, path);
+  const next = anchorsToPath(out, closed, path);
+  const origins = Array.from<PointOrigin | null>({ length: next.coords.length / 2 }).fill(null);
+  anchorPointIndices(next).forEach((point, index) => { origins[point] = placements[index]; });
+  return { path: next, origins };
 }
 
 /** Indices of the anchors of `sub` that stay where they are, ascending. */
@@ -99,7 +132,7 @@ function spansOf(sub: readonly PenAnchor[], closed: boolean, fixed: number[]): S
   if (!hasSegment(sub, closed)) return [];
   const stops = closed ? [...fixed, fixed[0] + sub.length] : fixed;
   const spans: Span[] = [];
-  for (let k = 0; k + 1 < stops.length; k++) spans.push({ run: arcRun(sub, stops[k], stops[k + 1]), pieces: 1 });
+  for (let k = 0; k + 1 < stops.length; k++) spans.push({ run: arcRun(sub, stops[k], stops[k + 1]), pieces: 1, start: stops[k] });
   return spans;
 }
 
@@ -146,8 +179,17 @@ function anchorsPlaced(pieces: number[][], anchors: PenAnchor[][], closed: boole
 
 /** Cut `span` into its pieces, fit each, and append the anchors after the
  *  first to `out`. `closing` folds the final anchor into `out[0]`. */
-function appendSpan(span: Span, tol: number, out: PenAnchor[], closing: boolean): void {
-  const pieces: Array<{ c1?: Point; c2?: Point; end: Point }> = [];
+interface FittedPiece {
+  c1?: Point;
+  c2?: Point;
+  end: Point;
+  station: number;
+}
+
+function appendSpan(
+  span: Span, tol: number, out: PenAnchor[], closing: boolean, place: (station: number, last: boolean) => void,
+): void {
+  const pieces: FittedPiece[] = [];
   const { run } = span;
   for (let j = 0; j < span.pieces; j++) {
     fitPiece(run, (run.length * j) / span.pieces, (run.length * (j + 1)) / span.pieces, tol, 0, pieces);
@@ -159,6 +201,7 @@ function appendSpan(span: Span, tol: number, out: PenAnchor[], closing: boolean)
       if (piece.c2) out[0].inHandle = piece.c2;
       return;
     }
+    place(piece.station, i === pieces.length - 1);
     out.push(piece.c2 ? { x: piece.end.x, y: piece.end.y, inHandle: piece.c2 } : { x: piece.end.x, y: piece.end.y });
   });
 }
@@ -168,7 +211,7 @@ function appendSpan(span: Span, tol: number, out: PenAnchor[], closing: boolean)
  *  anchor inside it, so a short feature between two even points still counts. */
 function fitPiece(
   run: ArcRun, s0: number, s1: number, tol: number, depth: number,
-  out: Array<{ c1?: Point; c2?: Point; end: Point }>,
+  out: FittedPiece[],
 ): void {
   const at = [...Array.from({ length: FIT_SAMPLES + 1 }, (_, i) => i / FIT_SAMPLES), ...jointsIn(run, s0, s1)]
     .sort((a, b) => a - b);
@@ -179,7 +222,7 @@ function fitPiece(
   const into = run.headingAt(s1, true);
   if (headsAlong(tStart, a, e) && headsAlong(into, a, e)
     && worst(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y).distance) <= tol) {
-    out.push({ end: e });
+    out.push({ end: e, station: s1 });
     return;
   }
   const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params: at, passes: 3 });
@@ -190,7 +233,7 @@ function fitPiece(
     fitPiece(run, mid, s1, tol, depth + 1, out);
     return;
   }
-  out.push({ c1: cp1, c2: cp2, end: e });
+  out.push({ c1: cp1, c2: cp2, end: e, station: s1 });
 }
 
 /** Where `run`'s original anchors fall strictly inside `[s0, s1]`, as fractions of it. */

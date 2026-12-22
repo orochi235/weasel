@@ -8,6 +8,7 @@ import { segmentCrossings } from '../intersect/segmentIntersections';
 import { pathSegments, type PathSegment } from '../intersect/pathSegments';
 import { editAnchorSetTracked } from './anchorOrigins';
 import { anchorsToPath, pathToAnchors } from './anchors';
+import type { AnchorSet } from './anchorEdits';
 import { resolveCorners } from './corners';
 import { extendPathEnd, tugPathEnd, pathEndFrame } from './tugPathEnd';
 import {
@@ -96,6 +97,24 @@ export function reachToMeet(
   opts: ReachToMeetOptions = {},
 ): { path: PolygonPath; at: Point; distance: number } | null {
   if (path.kind !== 'polygon') return null;
+  const reach = crossingPieces(path, boundaries, end, opts);
+  if (!reach) return null;
+  const next = editAnchorSetTracked(path, (set) => extendPathEnd(set, end, reach.pieces))?.path;
+  const at = next && pathEndFrame(pathToAnchors(next), end)?.point;
+  return next && at ? { path: next, at, distance: reach.distance } : null;
+}
+
+/** Extend a tracked anchor set with the exact pieces ending at its first crossing. */
+export function reachPathEnd(
+  set: AnchorSet, path: PolygonPath, boundaries: readonly Path[], end: OpenPathEnd, opts: ReachToMeetOptions,
+): boolean {
+  const reach = crossingPieces(anchorsToPath(set.anchors, set.closed, path), boundaries, end, opts);
+  return reach !== null && extendPathEnd(set, end, reach.pieces);
+}
+
+function crossingPieces(
+  path: PolygonPath, boundaries: readonly Path[], end: OpenPathEnd, opts: ReachToMeetOptions,
+): { pieces: ExtensionPiece[]; distance: number } | null {
   const frame = pathEndFrame(pathToAnchors(path), end);
   if (!frame) return null;
   const mode = opts.mode ?? 'eased';
@@ -132,10 +151,7 @@ export function reachToMeet(
   }
   if (best === null) return null;
   // The end goes where the search met the stroke: the same pieces, cut at the crossing, not a curve redrawn for its length.
-  const reached = piecesTo(pieces, best.i, best.t);
-  const next = editAnchorSetTracked(path, (set) => extendPathEnd(set, end, reached))?.path;
-  const at = next && pathEndFrame(pathToAnchors(next), end)?.point;
-  return next && at ? { path: next, at, distance: best.d } : null;
+  return { pieces: piecesTo(pieces, best.i, best.t), distance: best.d };
 }
 
 /** How near the end a crossing with its own segment is the touch there: a

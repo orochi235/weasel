@@ -64,6 +64,7 @@ export function createPoiseExtension(style: PathEditPoiseStyle = {}): PathEditEx
     parts: (target) => poiseLines(target.anchors).map((line) => ({
       x: line.grip.x,
       y: line.grip.y,
+      hitRadiusPx: style.gripRadiusPx,
       hitKind: `poise:${line.flat}`,
       chromeId: PATH_POISE_CHROME_ID,
     })),

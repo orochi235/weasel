@@ -58,7 +58,10 @@ export function readPathEffectSettings(deps: ActionDeps): ActionSettingsState {
     if (!effect) continue;
     counts[COUNT[effect.kind]]!++;
     for (const [field, fallback] of Object.entries(DEFAULTS[effect.kind])) {
-      fields.add(`${effect.kind}.${field}`, getOwn(effect as unknown as Record<string, unknown>, field) ?? fallback);
+      const value = effect.kind === 'tween' && field === 'spaceBy'
+        ? (effect.spaceBy === 'distance' && (effect.distance ?? 0) > 0 ? 'distance' : 'count')
+        : getOwn(effect as unknown as Record<string, unknown>, field) ?? fallback;
+      fields.add(`${effect.kind}.${field}`, value);
     }
   }
   return fields.state(counts);

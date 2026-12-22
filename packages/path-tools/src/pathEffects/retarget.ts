@@ -95,25 +95,27 @@ export const releasePathEffectAction: Action & { requires: string[] } = {
       const leaving = new Set(effects.map((n) => n.id));
       const taken = new Set<NodeId>();
       const ops: Op[] = [];
-      const sources: NodeId[] = [];
+      const sources = new Set<NodeId>();
       const shown = new Set<NodeId>();
+      for (const effect of effects) {
+        for (const source of sourcesOf(effect)) {
+          if (scene.get(source) !== undefined) sources.add(source);
+        }
+      }
+      for (const source of sources) {
+        const show = releasedOps(scene, source, effects, RELEASE_LABEL);
+        if (show.length > 0) shown.add(source);
+        ops.push(...show);
+      }
       for (const effect of effects) {
         if (taken.has(effect.id)) continue;
         for (const id of scene.removalClosure([effect.id])) taken.add(id);
-        for (const source of sourcesOf(effect)) {
-          if (scene.get(source) === undefined) continue;
-          sources.push(source);
-          if (shown.has(source)) continue;
-          const show = releasedOps(scene, source, effects, RELEASE_LABEL, [effect]);
-          if (show.length > 0) shown.add(source);
-          ops.push(...show);
-        }
         ops.push(coreOps.deleteNode(scene, effect, RELEASE_LABEL));
       }
       ops.push(...hiddenSourceDeleteOps(scene, [...leaving], RELEASE_LABEL, shown));
       // What the batch removes, worked out before it runs: the effects and the hidden sources they take.
       const gone = new Set(scene.removalClosure([...leaving, ...hiddenSourcesTakenWith(scene, [...leaving], shown)]));
-      commitOps(deps, ops, RELEASE_LABEL, { select: [...new Set(sources)].filter((id) => !gone.has(id)) });
+      commitOps(deps, ops, RELEASE_LABEL, { select: [...sources].filter((id) => !gone.has(id)) });
     },
   } satisfies ImmediateInvoker,
   enabled: (deps) => (selectedEffects(deps).length > 0 ? true : ActionDisabledReason.SelectionRequired),

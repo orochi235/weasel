@@ -28,6 +28,8 @@ export type StrokePressParams = {
 export interface StrokePress {
   at: { x: number; y: number };
   radius: number;
+  radiusPx: number;
+  scale: { x: number; y: number };
 }
 
 /** The press in `params` — a click's, or else a hover's pointer — and its
@@ -36,8 +38,8 @@ export function pressOf(deps: ActionDeps, p: Readonly<StrokePressParams> | undef
   const at = p?.press ?? p?.world;
   if (!at) return null;
   const scale = deps.view?.get().scale ?? { x: 1, y: 1 };
-  const radius = pxReach(p?.radiusPx ?? DEFAULT_STROKE_REACH_PX, scale);
-  return { at, radius };
+  const radiusPx = p?.radiusPx ?? DEFAULT_STROKE_REACH_PX;
+  return { at, radius: pxReach(radiusPx, scale), radiusPx, scale };
 }
 
 type OrderedScene = AnyScene;
