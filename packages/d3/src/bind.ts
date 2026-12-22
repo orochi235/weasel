@@ -76,8 +76,8 @@ export function d3Bind<
       return binding;
     },
     join() {
-      const layer = (options.layer ?? insertLayerOf(scene)) as TLayer;
-      if (!layer) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
+      const layer = options.layer ?? insertLayerOf(scene);
+      if (layer === undefined) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
 
       // A hole in a sparse array is no datum: every index from here on counts the data present.
       const present = data.filter(() => true);
