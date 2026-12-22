@@ -304,3 +304,11 @@ it('draws backdrop composites live until the layer changes, then tries tiling ag
   mode = 'isolated';
   expect(kinds(frame(layer, host, view))).toContain('"kind":"tile"');
 });
+
+it('uses the default count when the tile count is explicitly undefined', () => {
+  const baker = fakeBaker();
+  const options = Object.assign({}, { tiles: undefined });
+  const host = createTileHost(baker, options as Parameters<typeof createTileHost>[1], () => 0);
+  frame(tiledLayer({ tilePx: 64 }, []), host, { x: 0, y: 0, scale: { x: 1, y: 1 } });
+  expect(baker.baked).toBe(4);
+});

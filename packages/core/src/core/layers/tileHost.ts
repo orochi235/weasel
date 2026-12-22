@@ -64,7 +64,11 @@ export type { TileBaker } from './tileSplit';
 /** The budget `given` with its unset fields at their defaults. A budget of nothing is `paused`: no tile is baked,
  *  and none still wanted owes a frame. */
 function shareOf(given: TileBudgetOptions) {
-  const share = { ...DEFAULT_TILE_BUDGET, ...given };
+  const share = {
+    tiles: given.tiles ?? DEFAULT_TILE_BUDGET.tiles,
+    ms: given.ms ?? DEFAULT_TILE_BUDGET.ms,
+    bytes: given.bytes ?? DEFAULT_TILE_BUDGET.bytes,
+  };
   return { ...share, given, paused: !(share.tiles > 0 && share.ms > 0) };
 }
 
