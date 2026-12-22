@@ -112,7 +112,7 @@ function takesArgs(fn: (...args: never[]) => unknown): boolean {
     return true;
   }
   const open = source.indexOf('(');
-  return open === -1 || source.includes('[native code]') || !/^\(\s*\)/.test(source.slice(open));
+  return open === -1 || source.includes('[native code]') || !/^\((?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*\)/.test(source.slice(open));
 }
 
 const InnerStory = createContext<(() => ReactNode) | null>(null);

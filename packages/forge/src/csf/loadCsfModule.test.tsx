@@ -407,7 +407,7 @@ describe('loadCsfModule', () => {
 
     it('are left out of a story whose render takes no args', () => {
       const [fixed, taking] = loadCsfModule(
-        { default: {}, Fixed: { render: () => null }, Taking: { render: (_args: unknown) => null }, __forgeArgTypes },
+        { default: {}, Fixed: { render: (/* static */) => null }, Taking: { render: (_args: unknown) => null }, __forgeArgTypes },
         AUTO_TITLE,
       );
       expect(kinds(fixed)).toEqual({});
