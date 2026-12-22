@@ -41,9 +41,11 @@ const pieceOf = (c: C, t0: number, t1: number): Piece => ({ c, t0, t1, box: boxO
  * out. Each pair is split where its control boxes meet, which hold the
  * curves, until the pieces there are flat; a crossing of their chords is then
  * refined on the curves and kept only where the curves themselves meet.
+ * Crossings between two bent curves below the relative flatness tolerance may be missed.
  */
 export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
   const whole = segs.map((s) => pieceOf(s.c, 0, 1));
+  const lines = segs.map(lineParameters);
   const boxes = whole.map((p) => p.box);
   const out: CubicCrossing[] = [];
   const pairs = boxPairs(boxes);
@@ -53,15 +55,52 @@ export function crossingsAmong(segs: readonly CubicSegment[]): CubicCrossing[] {
     for (; next < pairs.length && pairs[next]![0] === a; next++) {
       const b = pairs[next]![1];
       const sb = segs[b]!;
-      const within = withinFor(boxes[a]!, boxes[b]!);
-      const found: Pt[] = seg.line !== sb.line
-        ? seg.line ? lineCurveCrossings(seg.c, sb.c) : lineCurveCrossings(sb.c, seg.c).map(([t, s]) => [s, t])
-        : [];
-      if (seg.line === sb.line) split(seg, sb, whole[a]!, whole[b]!, within, 0, found);
+      const lineA = lines[a], lineB = lines[b];
+      const found: Pt[] = [];
+      if (lineA && lineB) {
+        const hit = linesCross([seg.c[0], seg.c[1]], [seg.c[6], seg.c[7]], [sb.c[0], sb.c[1]], [sb.c[6], sb.c[7]]);
+        if (hit) found.push([lineA(hit[0]), lineB(hit[1])]);
+      } else if (lineA) {
+        for (const [s, t] of lineCurveCrossings(seg.c, sb.c)) found.push([lineA(s), t]);
+      } else if (lineB) {
+        for (const [t, s] of lineCurveCrossings(sb.c, seg.c)) found.push([s, lineB(t)]);
+      } else {
+        split(seg, sb, whole[a]!, whole[b]!, withinFor(boxes[a]!, boxes[b]!), 0, found);
+      }
       keep(found, seg.c, sb.c, a, b, out);
     }
   });
   return out;
+}
+
+/** Convert a straight segment's chord fraction to its cubic parameter. */
+function lineParameters(seg: CubicSegment): ((fraction: number) => number) | null {
+  if (seg.line) return (fraction) => fraction;
+  const c = seg.c;
+  const dx = c[6] - c[0], dy = c[7] - c[1];
+  const length = Math.hypot(dx, dy);
+  if (!(length > 0)) return null;
+  const ux = dx / length, uy = dy / length;
+  const controls = [2, 4].map((i) => {
+    const x = c[i] - c[0], y = c[i + 1] - c[1];
+    return { along: (x * ux + y * uy) / length, off: x * uy - y * ux };
+  });
+  const [a, b] = controls;
+  const tolerance = 4 * Number.EPSILON * length;
+  if (a.along < 0 || b.along > 1 || a.along > b.along || controls.some(({ off }) => Math.abs(off) > tolerance)) {
+    return null;
+  }
+  return (fraction) => {
+    if (fraction === 0 || fraction === 1) return fraction;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 52; i++) {
+      const mid = (lo + hi) / 2;
+      const along = cubicEvalAt(0, 0, a.along, 0, b.along, 0, 1, 0, mid)[0];
+      if (along < fraction) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
 }
 
 /** How flat pieces of two segments with boxes `p` and `q` must be, and how near they must come at a crossing kept. */
