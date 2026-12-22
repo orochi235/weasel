@@ -65,7 +65,7 @@ describe('createLoupe: exact color in vector mode', () => {
     const { width, height } = loupe.window.contentRect;
     expect(exact.calls.at(-1)).toEqual({
       layers: source, data: 'd',
-      view: { x: width / 2 - (400 - view.x) * 8, y: height / 2 - (300 - view.y) * 8, scale: { x: 16, y: 16 } },
+      view: { x: view.x + 400 / 2 - width / 32, y: view.y + 300 / 2 - height / 32, scale: { x: 16, y: 16 } },
       dims: { width, height, dpr: dims.dpr },
       point: { x: width / 2, y: height / 2 },
     });
