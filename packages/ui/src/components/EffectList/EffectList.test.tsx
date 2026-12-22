@@ -1,10 +1,11 @@
+import { expectTypeOf } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { cssColorLiteral } from '@weasel-js/paint';
 import { renderWithIcons } from '../../testing/withIcons';
-import { EffectList, type EffectKind, type EffectListItem, type EffectListProps } from './EffectList';
+import { EffectList, type EffectKind, type EffectListEdited, type EffectListItem, type EffectListProps } from './EffectList';
 
 const KINDS: Record<string, EffectKind> = {
   match: { label: 'Match', color: cssColorLiteral('#7fd0ff') },
@@ -362,4 +363,14 @@ describe('EffectList', () => {
     expect(screen.getByText('source of C')).toBeTruthy();
     expect(screen.queryByText('Settings of A')).toBeNull();
   });
+});
+
+it('widens edited fields while preserving each item variant', () => {
+  type Item = { id: string; kind: 'source'; name: 'Source'; on: true; count: number }
+    | { id: string; kind: 'filter'; name: string; on: boolean; filter: string };
+  type Source = Extract<EffectListEdited<Item>, { kind: 'source' }>;
+  expectTypeOf<Source['name']>().toEqualTypeOf<string>();
+  expectTypeOf<Source['on']>().toEqualTypeOf<boolean>();
+  expectTypeOf<Source['count']>().toEqualTypeOf<number>();
+  expectTypeOf<(next: Item[]) => void>().not.toExtend<EffectListProps<Item>['onChange']>();
 });

@@ -19,6 +19,28 @@ type Story = StoryObj<typeof DetailList>;
 
 const SOURCE = 'packages/editing/src/tools/select/collapseDeferred.ts';
 
+function CopySource() {
+  const [status, setStatus] = useState('');
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) {
+        setStatus('Could not copy the source path.');
+        return;
+      }
+      await navigator.clipboard.writeText(SOURCE);
+      setStatus('Source path copied.');
+    } catch {
+      setStatus('Could not copy the source path.');
+    }
+  };
+  return (
+    <>
+      <Button variant="link" aria-label={`Copy ${SOURCE}`} onClick={() => void copy()}>{SOURCE}</Button>
+      <span role="status">{status}</span>
+    </>
+  );
+}
+
 const rows = (
   <>
     <DetailRow label="id"><Code>select.collapseDeferred</Code></DetailRow>
@@ -28,7 +50,7 @@ const rows = (
       {['selection'].map((d) => <Code key={d}>{d}</Code>)}
     </DetailRow>
     <DetailRow label="source">
-      <Button variant="link" aria-label={`Copy ${SOURCE}`} onClick={() => void navigator.clipboard?.writeText(SOURCE)}>{SOURCE}</Button>
+      <CopySource />
     </DetailRow>
     <DetailRow label="description">
       Collapses a pending multi-selection to the node under the pointer once the drag threshold is not crossed.

@@ -6441,3 +6441,12 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): an animated `d3Bind` for non-rect poses requires an explicit
   `poseDescriptor`. Bindings without an animator can omit it, and animated rect bindings keep
   the rectangle default (d3 D40).
+
+## Audit scour fix 963: EffectList edits
+
+- 2026-12-22 (the fixer's call): `EffectList` widens edited names and enabled flags in `onChange` while preserving each item variant's other fields. Callers with literal names or enabled flags validate edited items before storing them in a narrower type.
+
+
+## Audit scour fix 963: FitLabel form changes
+
+- 2026-12-22 (the fixer's call): `FitLabel` refits when form content changes, including rendered element types, keys, and comparable props. A caller can change the label's key to refit changes hidden in state, callbacks, or class instances.

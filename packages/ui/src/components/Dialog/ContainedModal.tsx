@@ -64,35 +64,37 @@ function useOpenState({ open: controlled, defaultOpen, onOpenChange }: Contained
  * the rest.
  */
 export function inertOutside(root: Element, keep: Element): () => void {
-  const made = new Map<Element, Claim<string>>();
+  const made = new Map<Node, Claim<string>>();
   const hold = (el: Element) => {
     if (!made.has(el)) made.set(el, claimAttribute(el, 'inert', ''));
   };
-  const release = (el: Element) => {
+  const release = (el: Node) => {
     made.get(el)?.release();
     made.delete(el);
   };
-  const isOverlay = (el: Element) => el.hasAttribute('data-weasel-overlay');
+  const settle = (parent: Element) => {
+    const children = Array.from(parent.children);
+    const branch = children.find((child) => child.contains(keep));
+    let above = false;
+    for (const child of children) {
+      if (!branch || child === branch || (above && child.hasAttribute('data-weasel-overlay'))) release(child);
+      else hold(child);
+      if (child === branch) above = true;
+    }
+  };
   const parents: Element[] = [];
   for (let node: Element | null = keep; node && node !== root; node = node.parentElement) {
-    const parent: Element | null = node.parentElement;
-    if (!parent) break;
-    parents.push(parent);
-    let above = false;
-    for (const sibling of Array.from<Element>(parent.children)) {
-      if (sibling === node) above = true;
-      else if (!(above && isOverlay(sibling))) hold(sibling);
-    }
+    if (!node.parentElement) break;
+    parents.push(node.parentElement);
+    settle(node.parentElement);
   }
   const observer = new MutationObserver((records) => {
-    for (const r of records) {
-      for (const removed of Array.from(r.removedNodes)) {
-        if (removed instanceof Element) release(removed);
-      }
-      for (const added of Array.from(r.addedNodes)) {
-        if (added instanceof Element && !added.contains(keep) && !isOverlay(added)) hold(added);
-      }
+    const changed = new Set<Element>();
+    for (const record of records) {
+      for (const removed of Array.from(record.removedNodes)) release(removed);
+      changed.add(record.target as Element);
     }
+    for (const parent of changed) settle(parent);
   });
   for (const parent of parents) observer.observe(parent, { childList: true });
   return () => {
@@ -106,7 +108,7 @@ export function inertOutside(root: Element, keep: Element): () => void {
 const CyclingBox = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function CyclingBox(props, ref) {
   const manager = useFocusManager();
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !manager) return;
+    if (e.defaultPrevented || e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !manager) return;
     // A popover portaled from inside the modal bubbles here through React, and keeps its own Tab.
     if (!e.currentTarget.contains(e.target as Node)) return;
     e.preventDefault();

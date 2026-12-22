@@ -129,19 +129,29 @@ describe('the release that ends a drag', () => {
 
 describe('a drag inside a scaled container', () => {
   it('keeps the panel under the pointer in a container scaled to half size', () => {
-    // jsdom does no layout: the host is given a 400x300 layout box that renders 200x150, as `scale(0.5)` would.
-    const scaled = (node: HTMLDivElement | null) => {
-      if (!node) return;
-      Object.defineProperty(node, 'offsetWidth', { configurable: true, value: 400 });
-      Object.defineProperty(node, 'offsetHeight', { configurable: true, value: 300 });
-      node.getBoundingClientRect = () => new DOMRect(0, 0, 200, 150);
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this.hasAttribute('data-host') ? new DOMRect(0, 0, 200, 150) : new DOMRect();
+    });
+    const sized = (node: HTMLDivElement | null) => {
+      if (node) {
+        Object.defineProperty(node, 'offsetWidth', { value: 400 });
+        Object.defineProperty(node, 'offsetHeight', { value: 300 });
+      }
     };
-    const { container } = render(<div data-host="" ref={scaled}><Host onChange={() => {}} panel="a" /></div>);
-    const panel = container.querySelector('[data-panel="a"]') as HTMLElement;
-    fireEvent.pointerDown(panel, { ...pointer, clientX: 100, clientY: 100 });
-    fireEvent.pointerMove(document, { ...pointer, clientX: 150, clientY: 140 });
-    expect(panel.style.left).toBe('112px'); // 12 + 50 / 0.5
-    expect(panel.style.top).toBe('92px'); // 12 + 40 / 0.5
+    try {
+      const { container } = render(
+        <div data-host="" ref={sized} style={{ position: 'relative', transform: 'scale(0.5)' }}>
+          <Host onChange={() => {}} panel="a" />
+        </div>,
+      );
+      const panel = container.querySelector('[data-panel="a"]') as HTMLElement;
+      fireEvent.pointerDown(panel, { ...pointer, clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(document, { ...pointer, clientX: 150, clientY: 140 });
+      expect(panel.style.left).toBe('112px');
+      expect(panel.style.top).toBe('92px');
+    } finally {
+      rect.mockRestore();
+    }
   });
 });
 

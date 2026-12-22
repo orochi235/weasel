@@ -84,3 +84,24 @@ test('footer actions too wide for one line wrap inside the dialog', () => {
     root.remove();
   }
 });
+
+test('the body keeps one line visible when the header and footer fill the modal', () => {
+  const root = box(400, 240);
+  try {
+    open(root, <Dialog open title="Confirm" footer={<button type="button">Delete</button>}>
+      <div>Body content</div>
+    </Dialog>);
+    const dialog = screen.getByRole('dialog');
+    const body = screen.getByText('Body content').parentElement!;
+    const footer = screen.getByRole('button', { name: 'Delete' }).parentElement!;
+    const header = screen.getByText('Confirm').parentElement!;
+    root.style.height = `${header.offsetHeight + footer.offsetHeight + 8}px`;
+    expect(body.clientHeight - parseFloat(getComputedStyle(body).paddingTop) - parseFloat(getComputedStyle(body).paddingBottom))
+      .toBeGreaterThan(0);
+    dialog.scrollTop = dialog.scrollHeight;
+    expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom + 0.5);
+  } finally {
+    cleanup();
+    root.remove();
+  }
+});

@@ -11,16 +11,16 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.list[data-columns='auto'][data-two-up]:not([data-layout='block']) {
+.list[data-columns='auto'][data-two-up]:not([data-layout='block'], [data-measuring]) {
   grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(0, 1fr));
 }
 
 /* A text list with one figures row gives it the figures floor too, so the label track yields first. */
-.list[data-columns='auto'][data-two-up]:not([data-layout='block']):is([data-values='figures'], :where(:has(> .row > .figures))) {
+.list[data-columns='auto'][data-two-up]:not([data-layout='block'], [data-measuring]):is([data-values='figures'], :where(:has(> .row > .figures))) {
   grid-template-columns: repeat(2, var(--wzl-params-label-width, auto) minmax(min-content, 1fr));
 }
 
-.list[data-columns='auto'][data-two-up]:not([data-layout='block']) > .row { grid-column: span 2; }
+.list[data-columns='auto'][data-two-up]:not([data-layout='block'], [data-measuring]) > .row { grid-column: span 2; }
 
 .row {
   display: grid;
@@ -80,6 +80,13 @@
   overflow-wrap: normal;
 }
 
+/* Keep figure spacing, but let narrow stacked rows break before digits can be clipped. */
+.list[data-layout='block'] .figures {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .dot {
   flex: none;
   align-self: center;
@@ -102,4 +109,13 @@
   color: var(--wzl-fg-muted);
   text-transform: var(--wzl-params-label-case, uppercase);
   letter-spacing: var(--wzl-params-label-tracking, var(--wzl-tracking-wide));
+}
+
+/* Temporarily resolve one pair at its intrinsic floor, including a declared label rail. */
+.list[data-measuring][data-columns='auto']:not([data-layout='block']) {
+  grid-template-columns: var(--wzl-params-label-width, max-content) min-content;
+}
+
+.list[data-measuring] > .row > .value:not(.figures) {
+  contain: inline-size;
 }
