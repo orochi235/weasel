@@ -179,7 +179,7 @@ describe('a scrolled container leaving the scene', () => {
 it('applies scrolling within the adapter’s child frame', () => {
   const { scene, c } = sceneWith();
   const adapter = {
-    ...scenePoseAdapter(scene),
+    ...(scenePoseAdapter(scene) as PoseAdapter<RectPose>),
     childFrame: (_id: string, world: RectPose) => ({ ...world, y: world.y + 5 }),
   };
   const view = viewPoseAdapter(scene, adapter);

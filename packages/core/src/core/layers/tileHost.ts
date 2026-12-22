@@ -218,7 +218,6 @@ export function createTileHost(
     layerFrame(layerId, opts, view, dims, draw, deps) {
       open();
       const l = refreshTileLayer(layers.get(layerId), () => pyramidFor(layerId, opts), opts, deps, damageOf);
-      const { pyramid } = l;
       const drawLive = () => {
         stats.liveDraws++;
         return draw(view, dims);
