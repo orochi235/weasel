@@ -50,14 +50,13 @@ export interface ModeEntry {
  * `createModeShortcutsContribution` in `@weasel-js/routing` turns into dispatcher bindings,
  * each live only while the mode it acts on is (or, for `entry`, while another soft mode is).
  */
-export interface ModeDefinition {
+interface ModeDefinitionFields {
   id: string;
   /** Human-readable name for chrome — a breadcrumb, a status bar. Falls back
    *  to `id`; read it through {@link modeLabel}. */
   label?: string;
   /** One sentence on what the mode is for, for a tooltip or a hint line. */
   description?: string;
-  kind: 'soft' | 'strict';
   /** What this mode allows beyond `IMPLICIT_CAPABILITIES`, as tags or patterns (`path.*`, `*.create`): a
    *  list, which refuses every tag it matches none of, or `{ except }`, which allows every tag but those it
    *  matches, an app's own included. */
@@ -66,12 +65,6 @@ export interface ModeDefinition {
   scoping: boolean;
   workspace?: WorkspaceVisual;
   entry?: ModeEntry;
-  exit?: { shortcut?: ModeShortcut };
-  commit?: { shortcut?: ModeShortcut };
-  cancel?: { shortcut?: ModeShortcut };
-  /** Leave a soft mode and throw its session away, where `exit` keeps it to
-   *  resume. */
-  discard?: { shortcut?: ModeShortcut };
   /**
    * The tool the mode starts on. Entering the mode activates it and leaving
    * restores the tool active at entry; the key that leaves the mode, pressed
@@ -80,6 +73,14 @@ export interface ModeDefinition {
    */
   defaultTool?: string;
 }
+
+type LeavingShortcut = { shortcut?: ModeShortcut };
+
+/** Soft modes leave through exit or discard. Strict modes leave through commit or cancel. */
+export type ModeDefinition = ModeDefinitionFields & (
+  | { kind: 'soft'; exit?: LeavingShortcut; discard?: LeavingShortcut; commit?: never; cancel?: never }
+  | { kind: 'strict'; commit?: LeavingShortcut; cancel?: LeavingShortcut; exit?: never; discard?: never }
+);
 
 /** A mode's display name: its `label`, else its `id`. */
 export function modeLabel(mode: ModeDefinition): string {

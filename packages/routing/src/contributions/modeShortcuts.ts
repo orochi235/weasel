@@ -28,7 +28,8 @@ export interface ModeShortcutHandlers {
 }
 
 type Role = 'exit' | 'discard' | 'commit' | 'cancel';
-const LEAVING: readonly Role[] = ['exit', 'discard', 'commit', 'cancel'];
+const SOFT_LEAVING = ['exit', 'discard'] as const;
+const STRICT_LEAVING = ['commit', 'cancel'] as const;
 const VERB: Record<Role | 'entry', string> = {
   entry: 'Enter', exit: 'Exit', discard: 'Discard', commit: 'Commit', cancel: 'Cancel',
 };
@@ -79,7 +80,7 @@ export function createModeShortcutsContribution(
         () => from.includes(registry.current().id) && (handlers.canEnter?.(mode.id) ?? true),
         () => enter(mode.id), handlers.canEnter !== undefined));
     }
-    for (const role of LEAVING) {
+    for (const role of mode.kind === 'strict' ? STRICT_LEAVING : SOFT_LEAVING) {
       const shortcut = shortcutOn(mode[role]?.shortcut, apple);
       const run = handlers[role];
       if (!shortcut || !run) continue;
