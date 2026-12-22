@@ -1,11 +1,11 @@
 # ui.overlays: saturation
 
-Repeated blind reviews of the area `ui.overlays` (13 files, 850 lines) at the frozen commit
+Repeated blind reviews of the area `ui.overlays` (14 files, 850 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: D1 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.08. `skulkr scour report ui.overlays` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Stopped: D30 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report ui.overlays` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -16,10 +16,15 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
 |   1 | codex  |        1 |   1 |        1 |   1 |   0 |          – |      – |        – | $0.01 |    $0.01 |     0.1 |
-|   2 | codex  |       11 |  10 |       11 |  10 |   1 |       22.3 |   11.3 |    69.4% | $0.26 |    $0.02 |     2.3 |
-|   3 | codex  |       11 |   3 |       14 |   6 |   7 |       15.7 |    1.7 |    12.0% | $0.21 |    $0.03 |     1.8 |
-|   4 | codex  |       16 |   7 |       21 |  10 |   5 |       28.5 |    7.5 |    19.2% | $0.22 |    $0.03 |     2.2 |
-|   5 | codex  |       13 |   3 |       24 |  10 |   4 |       34.0 |   10.0 |    15.4% | $0.26 |    $0.04 |     2.5 |
+|   2 | codex  |       11 |  10 |       10 |   9 |   1 |       19.0 |    9.0 |    66.9% | $0.26 |    $0.03 |     2.3 |
+|   3 | codex  |       11 |   3 |       13 |   6 |   6 |       15.0 |    2.0 |    14.3% | $0.21 |    $0.04 |     1.8 |
+|   4 | codex  |       16 |   7 |       20 |  10 |   5 |       27.5 |    7.5 |    20.8% | $0.22 |    $0.03 |     2.2 |
+|   5 | codex  |       13 |   3 |       23 |  10 |   4 |       33.0 |   10.0 |    16.3% | $0.26 |    $0.04 |     2.5 |
+|   6 | codex  |        7 |   5 |       28 |  15 |   4 |       51.4 |   23.4 |    24.2% | $0.28 |    $0.04 |     0.9 |
+|   7 | codex  |        6 |   3 |       31 |  15 |   7 |       44.8 |   13.8 |    20.9% | $0.28 |    $0.05 |     0.9 |
+|   8 | codex  |        6 |   3 |       34 |  18 |   4 |       69.4 |   35.4 |    24.9% | $0.27 |    $0.05 |     0.9 |
+|   9 | codex  |        6 |   2 |       36 |  18 |   6 |       60.0 |   24.0 |    22.5% | $0.27 |    $0.06 |     1.0 |
+|  10 | codex  |        6 |   0 |       36 |  16 |   7 |       52.5 |   16.5 |    18.2% | $0.26 |    $0.06 |     0.9 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       24 |       34.0 |   10.0 |    15.4% |       – |
-| all sources | Chao2     |         5 |       24 |        5.0 |   10.0 |    15.4% |       – |
+| codex       | Chao2     |         5 |       13 |       17.8 |    4.8 |    16.6% |       – |
+| all sources | Chao2     |        10 |       36 |       10.0 |   16.5 |    18.2% |       – |
 
 ## Defects
 
@@ -43,7 +48,7 @@ Each source's column counts the occasions that found the defect.
 | D4  | A preserve-3d host is missed when locating a fixed frame's containing block                           | packages/ui/src/overlays/blockFrame.ts:24 (holdsPositioned)         |     2 |     3 | low      |
 | D5  | A nested overlay provider loses to an outer React Aria portal target                                  | packages/ui/src/overlays/portalHost.tsx:92 (useOverlayTarget)       |     2 |     4 | medium   |
 | D6  | Theme host lookup stays stale when the same ancestor changes its host attributes                      | packages/ui/src/overlays/portalHost.tsx:126 (useOverlayPortal)      |     2 |     4 | medium   |
-| D7  | Measuring a button label consumes single-use iterable children                                        | packages/ui/src/nodeText.ts:8 (nodeText)                            |     2 |     3 | low      |
+| D7  | Measuring a button label consumes single-use iterable children                                        | packages/ui/src/nodeText.ts:8 (nodeText)                            |     2 |     4 | low      |
 | D8  | A closed popover can leave a scrollport wider than its content                                        | packages/ui/src/overlays/overlayFrame.ts:133 (mountOverlayFrame)    |     2 |     3 | medium   |
 | D9  | A static zoomed portal host skips coordinate conversion                                               | packages/ui/src/overlays/overlayFrame.ts:133 (mountOverlayFrame)    |     2 |     2 | medium   |
 | D10 | Overlay measurements drop scaling in a same-origin iframe                                             | packages/ui/src/overlays/blockFrame.ts:67 (blockFrame)              |     2 |     4 | medium   |
@@ -61,3 +66,19 @@ Each source's column counts the occasions that found the defect.
 | D22 | The visibility fallback treats detached elements as rendered.                                         | packages/ui/src/isRendered.ts:6 (isRendered)                        |     5 |     1 | low      |
 | D23 | A static motion-path host is skipped when locating a fixed overlay's containing block.                | packages/ui/src/overlays/blockFrame.ts:27 (holdsPositioned)         |     5 |     1 | low      |
 | D24 | The legacy visibility walk stops at shadow boundaries and misses hidden ancestors beyond them.        | packages/ui/src/isRendered.ts:10 (isRendered)                       |     5 |     1 | low      |
+| D25 | A nested overlay provider loses to an outer React Aria portal target                                  | packages/ui/src/overlays/portalHost.tsx:92 (useOverlayTarget)       |     – |     0 | medium   |
+| D26 | Theme host lookup stays stale when the same ancestor changes its host attributes                      | packages/ui/src/overlays/portalHost.tsx:126 (useOverlayPortal)      |     – |     0 | medium   |
+| D27 | Explicit body portals can mount outside the trigger's iframe.                                         | packages/ui/src/overlays/portalHost.tsx:101 (theBody)               |     – |     0 | medium   |
+| D28 | Image-map area visibility follows the first matching image even when that image is hidden             | packages/ui/src/isRendered.ts:44 (imageOfArea)                      |     6 |     4 | medium   |
+| D29 | The repeat interval preference accepts zero, giving a zero-delay stepper loop                         | packages/ui/src/kitSettings.ts:46 (uiKitSettingsSchema)             |     6 |     2 | medium   |
+| D30 | Child zoom incorrectly scales the containing block's border and scroll correction                     | packages/ui/src/overlays/blockFrame.ts:57 (blockFrame)              |     6 |     5 | medium   |
+| D31 | Reflected containing blocks place overlays on the wrong side                                          | packages/ui/src/overlays/blockFrame.ts:63 (drawnFrame)              |     6 |     1 | low      |
+| D32 | An iframe tooltip can leave pre-placement transitions running                                         | packages/ui/src/overlays/overlayAnimation.ts:21 (useEnterAnimation) |     6 |     5 | low      |
+| D33 | Inherited visibility from a hidden roving root excludes its future tab stop                           | packages/ui/src/isRendered.ts:28 (drawnBelow)                       |     7 |     1 | medium   |
+| D34 | A scaled zero-size positioning host loses its scale                                                   | packages/ui/src/overlays/blockFrame.ts:81 (scaleOf)                 |     7 |     1 | medium   |
+| D35 | An unrelated CSS animation can keep a closed tooltip mounted                                          | packages/ui/src/overlays/overlayAnimation.ts:42 (useAnimationEnd)   |     7 |     1 | medium   |
+| D36 | Case folding of map names can pick an image belonging to a different map                              | packages/ui/src/isRendered.ts:42 (imageOfArea)                      |     8 |     2 | low      |
+| D37 | A static zoom wrapper can be mistaken for the overlay's containing block                              | packages/ui/src/overlays/blockFrame.ts:34 (containingBlock)         |     8 |     1 | medium   |
+| D38 | A small containing block can lose a real scale factor                                                 | packages/ui/src/overlays/blockFrame.ts:80 (scaleOf)                 |     8 |     3 | medium   |
+| D39 | Distinct row IDs can produce the same detail element ID                                               | packages/ui/src/idTokenFor.ts:4 (idTokenFor)                        |     9 |     1 | low      |
+| D40 | A component inside a fragment's Set escapes button label validation                                   | packages/ui/src/nodeText.ts:15 (opaqueElementIn)                    |     9 |     2 | medium   |
