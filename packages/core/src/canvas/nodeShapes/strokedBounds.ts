@@ -1,10 +1,10 @@
-import { boundsOfPath, DEFAULT_FLATTEN_TOLERANCE, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
+import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, scaleVertexWidth, type Stroke } from '@weasel-js/paint';
 import {
   markerGeneration, markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
-import { DEFAULT_FLATTEN_TOLERANCE_PX, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
+import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { NodeInkCtx } from 'canvas/NodeShape';
@@ -27,7 +27,7 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
   if (!widthHasInk(width)) return null;
   const box = new Box();
   const align = stroke.align ?? 'center';
-  const tolerance = flattenFor(path, scale);
+  const tolerance = flattenFor(path, scale, screen);
   if (align !== 'inner' && stroke.paint != null) {
     const k = align === 'outer' ? 2 : 1;
     const insets = strokeInsets(sized, width);
@@ -67,19 +67,14 @@ const FINEST = 2 ** -24;
  * goes, tens of thousands of pieces each, to place points far finer than its
  * own float32 coordinates are.
  */
-function flattenFor(path: Path, scale: number): { flatten: number | undefined; pad: number } {
-  const view = flattenAt(scale);
+function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined): { flatten: number; pad: number } {
+  // Match the renderer's tolerance at device pixel ratio 1.
+  const view = worldFlattenTolerance(undefined, screenMatrix(screen ?? [scale, 0, 0, scale]));
   const b = boundsOfPath(path);
   const size = Math.max(Math.abs(b.x), Math.abs(b.y), Math.abs(b.x + b.width), Math.abs(b.y + b.height));
   const finest = size * FINEST;
-  if (!Number.isFinite(finest) || finest <= (view ?? DEFAULT_FLATTEN_TOLERANCE)) return { flatten: view, pad: 0 };
+  if (!Number.isFinite(finest) || finest <= view) return { flatten: view, pad: 0 };
   return { flatten: finest, pad: finest };
-}
-
-/** The world tolerance the renderer flattens curves to at view scale `scale`: its pixel default, on screen. */
-function flattenAt(scale: number): number | undefined {
-  const world = DEFAULT_FLATTEN_TOLERANCE_PX / scale;
-  return world > 0 && Number.isFinite(world) ? world : undefined;
 }
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
@@ -89,9 +84,12 @@ function atScale(stroke: Stroke, scale: number): { sized: Stroke; spaces: Stroke
   return { sized: strokeAtScale(stroke, scale), spaces: {} };
 }
 
-function onScreen(path: Path, stroke: Stroke, [a, b, c, d]: ScreenMap): { sized: Stroke; spaces: StrokeSpaces } {
-  const transform = new Float32Array([a, b, 0, c, d, 0, 0, 0, 1]) as GlMat3;
-  const { cmd, spaces } = resolveStrokeLengths(transform, { kind: 'path', path, stroke } as StrokedPathCommand);
+function screenMatrix([a, b, c, d]: ScreenMap): GlMat3 {
+  return new Float32Array([a, b, 0, c, d, 0, 0, 0, 1]) as GlMat3;
+}
+
+function onScreen(path: Path, stroke: Stroke, screen: ScreenMap): { sized: Stroke; spaces: StrokeSpaces } {
+  const { cmd, spaces } = resolveStrokeLengths(screenMatrix(screen), { kind: 'path', path, stroke } as StrokedPathCommand);
   return { sized: cmd.stroke as Stroke, spaces };
 }
 
