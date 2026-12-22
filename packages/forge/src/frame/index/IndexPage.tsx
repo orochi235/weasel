@@ -10,9 +10,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { formatRoute } from '../../route/url';
 import { indexId } from '../../story/indexPages';
 import type { IndexContext, IndexStoryProps, LoadedStory, StoryContext } from '../../story/types';
-import { StoryBoundary, StoryContent } from '../StoryHost';
+import { StoryBoundary, StoryHost } from '../StoryHost';
 import { useNearViewport, watchResize } from '@weasel-js/react';
 import { mergeConfig, variantRows, withValueAt } from './variants';
 import './index.css';
@@ -82,7 +83,7 @@ function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexS
     title: story.title,
     name: story.name,
   };
-  return near ? <StoryContent story={story} ctx={ctx} decorators={env.decorators} /> : null;
+  return near ? <StoryHost story={story} ctx={ctx} decorators={env.decorators} resetKey={0} onError={env.onError} /> : null;
 }
 
 /** `story` once per value of each boolean and enum control, every other control at its default. Each row is headed one
@@ -129,7 +130,7 @@ function OpenLink({ id, className, children }: { id: string; className: string; 
     env.open(id);
   };
   return (
-    <a className={className} href={env.href(id)} onClick={follow}>
+    <a className={className} href={env.href?.(id) ?? formatRoute({ story: id, params: {} })} onClick={follow}>
       {children}
     </a>
   );
