@@ -84,7 +84,9 @@ const KIT_SURFACES: readonly BenchSurface[] = [
   },
   {
     id: 'ghost', title: 'Drag ghost', note: 'What a schema editor drags; drag it to see it follow the pointer',
-    draw: ({ leaf, renderers }) => <GhostSurface leaf={leaf} renderers={renderers} />,
+    draw: ({ leaf, value, holds, renderers }) => (
+      <GhostSurface leaf={leaf} value={value} disabled={holds.has('disabled')} renderers={renderers} />
+    ),
   },
 ];
 
