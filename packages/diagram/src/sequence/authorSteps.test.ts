@@ -52,8 +52,11 @@ describe('insertStep', () => {
 describe('insertNote and insertMark', () => {
   it('inserts a note over a span, or beside one participant', () => {
     expect(insertNote(data, { over: ['a', 'c'], at: top(0) }).steps[0]).toEqual({ kind: 'note', id: 'n2', over: ['a', 'c'], text: 'Note' });
-    expect(insertNote(data, { over: ['b', 'c'], side: 'left', at: top(0), text: 'x' }).steps[0])
+    expect(insertNote(data, { over: ['b'], side: 'left', at: top(0), text: 'x' }).steps[0])
       .toEqual({ kind: 'note', id: 'n2', over: ['b'], side: 'left', text: 'x' });
+    // @ts-expect-error A side note takes exactly one participant.
+    expect(insertNote(data, { over: ['b', 'c'], side: 'left', at: top(0) })).toBe(data);
+    // @ts-expect-error An over-note takes at least one participant.
     expect(insertNote(data, { over: [], at: top(0) })).toBe(data);
   });
 

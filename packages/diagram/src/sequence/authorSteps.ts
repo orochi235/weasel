@@ -102,23 +102,25 @@ export function insertMessage(data: SequenceData, m: NewSeqMessage): SequenceDat
 }
 
 /** What {@link insertNote} takes. */
-export interface NewSeqNote {
-  /** Participant ids: one, or the first and last of a span. */
-  over: readonly string[];
-  /** Beside its participant rather than over it. */
-  side?: 'left' | 'right';
+export type NewSeqNote = ({
+  over: readonly [string];
+  side: 'left' | 'right';
+} | {
+  over: readonly [string, ...string[]];
+  side?: undefined;
+}) & {
   at: StepPlace;
   /** Default `'Note'`. */
   text?: string;
   /** Default a fresh `n` id. */
   id?: string;
-}
+};
 
-/** A note over (or beside) participants inserted at `at`. Nothing changes for an unknown participant or none at all. */
+/** Insert a note over one or more participants or beside exactly one. Invalid participant lists leave the data unchanged. */
 export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
-  if (n.over.length === 0 || !known(data, ...n.over)) return data;
+  if ((n.over as readonly string[]).length === 0 || (n.side !== undefined && n.over.length !== 1) || !known(data, ...n.over)) return data;
   const step: SeqNote = {
-    kind: 'note', id: n.id ?? freshSeqId(data, 'n'), over: n.side === undefined ? [...n.over] : [n.over[0]!],
+    kind: 'note', id: n.id ?? freshSeqId(data, 'n'), over: [...n.over],
     ...(n.side ? { side: n.side } : {}), text: n.text ?? 'Note',
   };
   return insertStep(data, step, n.at);

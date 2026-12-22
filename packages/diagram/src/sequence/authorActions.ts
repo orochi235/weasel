@@ -105,7 +105,7 @@ export function noteAt(hit: SequenceHit, x: number, y: number): SequenceData {
   if (column === null || slot === null) return hit.data;
   const dx = x - column.x;
   const side = Math.abs(dx) <= NOTE_OVER_REACH ? undefined : dx > 0 ? 'right' as const : 'left' as const;
-  return insertNote(hit.data, { over: [column.id], at: slot.place, ...(side ? { side } : {}) });
+  return insertNote(hit.data, { over: [column.id], at: slot.place, side });
 }
 
 /** The Note tool's click: a note on the row nearest the click, over or beside the nearest lifeline. */
