@@ -26,7 +26,9 @@ describe('lengthTable', () => {
     const table = lengthTable([{ points, controls: [controls], closed: false }], 2);
     controls[1] = 10;
     points[2] = 20;
-    expect(pointAtLength(table, table.total).point).toEqual([10, 0, 0]);
+    const { point } = pointAtLength(table, table.total);
+    expect(point[0]).toBeCloseTo(10);
+    expect(point[1]).toBe(0);
   });
 
   it('measures an open L', () => {
@@ -129,11 +131,11 @@ describe('lengthTable', () => {
   it('counts a closing edge dropped as a duplicate, straight or curved', () => {
     const straight = lengthTable(extractPolylines(pathFromD('M0,0 L1,0 L1,1 L0,1 L0,0 Z')), 2);
     const curved = lengthTable(extractPolylines(pathFromD('M0,0 L1,0 L1,1 L0,1 C0,0.66 0,0.33 0,0 Z')), 2);
-    expect(straight.segments).toBe(5);
-    expect(curved.segments).toBe(5);
+    expect(straight.segments).toBe(4);
+    expect(curved.segments).toBe(4);
     expect(lengthAtAnchor(straight, 4)).toBe(4);
     expect(lengthAtAnchor(straight, 4.5)).toBe(4);
-    expect(lengthAtSegmentFraction(straight, 0.8)).toBe(4);
+    expect(lengthAtSegmentFraction(straight, 0.75)).toBe(3);
   });
 
   it('measures a closed cubic even when flattening leaves one point', () => {

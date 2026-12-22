@@ -11,6 +11,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Geometry (2026-12-22)
 
+- 2026-12-22 (the fixer's call): segment fractions count an explicit return to a closed subpath's start once.
+  A following close command adds no synthetic segment when the authored endpoint already ends the closing edge.
+
 - 2026-12-22 (the fixer's call): a BVH raycast throws a `RangeError` when the direction lacks a component for
   any tree axis. Lifting a 2D ray to a 3D tree requires supplying an explicit z component.
 

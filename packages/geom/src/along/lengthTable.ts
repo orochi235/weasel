@@ -250,7 +250,9 @@ function anchorBreakpoints(
     for (let k = 0; k < folded.ids.length && folded.ids[k] < floor; k++) folded.ids[k] = floor;
     const first = folded.ids[0];
     let last = folded.ids[folded.ids.length - 1];
-    if (wraps(run, n)) {
+    const close = closingAnchorOf(run, n);
+    const hasClosingEndpoint = close !== undefined && last === (sources?.[close] ?? close);
+    if (wraps(run, n) && !hasClosingEndpoint) {
       last += 1;
       folded.ids.push(last);
       folded.lens.push(c[c.length - 1]);
