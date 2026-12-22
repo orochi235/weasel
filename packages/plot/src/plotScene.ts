@@ -117,14 +117,19 @@ export function plotSizeOf(root: { pose: unknown }): { width: number; height: nu
   return { width, height };
 }
 
+/** The slot at which a redraw replaces the plot's marks. */
+export function plotMarkBlockStart(children: readonly string[], marks: ReadonlySet<string>): number {
+  const first = children.findIndex((id) => marks.has(id));
+  return first === -1 ? 0 : first;
+}
+
 /** The ops that replace the marks of plot root `rootId` with `marks`, as one batch labeled `label`: the new marks take
  *  the old ones' place among the root's other children, below them all when there were none. */
 export function plotMarkOps(scene: AnyScene, rootId: string, marks: readonly PlotMark[], label: string): Op[] {
   const { node } = rootTrait(scene, rootId);
   const children = scene.childrenOf(node.id);
   const old = children.filter((id) => plotMarkOf(scene.get(id)) !== null);
-  const first = old[0];
-  const at = first === undefined ? 0 : children.indexOf(first);
+  const at = plotMarkBlockStart(children, new Set(old));
   const out: Op[] = old.map((id) => ops.deleteNode(scene, scene.get(id)!, label));
   markSpecs(rootId, node.layer, marks).forEach((spec, i) => {
     out.push(ops.insertNode(spec as unknown as SceneNode<unknown, string, unknown>, at + i, label));
