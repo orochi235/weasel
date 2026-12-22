@@ -11,12 +11,6 @@ const SHIPS_AS: Record<string, { rule: '.button' | '.size_md'; prop: string; hoo
   '--wzl-field-font-size': { rule: '.size_md', prop: '--btn-fontsize', hooked: false },
 };
 
-/** Where a segmented bar reads a shape knob: its track's height, and the font size its segments fall back to. */
-const SEGMENTED_SHIPS_AS: Record<string, (value: string) => string> = {
-  '--wzl-button-h': (v) => `height: var(--tb-h, ${v})`,
-  '--wzl-field-font-size': (v) => `--btn-fontsize: ${v}`,
-};
-
 /** md's row of `SIZES` in ui-logic's `button.ts` as it ships, each field the source text, and the field a shape knob
  *  sets. `buttonMetrics` measures from these, so a shipped `.size_md` value has to land here too. */
 export const MD_SIZES_SHIPS = { height: "'--wzl-control-h'", padX: "'--wzl-space-6'", icon: '14', font: "'--wzl-font-size'" };
@@ -28,6 +22,7 @@ export const WEIGHT_SHIPS = "weight: envFontWeight(env, '--wzl-button-font-weigh
 
 const BUTTON_CSS = 'packages/ui/src/components/Button/Button.module.css';
 const BUTTON_LOGIC = 'packages/ui-logic/src/button.ts';
+const ALONG_CSS = 'packages/ui/src/components/Segmented/segmentsAlong.module.css';
 const SEGMENTED_CSS = 'packages/ui/src/components/Segmented/segmentedControl.module.css';
 
 /** `lines` under each rule that has any, sorted, after a comment naming the file they go in. */
@@ -67,10 +62,35 @@ function metricsDeltas(deltas: [string, string][]): string[] {
   return out;
 }
 
-/** A segmented bar's tuning, as declarations in its track's `.root` rule, where every segment inherits the glass. */
 function segmentedDeltas(deltas: [string, string][]): string[] {
-  const root = deltas.map(([k, v]) => getOwn(SEGMENTED_SHIPS_AS, k)?.(v) ?? `${k}: ${v}`);
-  return cssBlocks(SEGMENTED_CSS, { '.root': root });
+  const root: string[] = [];
+  const tiled: string[] = [];
+  const vertical: string[] = [];
+  const along: string[] = [];
+  for (const [key, value] of deltas) {
+    if (key === '--wzl-button-h') {
+      const height = `var(--tb-h, ${value})`;
+      const segment = `calc(${height} - 2 * var(--wzl-space-1))`;
+      root.push(`height: ${height}`);
+      tiled.push(`grid-auto-rows: ${segment}`);
+      vertical.push(`min-height: ${segment}`);
+      along.push(`--_h: ${height}`);
+    } else if (key === '--wzl-field-font-size') {
+      const font = `--btn-fontsize: ${value}`;
+      root.push(font);
+      along.push(font);
+    } else {
+      root.push(`${key}: ${value}`);
+    }
+  }
+  return [
+    ...cssBlocks(SEGMENTED_CSS, {
+      '.root': root,
+      '.root.tiled': tiled,
+      ".root[data-orientation='vertical'] > .segment": vertical,
+    }),
+    ...cssBlocks(ALONG_CSS, { '.root': along }),
+  ];
 }
 
 /** The declarations to change to ship the tuned look, each under the file and rule it goes in, replacing the

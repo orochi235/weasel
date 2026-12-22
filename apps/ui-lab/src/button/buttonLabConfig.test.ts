@@ -72,7 +72,7 @@ describe('button lab export', () => {
     expect(out).toContain("weight: envFontWeight(env, '--wzl-button-font-weight', 600),");
   });
 
-  it('exports a segmented bar to its own stylesheet, naming no Button rule', () => {
+  it('exports segmented defaults to the straight and curved stylesheets', () => {
     const out = exportDeltas(tuned((c) => { c.shape.height = 40; c.shape.fontsize = 16; c.body.topAlpha = 60; }));
     expect(out).toBe([
       '/* packages/ui/src/components/Segmented/segmentedControl.module.css */',
@@ -80,6 +80,17 @@ describe('button lab export', () => {
       '  --btn-fontsize: 16px;',
       '  --btn-top-alpha: 60%;',
       '  height: var(--tb-h, 40px);',
+      '}',
+      '.root.tiled {',
+      '  grid-auto-rows: calc(var(--tb-h, 40px) - 2 * var(--wzl-space-1));',
+      '}',
+      ".root[data-orientation='vertical'] > .segment {",
+      '  min-height: calc(var(--tb-h, 40px) - 2 * var(--wzl-space-1));',
+      '}',
+      '/* packages/ui/src/components/Segmented/segmentsAlong.module.css */',
+      '.root {',
+      '  --_h: var(--tb-h, 40px);',
+      '  --btn-fontsize: 16px;',
       '}',
     ].join('\n'));
     expect(out).not.toMatch(/\.button|\.size_md|Button\.module/);

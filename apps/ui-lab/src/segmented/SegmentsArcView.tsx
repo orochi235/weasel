@@ -1,3 +1,4 @@
+import { useOffered } from '../common/useOffered';
 import { useState, type CSSProperties, type ReactElement } from 'react';
 import { Along } from '@weasel-js/ui/components/Along';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
@@ -25,8 +26,7 @@ const WORDS = ['Move', 'Scale', 'Rotate', 'Skew', 'Warp', 'Bend', 'Twist', 'Shea
 export function SegmentsArcView({ config }: { config: SegmentsArcConfig }): ReactElement {
   const { variant, size, sweep, direction, count, box } = config;
   const words = WORDS.slice(0, count);
-  const [tool, setTool] = useState<string | null>(words[1] ?? null);
-  const shownTool = tool !== null && words.includes(tool) ? tool : (words[0] ?? null);
+  const [tool, setTool] = useOffered<string | null>(words[1] ?? null, words, words[0] ?? null);
   const [snap, setSnap] = useState({ grid: true, guides: false });
   const [styles, setStyles] = useState<string[]>(['Bold']);
   // A segment the user sets is no longer mixed.
@@ -43,7 +43,7 @@ export function SegmentsArcView({ config }: { config: SegmentsArcConfig }): Reac
     <div className={s.page}>
       <div className={s.box} style={{ '--box': `${box}px` } as CSSProperties}>
         <Along arc={{ at: 0, span, direction, inset: 24 }}>
-          <SegmentedBar aria-label="Tool" items={words.map((w) => ({ value: w, label: w }))} value={shownTool} onChange={setTool} {...common} />
+          <SegmentedBar aria-label="Tool" items={words.map((w) => ({ value: w, label: w }))} value={tool} onChange={setTool} {...common} />
         </Along>
         <Along arc={{ at: 180, span, direction, inset: 24 }}>
           <SegmentedBar

@@ -10,7 +10,7 @@ const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 290, en
 
 function Probe() {
   const root = useRef<HTMLDivElement>(null);
-  const { popover } = useBarMeasure(root, shape, () => 0);
+  const { popover } = useBarMeasure(root, shape);
   return (
     <>
       <div data-weasel-overlay="" data-placement="top" />

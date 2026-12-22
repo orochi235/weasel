@@ -16,7 +16,7 @@ export const Lab = story({
     target: f.enum(D.target, ['segmented', 'button']).radio().label('Component'),
     variant: f.enum(D.variant, ['confirm', 'solid', 'ghost']).radio().label('Variant').enableIf(readBy('variant')),
     label: f.string(D.label).label('Label').enableIf(readBy('label')),
-    accent: f.color(D.accent).label('Accent'),
+    accent: f.color(D.accent).label('Accent').enableIf(readBy('accent')),
     shape: f.group({
       radius: knob('shape.radius', D.shape.radius, 0, 50, 1).suffix('% of height').label('Radius'),
       height: knob('shape.height', D.shape.height, 16, 64, 1).suffix('px').label('Height'),

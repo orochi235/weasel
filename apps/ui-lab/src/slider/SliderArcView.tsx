@@ -15,13 +15,22 @@ type Twin = 'curved' | 'straight';
 function useTwinThumbs(c: SliderArcConfig) {
   const { min, max, step, thumbs: n, link } = c.values;
   const reset = `${min}|${max}|${step}|${n}`;
-  const [state, setState] = useState(() => ({ reset, curved: spreadThumbs(n, min, max, step), straight: spreadThumbs(n, min, max, step) }));
-  const current = state.reset === reset ? state : { reset, curved: spreadThumbs(n, min, max, step), straight: spreadThumbs(n, min, max, step) };
+  const [state, setState] = useState(() => ({ reset, link, curved: spreadThumbs(n, min, max, step), straight: spreadThumbs(n, min, max, step) }));
+  let current = state;
+  if (state.reset !== reset) {
+    const initial = spreadThumbs(n, min, max, step);
+    current = { reset, link, curved: initial, straight: initial };
+  } else if (state.link !== link) {
+    current = { ...state, link, straight: link ? state.curved : state.straight };
+  }
   if (current !== state) setState(current);
   const shape = c.look.thumbShape;
-  const of = (twin: Twin): Thumb[] => (link ? current.curved : current[twin]).map((t) => ({ ...t, shape }));
+  const of = (twin: Twin): Thumb[] => (twin === 'curved' ? current.curved : current.straight).map((t) => ({ ...t, shape }));
   const set = (twin: Twin) => (next: Thumb[]) =>
-    setState((prev) => (link ? { ...prev, curved: next, straight: next } : { ...prev, [twin]: next }));
+    setState((prev) => {
+      if (prev.link) return { ...prev, curved: next, straight: next };
+      return twin === 'curved' ? { ...prev, curved: next } : { ...prev, straight: next };
+    });
   return { of, set };
 }
 
@@ -73,7 +82,7 @@ export function SliderArcView({ config, onPreset }: { config: SliderArcConfig; o
             </Along>
           </div>
         </section>
-        <section className={lab.section} aria-labelledby={`${ids}-straight`}>
+        <section className={`${lab.section} ${s.straightSection}`} aria-labelledby={`${ids}-straight`}>
           <h3 id={`${ids}-straight`} className={lab.sectionTitle}>Straight, as long as the arc</h3>
           <div ref={straightRoot} className={s.line} data-twin="straight">
             <Slider {...props} {...addRemove('straight')} aria-label="Straight" thumbs={of('straight')} onInput={set('straight')} />
@@ -82,7 +91,7 @@ export function SliderArcView({ config, onPreset }: { config: SliderArcConfig; o
         <Presets presets={SLIDER_ARC_PRESETS} onLoad={onPreset} />
       </div>
       <div className={`${lab.stack} ${lab.side}`}>
-        <Readouts title="Twins" rows={[{ id: 'agree', label: 'same values', value: agree ? 'yes' : 'no', bad: !agree }, { id: 'run', label: 'arc length', value: `${num(shape.length)} px` }]} />
+        <Readouts title="Twins" rows={[{ id: 'agree', label: 'same values', value: agree ? 'yes' : 'no', bad: config.values.link && !agree }, { id: 'run', label: 'arc length', value: `${num(shape.length)} px` }]} />
         <Readouts title="Curved" rows={rows(curved, 'curved')} />
         <Readouts title="Straight" rows={rows(straight, 'straight')} />
       </div>
