@@ -44,3 +44,13 @@ describe('fakeGpuDevice', () => {
     expect(seen).toEqual(['re-raised']);
   });
 });
+
+it('routes pipeline errors past scopes with other filters', async () => {
+  const fake = fakeGpuDevice();
+  fake.device.pushErrorScope('validation');
+  fake.device.pushErrorScope('out-of-memory');
+  fake.failPipelines = true;
+  fake.device.createRenderPipeline({} as GPURenderPipelineDescriptor);
+  expect(await fake.device.popErrorScope()).toBeNull();
+  expect(await fake.device.popErrorScope()).toMatchObject({ message: 'invalid pipeline' });
+});

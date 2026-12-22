@@ -39,12 +39,12 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const passCalls: unknown[][] = [];
   let lose!: (info: GPUDeviceLostInfo) => void;
   const lost = new Promise<GPUDeviceLostInfo>((resolve) => { lose = resolve; });
-  const scopes: (unknown | null)[] = [];
+  const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
   const state = { failMaps: false, failPipelines: false };
   const events = new EventTarget();
-  /** Into the innermost open scope, keeping its first error, or out as `uncapturederror` with none open. */
-  const raise = (error: { message: string }): void => {
-    if (scopes.length > 0) scopes[scopes.length - 1] ??= error;
+  const raise = (filter: GPUErrorFilter, error: GPUError): void => {
+    const scope = scopes.findLast((entry) => entry.filter === filter);
+    if (scope) scope.error ??= error;
     else events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
   };
 
@@ -90,13 +90,13 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     createPipelineLayout: () => ({}),
     createShaderModule: () => ({ getCompilationInfo: () => Promise.resolve({ messages: [] }) }),
     createRenderPipeline: () => {
-      if (state.failPipelines) raise({ message: 'invalid pipeline' });
+      if (state.failPipelines) raise('validation', { message: 'invalid pipeline' });
       return { getBindGroupLayout: () => ({}) };
     },
-    pushErrorScope: () => { scopes.push(null); },
+    pushErrorScope: (filter: GPUErrorFilter) => { scopes.push({ filter, error: null }); },
     popErrorScope: () => (scopes.length === 0
       ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
-      : Promise.resolve(scopes.pop() ?? null)),
+      : Promise.resolve(scopes.pop()?.error ?? null)),
     destroy: () => { lose({ reason: 'destroyed', message: 'destroyed' } as GPUDeviceLostInfo); },
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
