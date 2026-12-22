@@ -4,8 +4,8 @@ Repeated blind reviews of the area `modes` (9 files, 589 lines) at the frozen co
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $1.42. `skulkr scour report modes` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.11. `skulkr scour report modes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -35,8 +35,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         1 |        1 |          – |      – |        – |       – |
-| claude         | Chao2     |        11 |        4 |        4.5 |    0.5 |    26.0% |       – |
 | all sources    | Chao2     |        12 |        5 |       12.0 |    4.0 |    44.4% |       – |
 | codex × claude | Chapman   |         – |        5 |        9.0 |    4.0 |        – |       0 |
 
@@ -44,10 +42,15 @@ the same things every time. Chapman between two sources is better while they fin
 
 Each source's column counts the occasions that found the defect.
 
-| id  | defect                                                                                                                                                         | where                                                                                                      | first | codex | claude | severity |
-|-----|----------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|------:|------:|-------:|----------|
-| D1  | Mutating a registered ModeDefinition's allows array changes registry eligibility without a version bump, leaving the canvas reader's allowedCapabilities stale | packages/modes/src/registry.ts:34                                                                          |     1 |     1 |      0 | medium   |
-| D2  | IMPLICIT_TAGS and SHIPPED_TAGS are shared module-level arrays left mutable, unlike the frozen presets, so a caller can alter them for everyone                 | packages/modes/src/capabilities.ts:4 (SHIPPED_TAGS), packages/modes/src/capabilities.ts:25 (IMPLICIT_TAGS) |     2 |     0 |      1 | low      |
-| D3  | Shipped preset modes are deep-frozen but typed as mutable ModeDefinition, so an in-place edit of allows compiles and then throws at runtime                    | packages/modes/src/presets/default.ts:4, packages/modes/src/modeDefinition.ts:58 (ModeDefinition.allows)   |     3 |     0 |      3 | low      |
-| D4  | CROP preset allows the edits-page tag, so content-editing actions and tools (delete, paste, group, slice, rig) stay live during the crop transaction           | packages/modes/src/presets/default.ts:89 (CROP)                                                            |     5 |     0 |      1 | medium   |
-| D5  | DEFAULT_MODES entry shortcuts collide with strict modes' commit key (Enter), and path-edit's entry wins the tie over the commit binding                        | packages/modes/src/presets/default.ts:45 (PATH_EDIT.entry.shortcut; also CROP.entry at :98)                |    10 |     0 |      2 | medium   |
+| id  | defect                                                                                                                                                         | where                                                                                                        | first | codex | claude | severity |
+|-----|----------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|------:|------:|-------:|----------|
+| D1  | Mutating a registered ModeDefinition's allows array changes registry eligibility without a version bump, leaving the canvas reader's allowedCapabilities stale | packages/modes/src/registry.ts:34                                                                            |     1 |     1 |      0 | medium   |
+| D2  | IMPLICIT_TAGS and SHIPPED_TAGS are shared module-level arrays left mutable, unlike the frozen presets, so a caller can alter them for everyone                 | packages/modes/src/capabilities.ts:4 (SHIPPED_TAGS), packages/modes/src/capabilities.ts:25 (IMPLICIT_TAGS)   |     2 |     0 |      1 | low      |
+| D3  | Shipped preset modes are deep-frozen but typed as mutable ModeDefinition, so an in-place edit of allows compiles and then throws at runtime                    | packages/modes/src/presets/default.ts:4, packages/modes/src/modeDefinition.ts:58 (ModeDefinition.allows)     |     3 |     0 |      3 | low      |
+| D4  | CROP preset allows the edits-page tag, so content-editing actions and tools (delete, paste, group, slice, rig) stay live during the crop transaction           | packages/modes/src/presets/default.ts:89 (CROP)                                                              |     5 |     0 |      1 | medium   |
+| D5  | DEFAULT_MODES entry shortcuts collide with strict modes' commit key (Enter), and path-edit's entry wins the tie over the commit binding                        | packages/modes/src/presets/default.ts:45 (PATH_EDIT.entry.shortcut; also CROP.entry at :98)                  |    10 |     0 |      2 | medium   |
+| D6  | Discard leaves mode edits applied once bounded history evicts them, undoing only those still on the undo stack with no indication of partial discard           | apps/draw/src/modality/machine.ts:119 (discardSinceEntry)                                                    |     – |     0 |      0 | low      |
+| D7  | Discard in a history-recording soft mode can leave the mode's own discarded edit on the redo stack                                                             | apps/draw/src/modality/machine.ts:122 (discardSinceEntry)                                                    |     – |     0 |      0 | medium   |
+| D8  | Discard keeps edits the mode coalesced into the entry on top at entry once that entry has been undone                                                          | apps/draw/src/modality/machine.ts:148 (restoreTopAtEntry), machine.ts:80 (observer recording undone entries) |     – |     0 |      0 | medium   |
+| D9  | Discard in a history-recording soft mode does not revert a pre-entry history entry that the mode redid, so it stays applied after discard                      | apps/draw/src/modality/machine.ts:79 (enterMode's observer), :114 (discardSinceEntry)                        |     – |     0 |      0 | low      |
+| D10 | Discard's reapply of pre-entry entries that were lost can merge them into one history entry                                                                    | apps/draw/src/modality/machine.ts:139 (discardSinceEntry)                                                    |     – |     0 |      0 | low      |

@@ -257,7 +257,162 @@
      11
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "Discard leaves mode edits applied once bounded history evicts them, undoing only those still on the undo stack with no indication of partial discard",
+   "where": "apps/draw/src/modality/machine.ts:119 (discardSinceEntry)",
+   "severity": "low",
+   "scenario": "Machine given bounded history; soft mode writes to document history past the retention limit; evicted mode edits survive discard",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "cause": "discard relies on undo stack that history retention can truncate",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.modality",
+     "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+     "id": "D5",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Discard in a history-recording soft mode can leave the mode's own discarded edit on the redo stack",
+   "where": "apps/draw/src/modality/machine.ts:122 (discardSinceEntry)",
+   "severity": "medium",
+   "scenario": "`modes.undo` set so soft modes record to `history` (no journal). Enter a soft mode with entries A…B on the undo stack (B on top). Make edit C in the mode (id ≥ firstEntryId), Cmd+Z (undoes C, redo=[C]), Cmd+Z again (undoes B, redo=[C, B]). Discard: the undo loop does nothing (top < firstEntryId); `next = topId(redo)` is B, which is `< firstEntryId`, so `dropRedo()` is skipped; the replay loop then `history.redo()`s B and ends. The redo stack is left holding C, so Cmd+Shift+Z after Discard re-applies the edit Discard just took back. The doc comment promises \"leaving none of them to redo\". The check only looks at the redo top, but mode entries can sit under pre-entry entries in the redo stack.",
+   "size": "function",
+   "cause": "only the redo stack's top entry is checked for mode-made entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.modality",
+     "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+     "id": "D1",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Discard keeps edits the mode coalesced into the entry on top at entry once that entry has been undone",
+   "where": "apps/draw/src/modality/machine.ts:148 (restoreTopAtEntry), machine.ts:80 (observer recording undone entries)",
+   "severity": "medium",
+   "scenario": "history-recording soft mode. The mode's first edit coalesces into the entry on top at entry, as a text edit joining its insert does. The user then presses Cmd+Z, which undoes that merged entry. `restoreTopAtEntry` returns early because that entry is no longer the top of the undo stack. The replay loop then either `history.redo()`s the entry (redo top is it) or re-applies `undoneBeforeEntry`'s ops for it (if a later edit dropped the redo). Both carry the merged `forwardOps`, the mode's coalesced additions included (coalesceStep reports `top.forwardOps`, packages/history/src/recording.ts:26). So after Discard the inserted text comes back with the typing the user discarded. Discard should restore the entry as it was before the mode.",
+   "size": "function",
+   "cause": "coalesced additions are backed out only when the coalesced entry is still on top at Discard",
+   "confidence": "likely",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.modality",
+     "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Discard in a history-recording soft mode does not revert a pre-entry history entry that the mode redid, so it stays applied after discard",
+   "where": "apps/draw/src/modality/machine.ts:79 (enterMode's observer), :114 (discardSinceEntry)",
+   "severity": "low",
+   "scenario": "prefs `modes.undo` = history; undo edit E, enter path-edit (redo stack holds E), press Redo (E reapplied, id < firstEntryId), then Discard. The observer ignores `redo` steps, so nothing records E. In discardSinceEntry the undo loop stops at once (top E < firstEntryId), `entryIds.indexOf(E)` is -1, so start is 0 with a top, and it returns. E stays applied where Discard should return history to where it stood at entry (E undone, on redo). The same goes for a forward `goto` past entry state.",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "size": "function",
+   "cause": "forward steps on pre-entry entries not tracked",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.modality",
+     "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+     "id": "D3",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Discard's reapply of pre-entry entries that were lost can merge them into one history entry",
+   "where": "apps/draw/src/modality/machine.ts:139 (discardSinceEntry)",
+   "severity": "low",
+   "scenario": "With `modes.undo` set to history, the mode undoes two pre-entry entries whose ops carry the same op-level `coalesceKey` (for example, two nudges recorded as separate entries because the coalesce window had closed between them). It then makes a new edit, which drops them from the redo stack. On Discard, `history.applyOps(lost.ops, lost.label)` runs back to back for each one. The second lands within the coalesce window of the first (recording.ts:37–38), so it merges into it. History then holds one entry where it had two, and a single undo takes back both. Discard should restore the stack at entry, one entry per original.",
+   "fix": [
+    "apps/draw/src/modality/machine.ts"
+   ],
+   "size": "line",
+   "cause": "reapply goes through the coalescing push path",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.draw.src.document",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "apps.draw.src.modality",
+     "commit": "f5f565054f8b9c8ec08e602d602b433cd64b3f56",
+     "id": "D4",
+     "sightings": [
+      5
+     ]
+    }
+   }
   }
  ],
- "lines": 589
+ "lines": 589,
+ "reviewAt": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+ "fixMoves": [
+  {
+   "run": 764,
+   "after": 12,
+   "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  }
+ ]
 }
