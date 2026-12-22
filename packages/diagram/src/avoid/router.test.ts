@@ -269,3 +269,10 @@ it('uses a clear alternative to a stub that crosses another connector’s label'
   expect(route?.[0]?.x).toBe(50);
   expect(route?.[0]?.y).toBeLessThan(0);
 });
+
+it('reroutes a connector unlocked immediately after seeding', () => {
+  const router = createAvoidRouter();
+  const edge = { ...edgeBetween('top', shapes.a, shapes.b, 'e', 'w'), route: [{ x: 200, y: 150 }] };
+  router.seed(scene([shapes.a, shapes.b], [{ ...edge, locked: true }]));
+  expect(router.update(scene([shapes.a, shapes.b], [edge])).get(edge.id)).toEqual([]);
+});

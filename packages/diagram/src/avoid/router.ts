@@ -174,7 +174,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       keys.clear();
       raw.clear();
       shown.clear();
-      for (const e of input.edges) keys.set(e.id, stopsKey(e));
+      for (const e of input.edges) if (e.locked !== true) keys.set(e.id, stopsKey(e));
       pathless.clear();
       previews.clear();
       indexForDrag({ obstacles, edges: input.edges }, input.obstacles);
