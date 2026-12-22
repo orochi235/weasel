@@ -135,7 +135,7 @@ export function runsToDom(
     if (run.strikethrough) decorations.push('line-through');
     if (run.overline) decorations.push('overline');
     if (decorations.length > 0) span.style.textDecoration = decorations.join(' ');
-    writeRise(span, run, face);
+    writeRise(span, run, face, base.script);
     if (run.baselineShift != null) {
       span.setAttribute('data-baseline-shift', String(run.baselineShift));
     }
