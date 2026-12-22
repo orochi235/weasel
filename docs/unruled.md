@@ -6322,3 +6322,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): A tiled layer whose commands blend against the layer's backdrop draws live
   until its content changes. A blend inside its own isolated buffer can still be tiled.
+
+- 2026-12-22 (the fixer's call): A pose-write listener receives departures as shown by the session it
+  subscribed through. Each departure retains its last shown position when a removal changes its report frame.

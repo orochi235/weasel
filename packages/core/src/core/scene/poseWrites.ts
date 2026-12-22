@@ -5,11 +5,11 @@
  * subscribers.
  */
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { createRemovalLog } from './poseRemovals';
+import { createRemovalLog, type RemovalView } from './poseRemovals';
 import type { RegisteredOp } from './types';
 import type { LayoutMove } from './layoutTypes';
 import type { NodeId } from '@weasel-js/routing';
-import type { ScrollOffset } from './composeFrame';
+import type { PoseComposition, ScrollOffset } from './composeFrame';
 
 /**
  * Where a reported pose write came from.
@@ -42,7 +42,7 @@ export interface PoseWrite<TPose> {
 export interface RemovedNode<TPose, TNode = unknown> {
   /** The node as it stood before the change removed it. */
   node: TNode;
-  /** Where it was shown, override included, in its stored frame. */
+  /** Where it was shown, override included, in the frame this report places it under. */
   pose: TPose;
   /** How far its content was scrolled as it went, when it was: the scroll store forgets it once it is gone. */
   scroll?: ScrollOffset;
@@ -84,8 +84,8 @@ export interface ScenePoseReports<TPose, TNode = unknown> {
 
 /** What the log reads of the scene it reports for. */
 export interface PoseWriteEnv<TPose, TNode> {
-  /** A node still in the scene, as it is shown. */
-  shown(id: NodeId): ShownNode<TPose, TNode> | undefined;
+  readonly composition: PoseComposition<TPose>;
+  view(): RemovalView<TPose, TNode>;
   stored(id: NodeId): { pose: TPose } | undefined;
   /** Whether the edit running now is inside `scene.untracked`. */
   untracked(): boolean;
@@ -120,18 +120,18 @@ interface Posed<TPose> { id: NodeId; pose: TPose }
 interface Parented { id: NodeId; parent: NodeId | null }
 
 export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPose, TNode>): PoseWriteLog<TPose, TNode> {
-  const listeners = createEmitter<[writes: readonly PoseWrite<TPose>[], removed: readonly PoseRemoval<TPose, TNode>[]]>();
+  type Reports = [writes: readonly PoseWrite<TPose>[], removed: readonly PoseRemoval<TPose, TNode>[]];
+  const listeners = new Map<RemovalView<TPose, TNode>, { count: number; emitter: ReturnType<typeof createEmitter<Reports>> }>();
   const pending = new Map<NodeId, PoseWrite<TPose>>();
-  const removals = createRemovalLog<TPose, TNode>(env.shown);
+  const removals = createRemovalLog(env.composition, () => listeners.keys());
   // Two fields rather than one object: every bare scene call opens an edit.
   let editLabel: string | null = null;
   let editVia: 'call' | 'ops' = 'call';
   let replays = 0;
   let layouts = 0;
   let quiets = 0;
-  let listening = 0;
 
-  const collecting = (): boolean => listening > 0 && quiets === 0;
+  const collecting = (): boolean => listeners.size > 0 && quiets === 0;
 
   function stamp(reverted: boolean): Pick<PoseWrite<TPose>, 'origin' | 'label'> {
     if (replays > 0) return { origin: reverted ? 'undo' : 'redo' };
@@ -208,20 +208,30 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     const removed = removals.drain();
     const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
     pending.clear();
-    if (writes.length > 0 || removed.length > 0) listeners.emit(writes, removed);
+    for (const [view, listenersForView] of [...listeners]) {
+      const departures = removed.get(view) ?? [];
+      if (writes.length || departures.length) listenersForView.emitter.emit(writes, departures);
+    }
   }
   env.changes.subscribe(flush);
 
   return {
     subscribe(listener) {
-      const off = listeners.subscribe(listener);
-      listening++;
+      const view = env.view();
+      let listenersForView = listeners.get(view);
+      if (!listenersForView) {
+        listenersForView = { count: 0, emitter: createEmitter<Reports>() };
+        listeners.set(view, listenersForView);
+      }
+      const group = listenersForView;
+      const off = group.emitter.subscribe((...report) => listener(...report));
+      group.count++;
       let on = true;
       return () => {
         if (!on) return;
         on = false;
-        listening--;
         off();
+        if (--group.count === 0) listeners.delete(view);
       };
     },
     labeled(label, via, fn) {
