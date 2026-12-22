@@ -34,8 +34,8 @@ import { CameraScope } from './CameraInput';
 import { useCameraWheelSlot } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
-import { usePublishCamera } from './cameraRegistry';
 import { useCameraPointerDemand } from './cameraPointerDemand';
+import { usePublishCamera } from './cameraRegistry';
 import { useTouchClaims } from './cameraTouchClaims';
 import { clientSize } from './hostBox';
 import { orbitZoomView } from './orbitZoom';
@@ -102,10 +102,13 @@ export function Orbit({
   gestures,
 }: OrbitProps) {
   const host = useRef<HTMLDivElement | null>(null);
-  const setHost = useCallback((el: HTMLDivElement | null) => {
-    host.current = el;
-    if (hostRef) hostRef.current = el;
-  }, [hostRef]);
+  const setHost = useCallback(
+    (el: HTMLDivElement | null) => {
+      host.current = el;
+      if (hostRef) hostRef.current = el;
+    },
+    [hostRef],
+  );
   // The element outlives every render of this component, so it is read once.
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => setHostEl(host.current), []);
@@ -160,12 +163,13 @@ export function Orbit({
           gestures={gestures}
         />
       </CameraScope>
-      <div
-        ref={setHost}
-        className="lk-orbit"
-      >
-        {viewport ? children : (
-          <div className="lk-orbit__scene" data-lk-touch={touch}>{children}</div>
+      <div ref={setHost} className="lk-orbit">
+        {viewport ? (
+          children
+        ) : (
+          <div className="lk-orbit__scene" data-lk-touch={touch}>
+            {children}
+          </div>
         )}
         {overlay}
       </div>

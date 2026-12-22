@@ -204,7 +204,7 @@ describe('camera input', () => {
         size={{ width: 100, height: 100 }}
         view={{ zoom: 1, pan: { x: 0, y: 0 } }}
         onViewChange={() => {}}
-        gestures={{ drag: false, tap: false, pinch: false }}
+        gestures={{ drag: false, pinch: false }}
       >
         <div className="lk-test-button" />
       </Stage>,

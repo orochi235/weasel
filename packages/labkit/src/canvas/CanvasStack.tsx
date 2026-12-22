@@ -15,12 +15,7 @@ import { LensRegionsContext, useLensRegion } from '../loupe/regions/lensRegionCo
 import { createStackSource } from '../loupe/sources/stackSource';
 import { useFrameSchedule } from '../loupe/sources/useFrameSchedule';
 import { normalize2DView } from '../state/view';
-import {
-  CameraInput,
-  CameraScope,
-  useCameraView,
-  useCameraViewId,
-} from './CameraInput';
+import { CameraInput, CameraScope, useCameraView, useCameraViewId } from './CameraInput';
 import {
   CanvasStackContext,
   type CanvasStackContextValue,

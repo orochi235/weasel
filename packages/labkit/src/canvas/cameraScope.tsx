@@ -1,10 +1,10 @@
 import type { ViewApi } from '@weasel-js/core';
-import type { ActionsRegistry } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import {
   InputScope,
-  useActionsRegistry,
   PointerContextProvider,
+  useActionsRegistry,
   usePointerContext,
   type Yoke,
 } from '@weasel-js/routing/react';
@@ -34,9 +34,15 @@ export interface CameraContextValue {
 /** The camera around the caller, or `null` outside one. */
 export const CameraContext = createContext<CameraContextValue | null>(null);
 
-export function CameraProvider({ value, children }: { value: CameraContextValue; children: ReactNode }) {
+export function CameraProvider({
+  value,
+  children,
+}: {
+  value: CameraContextValue;
+  children: ReactNode;
+}) {
   const registry = useActionsRegistry();
-  const camera = useMemo(() => registry ? { ...value, registry } : value, [value, registry]);
+  const camera = useMemo(() => (registry ? { ...value, registry } : value), [value, registry]);
   return <CameraContext.Provider value={camera}>{children}</CameraContext.Provider>;
 }
 

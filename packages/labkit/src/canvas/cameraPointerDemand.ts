@@ -1,6 +1,6 @@
 import type { SurfaceContribution } from '@weasel-js/core';
 import { createEmitter, createPart } from '@weasel-js/registry';
-import { actionBindings, type ActionsRegistry, type GestureBinding } from '@weasel-js/routing';
+import { type ActionsRegistry, actionBindings, type GestureBinding } from '@weasel-js/routing';
 import { useSyncExternalStore } from 'react';
 
 const requestsOn = createPart((_registry: ActionsRegistry) => ({
@@ -38,8 +38,16 @@ export function useCameraPointerDemand(
   entries: ReadonlyMap<string, SurfaceContribution>,
 ): boolean {
   const requests = requestsOn(registry);
-  const explicit = useSyncExternalStore(requests.changes.subscribe, () => requests.count > 0, () => false);
+  const explicit = useSyncExternalStore(
+    requests.changes.subscribe,
+    () => requests.count > 0,
+    () => false,
+  );
   const hasPress = () => registry.list().some((action) => actionBindings(action).some(needsPress));
   const registered = useSyncExternalStore(registry.subscribe, hasPress, hasPress);
-  return explicit || registered || Array.from(entries.values()).some((entry) => entry.bindings?.some(needsPress));
+  return (
+    explicit ||
+    registered ||
+    Array.from(entries.values()).some((entry) => entry.bindings?.some(needsPress))
+  );
 }

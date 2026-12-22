@@ -212,6 +212,38 @@ describe('<Orbit>', () => {
     }
   });
 
+  it('keeps the touch policy on the scene and outside the overlay', () => {
+    const { getByText } = render(
+      <Orbit view={OPEN} onViewChange={() => {}} overlay={<button type="button">Overlay</button>}>
+        <div>Scene</div>
+      </Orbit>,
+    );
+    expect(getByText('Scene').closest('[data-lk-touch]')).not.toBeNull();
+    expect(getByText('Overlay').closest('[data-lk-touch]')).toBeNull();
+  });
+
+  it('keeps the opening zoom reference when the viewport changes', () => {
+    const cameras: CameraView[] = [];
+    const publish = (camera: CameraView) => {
+      cameras.push(camera);
+      return () => {};
+    };
+    const orbit = (view: Camera3d, viewport: HTMLElement) => (
+      <CameraPublishContext.Provider value={publish}>
+        <Orbit view={view} onViewChange={() => {}} viewport={viewport} />
+      </CameraPublishContext.Provider>
+    );
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    const { rerender } = render(orbit(OPEN, first));
+    expect(cameras.at(-1)?.get().scale.x).toBe(1);
+    const closer = { ...OPEN, distance: 5 };
+    rerender(orbit(closer, first));
+    expect(cameras.at(-1)?.get().scale.x).toBe(2);
+    rerender(orbit(closer, second));
+    expect(cameras.at(-1)?.get().scale.x).toBe(2);
+  });
+
   it("puts back the touch policy a caller's viewport had when it leaves", () => {
     const pane = document.createElement('div');
     pane.setAttribute('data-lk-touch', 'pan-y');

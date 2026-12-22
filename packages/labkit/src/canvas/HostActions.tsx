@@ -58,7 +58,7 @@ function CameraJoin({
   registry,
 }: HostActionsProps & { registry: ActionsRegistry }) {
   useRegistered(registry, actions, onRegistry, true);
-  useEffect(() => pointer ? requestCameraPointer(registry) : undefined, [pointer, registry]);
+  useEffect(() => (pointer ? requestCameraPointer(registry) : undefined), [pointer, registry]);
   return null;
 }
 

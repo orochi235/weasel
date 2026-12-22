@@ -5,6 +5,7 @@
 
 import { act, render } from '@testing-library/react';
 import { type Action, type ActionsRegistry, useDepRegistry, WeaselProvider } from '@weasel-js/core';
+import { InputScope } from '@weasel-js/routing/react';
 import { type RefObject, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ViewTransform2D } from '../instrument/types';
@@ -93,6 +94,30 @@ describe('<HostActions>', () => {
     act(() => show(true));
     expect(probe.deps?.get('dispatchTrace')).toBe(trace);
     expect(probe.deps?.get('keymaps')).toBe(keymaps);
+  });
+
+  it('routes a nested input scope’s host actions through the matching camera', () => {
+    const run = vi.fn();
+    const actions = [wheelAction('test.nested', run)];
+    function Host() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      return (
+        <Stage
+          size={{ width: 100, height: 100 }}
+          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
+          onViewChange={() => {}}
+          hostRef={ref}
+          gestures={{ wheel: false }}
+        >
+          <InputScope>
+            <HostActions hostRef={ref} actions={actions} />
+          </InputScope>
+        </Stage>
+      );
+    }
+    const { container } = render(<Host />);
+    act(() => wheel(container.querySelector('.lk-stage') as Element));
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a wheel it has no binding for to the stage around it', () => {
