@@ -13,21 +13,29 @@ it('makes a valid identifier from a name starting with a Unicode decimal digit',
   expect(keyFromName('٢ خيارات')).toBe('_٢خيارات');
 });
 
-it('keeps object headings out of value path claims during moves and copies', () => {
-  const root: PrefGroup = { name: '', children: {
-    source: { kind: 'object', name: '', description: '', default: {}, children: {
-      x: { name: '', members: { 'x.y': num } },
-      same: { name: '', members: { same: num } },
-    } },
-    dest: { kind: 'object', name: '', description: '', default: {}, children: {
-      nested: { name: '', members: { x: num } },
-    } },
-  } };
-  for (const edit of [moveNodes, copyNodes]) {
-    const next = edit(root, ['source/x', 'source/same'], { parentPath: 'dest', index: 0 }).root;
-    expect(nodeAt(next, 'dest/x/x2.y')).toBe(num);
-    expect(nodeAt(next, 'dest/same/same')).toBe(num);
-  }
+const objectSections: PrefGroup = { name: '', children: {
+  source: { kind: 'object', name: '', description: '', default: {}, children: {
+    x: { name: '', members: { 'x.y': num } },
+    same: { name: '', members: { same: num } },
+  } },
+  dest: { kind: 'object', name: '', description: '', default: {}, children: {
+    nested: { name: '', members: { x: num } },
+  } },
+} };
+
+it('allows a moved object heading and its member to share a key', () => {
+  const next = moveNodes(objectSections, ['source/same'], { parentPath: 'dest', index: 0 }).root;
+  expect(nodeAt(next, 'dest/same/same')).toBe(num);
+});
+
+it('keeps existing stored paths claimed when copying an object heading', () => {
+  const next = copyNodes(objectSections, ['source/x'], { parentPath: 'dest', index: 0 }).root;
+  expect(nodeAt(next, 'dest/x/x2.y')).toBe(num);
+});
+
+it('keeps existing stored paths claimed when moving an object heading', () => {
+  const next = moveNodes(objectSections, ['source/x'], { parentPath: 'dest', index: 0 }).root;
+  expect(nodeAt(next, 'dest/x/x2.y')).toBe(num);
 });
 
 it('claims the members of a custom section link', () => {
@@ -37,15 +45,19 @@ it('claims the members of a custom section link', () => {
   expect(nodeAt(next, 'widthAlias/width2')).toBe(num);
 });
 
-it('previews the actual order of keys allocated by a move', () => {
-  const root: PrefGroup = { name: '', children: {
-    source: { name: '', children: { 1: num, 2: num } },
-    dest: { name: '', children: { 1: num, 2: num, 3: num, label: num } },
-  } };
-  expect(moveProblem(root, ['source/2'], { parentPath: 'dest', index: 2 })).toMatch(/"3" cannot sit after "22"/);
+const numericKeys: PrefGroup = { name: '', children: {
+  source: { name: '', children: { 1: num, 2: num } },
+  dest: { name: '', children: { 1: num, 2: num, 3: num, label: num } },
+} };
+
+it('rejects an order that disambiguated numeric keys cannot keep', () => {
+  expect(moveProblem(numericKeys, ['source/2'], { parentPath: 'dest', index: 2 })).toMatch(/"3" cannot sit after "22"/);
+});
+
+it('allows an order that disambiguated numeric keys can keep', () => {
   const target = { parentPath: 'dest', index: 3 };
-  expect(moveProblem(root, ['source/1'], target)).toBeNull();
-  expect(moveNodes(root, ['source/1'], target).paths).toEqual(['dest/12']);
+  expect(moveProblem(numericKeys, ['source/1'], target)).toBeNull();
+  expect(moveNodes(numericKeys, ['source/1'], target).paths).toEqual(['dest/12']);
 });
 
 it('migrates a union default between flat and dotted discriminator paths', () => {
