@@ -2,9 +2,9 @@ import { intlParts, spokenSign, textOf, type DisplayKind } from '../kind';
 import { belowCompact, formatCompactIn, parseNumberIn } from '../number';
 import { roundWhole } from '../places';
 
-/** A plain number. `places` fixes the decimals, trailing zeros included;
+/** What {@link decimal} takes. `places` fixes the decimals, trailing zeros included;
  *  otherwise up to `maxPlaces` (default 3) show and trailing zeros drop. */
-type DecimalOptions = (
+export type DecimalOptions = (
   | { places: number; maxPlaces?: never }
   | { places?: never; maxPlaces?: number }
 ) & {
@@ -12,6 +12,7 @@ type DecimalOptions = (
   grouping?: boolean;
 };
 
+/** A plain number, its decimals set by {@link DecimalOptions}. */
 export type DecimalDisplay = { kind: 'decimal' } & DecimalOptions;
 
 /** A {@link DecimalDisplay}. */

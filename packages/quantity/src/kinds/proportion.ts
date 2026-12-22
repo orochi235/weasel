@@ -304,8 +304,8 @@ export const ratioKind: DisplayKind<RatioDisplay> = {
   },
 };
 
-/** A factor with a times sign: `2.5×`, spoken `2.5 times`. Typed `x` reads too. */
-type MultiplierOptions = (
+/** What {@link multiplier} takes: at most `places` decimals (default 2), or at most `figures` significant figures. */
+export type MultiplierOptions = (
   | { places?: number; figures?: never }
   | { places?: never; figures: number }
 ) & {
@@ -313,6 +313,7 @@ type MultiplierOptions = (
   symbol?: string;
 };
 
+/** A factor with a times sign: `2.5×`, spoken `2.5 times`. Typed `x` reads too. */
 export type MultiplierDisplay = { kind: 'multiplier' } & MultiplierOptions;
 
 /** A {@link MultiplierDisplay}. */
