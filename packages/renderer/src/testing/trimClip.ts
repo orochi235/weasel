@@ -75,7 +75,7 @@ export function cutsOf(path: Path, trim: StrokeTrim): { x: number; y: number }[]
     const length = lengthAtCurve(table, at);
     if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
     const { point: [x, y] } = pointAtLength(table, length);
-    return [{ x, y }];
+    return [{ x: x + (table.origin?.x ?? 0), y: y + (table.origin?.y ?? 0) }];
   });
 }
 
