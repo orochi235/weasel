@@ -136,13 +136,12 @@ export function createStorySession({
     runAction: (path) => {
       const run = schemaActionAt(story.config, path);
       if (!run) return;
-      const at = seq;
       try {
         void Promise.resolve(run({ path, config: config as Record<string, unknown>, setConfig })).catch((error: unknown) =>
-          send(fault('render', error, at)),
+          send(fault('render', error)),
         );
       } catch (error) {
-        send(fault('render', error, at));
+        send(fault('render', error));
       }
     },
   };
