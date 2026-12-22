@@ -287,8 +287,7 @@ export function styleStateFromElement(el: Element, parent: StyleState): StyleSta
   if (TRANSFORMS.has(tt)) next.textTransform = tt as TextTransform;
   const fv = cssFontVariant(el);
   if (fv) next.fontVariantCaps = fv;
-  // Empty states the language is unknown, which the run model reads as none.
-  if (el.hasAttribute('lang')) next.lang = el.lang || undefined;
+  if (el.hasAttribute('lang')) next.lang = el.lang;
   // The attribute holds the run's family; the CSS holds the face it maps to.
   const runFamily = el.getAttribute('data-font-family');
   if (runFamily !== null) next.fontFamily = runFamily;
@@ -347,7 +346,7 @@ export function toRun(text: string, style: StyleState): StyledRun {
   if (style.fontScale != null) run.fontScale = style.fontScale;
   if (style.textTransform != null) run.textTransform = style.textTransform;
   if (style.fontVariantCaps != null) run.fontVariantCaps = style.fontVariantCaps;
-  if (style.lang) run.lang = style.lang;
+  if (style.lang !== undefined) run.lang = style.lang;
   return run;
 }
 

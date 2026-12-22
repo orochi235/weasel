@@ -125,7 +125,7 @@ export function runsToDom(
     if (run.fill === null) span.style.color = '#000';
     if (run.stroke !== undefined) span.setAttribute(STROKE_ATTR, JSON.stringify(run.stroke));
     if (run.rotate != null) span.setAttribute(ROTATE_ATTR, String(run.rotate));
-    if (run.lang) span.lang = run.lang;
+    if (run.lang !== undefined) span.lang = run.lang;
     // Decoration goes on the span as an inline style rather than `<u>`/`<s>`
     // wrappers: one representation for `domToRuns` to unwrap, and one element
     // per run so the caret-offset walkers stay flat.
