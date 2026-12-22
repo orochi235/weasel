@@ -93,6 +93,10 @@ function heldRoutes(raw: ReadonlyMap<string, Vec2[]>, shown: ReadonlyMap<string,
 
 /** A router with `options` over the defaults. */
 export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
+  return createAvoidRouterWithSettlement(options, settleLabels);
+}
+
+export function createAvoidRouterWithSettlement(options: AvoidOptions, settle: typeof settleLabels): AvoidRouter {
   const opts = { ...AVOID_DEFAULTS, ...options };
   let committed = new Map<string, AvoidObstacle>();
   const keys = new Map<string, string>();
@@ -135,7 +139,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
   }
 
   /** Route `dirty` around `obstacles`, which hold `input`'s labels as they stand, and commit. */
-  function commit(input: AvoidInput, dirty: AvoidEdge[], obstacles: readonly AvoidObstacle[]): AvoidRoutes {
+  function commit(input: AvoidInput, dirty: AvoidEdge[], obstacles: readonly AvoidObstacle[], changed: boolean): AvoidRoutes {
     previews.clear();
     const index = new ObstacleIndex(obstacles, opts.clearance, opts.labelClearance);
     const limit = limitOf({ ...input, obstacles }, opts.margin);
@@ -161,9 +165,9 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       shown.set(id, full);
       if (was === null || !samePoints(was, full)) out.set(id, full.slice(1, -1));
     }
-    if (dirty.length > 0 && obstacles.some((o) => o.kind === 'label')) {
+    if (changed && obstacles.some((o) => o.kind === 'label')) {
       const held = { obstacles: input.obstacles, edges: input.edges.map((edge) => withRoute(edge, out)) };
-      const repaired = settleLabels(held, { options: opts, limit }, (edge) =>
+      const repaired = settle(held, { options: opts, limit }, (edge) =>
         edge.route === undefined ? undefined : routeOf(edge), rawOf, routeOf, bundleOf);
       for (const [id, route] of repaired) {
         const edge = byId.get(id)!;
@@ -200,7 +204,7 @@ export function createAvoidRouter(options: AvoidOptions = {}): AvoidRouter {
       // The route before nudging too, which a nudge spreads a clean connector from.
       const dirty = dirtyEdges(input.edges, keys, changed, (e) => [routeOf(e), rawOf(e)], pathless).filter((e) => e.locked !== true);
       forget(input);
-      return commit(input, dirty, obstacles);
+      return commit(input, dirty, obstacles, dirty.length > 0 || changed.ids.size > 0 || input.edges.length !== positions.size);
     },
     beginPreview() {
       previews.clear();
