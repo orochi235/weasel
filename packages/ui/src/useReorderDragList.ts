@@ -7,6 +7,7 @@ import { useKitSetting, useLatest } from '@weasel-js/react';
 import { modKey, isInControlWithin, pastDragThreshold, type EventModifiers } from '@weasel-js/gestures';
 import type { SelectModifiers, SelectPolicy } from '@weasel-js/select';
 import { holdPointer } from './holdPointer';
+import { inlineDirection } from './useRovingTabIndex';
 
 /** One row in a reorderable list. */
 export interface ReorderItem {
@@ -143,13 +144,13 @@ interface Point { x: number; y: number }
 const client = (p: Point): { clientX: number; clientY: number } => ({ clientX: p.x, clientY: p.y });
 
 /** The screen's own axis as a {@link ReorderLine}: x across a row of tabs, else y down a column. */
-function screenLine(across: boolean): ReorderLine {
+function screenLine(across: boolean, direction: 1 | -1): ReorderLine {
   return {
     row: (el) => {
       const r = el.getBoundingClientRect();
-      return across ? { start: r.left, length: r.width } : { start: r.top, length: r.height };
+      return across ? { start: direction === 1 ? r.left : -r.right, length: r.width } : { start: r.top, length: r.height };
     },
-    pointer: (client) => (across ? client.clientX : client.clientY),
+    pointer: (client) => (across ? direction * client.clientX : client.clientY),
   };
 }
 
@@ -206,11 +207,13 @@ function ghostPlacer(
 }
 
 /** The line `opts` lays its rows along. */
-const lineOf = (opts: UseReorderDragListOptions): ReorderLine => opts.line ?? screenLine(opts.axis === 'x');
+function lineOf(opts: UseReorderDragListOptions, container: HTMLElement): ReorderLine {
+  const across = opts.axis === 'x';
+  return opts.line ?? screenLine(across, across && inlineDirection(container) === 'rtl' ? -1 : 1);
+}
 
 /** The drop index for a pointer `at` along the line, for a row now at `sourceIndex`. */
-function targetIndexAt(container: HTMLElement, opts: UseReorderDragListOptions, at: number, sourceIndex: number): number {
-  const line = lineOf(opts);
+function targetIndexAt(container: HTMLElement, opts: UseReorderDragListOptions, line: ReorderLine, at: number, sourceIndex: number): number {
   const [lo, hi] = unlockedSegment(opts.items, sourceIndex);
   const mids = rowElements(container, opts).map((row) => {
     const { start, length } = line.row(row);
@@ -249,8 +252,13 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
       return at < 0 ? index : at;
     };
     // Read from the press on, so each reading of a closed line unwraps about the one before.
-    let along = lineOf(opts.current).pointer(press);
-    const targetAt = (to: Point): number => targetIndexAt(container, opts.current, along = lineOf(opts.current).pointer(client(to), along), sourceIndex());
+    const fallback = lineOf(opts.current, container);
+    let along = fallback.pointer(press);
+    const targetAt = (to: Point): number => {
+      const line = opts.current.line ?? fallback;
+      along = line.pointer(client(to), along);
+      return targetIndexAt(container, opts.current, line, along, sourceIndex());
+    };
     // Null until the press is a drag.
     let dragged: string[] | null = null;
     const ghostAt = ghostPlacer(container, opts.current, handle, from, () => dragged ?? []);
