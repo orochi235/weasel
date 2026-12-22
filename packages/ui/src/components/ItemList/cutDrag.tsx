@@ -23,6 +23,8 @@ export const CUT_MOVE_ACTION = 'list.cut.move';
 export interface CutDraggerProps extends CutDragHost {
   rootRef: RefObject<HTMLElement | null>;
   cancelRef: RefObject<(() => void) | null>;
+  /** Set to the drag in progress, which the list syncs after each render. */
+  activeRef: RefObject<CutDrag | null>;
 }
 
 /** The slot of the cut bar of `surface` that `element` is or is inside, or `null`. */
@@ -38,7 +40,6 @@ export function slotOf(surface: Element, element: Element): number | null {
 export function CutDragger(props: CutDraggerProps): null {
   const latest = useLatest(props);
   const ownsPointer = useRef(false);
-  const active = useRef<CutDrag | null>(null);
   const drags = useMemo((): ControlDrag[] => [{
     id: CUT_MOVE_ACTION,
     label: 'Move cut',
@@ -52,21 +53,21 @@ export function CutDragger(props: CutDraggerProps): null {
       ownsPointer.current = true;
       let drag: CutDrag | null = null;
       let canceled = false;
-      const { cancelRef } = latest.current;
+      const { cancelRef, activeRef } = latest.current;
       cancelRef.current = () => {
         canceled = true;
         drag?.end('cancel');
       };
       const follow = (at: { x: number; y: number }): void => {
         if (canceled) return;
-        drag ??= active.current = startCutDrag(() => latest.current, cut, inlineDirection(surface));
+        drag ??= activeRef.current = startCutDrag(() => latest.current, cut, inlineDirection(surface));
         drag.follow(at);
       };
       return {
         move: follow,
         end(how, release) {
           if (release) follow(release.at);
-          active.current = null;
+          activeRef.current = null;
           ownsPointer.current = false;
           cancelRef.current = null;
           drag?.end(how);
@@ -75,8 +76,8 @@ export function CutDragger(props: CutDraggerProps): null {
       };
     },
   }], [latest]);
-  // The owner's cuts may change mid-drag; the drag shows itself against them again after each render.
-  useLayoutEffect(() => { active.current?.sync(); });
+  const { activeRef } = props;
+  useLayoutEffect(() => () => { activeRef.current = null; }, [activeRef]);
   useControlDrags(props.rootRef, drags);
   return null;
 }
