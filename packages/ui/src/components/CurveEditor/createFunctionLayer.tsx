@@ -14,7 +14,8 @@ import type {
 import type {
   ControlPoint, CurveDomain, EndpointMode, AddPointMode, AnchorRenderCtx, CurveSettings, FillSettings, FunctionLayerOptions, FunctionLayerState,
 } from './functionLayerTypes';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import { isElement, isPrimaryPress } from '@weasel-js/gestures';
+import { fromKeyboard } from '../Menu/useContextMenu';
 import { functionHitAt, interpolationFor } from './functionCurve';
 import { anchorLookFor, functionMarks } from './functionMarks';
 import {
@@ -104,9 +105,13 @@ export function createFunctionLayer(cfg: FunctionLayerOptions = {}): CurveLayer<
     _ctx: LayerCtx,
     extra: EmptyDownArgs<FunctionLayerState>,
   ): void {
-    if (!interactive || hit.kind !== 'anchor') return;
+    if (!interactive) return;
+    const index = fromKeyboard(e)
+      ? (isElement(e.target) ? e.target.closest('[data-anchor-index]')?.getAttribute('data-anchor-index') : null)
+      : hit.kind === 'anchor' ? (hit.payload as { index: number }).index : null;
+    if (index == null) return;
     e.preventDefault();
-    const next = withoutAnchor(state, (hit.payload as { index: number }).index, rules);
+    const next = withoutAnchor(state, Number(index), rules);
     if (next) extra.commit(next);
   }
 

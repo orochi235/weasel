@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { undoKeyStep } from '@weasel-js/routing';
-import { isEditableTarget } from '@weasel-js/gestures';
+import { isEditableTarget, isElement } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import {
@@ -74,7 +74,7 @@ export interface LayeredCurveEditorProps extends HoldProps {
  */
 function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot: Plot2DHandle | null): LayerPoint | null {
   if (!fromKeyboard(e.nativeEvent)) return pointer;
-  if (!plot || !(e.target instanceof Element) || e.target === e.currentTarget) return null;
+  if (!plot || !isElement(e.target) || e.target === e.currentTarget) return null;
   const r = e.target.getBoundingClientRect();
   const at = plot.clientToPlot({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
   return { plot: at, model: plot.plotToModel(at) };

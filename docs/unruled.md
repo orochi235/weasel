@@ -6375,3 +6375,8 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): Drape measures and draws along the expanded outline, with the position
   of a cut anchor at the arc-length midpoint of its corner. Each half-cut and trimmed run maps to its
   corresponding part on the live outline.
+
+## Curve editor keyboard context menus
+
+- 2026-12-22 (the fixer's call): A keyboard context menu belongs to the layer and anchor containing the focused mark.
+  A pointer context menu goes to the topmost layer that hits the pointer.
