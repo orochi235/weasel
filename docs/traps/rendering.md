@@ -50,7 +50,7 @@ behavior went on passing for the wrong reason, twice. A clip reaching for the
 stencil wants one that is curved, not convex, or of more than 8 edges: a convex clip
 is cut on the CPU wherever the shader decides no hulls. An aligned stroke reaching
 for it wants per-vertex colors or a fill that draws through the stencil itself
-(`stencilledEvenOdd`): on any other fill it is cut on the CPU, to a convex fill's
+(`stencilledOutline`): on any other fill it is cut on the CPU, to a convex fill's
 outline or to the triangles of any other (`draw/triangleCut.ts`, both since
 2026-10-31), unless that cut would pass `MAX_TRIANGLE_CUT_WORK`. Beyond those, a run
 ends at a sixteenth texture, a ninth color matrix, nested convex clips past 16
