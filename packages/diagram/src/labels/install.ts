@@ -136,7 +136,7 @@ function changesOf(scene: Reading, summary: SceneEditSummary, seen: Seen) {
     if (shape !== undefined) shapes.push(shape);
     routes.push(...seen.routes.get(id) ?? []);
   }
-  return { touched, edges, routes, shapes };
+  return { touched: (id: string) => changed.has(id), edges, routes, shapes };
 }
 
 /** The boxes `label` stands in now and would stand in at its preference, grown by `gap`. */
