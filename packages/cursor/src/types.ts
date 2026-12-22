@@ -172,22 +172,27 @@ function reach(p: CursorPath): number {
   }
 }
 
-/**
- * True when every authored path's paint, halo included, sits inside the
- * viewBox. A clipped halo is invisible at proof size and flattens the glyph's
- * outline at cursor size.
- */
-export function haloFitsInBox(glyph: CursorGlyph): boolean {
-  let ok = true;
+/** Maximum paint overflow beyond the box, in glyph units. */
+export function cursorOverflow(glyph: CursorGlyph, lineScale: number, angle = 0): number {
+  const c = glyph.box / 2;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  let overflow = 0;
   for (const p of glyphPaths(glyph)) {
-    const margin = reach(p);
+    const margin = reach(p) * lineScale;
     walk(p.d, (x, y) => {
-      for (const v of [x, y]) {
-        if (v < margin - FIT_EPSILON || v > glyph.box - margin + FIT_EPSILON) ok = false;
-      }
-    }, () => [0, Math.PI / 2, Math.PI, -Math.PI / 2]);
+      const dx = x - c;
+      const dy = y - c;
+      overflow = Math.max(overflow, Math.abs(cos * dx - sin * dy) + margin - c,
+        Math.abs(sin * dx + cos * dy) + margin - c);
+    }, () => [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((axis) => axis - angle));
   }
-  return ok;
+  return overflow;
+}
+
+/** True when every authored path's paint, halo included, sits inside the viewBox. */
+export function haloFitsInBox(glyph: CursorGlyph): boolean {
+  return cursorOverflow(glyph, 1) <= FIT_EPSILON;
 }
 
 /**

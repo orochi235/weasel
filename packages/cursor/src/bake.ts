@@ -1,13 +1,13 @@
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, cursorOverflow, rotationFitsInBox } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 
 /** How {@link bakeCursor} renders a glyph. */
 export interface BakeOptions {
-  /** Rendered size in CSS px. Default 24, also for one that is not a finite positive number; past
+  /** Glyph box size in CSS px. The image may include extra pixels around the box to fit the halo. Default 24, also for one that is not a finite positive number; past
    *  {@link CURSOR_MAX_CSS_PX} it throws. */
   readonly size?: number;
   /** Clockwise rotation in radians about the box centre, quantized to
@@ -131,9 +131,16 @@ export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   const body = step === 0
     ? paths
     : `<g transform="rotate(${(step * 360) / CURSOR_ANGLE_STEPS} ${c} ${c})">${paths}</g>`;
+  const zoom = size / glyph.box;
+  const lineScale = weight.lineWidthScale ?? 1;
+  const pad = lineScale > 1 ? Math.ceil(cursorOverflow(glyph, lineScale, theta) * zoom) : 0;
+  const viewPad = pad / zoom;
+  const inset = Number.isFinite(viewPad) ? viewPad : 0;
+  const imageSize = inset ? size + 2 * pad : size;
+  const viewSize = glyph.box + 2 * inset;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"` +
-    ` viewBox="0 0 ${glyph.box} ${glyph.box}">${body}</svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${imageSize}" height="${imageSize}"` +
+    ` viewBox="${-inset} ${-inset} ${viewSize} ${viewSize}">${body}</svg>`;
   // The hotspot travels with the glyph. Left behind, a rotated arrow would
   // point from its tail.
   const dx = glyph.hotspot[0] - c;
@@ -141,9 +148,9 @@ export function bakeCursor(glyph: CursorGlyph, opts: BakeOptions = {}): string {
   const cos = Math.cos(theta);
   const sin = Math.sin(theta);
   // Held to the image's pixels, 0 to its width less one: rounding can carry a hotspot past the last.
-  const pixel = (v: number): number => Math.min(Math.max(0, Math.round(v)), Math.max(0, Math.ceil(size) - 1));
-  const hx = pixel(((c + cos * dx - sin * dy) / glyph.box) * size);
-  const hy = pixel(((c + sin * dx + cos * dy) / glyph.box) * size);
+  const pixel = (v: number): number => Math.min(Math.max(0, Math.round(v)), Math.max(0, Math.ceil(imageSize) - 1));
+  const hx = pixel((inset ? pad : 0) + ((c + cos * dx - sin * dy) / glyph.box) * size);
+  const hy = pixel((inset ? pad : 0) + ((c + sin * dx + cos * dy) / glyph.box) * size);
   const uri = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   return `url("${uri}") ${hx} ${hy}, ${bakeFallback(opts.fallback)}`;
 }

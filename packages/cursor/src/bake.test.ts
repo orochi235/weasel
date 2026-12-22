@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GLYPHS } from './glyphs';
 import { bakeCursor } from './bake';
 import type { CursorGlyph } from './types';
 
@@ -177,3 +178,12 @@ describe('bakeCursor rotation', () => {
     );
   });
 });
+
+it.each([[1, 7], [10, 14], [23, 25], [24, 24], [10.5, 14.5]])(
+  'fits the halo of a %spx brush ring in a %spx image', (size, imageSize) => {
+    const css = decodeURIComponent(bakeCursor(GLYPHS.brush, { size }));
+    const center = Math.round(imageSize / 2);
+    expect(css).toContain(`width="${imageSize}" height="${imageSize}"`);
+    expect(css).toContain(`") ${center} ${center}, default`);
+  },
+);
