@@ -165,10 +165,11 @@ describe('ScaleStage', () => {
   /** A stage on its own element, with a ResizeObserver whose deliveries the test makes. */
   function staged(min = 0.1) {
     let deliver: (entries: ResizeObserverEntry[]) => void = () => {};
+    const unobserve = vi.fn();
     vi.stubGlobal('ResizeObserver', class {
       constructor(cb: (entries: ResizeObserverEntry[]) => void) { deliver = cb; }
       observe() {}
-      unobserve() {}
+      unobserve = unobserve;
       disconnect() {}
     });
     const scope = document.createElement('div');
@@ -184,7 +185,7 @@ describe('ScaleStage', () => {
       stage.join(id, { el, measure, onFit: () => {} });
       return el;
     };
-    return { stage, member, resize, published: () => scope.style.getPropertyValue('--s') };
+    return { stage, member, resize, unobserve, published: () => scope.style.getPropertyValue('--s') };
   }
 
   it('publishes a scale no larger than the one that fits, and no smaller than its floor', () => {
@@ -196,6 +197,23 @@ describe('ScaleStage', () => {
     floored.member('narrow', () => ({ scale: 0.5, shared: true }));
     floored.stage.flush();
     expect(floored.published()).toBe('0.66666');
+  });
+
+  it('refits every member sharing a room and observes it until the last leaves', () => {
+    const { stage, member, resize, unobserve } = staged();
+    const first = vi.fn(() => ({ scale: 0.8, shared: true }));
+    const second = vi.fn(() => ({ scale: 0.9, shared: true }));
+    const el = member('first', first);
+    stage.join('second', { el, measure: second, onFit: () => {} });
+    stage.flush();
+    resize(el, 100);
+    expect([first.mock.calls.length, second.mock.calls.length]).toEqual([2, 2]);
+    stage.leave('second');
+    expect(unobserve).not.toHaveBeenCalled();
+    resize(el, 80);
+    expect(first).toHaveBeenCalledTimes(3);
+    stage.leave('first');
+    expect(unobserve).toHaveBeenCalledWith(el);
   });
 
   it('fits a member again when its room changed before the first observation came', () => {

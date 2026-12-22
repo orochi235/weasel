@@ -73,7 +73,7 @@ const sameFit = (a: ScaleFit, b: ScaleFit) => a.shared === b.shared && Math.abs(
  */
 export class ScaleStage implements FitScale {
   private readonly members = new Map<string, Entry>();
-  private readonly ids = new WeakMap<Element, string>();
+  private readonly ids = new Map<Element, Set<string>>();
   private readonly dirty = new Set<string>();
   private queued = false;
   private resize: ResizeObserver | null = null;
@@ -106,7 +106,7 @@ export class ScaleStage implements FitScale {
     this.host = host;
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(this.resized);
-      for (const m of this.members.values()) this.resize.observe(m.el);
+      for (const el of this.ids.keys()) this.resize.observe(el);
     }
     this.fonts = host.ownerDocument.fonts;
     this.fonts?.addEventListener?.('loadingdone', this.markAll);
@@ -124,9 +124,16 @@ export class ScaleStage implements FitScale {
 
   join<T extends ScaleFit>(id: string, { el, measure, onFit, same = sameFit }: ScaleMember<T>): void {
     const prev = this.members.get(id);
-    if (prev && prev.el !== el) this.resize?.unobserve(prev.el);
-    if (!prev || prev.el !== el) this.resize?.observe(el);
-    this.ids.set(el, id);
+    if (prev?.el !== el) {
+      if (prev) this.releaseRoom(id, prev.el);
+      let ids = this.ids.get(el);
+      if (!ids) {
+        ids = new Set();
+        this.ids.set(el, ids);
+        this.resize?.observe(el);
+      }
+      ids.add(id);
+    }
     let last: T | null = null;
     const entry: Entry = {
       el,
@@ -152,10 +159,17 @@ export class ScaleStage implements FitScale {
   leave(id: string): void {
     const m = this.members.get(id);
     if (!m) return;
-    this.resize?.unobserve(m.el);
+    this.releaseRoom(id, m.el);
     this.members.delete(id);
     this.dirty.delete(id);
     this.resolve();
+  }
+
+  private releaseRoom(id: string, el: Element): void {
+    const ids = this.ids.get(el);
+    if (!ids?.delete(id) || ids.size) return;
+    this.ids.delete(el);
+    this.resize?.unobserve(el);
   }
 
   /** Measures every member waiting on one: all reads first, then all fits heard. */
@@ -205,14 +219,17 @@ export class ScaleStage implements FitScale {
 
   private readonly resized = (entries: ResizeObserverEntry[]): void => {
     for (const entry of entries) {
-      const id = this.ids.get(entry.target);
-      const m = id === undefined ? undefined : this.members.get(id);
-      if (!m) continue;
+      const ids = this.ids.get(entry.target);
+      if (!ids) continue;
       const size = `${entry.contentRect.width}x${entry.contentRect.height}`;
-      // The first observation can come after the box changed from the size it was measured at.
-      const moved = m.observed === undefined ? clientSizeOf(m.el) !== m.measuredAt : m.observed !== size;
-      if (moved) this.dirty.add(id!);
-      m.observed = size;
+      for (const id of ids) {
+        const m = this.members.get(id);
+        if (!m) continue;
+        // The first observation can come after the box changed from the size it was measured at.
+        const moved = m.observed === undefined ? clientSizeOf(m.el) !== m.measuredAt : m.observed !== size;
+        if (moved) this.dirty.add(id);
+        m.observed = size;
+      }
     }
     this.flush();
   };
