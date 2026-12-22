@@ -11,7 +11,7 @@ import type { Rect } from '@weasel-js/geom';
 
 type Built = {
   id: string; parent?: string | null; pose: Rect;
-  data: { diagram?: { outline?: unknown }; text?: string; bodyRow?: number; bodyAside?: true };
+  data: { diagram?: { outline?: unknown; header?: { height: number } }; text?: string; bodyRow?: number; bodyAside?: true };
 };
 
 /** Roughly a 12px sans-serif's advance, and `canvasMeasure`'s line height, so a row too narrow for its text shows. */
@@ -61,9 +61,13 @@ function expectStencilBuilds(stencil: DiagramStencil): void {
   expect(body!.pose, stencil.id).toMatchObject(stencil.size);
   const declared = stencil.rows ?? [{ kind: 'label', text: '' }];
   expect(rows.length, `${stencil.id} builds one node per text row`).toBe(textNodeCount(declared));
-  const content = contentBox(outline, body!.pose);
+  const bounds = body!.pose;
+  const headerHeight = declared[0]?.kind === 'header' ? body!.data.diagram?.header?.height ?? 0 : 0;
+  const header = { ...bounds, height: headerHeight };
+  const content = contentBox(outline, { ...bounds, y: bounds.y + headerHeight, height: bounds.height - headerHeight });
   for (const row of rows) {
-    expect(inside(row.pose, content), `${stencil.id}'s row`).toBe(true);
+    const area = declared[0]?.kind === 'header' && row.data.bodyRow === 0 ? header : content;
+    expect(inside(row.pose, area), `${stencil.id}'s row`).toBe(true);
     const source = row.data.bodyRow === undefined ? undefined : declared[row.data.bodyRow];
     const style = source !== undefined && 'style' in source ? source.style ?? {} : {};
     expect(measure(row.data.text ?? '', style).width, `${stencil.id}'s row text`).toBeLessThanOrEqual(row.pose.width);
