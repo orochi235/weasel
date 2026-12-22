@@ -20,7 +20,7 @@ export interface EditedNode {
   readonly style: ResolvedTextStyle;
   /** An edit already open in another container: its overlay's content and its draft, which the new overlay takes
    *  over in place of the node's text. */
-  readonly carried?: { readonly content: DocumentFragment; readonly draft: EditDraft };
+  readonly carried?: { readonly content: DocumentFragment; readonly draft: EditDraft; readonly hadFocus: boolean };
 }
 
 /** Where the node is on screen now, and the style the edit holds it in, read each time the overlay is placed. */
@@ -91,13 +91,15 @@ export function openEditOverlay(
     releaseOnLoad(hold, onLoad);
   }
 
-  const range = openingRange(overlay, caret);
-  // Focus first, then place the caret: focusing an editable host itself
-  // moves the selection (jsdom collapses to the start; browsers vary).
-  boxes.scroller.focus();
-  const sel = selectionIn(overlay);
-  if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
-  else { sel?.removeAllRanges(); sel?.addRange(range); }
+  if (!node.carried || node.carried.hadFocus) {
+    const range = openingRange(overlay, caret);
+    // Focus first, then place the caret: focusing an editable host itself
+    // moves the selection (jsdom collapses to the start; browsers vary).
+    boxes.scroller.focus();
+    const sel = selectionIn(overlay);
+    if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
+    else { sel?.removeAllRanges(); sel?.addRange(range); }
+  }
 
   return {
     overlay, boxes, draft, place,
