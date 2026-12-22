@@ -102,12 +102,13 @@ export function measureTrack(spec: ArcTrackSpec, probe: Point, stations: number)
   const shape = arcShape(spec);
   const run = trackRun(shape);
   const n = Math.max(2, Math.round(stations));
+  const intervals = shape.closed ? n : n - 1;
   return {
     spec,
     shape,
     run,
     sweep: sweepOf(spec),
-    stations: Array.from({ length: n }, (_, i) => ({ g: i / (n - 1), ...run.at(i / (n - 1)) })),
+    stations: Array.from({ length: n }, (_, i) => ({ g: i / intervals, ...run.at(i / intervals) })),
     probe,
     onShape: shape.nearest(probe),
     onShapeOpen: shape.nearest(probe, { open: true }),

@@ -25,3 +25,9 @@ test('nearby bearings keep their short sweep', () => {
   const m = measureTrack(specFromHandles(h, 'cw'), h.probe, 7);
   expect(m.sweep).toBeCloseTo(0.382);
 });
+
+test('closed tracks space stations evenly around the seam', () => {
+  const center = { x: 280, y: 236 };
+  const m = measureTrack({ center, radius: 150, start: 0, end: 0 }, center, 7);
+  expect(m.stations.map(({ g }) => g)).toEqual(Array.from({ length: 7 }, (_, i) => i / 7));
+});
