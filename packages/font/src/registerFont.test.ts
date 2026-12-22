@@ -146,12 +146,14 @@ describe('registerFont', () => {
   it.each([true, false])('follows the replacement when it succeeds=%s', async (succeeds) => {
     const stub = vi.mocked(global.fetch);
     const answer = stub.getMockImplementation()!;
-    const stale = Promise.withResolvers<void>();
-    const active = Promise.withResolvers<void>();
+    let releaseStale!: () => void;
+    let releaseActive!: () => void;
+    const stale = new Promise<void>((resolve) => { releaseStale = resolve; });
+    const active = new Promise<void>((resolve) => { releaseActive = resolve; });
     stub.mockImplementation((url, init) => {
       const path = String(url);
-      if (path.startsWith('/a')) return stale.promise.then(() => answer(url, init));
-      return active.promise.then(() => {
+      if (path.startsWith('/a')) return stale.then(() => answer(url, init));
+      return active.then(() => {
         if (!succeeds) throw new Error('replacement failed');
         return answer(url, init);
       });
@@ -164,15 +166,15 @@ describe('registerFont', () => {
     const replacement = registerFont('inter', {}, '/b.json', '/b.png', { replace: true });
     const outcomes = Promise.allSettled([original, family, variant, replacement]);
     if (succeeds) {
-      stale.resolve();
+      releaseStale();
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(settled).not.toHaveBeenCalled();
-      active.resolve();
+      releaseActive();
       expect((await outcomes).map((result) => result.status)).toEqual(Array(4).fill('fulfilled'));
     } else {
-      active.resolve();
+      releaseActive();
       await expect(replacement).rejects.toThrow('replacement failed');
-      stale.resolve();
+      releaseStale();
       expect((await outcomes).map((result) => result.status)).toEqual(Array(4).fill('rejected'));
     }
   });
