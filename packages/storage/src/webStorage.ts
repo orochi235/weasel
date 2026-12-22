@@ -1,3 +1,4 @@
+import { createPart } from '@weasel-js/registry';
 import { jsonLossWarner, parse, sameStored, toJson } from './json';
 import type { SyncStorageAdapter } from './types';
 
@@ -111,7 +112,7 @@ export const sessionStorageAdapter: SyncStorageAdapter = session.adapter;
 /** A store shaped like `localStorage`, as much of it as {@link readLocal} and {@link writeLocal} use. */
 export type StorageArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const areaWarnings = new WeakMap<StorageArea, ReturnType<typeof jsonLossWarner>>();
+const areaWarner = createPart((_area: StorageArea) => jsonLossWarner('Web Storage'));
 
 /** The value `localStorageAdapter` holds under `key`, read now, for a setting a first render needs: `undefined` when
  *  there is none, or where the browser refuses storage. Text stored as plain text, not JSON, reads back as itself,
@@ -137,9 +138,7 @@ export function writeLocal(key: string, value: unknown, area?: StorageArea): boo
     else if (area) {
       if (value === undefined) area.removeItem(key);
       else area.setItem(key, toJson(value));
-      const warn = areaWarnings.get(area) ?? jsonLossWarner('Web Storage');
-      areaWarnings.set(area, warn);
-      warn(key, value);
+      areaWarner(area)(key, value);
     }
     return true;
   } catch {
