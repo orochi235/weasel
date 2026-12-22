@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
   useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -19,7 +20,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
+import { BOX_COLORS, addBox, canAddBox, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -59,6 +60,8 @@ const FEATURES = [outline, del, duplicate, group, nudge];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
+const MIN_STAGE_WIDTH = 160;
+const SEAM_WIDTH = 4;
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -128,7 +131,7 @@ function StoatEditor() {
     label: 'Add box',
     icon: icon('ui:add'),
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
@@ -140,8 +143,28 @@ function StoatEditor() {
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
   // The sidebar's width, which the seam beside it sets.
+  const body = useRef<HTMLDivElement>(null);
+  const { width: bodyWidth } = useElementSize(body);
   const [side, setSide] = useState(260);
+  const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
+  const sideWidth = Math.min(side, sideMax);
   const color = colorIndexOf(scene, ID.start);
+  const canColorStart = canSetBoxColor(scene, ID.start);
+  const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
+  const previewColor = (index: number) => {
+    if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
+    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+    setBoxColor(scene, ID.start, BOX_COLORS[index]);
+  };
+  const finishColor = (cancel: boolean) => {
+    const edit = colorEdit.current;
+    colorEdit.current = null;
+    if (edit?.isActive()) {
+      if (cancel) edit.cancel();
+      else edit.commit();
+    }
+    scene.history.seal();
+  };
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -179,13 +202,15 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
           <Slider
             className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
+            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+            disabled={canColorStart !== true}
+            disabledReason={canColorStart === true ? undefined : canColorStart}
+            thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
+            onInput={([thumb]) => previewColor(thumb.value)}
+            onChange={() => finishColor(false)}
+            onCancel={() => finishColor(true)}
           />
         </Field>
         <Field orientation="row" label="Grid">
@@ -202,7 +227,7 @@ function StoatEditor() {
         </Bar.Readout>
       </Bar>
       {/* --8<-- [start:scene-canvas] */}
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         <div className="stoat-main">
           <div className="stoat-stage">
             <SceneCanvas
@@ -227,8 +252,8 @@ function StoatEditor() {
         </div>
         {/* --8<-- [end:scene-canvas] */}
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>
