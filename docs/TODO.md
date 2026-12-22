@@ -878,6 +878,15 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P3) [agent] A turned group under a non-uniformly scaled container loses the shear (scour kernel3d_2 D16).**
+  `composePose3` multiplies scales axis by axis and keeps the child's own axes, so under a container flattened on y, a
+  group turned 90° about z carries the zero on its own y, and its children's local x offsets still move them along world
+  y, out of the flat plane. Give `Pose3` an optional linear part, as a 2D pose carries `transform`, so composition is
+  exact; it reaches `poseMatrix`, bounds, picking, decompose, interpolation, and serialization, and the composePose3
+  comment and 3D reference that say children "compose flat along that axis" get corrected with it. Closes when a
+  property test finds `worldPoseOf`'s matrix equal to the product of the chain's matrices under arbitrary non-uniform
+  scales and turns.
+
 - **(P3) [agent] A pin warp's smooth map never folds a squeezed strip (scour geom.warp D19).** `vertexDerivatives`
   (geom `warp/cloughTocher.ts`) gives each vertex the area-weighted mean of its triangles' derivatives, which overshoots a
   strongly squeezed strip's own slope: an edge with chord slope 0.01 and end derivatives 0.5 has a negative cubic
