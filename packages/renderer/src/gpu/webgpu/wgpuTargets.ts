@@ -1,3 +1,4 @@
+import { deviceIsLost } from './deviceLoss';
 /** Render targets on a WebGPU device: offscreen ones, the canvas's, the
  *  resolve out of a multisampled one, and reading ids and the canvas back. Rects arrive
  *  counted from the bottom-left, as the layer counts them, and are turned
@@ -273,28 +274,44 @@ export function encodeReadTexture(
   const copyRows = texture ? Math.min(texture.height, from.y + rows) - y0 : 0;
   if (copyWidth <= 0 || copyRows <= 0 || !texture) return () => Promise.resolve(new Uint8Array(width * rows * 4));
   const stride = Math.ceil((copyWidth * 4) / 256) * 256;
-  const buffer = device.createBuffer({ size: stride * copyRows, usage: BufferUsage.COPY_DST | BufferUsage.MAP_READ });
-  encoder.copyTextureToBuffer(
-    { texture, origin: [x0, y0] }, { buffer, bytesPerRow: stride, rowsPerImage: copyRows }, [copyWidth, copyRows],
-  );
+  const rowsPerBand = Math.floor(device.limits.maxBufferSize / stride);
+  if (rowsPerBand < 1) throw new RangeError('weasel: a texture readback row exceeds the WebGPU buffer size limit');
+  const bands: { buffer: GPUBuffer; start: number; count: number }[] = [];
+  try {
+    for (let start = 0; start < copyRows; start += rowsPerBand) {
+      const count = Math.min(rowsPerBand, copyRows - start);
+      const buffer = device.createBuffer({ size: stride * count, usage: BufferUsage.COPY_DST | BufferUsage.MAP_READ });
+      bands.push({ buffer, start, count });
+      encoder.copyTextureToBuffer(
+        { texture, origin: [x0, y0 + start] }, { buffer, bytesPerRow: stride, rowsPerImage: count }, [copyWidth, count],
+      );
+    }
+  } catch (error) {
+    for (const { buffer } of bands) buffer.destroy();
+    throw error;
+  }
   return async () => {
-    const out = new Uint8Array(width * rows * 4);
     try {
-      await buffer.mapAsync(MapMode.READ);
-    } catch {
-      // The device was lost: nothing was drawn, as GL reads nothing back from a lost context.
-      buffer.destroy();
+      const out = new Uint8Array(width * rows * 4);
+      const column = (x0 - from.x) * 4;
+      for (const { buffer, start, count } of bands) {
+        await buffer.mapAsync(MapMode.READ);
+        try {
+          const mapped = new Uint8Array(buffer.getMappedRange());
+          for (let row = 0; row < count; row++) {
+            const into = rows - 1 - (y0 - from.y + start + row);
+            out.set(mapped.subarray(row * stride, row * stride + copyWidth * 4), into * width * 4 + column);
+          }
+        } finally {
+          buffer.unmap();
+        }
+      }
       return out;
+    } catch (error) {
+      if (deviceIsLost(device)) return new Uint8Array(width * rows * 4);
+      throw error;
+    } finally {
+      for (const { buffer } of bands) buffer.destroy();
     }
-    const mapped = new Uint8Array(buffer.getMappedRange());
-    // Read top-down; the layer's rows run bottom-up.
-    const column = (x0 - from.x) * 4;
-    for (let row = 0; row < copyRows; row++) {
-      const into = rows - 1 - (y0 - from.y + row);
-      out.set(mapped.subarray(row * stride, row * stride + copyWidth * 4), into * width * 4 + column);
-    }
-    buffer.unmap();
-    buffer.destroy();
-    return out;
   };
 }
