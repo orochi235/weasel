@@ -4,7 +4,7 @@ import { activeNear } from './focusNear';
 import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
 
-const EDITABLE = '[contenteditable]:not([contenteditable="false"])';
+const EDITABLE = '[contenteditable]';
 const TABBABLE = `a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [tabindex], ${EDITABLE}`;
 
 
@@ -19,8 +19,21 @@ const inClosedDetails = (el: HTMLElement): boolean => {
 };
 
 /** Whether `el` is an editing host: editable, under nothing editable that would make it part of a larger host. */
-const isEditingHost = (el: HTMLElement): boolean =>
-  el.matches(EDITABLE) && el.parentElement?.closest('[contenteditable]')?.matches(EDITABLE) !== true;
+const editability = (el: Element): boolean | undefined => {
+  const value = el.getAttribute('contenteditable')?.toLowerCase();
+  if (value === '' || value === 'true' || value === 'plaintext-only') return true;
+  if (value === 'false') return false;
+  return undefined;
+};
+
+const isEditingHost = (el: HTMLElement): boolean => {
+  if (editability(el) !== true) return false;
+  for (let parent = el.parentElement?.closest(EDITABLE); parent; parent = parent.parentElement?.closest(EDITABLE)) {
+    const editable = editability(parent);
+    if (editable !== undefined) return !editable;
+  }
+  return true;
+};
 
 /** A player showing its controls and an editing host take a Tab stop, though `tabIndex` reads -1 for either with
  *  no `tabindex`. */
