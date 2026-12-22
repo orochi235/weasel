@@ -46,12 +46,21 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
+const boxesOf = (scene: StoatScene) => scene.renderOrderNodes().filter((node) => node.data.role === 'box');
+
+export function canRecolor(scene: StoatScene): true | string {
+  return !boxesOf(scene).some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+}
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
-  const changes = boxes.map((box, i) => {
+  if (canRecolor(scene) !== true) return;
+  const boxes = boxesOf(scene);
+  const changes = boxes.flatMap((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
-    return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });
+    return box.data.role === 'box' && before.data.role === 'box'
+      ? [ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } })]
+      : [];
   });
   scene.applyBatch(changes, 'Recolor', defaultCommitAdapter(scene));
 }
