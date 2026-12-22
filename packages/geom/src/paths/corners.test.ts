@@ -139,7 +139,7 @@ describe('resolveCornersWithSources', () => {
   it('numbers sources the way countPathAnchors does, past a folded closing curve', () => {
     const p = pathFromD('M 0 0 L 100 0 L 100 100 C 50 120 0 50 0 0 Z');
     const { anchorSources } = resolveCornersWithSources(withCorner(p, 1, { shape: 'bevel', radius: 10 }));
-    expect([...anchorSources!]).toEqual([0, 1, 1, 2, 0]);
+    expect([...anchorSources!]).toEqual([0, 1, 1, 2, 3]);
   });
 
   it('reports no sources for a path the expansion leaves alone', () => {

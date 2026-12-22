@@ -16,6 +16,7 @@ import { createPart } from '@weasel-js/registry';
 /** One segment as a cubic; a line has its controls on its ends. */
 export interface Seg {
   line: boolean;
+  source?: number;
   p0: Point; c1: Point; c2: Point; p3: Point;
 }
 
@@ -37,8 +38,8 @@ export interface Contour {
   /** Flat index of a last anchor dropped for sitting on `anchors[0]` with a straight
    *  closing line, which a corner spec may name in place of `first`. */
   twin?: number;
-  /** The source, as in `sources`, of the command that drew the closing line ending on {@link twin}. */
-  twinSource?: number;
+  /** Source anchors that own cuts, including a closing twin at an implicit start. */
+  cornerSources: number[];
 }
 
 const lineSeg = (a: Point, b: Point): Seg => ({ line: true, p0: a, c1: a, c2: b, p3: b });
@@ -59,21 +60,23 @@ export function decodeContours(path: PolygonPath): Contour[] {
   let drawn = 0;
   const last = (): Point => cur!.anchors[cur!.anchors.length - 1];
   const push = (p: Point, seg: Seg): void => {
+    seg.source = drawn;
     cur!.segs.push(seg);
     cur!.anchors.push(p);
+    cur!.cornerSources.push(drawn);
     cur!.sources.push(drawn++);
     flat++;
   };
   forEachSegment(commands, coords, (cmd, ci, px, py, _i, opens) => {
     if (opens) {
       if (cur) out.push(cur);
-      cur = { anchors: [{ x: px, y: py }], segs: [], closed: false, first: flat - 1, sources: [drawn], implicit: true };
+      cur = { anchors: [{ x: px, y: py }], segs: [], closed: false, first: flat - 1, sources: [drawn], cornerSources: [drawn], implicit: true };
     }
     const at = (k: number): Point => ({ x: coords[ci + k], y: coords[ci + k + 1] });
     switch (cmd) {
       case PATH_M:
         if (cur) out.push(cur);
-        cur = { anchors: [at(0)], segs: [], closed: false, first: flat++, sources: [drawn++] };
+        cur = { anchors: [at(0)], segs: [], closed: false, first: flat++, sources: [drawn], cornerSources: [drawn++] };
         break;
       case PATH_L:
         push(at(0), lineSeg(last(), at(0)));
@@ -108,11 +111,12 @@ function closeContour(c: Contour, unfold: () => void): void {
   const line = n > 1 && c.segs[n - 2].line;
   if (n > (line ? 2 : 1) && end.x === a0.x && end.y === a0.y) {
     c.anchors.pop();
-    const source = c.sources.pop();
+    const source = c.sources.pop()!;
+    c.cornerSources.pop();
     // The anchor walkers fold a closing curve and keep a closing line's end as an anchor of its own.
     if (line) {
       c.twin = c.first + n - 1;
-      c.twinSource = source;
+      if (c.implicit) c.cornerSources[0] = source;
     } else unfold();
     return;
   }

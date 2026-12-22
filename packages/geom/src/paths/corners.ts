@@ -272,16 +272,18 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
   const n = c.anchors.length;
   const spans = c.segs.map((_s, k) => segSpan(c, cuts, k));
   const start = c.closed && c.segs.length > 0 ? pointAt(c.segs[0], spans[0][0]) : c.anchors[0];
-  b.src = c.sources[0];
+  b.src = cuts[0]?.trim ? c.cornerSources[0] : c.sources[0];
   b.moveTo(start.x, start.y);
   c.segs.forEach((seg, k) => {
     const [t0, t1] = spans[k];
-    // Both the run up to the next anchor and the cut at it belong to that anchor; an explicit closing line's run is
-    // its own, and is drawn rather than left to the close so that its source survives.
-    const explicitClose = k === n - 1 && c.twinSource !== undefined;
-    b.src = explicitClose ? c.twinSource! : c.sources[(k + 1) % n];
-    const closing = c.closed && k === n - 1 && !(cuts[0]?.spec && cuts[0].trim > 0);
-    if (t1 > t0 && !(closing && seg.line && !explicitClose)) {
+    const next = (k + 1) % n;
+    const explicitClose = c.closed && next === 0 && seg.source !== undefined && seg.source !== c.cornerSources[0];
+    b.src = seg.source ?? c.sources[next];
+    const closing = c.closed && next === 0 && !cuts[0]?.trim;
+    if (explicitClose && t1 <= t0) {
+      const p = pointAt(seg, t1);
+      b.lineTo(p.x, p.y);
+    } else if (t1 > t0 && !(closing && seg.line && seg.source === undefined)) {
       if (seg.line) {
         const p = pointAt(seg, t1);
         b.lineTo(p.x, p.y);
@@ -292,7 +294,7 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
     }
     const at = cutAfter(c, cuts, spans, k);
     if (!at) return;
-    b.src = c.sources[(k + 1) % n];
+    b.src = c.cornerSources[next];
     const pieces = [...at.pieces];
     // A closing line that ends where the contour started is drawn by the close.
     if ((k + 1) % n === 0 && pieces.at(-1)?.kind === 'line') pieces.pop();
