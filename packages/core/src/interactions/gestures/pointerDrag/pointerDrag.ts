@@ -27,7 +27,11 @@ const dropZones = createHolds<DropZone>((zone) => () => {
 
 /** The innermost zone under the point in `doc` that accepts `kind`. */
 function findZone(doc: Document, x: number, y: number, kind: string): DropZone | null {
-  const el = doc.elementFromPoint(x, y);
+  const ghost = activeDrag?.ghost;
+  let el = doc.elementFromPoint(x, y);
+  if (el && ghost?.contains(el)) {
+    el = doc.elementsFromPoint(x, y).find((hit) => !ghost.contains(hit)) ?? null;
+  }
   if (!el) return null;
   let best: DropZone | null = null;
   for (const z of dropZones.keys()) {
@@ -174,7 +178,7 @@ function afterRelease(target: Element, pointerId: number, guard: () => void): vo
 }
 
 /** Options for `useDragHandle`; supply `createGhost` to override the default DOM-clone ghost. The ghost is given
- *  `pointer-events: none`, so the drop zone under it is found. */
+ *  `pointer-events: none`. Drop-zone lookup also skips any hit-testable descendants. */
 export interface DragHandleOptions {
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
 }
