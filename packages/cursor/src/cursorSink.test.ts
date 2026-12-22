@@ -208,3 +208,13 @@ describe('createCursorSink', () => {
     expect(painted.getOverride()).toBe('none');
   });
 });
+
+it('clears the first painted override from a synchronous subscriber', () => {
+  const { el, painted, sink } = harness('help');
+  painted.subscribe(() => {
+    if (painted.getOverride() === ring) sink.setOverride(null);
+  });
+  sink.setOverride(ring);
+  expect(painted.getOverride()).toBeNull();
+  expect(el.style.cursor).toBe('help');
+});

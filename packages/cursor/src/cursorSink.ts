@@ -91,8 +91,9 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
       const prior = ownsBase ? null : paintedOverride && now === paintedOverride.wrote ? paintedOverride.prior : now;
       // A CSS override silences the layer too, or a painted base keeps drawing
       // under the native cursor.
-      painted.setOverride(override.kind === 'painted' ? override : 'none');
-      paintedOverride = { wrote: painted.getOverride(), prior };
+      const wrote = override.kind === 'painted' ? override : 'none';
+      paintedOverride = { wrote, prior };
+      painted.setOverride(wrote);
     } else if (ownsBase || paintedOverride) {
       dropOverride(painted);
     }
