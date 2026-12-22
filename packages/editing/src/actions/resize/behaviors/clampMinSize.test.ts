@@ -105,3 +105,13 @@ describe('clampToMinSizeKeepingAspect', () => {
     expect(out.x + out.width / 2).toBe(50);
   });
 });
+
+it.each([
+  [{ width: 0, height: 100 }, { width: 5, height: 50 }, { width: 20, height: 50 }],
+  [{ width: 100, height: 0 }, { width: 50, height: 5 }, { width: 50, height: 20 }],
+])('clamps a reopened flat box independently on each axis', (start, asked, expected) => {
+  const origin = { x: 0, y: 0, ...start };
+  const pose = { x: 0, y: 0, ...asked };
+  expect(clampToMinSizeKeepingAspect(pose, { x: 'min', y: 'min' }, { width: 20, height: 20 }, origin))
+    .toEqual({ x: 0, y: 0, ...expected });
+});
