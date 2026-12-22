@@ -34,7 +34,7 @@ export function createGlobalsTarget(root: HTMLElement, scope: string): GlobalsTa
       style = null;
       const ran = undos;
       undos = [];
-      for (const undo of ran) undo();
+      for (const undo of ran.reverse()) undo();
     },
   };
 }
