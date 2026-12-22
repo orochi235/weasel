@@ -3,7 +3,7 @@ import { useLatest, useVisibleRaf, watchResize } from '@weasel-js/react';
 import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuRect } from '@weasel-js/menu';
 import type { OpenMenu } from '@weasel-js/routing';
 import { inlineDirection } from '../../useRovingTabIndex';
-import { blockFrame, clientToBlock, containingBlock, rectInLocalUnits } from '../../overlays/blockFrame';
+import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, rectInLocalUnits } from '../../overlays/blockFrame';
 import { byIdNear, viewOf } from './menuDom';
 
 export function usePanelPlacement(
@@ -86,16 +86,15 @@ function placePanel(el: HTMLElement, bounds: MenuRect, open: OpenMenu, under: Me
   const style = el.style;
   if (style.getPropertyValue('--menu-max-width') !== maxWidth) style.setProperty('--menu-max-width', maxWidth);
   if (style.getPropertyValue('--menu-max-height') !== maxHeight) style.setProperty('--menu-max-height', maxHeight);
-  const across = { x: el.offsetWidth * frame.scaleX, y: el.offsetWidth * (frame.skewY ?? 0) };
-  const down = { x: el.offsetHeight * (frame.skewX ?? 0), y: el.offsetHeight * frame.scaleY };
-  const size = { width: Math.abs(across.x) + Math.abs(down.x), height: Math.abs(across.y) + Math.abs(down.y) };
+  const drawn = rectInClientUnits(new DOMRect(0, 0, el.offsetWidth, el.offsetHeight), frame);
+  const size = { width: drawn.width, height: drawn.height };
   const dir = open.dir ?? inlineDirection(el);
   const at = row ? placeSubmenu(size, row, bounds, dir)
     : under ? placeMenuUnder(size, under, bounds, open.side, dir)
       : placeMenu(size, open.client, bounds, dir);
   const own = clientToBlock({
-    x: at.x - Math.min(0, across.x) - Math.min(0, down.x),
-    y: at.y - Math.min(0, across.y) - Math.min(0, down.y),
+    x: at.x - (drawn.left - frame.left),
+    y: at.y - (drawn.top - frame.top),
   }, frame);
   const left = `${own.x}px`;
   const top = `${own.y}px`;

@@ -2,7 +2,7 @@ import { isContainingBlock } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockForChildOf, blockFrame, containingBlock, isScaled, realRect, rectInLocalUnits, zoomOf, type BlockFrame } from './blockFrame';
+import { blockForChildOf, blockFrame, containingBlock, isScaled, rectInClientUnits, rectInLocalUnits, zoomOf, type BlockFrame } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -50,19 +50,15 @@ function visibleRegion(block: Element): Region {
     const paint = /paint|strict|content/.test(style.contain ?? '') || (visibility !== '' && visibility !== 'visible');
     const clipX = paint || style.overflowX !== 'visible';
     const clipY = paint || style.overflowY !== 'visible';
-    if ((clipX || clipY) && isHtmlElement(at) && at.offsetWidth > 0 && at.offsetHeight > 0) {
-      const rect = realRect(at);
-      const sx = rect.width / at.offsetWidth;
-      const sy = rect.height / at.offsetHeight;
+    if ((clipX || clipY) && isHtmlElement(at)) {
+      const padding = rectInClientUnits(new DOMRect(at.clientLeft, at.clientTop, at.clientWidth, at.clientHeight), blockFrame(at));
       if (clipX) {
-        const left = rect.left + at.clientLeft * sx;
-        seen.left = Math.max(seen.left, left);
-        seen.right = Math.min(seen.right, left + at.clientWidth * sx);
+        seen.left = Math.max(seen.left, padding.left);
+        seen.right = Math.min(seen.right, padding.right);
       }
       if (clipY) {
-        const top = rect.top + at.clientTop * sy;
-        seen.top = Math.max(seen.top, top);
-        seen.bottom = Math.min(seen.bottom, top + at.clientHeight * sy);
+        seen.top = Math.max(seen.top, padding.top);
+        seen.bottom = Math.min(seen.bottom, padding.bottom);
       }
     }
     const parent = drawnParentOf(at);

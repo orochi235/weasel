@@ -148,6 +148,22 @@ export function clientToBlock(point: { x: number; y: number }, frame: BlockFrame
   return { x: own.x - frame.insetLeft, y: own.y - frame.insetTop };
 }
 
+/** The client bounds of a block-local rectangle, including the visual offset from its mapped origin. */
+export function rectInClientUnits(rect: DOMRectReadOnly, frame: BlockFrame): DOMRect {
+  const skewX = frame.skewX ?? 0;
+  const skewY = frame.skewY ?? 0;
+  const acrossX = frame.scaleX * rect.width;
+  const acrossY = skewY * rect.width;
+  const downX = skewX * rect.height;
+  const downY = frame.scaleY * rect.height;
+  return new DOMRect(
+    frame.left + frame.scaleX * rect.x + skewX * rect.y + Math.min(0, acrossX) + Math.min(0, downX),
+    frame.top + skewY * rect.x + frame.scaleY * rect.y + Math.min(0, acrossY) + Math.min(0, downY),
+    Math.abs(acrossX) + Math.abs(downX),
+    Math.abs(acrossY) + Math.abs(downY),
+  );
+}
+
 /** The bounds of a client rect mapped into block px, relative to the supplied origin. */
 export function rectInLocalUnits(rect: DOMRectReadOnly, x: number, y: number, frame: BlockFrame): DOMRect {
   const origin = inverseOffset(rect.left - x, rect.top - y, frame);
