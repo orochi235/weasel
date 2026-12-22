@@ -49,6 +49,10 @@ function sizedOf(text: AlongText['text'], t: AlongText): { runs: Sized[]; w: num
   return { runs, w: x };
 }
 
+export function alongTextWidth(text: string, size: number, font: string): number {
+  return [...text].reduce((width, glyph) => width + textWidth(glyph, size, font), 0);
+}
+
 /** The transform standing text on `track` at fraction `f`, turned to its heading there, read upright. */
 function standingAt(track: TrackShape, f: number, flip: boolean): Placed['transform'] {
   const { point, tangent } = track.at(f);
@@ -82,7 +86,8 @@ export function textAlong(track: TrackShape, mid: number, t: AlongText): DrawCom
   const placed: Placed[] = [];
   let x = lead;
   for (const l of letters) {
-    placed.push({ ...l, transform: standingAt(track, run.at(x + l.w / 2), run.flip) });
+    const f = run.at(x + l.w / 2);
+    if (f >= 0 && f <= 1) placed.push({ ...l, transform: standingAt(track, f, run.flip) });
     x += l.w;
   }
   return drawPlaced(placed, t);

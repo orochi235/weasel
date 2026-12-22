@@ -3,12 +3,11 @@ import type { LoupeMode } from '@weasel-js/loupe';
 import { solidFill } from '@weasel-js/paint';
 import type { HudDrawCtx, HudPointerEvent, Widget } from '../widget';
 import type { WindowWidget } from '../widgets/window/window';
-import { textWidth } from '../menu/textWidth';
 import { lensTone } from './lensTone';
 import { iconCommands, type GlyphSource } from '../glyph';
 import type { IconSpec } from '@weasel-js/icons';
 import { BAND, bandPath, ringBoundsOf, rimTrackIn } from './rimTracks';
-import { runAlong, textAlong } from './textAlong';
+import { alongTextWidth, runAlong, textAlong } from './textAlong';
 import { mat3 } from '@weasel-js/geom';
 
 const SEGMENTS: readonly { mode: LoupeMode; label: string }[] = [
@@ -69,9 +68,13 @@ export function createModeSwitch(id: string, host: ModeSwitchHost): Widget {
         const { from, to } = segmentLimits(i);
         const mid = (from + to) / 2;
         const color = lensTone(t, on ? '--wzl-accent-fg' : '--wzl-fg');
-        const spec = host.icons ? host.modeIcons?.[s.mode] : undefined;
-        const lead = spec ? ICON_PX + ICON_GAP : 0;
-        const text = { text: s.label, fontFamily: ctx.defaultFont, fontSize: LABEL_PX, color, lead };
+        const available = shape.length * (to - from);
+        const spec = host.icons && ICON_PX <= available ? host.modeIcons?.[s.mode] : undefined;
+        const widthOf = (label: string) => alongTextWidth(label, LABEL_PX, ctx.defaultFont);
+        const reserve = spec ? ICON_PX + ICON_GAP : 0;
+        const caption = [s.label, s.label.slice(0, 1)].find((label) => widthOf(label) + reserve <= available) ?? '';
+        const lead = caption ? reserve : spec ? ICON_PX : 0;
+        const text = { text: caption, fontFamily: ctx.defaultFont, fontSize: LABEL_PX, color, lead };
         const out: DrawCommand[] = [{
           kind: 'path', path: bandPath(shape, from, to),
           fill: solidFill(lensTone(t, fill)),
@@ -79,7 +82,7 @@ export function createModeSwitch(id: string, host: ModeSwitchHost): Widget {
         }];
         if (spec) {
           // The icon leads the caption along the arc, turned to the track's heading where it stands.
-          const run = runAlong(shape, mid, lead + textWidth(s.label, LABEL_PX, ctx.defaultFont));
+          const run = runAlong(shape, mid, lead + widthOf(caption));
           const { point, tangent } = shape.at(run.at(ICON_PX / 2));
           const turn = Math.atan2(tangent.y, tangent.x) + (run.flip ? Math.PI : 0);
           const cos = Math.cos(turn), sin = Math.sin(turn);
