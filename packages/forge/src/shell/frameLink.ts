@@ -16,7 +16,7 @@ import type { AnswerBook } from './answers';
 import { isForgePath, storyConfig } from './globals';
 import { forgetFrameScroll, reportFrameScroll } from './loupe/frameScroll';
 import { type FrameReady, readyKey } from './readyKey';
-import { type A11yOutcome, clearFrameAudit, type TrialFrames } from './trialFrames';
+import type { A11yOutcome, TrialFrames } from './trialFrames';
 import { setRoute } from './useRoute';
 
 const START_TIMEOUT_MS = 10_000;
@@ -78,7 +78,7 @@ function setStatus(
     for (const settle of current.pending.values()) settle(outcome);
     current.pending.clear();
   } else if (previousFailure && trialId && !copy) {
-    clearFrameAudit(frames, trialId);
+    frames?.reportA11y(trialId, null);
   }
 }
 

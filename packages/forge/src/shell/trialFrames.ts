@@ -27,7 +27,8 @@ export interface TrialFrames {
   /** Returns a disconnect that does nothing once a newer connection replaced this one. */
   connect(trialId: string, calls: TrialFrameCalls): () => void;
   report(trialId: string, vars: readonly CssVarReport[]): void;
-  reportA11y(trialId: string, outcome: A11yOutcome): void;
+  /** Null drops the last outcome, as when the render fault it reported has cleared. */
+  reportA11y(trialId: string, outcome: A11yOutcome | null): void;
   get(trialId: string): TrialFrame;
   subscribe(listener: () => void): () => void;
 }
@@ -40,12 +41,6 @@ export const varsReported = (frame: TrialFrame): boolean => frame.vars !== UNREP
 
 const NO_FRAME: TrialFrame = { send: null, vars: UNREPORTED, audit: null, a11y: null };
 
-const clearAudits = new WeakMap<TrialFrames, (trialId: string) => void>();
-
-export function clearFrameAudit(frames: TrialFrames | null, trialId: string): void {
-  if (frames) clearAudits.get(frames)?.(trialId);
-}
-
 export function createTrialFrames(): TrialFrames {
   const frames = new Map<string, TrialFrame>();
   const connections = new Map<string, object>();
@@ -57,7 +52,7 @@ export function createTrialFrames(): TrialFrames {
     frames.set(trialId, { ...frame, ...next });
     changed();
   };
-  const registry: TrialFrames = {
+  return {
     connect(trialId, calls) {
       // Its own token, not its calls, which a newer connection may reuse.
       const connection = {};
@@ -76,8 +71,6 @@ export function createTrialFrames(): TrialFrames {
     get: (trialId) => frames.get(trialId) ?? NO_FRAME,
     subscribe: changes.subscribe,
   };
-  clearAudits.set(registry, (trialId) => patch(trialId, { a11y: null }));
-  return registry;
 }
 
 /** The workshop's `TrialFrames`; `null` outside a `Workshop`. */
