@@ -57,9 +57,21 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
-/** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
+function recolorableBoxes(scene: StoatScene) {
+  return scene.renderOrderNodes().flatMap((n) => (
+    n.data.role === 'box' && !scene.isLocked(n.id) ? [{ id: n.id, data: n.data }] : []
+  ));
+}
+
+/** Whether there are enough editable boxes to rotate their fills. */
+export function canRecolor(scene: StoatScene): true | string {
+  return recolorableBoxes(scene).length >= 2 || 'Recolor needs two unlocked boxes';
+}
+
+/** Rotates fills among unlocked boxes in paint order, as one history entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  const boxes = recolorableBoxes(scene);
+  if (boxes.length < 2) return;
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
     return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });
