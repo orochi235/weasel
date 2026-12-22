@@ -251,3 +251,10 @@ describe('a GPOS whose tables share one long list', () => {
     expect(gposPairKerning(sfntWithGpos(gpos))).toBeNull();
   });
 });
+
+it('does not follow a PairPos extension into bytes beyond the GPOS directory length', () => {
+  const bytes = sfntWithGpos([...kernExtension(8), ...pairPos(2, -50)]);
+  const view = new DataView(bytes);
+  view.setUint32(24, view.getUint32(24) - pairPos(2, -50).length);
+  expect(gposPairKerning(bytes)?.(1, 2) ?? 0).toBe(0);
+});
