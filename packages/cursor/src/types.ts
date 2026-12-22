@@ -78,20 +78,12 @@ export const CURSOR_ANGLE_STEPS = 16;
  */
 export const CURSOR_MAX_CSS_PX = 128;
 
-/**
- * Visits the discs that bound an authored `d` string, for the fit guards below:
- * a vertex as a disc of radius 0, an arc as the whole circle it lies on.
- *
- * An arc is bounded by the whole circle it lies on. Expanding the arc's
- * *endpoint* by the radii instead over-reports whenever an endpoint sits at an
- * extreme of the circle, which is where the half-circle idiom these glyphs use
- * puts it.
- *
- * The authored dialect is absolute `M`/`L`/`A`/`Z` with circular arcs, as
- * `placeCursorPath` reads it. Anything else would be measured wrong, a relative
- * command as if absolute and an `H` as no point at all, so it throws.
- */
-function walk(d: string, see: (x: number, y: number, r: number) => void): void {
+/** Visits endpoints and the requested extrema of absolute M, L, A, and Z paths. */
+function walk(
+  d: string,
+  see: (x: number, y: number) => void,
+  extrema: (x: number, y: number) => readonly number[],
+): void {
   let cx = 0;
   let cy = 0;
   let sx = 0;
@@ -117,7 +109,7 @@ function walk(d: string, see: (x: number, y: number, r: number) => void): void {
         if (rx === 0 || ry === 0 || (x === cx && y === cy)) {
           cx = x;
           cy = y;
-          see(cx, cy, 0);
+          see(cx, cy);
           continue;
         }
         if (Math.abs(rx) !== Math.abs(ry)) throw new Error(`cursor glyph path has an elliptical arc (${rx} by ${ry}): ${d}`);
@@ -133,7 +125,15 @@ function walk(d: string, see: (x: number, y: number, r: number) => void): void {
         const uy = half > 0 ? dx / (half * 2) : 0;
         const ox = (cx + x) / 2 + sign * off * ux;
         const oy = (cy + y) / 2 + sign * off * uy;
-        see(ox, oy, r);
+        const start = Math.atan2(cy - oy, cx - ox);
+        const end = Math.atan2(y - oy, x - ox);
+        const direction = sweep ? 1 : -1;
+        const turn = 2 * Math.PI;
+        const distance = (angle: number): number => ((direction * (angle - start) % turn) + turn) % turn;
+        for (const angle of extrema(ox, oy)) {
+          if (distance(angle) <= distance(end)) see(ox + r * Math.cos(angle), oy + r * Math.sin(angle));
+        }
+        see(x, y);
         cx = x;
         cy = y;
       }
@@ -147,7 +147,7 @@ function walk(d: string, see: (x: number, y: number, r: number) => void): void {
         sx = cx;
         sy = cy;
       }
-      see(cx, cy, 0);
+      see(cx, cy);
     }
   }
 }
@@ -177,11 +177,11 @@ export function haloFitsInBox(glyph: CursorGlyph): boolean {
   let ok = true;
   for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
     const margin = reach(p);
-    walk(p.d, (x, y, r) => {
+    walk(p.d, (x, y) => {
       for (const v of [x, y]) {
-        if (v - r < margin - FIT_EPSILON || v + r > glyph.box - margin + FIT_EPSILON) ok = false;
+        if (v < margin - FIT_EPSILON || v > glyph.box - margin + FIT_EPSILON) ok = false;
       }
-    });
+    }, () => [0, Math.PI / 2, Math.PI, -Math.PI / 2]);
   }
   return ok;
 }
@@ -199,9 +199,9 @@ export function rotationFitsInBox(glyph: CursorGlyph): boolean {
   let ok = true;
   for (const p of [...glyph.paths, ...(glyph.over ?? [])]) {
     const limit = c - reach(p);
-    walk(p.d, (x, y, r) => {
-      if (Math.hypot(x - c, y - c) + r > limit + FIT_EPSILON) ok = false;
-    });
+    walk(p.d, (x, y) => {
+      if (Math.hypot(x - c, y - c) > limit + FIT_EPSILON) ok = false;
+    }, (x, y) => [Math.atan2(y - c, x - c)]);
   }
   return ok;
 }
