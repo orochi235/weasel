@@ -106,9 +106,10 @@ export const DERIVED_PAINTER: NodeShapeEntry = {
     const d = node.data as PaintData | null;
     const parts = derivedPartsOf(path);
     if (parts !== undefined) {
-      return parts.map((part) => {
+      return parts.flatMap((part) => {
         const cmd = partCommand(part, d, ctx?.inherited);
-        return part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
+        const trimmed = part.stroke === INHERIT ? withAnimatedStrokeTrim(cmd, ctx) : cmd;
+        return withAnimatedVertexColors([trimmed], ctx);
       });
     }
     const strokeSpec = resolveStroke(d?.stroke, ctx?.inherited?.stroke);
