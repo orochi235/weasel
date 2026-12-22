@@ -323,15 +323,20 @@ export function rebaseLayoutConditions<R extends SchemaRoot>(root: R, before: R,
   const previous = scopesOf(before);
   // An empty schema lets prefSchemaHolding distinguish a layout setting from a dialog pointer.
   const empty = { name: '', children: {} };
-  return mapNodes(root, (node, _entry, group, at, tree) => {
-    const oldGroup = priorScopeAt(at, tree, moves, rows, previous)?.group ?? group;
+  return mapNodes(root, (node, entry, group, at, tree) => {
+    const prior = priorScopeAt(at, tree, moves, rows, previous);
+    const oldGroup = prior?.group ?? group;
     let next = node;
     for (const field of PREF_CONDITION_FIELDS) {
       const condition = (node as { [F in PrefConditionField]?: unknown })[field];
       if (!isPrefCondition(condition)) continue;
       const absolute = oldGroup === group ? condition : prefConditionInGroup(condition, oldGroup);
       const followed = mapTests(absolute, (test) => {
-        if (test.from === 'item') return test;
+        if (test.from === 'item') {
+          if (entry === undefined || test.path === '') return test;
+          const target = rebased(under(prior?.entry ?? entry, test.path), moves);
+          return withTestPath(test, within(target, entry, test.path));
+        }
         const target = test.from === 'group' ? under(oldGroup, test.path) : test.path;
         if (prefSchemaHolding(before, target, empty) !== before) return test;
         const moved = rebased(target, moves);
