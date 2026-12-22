@@ -67,17 +67,25 @@ function functionBody(src: string, head: string): string {
 describe('batch program — the sampler tree', () => {
   /** `sampleSlot`'s body with each fetch replaced by the unit it reads, so the
    *  branching can be run here. */
-  const body = functionBody(BATCH_FRAG_SRC, 'vec4 sampleSlot(int slot, vec2 uv) {');
+  const body = functionBody(BATCH_FRAG_SRC, 'vec4 sampleSlot(int slot, vec2 uv, vec2 uvDx, vec2 uvDy) {');
   const unitFor = new Function(
-    'slot', body.replace(/texture\(u_samplers\[(\d+)\], uv\)/g, '$1'),
+    'slot', body.replace(/textureGrad\(u_samplers\[(\d+)\], uv, uvDx, uvDy\)/g, '$1'),
   ) as (slot: number) => number;
+
+  it('takes image UV derivatives before selecting a paint mode or texture slot', () => {
+    const main = functionBody(BATCH_FRAG_SRC, 'void main() {');
+    const branch = main.indexOf('if (isGrad');
+    expect(main.slice(0, branch)).toContain('vec2 uvDx = dFdx(v_uv);');
+    expect(main.slice(0, branch)).toContain('vec2 uvDy = dFdy(v_uv);');
+    expect(main).toContain('sampleSlot(v_texSlot, v_uv, uvDx, uvDy)');
+  });
 
   it('samples the unit each slot names', () => {
     // GLSL ES 3.0 will not index a sampler array with a variable, so a fetch
     // per constant is the only legal form, and a slot whose arm is missing or
     // crossed samples somebody else's texture.
     expect(BATCH_TEXTURE_SLOTS).toBe(16);
-    const fetches = [...body.matchAll(/texture\(u_samplers\[(\d+)\], uv\)/g)].map((m) => Number(m[1]));
+    const fetches = [...body.matchAll(/textureGrad\(u_samplers\[(\d+)\], uv, uvDx, uvDy\)/g)].map((m) => Number(m[1]));
     expect(fetches.slice(0, BATCH_TEXTURE_SLOTS)).toEqual(Array.from({ length: BATCH_TEXTURE_SLOTS }, (_, i) => i));
     for (let slot = 0; slot < BATCH_TEXTURE_SLOTS; slot++) expect(unitFor(slot)).toBe(slot);
   });
@@ -97,8 +105,8 @@ describe('batch program — the sampler tree', () => {
     // A second copy of the tree in the gradient arm took a software
     // rasterizer longer to build than the rest of the program.
     expect(RAMP_SLOT).toBe(BATCH_TEXTURE_SLOTS - 1);
-    expect(BATCH_FRAG_SRC).toContain(`texture(u_samplers[${RAMP_SLOT}], vec2(${rampU('t')}, v_post))`);
-    expect([...BATCH_FRAG_SRC.matchAll(/texture\(/g)]).toHaveLength(BATCH_TEXTURE_SLOTS + 1);
+    expect(BATCH_FRAG_SRC).toContain(`textureLod(u_samplers[${RAMP_SLOT}], vec2(${rampU('t')}, v_post), 0.0)`);
+    expect([...BATCH_FRAG_SRC.matchAll(/textureGrad\(/g)]).toHaveLength(BATCH_TEXTURE_SLOTS);
     expect([...BATCH_FRAG_SRC.matchAll(/sampleSlot\(v_texSlot/g)]).toHaveLength(1);
   });
 });
