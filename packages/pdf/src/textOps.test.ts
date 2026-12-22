@@ -480,6 +480,15 @@ describe('writeText', () => {
     expectOutlinedInk((await render(textCmd([run('H', { stroke: { paint: GRADIENT, width: 2 } })]))).content);
   });
 
+  it('paints the fills of overlapping outlined glyphs before any stroke', async () => {
+    const stroke = { paint: { color: '#ff0000' }, width: 2, align: 'inner' as const };
+    const { content } = await render(textCmd([run('HH', { letterSpacing: -10, stroke })]));
+    const lastFill = content.lastIndexOf('0.2 0.4 0.6 rg');
+    const firstStroke = content.indexOf('1 0 0 rg');
+    expect(lastFill).toBeGreaterThan(-1);
+    expect(firstStroke).toBeGreaterThan(lastFill);
+  });
+
   it('strokes a trimmed run from its outlines, so an empty window draws no line', async () => {
     const stroke = { paint: { color: '#ff0000' }, width: 2, trim: { start: 0.5, end: 0.5 } };
     const { content } = await render(textCmd([run('H', { stroke })]));
