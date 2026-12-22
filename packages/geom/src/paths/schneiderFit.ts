@@ -229,23 +229,16 @@ function solveLS(
 /** The normal equations of the two handle lengths: `[c11 c12; c12 c22] α = [x1; x2]`. */
 interface HandleEquations { c11: number; c12: number; c22: number; x1: number; x2: number }
 
-/**
- * Handle lengths `alpha1` and `alpha2` held above `floor`. A length below it is
- * set to it and the other solved again given that, as least squares bounded
- * below would; only when that fails too do both fall back to a third of the chord.
- */
+/** Minimize the squared residual with both handle lengths bounded below. */
 function heldAboveFloor(alpha1: number, alpha2: number, eq: HandleEquations, floor: number, chord: number): [number, number] {
-  const ok1 = alpha1 > floor, ok2 = alpha2 > floor;
-  if (ok1 && ok2) return [alpha1, alpha2];
-  if (ok2 && eq.c22 > 0) {
-    const other = (eq.x2 - eq.c12 * floor) / eq.c22;
-    if (other > floor) return [floor, other];
-  }
-  if (ok1 && eq.c11 > 0) {
-    const other = (eq.x1 - eq.c12 * floor) / eq.c11;
-    if (other > floor) return [other, floor];
-  }
-  return [chord / 3, chord / 3];
+  const { c11, c12, c22, x1, x2 } = eq;
+  if (c11 === 0 && c22 === 0) return [chord / 3, chord / 3];
+  if (alpha1 >= floor && alpha2 >= floor) return [alpha1, alpha2];
+  const a = c11 > 0 ? Math.max(floor, (x1 - c12 * floor) / c11) : floor;
+  const b = c22 > 0 ? Math.max(floor, (x2 - c12 * floor) / c22) : floor;
+  const gainA = c11 * (a - floor) ** 2;
+  const gainB = c22 * (b - floor) ** 2;
+  return gainA >= gainB ? [a, floor] : [floor, b];
 }
 
 function reparameterize(

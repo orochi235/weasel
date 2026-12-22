@@ -252,3 +252,10 @@ describe('fitCubicWithTangents — a handle at its floor', () => {
     expect((3 * (cp1.y + cp2.y)) / 8).toBeCloseTo(3, 6);
   });
 });
+
+it('minimizes the residual when one control is pinned and the other reaches its floor', () => {
+  const fit = fitCubicWithTangents([{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }],
+    { x: 0, y: 0 }, { x: -1, y: 0 }, { params: [0, 0.5, 1], passes: 0 });
+  expect(fit.cp1.x).toBe(0);
+  expect(fit.cp2.x).toBeCloseTo(3, 5);
+});
