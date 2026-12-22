@@ -64,10 +64,6 @@ function read(root: HTMLElement, shape: TrackShape): BarReading {
   return { direction, scrolls, offset, placed, popover };
 }
 
-/**
- * How far a scrolled run is laid back: where the first item whose center can be recovered would sit unscrolled, less where it
- * sits. An item past either end is drawn at that end, so it says nothing about the offset.
- */
 function layoutWidth(el: HTMLElement): number {
   const whole = el.offsetWidth;
   if (whole === 0) return 0;
@@ -80,6 +76,10 @@ function layoutWidth(el: HTMLElement): number {
   return Math.abs(exact - whole) < 1 ? exact : whole;
 }
 
+/**
+ * How far a scrolled run is laid back: where the first item whose center can be recovered would sit unscrolled, less where it
+ * sits. An item past either end is drawn at that end, so it says nothing about the offset.
+ */
 function offsetOf(els: readonly HTMLElement[], placed: readonly PlacedReading[], gap: number): number | null {
   const full = placed.findIndex((p) => p.clipped === 'none');
   const k = full < 0 ? placed.findIndex((p) => p.clipped === 'part') : full;

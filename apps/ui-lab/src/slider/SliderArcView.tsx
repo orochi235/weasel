@@ -1,5 +1,4 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { getOwn, setOwn } from '@weasel-js/registry';
 import { arcShape, type TrackShape } from '@weasel-js/geom';
 import { Along, arcInBox } from '@weasel-js/ui/components/Along';
 import { Slider, type SliderProps, type Thumb } from '@weasel-js/ui/components/Slider';
@@ -26,13 +25,11 @@ function useTwinThumbs(c: SliderArcConfig) {
   }
   if (current !== state) setState(current);
   const shape = c.look.thumbShape;
-  const of = (twin: Twin): Thumb[] => getOwn(current, twin)!.map((t) => ({ ...t, shape }));
+  const of = (twin: Twin): Thumb[] => (twin === 'curved' ? current.curved : current.straight).map((t) => ({ ...t, shape }));
   const set = (twin: Twin) => (next: Thumb[]) =>
     setState((prev) => {
       if (prev.link) return { ...prev, curved: next, straight: next };
-      const updated = { ...prev };
-      setOwn(updated, twin, next);
-      return updated;
+      return twin === 'curved' ? { ...prev, curved: next } : { ...prev, straight: next };
     });
   return { of, set };
 }
