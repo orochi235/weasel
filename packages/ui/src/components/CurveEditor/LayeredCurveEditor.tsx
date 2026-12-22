@@ -164,6 +164,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   ) => {
     // A long press opens a menu after its pointerdown has started a drag; the menu wins, as from where the drag began.
     if (busy()) flushSync(() => cancel());
+    if (e.nativeEvent.defaultPrevented) return;
     const at = menuPoint(e, coords, plotRef.current);
     if (!at) return;
     const before = snapshot();
