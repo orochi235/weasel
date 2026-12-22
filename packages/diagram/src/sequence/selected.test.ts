@@ -1,7 +1,7 @@
 import { createScene, type RectPose } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
-import { insertMark, setMessageArrow } from './authorSteps';
+import { insertMark, setMessageArrow, wrapSteps } from './authorSteps';
 import { commitSequence, redrawSequences } from './commit';
 import { SEQ_FIXTURE as data } from './fixture';
 import { sequenceSelectionOf } from './selected';
@@ -52,6 +52,19 @@ describe('commitSequence', () => {
     scene.batch('Redraw', () => redrawSequences(scene as never));
     expect(scene.getSelection()).toEqual(['seq/act:1']);
     commitSequence(scene as never, 'seq', { ...seq, steps: first }, 'Remove selected bar');
+    expect(scene.getSelection()).toEqual([]);
+  });
+
+  it('follows an opener into a fragment and drops it when its identity is ambiguous', () => {
+    const first = pair();
+    const second = pair();
+    const seq = { ...data, steps: [...first, ...second] };
+    const scene = sceneOf(['seq'], seq);
+    scene.setSelection(['seq/act:1' as never]);
+    const wrapped = wrapSteps(seq, null, 2, 4, { type: 'opt' });
+    commitSequence(scene as never, 'seq', wrapped, 'Wrap activation');
+    expect(scene.getSelection()).toEqual(['seq/act:1']);
+    commitSequence(scene as never, 'seq', { ...wrapped, steps: [...wrapped.steps, ...second] }, 'Repeat activation');
     expect(scene.getSelection()).toEqual([]);
   });
 
