@@ -18,9 +18,10 @@ const CSS = `[data-fg-a11y-highlight] {
 
 /** The element an axe target reaches: each entry after the first steps into the frame or shadow root before it. */
 export function resolveTarget(doc: Document, target: readonly string[]): Element | null {
-  let scope: Document | ShadowRoot = doc;
+  let scope: Document | ShadowRoot | null | undefined = doc;
   let found: Element | null = null;
   for (const selector of target) {
+    if (!scope) return null;
     try {
       found = scope.querySelector(selector);
     } catch {
@@ -29,7 +30,7 @@ export function resolveTarget(doc: Document, target: readonly string[]): Element
     if (!found) return null;
     const inner: Document | ShadowRoot | null | undefined =
       found.shadowRoot ?? (found as HTMLIFrameElement).contentDocument;
-    if (inner) scope = inner;
+    scope = inner;
   }
   return found;
 }
