@@ -31,5 +31,7 @@ export function restoreArg(
   original: unknown,
   base?: { value: unknown },
 ): unknown {
-  return choice ? choiceValue(choice, held) : withUnsent(held, base ? base.value : original);
+  const value = choiceValue(choice, held);
+  if (choice && typeof held === 'string' && choice.labels.includes(held)) return value;
+  return withUnsent(value, base ? base.value : original);
 }
