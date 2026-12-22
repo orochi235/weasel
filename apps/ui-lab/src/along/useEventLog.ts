@@ -20,7 +20,7 @@ export const LOGGED = {
   moves: ['pointermove'],
   wheel: ['wheel'],
   focus: ['focusin', 'focusout'],
-  keys: ['keydown'],
+  keys: ['keydown', 'keyup'],
 } as const;
 
 export type LogGroup = keyof typeof LOGGED;

@@ -86,3 +86,14 @@ test('the tab order skips what a disabled fieldset or inert disables, and takes 
   document.body.append(root);
   expect(tabOrder(root).map((el) => el.id)).toEqual(['a', 'g1']);
 });
+
+test('the keys trace includes a release', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const hook = renderHook(() => useEventLog({ current: root }, ['keys']));
+  act(() => {
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    root.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowRight' }));
+  });
+  expect(hook.result.current.log.map(({ type }) => type)).toEqual(['keyup', 'keydown']);
+});
