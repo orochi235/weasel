@@ -15,6 +15,7 @@ import {
   easeLength, endBends, extensionPieces, type EaseOptions, type ExtensionPiece, type TugMode,
 } from './pathEndExtension';
 import { splitCubicPoints, type Point } from './cubicMath';
+import { nearestOnCubic, nearestOnQuadratic, nearestOnSegment } from '../nearest';
 import { originOf } from './pathOrigin';
 import { lerp } from '../scalar';
 import { flatPoints, segmentLength } from './segmentLength';
@@ -127,20 +128,23 @@ function crossingPieces(
   if (!frame) return null;
   const mode = opts.mode ?? 'eased';
   const { segs, own, frameStroke } = strokesOf(path, end);
-  const all = [...boundaries.flatMap((b) => pathSegments(b)), ...segs];
+  const all = [
+    ...boundaries.flatMap((boundary) => pathSegments(boundary).map((stroke) => ({
+      stroke, origin: boundary.kind === 'polygon' ? originOf(boundary) : { x: 0, y: 0 },
+    }))),
+    ...segs.map((stroke) => ({ stroke, origin: originOf(path) })),
+  ];
   const limit = opts.maxDistance ?? Infinity;
   let reach = limit === Infinity ? 0 : limit;
   if (limit === Infinity) {
-    for (const s of all) {
+    for (const { stroke: s } of all) {
       for (const p of s.pts) reach = Math.max(reach, Math.hypot(p.x - frame.point.x, p.y - frame.point.y));
     }
     // A curve bends away before it runs straight: let the straight run cover the reach on its own.
     if (mode === 'eased') reach += Math.min(easeLength(frame, opts), reach);
   }
   if (!(reach > 0)) return null;
-  // A stored pose is float32 from the path's origin: an end left on a stroke by the last extension sits a few ulps off it.
-  const o = originOf(path);
-  const touching = Math.max(1e-6, 1e-6 * Math.max(Math.abs(frame.point.x - o.x), Math.abs(frame.point.y - o.y)));
+  const endRoundoff = pointRoundoff(frame.point, originOf(path));
   const bends = endBends(frame, reach);
   const extent = bends && mode === 'curvature' ? Infinity
     : bends && mode === 'eased' ? Math.max(reach, easeLength(frame, opts)) : reach;
@@ -149,12 +153,14 @@ function crossingPieces(
   let walked = 0;
   for (let i = 0; i < pieces.length && best === null; i++) {
     const coords = flatPoints(pieces[i].pts);
-    for (const s of all) {
+    for (const { stroke: s, origin } of all) {
       for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
         // The end's own segment meets the extension where it leaves, and a full turn back there: only a crossing elsewhere counts.
-        if (frameStroke && own.includes(s) && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(frameStroke, touching)) continue;
+        if (frameStroke && own.includes(s) && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(frameStroke, Math.hypot(endRoundoff.x, endRoundoff.y))) continue;
         const d = walked + segmentLength(coords, 2, 0, h.ta);
-        if (d <= limit && d > touching && (best === null || d < best.d)) best = { d, i, t: h.ta };
+        if (!(d > 0 && d <= limit) || (best && d >= best.d)) continue;
+        if (alreadyTouching(frame.point, endRoundoff, s, origin, h)) continue;
+        best = { d, i, t: h.ta };
       }
     }
     walked += segmentLength(coords, 2);
@@ -169,4 +175,28 @@ function crossingPieces(
 function ownTouch(own: PathSegment, touching: number): number {
   const [a, b] = [own.pts[0], own.pts[own.pts.length - 1]];
   return Math.max(touching, 1e-5 * Math.hypot(b.x - a.x, b.y - a.y));
+}
+
+/** Float32 spacing in the stored frame, with double roundoff when adding its origin. */
+function pointRoundoff(point: Point, origin: Point): Point {
+  const spacing = (world: number, base: number) =>
+    2 ** Math.max(-149, Math.floor(Math.log2(Math.abs(world - base))) - 23) + Math.abs(world) * Number.EPSILON;
+  return { x: spacing(point.x, origin.x), y: spacing(point.y, origin.y) };
+}
+
+function alreadyTouching(point: Point, roundoff: Point, stroke: PathSegment, origin: Point, hit: Point): boolean {
+  const { pts } = stroke;
+  let x = roundoff.x, y = roundoff.y;
+  for (const p of pts) {
+    const step = pointRoundoff(p, origin);
+    x = Math.max(x, roundoff.x + step.x);
+    y = Math.max(y, roundoff.y + step.y);
+  }
+  const tolerance = Math.max(1e-7, Math.hypot(x, y));
+  if (Math.hypot(hit.x - point.x, hit.y - point.y) > tolerance) return false;
+  const [a, b, c, d] = pts;
+  const nearest = d ? nearestOnCubic(point.x, point.y, a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y)
+    : c ? nearestOnQuadratic(point.x, point.y, a.x, a.y, b.x, b.y, c.x, c.y)
+      : nearestOnSegment(point.x, point.y, a.x, a.y, b.x, b.y);
+  return Math.abs(nearest.x - point.x) <= x && Math.abs(nearest.y - point.y) <= y;
 }

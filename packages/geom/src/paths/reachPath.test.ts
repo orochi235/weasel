@@ -198,3 +198,10 @@ it('measures and caps the drawn length of a quarter turn', () => {
   expect(reachToMeet(source, [wall], end, { mode: 'curvature' })?.distance).toBeCloseTo(157.102, 2);
   expect(reachToMeet(source, [wall], end, { mode: 'curvature', maxDistance: 157.09 })).toBeNull();
 });
+
+it('meets a distinct stroke just ahead of a wide path', () => {
+  const path: PolygonPath = { kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L),
+    coords: Float32Array.of(0, 0, 100000, 0), fillRule: 'nonzero' };
+  const hit = reachToMeet(path, [pathFromD('M100000.05 -10 V10')], { sub: 0, end: 'last' });
+  expect(hit?.distance).toBeCloseTo(0.05, 2);
+});

@@ -555,8 +555,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   enabled outright by a click's point, as Reach is, so the tool keeps the click and the run decides; with
   no click, `enabled` asks whether the press in their params reaches a piece to cut or a set width point to clear, and
   answers `NotApplicable` otherwise. Before, both were always enabled.
-- Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end within float32 rounding of a stroke (1e-6 of
-  its coordinates' magnitude) as already meeting it, so a second Reach is disabled rather than recording
+- Ruled 2026-11-10 (my call, overnight sweep): `reachToMeet` takes an end on a stroke within the float32 rounding of
+  both paths' stored coordinates as already meeting it, so a second Reach is disabled rather than recording
   an invisible step, after the Align ruling above.
 - Ruled 2026-11-10 (my call, overnight sweep): `toolStacksOf` reports no stack for a stacked set that names no tool, as
   `withoutTools` leaves one cut to nothing: a palette has no button to draw for it.
