@@ -4,6 +4,7 @@ const DECLARATION_TOKEN = /\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|
 // A selector naming a pseudo-element, or a state the pointer or focus has to be in, matches no element at rest.
 const RESTLESS = /::?(?:before|after|first-line|first-letter|marker|placeholder|selection|backdrop|file-selector-button)\b|::[\w-]+(?:\([^)]*\))?|:(?:hover|active|focus-visible|focus-within|focus|visited|target)\b/g;
 const STYLE_RULE = 1;
+const KEYFRAMES_RULE = 7;
 
 /** Every custom property `text` reads with `var()`. */
 export function varRefs(text: string, into: Set<string> = new Set()): Set<string> {
@@ -107,34 +108,58 @@ function nestedSelector(selector: string, scope: string): string {
 
 type GroupingRule = CSSRule & { cssRules?: CSSRuleList; style?: CSSStyleDeclaration; selectorText?: string };
 
+interface Usage {
+  defs: Map<string, Set<string>>;
+  seeds: Set<string>;
+  keyframes: Map<string, CSSRuleList[]>;
+  animations: Set<string>;
+  style: CSSStyleDeclaration;
+}
+
+function readUsage(block: string, usage: Usage, within: boolean): void {
+  readBlock(block, usage.defs, within ? usage.seeds : null);
+  if (!within || !block.includes('animation')) return;
+  usage.style.cssText = block;
+  for (const name of usage.style.animationName.split(',')) {
+    usage.animations.add(name.trim().replace(/^(['"])(.*)\1$/, '$2'));
+  }
+}
+
 /** `scope` is the selector a nested rule's is relative to, absent at a sheet's top level. */
-function walk(rules: CSSRuleList, root: Element, defs: Map<string, Set<string>>, seeds: Set<string>, scope?: string): void {
+function walk(rules: CSSRuleList, root: Element, usage: Usage, scope?: string): void {
   for (const rule of Array.from(rules) as GroupingRule[]) {
     const imported = (rule as CSSRule & { styleSheet?: CSSStyleSheet | null }).styleSheet;
     if (imported) {
       const inner = cssRulesOf(imported);
-      if (inner) walk(inner, root, defs, seeds);
+      if (inner) walk(inner, root, usage);
       continue;
     }
     const children = rule.cssRules;
+    if (rule.type === KEYFRAMES_RULE && children) {
+      const name = (rule as CSSKeyframesRule).name;
+      const blocks = usage.keyframes.get(name) ?? [];
+      blocks.push(children);
+      usage.keyframes.set(name, blocks);
+      continue;
+    }
     if (rule.type !== STYLE_RULE) {
       // Declarations after a nested rule apply to the rule holding them.
-      if (scope !== undefined && rule.style && !children) readReached(rule.style.cssText, scope, root, defs, seeds);
+      if (scope !== undefined && rule.style && !children) readReached(rule.style.cssText, scope, root, usage);
       // @media, @supports, @layer and @container hold rules; a keyframe or a font face reaches no element.
-      if (children) walk(children, root, defs, seeds, scope);
+      if (children) walk(children, root, usage, scope);
       continue;
     }
     const selector = scope === undefined ? rule.selectorText! : nestedSelector(rule.selectorText!, scope);
     // A rule holding nested ones serializes them in its text, so its own declarations are read from its style.
     const nests = children !== undefined && children.length > 0;
-    readReached(nests ? rule.style!.cssText : blockOf(rule), selector, root, defs, seeds);
-    if (nests) walk(children, root, defs, seeds, selector);
+    readReached(nests ? rule.style!.cssText : blockOf(rule), selector, root, usage);
+    if (nests) walk(children, root, usage, selector);
   }
 }
 
-function readReached(block: string, selector: string, root: Element, defs: Map<string, Set<string>>, seeds: Set<string>): void {
+function readReached(block: string, selector: string, root: Element, usage: Usage): void {
   const at = reach(selector, root);
-  if (at.within || at.above) readBlock(block, defs, at.within ? seeds : null);
+  if (at.within || at.above) readUsage(block, usage, at.within);
 }
 
 /** Every enabled sheet styling `doc`: its own, then its adopted ones, which come after them all and hold a theme's tokens. */
@@ -159,13 +184,33 @@ export function cssRulesOf(sheet: CSSStyleSheet): CSSRuleList | null {
 export function usedCssVars(doc: Document, root: Element): Set<string> {
   const defs = new Map<string, Set<string>>();
   const seeds = new Set<string>();
+  const usage: Usage = {
+    defs,
+    seeds,
+    keyframes: new Map(),
+    animations: new Set(),
+    style: doc.createElement('div').style,
+  };
   for (const sheet of sheetsOf(doc)) {
     const rules = cssRulesOf(sheet);
-    if (rules) walk(rules, root, defs, seeds);
+    if (rules) walk(rules, root, usage);
   }
   for (const el of Array.from(doc.querySelectorAll('[style]'))) {
     const within = root.contains(el);
-    if (within || el.contains(root)) readBlock(el.getAttribute('style') ?? '', defs, within ? seeds : null);
+    if (within || el.contains(root)) readUsage(el.getAttribute('style') ?? '', usage, within);
+  }
+
+  if (usage.keyframes.size > 0) {
+    for (const animation of root.getAnimations?.({ subtree: true }) ?? []) {
+      if ('animationName' in animation && typeof animation.animationName === 'string') {
+        usage.animations.add(animation.animationName);
+      }
+    }
+    for (const name of usage.animations) {
+      for (const block of usage.keyframes.get(name) ?? []) {
+        for (const rule of Array.from(block) as CSSKeyframeRule[]) readBlock(rule.style.cssText, defs, seeds);
+      }
+    }
   }
 
   const used = new Set<string>();
