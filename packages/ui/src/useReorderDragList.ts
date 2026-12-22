@@ -206,12 +206,6 @@ function ghostPlacer(
   return (ev) => ({ ids: ids(), left: ev.clientX - grab.x, top: ev.clientY - grab.y, width: row.width });
 }
 
-/** The line `opts` lays its rows along. */
-function lineOf(opts: UseReorderDragListOptions, container: HTMLElement): ReorderLine {
-  const across = opts.axis === 'x';
-  return opts.line ?? screenLine(across, across && inlineDirection(container) === 'rtl' ? -1 : 1);
-}
-
 /** The drop index for a pointer `at` along the line, for a row now at `sourceIndex`. */
 function targetIndexAt(container: HTMLElement, opts: UseReorderDragListOptions, line: ReorderLine, at: number, sourceIndex: number): number {
   const [lo, hi] = unlockedSegment(opts.items, sourceIndex);
@@ -252,8 +246,9 @@ const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: stri
       return at < 0 ? index : at;
     };
     // Read from the press on, so each reading of a closed line unwraps about the one before.
-    const fallback = lineOf(opts.current, container);
-    let along = fallback.pointer(press);
+    const across = opts.current.axis === 'x';
+    const fallback = screenLine(across, across && inlineDirection(container) === 'rtl' ? -1 : 1);
+    let along = (opts.current.line ?? fallback).pointer(press);
     const targetAt = (to: Point): number => {
       const line = opts.current.line ?? fallback;
       along = line.pointer(client(to), along);
