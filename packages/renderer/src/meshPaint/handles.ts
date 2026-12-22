@@ -47,6 +47,10 @@ function kindOf(index: number): MeshHandleKind {
 
 /** How far apart two points may sit and still be copies of one: a billionth of the mesh's extent, so the
  *  test means the same wherever the mesh sits and at whatever scale. */
+function pointsMatch(a: MeshPoint, b: MeshPoint, tolerance: number): boolean {
+  return Math.abs(a.x - b.x) <= tolerance && Math.abs(a.y - b.y) <= tolerance;
+}
+
 function toleranceOf(patches: readonly MeshPatch[]): number {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const patch of patches) {
@@ -82,7 +86,7 @@ interface Gathered {
 export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
   const valid = patchesOf(mesh).filter(isValidPatch);
   const tol = toleranceOf(valid);
-  const same = (a: MeshPoint, b: MeshPoint): boolean => Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol;
+  const same = (a: MeshPoint, b: MeshPoint): boolean => pointsMatch(a, b, tol);
   const handles: Gathered[] = [];
   patchesOf(mesh).forEach((patch, p) => {
     if (!isValidPatch(patch)) return;
@@ -141,13 +145,18 @@ export function moveMeshHandle(
     placed.set(`${patch}:${index}`, to);
   }
   if (handle.kind === 'corner') {
+    const tolerance = toleranceOf(patches.filter(isValidPatch));
+    let first: MeshPoint | undefined;
     for (const { patch, index } of handle.refs) {
       // Measured from the corner as `mesh` has it, not `handle.at`: a handle kept across moves is where it was found.
       const corner = cornerOf(patches, { patch, index });
       if (!corner) continue;
       const { points, carried } = corner;
-      const dx = to.x - points[index].x;
-      const dy = to.y - points[index].y;
+      const current = points[index];
+      first ??= current;
+      const fromCorner = pointsMatch(first, current, tolerance) ? first : current;
+      const dx = to.x - fromCorner.x;
+      const dy = to.y - fromCorner.y;
       for (const i of carried) {
         const key = `${patch}:${i}`;
         if (placed.has(key)) continue;

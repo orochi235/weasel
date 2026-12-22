@@ -245,3 +245,11 @@ it('skips a retained corner’s carried points when its patch disappears or beco
     expect(moveMeshHandle(paint, handle, { x: 4, y: 1 })).toEqual(paint);
   }
 });
+
+it('moves welded corner copies without separating coincident seam controls', () => {
+  const right = square(1);
+  const paint = mesh(square(), { ...right, points: right.points.map((p, i) => i === 0 ? { ...p, x: 1 + 1e-9 } : p) });
+  const handle = handleAt(meshHandles(paint), 'corner', 1, 0);
+  const moved = moveMeshHandle(paint, handle, { x: 1.5, y: 0.5 });
+  expect(moved.patches[0].points[4]).toEqual(moved.patches[1].points[11]);
+});
