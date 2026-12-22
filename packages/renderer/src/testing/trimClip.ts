@@ -11,6 +11,7 @@ import { expect, it } from 'vitest';
 import { countPathAnchors, mat3, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
 import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
 import { resolveStrokeLengths } from '../strokeLengths';
+import { trimRibbonEdges } from './trimRibbonEdges';
 import { stencilledEvenOdd } from './stencilledEvenOdd';
 import type { CommandPaint, CommandStroke, StrokeTrim } from '@weasel-js/paint';
 import { WeaselRenderer } from '@weasel-js/renderer';
@@ -88,10 +89,12 @@ export function edgesOf(
   const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
   const ribbon = clipRibbon(path, untrimmed, opts);
-  const meshes = [tessellateStroke(path, { ...untrimmed, trim }, opts), ribbon.mesh, clipWindow(ribbon, path, trim, seam)?.ends];
+  const window = clipWindow(ribbon, path, trim, seam);
+  const meshes = [tessellateStroke(path, { ...untrimmed, trim }, opts), window?.ends];
   const out: number[] = [];
   const [a, b, c, d, e, f] = view;
   const push = (x: number, y: number) => out.push(a * x + c * y + e, b * x + d * y + f);
+  if (window) trimRibbonEdges(ribbon, window.ranges, push);
   for (const mesh of meshes) {
     if (!mesh) continue;
     const v = mesh.vertices, idx = mesh.indices;
