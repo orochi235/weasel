@@ -1,0 +1,286 @@
+{
+ "run": 796,
+ "areas": [
+  {
+   "area": "animator.rig",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a3eecf3c4ea9c6bf402c141ccc6a7697b05c1588",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts",
+        "packages/animator/src/supervisor.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/stagger.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skeletonAxes.ts",
+        "packages/animator/src/rig/solveIk.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/solveIk.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skin.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skin.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/skin.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/staggerTypes.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/staggerTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Queued stagger starts after pause or reversal (scour) | fixed `ae967e53f6`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Overdue nested stagger items start out of order (scour) | fixed `ae967e53f6`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A throwing stagger factory leaves its animation running (scour) | fixed `d1a8fd23e3`",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A cancellation error masks the stagger factory error (scour) | fixed `1932e8f19e`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A stagger can wait on its own completion (scour) | fixed `3922a7be2c`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Pausing from an immediately due item starts later items anyway (scour) | fixed `ae967e53f6`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "[D54] Callback springs drop custom interpolation (scour) | not a defect (no longer applies). `SpringOptions.interpolate` is explicitly deprecated as a no-op.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Joint-selection docs omit ambiguous axis names (scour) | fixed `f0524271bd`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] IK settles at a nonoptimal angle under uneven scaling (scour) | fixed `420263b20e`",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] IK cannot turn a child under a flattened parent (scour) | fixed `420263b20e`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] IK straightening skips coincident pivots (scour) | fixed `420263b20e`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Converted rectangles share writable commands (scour) | fixed `44c4dbff66`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Skinning loses subpixel precision after a large move (scour) | fixed `1409c08ecf`",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Rebasing moves a skinned path’s implicit start (scour) | fixed `1409c08ecf`",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Implicit stagger targets accept mixed target and label arrays (scour) | fixed `3e9e862a33`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Implicit stagger targets accept incompatible value types (scour) | fixed `3e9e862a33`",
+       "sha": null
+      }
+     ],
+     "commits": 11,
+     "branch": "scour796-animator.rig-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3183,
+       "total": 3183
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.5640101999999999,
+     "minutes": 6.032516666666667
+    },
+    {
+     "n": 2,
+     "on": "fe2b80ca7cbf15e2d27f5394070e7b6d5b3787c9",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/rig/weightEdits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Zero-weight fallback missing from weight-editing docs (scour) | fixed 032fe77416",
+       "sha": "032fe77416"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour796-animator.rig-b2",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3183,
+       "total": 3183
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.115292,
+     "minutes": 1.2664833333333334
+    }
+   ]
+  }
+ ],
+ "commit": "a3eecf3c4ea9c6bf402c141ccc6a7697b05c1588",
+ "on": "main",
+ "started": "2026-12-22T05:07:17.117Z"
+}
