@@ -131,7 +131,7 @@ describe('schema descriptions', () => {
     const schema = f.schema({ items: f.list([value], f.custom('json', value)) });
 
     const { nodes } = structuredClone(describeSchema(schema));
-    const item = nodes.items?.annotations.item as { default: typeof value };
+    const { item } = nodes.items!.annotations as unknown as { item: { default: typeof value } };
     expect(item.default.links[0]).toBe(item.default.links);
     expect(item.default.links[1]).toBe(item.default);
   });
