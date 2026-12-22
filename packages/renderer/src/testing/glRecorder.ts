@@ -8,6 +8,7 @@
  * correctness check: it sees the call sequence, never a pixel.
  */
 
+import { getOwn } from '@weasel-js/registry';
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
@@ -272,8 +273,9 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const gl = new Proxy(
     {},
     {
-      get(_, prop: string | symbol) {
+      get(target, prop: string | symbol) {
         if (typeof prop !== 'string' || NOT_METHODS.has(prop)) return undefined;
+        if (Object.hasOwn(target, prop)) return getOwn(target, prop);
         if (Object.hasOwn(DATA_PROPERTIES, prop)) return DATA_PROPERTIES[prop];
         if (Object.hasOwn(GL_CONSTANTS, prop)) return GL_CONSTANTS[prop];
         if (/^[A-Z_0-9]+$/.test(prop)) return 0; // unknown all-caps constant → 0
