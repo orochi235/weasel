@@ -200,7 +200,7 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Sessio
     if (!lod) return { exclude: own };
     const generation = lod.generation?.();
     if (last && generation !== undefined && last.generation === generation) return last.offering;
-    const folded = [...lod.skipping?.() ?? []].map(([id]) => id);
+    const folded = [...lod.skipping()].map(([id]) => id);
     const offering: Offering = {
       exclude: folded.length > 0 ? [...own, ...folded] : own,
       drawnAs: drawnAsIn(world.scene as never, lod), drawnGeneration: generation ?? NaN,

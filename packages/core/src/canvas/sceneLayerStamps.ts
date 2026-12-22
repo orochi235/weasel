@@ -91,7 +91,7 @@ export function sceneLayerDeps(
     if (state?.fading?.()) return [{}];
     const hidden = hideIds();
     // A container drawn as one item may still show what is selected in it.
-    const folded = state?.skipping !== undefined && [...take(state.skipping(), 1)].length > 0;
+    const folded = state !== undefined && [...take(state.skipping(), 1)].length > 0;
     const selected = folded ? chromeStateFrom(data)?.selection.join('\n') ?? '' : '';
     const place = readsPlace || culls(dims) ? [view.x, view.y, dims.width, dims.height] : [];
     return [own, ...stampOf(layer), hidden ? [...hidden].sort().join('\n') : '', selected, view.scale.x, view.scale.y, dims.dpr, ...place];

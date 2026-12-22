@@ -23,7 +23,7 @@ export function createLodSkipsDiff(): { next(state: LodState): LodSkipsDelta | u
       const now = state.generation?.();
       if (now !== undefined && now === generation) return undefined;
       generation = now;
-      const held = new Map<string, RungId>(state.skipping?.() ?? []);
+      const held = new Map<string, RungId>(state.skipping());
       const enter: [string, RungId][] = [];
       for (const [id, rung] of held) if (sent.get(id) !== rung) enter.push([id, rung]);
       const leave: string[] = [];

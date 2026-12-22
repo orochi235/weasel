@@ -160,8 +160,30 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   }
 
   reachOf(id: string): Aabb | null {
-    const b = this.tree.reachOf(id);
-    return b === null || b === 'all' ? null : { min: { x: b[0]!, y: b[1]!, z: b[2]! }, max: { x: b[3]!, y: b[4]!, z: b[5]! } };
+    const reach = this.tree.reachOf(id);
+    if (reach === null || reach === 'all') return null;
+    const pending = [id as NodeId];
+    let box: Aabb | null = null;
+    while (pending.length > 0) {
+      const node = pending.pop()!;
+      const own = this.exact.get(node);
+      if (own) {
+        box = box ? {
+          min: {
+            x: Math.min(box.min.x, own.min.x),
+            y: Math.min(box.min.y, own.min.y),
+            z: Math.min(box.min.z, own.min.z),
+          },
+          max: {
+            x: Math.max(box.max.x, own.max.x),
+            y: Math.max(box.max.y, own.max.y),
+            z: Math.max(box.max.z, own.max.z),
+          },
+        } : own;
+      }
+      for (const child of this.world.scene.get(node)?.children ?? []) pending.push(child);
+    }
+    return box;
   }
 
   /** How a view that drew `lod` shows the world, or null for one that draws everything as itself. */
@@ -169,7 +191,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     if (!lod || lod.size() === 0) return null;
     const drawnAs = drawnAsIn(this.world.scene as never, lod);
     const folded: [NodeId, Aabb][] = [];
-    for (const [id, rung] of lod.skipping?.() ?? []) {
+    for (const [id, rung] of lod.skipping()) {
       const box = rung === 'none' ? null : this.reachOf(id);
       if (box !== null) folded.push([id as NodeId, box]);
     }
@@ -246,7 +268,8 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     return hits.map((h) => h.id);
   }
 
-  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+  inScreenRect(viewport: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+    const vp = inWorld(this.world, viewport);
     const drawn = this.asDrawn(lod);
     const found: string[] = [];
     this.tree.collect({ wanted: EVERY, regions: [{ planes: sidePlanes(vp, rect) }] }, (id) => {

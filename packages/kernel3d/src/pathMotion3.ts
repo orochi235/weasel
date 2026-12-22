@@ -81,7 +81,7 @@ export function pathMotion3<TNode = unknown>(table: LengthTable, opts: PathMotio
     ...delegateTo(descriptor),
     table,
     at,
-    lerp: (a, b, t) => at(lerp(a, b, t), t),
+    lerp: (a, b, t) => at(descriptor.lerp ? descriptor.lerp(a, b, t) : lerp(a, b, t), t),
     ...(descriptor.forNode
       ? { forNode: (node: TNode) => pathMotion3(table, { ...opts, descriptor: poseDescriptorForNode(descriptor, node) }) }
       : {}),

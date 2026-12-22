@@ -83,16 +83,20 @@ describe('drawLineSpans', () => {
     expect(calls()).toEqual([['drawArrays', 'TRIANGLES', 0, 9]]);
   });
 
-  it('only turns the stencil test off for an opaque line between translucent ones, where the host had it off', () => {
+  it('restores disabled stencil state before drawing an opaque span', () => {
     const { gl, calls } = recorder(8);
     const translucent = { first: 0, count: 6, translucent: true };
-    drawLineSpans(gl, [translucent, { first: 6, count: 6, translucent: false }, { ...translucent, first: 12 }]);
-    const between = calls().slice(10, 14);
-    expect(between).toEqual([
+    drawLineSpans(gl, [translucent, { first: 6, count: 6, translucent: false }]);
+    expect(calls().slice(10)).toEqual([
       ['disable', 'STENCIL_TEST'],
+      ['colorMask', true, true, true, false],
+      ['stencilFuncSeparate', 'FRONT', 7, 7, 7],
+      ['stencilOpSeparate', 'FRONT', 7, 7, 7],
+      ['stencilMaskSeparate', 'FRONT', 7],
+      ['stencilFuncSeparate', 'BACK', 7, 7, 7],
+      ['stencilOpSeparate', 'BACK', 7, 7, 7],
+      ['stencilMaskSeparate', 'BACK', 7],
       ['drawArrays', 'TRIANGLES', 6, 6],
-      ['enable', 'STENCIL_TEST'],
-      ['stencilMask', COVER_BIT],
     ]);
   });
 });
