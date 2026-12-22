@@ -40,7 +40,10 @@ export const seqArrowNamed = (name: unknown): SeqArrow | undefined =>
 
 /** `arrow` as an arrow; throws, naming it, on a name not in {@link SEQ_ARROWS}. */
 function arrowFrom(arrow: SeqArrowName | SeqArrow): SeqArrow {
-  if (typeof arrow === 'object') return arrow;
+  if (typeof arrow === 'object') {
+    const { line, head, both, async } = arrow;
+    return { line, head, ...(both !== undefined ? { both } : {}), ...(async !== undefined ? { async } : {}) };
+  }
   const named = seqArrowNamed(arrow);
   if (named === undefined) throw new Error(`@weasel-js/diagram: no sequence arrow is named '${String(arrow)}'`);
   return named;
@@ -99,23 +102,25 @@ export function insertMessage(data: SequenceData, m: NewSeqMessage): SequenceDat
 }
 
 /** What {@link insertNote} takes. */
-export interface NewSeqNote {
-  /** Participant ids: one, or the first and last of a span. */
-  over: readonly string[];
-  /** Beside its participant rather than over it. */
-  side?: 'left' | 'right';
+export type NewSeqNote = ({
+  over: readonly [string];
+  side: 'left' | 'right';
+} | {
+  over: readonly [string, ...string[]];
+  side?: undefined;
+}) & {
   at: StepPlace;
   /** Default `'Note'`. */
   text?: string;
   /** Default a fresh `n` id. */
   id?: string;
-}
+};
 
-/** A note over (or beside) participants inserted at `at`. Nothing changes for an unknown participant or none at all. */
+/** Insert a note over one or more participants or beside exactly one. Invalid participant lists leave the data unchanged. */
 export function insertNote(data: SequenceData, n: NewSeqNote): SequenceData {
-  if (n.over.length === 0 || !known(data, ...n.over)) return data;
+  if ((n.over as readonly string[]).length === 0 || (n.side !== undefined && n.over.length !== 1) || !known(data, ...n.over)) return data;
   const step: SeqNote = {
-    kind: 'note', id: n.id ?? freshSeqId(data, 'n'), over: n.side === undefined ? [...n.over] : [n.over[0]!],
+    kind: 'note', id: n.id ?? freshSeqId(data, 'n'), over: [...n.over],
     ...(n.side ? { side: n.side } : {}), text: n.text ?? 'Note',
   };
   return insertStep(data, step, n.at);
@@ -156,13 +161,21 @@ export function removeStepAt(data: SequenceData, at: StepPlace): SequenceData {
  * does not shift the next. A place holding anything but a mark is left alone.
  */
 export function removeMarks(data: SequenceData, refs: readonly SeqMarkRef[]): SequenceData {
-  const key = (p: StepPlace['parent']) => (p === null ? '' : `${p.fragment}/${p.section}`);
-  const places = refs.flatMap((r) => ('place' in r ? [r.place] : []))
-    .filter((p) => {
-      const s = stepListOf(data.steps, p.parent)?.[p.index];
-      return s !== undefined && !hasId(s);
-    })
-    .sort((a, b) => (key(a.parent) === key(b.parent) ? b.index - a.index : key(a.parent) < key(b.parent) ? -1 : 1));
+  const seen = new Map<string, Set<number>>();
+  const places = refs.flatMap((r) => {
+    if (!('place' in r)) return [];
+    const { place } = r;
+    const list = stepListOf(data.steps, place.parent);
+    if (list === null) return [];
+    const step = list[place.index];
+    if (step === undefined || hasId(step)) return [];
+    const key = place.parent === null ? '' : `${place.parent.fragment}/${place.parent.section}`;
+    const indices = seen.get(key) ?? new Set<number>();
+    if (indices.has(place.index)) return [];
+    indices.add(place.index);
+    seen.set(key, indices);
+    return [place];
+  }).sort((a, b) => b.index - a.index);
   let next = places.reduce((d, p) => removeStepAt(d, p), data);
   for (const r of refs) if ('message' in r) next = setMessageActivation(next, r.message, { [r.flag]: undefined });
   return next;
