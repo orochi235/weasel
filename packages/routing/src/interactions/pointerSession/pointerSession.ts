@@ -175,7 +175,13 @@ export function openPointerSession(
   function onMove(e: PointerEvent) {
     if (!active || !mine(e)) return;
     if (buttonsReported && isMissedRelease(e, down)) {
-      const how = typeof opts.missedRelease === 'function' ? opts.missedRelease() : opts.missedRelease;
+      let how;
+      try {
+        how = typeof opts.missedRelease === 'function' ? opts.missedRelease() : opts.missedRelease;
+      } catch (error) {
+        abort('missedrelease');
+        throw error;
+      }
       if (how === 'cancel') abort('missedrelease');
       else end(e);
       return;
