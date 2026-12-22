@@ -6436,6 +6436,11 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): `viewPoseAdapter` returns the `PoseAdapter` interface. Consumers can keep the original adapter to call subtype-specific methods.
 
+## Gradient stop insertion from the keyboard (2026-12-22)
+
+- 2026-12-22 (the fixer's call): Add stop inserts halfway to the next stop along the gradient. At the last stop,
+  it uses the previous stop, so the button inserts within the gradient's existing span. A gradient needs two stops
+  to offer this insertion.
 ## Audit scour fix 951: d3 animation geometry
 
 - 2026-12-22 (the fixer's call): an animated `d3Bind` for non-rect poses requires an explicit

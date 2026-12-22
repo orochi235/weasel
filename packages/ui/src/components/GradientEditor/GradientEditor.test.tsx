@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { act, screen, fireEvent, within } from '@testing-library/react';
 import type { Paint, GradStop, GradientPaint } from '@weasel-js/paint';
@@ -66,6 +67,30 @@ describe('GradientEditor', () => {
       opacity: 0.4,
       stops: LINEAR.stops,
     });
+  });
+
+  it.each([
+    ['Radial', 'radial-gradient', false],
+    ['Radial', 'radial-gradient', true],
+    ['Mesh', 'mesh-gradient', false],
+    ['Mesh', 'mesh-gradient', true],
+  ] as const)('finishes a native pick before switching to %s', (label, kind, preview) => {
+    const changed = vi.fn();
+    const canceled = vi.fn();
+    function Editor() {
+      const [value, setValue] = useState<Paint>(LINEAR);
+      return <GradientEditor value={value} onInput={preview ? setValue : undefined} onCancel={canceled} onChange={(next) => {
+        changed(next);
+        setValue(next);
+      }} />;
+    }
+    renderWithIcons(<Editor />);
+    fireEvent.input(screen.getByLabelText('Stop 1'), { target: { value: '#00ff00' } });
+    fireEvent.click(screen.getByRole('radio', { name: label }));
+    expect(changed.mock.calls.map(([paint]) => paint.kind)).toEqual(['linear-gradient', kind]);
+    expect(changed.mock.calls[0][0].stops[0].color).toBe('#00ff00ff');
+    expect(screen.getByRole('radio', { name: label })).toBeChecked();
+    expect(canceled).not.toHaveBeenCalled();
   });
 
   it('hides the kind switch when the surrounding UI owns it', () => {

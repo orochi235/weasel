@@ -1,4 +1,4 @@
-import { useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { sampleGradientStops, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
 import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
@@ -9,7 +9,7 @@ import { useControlEdits } from '../../useControlEdits';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
 import { stopTrack } from './stopTrack';
-import { stopPart } from './stopParts';
+import { STOPS, stopPart } from './stopParts';
 import { useTrackEdit, type StopThumb } from './useTrackEdit';
 
 /** Fewer than two stops is not a gradient any renderer can ramp between. */
@@ -45,6 +45,7 @@ function stopThumbs(stops: readonly GradStop[], order: number[], selected: numbe
 /** Props for {@link GradientStops}. */
 export interface GradientStopsProps {
   value: GradientPaint;
+  owner?: unknown;
   /** Drawn under the stop editor: the blend-space switch, when the editor shows one. */
   spaceBar: ReactNode;
   selectedStop?: number;
@@ -65,14 +66,17 @@ export interface GradientStopsProps {
  */
 export function GradientStops(props: GradientStopsProps): ReactElement {
   const { spaceBar } = props;
+  const positionInput = useRef<HTMLInputElement>(null);
+  const beforeInsert = useRef<{ value: GradientPaint } | null>(null);
   const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, {
     onInput: props.onInput,
     onChange: (next) => {
-      focusNext.committing(next.stops);
+      if (beforeInsert.current) beforeInsert.current.value = next;
+      focusNext.committed(next.stops);
       props.onChange(next);
     },
     onCancel: props.onCancel,
-  }, { refuses: props.disabled || props.readOnly });
+  }, { refuses: props.disabled || props.readOnly, owner: props.owner });
   const stops = value.stops;
   const space = value.interpolate ?? 'rgb';
   const order = stopOrder(stops);
@@ -82,7 +86,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const handleEls = (): HTMLElement[] => Array.from(trackRef.current?.querySelectorAll<HTMLElement>(HANDLE) ?? []);
+  const handleEls = (): HTMLElement[] => trackHandles(trackRef.current);
   // Set while a landing focuses its handle: the selection it reports is already sent.
   const landing = useRef(false);
   const focusNext = useFocusAfterCommit(stops, rootRef, (index, how) => {
@@ -99,90 +103,140 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
   const track = useTrackEdit(edits, stops, () => {
     const range = pressed();
     return range !== null && !onTrack(range);
-  });
+  }, removeThrough, insert);
   const color = edits.nested<string | null>('color', () => {
     const range = pressed();
     return range !== null && onTrack(range) ? null : edits.begin(stopPart(stops, selected, 'color'));
   });
 
   const removable = !props.disabled && !props.readOnly && stops.length > MIN_STOPS;
-  // Handles are keyed by index, so focus left on the track would stay on whatever stop shifts into its place.
-  const removed = (index: number, refocus: boolean): void => {
+  function removeThrough(index: number, commit: () => void, refocus = false): void {
     const { next, lost } = afterRemoval(index);
     const track = trackRef.current;
     const focus = refocus || (track?.contains((track.getRootNode() as Document | ShadowRoot).activeElement) ?? false);
-    focusNext.request(next, stops.length - 1, { focus, report: lost });
-  };
+    focusNext.during({ from: props.value.stops, index: next, how: { focus, report: lost }, removed: index }, commit);
+  }
+
+  function insert(at: number): void {
+    if (edits.active || pressed()) return;
+    const base = { value };
+    beforeInsert.current = base;
+    try { positionInput.current?.blur(); } finally { beforeInsert.current = null; }
+    const from = base.value.stops;
+    const next = [...from, { offset: at, color: sampleGradientStops(from, at, base.value.interpolate ?? 'rgb') }];
+    focusNext.during({ from: props.value.stops, index: from.length, how: { focus: true, report: false } }, () => edits.step(next, STOPS));
+  }
+
   const remove = (index: number, refocus: boolean): void => {
     if (!removable || edits.active || pressed()) return;
-    removed(index, refocus);
-    edits.step(null, stopPart(stops, index, 'offset'));
+    removeThrough(index, () => edits.step(null, stopPart(stops, index, 'offset')), refocus);
   };
 
   const thumbs = stopThumbs(stops, order, selected, position);
 
   return (
-    <div ref={rootRef} className={s.stops}>
-      <div
-        ref={trackRef}
-        onFocus={(e) => {
-          if (landing.current) return;
-          const index = handleEls().indexOf(e.target as HTMLElement);
-          if (index >= 0) select(index);
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-          const index = handleEls().indexOf(e.target as HTMLElement);
-          if (index < 0) return;
-          e.preventDefault();
-          remove(index, true);
-        }}
-      >
-        <Slider<StopThumb>
-          className={s.track}
-          min={0}
-          max={1}
-          step={0.005}
-          constraint="free"
-          thumbs={thumbs}
-          aria-label="Gradient stop"
-          readoutPlacement="none"
-          onInput={track.onInput}
-          onChange={track.onChange}
-          onCancel={() => {
-            focusNext.drop();
-            track.onCancel();
-          }}
-          onAddThumb={(at) => {
-            if (edits.active || pressed()) return null;
-            focusNext.request(stops.length, stops.length + 1, { focus: true, report: false });
-            return { value: at, stop: -1, color: sampleGradientStops(stops, at, space) };
-          }}
-          onRemoveThumb={(index) => {
-            if (!removable) return false;
-            removed(index, false);
-            return true;
-          }}
-          renderTrack={stopTrack(stops, space)}
-        />
-      </div>
+    <div ref={rootRef} className={s.stops} onFocus={(e) => {
+      if (landing.current) return;
+      const index = handleEls().indexOf(e.target as HTMLElement);
+      focusNext.moved(index < 0 ? selected : index);
+      if (index >= 0) select(index);
+    }}>
+      <GradientStopTrack
+        rootRef={rootRef}
+        trackRef={trackRef}
+        stops={stops}
+        space={space}
+        thumbs={thumbs}
+        track={track}
+        removable={removable}
+        canInsert={() => !edits.active && !pressed()}
+        remove={(index) => remove(index, true)}
+      />
 
       {/* Keyed by the stop, so a selection change mid-edit unmounts the field, canceling its edit on the stop it began on. */}
       {stops.length > 0 && <StopEditor
         key={selected}
+        positionInput={positionInput}
+        positionKeysHeld={() => pressed() !== null}
         stop={stops[selected]}
         place={order.indexOf(selected) + 1}
         count={stops.length}
         removable={removable}
+        onAdd={order.length < 2 ? undefined : () => {
+          const place = order.indexOf(selected);
+          const neighbor = order[place + 1] ?? order[place - 1];
+          insert((stops[selected].offset + stops[neighbor].offset) / 2);
+        }}
         onColorInput={color.onInput}
         onColorChange={color.onChange}
         onColorCancel={color.onCancel}
         onOffsetChange={(offset) => edits.step<number | null>(offset, stopPart(stops, selected, 'offset'))}
         // The button goes inert at the last two stops and would drop focus on the page.
-        onRemove={() => remove(selected, stops.length - 1 <= MIN_STOPS)}
+        onRemove={() => remove(selected, stops.length - 1 <= MIN_STOPS || afterRemoval(selected).next !== selected)}
       />}
 
       {spaceBar}
+    </div>
+  );
+}
+
+function trackHandles(track: HTMLElement | null): HTMLElement[] {
+  return Array.from(track?.querySelectorAll<HTMLElement>(HANDLE) ?? []);
+}
+
+function GradientStopTrack({
+  rootRef, trackRef, stops, space, thumbs, track, removable, canInsert, remove,
+}: {
+  rootRef: RefObject<HTMLDivElement | null>;
+  trackRef: RefObject<HTMLDivElement | null>;
+  stops: readonly GradStop[];
+  space: NonNullable<GradientPaint['interpolate']>;
+  thumbs: StopThumb[];
+  track: ReturnType<typeof useTrackEdit>;
+  removable: boolean;
+  canInsert: () => boolean;
+  remove: (index: number) => void;
+}): ReactElement {
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const refuseDuringOtherPress = (event: PointerEvent): void => {
+      const range = pressedRangeIn(rootRef.current);
+      if (!range || track.contains(range)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    track.addEventListener('pointerdown', refuseDuringOtherPress, true);
+    return () => track.removeEventListener('pointerdown', refuseDuringOtherPress, true);
+  }, [rootRef, trackRef]);
+
+  return (
+    <div
+      ref={trackRef}
+      onKeyDown={(event) => {
+        if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+        const index = trackHandles(trackRef.current).indexOf(event.target as HTMLElement);
+        if (index < 0) return;
+        event.preventDefault();
+        remove(index);
+      }}
+    >
+      <Slider<StopThumb>
+        className={s.track}
+        min={0}
+        max={1}
+        step={0.005}
+        constraint="free"
+        thumbs={thumbs}
+        aria-label="Gradient stop"
+        readoutPlacement="none"
+        onInput={track.onInput}
+        onChange={track.onChange}
+        onCancel={track.onCancel}
+        onAddThumb={(at) => canInsert() ? { value: at, stop: -1, color: sampleGradientStops(stops, at, space) } : null}
+        onRemoveThumb={() => removable}
+        renderTrack={stopTrack(stops, space)}
+      />
     </div>
   );
 }

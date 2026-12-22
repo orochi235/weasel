@@ -53,3 +53,7 @@
   stroke-opacity: 0.85;
   stroke-width: 1;
 }
+
+.overlay[data-unreachable] .handle {
+  pointer-events: none;
+}

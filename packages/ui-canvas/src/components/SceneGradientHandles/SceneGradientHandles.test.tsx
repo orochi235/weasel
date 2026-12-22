@@ -93,13 +93,14 @@ function Overlay(props: {
   slot: 'fill' | 'stroke';
   seen: Record<string, unknown>[];
   ends?: string[];
+  nodeId?: string;
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <ActionsProvider>
       <div ref={ref}>
         <Harness seen={props.seen} ends={props.ends}>
-          <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId="a" slot={props.slot} />
+          <SceneGradientHandles scene={props.scene} containerRef={ref} nodeId={props.nodeId ?? 'a'} slot={props.slot} />
         </Harness>
       </div>
     </ActionsProvider>
@@ -197,6 +198,27 @@ describe('SceneGradientHandles', () => {
     unmount();
     expect(ends).toEqual(['cancel']);
     expect(seen).toHaveLength(written);
+  });
+
+  it('cancels an open drag when the target changes to another node of the same kind', () => {
+    const ends: string[] = [];
+    const seen: Record<string, unknown>[] = [];
+    const data = { fill: { paint: BOUNDS_RAMP } };
+    const scene = sceneWith(BOX, data);
+    scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'main', pose: BOX, data });
+    const at = (nodeId: string) => <Overlay scene={scene} slot="fill" seen={seen} ends={ends} nodeId={nodeId} />;
+    const { rerender } = render(at('a'));
+    const oldEnd = screen.getByLabelText('Gradient end');
+    fireEvent.pointerDown(oldEnd, { clientX: 200, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(oldEnd, { clientX: 100, clientY: 50, pointerId: 1 });
+
+    rerender(at('b'));
+    const newEnd = screen.getByLabelText('Gradient end');
+    fireEvent.pointerMove(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(newEnd, { clientX: 80, clientY: 50, pointerId: 1 });
+    expect(ends).toEqual(['cancel']);
+    expect(seen.map(({ ids }) => ids)).toEqual([['a']]);
+    expectAt('Gradient end', 200, 0);
   });
 
   it('commits through setStroke when the slot is the stroke', () => {

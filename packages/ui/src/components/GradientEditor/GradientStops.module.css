@@ -27,7 +27,7 @@
 
 /* The selected handle stays on top of a neighbor it overlaps. */
 .track [role='slider']:has([data-selected]) {
-  z-index: 1;
+  z-index: 2;
 }
 
 .editor {
