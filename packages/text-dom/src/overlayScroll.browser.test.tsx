@@ -113,9 +113,11 @@ describe('editing a clipped node whose text overflows', () => {
   });
 
   it('keeps the caret in view while typing at the end of the text', async () => {
-    const { box } = await open({ text: 'short', caret: 5 });
-    const more = ' and then a good deal more text, enough to run past the bottom of a small note';
-    await userEvent.keyboard(more + more + more);
+    // Six lines, all the box holds: each typed key is two round trips to the browser, slow on a busy machine.
+    const text = 'one\ntwo\nthree\nfour\nfive\nsix';
+    const { box } = await open({ text, caret: text.length });
+    expect(box.scrollTop).toBe(0);
+    await userEvent.keyboard(' and more text, past the bottom of it');
     await frame();
     expect(box.scrollTop).toBeGreaterThan(0);
     const c = caretRect();
