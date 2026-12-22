@@ -140,11 +140,13 @@ function fieldLine(
 ): TypedLine & { right: number } {
   const laid = lineOf(draft);
   // At the left end, the line's ink starts where it ends at the right one.
-  const right = readsLeft(m) ? m.padX + CARET_ROOM - typedLine(draft, 0, laid).left : typedRight(w, m);
+  const right = readsLeft(m) ? m.padX + CARET_ROOM - typedLine(draft, 0, laid).inkLeft : typedRight(w, m);
   const line = typedLine(draft, right, laid);
-  const past = field === undefined ? 0 : line.xAt(field.caret, field.onNext) - field.edge;
-  // The caret is drawn a pixel past its place, and a pixel and a half wide.
-  const slide = field === undefined ? 0 : readsLeft(m) ? Math.min(0, -(past + CARET_ROOM)) : Math.max(0, -past);
+  const rtl = readsLeft(m);
+  const min = rtl ? 0 : field?.edge ?? 0;
+  const max = Math.max(min, (rtl ? field?.edge ?? w : w) - CARET_ROOM);
+  const caret = field ? line.xAt(field.caret, field.onNext) : 0;
+  const slide = field ? Math.max(min, Math.min(caret, max)) - caret : 0;
   return slide === 0 ? { ...line, right } : { ...typedLine(draft, right + slide, laid), right: right + slide };
 }
 
