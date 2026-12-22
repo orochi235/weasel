@@ -93,5 +93,5 @@ describe('snipPathAt', () => {
 it('keeps an authored line back to the start on an untouched closed subpath', () => {
   const path = pathFromD('M0 0 H30 M40 0 L50 0 L45 10 L40 0 Z');
   const result = snipPathAt(path, walls, { x: 15, y: 0 })!;
-  expect(cmds(result.snipped).slice(-5)).toEqual([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]);
+  expect(cmds(result.path).slice(-5)).toEqual([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]);
 });
