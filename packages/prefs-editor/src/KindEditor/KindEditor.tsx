@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from 
 import { historyKey } from '@weasel-js/core';
 import { isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs';
 import {
-  benchKinds, benchSchemas, BUILTIN_KINDS, choiceOf, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
+  benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
 } from '@weasel-js/prefs/edit';
 import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup } from '@weasel-js/ui';
@@ -64,8 +64,11 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
     const k = benchKinds(kinds, types);
     return [{ title: 'Built in', choices: k.builtin }, { title: 'This app’s', choices: k.custom }, { title: 'Types', choices: k.types }];
   }, [kinds, types]);
-  const kindList = useMemo(() => [...BUILTIN_KINDS, ...Object.keys(kinds)], [kinds]);
-  const held = useMemo(() => new Set(holds), [holds]);
+  const kindList = useMemo(() => runs.slice(0, 2).flatMap(({ choices }) => choices.map(({ value }) => value)), [runs]);
+  const canMix = useMemo(() => differingValue(leaf, value) !== undefined, [leaf, value]);
+  const held = useMemo(() => new Set(canMix ? holds : holds.filter((hold) => hold !== 'mixed')), [canMix, holds]);
+  const holdItems = useMemo(() => HOLDS.map((item) =>
+    item.value === 'mixed' ? { ...item, disabled: !canMix, disabledReason: 'This sample has no alternate value' } : item), [canMix]);
   const attributeRoot = useMemo(() => benchSchemas(leaf).form, [leaf]);
 
   const pick = (choice: string) => {
@@ -73,12 +76,15 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   };
   const editLeaf = (next: SchemaRoot) => {
     const made = nodeAt(next, SAMPLE_KEY);
-    if (made && isPrefLeaf(made)) doc.commit({ ...doc.bench, leaf: made as PrefLeaf }, 'attr');
+    if (!made || !isPrefLeaf(made)) return;
+    const changedKind = made.kind !== leaf.kind || choiceOf(made) !== choiceOf(leaf);
+    doc.commit({ ...doc.bench, leaf: made as PrefLeaf, value: changedKind ? undefined : doc.bench.value },
+      changedKind ? undefined : 'attr');
   };
   const setValue = (v: unknown) => doc.commit({ ...doc.bench, value: v }, 'value');
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const to = historyKey(e);
-    if (!to || !e.currentTarget.contains(e.target as Node)) return;
+    if (!to || e.defaultPrevented) return;
     e.preventDefault();
     doc.step(to);
   };
@@ -92,7 +98,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
       <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onKeyDownCapture={onKey}>
         <div className={s.bar} role="group" aria-label="Kind tools">
           <div className={s.barLead}>{bar}</div>
-          <ToggleChips aria-label="States" items={HOLDS} value={holds} onChange={(next) => doc.commit({ ...doc.bench, holds: next })} />
+          <ToggleChips aria-label="States" items={holdItems} value={canMix ? holds : holds.filter((hold) => hold !== 'mixed')} onChange={(next) => doc.commit({ ...doc.bench, holds: next })} />
           <div className={s.barEnd}>
             <ToolGroup aria-label="Value and history">
               <ActionButton icon={<Icon name={icon('ui:reset')} />} label="Reset value" tooltip="Every surface back to the sample's default"
@@ -105,7 +111,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
         <KindList runs={runs} selected={choiceOf(leaf)} onSelect={pick} />
         <ResizeHandle className={s.listHandle} {...listWidth} {...PANE_RANGE.list} aria-label="Resize kinds" />
         <div className={s.attributes}>
-          <AttributesPane schema={attributeRoot} paths={[SAMPLE_KEY]} onChange={editLeaf} onRename={ignore} onNotice={ignore}
+          <AttributesPane schema={attributeRoot} paths={[SAMPLE_KEY]} onChange={editLeaf} onNotice={ignore}
             kinds={kindList} custom={kinds} types={types} renderers={renderers} />
         </div>
         <ResizeHandle className={s.attributesHandle} {...attrWidth} {...PANE_RANGE.attributes} aria-label="Resize attributes" />
