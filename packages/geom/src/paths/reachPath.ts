@@ -10,7 +10,7 @@ import { editAnchorSetTracked } from './anchorOrigins';
 import { anchorsToPath, pathToAnchors } from './anchors';
 import type { AnchorSet } from './anchorEdits';
 import { resolveCorners } from './corners';
-import { extendPathEnd, tugPathEnd, pathEndFrame } from './tugPathEnd';
+import { extendPathEnd, tugPathEnd, pathEndFrame, pathEndTrailingCurves } from './tugPathEnd';
 import {
   easeLength, endBends, extensionPieces, pieceLengthAt, type EaseOptions, type ExtensionPiece, type TugMode,
 } from './pathEndExtension';
@@ -41,16 +41,23 @@ export function openEndRay(path: Path, end: OpenPathEnd): { at: Point; dir: Poin
   return frame && { at: frame.point, dir: frame.tangent };
 }
 
-/** `path`'s stroke segments, and which of them is the one `end` closes. */
-function strokesOf(path: PolygonPath, end: OpenPathEnd): { segs: PathSegment[]; own: PathSegment | undefined } {
+/** The stroke segments and the terminal group that supplies the end frame. */
+function strokesOf(path: PolygonPath, end: OpenPathEnd): {
+  segs: PathSegment[]; own: PathSegment[]; frameStroke: PathSegment | undefined;
+} {
   const set = pathToAnchors(resolveCorners(path));
-  let own: PathSegment | undefined;
+  const trailing = pathEndTrailingCurves(set, end);
+  let own: PathSegment[] = [];
+  let frameStroke: PathSegment | undefined;
   const segs = set.anchors.flatMap((sub, s) => {
-    const segs = pathSegments(anchorsToPath([sub], [set.closed[s]]));
-    if (s === end.sub) own = segs.find((g) => g.index === (end.end === 'last' ? g.count - 1 : 0));
-    return segs;
+    const strokes = pathSegments(anchorsToPath([sub], [set.closed[s]]));
+    if (s === end.sub && trailing !== undefined) {
+      own = end.end === 'last' ? strokes.slice(-1 - trailing) : strokes.slice(0, trailing + 1);
+      frameStroke = end.end === 'last' ? own[0] : own[own.length - 1];
+    }
+    return strokes;
   });
-  return { segs, own };
+  return { segs, own, frameStroke };
 }
 
 /** `pieces` up to parameter `t` of piece `i`, that piece cut there. */
@@ -118,7 +125,7 @@ function crossingPieces(
   const frame = pathEndFrame(pathToAnchors(path), end);
   if (!frame) return null;
   const mode = opts.mode ?? 'eased';
-  const { segs, own } = strokesOf(path, end);
+  const { segs, own, frameStroke } = strokesOf(path, end);
   const all = [...boundaries.flatMap((b) => pathSegments(b)), ...segs];
   const limit = opts.maxDistance ?? Infinity;
   let reach = limit === Infinity ? 0 : limit;
@@ -142,7 +149,7 @@ function crossingPieces(
     for (const s of all) {
       for (const h of segmentCrossings(pieces[i].pts, s.pts)) {
         // The end's own segment meets the extension where it leaves, and a full turn back there: only a crossing elsewhere counts.
-        if (s === own && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(own, touching)) continue;
+        if (frameStroke && own.includes(s) && Math.hypot(h.x - frame.point.x, h.y - frame.point.y) <= ownTouch(frameStroke, touching)) continue;
         const d = walked + pieceLengthAt(pieces[i], h.ta);
         if (d > touching && (best === null || d < best.d)) best = { d, i, t: h.ta };
       }
