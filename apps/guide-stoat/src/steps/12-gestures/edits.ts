@@ -52,9 +52,19 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
+const recolorBoxes = (scene: StoatScene) =>
+  scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+
+export function canRecolor(scene: StoatScene): true | string {
+  const boxes = recolorBoxes(scene);
+  if (boxes.length < 2) return 'At least two boxes are needed';
+  return !boxes.some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+}
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  if (canRecolor(scene) !== true) return;
+  const boxes = recolorBoxes(scene);
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
     return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });
