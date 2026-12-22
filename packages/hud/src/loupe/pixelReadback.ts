@@ -22,6 +22,19 @@ export function placementFor(got: Rect, c: Point, w: number, h: number): Placeme
   };
 }
 
+function bitmapOf(image: ImageData): Promise<ImageBitmap> {
+  const bytes = new Uint8ClampedArray(image.data);
+  for (let i = 0; i < bytes.length; i += 4) {
+    const alpha = bytes[i + 3];
+    if (alpha === 0 || alpha === 255) continue;
+    const scale = 255 / alpha;
+    bytes[i] *= scale;
+    bytes[i + 1] *= scale;
+    bytes[i + 2] *= scale;
+  }
+  return createImageBitmap(new ImageData(bytes, image.width, image.height));
+}
+
 /** What a pixel-mode lens reads off its canvas's framebuffer: the picture it magnifies, and the color at a point. */
 export interface PixelReadback {
   /** The lens interior: `backdrop`, then the last picture read back over it. */
@@ -122,7 +135,7 @@ export function createPixelReadback(
       pending = true;
       // A region read back later also holds the color under the aim.
       const later = data instanceof Promise;
-      (later ? data.then((d) => createImageBitmap(d)) : createImageBitmap(data)).then(
+      (later ? data.then(bitmapOf) : bitmapOf(data)).then(
         (bmp) => {
           if (disposed) { bmp.close(); return; }
           drop();
