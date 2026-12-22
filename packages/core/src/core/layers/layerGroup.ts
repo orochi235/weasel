@@ -101,7 +101,7 @@ export function groupMembership(
       if (!matched) {
         warnLayersOnce(
           `[weasel] layer group "${group.id}" names "${name}", which matches no layer ` +
-          'being drawn, so it groups nothing. Check the id against the layer stack — a ' +
+          'being drawn, so it groups nothing. Check the id and its presence in layerOrder — a ' +
           'scene with declared layers draws as "scene:<layerId>", which "scene" covers.',
         );
       }

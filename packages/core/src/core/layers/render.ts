@@ -222,7 +222,7 @@ export function drawLayers<TData>(
   }
 
   if (order) warnBadOrderIds(order, layerById);
-  const groupOf = groupMembership(groups, layerById.keys());
+  const groupOf = groupMembership(groups, order ? order.filter((id) => layerById.has(id)) : layerById.keys());
   const bracketed = new Set<LayerGroup>();
   let run: { group: LayerGroup; children: DrawCommand[]; buildMs: number } | null = null;
 

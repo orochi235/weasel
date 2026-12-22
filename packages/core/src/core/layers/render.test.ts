@@ -585,3 +585,14 @@ describe('warnLayersOnce', () => {
     warn.mockRestore();
   });
 });
+
+it('warns when the explicit stack omits a group member', () => {
+  const layer: RenderLayer<null> = { id: 'audit-art', label: 'Art', space: 'screen', draw: () => [] };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    drawLayers([layer], null, {}, [], undefined, DIMS, undefined, undefined, [{ id: 'audit-order', layers: [layer.id] }]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('matches no layer'));
+  } finally {
+    warn.mockRestore();
+  }
+});
