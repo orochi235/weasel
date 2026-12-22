@@ -67,3 +67,16 @@ it('restores the displayed time on Escape', () => {
   fireEvent.keyDown(slider, { key: 'Escape' });
   expect(onSeek).toHaveBeenLastCalledWith(1000, false);
 });
+
+it('ends the previous owner’s hold when the owner changes', () => {
+  const before = vi.fn();
+  const after = vi.fn();
+  const { rerender } = render(<SpanStrip spans={SPANS} at={450} aria-label="lane" owner="before" onSeek={before} />);
+  const slider = screen.getByRole('slider');
+  slider.getBoundingClientRect = rect;
+  fireEvent.pointerDown(slider, { clientX: 100, pointerId: 1 });
+  rerender(<SpanStrip spans={SPANS} at={300} aria-label="lane" owner="after" onSeek={after} />);
+  fireEvent.pointerUp(slider, { clientX: 100, pointerId: 1 });
+  expect(before.mock.calls).toEqual([[500, true], [450, false]]);
+  expect(after).not.toHaveBeenCalled();
+});

@@ -17,6 +17,7 @@ interface StripNow {
   win: Span;
   at: number;
   onSeek: Seek | undefined;
+  owner: unknown;
 }
 
 /** The moment `win` shows under client `x`, across the strip drawn as `el`. */
@@ -34,12 +35,12 @@ function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number {
 function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, holding: { current: boolean }): ControlDrag {
   const begin = ({ at: pressed, event: { pointerId } }: ControlPress) => {
     const el = root.current;
-    const { at, win, onSeek } = now();
+    const { at, win, onSeek, owner } = now();
     if (!el || !onSeek || holding.current) return null;
     const began = atIn(win, at);
     holding.current = true;
     const letGo = holdPointer(el, pointerId);
-    // The release goes to the callback that last heard the hold, even once `onSeek` is gone.
+    const sameOwner = () => Object.is(now().owner, owner);
     let heard = onSeek;
     const seek: Seek = (ms, held) => {
       heard = now().onSeek ?? heard;
@@ -57,10 +58,10 @@ function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, hold
       end: (_: 'commit' | 'cancel', release?: { at: { x: number; y: number } }) => {
         holding.current = false;
         letGo();
-        seek(release ? msAt(el, now().win, release.at) : began, false);
+        if (sameOwner()) seek(release ? msAt(el, now().win, release.at) : began, false);
+        else heard(began, false);
       },
-      // Without `onSeek` the hold is let go, as it is on unmount.
-      live: () => now().onSeek !== undefined,
+      live: () => sameOwner() && now().onSeek !== undefined,
     };
   };
   return { id: 'strip.seek', label: 'Seek', opens: 'press', begin };
@@ -73,9 +74,9 @@ function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, hold
  * takes the keys: the arrows step, Home and End go to either end. Neither does anything without `onSeek`.
  */
 export function useSpanSeek(
-  root: RefObject<HTMLElement | null>, win: Span, at: number, onSeek: Seek | undefined,
+  root: RefObject<HTMLElement | null>, win: Span, at: number, onSeek: Seek | undefined, owner: unknown,
 ): Pick<HTMLAttributes<HTMLDivElement>, 'onKeyDown'> {
-  const latest = useLatest<StripNow>({ win, at, onSeek });
+  const latest = useLatest<StripNow>({ win, at, onSeek, owner });
   const holding = useRef(false);
   const [drags] = useState(() => [seekDrag(root, () => latest.current, holding)]);
   useControlDrags(root, drags);
