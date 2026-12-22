@@ -1,5 +1,5 @@
-import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf } from '../index';
+import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { isPrefLeaf, prefObjectField, prefTaggedAs, type PrefUnion } from '../index';
 import { aliasesOf, moveProblem, orderProblem } from './moveRules';
 import { checkKey, checkMemberKeys, claimLeafKeys, claimTopSectionKey, holdsValue, keyFor, keysTakenAt, panelScopeAt, takesDottedKey, uniqueLeafKey } from './schemaKeys';
 import {
@@ -16,6 +16,15 @@ export { isValidKey, keyClashes, keyFromName, keyProblem, keysTakenAt, takesDott
 export { heldValuePaths, rebaseValuePaths, valueMoves, valuePathOf, valuePathsAt, type ValueMove } from './valuePaths';
 export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './schemaCopy';
 export { moveProblem } from './moveRules';
+
+function withoutTag(fields: Record<string, unknown>, [step, ...rest]: string[]): Record<string, unknown> {
+  if (step === undefined) return fields;
+  const { [step]: held, ...others } = fields;
+  if (rest.length === 0) return others;
+  if (!isPlainObject(held)) return fields;
+  const child = withoutTag(held, rest);
+  return Object.keys(child).length === 0 ? others : { ...fields, [step]: child };
+}
 
 /** `root` with `node` under `parent` (`null` is the root) at `key`, at `index` or last. Throws where `node` cannot nest,
  *  or it or a member of it would take a key the scope it joins holds. */
@@ -102,10 +111,11 @@ export function setAttribute<R extends SchemaRoot>(root: R, path: string | null,
     if (next.kind === 'union' && key === 'tag' && typeof value === 'string' && value !== '') {
       const prior = (node as { tag?: unknown }).tag;
       const currentDefault = next.default;
-      if (typeof prior === 'string' && prior !== value && currentDefault && typeof currentDefault === 'object'
-        && Object.hasOwn(currentDefault, prior)) {
-        const { [prior]: variant, ...rest } = currentDefault as Record<string, unknown>;
-        next.default = { ...rest, [value]: variant };
+      if (typeof prior === 'string' && prior !== value && isPlainObject(currentDefault)) {
+        const variant = prefObjectField(currentDefault, prior);
+        if (typeof variant === 'string') {
+          next.default = prefTaggedAs(next as unknown as PrefUnion, withoutTag(currentDefault, prior.split('.')), variant);
+        }
       }
     }
     return next as unknown as SchemaNode;
