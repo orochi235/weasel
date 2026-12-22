@@ -154,6 +154,12 @@ export const isRegExp = (v: object): v is RegExp => answers(() => regexpSource.c
 export const isCloneBuiltin = (value: object): boolean =>
   isDate(value) || isRegExp(value) || isMap(value) || isSet(value) || isBuffer(value) || ArrayBuffer.isView(value);
 
+/** Whether a list has a value at every index and no named field, so that its members alone say all of it. */
+const isDense = (list: readonly unknown[]): boolean => {
+  const keys = Object.keys(list);
+  return keys.length === list.length && keys.every((key, i) => key === String(i));
+};
+
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
 /**
@@ -203,7 +209,7 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
       }
       return v;
     }
-    if (preserveReferences && Array.isArray(v)) {
+    if (preserveReferences && Array.isArray(v) && !isDense(v)) {
       const entries: Record<string, unknown> = {};
       const held = tag('array', [v.length, entries]);
       seen.set(v, held);
