@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isChunkLoadError, RELOAD_WINDOW_MS, reloadOnce, reloadOnStaleChunks, type ReloadStore } from '@shared/chunkReload';
+import { isChunkLoadError, reloadOnce, reloadOnStaleChunks, type ReloadStore } from '@shared/chunkReload';
 
 const memory = (): ReloadStore => {
   const data = new Map<string, string>();
@@ -25,25 +25,45 @@ describe('isChunkLoadError', () => {
 });
 
 describe('reloadOnce', () => {
-  it('allows one reload, then refuses until the window has passed', () => {
+  it('refuses a retry even when startup took longer than 30 seconds', () => {
     const store = memory();
-    expect(reloadOnce(store, 1_000)).toBe(true);
-    expect(reloadOnce(store, 1_000 + RELOAD_WINDOW_MS - 1)).toBe(false);
-    expect(reloadOnce(store, 1_000 + RELOAD_WINDOW_MS)).toBe(true);
+    expect(reloadOnce(store, 1_000, 900)).toBe(true);
+    expect(reloadOnce(store, 50_000, 1_001)).toBe(false);
   });
 
-  it("keeps each app's last reload apart, so one app's reload refuses none in another", () => {
+  it('lets each stale sibling recover without resetting the first retry time', () => {
     const store = memory();
-    expect(reloadOnce(store, 1_000, '/weasel/draw/')).toBe(true);
-    expect(reloadOnce(store, 1_001, '/weasel/ui-lab/')).toBe(true);
-    expect(reloadOnce(store, 1_002, '/weasel/draw/')).toBe(false);
+    expect(reloadOnce(store, 1_000, 900)).toBe(true);
+    expect(reloadOnce(store, 1_500, 950)).toBe(true);
+    expect(reloadOnce(store, 2_000, 1_001)).toBe(false);
+    expect(reloadOnce(store, 2_000, 1_501)).toBe(false);
   });
 
-  it('reloads again once the clock has been set back past the last reload', () => {
+  it('keeps each app’s reload record separate', () => {
     const store = memory();
-    expect(reloadOnce(store, 10 * RELOAD_WINDOW_MS)).toBe(true);
-    expect(reloadOnce(store, 1_000)).toBe(true);
-    expect(reloadOnce(store, 1_001)).toBe(false);
+    expect(reloadOnce(store, 1_000, 900, '/weasel/draw/')).toBe(true);
+    expect(reloadOnce(store, 1_001, 900, '/weasel/ui-lab/')).toBe(true);
+    expect(reloadOnce(store, 1_002, 1_001, '/weasel/draw/')).toBe(false);
+  });
+
+  it('allows a different build to recover once', () => {
+    const store = memory();
+    expect(reloadOnce(store, 1_000, 900, '/', 'old')).toBe(true);
+    expect(reloadOnce(store, 2_000, 1_001, '/', 'new')).toBe(true);
+    expect(reloadOnce(store, 3_000, 2_001, '/', 'new')).toBe(false);
+  });
+
+  it('establishes a new retry time after the clock is set back', () => {
+    const store = memory();
+    expect(reloadOnce(store, 50_000, 900)).toBe(true);
+    expect(reloadOnce(store, 1_000, 900)).toBe(true);
+    expect(reloadOnce(store, 1_002, 1_001)).toBe(false);
+  });
+
+  it('ignores a timestamp stored by the previous guard', () => {
+    const store = memory();
+    store.setItem('weasel-demos:chunk-reload:/', '999');
+    expect(reloadOnce(store, 1_000, 999, '/')).toBe(true);
   });
 
   it('refuses when nothing can remember the last reload', () => {

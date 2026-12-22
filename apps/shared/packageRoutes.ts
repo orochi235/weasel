@@ -31,8 +31,12 @@ export interface PackageRoute {
 export function parsePackageRoute(id: string): PackageRoute | null {
   if (!id.startsWith(PREFIX)) return null;
   const [name, tab = 'overview', ...rest] = id.slice(PREFIX.length).replace(/\/+$/, '').split('/');
-  if (!name || !isTab(tab) || (tab === 'overview' && rest.length > 0)) return null;
+  if (!name || !isTab(tab) || (!hasChildPath(tab) && rest.length > 0)) return null;
   return { package: name, tab, rest: rest.join('/') };
+}
+
+function hasChildPath(tab: PackageTab): boolean {
+  return tab === 'guides' || tab === 'reference';
 }
 
 function isTab(tab: string): tab is PackageTab {
@@ -42,7 +46,7 @@ function isTab(tab: string): tab is PackageTab {
 /** The hash of one of a package's tabs. The overview is the package's own address. */
 export function packageRoute(name: string, tab: PackageTab = 'overview', rest = ''): string {
   if (tab === 'overview') return PREFIX + name;
-  return `${PREFIX}${name}/${tab}${rest ? `/${rest}` : ''}`;
+  return `${PREFIX}${name}/${tab}${rest && hasChildPath(tab) ? `/${rest}` : ''}`;
 }
 
 /**

@@ -98,8 +98,8 @@ know about this release if they read nothing else: usually two to four, rarely
 a fix.
 
 The Releases page shows a release's picks above its groups. A release with no
-picks and at least eight entries shows its three highest-ranked entries outside
-Fixes and Internal there instead, marked as not curated. Entries published before markers existed take their tags and rank from
+picks and at least eight entries outside Fixes and Internal shows the three
+highest-ranked of those entries instead, marked as not curated. Entries published before markers existed take their tags and rank from
 `scripts/release/history-meta.json`, keyed by changeset hash; none of them is
 picked.
 

@@ -21,21 +21,45 @@ const ARMED = Symbol.for(KEY);
 /** The app this module was built into, by its base path: the apps share an origin, and a tab moves between them. */
 const APP = import.meta.env.BASE_URL;
 
-/** How long after one reload for a missing chunk another is refused. */
-export const RELOAD_WINDOW_MS = 30_000;
+declare const __WEASEL_BUILD_DATE__: string | undefined;
+const BUILD = typeof __WEASEL_BUILD_DATE__ === 'string' ? __WEASEL_BUILD_DATE__ : '';
+
+interface ReloadRecord {
+  build: string;
+  at: number;
+}
+
+function readRecord(raw: string | null): ReloadRecord | undefined {
+  if (raw === null) return undefined;
+  try {
+    const record: Partial<ReloadRecord> | null = JSON.parse(raw);
+    if (typeof record?.build === 'string' && typeof record.at === 'number' && Number.isFinite(record.at)) {
+      return { build: record.build, at: record.at };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
 
 /**
- * Whether a missing chunk should reload the page. A tab opened before a deploy asks for chunk names that no longer
- * exist, and one reload fetches the current ones; a chunk still missing after that shows its error instead of looping.
- * Each `app` keeps its own last reload, so one app's reload refuses none in another the tab moves to.
+ * Allow stale documents to reload once per app and build. Keep the first reload time so sibling documents
+ * already open can recover independently and documents loaded after a retry surface any remaining error.
  */
-export function reloadOnce(store: ReloadStore | undefined, now: number, app: string = APP): boolean {
+export function reloadOnce(
+  store: ReloadStore | undefined,
+  now: number,
+  loadedAt: number = performance.timeOrigin,
+  app: string = APP,
+  build: string = BUILD,
+): boolean {
   if (!store) return false;
   const key = `${KEY}:${app}`;
   try {
-    const last = Number(store.getItem(key));
-    if (last > 0 && last <= now && now - last < RELOAD_WINDOW_MS) return false;
-    store.setItem(key, String(now));
+    const last = readRecord(store.getItem(key));
+    const at = last?.build === build && last.at <= now ? last.at : now;
+    if (last?.build === build && last.at <= now && loadedAt >= at) return false;
+    if (last?.build !== build || last.at !== at) store.setItem(key, JSON.stringify({ build, at }));
     return true;
   } catch {
     return false;
