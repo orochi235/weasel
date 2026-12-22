@@ -101,7 +101,7 @@ function servedName(name: string, server: Pick<ViteDevServer, 'config' | 'resolv
 }
 
 /** Whether a browser's `Origin` names this server: the address the request came in on, `server.origin`, one of the
- *  URLs vite printed, or, on the request's protocol and port, a loopback address or a name `ownHost` accepts. */
+ *  URLs vite printed, an HTTPS request the browser identifies as same-origin, or a served name on the socket's protocol and port. */
 export function ownOrigin(origin: string, req: IncomingMessage, protocol: string, server: Pick<ViteDevServer, 'config' | 'resolvedUrls'>): boolean {
   let url: URL;
   try {
@@ -112,6 +112,7 @@ export function ownOrigin(origin: string, req: IncomingMessage, protocol: string
   if (url.origin === socketOrigin(req, protocol)) return true;
   const printed = [...(server.resolvedUrls?.local ?? []), ...(server.resolvedUrls?.network ?? []), server.config.server.origin];
   if (printed.some((u) => u !== undefined && URL.canParse(u) && new URL(u).origin === url.origin)) return true;
+  if (url.protocol === 'https:' && req.headers['sec-fetch-site'] === 'same-origin') return true;
   if (url.protocol !== `${protocol}:` || (url.port || defaultPort(url.protocol)) !== String(req.socket.localPort)) return false;
   return LOOPBACK.has(url.hostname) || servedName(url.hostname, server);
 }
@@ -176,6 +177,7 @@ export function serveCapture(
   /** Bumped by `revise()`, so a capture that started before an edit is not cached after it. */
   let revision = 0;
   let closed = false;
+  let shutdown: Promise<void> | undefined;
 
   const browser = (): Promise<Launched> => {
     if (closed) return Promise.resolve({ unavailable: CLOSING });
@@ -256,14 +258,17 @@ export function serveCapture(
       revision += 1;
       cache.clear();
     },
-    async close() {
+    close() {
+      if (shutdown) return shutdown;
       closed = true;
       revision += 1;
       cache.clear();
       const closing = launched;
       launched = null;
-      const result = await closing;
-      if (result && !('unavailable' in result)) await result.close();
+      shutdown = Promise.resolve(closing).then(async (result) => {
+        if (result && !('unavailable' in result)) await result.close();
+      });
+      return shutdown;
     },
   };
 }

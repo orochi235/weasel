@@ -1,7 +1,7 @@
 import { basename, relative, sep } from 'node:path';
 import type ts from 'typescript';
 import type { ApiInherited, ApiProp, ApiRef, ApiTable } from '../story/api.ts';
-import { type ApiReading, docOf, filesOf, tagText } from './apiReading.ts';
+import { type ApiReading, docOf, filesOf, holds, nullishArms, tagText, unionText } from './apiReading.ts';
 import { refOf } from './apiRef.ts';
 import { propsOf } from './componentProps.ts';
 import { packageNameOf, packageRootOf } from './packageName.ts';
@@ -32,14 +32,18 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
   const defs = createTypeDefs();
   const define = (symbol: ts.Symbol, text: string) =>
     addTypeDefs(reading, symbol.getDeclarations()?.[0] ?? reading.at, text, defs);
-  for (const { symbol: prop, symbols, shared } of props ? propsOf(checker, props) : []) {
-    const name = prop.getName();
-    if (name === 'ref') ref = refOf(reading, prop, record, define, (symbol) => addTypeDef(reading, symbol, defs));
+  for (const { symbol: representative, symbols, shared } of props ? propsOf(checker, props) : []) {
+    const name = representative.getName();
+    if (name === 'ref') ref = refOf(reading, symbols, record, define, (symbol) => addTypeDef(reading, symbol, defs));
     if (RESERVED.has(name)) continue;
-    const files = filesOf(prop);
-    if (files.length > 0 && files.every(reading.skipped)) {
-      record(prop);
-      const container = containerOf(reading, prop);
+    const prop = symbols.find((symbol) => {
+      const files = filesOf(symbol);
+      return files.length === 0 || !files.every(reading.skipped);
+    });
+    if (!prop) {
+      for (const symbol of symbols) record(symbol);
+      const files = filesOf(representative);
+      const container = containerOf(reading, representative);
       const [first = ''] = files;
       const pkg = packageOf(first);
       const key = container?.symbol ?? pkg;
@@ -49,7 +53,7 @@ export function apiTable(reading: ApiReading, declaration: ts.Declaration | unde
     }
     const entry = propEntry(reading, prop, defaults.get(name));
     if (!shared) entry.required = false;
-    if (symbols.length > 1) entry.type = [...new Set(symbols.map((symbol) => writtenType(reading, symbol)))].join(' | ');
+    if (symbols.length > 1) entry.type = unionText(reading.tsm, symbols.map((symbol) => writtenType(reading, symbol)));
     listed.push(entry);
     for (const symbol of symbols) {
       define(symbol, writtenType(reading, symbol));
@@ -131,10 +135,7 @@ function writtenType(reading: ApiReading, symbol: ts.Symbol): string {
   const { tsm, checker, at } = reading;
   const full = checker.getTypeOfSymbolAtLocation(symbol, at);
   const type = checker.getNonNullableType(full);
-  const nullish = {
-    null: holds(full, tsm.TypeFlags.Null),
-    undefined: !(symbol.flags & tsm.SymbolFlags.Optional) && holds(full, tsm.TypeFlags.Undefined),
-  };
+  const nullish = nullishArms(reading, symbol);
   const [declaration, ...others] = symbol.getDeclarations() ?? [];
   const node = declaration && others.length === 0 && tsm.isPropertySignature(declaration) ? declaration.type : undefined;
   if (node && checker.getNonNullableType(checker.getTypeFromTypeNode(node)) === type) {
@@ -158,18 +159,13 @@ const spaced = (node: ts.Node): string =>
     .trim()
     .replace(/^[|&] /, '');
 
-const holds = (type: ts.Type, flag: ts.TypeFlags): boolean =>
-  type.isUnion() ? type.types.some((part) => (part.flags & flag) !== 0) : (type.flags & flag) !== 0;
-
 const isNullishNode = (tsm: typeof ts, node: ts.TypeNode): boolean =>
   node.kind === tsm.SyntaxKind.UndefinedKeyword || (tsm.isLiteralTypeNode(node) && node.literal.kind === tsm.SyntaxKind.NullKeyword);
 
 /** `texts` joined as a union, with `null` and `undefined` added where `nullish` wants them and none of `types` holds them. */
-function withNullish({ tsm }: ApiReading, texts: string[], types: ts.Type[], nullish: { null: boolean; undefined: boolean }): string {
-  const out = [...texts];
-  if (nullish.null && !types.some((t) => holds(t, tsm.TypeFlags.Null))) out.push('null');
-  if (nullish.undefined && !types.some((t) => holds(t, tsm.TypeFlags.Undefined))) out.push('undefined');
-  return out.join(' | ');
+function withNullish({ tsm }: ApiReading, texts: string[], types: ts.Type[], nullish: string[]): string {
+  const missing = nullish.filter((arm) => !types.some((type) => holds(type, arm === 'null' ? tsm.TypeFlags.Null : tsm.TypeFlags.Undefined)));
+  return unionText(tsm, [...texts, ...missing]);
 }
 
 /** The package a file is in, `@scope/name` or `name`: under `node_modules` by its path, elsewhere by its nearest
@@ -198,7 +194,7 @@ function containerOf({ tsm, checker }: ApiReading, prop: ts.Symbol): { name: str
 
 /**
  * The defaults the component's own function gives its destructured props, as source text, by prop name, and the files
- * read to find that function: through wrapping calls such as `memo(forwardRef(fn))` and the locals or imports they name.
+ * read to find that function: through React wrappers and `Object.assign`, which preserve the wrapped component’s defaults.
  */
 function destructuredDefaults(reading: ApiReading, declaration: ts.Declaration): { defaults: Map<string, string>; files: string[] } {
   const { tsm, checker } = reading;
@@ -208,7 +204,7 @@ function destructuredDefaults(reading: ApiReading, declaration: ts.Declaration):
   for (let depth = 0; node && depth < 32; depth++) {
     if (tsm.isVariableDeclaration(node)) node = node.initializer;
     else if (tsm.isExportAssignment(node)) node = node.expression;
-    else if (tsm.isCallExpression(node)) node = node.arguments[0];
+    else if (tsm.isCallExpression(node)) node = preservesDefaults(reading, node.expression) ? node.arguments[0] : undefined;
     else if (tsm.isParenthesizedExpression(node) || tsm.isAsExpression(node) || tsm.isSatisfiesExpression(node)) node = node.expression;
     else if (tsm.isIdentifier(node)) {
       let symbol = checker.getSymbolAtLocation(node);
@@ -227,6 +223,22 @@ function destructuredDefaults(reading: ApiReading, declaration: ts.Declaration):
     if (element.initializer && name !== undefined) defaults.set(name, element.initializer.getText());
   }
   return { defaults, files: [...files] };
+}
+
+function preservesDefaults({ tsm, checker }: ApiReading, callee: ts.Expression): boolean {
+  const name = tsm.isPropertyAccessExpression(callee) ? callee.name : callee;
+  const local = checker.getSymbolAtLocation(name);
+  if (!local) return false;
+  const symbol = local.flags & tsm.SymbolFlags.Alias ? checker.getAliasedSymbol(local) : local;
+  return (symbol.getDeclarations() ?? []).some((declaration) => {
+    const file = declaration.getSourceFile().fileName;
+    if (symbol.name === 'assign') {
+      return tsm.isPropertyAccessExpression(callee) && tsm.isIdentifier(callee.expression) && callee.expression.text === 'Object'
+        && /[/\\]typescript[/\\]lib[/\\]lib\..*\.d\.ts$/.test(file);
+    }
+    return (symbol.name === 'memo' || symbol.name === 'forwardRef')
+      && /(?:[/\\](?:@types[/\\])?react[/\\]|[/\\]react\.[cm]?tsx?$)/.test(file);
+  });
 }
 
 /** The prop a binding element names: a plain or quoted key, or a computed one that is a literal; else undefined. */

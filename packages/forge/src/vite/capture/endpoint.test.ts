@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer as createHttpServer, type IncomingMessage, request, type Server } from 'node:http';
+import { createServer as createHttpServer, type IncomingMessage, request, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forge } from '../plugin';
@@ -351,9 +352,47 @@ describe('capture cache', () => {
   });
 });
 
+it('waits for the same browser shutdown when endpoint close is called twice', async () => {
+  type Handler = (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) => void;
+  let handle: Handler | undefined;
+  const server = { middlewares: { use: (handler: Handler) => { handle = handler; } }, config: { server: {} } };
+  const endpoint = serveCapture(server as unknown as ViteDevServer, '/');
+  let release!: () => void;
+  const shutdown = new Promise<void>((resolve) => { release = resolve; });
+  const browser = { ...fakeBrowser(), close: vi.fn(() => shutdown) };
+  launch.mockResolvedValue(browser);
+  const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(payload))]), {
+    headers: { 'content-type': 'application/json' },
+    method: 'POST',
+    url: '/__forge/capture',
+    socket: { localPort: 5173 },
+  });
+  await new Promise<void>((resolve, reject) => {
+    const res = { setHeader() {}, end: () => resolve() };
+    handle!(req as unknown as IncomingMessage, res as unknown as ServerResponse, reject);
+  });
+
+  const first = endpoint.close();
+  const second = endpoint.close();
+  release();
+  await Promise.all([first, second]);
+  expect(second).toBe(first);
+  expect(browser.close).toHaveBeenCalledOnce();
+});
+
 describe('ownOrigin', () => {
+  it('recognizes browser-confirmed same-origin HTTPS behind a TLS-terminating proxy', () => {
+    const server = { config: { server: { allowedHosts: ['dev.test'] }, preview: {} }, resolvedUrls: null } as ViteDevServer;
+    const requestWith = (site?: string) => ({ headers: { 'sec-fetch-site': site }, socket: { localAddress: '127.0.0.1', localPort: 5173 } }) as IncomingMessage;
+    expect(ownOrigin('https://dev.test', requestWith('same-origin'), 'http', server)).toBe(true);
+    for (const site of ['same-site', 'cross-site', undefined]) {
+      expect(ownOrigin('https://dev.test', requestWith(site), 'http', server)).toBe(false);
+    }
+    expect(ownOrigin('http://dev.test', requestWith('same-origin'), 'http', server)).toBe(false);
+  });
+
   const server = { resolvedUrls: null, config: { server: {}, preview: {} } } as unknown as ViteDevServer;
-  const reqOn = (localPort: number, localAddress = '127.0.0.1') => ({ socket: { localAddress, localPort } }) as unknown as IncomingMessage;
+  const reqOn = (localPort: number, localAddress = '127.0.0.1') => ({ headers: {}, socket: { localAddress, localPort } }) as unknown as IncomingMessage;
 
   it("takes a page served on its protocol's default port, whose Origin names no port", () => {
     expect(ownOrigin('http://127.0.0.1', reqOn(80), 'http', server)).toBe(true);

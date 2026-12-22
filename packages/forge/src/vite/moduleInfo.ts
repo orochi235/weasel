@@ -28,6 +28,19 @@ export interface ModuleInfo {
 
 /** `const { a: b } = ns`: a name destructured off a top-level identifier, which may be a namespace import; never a
  *  `let` or `var`, which a later assignment may rebind. */
+type MemberBindings = { aliases: ModuleInfo['aliases']; refs: ModuleInfo['refs']; imports: ModuleInfo['imports'] };
+
+/** `local` in `mod` through `const a = b` aliases, to the top-level binding or import it stands for. */
+export function unaliased(mod: MemberBindings, local: string): string {
+  let name = local;
+  for (let depth = 0; depth < 32; depth++) {
+    const next = mod.aliases.get(name);
+    if (next === undefined || next === local || !(mod.refs.has(next) || mod.imports.has(next))) break;
+    name = next;
+  }
+  return name;
+}
+
 interface Pick {
   local: string;
   from: string;
@@ -97,15 +110,13 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
     refs.set(name, held);
     memberRefs.set(name, read);
   };
-  const members = new Map<string, Map<string, string>>();
+  const assignments: { owner: string; members: [string, string][] }[] = [];
   const assign = (expr: t.Node | null | undefined, owner?: string) => {
     const found = expr ? assignedMembers(expr) : null;
     if (!found) return;
     for (const name of new Set([found.target, owner])) {
       if (!name) continue;
-      const held = members.get(name) ?? new Map<string, string>();
-      for (const [member, local] of found.members) held.set(member, local);
-      members.set(name, held);
+      assignments.push({ owner: name, members: found.members });
     }
   };
 
@@ -179,7 +190,19 @@ export function moduleInfo(code: string, file: string): ModuleInfo {
     const ns = imports.get(from);
     if (ns?.imported === '*' && !imports.has(local)) imports.set(local, { spec: ns.spec, imported });
   }
+  const members = canonicalMembers({ aliases, imports, refs }, assignments);
   return { imports, exports, stars, refs, memberRefs, aliases, members };
+}
+
+function canonicalMembers(bindings: MemberBindings, assignments: { owner: string; members: [string, string][] }[]) {
+  const byOwner = new Map<string, Map<string, string>>();
+  for (const assignment of assignments) {
+    const owner = unaliased(bindings, assignment.owner);
+    const members = byOwner.get(owner) ?? new Map<string, string>();
+    for (const [member, local] of assignment.members) members.set(member, local);
+    byOwner.set(owner, members);
+  }
+  return byOwner;
 }
 
 /**

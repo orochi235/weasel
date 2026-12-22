@@ -53,6 +53,16 @@ describe('forge build pages', () => {
     expect(emitted[0]?.source).toBe('<link rel="stylesheet" href="./assets/a.css"><script type="module" src="./assets/a.js"></script>');
   });
 
+  it('preserves attribute-like text outside start tags', () => {
+    const text = `Example src="../../assets/icon.svg" <img src="../../assets/example.svg">`;
+    const inert = `<!-- ${text} --><title>${text}</title><script>${text}</script><style>${text}</style><textarea>${text}</textarea>`;
+    const source = `${inert}<img src="../../assets/real.svg">`;
+    const bundle = { 'node_modules/.forge/index.html': { type: 'asset', source } };
+    const emitted: { source: unknown }[] = [];
+    hoistPages(bundle, (file) => emitted.push(file));
+    expect(emitted[0]?.source).toBe(`${inert}<img src="./assets/real.svg">`);
+  });
+
   it('rewrites the relative urls a plugin added in single quotes, unquoted, or in a srcset', () => {
     const source = `<img src='../../assets/a.png' srcset="../../assets/a.png 1x, ../../assets/b.png 2x"><video poster=../../assets/p.png></video><p title="../../x">`;
     const bundle = { 'node_modules/.forge/index.html': { type: 'asset', source } };
