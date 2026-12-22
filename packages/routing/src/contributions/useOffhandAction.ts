@@ -1,3 +1,4 @@
+import type { CapabilityTag } from '@weasel-js/modes';
 import { useEffect, useRef } from 'react';
 import { matchKey } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
@@ -59,7 +60,7 @@ export function useOffhandAction(entries: readonly Contribution<unknown>[]): voi
   const caller = useRef({}).current;
   const offhandSig = JSON.stringify(entries
     .filter((e) => e.eligibility?.offhand)
-    .map((e) => [e.id, e.eligibility.offhand]));
+    .map((e) => [e.id, e.eligibility.offhand, e.eligibility.capabilities ?? []]));
   useEffect(() => {
     if (!actionsRegistry) return;
     const callers = callersOf(actionsRegistry);
@@ -68,10 +69,10 @@ export function useOffhandAction(entries: readonly Contribution<unknown>[]): voi
     };
   }, [actionsRegistry, caller]);
   useEffect(() => {
-    const pairs = JSON.parse(offhandSig) as [string, HotkeyTrigger][];
+    const pairs = JSON.parse(offhandSig) as [string, HotkeyTrigger, CapabilityTag[]][];
     if (!actionsRegistry) return;
     const callers = callersOf(actionsRegistry);
-    callers.specs.set(caller, pairs.map(([toolId, trigger]) => ({ toolId, key: offhandKeyFor(trigger) })));
+    callers.specs.set(caller, pairs.map(([toolId, trigger, capabilities]) => ({ toolId, key: offhandKeyFor(trigger), capabilities })));
     syncHolds(actionsRegistry, callers);
   }, [actionsRegistry, caller, offhandSig]);
 }

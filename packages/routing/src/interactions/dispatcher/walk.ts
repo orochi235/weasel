@@ -4,6 +4,7 @@
  * runs the first that passes or names it as the predicted winner.
  */
 import type { Action, ActionSource } from '../actions/action';
+import { offhandAllowed, TOOL_OFFHAND_ID } from '../actions/toolOffhand';
 import { gateEnabled } from '../actions/actionEnabled';
 import { actionBindings, bindingOptionsOf, type GestureBinding } from '../actions/binding';
 import { NO_OVERRIDES } from '../actions/bindingOverrides';
@@ -222,6 +223,10 @@ export function walk(
     }
     const actionId = match.binding.actionId;
     const params = paramsOfMatch(match);
+    if (actionId === TOOL_OFFHAND_ID && !offhandAllowed(r.ruleCtx?.allowedCapabilities, params)) {
+      push({ kind: 'declined', reason: 'mode' });
+      continue;
+    }
     const action = r.actionMap.get(actionId);
     const earlier = tried.get(actionId, params);
     if (repeats(earlier, match, action)) { push({ kind: 'duplicate' }); continue; }
