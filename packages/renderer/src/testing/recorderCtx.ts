@@ -85,7 +85,7 @@ export function isBatchBuild(ctx: DrawContext, handle: unknown): boolean {
  *
  * `dispatch` alone leaves a run staged — only a flush uploads it — so a test
  * reading geometry has to close the frame the way `render` would. An upload
- * counts when the next draw is a batch build's: a flush writes its vertices
+ * counts when the next draw using its buffer is a batch build's: a flush writes its vertices
  * before it binds its program.
  */
 export function stagedVertices(ctx: DrawContext, calls: readonly { name: string; args: readonly unknown[] }[]): Float32Array {
@@ -94,16 +94,15 @@ export function stagedVertices(ctx: DrawContext, calls: readonly { name: string;
   let pending: NonNullable<ReturnType<typeof recordedUpload>>[] = [];
   for (const c of calls) {
     const upload = recordedUpload(c);
-    if (upload && c.name === 'bufferSubData') pending.push(upload);
+    if (upload?.buffer && c.name === 'bufferSubData') pending.push(upload);
     const draw = recordedDraw(c);
-    if (draw) {
-      if (isBatchBuild(ctx, draw.program)) {
-        for (const run of pending) {
-          if (run.buffer && draw.buffers.has(run.buffer)) runs.push(run.data);
-        }
-      }
-      pending = [];
-    }
+    if (!draw) continue;
+    const batch = isBatchBuild(ctx, draw.program);
+    pending = pending.filter((run) => {
+      if (!run.buffer || !draw.buffers.has(run.buffer)) return true;
+      if (batch) runs.push(run.data);
+      return false;
+    });
   }
   const total = runs.reduce((n, r) => n + r.length, 0);
   const out = new Float32Array(total);
