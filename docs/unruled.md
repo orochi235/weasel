@@ -6313,3 +6313,6 @@ Calls the lanes made without a ruling:
   separate path segments, so such a name cannot identify a single global pin.
 - 2026-12-22 (the fixer's call): `defineShellConfig` rejects duplicate option values within a global. A pin stores
   the value alone, so every option in the same global needs its own value.
+
+- 2026-12-22 (the fixer's call): A layer group buffers members whose composites read the backdrop, so those
+  composites apply inside the group before the group's result joins the stack.

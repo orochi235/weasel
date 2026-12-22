@@ -648,3 +648,15 @@ it('resolves layer and group effects methods on their owners', () => {
   const commands = drawLayers([layer], null, {}, undefined, VIEW, DIMS, undefined, undefined, [group]);
   expect(commands[0]).toMatchObject({ effects: group.effects(), children: [{ effects: layer.effects() }] });
 });
+
+it('isolates group members that blend with their backdrop', () => {
+  const layer: RenderLayer<null> = {
+    id: 'eraser-member', label: 'Eraser', space: 'screen',
+    draw: () => [{ kind: 'group', composite: 'destination-out', children: [] }],
+  };
+  for (const composite of [undefined, 'source-over'] as const) {
+    const group: LayerGroup = { id: 'erasers', layers: [layer.id], composite };
+    const commands = drawLayers([layer], null, {}, undefined, VIEW, DIMS, undefined, undefined, [group]);
+    expect(commands[0]).toMatchObject({ isolate: true, children: [{ composite: 'destination-out' }] });
+  }
+});

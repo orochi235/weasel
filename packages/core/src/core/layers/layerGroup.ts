@@ -1,4 +1,4 @@
-import type { BlendFactors, CompositeOp, DrawCommand, Effect } from '@weasel-js/renderer';
+import { isOwnComposite, readsBackdrop, type BlendFactors, type CompositeOp, type DrawCommand, type Effect } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { warnLayersOnce } from './unknownOrderIds';
@@ -116,7 +116,6 @@ export function groupMembership(
  *
  * No transform: every member already carries its own space wrap, so a second
  * one here would apply the view twice to world layers and once to screen ones.
- * A group that composites plainly gets no wrapper at all.
  */
 export function wrapGroup(
   group: LayerGroup,
@@ -127,13 +126,14 @@ export function wrapGroup(
   onEffectsError: (error: unknown) => void,
 ): DrawCommand[] {
   const effects = effectsFor(group, view, dims, onEffectsError);
-  if (!effects && group.alpha === undefined && group.colorMatrix === undefined
-      && group.composite === undefined) return children;
   const fades = group.alpha !== undefined && group.alpha < 1;
+  const isolate = !effects && !isOwnComposite(group.composite)
+    && (fades || group.colorMatrix !== undefined || readsBackdrop(children));
+  if (!effects && !isolate && group.alpha === undefined && group.composite === undefined) return children;
   return [{
     kind: 'group',
     ...(effects ? { effects } : {}),
-    ...(!effects && (fades || group.colorMatrix !== undefined) ? { isolate: true } : {}),
+    ...(isolate ? { isolate: true } : {}),
     ...(group.alpha !== undefined ? { alpha: group.alpha } : {}),
     ...(group.colorMatrix !== undefined ? { colorMatrix: group.colorMatrix } : {}),
     ...(group.composite !== undefined ? { composite: group.composite } : {}),
