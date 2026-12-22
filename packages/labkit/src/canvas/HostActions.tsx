@@ -110,7 +110,7 @@ export function HostActions(props: HostActionsProps) {
   const camera = useContext(CameraContext);
   const onCamera = useOnCameraElement(props.hostRef, camera);
   if (!registry || onCamera === null) return null;
-  if (onCamera) return <CameraJoin {...props} registry={registry} />;
+  if (onCamera && camera?.registry) return <CameraJoin {...props} registry={camera.registry} />;
   return (
     <InputScope>
       <OwnDispatch {...props} />

@@ -16,7 +16,6 @@ import { createStackSource } from '../loupe/sources/stackSource';
 import { useFrameSchedule } from '../loupe/sources/useFrameSchedule';
 import { normalize2DView } from '../state/view';
 import {
-  CameraContext,
   CameraInput,
   CameraScope,
   useCameraView,
@@ -28,6 +27,7 @@ import {
   type CanvasStackSurface,
 } from './CanvasStackContext';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
+import { CameraProvider } from './cameraScope';
 import { LinkedCursor } from './LinkedCursor';
 import { useMeasuredBox, useReportSize } from './measuredBox';
 import { type CanvasLayerDescriptor, useLayerScheduler } from './useLayerScheduler';
@@ -226,7 +226,7 @@ export function CanvasStack({
 
   return (
     <CameraScope yoke={yoke} own>
-      <CameraContext.Provider value={cameraCtx}>
+      <CameraProvider value={cameraCtx}>
         <CanvasStackContext.Provider value={ctxValue}>
           <CameraInput
             hostRef={containerRef}
@@ -263,7 +263,7 @@ export function CanvasStack({
             <div className="lk-canvas-stack__overlay">{children}</div>
           </div>
         </CanvasStackContext.Provider>
-      </CameraContext.Provider>
+      </CameraProvider>
     </CameraScope>
   );
 }
