@@ -1,0 +1,311 @@
+{
+ "run": 941,
+ "areas": [
+  {
+   "area": "forge.vite.capture",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/apiRef.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/apiRef.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/vite/apiRef.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/apiTable.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/apiTable.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/apiTable.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/capture/browser.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/capture/browser.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/capture/browser.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/moduleInfo.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/bindings.ts",
+        "packages/forge/src/vite/moduleInfo.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/capture/endpoint.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/capture/endpoint.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentOf.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Alternate ref member signatures, scour | fixed 7fcadf4776",
+       "sha": "7fcadf4776"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Nullable ref member types, scour | fixed a53f848cb6",
+       "sha": "a53f848cb6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Ref handles across prop variants, scour | fixed a53f848cb6",
+       "sha": "a53f848cb6"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Local props shadowed by inherited variants, scour | fixed a53f848cb6",
+       "sha": "a53f848cb6"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Nullable generic callback props, scour | fixed a53f848cb6",
+       "sha": "a53f848cb6"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Fictitious defaults from component factories, scour | fixed a53f848cb6",
+       "sha": "a53f848cb6"
+      },
+      {
+       "id": "D55",
+       "verdict": "question",
+       "line": "[D55] Cookies on allowlisted redirects, scour | question (Does Chromium expose the redirect cookie in the paused request’s `allHeaders()`?) The loopback probe was blocked by the sandbox, and automatic approval review rejected launching Chromium outside it.",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Retained Chromium shutdown results, scour | fixed 57100a0d03",
+       "sha": "57100a0d03"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Capture queue blocked by context cleanup, scour | fixed 57100a0d03",
+       "sha": "57100a0d03"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Default namespace re-exports, scour | fixed 3d46f4ee36",
+       "sha": "3d46f4ee36"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Erased local default exports, scour | fixed 3d46f4ee36",
+       "sha": "3d46f4ee36"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Compound members assigned through const aliases, scour | fixed 9cb67d602b",
+       "sha": "9cb67d602b"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Imported members on story-local compounds, scour | fixed 930d58cc0f",
+       "sha": "930d58cc0f"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Same-origin HTTPS requests behind a proxy, scour | fixed 28166d0eb5",
+       "sha": "28166d0eb5"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Concurrent endpoint close calls, scour | fixed 619630bd82",
+       "sha": "619630bd82"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Static bracket access in story metadata, scour | fixed 3d46f4ee36",
+       "sha": "3d46f4ee36"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour941-forge.vite.capture-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6967,
+       "total": 6967
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9245099,
+     "minutes": 9.993433333333334
+    },
+    {
+     "n": 2,
+     "on": "2b320a2f57169ceb7536692bee4c5560395b04e5",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/ast.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/build.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/componentGraph.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Void expressions treated as supplied story values (scour) | fixed `41ea4862be`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Page hoisting rewrites literal HTML text (scour) | fixed `6a2cdee96d`",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Dependency graph retains modules from removed stories (scour) | fixed `62d4ac9a9a`",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour941-forge.vite.capture-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6967,
+       "total": 6967
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.49691889999999994,
+     "minutes": 3.3113
+    }
+   ]
+  }
+ ],
+ "commit": "36d916243fb33ac82e61dbe8f47315d13c11f9dd",
+ "on": "main",
+ "started": "2026-12-22T17:49:06.589Z"
+}
