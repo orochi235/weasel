@@ -1,5 +1,5 @@
 import { createMenuController, isChoosable, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
-import { faceGeneration } from '@weasel-js/font';
+import { faceGeneration } from '@weasel-js/font';import { textEngineGeneration } from '@weasel-js/text';
 import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { maxOf, minOf } from '@weasel-js/geom';
@@ -222,7 +222,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     accessibleName: 'Context menu',
     accessibleTree,
     textInput,
-    deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), opts.icons?.getVersion()],
+    deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), textEngineGeneration(), opts.icons?.getVersion()],
     draw: (ctx) => {
       family = ctx.defaultFont;
       tokens = ctx.tokens;

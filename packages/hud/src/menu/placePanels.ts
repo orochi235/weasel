@@ -1,5 +1,5 @@
 import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuEntry, type MenuRect, type MenuSide } from '@weasel-js/menu';
-import { faceGeneration } from '@weasel-js/font';
+import { faceGeneration } from '@weasel-js/font';import { textEngineGeneration } from '@weasel-js/text';
 import { menuPanelMetrics, menuRowSpans, type InlineDirection, type MenuPanelLayout } from '@weasel-js/ui-logic';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import { measurePanel } from './panelCommands';
@@ -56,17 +56,18 @@ export interface Placer {
 export function createPlacer(opts: PlaceOptions): Placer {
   let placed: Placed[] = [];
   let dirtyFrom = Infinity;
-  let measured: { family: string | null; faces: number; tokens: ResolvedTheme; direction: InlineDirection; width: number; height: number } | null = null;
+  let measured: { family: string | null; faces: number; engines: number; tokens: ResolvedTheme; direction: InlineDirection; width: number; height: number } | null = null;
 
   const place = (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme, direction: InlineDirection = 'ltr'): PlacedPanel[] => {
     const faces = faceGeneration();
+    const engines = textEngineGeneration();
     const { width, height } = opts.canvasSize();
     if (
-      measured?.family !== fontFamily || measured.faces !== faces || measured.tokens !== tokens
+      measured?.family !== fontFamily || measured.faces !== faces || measured.engines !== engines || measured.tokens !== tokens
       || measured.direction !== direction || measured.width !== width || measured.height !== height
     ) {
       dirtyFrom = 0;
-      measured = { family: fontFamily, faces, tokens, direction, width, height };
+      measured = { family: fontFamily, faces, engines, tokens, direction, width, height };
     }
     const env = menuMeasureEnv(tokens, fontFamily ?? '',
       (t, s, w) => (fontFamily === null ? estimateWidth(t, s) : opts.measure(t, s, fontFamily, w).width), direction);
