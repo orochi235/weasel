@@ -14,15 +14,10 @@
   "packages/ui/src/components/StatRow/StatRow.stories.tsx",
   "packages/ui/src/components/StatRow/StatRow.tsx",
   "packages/ui/src/components/StatRow/index.ts",
-  "packages/ui/src/components/SwatchGrid/SwatchButton.tsx",
-  "packages/ui/src/components/SwatchGrid/SwatchGrid.module.css",
-  "packages/ui/src/components/SwatchGrid/SwatchGrid.stories.tsx",
-  "packages/ui/src/components/SwatchGrid/SwatchGrid.tsx",
-  "packages/ui/src/components/SwatchGrid/SwatchRings.tsx",
-  "packages/ui/src/components/SwatchGrid/index.ts",
-  "packages/ui/src/components/SwatchGrid/ringPlan.ts",
-  "packages/ui/src/components/Switch/Switch.module.css",
-  "packages/ui/src/components/Switch/Switch.stories.tsx"
+  "packages/ui/src/components/SwatchStrip/SwatchStrip.module.css",
+  "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx",
+  "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx",
+  "packages/ui/src/components/SwatchStrip/index.ts"
  ],
  "occasions": [
   {
@@ -134,6 +129,61 @@
    "at": "2026-12-05T18:04:28.872Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.39615599999999995,
+   "minutes": 1.49535,
+   "at": "2026-12-22T14:40:48.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3959071,
+   "minutes": 1.5902166666666666,
+   "at": "2026-12-22T14:42:24.657Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.33493609999999996,
+   "minutes": 1.24255,
+   "at": "2026-12-22T14:43:40.882Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3707097,
+   "minutes": 1.4641,
+   "at": "2026-12-22T14:45:11.582Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.36773279999999997,
+   "minutes": 1.3813833333333334,
+   "at": "2026-12-22T14:46:35.362Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -157,6 +207,10 @@
     "claude": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D1"
    }
   },
   {
@@ -187,6 +241,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D31"
    }
   },
   {
@@ -199,7 +257,7 @@
     "packages/ui/src/components/StatRow/StatRow.module.css",
     "packages/ui/src/components/StatRow/StatRow.tsx"
    ],
-   "size": "line",
+   "size": "design",
    "cause": "hard-coded 5ch width shorter than common clock formats",
    "confidence": "sure",
    "firstOccasion": 1,
@@ -208,7 +266,8 @@
     2,
     3,
     4,
-    5
+    5,
+    13
    ],
    "sources": {
     "claude": [
@@ -217,7 +276,14 @@
      3,
      4,
      5
+    ],
+    "codex": [
+     13
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D32"
    }
   },
   {
@@ -262,6 +328,10 @@
     "claude": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D33"
    }
   },
   {
@@ -444,6 +514,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D34"
    }
   },
   {
@@ -463,6 +537,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D35"
    }
   },
   {
@@ -702,6 +780,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.SwatchGrid",
+    "id": "D2"
    }
   },
   {
@@ -865,6 +947,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D36"
    }
   },
   {
@@ -887,6 +973,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D48"
    }
   },
   {
@@ -907,6 +997,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D49"
    }
   },
   {
@@ -951,6 +1045,798 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part9_1",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "StatRow keys stats by label, so two stats with the same word collide",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:64 (StatRow)",
+   "severity": "low",
+   "scenario": "`stats=[{label:'fixed', value:'3'}, {label:'fixed', value:'5', accent:…}]` with no `key` (for example, one row per series that reuses a word) gives two children the key `fixed`. React warns, and when the list reorders or shrinks it can reuse the wrong `StatItem`, which carries the `--stat-accent` it set through a ref. Other lists in the package (`SpanStrips`, `SwatchGrid`) go through `repeatKeys` to tell repeated ids apart. StatRow decides the same question its own way and gets it wrong.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "raw label used as React key instead of repeatKeys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A `clock` stat's fixed width holds only up to five characters, so an elapsed time past an hour moves what follows it",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:40 (.clock .value)",
+   "severity": "low",
+   "scenario": "`StatTone` 'clock' promises \"held to a fixed width so its changing digits never move what follows\". `min-width: 5ch` covers `9:41` and `59:59`. At `1:00:00` (7ch, the usual h:mm:ss form of an elapsed time) the value widens and pushes the next figures, or rewraps the row. The same happens with any clock carrying seconds and hours, such as `10:00:00`.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.module.css",
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "design",
+   "cause": "hard-coded 5ch width shorter than common clock formats",
+   "confidence": "sure",
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "firstOccasion": 13
+  },
+  {
+   "id": "D36",
+   "claim": "aria-label on StatRow's <dl> names an element with no role that can carry an accessible name",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:62 (StatRow)",
+   "severity": "low",
+   "scenario": "`<StatRow aria-label=\"At a glance\" …>` renders `<dl aria-label=\"At a glance\">`. A `<dl>` has no ARIA role that supports naming (HTML-AAM gives it none / generic), so the required `aria-label` prop is not announced by screen readers and is flagged by axe as a prohibited attribute; the row has no accessible name despite the API requiring one. A `role=\"group\"` (or a wrapping named region) would carry it.",
+   "fix": [
+    "packages/ui/src/components/StatRow/StatRow.tsx"
+   ],
+   "size": "line",
+   "cause": "name on an unnamable element",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D5",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A zero-valued stat tip is silently dropped.",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:44 (StatItem)",
+   "severity": "low",
+   "scenario": "Pass `{ label: 'retries', value: 4, tip: 0 }`. A number is a valid ReactNode, but the truthiness check skips the tooltip and its focusable trigger. The label should still offer the tooltip containing 0.",
+   "size": "line",
+   "cause": "optional ReactNode tested for truthiness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D12",
+     "sightings": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Stat tooltips use a trigger that emits a warning because it lacks a role.",
+   "where": "packages/ui/src/components/StatRow/StatRow.tsx:46 (StatItem)",
+   "severity": "low",
+   "scenario": "Render the Counts story in development. Its estimate tip mounts a bare span with tabIndex inside Focusable. The kit's trigger validation requires a non-native trigger to have an interactive role, so the stock example logs a warning.",
+   "size": "line",
+   "cause": "tooltip trigger lacks a required interactive role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D13",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Multi-line stat labels misalign the figures within a row.",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:12 (StatRow styles)",
+   "severity": "low",
+   "scenario": "Put a short label and a longer label that wraps under two accented figures, for example in a narrow panel. The flex items stretch to the same height, and the reversed columns pack from the bottom. The figure above the single-line label sits lower than the other figure even though their accent bars align.",
+   "size": "line",
+   "cause": "bottom packing in stretched reversed columns",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part8_2",
+     "commit": "837946c3c09f39c8a9175b4ef53c380b2d22a689",
+     "id": "D29",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The strip silently switches back to a previously unavailable palette when it returns, replacing the fallback swatches the user is browsing.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:99",
+   "severity": "low",
+   "scenario": "The selected palette becomes unavailable and the strip displays a fallback. An update restores the original palette while the user is browsing the fallback, and the strip switches back.",
+   "cause": "The uncontrolled palette ID persists when the display switches to a fallback.",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D1",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The default story reloads with three recent colors",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx:46 (Default)",
+   "severity": "low",
+   "scenario": "Reload the story after applying a swatch. The store loses that interaction and restores the three seeded colors from StripWithField, whereas the story says the recent row starts empty.",
+   "size": "line",
+   "cause": "story description ignores seeded colors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D2",
+     "sightings": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Nearly opaque recents lose their opacity in the accessible label",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:60 (describeColor)",
+   "severity": "low",
+   "scenario": "A recent color with value `#ee6c4dfe` has alpha 254/255. The label is just `#ee6c4d`, identical to the fully opaque swatch, although the helper promises opacity for non-opaque colors.",
+   "size": "line",
+   "cause": "rounded opacity used to detect full opacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D3",
+     "sightings": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Switching palettes on an arc removes the focused picker",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:137 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "In OnAnArc with Palettes set to Both, focus the palette trigger and switch from Basic to Standard with the keyboard. The ring group's key changes and React unmounts the trigger along with the swatches. Focus cannot stay on the trigger or return to its original DOM node after the popup closes, breaking continued keyboard use from the picker.",
+   "size": "function",
+   "cause": "selected palette id keys the picker ancestor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D4",
+     "sightings": [
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Distinct CSS colors can mark the wrong swatch current",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "Put `#ff0000` before `rgb(255 0 0 / 99.9%)` in a palette and pass the latter as the current value. The strip marks the opaque swatch because both keys round to `#ff0000ff` and currentIn takes the first match. The exact current color is present and should be marked.",
+   "size": "function",
+   "cause": "color equality quantizes channels to eight bits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D5",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A blank value can mark an unrelated blank swatch current",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:71 (same)",
+   "severity": "low",
+   "scenario": "A caller with a blank color field passes `value=\"\"` and supplies a palette with a whitespace-valued swatch from editable palette data. Both strings normalize to the missing-key sentinel, so the whitespace swatch is marked current. An unresolved color should leave the strip without a current swatch.",
+   "size": "line",
+   "cause": "missing keys compared as equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D8",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Equivalent spellings of currentColor fail to match",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "A custom palette uses `currentColor` and the caller passes the equivalent CSS keyword `currentcolor` as the value. The CSS keyword is case-insensitive, but the paint parser falls back to a case-sensitive string comparison and the swatch receives no current mark.",
+   "size": "function",
+   "cause": "verbatim fallback for an unparsed CSS keyword",
+   "confidence": "sure",
+   "fix": [
+    "packages/paint/src/color.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D9",
+     "sightings": [
+      3,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Applying a recent swatch on the inner ring drops keyboard focus.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:132 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "Use a wide arc with at least two recent rings, such as the arc lab with six recent colors and three per ring. Focus a swatch on the second recent ring and press Enter. Applying it records it at the head of the list. Its old button unmounts because the new button belongs to a different ring, leaving focus outside the strip. The applied color should retain keyboard focus at its new position.",
+   "fix": [
+    "packages/ui/src/components/SwatchGrid/SwatchRings.tsx"
+   ],
+   "size": "function",
+   "cause": "recording reorders the focused color across separate ring subtrees",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D14",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Equivalent CSS color keyword aliases can leave the current swatch unmarked.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:66 (colorKey)",
+   "severity": "low",
+   "scenario": "Offer a swatch with value \"currentColor\" and pass value=\"currentcolor\" to the strip. Both are spellings of the same case-insensitive CSS keyword. The paint parser does not recognize this keyword, and the fallback preserves case, leaving the swatch unmarked.",
+   "size": "function",
+   "cause": "case-sensitive fallback for CSS keywords",
+   "confidence": "sure",
+   "fix": [
+    "packages/paint/src/color.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D15",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Adding a recents store remounts the existing palette controls.",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:188 (SwatchStrip)",
+   "severity": "low",
+   "scenario": "Focus a palette swatch in a strip without a recent colors store, then set its store prop, for example when enabling the recent colors feature. Inserting a provider above the grid replaces the existing palette subtree, removing browser focus. The existing palette control should survive enabling the recent row.",
+   "size": "function",
+   "cause": "conditional provider changes the palette's ancestry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part9_1",
+    "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.SwatchStrip",
+     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+     "id": "D16",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Replacing the seek callback mid-drag sends the release to the new callback while the original stays held",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:40 (seekDrag)",
+   "severity": "medium",
+   "scenario": "Press a strip whose callback sets a transport's scrubbing flag from `held`. Switch to a different transport's callback while the pointer is stationary, then release. The original transport gets only `held: true`. The new transport gets `held: false` despite never starting the hold. The callback that received the hold must receive its end.",
+   "size": "function",
+   "cause": "release resolves the latest callback again",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An implicit span loses its predecessor's end when the window clips the beginning",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:69 (timed)",
+   "severity": "medium",
+   "scenario": "Pass an explicit span at 0 lasting 100 ms, then a span of 200 ms with no start on the same track. With a window of 150–400 ms, the second span starts at 150 and ends at 350. It should keep its start at 100 and end at 300, showing only the visible tail. Panning the window currently moves these spans in time.",
+   "size": "function",
+   "cause": "the window origin is a lower bound for every track cursor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A pointer release the strip never sees leaves the drag live, so the seek commits at the next hover position",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:55 (seekDrag)",
+   "severity": "medium",
+   "scenario": "Scrub from 200 ms to 500 ms, release outside the page without a delivered pointerup, then reenter at 800 ms. Routing detects the missing release from the unpressed pointer move and supplies that move's position with reason `missed`. The strip commits 800 ms even though the user was no longer dragging there. Its lost-pointer behavior should restore 200 ms.",
+   "size": "line",
+   "cause": "the drag end ignores the reason a release was reported",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Padding on a strip makes pointer seeking disagree with its displayed playhead",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:24 (msAt)",
+   "severity": "low",
+   "scenario": "Give a seekable strip a class with 20 px of left padding. If the box inside its borders is 200 px wide, the drawn midpoint is 100 px into that box. Pressing it seeks to about 44% because seeking starts after the padding and divides by 180 px. The playhead and the pointer should use the same bounds.",
+   "size": "function",
+   "cause": "seeking measures the content box while absolute marks use the padding box",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Curved swatch strips ignore their explicit alignment",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:158 (SwatchStrip)",
+   "severity": "medium",
+   "scenario": "Give a short palette `align=\"end\"` and render it inside a curved Along with room left on the ring. The swatches use the enclosing run's alignment or center, while the same strip on a straight run honors the requested end alignment.",
+   "size": "line",
+   "cause": "the curved branch omits the alignment prop",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A cleared color text value leaves the None swatch unmarked",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:80 (same)",
+   "severity": "low",
+   "scenario": "Bind `value` to a color text field and clear it to an empty string while the Basic palette is showing. The strip leaves every swatch unmarked even though its comparison contract equates blank text with no color. None is marked only when the caller supplies null directly.",
+   "size": "function",
+   "cause": "null is compared before blank strings are normalized",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The shared playhead uses a wider time axis than its strips",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:99 (SpanStrips)",
+   "severity": "low",
+   "scenario": "In a stack with at equal to window.from, the shared line is centered on the outer left edge of the strip column. The fills and seams measure time from inside each strip's 1 px border. The two axes agree at the midpoint but diverge toward the ends, so the head does not line up with the played fill edge.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css"
+   ],
+   "size": "line",
+   "cause": "grid-column coordinates for the head and content coordinates for segments",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A single unbroken stat can overflow a narrow row",
+   "where": "packages/ui/src/components/StatRow/StatRow.module.css:13 (.stat)",
+   "severity": "low",
+   "scenario": "A sidebar displays a figure whose label is an unbroken identifier such as renderer.pipeline.composite.linearize. Once the sidebar is narrower than the label's min-content width, the figure overflows even after moving to its own flex line. The row needs the item and its text to fit the available width for wrapping to contain it.",
+   "size": "function",
+   "cause": "flex item keeps its automatic minimum and text has no emergency break",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A span lying outside the window can still leave its label on the visible track.",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:114 (placeSpans)",
+   "severity": "low",
+   "scenario": "Set the window to 100–1100 ms and give a track one span at 90–99 ms with the label “Preparing assets”. The segment ends outside the window, but it is still marked open, so the overflowing label can extend into the otherwise empty visible track. Once the whole span scrolls out, its label should scroll out with it.",
+   "size": "line",
+   "cause": "label overflow eligibility ignores window intersection",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The default playhead announcement names a span that is covered by another at that time",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:132 (spanAt)",
+   "severity": "medium",
+   "scenario": "Put a blue Base span from 0 to 1000 ms on track 0, then an orange Overlay span from 250 to 750 ms on the same track. At 500 ms the later orange span paints over blue, but the slider announces Base. The default announcement should identify Overlay where it covers Base.",
+   "size": "function",
+   "cause": "first-match lookup disagrees with paint order",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A short span's label can run over a longer span that still occupies the track",
+   "where": "packages/ui/src/components/SpanStrip/spanLayout.ts:107 (placeSpans)",
+   "severity": "low",
+   "scenario": "On a 400 px strip showing 1000 ms, put a Base span across the entire track, then put a 40 ms Overlay at 200 ms with a long label. Overlay's label spills past its 16 px segment over Base's occupied track. It should be clipped at the segment end because that track is still occupied.",
+   "size": "function",
+   "cause": "open-label detection checks starts and misses spans extending past the end",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Color matching can mark an sRGB swatch current for a visibly different wide-gamut color",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.tsx:83 (same)",
+   "severity": "low",
+   "scenario": "Use `#f00` as a preset and `color(srgb 1.1 0 0)` as the current paint on a wide-gamut display. The browser can display the extended red channel, while matching clamps it to 1 and marks the ordinary red preset current. Applying that preset changes the paint.",
+   "size": "function",
+   "cause": "lossy gamut conversion before comparing CSS paints",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Escape can restore a time outside the displayed seek range",
+   "where": "packages/ui/src/components/SpanStrip/useSpanSeek.ts:33 (seekDrag)",
+   "severity": "low",
+   "scenario": "A shared playhead is at 1500 ms and a strip shows 0–1000 ms. It displays and announces 1000, and keyboard seeking starts there. Press the strip and then Escape. The emitted seek is 1500, outside the strip's range, instead of restoring the displayed starting value of 1000.",
+   "size": "line",
+   "cause": "cancel snapshots the unclamped input",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The stack ruler hides ticks and labels that fall exactly at the right endpoint",
+   "where": "packages/ui/src/components/SpanStrip/SpanStrips.tsx:99 (SpanStrips)",
+   "severity": "low",
+   "scenario": "With a 0–1000 ms window, a 640 px ruler and 100 ms tick steps, rulerTicks includes 1000 and calls its formatter. Ruler positions the left edge of that tick and its label at 100%, and the stack's ruler clips everything there. The ending tick and its label should be visible inside the ruler.",
+   "fix": [
+    "packages/ui/src/components/SpanStrip/SpanStrip.module.css",
+    "packages/ui/src/components/Ruler/Ruler.tsx"
+   ],
+   "size": "function",
+   "cause": "right-facing tick anchored on the clipping edge",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "SwatchStrip stories discard the supplied selection callback",
+   "where": "packages/ui/src/components/SwatchStrip/SwatchStrip.stories.tsx:39 (StripWithField)",
+   "severity": "low",
+   "scenario": "Render Default or BuiltInPalettes with an onSelect spy in the story args, then click a swatch. The fill field updates, but the spy never sees the selection because the story replaces the supplied handler. The story can update its field and forward the same color and option to the supplied handler.",
+   "size": "line",
+   "cause": "explicit handler overwrites story args",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
    }
   }
  ],
@@ -986,5 +1872,24 @@
    "changed": true
   }
  ],
- "reviewAt": "c8a6042f10b6c998debb9e15c2fc8ecfbe991f35"
+ "reviewAt": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+ "fixMoves": [
+  {
+   "run": 430,
+   "after": 10,
+   "from": "c8a6042f10b6c998debb9e15c2fc8ecfbe991f35",
+   "to": "85ab896b6aa17e310f12e5b00518663114ff1ca9",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "85ab896b6aa17e310f12e5b00518663114ff1ca9",
+   "to": "5bf1f65dea1485cc64f0e83a4d102b0d28800e98",
+   "kept": 0.897,
+   "gained": 4,
+   "lost": 9
+  }
+ ]
 }
