@@ -156,3 +156,8 @@ export function registerTextureAs(
 export function unregisterTexture(handle: TextureHandle): boolean {
   return registry.delete(handle.id);
 }
+
+/** Invalidate retained texture consumers when no registry entry changed. */
+export function invalidateTextureConsumers(): void {
+  registry.bump();
+}
