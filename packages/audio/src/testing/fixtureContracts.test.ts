@@ -11,7 +11,7 @@ import { workletHarness } from './workletHarness';
 it('preserves prototype-named ports and disconnects them on disposal', () => {
   const fixture = testNode(createFakeAudioContext(), ['__proto__']);
   expect(Object.hasOwn(fixture.inputs, '__proto__')).toBe(true);
-  fixture.dispose();
+  fixture.def.dispose?.();
   expect(fixture.output.connectedFrom).toHaveLength(0);
 });
 
