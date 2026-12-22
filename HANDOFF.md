@@ -58,6 +58,9 @@ animator, clock, labkit, react, and ui test passed except four pbt files, which,
 fast-check (its install failed setup and has no default export), not the branch. blits `d818ea0a2` (unreleased, in 3.0) scales
 `mix.velocity` by each voice's clock speed (scour `animator.engine.codec` D5, ruled `filed`); `0fecb08fff` on the branch pins it from
 animator's side.
+**blits 3.0.0 is on npm (2026-12-21, `072d45627`, includes `d818ea0a2`); windease 3.0.0 is not.** `main` was merged into the branch
+the same day and `try.sh` rerun on the fleet against released blits and windease `367be8ad`: typecheck clean, 1,623 test files
+passed. All that remains is windease's publish, then `npm install` for the lockfile and the batch run.
 
 **Merge right after `upstream-majors`, never before:** branch `subscribe-blits` (its worktree was gone on 2026-12-20, cause unknown; both commits are on the branch): alpo 0.5.0, and `subscribe: true` for
 blits, so local dev servers, vitest, and tsc follow `~/src/blits`. That checkout is already 3.0, which weasel is adapted to only on `upstream-majors`.
