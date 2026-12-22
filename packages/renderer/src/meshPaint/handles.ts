@@ -58,11 +58,11 @@ function toleranceOf(patches: readonly MeshPatch[]): number {
   return patches.length > 0 ? 1e-9 * Math.max(maxX - minX, maxY - minY) : 0;
 }
 
-/** An edge control's corners: the one beside it, then the far end of its edge. */
-function endsOf(points: readonly MeshPoint[], index: number): [MeshPoint, MeshPoint] {
+/** The rest of the cubic, ordered from the corner beside this control. */
+function restOfEdge(points: readonly MeshPoint[], index: number): [MeshPoint, MeshPoint, MeshPoint] {
   const start = index - (index % 3);
   const end = points[(start + 3) % 12];
-  return index % 3 === 1 ? [points[start], end] : [end, points[start]];
+  return index % 3 === 1 ? [points[start], points[index + 1], end] : [end, points[index - 1], points[start]];
 }
 
 interface Gathered {
@@ -70,18 +70,14 @@ interface Gathered {
   kind: MeshHandleKind;
   at: MeshPoint;
   refs: MeshPointRef[];
-  /** An edge control's `endsOf`, which a copy of it in another patch shares. */
-  ends?: [MeshPoint, MeshPoint];
+  edge?: [MeshPoint, MeshPoint, MeshPoint];
 }
 
 /**
  * Every draggable point of `mesh`, in walk order: each patch's corners and
- * edge controls, then a tensor patch's interior. Coincident points of one
- * kind from different patches merge into one handle; two of one patch stay
- * two. An edge control merges only with the control of another patch's
- * copy of its edge that sits beside the same corner, so a seam two patches
- * walk in opposite directions pairs its controls end to end. A patch that
- * cannot be evaluated has none.
+ * edge controls, then a tensor patch's interior. Coincident corners and matching cubic edges
+ * share handles across patches. Interior points belong to their own patch.
+ * A patch that cannot be evaluated has no handles.
  */
 export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
   const valid = patchesOf(mesh).filter(isValidPatch);
@@ -92,12 +88,12 @@ export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
     if (!isValidPatch(patch)) return;
     patch.points.forEach((at, index) => {
       const kind = kindOf(index);
-      const ends = kind === 'control' ? endsOf(patch.points, index) : undefined;
+      const edge = kind === 'control' ? restOfEdge(patch.points, index) : undefined;
       // Two points of one patch are never copies of each other, however close they sit.
-      const twin = handles.find((h) => h.kind === kind && same(h.at, at) && !h.refs.some((r) => r.patch === p)
-        && (!ends || (!!h.ends && same(h.ends[0], ends[0]) && same(h.ends[1], ends[1]))));
+      const twin = kind === 'interior' ? undefined : handles.find((h) => h.kind === kind && same(h.at, at) && !h.refs.some((r) => r.patch === p)
+        && (!edge || (!!h.edge && same(h.edge[0], edge[0]) && same(h.edge[1], edge[1]) && same(h.edge[2], edge[2]))));
       if (twin) twin.refs.push({ patch: p, index });
-      else handles.push({ id: `${p}:${index}`, kind, at, refs: [{ patch: p, index }], ends });
+      else handles.push({ id: `${p}:${index}`, kind, at, refs: [{ patch: p, index }], edge });
     });
   });
   return handles.map(({ id, kind, at, refs }) => ({ id, kind, at, refs }));
