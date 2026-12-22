@@ -1,0 +1,366 @@
+{
+ "run": 998,
+ "areas": [
+  {
+   "area": "storage",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "bcd73b59d15859798cd71daad8688ce0bf486a72",
+     "defects": [
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts",
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "packages/storage/src/records.ts",
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts",
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": true,
+       "files": [
+        "packages/storage/src/writeQueue.ts",
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/indexedDb.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/indexedDb.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Failed writes retain JSON loss warnings (scour) | fixed b5ed5fbc77",
+       "sha": "b5ed5fbc77"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] URL writes succeed without a window (scour) | fixed abebbb141f",
+       "sha": "abebbb141f"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Writing over an anchor restores unseen records (scour) | fixed 20ab8e0ddc",
+       "sha": "20ab8e0ddc"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Queued record navigation is lost before an anchor (scour) | fixed 20a61d0da0",
+       "sha": "20a61d0da0"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] URL subscriptions and direct reads disagree at an anchor (scour) | fixed 20ab8e0ddc",
+       "sha": "20ab8e0ddc"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Delayed delete hides a later clear (scour) | fixed 8e021e0bef",
+       "sha": "8e021e0bef"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Delayed Web Storage event delivers a stale value (scour) | fixed 8e021e0bef",
+       "sha": "8e021e0bef"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] `writeLocal` bypasses session key tracking (scour) | fixed 974b157ded",
+       "sha": "974b157ded"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Custom stores share JSON loss warnings (scour) | fixed 974b157ded",
+       "sha": "974b157ded"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Repeated close calls disagree (scour) | fixed 9ef1ba2010",
+       "sha": "9ef1ba2010"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Seeding exposes undefined records (scour) | fixed ab95306ec3",
+       "sha": "ab95306ec3"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Flush reports success for discarded writes (scour) | fixed 9ef1ba2010",
+       "sha": "9ef1ba2010"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Close loses an overlapping flush failure (scour) | fixed 9ef1ba2010",
+       "sha": "9ef1ba2010"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] A closing batch writes after `stopWriting` (scour) | fixed 9ef1ba2010",
+       "sha": "9ef1ba2010"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] IndexedDB processes queued reads after unsubscribe (scour) | fixed 084012e6a1",
+       "sha": "084012e6a1"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] IndexedDB delivers stale payloads after failed read-back (scour) | fixed 084012e6a1",
+       "sha": "084012e6a1"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour998-storage-b1",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1394,
+       "total": 1394
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.505739,
+     "minutes": 5.9852
+    },
+    {
+     "n": 2,
+     "on": "5ed18234d14101dba0fe520f6120454af6a2acdb",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/json.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/json.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/remote.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/remote.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": true,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/firstRead.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/pbt.fixture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] JSON equality for values stored as null — scour | fixed cb6aa59afe",
+       "sha": "cb6aa59afe"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] JSON loss warnings for shared references — scour | fixed 68df4c68c3. Recorded the warning policy in `docs/unruled.md`.",
+       "sha": "68df4c68c3"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Failed reconciliation state after a successful read-back — scour | fixed d7b18595df",
+       "sha": "d7b18595df"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Failed reconciliation state after a remote delete — scour | fixed d7b18595df",
+       "sha": "d7b18595df"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Reference identity inside shared subtrees — scour | fixed 23449cd0d8",
+       "sha": "23449cd0d8"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Unbounded notification buffering during the initial read — scour | fixed 8597ce0d98",
+       "sha": "8597ce0d98"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Key order in property-test comparisons — scour | fixed e087132b76",
+       "sha": "e087132b76"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour998-storage-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 34,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1394,
+       "total": 1394
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.0030044999999999,
+     "minutes": 6.3304
+    }
+   ]
+  }
+ ],
+ "commit": "bcd73b59d15859798cd71daad8688ce0bf486a72",
+ "on": "main",
+ "started": "2026-12-22T22:17:55.352Z"
+}

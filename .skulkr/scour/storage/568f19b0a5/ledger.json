@@ -10,6 +10,7 @@
   "packages/storage/src/index.ts",
   "packages/storage/src/indexedDb.ts",
   "packages/storage/src/json.ts",
+  "packages/storage/src/localWrites.ts",
   "packages/storage/src/memory.ts",
   "packages/storage/src/onLeave.ts",
   "packages/storage/src/pbt.fixture.ts",
@@ -176,6 +177,61 @@
    "at": "2026-12-05T18:35:07.404Z",
    "matcher": "gpt-6.2-sol",
    "findings": 25
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3746109,
+   "minutes": 1.6908166666666666,
+   "at": "2026-12-22T15:51:22.905Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3469794,
+   "minutes": 1.2675999999999998,
+   "at": "2026-12-22T15:52:41.538Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3601821,
+   "minutes": 1.5212166666666667,
+   "at": "2026-12-22T15:54:15.290Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3664286,
+   "minutes": 1.5394666666666668,
+   "at": "2026-12-22T15:55:48.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3536508,
+   "minutes": 1.3749666666666664,
+   "at": "2026-12-22T15:57:14.881Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -193,17 +249,17 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    12,
-    13
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     12,
-     13
+     1
     ]
-   }
+   },
+   "late": [
+    12,
+    13
+   ]
   },
   {
    "id": "D2",
@@ -241,15 +297,16 @@
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1,
-    14
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     14
+     1
     ]
-   }
+   },
+   "late": [
+    14
+   ]
   },
   {
    "id": "D4",
@@ -296,22 +353,20 @@
     2,
     4,
     9,
-    10,
-    11,
-    13
+    10
    ],
    "sources": {
     "claude": [
      2,
      4,
      9,
-     10,
-     11
-    ],
-    "codex": [
-     13
+     10
     ]
-   }
+   },
+   "late": [
+    11,
+    13
+   ]
   },
   {
    "id": "D6",
@@ -358,23 +413,21 @@
    "sightings": [
     2,
     3,
-    8,
-    13,
-    14
+    8
    ],
    "sources": {
     "claude": [
      2,
      3,
      8
-    ],
-    "codex": [
-     13,
-     14
     ]
    },
    "fix": [
     "packages/storage/src/fileIO.ts"
+   ],
+   "late": [
+    13,
+    14
    ]
   },
   {
@@ -395,8 +448,7 @@
     7,
     8,
     9,
-    10,
-    11
+    10
    ],
    "sources": {
     "claude": [
@@ -407,12 +459,14 @@
      7,
      8,
      9,
-     10,
-     11
+     10
     ]
    },
    "fix": [
     "packages/storage/src/fileIO.ts"
+   ],
+   "late": [
+    11
    ]
   },
   {
@@ -459,17 +513,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    13
+    3
    ],
    "sources": {
     "claude": [
      3
-    ],
-    "codex": [
-     13
     ]
-   }
+   },
+   "late": [
+    13
+   ]
   },
   {
    "id": "D11",
@@ -1302,6 +1355,530 @@
      14
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "Structured-clone equality skips alias checks inside shared subtrees, so a change in which references are shared there is missed",
+   "where": "packages/storage/src/cloneEqual.ts:39 (walk)",
+   "severity": "medium",
+   "scenario": "Compare { group, selected: group.item } with { group, selected: { ...group.item } }, where group is the same object on both sides and item is an ordinary nested object. The shared group is skipped, so its item is never paired with itself and the detached selection compares equal. Structured cloning preserves the first graph's alias and the second graph's separate objects.",
+   "size": "function",
+   "cause": "identity shortcut bypasses descendant pairing",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/storage/src/cloneEqual.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "JSON equality disagrees with the adapter on values stored as null",
+   "where": "packages/storage/src/json.ts:22 (sameStored)",
+   "severity": "low",
+   "scenario": "Persist a top-level symbol such as Symbol.for('automatic') through localStorageAdapter and read it back. toJson saves null, but comparing the original symbol with the read-back null returns false, so the adapter denies that the value is what it stored.",
+   "size": "function",
+   "cause": "comparison omits the serializer's null fallback",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Closing after a page-leave flush can report success with an unsaved record",
+   "where": "packages/storage/src/writeQueue.ts:84 (flush)",
+   "severity": "high",
+   "scenario": "A server adapter is still saving record A when visibilitychange flushes a queued write to B alongside it. Close the cache before either result arrives. A fails and is requeued, B succeeds, and close returns true because the combined in-flight result remembers only B. A is left pending in a closed cache.",
+   "size": "function",
+   "cause": "overlapping batches discard the earlier result",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Repeated close calls can disagree about the outcome of the same closing operation",
+   "where": "packages/storage/src/records.ts:209 (buildCache)",
+   "severity": "medium",
+   "scenario": "While a write of A is in flight, queue a replacement value for A and call close twice. The original write fails and the replacement succeeds. The write queue's close result is false because it includes the earlier failure, but the second caller independently checks the empty queue and gets true for the same operation.",
+   "size": "function",
+   "cause": "second close recomputes success using different criteria",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/storage/src/records.ts",
+    "packages/storage/src/writeQueue.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "Stop-writing can leave a closing batch scheduled to write later",
+   "where": "packages/storage/src/writeQueue.ts:174 (createWriteQueue)",
+   "severity": "medium",
+   "scenario": "Start a slow write of A, queue B, call close, then call stopWriting before A finishes. Closing took B out of the queue, so stopWriting cannot discard it. When A settles, B is sent despite the cache having been marked read-only for good.",
+   "size": "function",
+   "cause": "deferred close batch bypasses the stopped check",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/storage/src/writeQueue.ts",
+    "packages/storage/src/records.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "Successful remote reconciliation can retain a failed read's contest indefinitely",
+   "where": "packages/storage/src/remote.ts:111 (readBack)",
+   "severity": "medium",
+   "scenario": "Open a cache with retryMs false against a remote adapter. After a local save, a peer notification prompts a read-back that fails during a brief disconnect. A second peer notification arrives after connectivity returns and the read-back succeeds. The value is current but the name stays in contested until another local write to that name or teardown. Doing this on distinct records grows retained state even though every read-back recovered.",
+   "size": "function",
+   "cause": "successful read does not clear prior contest or retry timer",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/storage/src/remote.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Writing sessionStorage through writeLocal hides later clear notifications for those keys",
+   "where": "packages/storage/src/webStorage.ts:126 (writeLocal)",
+   "severity": "medium",
+   "scenario": "Subscribe to an empty prefix through sessionStorageAdapter, then create a matching key through writeLocal(key, value, sessionStorage). A same-origin frame clears the session store. The subscriber never learned the key from the local write, so it emits no deletion for the foreign clear.",
+   "size": "function",
+   "cause": "explicit session storage bypasses the adapter's key tracking",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A delayed foreign delete can make a later clear lose a deletion",
+   "where": "packages/storage/src/webStorage.ts:76 (webStorage)",
+   "severity": "medium",
+   "scenario": "A peer removes a known key, and this tab recreates it before the queued storage event runs. The old delete removes it from the subscription's known keys even though it exists again. A subsequent peer clear removes the recreated key, but the clear handler cannot report it. A record cache that read back its recreated value after the stale delete keeps that value after the clear.",
+   "size": "function",
+   "cause": "event payload overwrites key tracking for a newer local write",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Initial reads accumulate every notification without bound while the adapter is slow",
+   "where": "packages/storage/src/firstRead.ts:82 (attempt)",
+   "severity": "medium",
+   "scenario": "Open a cache over a server adapter whose initial list is stalled while its subscription remains active. A peer keeps editing one record. Every version is retained until listing returns, even though only that record's key is needed for the read-back. A stalled opening can consume memory without bound even for a single key.",
+   "size": "function",
+   "cause": "unbounded notification history during the initial snapshot",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/storage/src/firstRead.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Failed JSON writes can permanently grow the loss-warning cache",
+   "where": "packages/storage/src/json.ts:42 (jsonLossWarner)",
+   "severity": "low",
+   "scenario": "With localStorage at quota, attempt to save new records under fresh keys, each containing a Date. The adapter warns and remembers each key before setItem rejects. Even though none of the keys exists in storage and the caller can abandon each failed record, the module-level warning set retains them for the page lifetime.",
+   "fix": [
+    "packages/storage/src/webStorage.ts",
+    "packages/storage/src/urlHashAdapter.ts"
+   ],
+   "size": "function",
+   "cause": "warning state is committed before the write succeeds",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A queued navigation to a record fragment is lost if an ordinary anchor navigation follows it",
+   "where": "packages/storage/src/urlHashAdapter.ts:103 (subscribe)",
+   "severity": "medium",
+   "scenario": "The fragment holds saved record A. External code assigns a shared record fragment containing B and then assigns an anchor in the same turn, before hashchange runs. Both handlers read the current anchor and ignore it, so the subscription keeps A and the next adapter write restores A. The anchor-preservation behavior should retain B, the last records the fragment held.",
+   "size": "function",
+   "cause": "hashchange ignores the event's destination URL",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A foreign anchor leaves subscribed caches showing records that reads consider absent",
+   "where": "packages/storage/src/urlHashAdapter.ts:103 (urlHashAdapter.subscribe)",
+   "severity": "medium",
+   "scenario": "Open a cache on a saved fragment and navigate to an ordinary #help anchor → get and list answer empty, and a newly opened cache is empty, but the existing cache retains the old records because no removals are emitted. The subscription and direct reads should agree on the visible records.",
+   "size": "function",
+   "cause": "different handling of foreign fragments in reads and subscriptions",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A flush can report success for a write that stopWriting discarded",
+   "where": "packages/storage/src/writeQueue.ts:83 (flush)",
+   "severity": "medium",
+   "scenario": "Start flushing A through a slow adapter, queue B, call flush again, and call stopWriting before A settles → discard empties the queue, then the second flush runs send and returns true on the empty queue although B never reached storage. A flush covering B should report failure.",
+   "fix": [
+    "packages/storage/src/writeQueue.ts",
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "an empty queue conflates delivery with discard",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A delayed Web Storage event can replace the visible value with an older one",
+   "where": "packages/storage/src/webStorage.ts:83 (webStorage.subscribe handler)",
+   "severity": "medium",
+   "scenario": "Tab B saves an older value, queuing a storage event for tab A. Before that event runs, A saves a newer value under the same key through localStorageAdapter. A's subscriber then receives the older event payload and never receives A's own write as a correction. The notification should reflect the value that actually survived or suppress the overtaken event.",
+   "size": "function",
+   "cause": "queued event payload used without checking current storage",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Failed read-backs with automatic retries disabled retain deleted record names indefinitely",
+   "where": "packages/storage/src/remote.ts:133 (retry)",
+   "severity": "low",
+   "scenario": "With retryMs false, write and delete many different records while a peer sends a delayed change for each and the adapter's reconciliation reads fail. Each failure adds its name to contested with no expiry. A later remote change can apply after the recent-write window ends and still leaves that name tracked forever unless this cache writes the same name again or closes.",
+   "size": "function",
+   "cause": "failed reconciliation markers survive authoritative remote updates",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Writing over an anchor can restore records that an open cache never sees",
+   "where": "packages/storage/src/urlHashAdapter.ts:61 (writeHashMap)",
+   "severity": "medium",
+   "scenario": "Read a saved fragment containing A, navigate to #help, and open a new cache under the same prefix. It lists no records. Set B through that cache and flush → the adapter restores A from lastRecords alongside B with replaceState, which emits no hashchange, so the cache continues to omit A even though opening another cache now returns both records. Restored keys need to reach the cache that started from the anchor.",
+   "size": "function",
+   "cause": "replacing the fragment silently restores keys beyond the written key",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/storage/src/urlHashAdapter.ts"
+   ]
+  },
+  {
+   "id": "D65",
+   "claim": "Seeding can make the cache report that an undefined record exists",
+   "where": "packages/storage/src/records.ts:239 (heldValues.seed)",
+   "severity": "low",
+   "scenario": "Seed a record from an optional preference, for example cache.seed([['theme', prefs.theme]]) when the theme is unset. has('theme') returns true and entries includes the record, although get returns undefined and setting the same value removes it. Passing these entries through initial has the same effect.",
+   "size": "function",
+   "cause": "hydration paths bypass the cache's absence representation",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "IndexedDB can deliver an obsolete value to a subscriber when the read-back for a notification fails",
+   "where": "packages/storage/src/indexedDb.ts:252 (createSubscribe)",
+   "severity": "medium",
+   "scenario": "A writer commits value A and is suspended before announcing it. Another writer commits B and a third tab receives B. The first writer resumes and announces A. If the third tab's read-back fails during database reopening, the subscription delivers A from the announcement, and a cache that has never written the key accepts A. With no new writes it stays stale even after storage recovers.",
+   "fix": [
+    "packages/storage/src/indexedDb.ts"
+   ],
+   "size": "design",
+   "cause": "failed read-back falls back to an unordered payload",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "IndexedDB keeps processing its notification backlog after the subscriber has unsubscribed",
+   "where": "packages/storage/src/indexedDb.ts:245 (createSubscribe)",
+   "severity": "low",
+   "scenario": "A subscription accumulates notifications while a database open is blocked by another tab. Unsubscribe before the blocker closes. When the database becomes available, every queued read still opens a transaction even though none can deliver a result. Until then, the pending chain retains the queued notifications and the subscription closure.",
+   "fix": [
+    "packages/storage/src/indexedDb.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation guards delivery only",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "JSON loss warnings for different custom storage areas share one key namespace, so areas using the same key are not told apart",
+   "where": "packages/storage/src/webStorage.ts:131 (writeLocal)",
+   "severity": "low",
+   "scenario": "Write a date to the same settings key in two different custom StorageArea objects. Both stores lose the date type, but only the first store warns. Deleting that key in one area also resets the warning for the other, even though its lossy record still exists.",
+   "fix": [
+    "packages/storage/src/webStorage.ts"
+   ],
+   "size": "function",
+   "cause": "global warning state ignores the storage area",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The property-test comparator treats records whose observable key order differs as equal, so key-order changes are missed",
+   "where": "packages/storage/src/pbt.fixture.ts:96 (same)",
+   "severity": "low",
+   "scenario": "An adapter accidentally reverses the keys of a generated object with distinct named keys a and b on round trip. The adapter property tests accept the read-back because same checks membership and values while ignoring order, although storage's sameStored contract explicitly treats JSON key order as observable.",
+   "size": "line",
+   "cause": "own-key comparison ignores order",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The JSON loss check misses shared object identity, so a record whose shared references JSON would split is treated as safe",
+   "where": "packages/storage/src/json.ts:68 (isJsonSafe)",
+   "severity": "low",
+   "scenario": "Write `{first: settings, second: settings}` through a JSON adapter. Reading it back produces two independent objects, but the loss checker visits the same object twice as if it were independent and gives no warning.",
+   "size": "function",
+   "cause": "seen set tracks ancestors only",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A URL-hash write outside the browser reports success without persisting anything",
+   "where": "packages/storage/src/urlHashAdapter.ts:52 (writeHashMap)",
+   "severity": "medium",
+   "scenario": "Use the exported URL adapter on the server or in a worker and await set for an ordinary record. It fulfills and updates the module snapshot while get and list continue to return nothing. The adapter contract requires rejection when a write did not land, so a cache flush should report failure here.",
+   "size": "line",
+   "cause": "unavailable URL substrate silently accepts writes",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "lines": 1704,
@@ -1348,5 +1925,23 @@
    "changed": false
   }
  ],
- "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7"
+ "reviewAt": "2e5bad8f2580f4305c92dd595a6f770152c7ed68",
+ "fixMoves": [
+  {
+   "run": 438,
+   "after": 14,
+   "from": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "to": "45600b68c197f380c112a6a431800ee7010fabc1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 14,
+   "from": "45600b68c197f380c112a6a431800ee7010fabc1",
+   "to": "2e5bad8f2580f4305c92dd595a6f770152c7ed68",
+   "kept": 0.984,
+   "gained": 1
+  }
+ ]
 }

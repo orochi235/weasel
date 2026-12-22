@@ -1,11 +1,11 @@
 # storage: saturation
 
-Repeated blind reviews of the area `storage` (18 files, 1704 lines) at the frozen commit
+Repeated blind reviews of the area `storage` (19 files, 1704 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report storage` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
+Stopped: D49 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report storage` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,10 +25,15 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        5 |   1 |       19 |  11 |   3 |       36.6 |   17.6 |    26.2% | $0.89 |    $0.32 |     3.7 |
 |   9 | claude |        5 |   0 |       19 |  10 |   3 |       33.8 |   14.8 |    21.1% | $0.71 |    $0.36 |     2.6 |
 |  10 | claude |        4 |   0 |       19 |   9 |   4 |       28.1 |    9.1 |    17.1% | $0.96 |    $0.41 |     4.0 |
-|  11 | claude |        5 |   3 |       22 |  12 |   4 |       38.4 |   16.4 |    21.2% | $1.18 |    $0.41 |     3.2 |
-|  12 | codex  |        2 |   0 |       22 |  10 |   6 |       29.6 |    7.6 |    16.4% | $0.01 |    $0.41 |     0.2 |
-|  13 | codex  |       22 |  17 |       39 |  24 |   8 |       72.2 |   33.2 |    29.1% | $0.26 |    $0.24 |     2.7 |
-|  14 | codex  |       25 |   9 |       48 |  20 |  19 |       57.8 |    9.8 |    16.9% | $0.25 |    $0.20 |     2.6 |
+|  11 | claude |        5 |   3 |       22 |  12 |   4 |       38.4 |   16.4 |    22.1% | $1.18 |    $0.41 |     3.2 |
+|  12 | codex  |        2 |   0 |       22 |  11 |   5 |       33.1 |   11.1 |    19.5% | $0.01 |    $0.41 |     0.2 |
+|  13 | codex  |       22 |  17 |       39 |  26 |   7 |       83.6 |   44.6 |    35.0% | $0.26 |    $0.24 |     2.7 |
+|  14 | codex  |       25 |   9 |       48 |  23 |  17 |       62.4 |   14.4 |    22.0% | $0.25 |    $0.20 |     2.6 |
+|  15 | codex  |       11 |  11 |       59 |  34 |  17 |       90.7 |   31.7 |    30.2% | $0.37 |    $0.17 |     1.7 |
+|  16 | codex  |       10 |   6 |       65 |  36 |  21 |       93.9 |   28.9 |    29.0% | $0.35 |    $0.16 |     1.3 |
+|  17 | codex  |        9 |   3 |       68 |  36 |  21 |       97.0 |   29.0 |    27.1% | $0.36 |    $0.16 |     1.5 |
+|  18 | codex  |        7 |   1 |       69 |  35 |  22 |       95.3 |   26.3 |    24.9% | $0.37 |    $0.16 |     1.5 |
+|  19 | codex  |        9 |   2 |       71 |  34 |  24 |       93.8 |   22.8 |    22.5% | $0.35 |    $0.16 |     1.4 |
 
 ## Estimates
 
@@ -37,9 +42,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         3 |       34 |       40.8 |    6.8 |    19.1% |       – |
-| all sources    | Chao2     |        14 |       48 |       14.0 |   53.9 |    52.9% |       – |
-| codex × claude | Chapman   |         – |       48 |      101.9 |   53.9 |        – |       6 |
+| codex          | Chao2     |         5 |       23 |       29.9 |    6.9 |    18.1% |       – |
+| all sources    | Chao2     |        19 |       71 |       19.0 |  208.0 |    74.6% |       – |
+| codex × claude | Chapman   |         – |       71 |      279.0 |  208.0 |        – |       3 |
 
 ## Defects
 
@@ -47,16 +52,16 @@ Each source's column counts the occasions that found the defect.
 
 | id  | defect                                                                                                                                                        | where                                                                                                                 | first | codex | claude | severity |
 |-----|---------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|------:|------:|-------:|----------|
-| D1  | A closed record cache still reports writable and its explicit flush can send a queued failed write after close                                                | packages/storage/src/records.ts:134                                                                                   |     1 |     3 |      0 | medium   |
+| D1  | A closed record cache still reports writable and its explicit flush can send a queued failed write after close                                                | packages/storage/src/records.ts:134                                                                                   |     1 |     1 |      0 | medium   |
 | D2  | cloneEqual overflows the stack on cyclic records, so remote reconciliation rejects without applying or retrying                                               | packages/storage/src/cloneEqual.ts:34 (cloneEqual)                                                                    |     1 |     1 |      0 | medium   |
-| D3  | IndexedDB peer notification broadcasts the caller's object after commit, not the committed snapshot, and set can reject after the write landed                | packages/storage/src/indexedDb.ts:168                                                                                 |     1 |     2 |      0 | medium   |
+| D3  | IndexedDB peer notification broadcasts the caller's object after commit, not the committed snapshot, and set can reject after the write landed                | packages/storage/src/indexedDb.ts:168                                                                                 |     1 |     1 |      0 | medium   |
 | D4  | Reconcile compares a record read back after a contested write by structured-clone equality even on JSON substrates, so it reports a remote change nobody made | packages/storage/src/remote.ts:79 (reconcile)                                                                         |     2 |     0 |      2 | low      |
-| D5  | cloneEqual treats every Blob, File, boxed primitive or Error as unequal to its own clone                                                                      | packages/storage/src/cloneEqual.ts:31 (cloneEqual)                                                                    |     2 |     1 |      5 | medium   |
+| D5  | cloneEqual treats every Blob, File, boxed primitive or Error as unequal to its own clone                                                                      | packages/storage/src/cloneEqual.ts:31 (cloneEqual)                                                                    |     2 |     0 |      4 | medium   |
 | D6  | cloneEqual's listEqual skips holes in the first array, so a sparse held array compares equal to a filled read                                                 | packages/storage/src/cloneEqual.ts:36 (listEqual)                                                                     |     2 |     0 |      6 | low      |
-| D7  | pickFile never settles and leaves its input element in the page when the file dialog does not open                                                            | packages/storage/src/fileIO.ts:52 (pickFile)                                                                          |     2 |     2 |      3 | medium   |
-| D8  | pickFile's focus fallback races the change event even in browsers that fire cancel, so a slow pick is lost                                                    | packages/storage/src/fileIO.ts:46 (pickFile, onFocus)                                                                 |     3 |     0 |      9 | medium   |
+| D7  | pickFile never settles and leaves its input element in the page when the file dialog does not open                                                            | packages/storage/src/fileIO.ts:52 (pickFile)                                                                          |     2 |     0 |      3 | medium   |
+| D8  | pickFile's focus fallback races the change event even in browsers that fire cancel, so a slow pick is lost                                                    | packages/storage/src/fileIO.ts:46 (pickFile, onFocus)                                                                 |     3 |     0 |      8 | medium   |
 | D9  | defaultStorage hangs forever when the IndexedDB open is blocked                                                                                               | packages/storage/src/defaultStorage.ts:13 (fallbackStorage)                                                           |     3 |     0 |      6 | low      |
-| D10 | The remote taker's per-name taken counter is never pruned, so it grows without bound                                                                          | packages/storage/src/remote.ts:50 (createRemote, apply)                                                               |     3 |     1 |      1 | medium   |
+| D10 | The remote taker's per-name taken counter is never pruned, so it grows without bound                                                                          | packages/storage/src/remote.ts:50 (createRemote, apply)                                                               |     3 |     0 |      1 | medium   |
 | D11 | A leave-flush queued behind a batch already in flight does not complete in the current tick                                                                   | packages/storage/src/writeQueue.ts:82 (flush)                                                                         |     3 |     0 |      1 | low      |
 | D12 | A memory-adapter change notified during a first read's handoff is lost                                                                                        | packages/storage/src/firstRead.ts:84 (attempt), with packages/storage/src/memory.ts:20 (notify)                       |     4 |     0 |      2 | low      |
 | D13 | A clear() in another tab does not report keys this tab wrote to localStorage outside the adapter                                                              | packages/storage/src/webStorage.ts:78 (subscribe handler, e.key === null branch)                                      |     4 |     0 |      1 | low      |
@@ -95,3 +100,26 @@ Each source's column counts the occasions that found the defect.
 | D46 | Distinct typed-array views can compare as the same stored value.                                                                                              | packages/storage/src/cloneEqual.ts:72 (walk)                                                                          |    14 |     1 |      0 | low      |
 | D47 | A valid JSON object with non-string entries is accepted as a record fragment.                                                                                 | packages/storage/src/urlHashAdapter.ts:24 (parseHashMap)                                                              |    14 |     1 |      0 | low      |
 | D48 | Session storage ignores changes from same-tab peer frames.                                                                                                    | packages/storage/src/webStorage.ts:103 (sessionStorageAdapter)                                                        |    14 |     1 |      0 | low      |
+| D49 | Structured-clone equality skips alias checks inside shared subtrees, so a change in which references are shared there is missed                               | packages/storage/src/cloneEqual.ts:39 (walk)                                                                          |    15 |     5 |      0 | medium   |
+| D50 | JSON equality disagrees with the adapter on values stored as null                                                                                             | packages/storage/src/json.ts:22 (sameStored)                                                                          |    15 |     3 |      0 | low      |
+| D51 | Closing after a page-leave flush can report success with an unsaved record                                                                                    | packages/storage/src/writeQueue.ts:84 (flush)                                                                         |    15 |     2 |      0 | high     |
+| D52 | Repeated close calls can disagree about the outcome of the same closing operation                                                                             | packages/storage/src/records.ts:209 (buildCache)                                                                      |    15 |     5 |      0 | medium   |
+| D53 | Stop-writing can leave a closing batch scheduled to write later                                                                                               | packages/storage/src/writeQueue.ts:174 (createWriteQueue)                                                             |    15 |     5 |      0 | medium   |
+| D54 | Successful remote reconciliation can retain a failed read's contest indefinitely                                                                              | packages/storage/src/remote.ts:111 (readBack)                                                                         |    15 |     3 |      0 | medium   |
+| D55 | Writing sessionStorage through writeLocal hides later clear notifications for those keys                                                                      | packages/storage/src/webStorage.ts:126 (writeLocal)                                                                   |    15 |     1 |      0 | medium   |
+| D56 | A delayed foreign delete can make a later clear lose a deletion                                                                                               | packages/storage/src/webStorage.ts:76 (webStorage)                                                                    |    15 |     1 |      0 | medium   |
+| D57 | Initial reads accumulate every notification without bound while the adapter is slow                                                                           | packages/storage/src/firstRead.ts:82 (attempt)                                                                        |    15 |     2 |      0 | medium   |
+| D58 | Failed JSON writes can permanently grow the loss-warning cache                                                                                                | packages/storage/src/json.ts:42 (jsonLossWarner)                                                                      |    15 |     2 |      0 | low      |
+| D59 | A queued navigation to a record fragment is lost if an ordinary anchor navigation follows it                                                                  | packages/storage/src/urlHashAdapter.ts:103 (subscribe)                                                                |    15 |     2 |      0 | medium   |
+| D60 | A foreign anchor leaves subscribed caches showing records that reads consider absent                                                                          | packages/storage/src/urlHashAdapter.ts:103 (urlHashAdapter.subscribe)                                                 |    16 |     1 |      0 | medium   |
+| D61 | A flush can report success for a write that stopWriting discarded                                                                                             | packages/storage/src/writeQueue.ts:83 (flush)                                                                         |    16 |     1 |      0 | medium   |
+| D62 | A delayed Web Storage event can replace the visible value with an older one                                                                                   | packages/storage/src/webStorage.ts:83 (webStorage.subscribe handler)                                                  |    16 |     2 |      0 | medium   |
+| D63 | Failed read-backs with automatic retries disabled retain deleted record names indefinitely                                                                    | packages/storage/src/remote.ts:133 (retry)                                                                            |    16 |     1 |      0 | low      |
+| D64 | Writing over an anchor can restore records that an open cache never sees                                                                                      | packages/storage/src/urlHashAdapter.ts:61 (writeHashMap)                                                              |    16 |     2 |      0 | medium   |
+| D65 | Seeding can make the cache report that an undefined record exists                                                                                             | packages/storage/src/records.ts:239 (heldValues.seed)                                                                 |    16 |     1 |      0 | low      |
+| D66 | IndexedDB can deliver an obsolete value to a subscriber when the read-back for a notification fails                                                           | packages/storage/src/indexedDb.ts:252 (createSubscribe)                                                               |    17 |     2 |      0 | medium   |
+| D67 | IndexedDB keeps processing its notification backlog after the subscriber has unsubscribed                                                                     | packages/storage/src/indexedDb.ts:245 (createSubscribe)                                                               |    17 |     1 |      0 | low      |
+| D68 | JSON loss warnings for different custom storage areas share one key namespace, so areas using the same key are not told apart                                 | packages/storage/src/webStorage.ts:131 (writeLocal)                                                                   |    17 |     1 |      0 | low      |
+| D69 | The property-test comparator treats records whose observable key order differs as equal, so key-order changes are missed                                      | packages/storage/src/pbt.fixture.ts:96 (same)                                                                         |    18 |     1 |      0 | low      |
+| D70 | The JSON loss check misses shared object identity, so a record whose shared references JSON would split is treated as safe                                    | packages/storage/src/json.ts:68 (isJsonSafe)                                                                          |    19 |     1 |      0 | low      |
+| D71 | A URL-hash write outside the browser reports success without persisting anything                                                                              | packages/storage/src/urlHashAdapter.ts:52 (writeHashMap)                                                              |    19 |     1 |      0 | medium   |
