@@ -31,7 +31,14 @@ import { LensSlot } from './LensSlot';
 import { LensZoom } from './LensZoom';
 import { sceneToClient } from './lensApi';
 import { boxStyle, hitBoxStyle } from './lensBoxStyle';
-import { HANDLE_SLOP, hitBoxesOf, interiorOf, type LensHitBox, pressableLensBoxes } from './lensHitBoxes';
+import { createLensCells, LensCellsContext } from './lensCells';
+import {
+  HANDLE_SLOP,
+  hitBoxesOf,
+  interiorOf,
+  type LensHitBox,
+  pressableLensBoxes,
+} from './lensHitBoxes';
 import { applyLensOps, lensClosure, lensesOf, settingsOf } from './lensScene';
 import { RIM_PX } from './lensShapes';
 import type { LensIds, LensNodeData, LensScene, LoupePoint } from './lensTypes';
@@ -91,7 +98,6 @@ export interface LensReadoutProps<C> extends LensSlotProps<C> {
   interior: HTMLElement | null;
 }
 
-
 const sameSize = (
   a: { width: number; height: number } | null,
   b: { width: number; height: number },
@@ -121,6 +127,7 @@ function LensInterior<C>({
   onRelease: () => void;
   preview: SeamPreview;
 }) {
+  const [cells] = useState(createLensCells);
   const [interior, setInterior] = useState<HTMLDivElement | null>(null);
   const settings = settingsOf(scene, lens.lensId);
   if (!settings) return null;
@@ -144,15 +151,17 @@ function LensInterior<C>({
         ['--lk-lens-rim-in' as string]: `${RIM_PX / 2}px`,
       }}
     >
-      <LensSlot {...props} />
-      {renderReadouts && settings.readouts.length > 0 ? (
-        <div className="lk-lens-readouts">{renderReadouts({ ...props, interior })}</div>
-      ) : null}
-      <LensChrome
-        {...props}
-        {...(onFocus ? { onFocus } : {})}
-        hostReadouts={renderReadouts !== undefined}
-      />
+      <LensCellsContext.Provider value={cells}>
+        <LensSlot {...props} />
+        {renderReadouts && settings.readouts.length > 0 ? (
+          <div className="lk-lens-readouts">{renderReadouts({ ...props, interior })}</div>
+        ) : null}
+        <LensChrome
+          {...props}
+          {...(onFocus ? { onFocus } : {})}
+          hostReadouts={renderReadouts !== undefined}
+        />
+      </LensCellsContext.Provider>
       <LensZoom
         scene={scene}
         lensId={lens.lensId}

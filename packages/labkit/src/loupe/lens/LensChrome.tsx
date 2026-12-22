@@ -1,9 +1,11 @@
 import { useActionsRegistry } from '@weasel-js/core';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useSyncExternalStore } from 'react';
 import { type LensSlotProps, readoutStatus, requestsOf } from '../sources/lensSource';
-import { useLensResolution, useShownSource } from './LensSlot';
+import { lensSides } from './compare';
+import { requestsForSide, useLensResolution, useShownSource } from './LensSlot';
 import { LENS_ACTION_IDS } from './lensActionDefs';
+import { LensCellsContext } from './lensCells';
 import type { LensReadout, LensSourceKind, LensView } from './lensTypes';
 import { GRID_NEEDS, gridFits } from './pixelGrid';
 
@@ -45,20 +47,29 @@ export function LensChrome<C>({
   hostReadouts?: boolean;
 }) {
   const registry = useActionsRegistry();
+  const cells = useContext(LensCellsContext);
   // The toggles say which source the lens is set to; the label says what it shows.
   const { source } = useLensResolution(settings.source, sources);
   const shown = useShownSource(settings, sources);
   const difference = settings.compare !== null && settings.view === 'difference';
   const shownRequests = shown.source ? requestsOf(shown.source, lens, settings, reticle, size) : [];
-  const labelsOf = () => shownRequests.map((r) => shown.source?.label(r) ?? '');
+  const shownLabels = () =>
+    (difference
+      ? shownRequests
+      : lensSides(settings).flatMap((side) => requestsForSide(shownRequests, side))
+    )
+      .map((r) => shown.source?.label(r) ?? '')
+      .join(' · ');
   // A routed source can hand a still lens to another region, which changes the label and nothing else.
   const subscribeShown = useCallback(
     (fn: () => void) => shown.source?.subscribe(fn) ?? (() => {}),
     [shown.source],
   );
-  const shownLabels = () => labelsOf().join('\n');
-  useSyncExternalStore(subscribeShown, shownLabels, shownLabels);
-  const labels = labelsOf();
+  const readCells = !difference && cells;
+  const labels = useSyncExternalStore(
+    readCells ? readCells.subscribe : subscribeShown,
+    readCells ? readCells.labels : shownLabels,
+  );
   // The grid has no meaning over a render of the DOM, or below 8× a captured pixel; each DPR's cell decides alone.
   const gridOk =
     !difference && shownRequests.some((r) => gridFits(shown.source?.kind ?? null, r.factor, r.dpr));
@@ -76,7 +87,7 @@ export function LensChrome<C>({
   return (
     <div className="lk-lens-chrome">
       <span className="lk-lens-chrome__label">
-        {labels.join(' · ') || (difference ? shown.reason : null) || 'No source'}
+        {labels || (difference ? shown.reason : null) || 'No source'}
       </span>
       {settings.compare !== null ? (
         <span className="lk-lens-chrome__compare">{describe(settings.compare, at)}</span>
