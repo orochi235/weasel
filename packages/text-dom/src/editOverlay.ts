@@ -60,7 +60,10 @@ export function openEditOverlay(
   overlay.setAttribute('contenteditable', 'true');
   overlay.spellcheck = false;
   const draft = node.carried ? node.carried.draft : seedDraft(overlay, node.text, node.runs, style);
-  if (node.carried) overlay.append(node.carried.content);
+  if (node.carried) {
+    overlay.append(node.carried.content);
+    draft.holder.adopt(overlay);
+  }
   applyOverlayStyle(overlay, style);
   const hold = holdFor > 0 ? holdForFaces(style, node.carried ? domToRuns(overlay) : node.runs ?? [], container.ownerDocument) : null;
   if (hold) overlay.style.opacity = '0';

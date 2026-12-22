@@ -19,6 +19,8 @@ const endsInBreak = (text: string): boolean =>
 
 /** Which trailing newline of an overlay's text, if any, is the browser's. */
 export interface CaretHolder {
+  /** Move the holder state to a replacement overlay. */
+  adopt(overlay: HTMLElement): void;
   /** Call after anything that edits the overlay's text. */
   edited(overlay: HTMLElement): void;
   /** Call after the overlay's runs were rewritten with the caret at `caret`:
@@ -60,6 +62,11 @@ export function seedOverlay(
   // walkers cannot count and U+2028 into a space.
   else appendOverlayText(overlay, text);
   return {
+    adopt(el) {
+      markHolder(overlay, false);
+      overlay = el;
+      markHolder(overlay, !ownBreak);
+    },
     edited(el) {
       const shown = runsToPlainText(domToRuns(el));
       if (shown === ownText) ownBreak = true;
