@@ -1,0 +1,210 @@
+{
+ "run": 859,
+ "areas": [
+  {
+   "area": "diagram.sequence.authoring",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4e1b99ecc6ef45718788059f2b01bfc642d11b8d",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/rows.ts",
+        "packages/diagram/src/sequence/actions.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/layer.ts",
+        "packages/diagram/src/sequence/authorDrags.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorSteps.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/specs.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/sequence/authorPlace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Off-center participant reorder threshold (scour) | fixed b650da96b5",
+       "sha": "b650da96b5"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Stationary self-message endpoint preview (scour) | fixed 12e83561fe",
+       "sha": "12e83561fe"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Stationary lost-message cross (scour) | fixed 12e83561fe",
+       "sha": "12e83561fe"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Edit drag overwrites intervening changes (scour) | fixed aabd777edb",
+       "sha": "aabd777edb"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Inaccessible insertion slots on shared rows (scour) | fixed 42a6ee387a, d0e7e562eb",
+       "sha": "42a6ee387a"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Drawing drag overwrites intervening changes (scour) | fixed aabd777edb",
+       "sha": "aabd777edb"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Side-note preview shows an over-note (scour) | fixed 12e83561fe",
+       "sha": "12e83561fe"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Authoring ignores the rendered root transform (scour) | fixed 273f07a276, 2824fc8ba1, fa88786035",
+       "sha": "273f07a276"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Copying an arrow overwrites new message fields (scour) | fixed c0bc6a0e64",
+       "sha": "c0bc6a0e64"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Side note drops a supplied span endpoint (scour) | fixed 4843e6558e",
+       "sha": "4843e6558e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Duplicate mark references delete another step (scour) | fixed 2da5801bf9",
+       "sha": "2da5801bf9"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Crossed endpoint preview points at the fixed end (scour) | fixed 12e83561fe",
+       "sha": "12e83561fe"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Participant tool starts a sequence over a locked one (scour) | fixed df13d88a69",
+       "sha": "df13d88a69"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour859-diagram.sequence.authoring-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 241,
+       "total": 241
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9412094,
+     "minutes": 11.535833333333333
+    }
+   ]
+  }
+ ],
+ "commit": "4e1b99ecc6ef45718788059f2b01bfc642d11b8d",
+ "on": "main",
+ "started": "2026-12-22T14:22:22.286Z"
+}
