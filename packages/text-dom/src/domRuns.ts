@@ -5,7 +5,7 @@
  * (`overlaySmallCaps.ts`).
  */
 
-import { isSolidPaint, paintChipColor, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
+import { isSolidPaint, paintChipColor, resolveFill, tryParseColor, type Fill, type Paint, type ScreenLength } from '@weasel-js/paint';
 import { DEFAULT_TEXT_STYLE, hasOwnSmallCaps, resolveRunFace, smallCapsScaleFor, type StyledRun } from '@weasel-js/text';
 import { cssFontFamily } from '@weasel-js/font';
 import { deepEqual } from '@weasel-js/registry';
@@ -113,7 +113,8 @@ export function runsToDom(
     else if (run.fontScale != null) span.style.fontSize = nodeEms(run.fontScale);
     if (run.fontScale != null) span.setAttribute(FONT_SCALE_ATTR, String(run.fontScale));
     writeFace(span, run, face, base);
-    const color = solidColor(run.fill?.paint);
+    const fill = resolveFill(run.fill);
+    const color = solidColor(fill?.paint);
     if (color != null) span.style.color = color;
     // The CSS color carries the fill only where `domToRuns` reads it back as the very same one: it drops an
     // opacity, respells `#f00` as `rgb(255, 0, 0)`, and refuses a color it cannot parse.
@@ -122,7 +123,7 @@ export function runsToDom(
       span.setAttribute(FILL_ATTR, JSON.stringify(run.fill));
     }
     // Black, as an unfilled node edits in: no CSS color leaves it legible.
-    if (run.fill === null) span.style.color = '#000';
+    if (run.fill !== undefined && fill === null) span.style.color = '#000';
     if (run.stroke !== undefined) span.setAttribute(STROKE_ATTR, JSON.stringify(run.stroke));
     if (run.rotate != null) span.setAttribute(ROTATE_ATTR, String(run.rotate));
     if (run.lang !== undefined) span.lang = run.lang;
