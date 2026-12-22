@@ -1,7 +1,7 @@
 import { boundsOfPath, DEFAULT_FLATTEN_TOLERANCE, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, scaleVertexWidth, type Stroke } from '@weasel-js/paint';
 import {
-  markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
+  markerGeneration, markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { DEFAULT_FLATTEN_TOLERANCE_PX, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
@@ -118,13 +118,26 @@ class Box {
 
 const DRAWN_SLOT = 'shape:drawn';
 
+interface StrokeBoundsKey {
+  stroke: Stroke | null;
+  scale: number;
+  screen: ScreenMap | undefined;
+  generation: number;
+}
+
+function strokeBoundsKey(stroke: Stroke, scale: number, screen: ScreenMap | undefined): StrokeBoundsKey {
+  return { stroke, scale, screen, generation: markerGeneration() };
+}
+
+function sameStrokeBoundsKey(a: StrokeBoundsKey | undefined, b: StrokeBoundsKey): boolean {
+  return a !== undefined && a.stroke === b.stroke && a.scale === b.scale
+    && a.generation === b.generation && sameMap(a.screen, b.screen);
+}
+
 interface DrawnRecord {
   width: number;
   height: number;
-  scale: number;
-  screen: ScreenMap | undefined;
-  /** Compared too: one inherited from a container changes with no change to the node. */
-  stroke: Stroke | null;
+  key?: StrokeBoundsKey;
   /** Relative to the pose's top-left, so a move reuses it. */
   box: Bounds | null;
 }
@@ -213,15 +226,13 @@ export function strokedPoseBox(
   if (stroke === null) return box;
   const scale = ctx?.scale ?? 1;
   const screen = ctx?.screen;
-  const held = nodeMemo(node, DRAWN_SLOT, undefined, (): DrawnRecord => ({ width: NaN, height: NaN, scale: NaN, screen: undefined, stroke: null, box: null }));
-  if (held.width !== pose.width || held.height !== pose.height || held.scale !== scale || !sameMap(held.screen, screen)
-    || held.stroke !== stroke) {
+  const key = strokeBoundsKey(stroke, scale, screen);
+  const held = nodeMemo(node, DRAWN_SLOT, undefined, (): DrawnRecord => ({ width: NaN, height: NaN, box: null }));
+  if (held.width !== pose.width || held.height !== pose.height || !sameStrokeBoundsKey(held.key, key)) {
     const at = { x: 0, y: 0, width: pose.width, height: pose.height };
     held.width = pose.width;
     held.height = pose.height;
-    held.scale = scale;
-    held.screen = screen;
-    held.stroke = stroke;
+    held.key = key;
     held.box = drawnStrokeBounds(pathAt(at), stroke, scale, screen);
   }
   if (held.box === null) return box;
@@ -248,9 +259,7 @@ function drawnStrokeBounds(path: Path, stroke: Stroke, scale: number, screen: Sc
 }
 
 interface PathStrokedRecord {
-  stroke: Stroke;
-  scale: number;
-  screen: ScreenMap | undefined;
+  key: StrokeBoundsKey;
   box: Bounds | null;
 }
 
@@ -262,10 +271,11 @@ const PATH_STROKED = new WeakMap<Path, PathStrokedRecord>();
  * stays put keeps its path.
  */
 export function strokedPathBounds(path: Path, stroke: Stroke, scale: number, screen?: ScreenMap): Bounds | null {
+  const key = strokeBoundsKey(stroke, scale, screen);
   const held = PATH_STROKED.get(path);
-  if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
+  if (held && sameStrokeBoundsKey(held.key, key)) return held.box;
   const box = drawnStrokeBounds(path, stroke, scale, screen);
-  PATH_STROKED.set(path, { stroke, scale, screen, box });
+  PATH_STROKED.set(path, { key, box });
   return box;
 }
 
@@ -274,9 +284,7 @@ const MOVED_SLOT = 'shape:posed-path-stroked';
 /** The last path a node was posed as whose stroked box was measured, and what it was measured with. */
 interface MeasuredPath {
   path: Path | null;
-  stroke: Stroke | null;
-  scale: number;
-  screen: ScreenMap | undefined;
+  key?: StrokeBoundsKey;
   box: Bounds | null;
 }
 
@@ -288,19 +296,20 @@ interface MeasuredPath {
 export function strokedPosePathBounds(
   node: { data?: unknown }, path: Path, stroke: Stroke, scale: number, screen?: ScreenMap,
 ): Bounds | null {
+  const key = strokeBoundsKey(stroke, scale, screen);
   const held = PATH_STROKED.get(path);
-  if (held && held.stroke === stroke && held.scale === scale && sameMap(held.screen, screen)) return held.box;
-  const last = nodeMemo(node, MOVED_SLOT, undefined, (): MeasuredPath => ({ path: null, stroke: null, scale: NaN, screen: undefined, box: null }));
-  if (last.path && last.stroke === stroke && last.scale === scale && sameMap(last.screen, screen)) {
+  if (held && sameStrokeBoundsKey(held.key, key)) return held.box;
+  const last = nodeMemo(node, MOVED_SLOT, undefined, (): MeasuredPath => ({ path: null, box: null }));
+  if (last.path && sameStrokeBoundsKey(last.key, key)) {
     const m = pathMapFor(last.path, path);
     if (m && isPathMove(m)) {
       const box = last.box && { ...last.box, x: last.box.x + m[4], y: last.box.y + m[5] };
-      PATH_STROKED.set(path, { stroke, scale, screen, box });
+      PATH_STROKED.set(path, { key, box });
       return box;
     }
   }
   const box = strokedPathBounds(path, stroke, scale, screen);
-  Object.assign(last, { path, stroke, scale, screen, box });
+  Object.assign(last, { path, key, box });
   return box;
 }
 
