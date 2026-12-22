@@ -95,3 +95,11 @@ describe('ZoomControl', () => {
     expect(onZoomChange).not.toHaveBeenCalled();
   });
 });
+
+it('commits actual size with a fractional minimum', () => {
+  const onZoomChange = vi.fn();
+  render(<ZoomControl zoom={0.5} min={0.125} onZoomChange={onZoomChange} />);
+  fireEvent.change(field(), { target: { value: '100%' } });
+  fireEvent.blur(field());
+  expect(onZoomChange).toHaveBeenCalledExactlyOnceWith(1);
+});
