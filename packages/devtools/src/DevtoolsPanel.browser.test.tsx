@@ -40,3 +40,18 @@ test('fills its container, with the tree and the detail pane each given room', a
   expect(tree.bottom).toBeLessThanOrEqual(panelBox.bottom + 1);
   expect(detail.left).toBeGreaterThanOrEqual(tree.right - 1);
 });
+
+test('scrolls to the end of a connection error in a short panel', async () => {
+  const message = `${'The inspected page did not answer. '.repeat(20)}Try reconnecting.`;
+  render(
+    <div style={{ height: 96, width: 240 }}>
+      <DevtoolsPanel transport={{ send: () => { throw new Error(message); }, onMessage: () => () => {} }} />
+    </div>,
+  );
+  const reason = await screen.findByText(message);
+  const body = reason.parentElement!;
+  expect(getComputedStyle(body).overflowY).toBe('auto');
+  body.scrollTop = body.scrollHeight;
+  expect(body.scrollTop).toBeGreaterThan(0);
+  expect(reason.getBoundingClientRect().bottom).toBeLessThanOrEqual(body.getBoundingClientRect().bottom);
+});

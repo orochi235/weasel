@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { portPair, type FakePort } from '../testing/fakePorts';
 import { DEVTOOLS_PROTOCOL as PROTOCOL } from '@weasel-js/devtools/protocol';
+import { connectDevtools } from '@weasel-js/devtools';
+import { isPageMessage, type PanelMessage } from '@weasel-js/devtools/protocol';
 import { PORT_PAGE, PORT_PANEL, REPLACED } from '../envelope';
 import { createRelay } from './relay';
 
@@ -29,6 +31,30 @@ function setup() {
 }
 
 describe('the background relay', () => {
+  it('adds and removes frames for a tagged client and rejects its interrupted read', async () => {
+    const { page, panel } = setup();
+    const transport = panel(1);
+    const main = page(1);
+    const client = connectDevtools({
+      send: (message) => transport.postMessage(message),
+      onMessage(listener) {
+        const receive = (message: unknown) => { if (isPageMessage(message)) listener(message); };
+        transport.onMessage.addListener(receive);
+        return () => transport.onMessage.removeListener(receive);
+      },
+    });
+    const greeting = main.received[0] as Extract<PanelMessage, { type: 'yo' }>;
+    main.postMessage({ ...sup(root('main')), session: greeting.session });
+    const frame = page(1, 3);
+    frame.postMessage({ ...sup(root('child')), session: greeting.session });
+    expect(client.state().roots.map(({ id }) => id)).toEqual(['main', 'frame3/child']);
+    const pending = client.request('frame3/child', { type: 'get-state' });
+    frame.disconnect();
+    expect(client.state().roots.map(({ id }) => id)).toEqual(['main']);
+    await expect(pending).rejects.toThrow(/frame 3 went/);
+    client.close();
+  });
+
   it('routes by tab id, in both directions', () => {
     const { page, panel } = setup();
     const page1 = page(1);
