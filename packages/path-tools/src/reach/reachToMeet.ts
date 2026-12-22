@@ -2,7 +2,7 @@
 import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import {
   anchorAt, anchorsToPath, DEG_TO_RAD, distance, editAnchorSetTracked, reachToMeet, tugPathEnd, openEndAt, openEndRay,
-  openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors,
+  openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors, splitSubpaths,
   type AnchorSet, type ReachToMeetOptions, type OpenPathEnd, type PenAnchor, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
@@ -62,8 +62,17 @@ function endsAt(path: PolygonPath, anchors: ReadonlySet<number>): OpenPathEnd[] 
 function endNearPress(all: readonly PathNode[], press: StrokePress) {
   for (let i = all.length - 1; i >= 0; i--) {
     const node = all[i];
-    if (pathDistanceToPoint(node.path, press.at.x, press.at.y) > press.radius) continue;
+    let sub = -1;
+    let closest = press.radius;
+    splitSubpaths(node.path).forEach((path, index) => {
+      const gap = pathDistanceToPoint(path, press.at.x, press.at.y);
+      if (gap <= closest) {
+        closest = gap;
+        sub = index;
+      }
+    });
     const near = openPathEnds(node.path)
+      .filter((end) => end.sub === sub)
       .map((end) => ({ end, ray: openEndRay(node.path, end) }))
       .filter((e) => e.ray)
       .sort((a, b) => distance(a.ray!.at, press.at) - distance(b.ray!.at, press.at))[0];
@@ -115,7 +124,7 @@ function planExtend(deps: ActionDeps | undefined, params?: Readonly<ReachToMeetP
   const press = deps ? pressOf(deps, params) : null;
   const opts = extendOptions(params);
   const scene = deps?.scene as AnyScene | undefined;
-  const edited = editing && deps?.editAnchors?.getEditablePath(editing);
+  const edited = editing ? deps?.editAnchors?.getEditablePath(editing) as PolygonPath | undefined : undefined;
   const subjects = press ? endNearPress(scenePathNodes(deps), press) : editing
     ? (scene && edited && edited.kind === 'polygon' ? pathNodesOf(scene, [editing]).map((node) => ({
       node: { ...node, path: edited }, ends: endsAt(edited, deps!.editAnchors!.selectedAnchors),
