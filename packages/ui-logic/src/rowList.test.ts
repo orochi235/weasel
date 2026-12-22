@@ -77,6 +77,13 @@ describe('measureRowList', () => {
 });
 
 describe('the empty state', () => {
+  it.each(['', '  '])('uses only padding for a blank message (%j)', (empty) => {
+    const m = measureRowList({ rows: [], empty }, UNBOUNDED, env);
+    expect(m.height).toBe(24);
+    expect(m.baseline).toBe(m.height);
+    expect(m.layout.emptyLines).toEqual([]);
+  });
+
   it('is measured in italic, as ItemList sets it', () => {
     const styled: MeasureEnv = { ...env, text: (t, f) => ({ width: t.length * (f.style === 'italic' ? 6 : 5), ascent: 10, descent: 3 }) };
     expect(measureRowList({ rows: [], empty: 'None' }, UNBOUNDED, styled).width).toBe(4 * 6 + 8 * 2);

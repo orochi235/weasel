@@ -215,12 +215,12 @@ function measureEmpty(face: RowListFace, c: Constraints, env: MeasureEnv, m: Row
   const line = m.lineHeight;
   const width = clamp(t.width + m.padX * 2, c.minWidth, c.maxWidth);
   const lineWidth = Math.max(0, width - m.padX * 2);
-  const emptyLines = wrapWords(message, m.emptyFont, lineWidth, env);
+  const emptyLines = message ? wrapWords(message, m.emptyFont, lineWidth, env) : [];
   const contentHeight = line * emptyLines.length;
   const height = clamp(contentHeight + m.emptyPadY * 2, c.minHeight, c.maxHeight);
   const empty = { x: m.padX, y: m.emptyPadY, width: lineWidth, height: contentHeight };
   return {
-    width, height, baseline: m.emptyPadY + centeredBaseline(line, line, t),
+    width, height, baseline: emptyLines.length ? m.emptyPadY + centeredBaseline(line, line, t) : height,
     layout: { axis: face.axis ?? 'y', direction: env.direction?.() ?? 'ltr', rows: [], cuts: [], heads: [], empty, emptyLines, metrics: m },
   };
 }
