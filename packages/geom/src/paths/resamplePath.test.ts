@@ -166,3 +166,14 @@ it('retains fixed corners beyond the spacing budget', () => {
   const source = polygon(`M${points.join(' L')}`);
   expect(resamplePath(source, { spacing: 0.1 }).coords).toEqual(source.coords);
 });
+
+it('retains both handles at a smooth collinear cubic join', () => {
+  const source = polygon('M0 0 C10 0 20 0 30 0 C40 0 50 0 60 0');
+  expect(isAnchorSmooth(pathToAnchors(resamplePath(source, { count: 3 })).anchors[0][1])).toBe(true);
+});
+
+it('fits collinear reversals in their original travel order', () => {
+  const source = polygon('M0 0 L100 0 L20 0 L120 0');
+  const result = resamplePath(source, { count: 2, keepCorners: false });
+  expect(gaps(result).reduce((sum, length) => sum + length, 0)).toBeGreaterThan(275);
+});

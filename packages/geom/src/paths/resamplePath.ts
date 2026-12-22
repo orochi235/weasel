@@ -3,13 +3,13 @@
  * curves refitted through them.
  */
 import type { PolygonPath } from '../path';
-import { nearestOnCubic, nearestOnSegment } from '../nearest';
+import { nearestOnCubic, nearestOnSegment, type CurveNearest } from '../nearest';
 import { isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
 import { heldBy, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
-import type { Point } from './cubicMath';
+import { cubicPointAt, type Point } from './cubicMath';
 import { fitCubicWithTangents } from './schneiderFit';
 
 /** Options for {@link resamplePath}. */
@@ -229,14 +229,17 @@ function fitPiece(
   const e = samples[samples.length - 1];
   const tStart = run.headingAt(s0);
   const into = run.headingAt(s1, true);
-  if (headsAlong(tStart, a, e) && headsAlong(into, a, e)
-    && worst(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y).distance) <= tol) {
+  if (!run.hasCurve(s0, s1) && headsAlong(tStart, a, e) && headsAlong(into, a, e)
+    && withinInOrder(samples, (p) => nearestOnSegment(p.x, p.y, a.x, a.y, e.x, e.y),
+      (t) => ({ x: lerp(a.x, e.x, t), y: lerp(a.y, e.y, t) }), tol)) {
     out.push({ end: e, station: s1 });
     return;
   }
   const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params: at, passes: 3 });
-  const err = worst(samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y).distance);
-  if (err > tol && depth < MAX_HALVINGS) {
+  if (depth < MAX_HALVINGS && !withinInOrder(
+    samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y),
+    (t) => cubicPointAt(a, cp1, cp2, e, t), tol,
+  )) {
     const mid = (s0 + s1) / 2;
     fitPiece(run, s0, mid, tol, depth + 1, out);
     fitPiece(run, mid, s1, tol, depth + 1, out);
@@ -273,9 +276,18 @@ function headsAlong(heading: Point, a: Point, e: Point): boolean {
   return (heading.x * (e.x - a.x) + heading.y * (e.y - a.y)) / len > 1 - 1e-6;
 }
 
-function worst(samples: readonly Point[], dist: (p: Point) => number): number {
-  let max = 0;
-  for (let i = 1; i < samples.length - 1; i++) max = Math.max(max, dist(samples[i]));
-  return max;
+function withinInOrder(
+  samples: readonly Point[], nearest: (p: Point) => CurveNearest, pointAt: (t: number) => Point, tol: number,
+): boolean {
+  let reached = 0;
+  for (let i = 1; i < samples.length - 1; i++) {
+    const sample = samples[i];
+    const hit = nearest(sample);
+    if (hit.distance > tol) return false;
+    if (hit.t < reached) {
+      const point = pointAt(reached);
+      if (Math.hypot(point.x - sample.x, point.y - sample.y) > tol) return false;
+    } else reached = hit.t;
+  }
+  return true;
 }
-

@@ -30,6 +30,7 @@ export interface ArcRun {
   /** How far along the run each anchor between its ends lies, ascending. */
   joints: readonly number[];
   pointAt(s: number): Point;
+  hasCurve(from: number, to: number): boolean;
   /** The unit direction of travel at `s`. At a joint between segments it is
    *  the later segment's unless `arriving`, when it is the earlier one's. */
   headingAt(s: number, arriving?: boolean): Point;
@@ -115,9 +116,19 @@ export function arcRun(sub: readonly PenAnchor[], from: number, to: number): Arc
     return undefined;
   };
   const start: Point = { x: sub[from % n].x, y: sub[from % n].y };
+  const curves = segs.filter((seg) => !seg.straight && seg.len > 0);
   return {
     length,
     joints: segs.slice(1).map((seg) => seg.from),
+    hasCurve(from, to) {
+      let lo = 0, hi = curves.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (curves[mid].from + curves[mid].len <= from) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo < curves.length && curves[lo].from < to;
+    },
     pointAt(s) {
       if (segs.length === 0) return start;
       const { seg, t } = locate(s, false);
