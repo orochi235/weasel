@@ -37,7 +37,9 @@ function fakeSource(
   }));
   const source: LensSource<string> = {
     kind,
-    produces: kind === 'pixels' ? 'pixels' : 'dom',
+    ...(kind === 'pixels'
+      ? { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }
+      : { produces: 'dom' }),
     label: over.label ?? (() => (kind === 'live' ? 'Live' : 'Pixels')),
     status: () => status,
     subscribe: (l) => {

@@ -4,16 +4,18 @@ import { createLensRegions } from './lensRegions';
 import { LENS_COPY_ATTR } from './probeUnderLens';
 import { createRoutedSource, noRegionOffers } from './routedSource';
 
-interface Fake extends LensSource<null> {
+type Fake = LensSource<null> & {
   attached: HTMLElement[];
   updates: LensSourceRequest<null>[];
   detached: number;
-}
+};
 
 function fakeSource(name: string, kind: 'live' | 'pixels' = 'live'): Fake {
   const s: Fake = {
     kind,
-    produces: kind === 'live' ? 'dom' : 'pixels',
+    ...(kind !== 'live'
+      ? { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }
+      : { produces: 'dom' }),
     label: () => name,
     status: () => true,
     subscribe: () => () => {},

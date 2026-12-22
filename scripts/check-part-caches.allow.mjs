@@ -78,6 +78,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/labkit/src/config/compound.ts', 'set when a leaf is built from its node, and read without being made'],
   ['packages/labkit/src/lab/labKeyOwner.ts', 'overwritten by each press, and read without being made'],
   ['packages/labkit/src/lab/openLab.ts', 'read without being made'],
+  ['packages/labkit/src/loupe/sources/frameCell.ts', 'set to the detach of the cell a slot holds, deleted when that cell detaches, and read without being made'],
   ['packages/labkit/src/state/ownUndo.ts', 'read without being made'],
   ['packages/labkit/src/clock/useTrialClockSetup.ts', 'set by the effect that holds a reopened clock, deleted in its cleanup, and read by a reopen without being made'],
   ['packages/labkit/src/state/trialRestarts.ts', 'the emit reads it without making it'],

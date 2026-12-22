@@ -228,14 +228,14 @@ it('closes the base capture copy when the compared capture throws before returni
 });
 
 it('says why Difference is blank when its Pixels source answers but has no capture', () => {
-  const pixels: LensSource<string> = {
+  const pixels = {
     kind: 'pixels',
     produces: 'pixels',
     label: () => 'Pixels',
     status: () => true,
     subscribe: () => () => {},
     attach: () => ({ update() {}, detach() {} }),
-  };
+  } as unknown as LensSource<string>;
   const view = render(
     <LensSlot
       lens={{ lensId: 'a', body: 'a:body', reticle: 'a:reticle', leader: 'a:leader' } as LensIds}

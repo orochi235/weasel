@@ -9,7 +9,7 @@ import type { LoupeRenderArgs } from '../lite/types';
 import type { LensSource, LensSourceRequest } from './lensSource';
 
 /** A Live source whose content is React, rendered into each lens slot by a `<RenderSourcePortals>` the host mounts. */
-export interface RenderSource<C> extends LensSource<C> {
+export interface RenderSource<C> extends Extract<LensSource<C>, { produces: 'dom' }> {
   /** The slots attached now, each with its latest request. */
   cells(): ReadonlyMap<HTMLElement, LensSourceRequest<C>>;
   /** What one slot shows for its request. */

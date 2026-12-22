@@ -8,6 +8,8 @@ export function clearCell(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
+const owners = new WeakMap<HTMLElement, () => void>();
+
 /** One lens slot's canvas, painted by `paint` on the next visible frame after each request, and on every frame after
  *  that while `continuous` says so. */
 export function attachFrameCell<C>(
@@ -16,9 +18,11 @@ export function attachFrameCell<C>(
   onFrame: (run: () => void) => void,
   paint: (ctx: CanvasRenderingContext2D, request: LensSourceRequest<C>) => void,
   continuous: () => boolean,
+  release: () => void = () => {},
 ): LensSourceHandle<C> {
   const canvas = slot.ownerDocument.createElement('canvas');
   canvas.className = 'lk-loupe__canvas';
+  owners.get(slot)?.();
   slot.append(canvas);
   let request = first;
   let live = true;
@@ -28,27 +32,50 @@ export function attachFrameCell<C>(
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
   };
+  let pending = false;
+  const schedule = () => {
+    if (!live || pending) return;
+    pending = true;
+    try {
+      onFrame(run);
+    } catch (error) {
+      pending = false;
+      throw error;
+    }
+  };
   const run = () => {
+    pending = false;
     if (!live) return;
     try {
       const ctx = canvas.getContext('2d');
       if (ctx) paint(ctx, request);
     } finally {
       // A paint that throws, say while a resource is unavailable, still paints again once it recovers.
-      if (continuous()) onFrame(run);
+      if (continuous()) schedule();
     }
   };
-  size();
-  onFrame(run);
+  const detach = () => {
+    if (!live) return;
+    live = false;
+    owners.delete(slot);
+    canvas.remove();
+    release();
+  };
+  owners.set(slot, detach);
+  try {
+    size();
+    schedule();
+  } catch (error) {
+    detach();
+    throw error;
+  }
   return {
     update(next) {
+      if (!live) return;
       request = next;
       size();
-      onFrame(run);
+      schedule();
     },
-    detach() {
-      live = false;
-      canvas.remove();
-    },
+    detach,
   };
 }

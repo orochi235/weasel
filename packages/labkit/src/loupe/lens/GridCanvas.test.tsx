@@ -15,12 +15,11 @@ function source(kind: 'live' | 'pixels') {
   }));
   const s: LensSource<string> = {
     kind,
-    produces: kind === 'pixels' ? 'pixels' : 'dom',
+    ...(kind === 'pixels' ? { produces: 'pixels', capture } : { produces: 'dom' }),
     label: () => kind,
     status: () => true,
     subscribe: () => () => {},
     attach: () => ({ update() {}, detach() {} }),
-    ...(kind === 'pixels' ? { capture } : {}),
   };
   return { s, capture };
 }

@@ -80,14 +80,17 @@ describe('createSceneSource', () => {
   it('is unavailable while its spec has no scene, so a lens falls back', () => {
     let spec: SceneViewSource<unknown, string, unknown> | null = null;
     for (const onFrame of [undefined, () => {}]) {
+      let host: HTMLElement | null = null;
       const source = createSceneSource<null, unknown, string, unknown>({
         spec: () => spec,
-        host: () => null,
+        host: () => host,
         onFrame,
       });
       spec = null;
       expect(source.status()).toBe(NO_SCENE);
       spec = specOf(outer);
+      expect(source.status()).toBe(NO_SCENE);
+      host = hostAt(0, 0);
       expect(source.status()).toBe(true);
     }
   });
@@ -162,12 +165,23 @@ describe('createSceneSource', () => {
       onFrame: (run) => frames.push(run),
     });
     render(<RenderSourcePortals source={source} />);
+    const slot = document.createElement('div');
+    const changed = vi.fn();
+    source.subscribe(changed);
     act(() => {
-      source.attach(document.createElement('div'), request);
+      source.attach(slot, request);
     });
     act(() => frames.shift()?.());
+    changed.mockClear();
+    spec = specOf({ ...outer, scale: { x: 3, y: 3 } });
+    act(() => frames.shift()?.());
+    expect(drawn.at(-1)?.view.scale.x).toBe(12);
+    expect(changed).toHaveBeenCalledOnce();
+    changed.mockClear();
     spec = null;
     act(() => frames.shift()?.());
+    expect(slot.querySelector('canvas')).toBeNull();
+    expect(changed).toHaveBeenCalledOnce();
     spec = specOf(outer);
     act(() => frames.shift()?.());
     spec = specOf(() => view);

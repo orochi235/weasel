@@ -141,52 +141,60 @@ export function drawCanvasLens(
   const { aim, factor, diameter, dpr, mode, outer, layers, canvases } = opts;
   const { width, height } = loupeExtent(diameter);
   ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
+  try {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
 
-  if (mode === 'pixel') {
-    const sourceDpr = opts.sourceDpr ?? dpr;
-    ctx.imageSmoothingEnabled = false;
+    if (mode === 'pixel') {
+      const sourceDpr = opts.sourceDpr ?? dpr;
+      ctx.imageSmoothingEnabled = false;
+      for (const layer of layers) {
+        if (!layer.visible) continue;
+        const canvas = canvases.get(layer.id);
+        if (!canvas || canvas.width === 0 || canvas.height === 0) continue;
+        const k = opts.sourceSize ? backingScaleOf(canvas, opts.sourceSize, sourceDpr) : sourceDpr;
+        const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, k);
+        ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, width, height);
+      }
+      return;
+    }
+
+    const lens = lensCamera(
+      aim,
+      outer,
+      opts.outerFrame ?? DEFAULT_FRAME,
+      factor,
+      diameter,
+      opts.worldSpec,
+    );
+    // Each layer on a surface of its own, as `<CanvasStack>` gives it: one compositing with `destination-out` erases
+    // only its own pixels, not the layers beneath.
+    const scratch = scratchFor(ctx);
     for (const layer of layers) {
       if (!layer.visible) continue;
-      const canvas = canvases.get(layer.id);
-      if (!canvas || canvas.width === 0 || canvas.height === 0) continue;
-      const k = opts.sourceSize ? backingScaleOf(canvas, opts.sourceSize, sourceDpr) : sourceDpr;
-      const { sx, sy, sw, sh } = lensSourceRect(aim, factor, diameter, k);
-      ctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, width, height);
+      if (!scratch) {
+        ctx.save();
+        try {
+          layer.render(ctx, lens.view, lens.frame);
+        } finally {
+          ctx.restore();
+        }
+        continue;
+      }
+      scratch.save();
+      try {
+        scratch.setTransform(1, 0, 0, 1, 0, 0);
+        scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+        scratch.setTransform(dpr, 0, 0, dpr, 0, 0);
+        layer.render(scratch, lens.view, lens.frame);
+      } finally {
+        scratch.restore();
+      }
+      ctx.drawImage(scratch.canvas, 0, 0, width, height);
     }
+  } finally {
     ctx.restore();
-    return;
   }
-
-  const lens = lensCamera(
-    aim,
-    outer,
-    opts.outerFrame ?? DEFAULT_FRAME,
-    factor,
-    diameter,
-    opts.worldSpec,
-  );
-  // Each layer on a surface of its own, as `<CanvasStack>` gives it: one compositing with `destination-out` erases
-  // only its own pixels, not the layers beneath.
-  const scratch = scratchFor(ctx);
-  for (const layer of layers) {
-    if (!layer.visible) continue;
-    if (!scratch) {
-      ctx.save();
-      layer.render(ctx, lens.view, lens.frame);
-      ctx.restore();
-      continue;
-    }
-    scratch.save();
-    scratch.setTransform(1, 0, 0, 1, 0, 0);
-    scratch.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
-    scratch.setTransform(dpr, 0, 0, dpr, 0, 0);
-    layer.render(scratch, lens.view, lens.frame);
-    scratch.restore();
-    ctx.drawImage(scratch.canvas, 0, 0, width, height);
-  }
-  ctx.restore();
 }
 
 /** A 2D context of a canvas of its own beside `target`, that a layer is drawn on alone; null where none can be made. */

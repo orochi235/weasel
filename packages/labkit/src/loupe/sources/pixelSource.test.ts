@@ -311,3 +311,39 @@ describe('createPixelSource', () => {
     expect(createImageBitmap).not.toHaveBeenCalled();
   });
 });
+
+it('retries a failed initial retain and releases the recovered attachment', () => {
+  const { source, retain, release } = fakeSource();
+  retain.mockImplementationOnce(() => {
+    throw new Error('redraw failed');
+  });
+  const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+  const slot = document.createElement('div');
+  expect(() => pixels.attach(slot, request)).toThrow('redraw failed');
+  pixels.attach(slot, request).detach();
+  expect(retain).toHaveBeenCalledTimes(2);
+  expect(release).toHaveBeenCalledOnce();
+});
+
+it('labels the density of the frame still presented during a backing resize', () => {
+  const { source } = fakeSource({ width: 400, height: 200 });
+  source.canvas.width = 600;
+  const pixels = createPixelSource<null>({ source, onFrame: () => {} });
+  expect(pixels.label(request)).toBe('Pixels 2×');
+});
+
+it('reports a hidden canvas unavailable', () => {
+  const { source } = fakeSource();
+  const hidden = { ...source, box: () => ({ x: 0, y: 0, width: 0, height: 0 }) };
+  expect(createPixelSource({ source: hidden, onFrame: () => {} }).status()).toBe(NOT_SHOWN);
+});
+
+it('notifies existing listeners when a new subscription finds a canvas', () => {
+  let current: CanvasSource | null = null;
+  const pixels = createPixelSource({ source: () => current, onFrame: () => {} });
+  const listener = vi.fn();
+  pixels.subscribe(listener);
+  current = fakeSource().source;
+  pixels.subscribe(() => {});
+  expect(listener).toHaveBeenCalledOnce();
+});

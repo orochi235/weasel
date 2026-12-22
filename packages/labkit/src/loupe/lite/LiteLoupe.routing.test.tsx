@@ -17,7 +17,9 @@ afterEach(() => vi.restoreAllMocks());
 function named(name: string, kind: LensSourceKind, seen: string[]): LensSource<unknown> {
   return {
     kind,
-    produces: kind === 'live' ? 'dom' : 'pixels',
+    ...(kind !== 'live'
+      ? { produces: 'pixels', capture: async () => ({ reason: 'no test capture' }) }
+      : { produces: 'dom' }),
     label: () => name,
     status: () => true,
     subscribe: () => () => {},

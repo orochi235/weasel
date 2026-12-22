@@ -1,4 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useFrameSchedule } from './useFrameSchedule';
 
@@ -66,4 +67,24 @@ it('runs every function in a frame though one throws, then throws its error', ()
   });
   expect(tick).toThrow(boom);
   expect(b).toHaveBeenCalledTimes(1);
+});
+
+it('discards callbacks queued before Strict Mode cleans up the scheduler', () => {
+  stubFrames();
+  const first = vi.fn();
+  const second = vi.fn();
+  let next = first;
+  renderHook(
+    () => {
+      const schedule = useFrameSchedule();
+      useLayoutEffect(() => {
+        schedule(next);
+        next = second;
+      }, [schedule]);
+    },
+    { reactStrictMode: true },
+  );
+  tick();
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledOnce();
 });
