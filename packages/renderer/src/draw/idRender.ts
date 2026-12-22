@@ -28,6 +28,7 @@ type RootTarget = NonNullable<DrawContext['renderTarget']>;
  *  at least one pixel for a rect of no size, and none for one off the drawing. */
 export function idReadRect(spec: IdFrameSpec): Rect {
   const { width, height, dpr, rect, scaleX = dpr, scaleY = dpr } = spec;
+  if (width <= 0 || height <= 0) return { x: 0, y: 0, width: 0, height: 0 };
   if (!rect) return { x: 0, y: 0, width, height };
   const fx = Math.floor(rect.x * scaleX);
   const fy = Math.floor(rect.y * scaleY);
