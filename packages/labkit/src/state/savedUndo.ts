@@ -83,7 +83,7 @@ function withEditStates(
   map: (state: unknown, config: unknown) => unknown,
 ): SerializedHistory {
   const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
-    value && 'state' in value ? { ...value, state: map(value.state, value.config) } : value;
+    value && 'state' in value && value.state !== undefined ? { ...value, state: map(value.state, value.config) } : value;
   return withTrialEdits(saved, (args) => (args.fields === 'edit' ? withSides(args, side) : args));
 }
 
