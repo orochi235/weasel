@@ -56,6 +56,7 @@ function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat
   clone.style.position = 'fixed';
   clone.style.left = '0';
   clone.style.top = '0';
+  clone.style.boxSizing = 'border-box';
   clone.style.width = `${rect.width / seat.scale.x}px`;
   clone.style.height = `${rect.height / seat.scale.y}px`;
   clone.style.margin = '0';
