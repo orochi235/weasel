@@ -41,7 +41,7 @@ function holdPrograms(entry: PaintDrawKind): void {
       if (theirs && !sameProgramSource(theirs, declared)) throw new ExtensionConflictError('shader program', id);
     }
     const have = programSourceRegistry.get(id);
-    if (have && !sameProgramSource(have, paintProgramSource(declared)) && !heldByKind(id, have)) {
+    if (have && !sameProgramSource(have, paintProgramSource(declared)) && programSourceRegistry.hasOtherHolders(id, programHolds(id))) {
       throw new ExtensionConflictError('shader program', id);
     }
   }
@@ -54,13 +54,13 @@ function holdPrograms(entry: PaintDrawKind): void {
   if (releases.size > 0) PROGRAMS_HELD.set(entry, releases);
 }
 
-/** Whether some registered kind declares `source` under `id`. */
-function heldByKind(id: string, source: ProgramSource): boolean {
-  for (const held of PROGRAMS_HELD.keys()) {
-    const theirs = held.programs ? getOwn(held.programs, id) : undefined;
-    if (theirs && sameProgramSource(paintProgramSource(theirs), source)) return true;
+function programHolds(id: string): (() => void)[] {
+  const holds: (() => void)[] = [];
+  for (const releases of PROGRAMS_HELD.values()) {
+    const release = releases.get(id);
+    if (release) holds.push(release);
   }
-  return false;
+  return holds;
 }
 
 function releasePrograms(entry: PaintDrawKind): void {

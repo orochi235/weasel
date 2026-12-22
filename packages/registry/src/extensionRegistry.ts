@@ -33,6 +33,8 @@ export interface ExtensionRegisterOptions {
 export interface ExtensionRegistry<V> extends Reflection<V> {
   /** Register `value` under `id` and return its release. Throws a `TypeError` for an undefined `value`. */
   register(id: string, value: V, options?: ExtensionRegisterOptions): () => void;
+  /** Whether a local registration has a live hold outside the supplied disposers. */
+  hasOtherHolders(id: string, owners: readonly (() => void)[]): boolean;
   /** The registry this one falls back to, or null. */
   readonly parent: ExtensionRegistry<V> | null;
   /** This registry's own ids, without its parent's. */
@@ -293,11 +295,14 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     return out;
   };
 
+  const releaseHoldings = new WeakMap<() => void, Holding>();
+
   function createRelease(id: string, holding: Holding): () => void {
     let done = false;
-    return () => {
+    const release = () => {
       if (done) return;
       done = true;
+      releaseHoldings.delete(release);
       const leaning = held.get(id)?.token !== holding.token;
       if (leaning && leans?.get(id)?.holding !== holding) return;
       if (--holding.count > 0) return;
@@ -308,6 +313,8 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       if (live) store.release(id, live);
       freeing.free(id);
     };
+    releaseHoldings.set(release, holding);
+    return release;
   }
 
   const registry: ExtensionRegistry<V> = {
@@ -329,6 +336,12 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     },
     subscribe,
     getVersion,
+    hasOtherHolders(id, owners) {
+      const holding = held.get(id) ?? leans?.get(id)?.holding;
+      if (!holding) return get(id) !== undefined;
+      const owned = new Set(owners.filter((release) => releaseHoldings.get(release) === holding));
+      return holding.count > owned.size;
+    },
     register(id, value, opts = {}) {
       if (value === undefined) throw new TypeError(`${kind} "${id}" cannot be registered as undefined, which reads as no registration`);
       const have = get(id);
