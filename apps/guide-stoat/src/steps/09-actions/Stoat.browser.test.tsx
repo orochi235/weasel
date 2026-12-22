@@ -100,3 +100,12 @@ it('nudges by the params its button passes, and Add box refuses with its own rea
   for (let i = 0; i < 4; i++) fireEvent.click(button('Add box'));
   expect(reason('Add box')).toBe('The row is full');
 });
+
+it('extends selection with Shift+Arrow in the Boxes list', async () => {
+  const { row, selected } = await atHome();
+  const start = row('Start');
+  start.focus();
+  fireEvent.click(start);
+  fireEvent.keyDown(start, { key: 'ArrowDown', shiftKey: true });
+  expect(selected()).toEqual(['Start', 'Group (Work, Done)']);
+});

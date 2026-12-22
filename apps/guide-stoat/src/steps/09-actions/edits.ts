@@ -26,10 +26,23 @@ export function addedBoxesOf(scene: StoatScene): NodeId[] {
   return scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' && SLOT_IDS.has(n.id) ? [n.id] : []));
 }
 
+function addBoxTarget(scene: StoatScene): number | string {
+  const layer = scene.layers.find((layer) => layer.id === 'boxes');
+  if (!layer) return 'The boxes layer is gone';
+  if (layer.locked) return 'The boxes layer is locked';
+  return Array.from({ length: ROW_SLOTS }, (_, n) => n).find((n) => scene.get(slotId(n)) === undefined)
+    ?? 'The row is full';
+}
+
+export function canAddBox(scene: StoatScene): true | string {
+  const target = addBoxTarget(scene);
+  return typeof target === 'number' ? true : target;
+}
+
 /** Adds a box and its label in the lowest free slot, as one undo entry built from mutator calls. */
 export function addBox(scene: StoatScene): void {
-  const slot = Array.from({ length: ROW_SLOTS }, (_, n) => n).find((n) => scene.get(slotId(n)) === undefined);
-  if (slot === undefined) return;
+  const slot = addBoxTarget(scene);
+  if (typeof slot !== 'number') return;
   const paint = SLOT_PAINT[slot];
   scene.batch('Add box', () => {
     const id = scene.add({
@@ -44,9 +57,22 @@ export function addBox(scene: StoatScene): void {
   });
 }
 
+function boxesToRecolor(scene: StoatScene) {
+  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  if (boxes.length < 2) return 'Recolor needs two boxes';
+  if (boxes.some((box) => scene.isLocked(box.id))) return 'A box is locked';
+  return boxes;
+}
+
+export function canRecolor(scene: StoatScene): true | string {
+  const boxes = boxesToRecolor(scene);
+  return typeof boxes === 'string' ? boxes : true;
+}
+
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
-  const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
+  const boxes = boxesToRecolor(scene);
+  if (typeof boxes === 'string') return;
   const changes = boxes.map((box, i) => {
     const before = boxes[(i + boxes.length - 1) % boxes.length];
     return ops.setData({ id: box.id, from: box.data, to: { ...box.data, fill: before.data.fill } });
@@ -67,6 +93,6 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
 /** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
 export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
   const data = scene.get(id)?.data;
-  if (data?.role !== 'box') return;
+  if (data?.role !== 'box' || scene.isLocked(id)) return;
   scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
 }
