@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { BENCH_PATHS, benchSchemas } from '@weasel-js/prefs/edit';
 import { BarMenu, holdScope, type LeafRenderer, PrefsBar, PrefsForm, resolveIcon, ToolOptionsBar } from '@weasel-js/ui';
@@ -90,12 +90,11 @@ const KIT_SURFACES: readonly BenchSurface[] = [
 
 /** Every surface the sample is drawn on, each in a card held as the bench's states say. */
 export function Surfaces({ leaf, value, setValue, holds, renderers, extra = [] }: BenchSurfaceContext & { extra?: readonly BenchSurface[] }) {
-  const all = useMemo(() => [...KIT_SURFACES, ...extra], [extra]);
   const ctx: BenchSurfaceContext = { leaf, value, setValue, holds, renderers };
   return (
     <div className={s.surfaces}>
-      {all.map((surface) => (
-        <section key={surface.id} className={s.card} aria-label={surface.title}>
+      {[KIT_SURFACES, extra].map((group, index) => group.map((surface) => (
+        <section key={`${index}:${surface.id}`} className={s.card} aria-label={surface.title}>
           <header className={s.cardHeader}>
             <h4 className={s.cardTitle}>{surface.title}</h4>
             {surface.note && <span className={s.cardNote}>{surface.note}</span>}
@@ -104,7 +103,7 @@ export function Surfaces({ leaf, value, setValue, holds, renderers, extra = [] }
             {holdScope({ disabled: holds.has('disabled'), readOnly: holds.has('readOnly') }, surface.draw(ctx))}
           </div>
         </section>
-      ))}
+      )))}
     </div>
   );
 }
