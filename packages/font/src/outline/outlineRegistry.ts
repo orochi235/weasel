@@ -307,18 +307,24 @@ function beginLoad(slot: FaceSlot): Promise<void> {
 }
 
 async function runLoad(slot: FaceSlot): Promise<void> {
+  const isCurrent = () => slots.get(slotKey(slot.family, slot.weight, slot.style)) === slot;
   try {
     const bytes = await readSlot(slot);
+    if (!isCurrent()) return;
     announceBytes(slot, bytes);
     slot.read = null;
     slot.readTaken = true;
-    slot.face = await slot.parser(bytes);
+    if (!isCurrent()) return;
+    const face = await slot.parser(bytes);
+    if (!isCurrent()) return;
+    slot.face = face;
     slot.status = 'ready';
     slots.bump();
     // The frame that asked for these glyphs has long since drawn, and on a
     // static document nothing else invalidates the canvas.
     notifyGlyphReady();
   } catch (err) {
+    if (!isCurrent()) return;
     slot.status = 'failed';
     slots.bump();
     // A layout that found this face still loading deferred its judgment on
