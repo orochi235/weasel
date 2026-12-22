@@ -21,7 +21,7 @@ export function saveToFile(scene: StoatScene): void {
 
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
  *  happened, for the status line. */
-export async function openFromFile(scene: StoatScene): Promise<string> {
+export async function openFromFile(scene: StoatScene, onOpen: () => void): Promise<string> {
   const file = await pickFile('.json,application/json');
   if (!file) return 'Nothing opened';
   let saved: SceneDocument<StoatData, StoatLayer, RectPose>;
@@ -31,6 +31,7 @@ export async function openFromFile(scene: StoatScene): Promise<string> {
   } catch (error) {
     return `Could not open ${file.name}: ${messageOf(error)}`;
   }
+  onOpen();
   // The document has loaded by now, whatever its history does.
   try {
     return `Opened ${file.name}, history ${restorePairedHistory(scene, saved.history).status}`;
