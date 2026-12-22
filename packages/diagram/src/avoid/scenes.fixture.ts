@@ -1,7 +1,7 @@
 /**
  * Random scenes for the avoid router's property tests: shapes on a jittered grid, a region around some of them,
  * connectors glued to a shape or to some of its ports, waypoints in the gutters, and labels; and the check every
- * route the router answers must pass. Test-only: nothing in the package imports it.
+ * answered route and every held route in a commit must pass. Test-only: nothing in the package imports it.
  */
 import { expect } from 'vitest';
 import * as fc from 'fast-check';
@@ -9,7 +9,13 @@ import type { Vec2 } from '@weasel-js/core/math';
 import { nonFinite, type tally } from '../pbt.fixture';
 import { edgeBetween, entersBox, isOrthogonal, rectShape } from './avoidFixture';
 import { routeHolds } from './holds';
-import type { AvoidRoutes } from './router';
+import { fullRoute } from './dirty';
+import { routeEdge } from './edgeRoute';
+import { labelObstacles } from './labels';
+import { ObstacleIndex } from './obstacles';
+import { limitOf, type AvoidRoutes } from './router';
+import { SegmentIndex } from './segments';
+import { crossedLabels } from './settleLabels';
 import { AVOID_DEFAULTS, blocks, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidPort } from './types';
 import { maxOf, minOf, growRect } from '@weasel-js/geom';
 
@@ -143,5 +149,39 @@ export function checkRoutes(input: AvoidInput, routes: AvoidRoutes, seen: Return
         expect(near(ca, cb, o.box, AVOID_DEFAULTS.clearance), `${edge.id} grazes ${o.id}: ${JSON.stringify(full)}`).toBe(false);
       }
     }
+  }
+}
+
+/** Check a commit's held routes against both explicit and attached labels. An unresolved crossing
+ * must survive a search around the settled labels, or moving the connector must cost at least as
+ * many crossings elsewhere when its own labels follow it. */
+export function checkSettledLabels(input: AvoidInput, seen: ReturnType<typeof tally>): void {
+  const found = input.edges.filter((edge) => edge.route !== undefined && edge.locked !== true);
+  const full = new Map(input.edges.map((edge) => [edge.id, fullRoute(edge)]));
+  const line = (edge: AvoidEdge) => full.get(edge.id)!;
+  const options = AVOID_DEFAULTS;
+  const context = (routeOf: typeof line) => {
+    const obstacles = [...input.obstacles, ...labelObstacles(input.edges, routeOf)];
+    return {
+      options, limit: limitOf({ ...input, obstacles }, options.margin),
+      index: new ObstacleIndex(obstacles, options.clearance, options.labelClearance),
+      labels: obstacles.filter((o) => o.kind === 'label'),
+    };
+  };
+  const settled = context(line);
+  const hits = new Map(found.map((edge) => [edge.id, crossedLabels(edge, line(edge), settled).size]));
+  const total = [...hits.values()].reduce((sum, count) => sum + count, 0);
+  for (const edge of found) {
+    if (settled.labels.some((label) => blocks(label, edge))) seen.count('labelChecked');
+    if (hits.get(edge.id) === 0) continue;
+    seen.count('labelCrossing');
+    const crossings = new SegmentIndex();
+    for (const [id, route] of full) if (id !== edge.id) crossings.add(id, route);
+    const candidate = routeEdge(edge, { ...settled, crossings });
+    if (candidate === null) continue;
+    const candidateLine = (other: AvoidEdge) => other.id === edge.id ? candidate : line(other);
+    const moved = context(candidateLine);
+    const count = found.reduce((sum, other) => sum + crossedLabels(other, candidateLine(other), moved).size, 0);
+    expect(count, `${edge.id} can reduce the settled label crossings`).toBeGreaterThanOrEqual(total);
   }
 }
