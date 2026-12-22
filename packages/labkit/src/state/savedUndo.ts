@@ -4,6 +4,8 @@ import type {
   SerializedHistoryEntry,
   SerializedOp,
 } from '@weasel-js/core';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
+import type { TrialSettings } from '../trial/trialEdit';
 import {
   TRIAL_EDIT_OP,
   TRIAL_GUIDES_OP,
@@ -77,13 +79,37 @@ export function withoutSessionSteps<T extends SerializedHistory>(saved: T): T {
   };
 }
 
+function isSettings(value: unknown): value is TrialSettings {
+  if (!isPlainObject(value) || !Object.hasOwn(value, 'config')) return false;
+  const auto = getOwn(value, 'auto');
+  return auto === undefined || (Array.isArray(auto) && auto.every((p) => typeof p === 'string'));
+}
+
+/**
+ * `value` as a saved edit's args, or null where its snapshots are not what its `fields` restore. An `'edit'` side with
+ * no `state` is one whose state was undefined, which saving drops. It answers `value` itself, never a copy: a scene
+ * rebuilds the op apart for undo and for redo, and redo reads the `after` that undo wrote into these args.
+ */
+export function readSavedTrialEdit(value: unknown): TrialEditArgs | null {
+  if (!isPlainObject(value)) return null;
+  const fields = getOwn(value, 'fields');
+  const before = getOwn(value, 'before');
+  const after = getOwn(value, 'after');
+  if (!isSettings(before) || (after !== undefined && !isSettings(after))) return null;
+  const holdsState = 'state' in before || (after !== undefined && 'state' in after);
+  if (fields !== 'edit' && (fields !== 'settings' || holdsState)) return null;
+  return value as unknown as TrialEditArgs;
+}
+
 /** `saved`, with `map` run over the state each trial edit holds. */
 function withEditStates(
   saved: SerializedHistory,
   map: (state: unknown, config: unknown) => unknown,
 ): SerializedHistory {
   const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
-    value && 'state' in value ? { ...value, state: map(value.state, value.config) } : value;
+    value && 'state' in value && value.state !== undefined
+      ? { ...value, state: map(value.state, value.config) }
+      : value;
   return withTrialEdits(saved, (args) => (args.fields === 'edit' ? withSides(args, side) : args));
 }
 
@@ -101,6 +127,10 @@ function withSides(
   args: TrialEditArgs,
   side: <T extends TrialEditArgs['before'] | undefined>(value: T) => T,
 ): TrialEditArgs {
+  if (args.fields === 'edit') {
+    const after = side(args.after);
+    return { ...args, before: side(args.before), ...(after ? { after } : {}) };
+  }
   const after = side(args.after);
   return { ...args, before: side(args.before), ...(after ? { after } : {}) };
 }
@@ -112,8 +142,10 @@ function withTrialEdits(
 ): SerializedHistory {
   const op = (o: SerializedOp): SerializedOp => {
     if (o.name !== TRIAL_EDIT_OP) return o;
-    const args = map(o.args as TrialEditArgs);
-    return args === o.args ? o : { ...o, args };
+    const args = readSavedTrialEdit(o.args);
+    if (!args) return o;
+    const mapped = map(args);
+    return mapped === args ? o : { ...o, args: mapped };
   };
   const entry = (e: SerializedHistoryEntry): SerializedHistoryEntry => ({
     ...e,

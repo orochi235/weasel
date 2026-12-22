@@ -1,0 +1,232 @@
+{
+ "run": 801,
+ "areas": [
+  {
+   "area": "labkit.trial.history",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4a387ddb5fb3b5544b23180d9052f0fcdff8c51d",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialHistoryOf.ts",
+        "packages/labkit/src/trial/trialHistory.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/useConfigWrites.ts",
+        "packages/labkit/src/trial/trialConfigChange.ts",
+        "packages/labkit/src/trial/trialHistory.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialEdit.ts",
+        "packages/labkit/src/state/savedUndo.ts",
+        "packages/labkit/src/trial/trialEditOp.ts",
+        "packages/labkit/src/trial/useTrialSnapshot.ts",
+        "packages/labkit/src/trial/useConfigWrites.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/savedUndo.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/useTrialSnapshot.ts",
+        "packages/labkit/src/trial/trialHistory.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialHistory.ts",
+        "packages/labkit/README.md"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialHistory.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialOps.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialOps.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialOps.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/loupeSwitch.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/trial/sectionBodies.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialContent.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/storeCommands.ts",
+        "packages/labkit/src/state/snapshotActions.ts",
+        "packages/labkit/src/state/trialRestarts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Config edits split across undo entries (scour) | question (How should raw History group settings and handler edits?) Its journal rejects direct writes through the parent history and cannot commit with a coalescing key. The hook documentation now limits the one-step guarantee to histories that support batching.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Descendant layout writes miss config handlers (scour) | fixed afdc2fb7e2",
+       "sha": "afdc2fb7e2"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] State edits accept settings-only snapshots (scour) | fixed 2637d5ebf3. The internal types now require state for an edit. Saved edits can still omit state because legacy JSON omitted `undefined`.",
+       "sha": "2637d5ebf3"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Saved undo sends absent state through the codec (scour) | fixed 7a97644506",
+       "sha": "7a97644506"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Descendant layout writes reach fallback history (scour) | fixed 04a6d85eee",
+       "sha": "04a6d85eee"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Inline history sources can cause a render loop (scour) | fixed 04a6d85eee",
+       "sha": "04a6d85eee"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Redo reverses the order of tied history entries (scour) | fixed bd947a9603",
+       "sha": "bd947a9603"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] An empty seed map fails to pin an auto setting (scour) | fixed ed14b600bd",
+       "sha": "ed14b600bd"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] An empty seed replaces Map defaults (scour) | fixed ed14b600bd",
+       "sha": "ed14b600bd"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Cloned trials share nested reset-seed values (scour) | fixed d4205a6a8d",
+       "sha": "d4205a6a8d"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Replacing the last loupe leaves the eyedropper armed (scour) | fixed f0541a2d82",
+       "sha": "f0541a2d82"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Removed sidebar sections retain their body hosts (scour) | fixed c9f4765b86",
+       "sha": "c9f4765b86"
+      },
+      {
+       "id": "D35",
+       "verdict": "question",
+       "line": "[D35] Instrument replacement can change hook order (scour) | question (How should an instrument signal that replacement requires a fresh hook lifecycle?) Remounting on render callback identity would tear down Forge’s iframe on each story update, which D14 explicitly preserved.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 98cc4f2a96 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "98cc4f2a96"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour801-labkit.trial.history-b1",
+     "verify": {
+      "ok": true,
+      "files": 27,
+      "testFiles": {
+       "failed": 0,
+       "passed": 581,
+       "total": 581
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.5106979000000003,
+     "minutes": 27.219416666666667
+    }
+   ]
+  }
+ ],
+ "commit": "4a387ddb5fb3b5544b23180d9052f0fcdff8c51d",
+ "on": "main",
+ "started": "2026-12-22T05:50:40.108Z"
+}
