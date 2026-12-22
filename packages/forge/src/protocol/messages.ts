@@ -128,6 +128,26 @@ export { stableStringify } from '@weasel-js/core';
 /** A number JSON cannot write, which it would write as `null`. */
 const unwritable = (v: unknown): v is number => typeof v === 'number' && !Number.isFinite(v);
 
+/** Whether `probe`, a built-in's own method, takes `v`: true of that built-in from any realm, where `instanceof` knows
+ *  only this one's. */
+const answers = (probe: () => unknown): boolean => {
+  try {
+    probe();
+    return true;
+  } catch {
+    return false;
+  }
+};
+const getterOf = (proto: object, key: string) => Object.getOwnPropertyDescriptor(proto, key)!.get!;
+const mapSize = getterOf(Map.prototype, 'size');
+const setSize = getterOf(Set.prototype, 'size');
+const byteLength = getterOf(ArrayBuffer.prototype, 'byteLength');
+const isMap = (v: object): v is Map<unknown, unknown> => answers(() => mapSize.call(v));
+const isSet = (v: object): v is Set<unknown> => answers(() => setSize.call(v));
+const isDate = (v: object): v is Date => answers(() => Date.prototype.getTime.call(v));
+const isBuffer = (v: object): v is ArrayBuffer => answers(() => byteLength.call(v));
+const isRegExp = (v: object): v is RegExp => Object.prototype.toString.call(v) === '[object RegExp]';
+
 const tag = (type: string, value: unknown) => ({ $type: type, value });
 
 /**
@@ -154,26 +174,28 @@ export function taggedClone(value: unknown, preserveReferences = false): unknown
       references.set(v, references.size);
     }
     if (seen.has(v)) return seen.get(v);
-    if (v instanceof Map) {
-      const entries: unknown[] = [];
-      seen.set(v, tag('map', entries));
-      for (const [key, value] of v) entries.push([member(key), member(value)]);
-      return seen.get(v);
+    if (!Array.isArray(v) && !isPlainObject(v)) {
+      if (isMap(v)) {
+        const entries: unknown[] = [];
+        seen.set(v, tag('map', entries));
+        for (const [key, value] of v) entries.push([member(key), member(value)]);
+        return seen.get(v);
+      }
+      if (isSet(v)) {
+        const members: unknown[] = [];
+        seen.set(v, tag('set', members));
+        for (const value of v) members.push(member(value));
+        return seen.get(v);
+      }
+      if (isDate(v)) return tag('date', tagged(v.getTime()));
+      if (isRegExp(v)) return tag('regexp', String(v));
+      if (isBuffer(v)) return tag('ArrayBuffer', [...new Uint8Array(v)]);
+      if (ArrayBuffer.isView(v)) {
+        const members = !('length' in v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : v;
+        return tag(v.constructor.name, [...(members as unknown as Iterable<unknown>)].map(tagged));
+      }
+      return v;
     }
-    if (v instanceof Set) {
-      const members: unknown[] = [];
-      seen.set(v, tag('set', members));
-      for (const value of v) members.push(member(value));
-      return seen.get(v);
-    }
-    if (v instanceof Date) return tag('date', tagged(v.getTime()));
-    if (v instanceof RegExp) return tag('regexp', String(v));
-    if (v instanceof ArrayBuffer) return tag('ArrayBuffer', [...new Uint8Array(v)]);
-    if (ArrayBuffer.isView(v)) {
-      const members = v instanceof DataView ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : v;
-      return tag(v.constructor.name, [...(members as unknown as Iterable<unknown>)].map(tagged));
-    }
-    if (!Array.isArray(v) && !isPlainObject(v)) return v;
     const out: unknown[] | Record<string, unknown> = Array.isArray(v) ? [] : {};
     // An object of the config's own with a `$type` key is tagged too, so it never reads as one of the tags above.
     const held = !Array.isArray(v) && Object.hasOwn(v, '$type') ? tag('object', out) : out;

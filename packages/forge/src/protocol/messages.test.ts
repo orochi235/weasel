@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { configKey } from './messages';
 
 describe('configKey', () => {
+  it('writes a built-in made in another realm as it writes this one\'s', async () => {
+    const { runInNewContext } = await import('node:vm');
+    const make = '({ d: new Date(1), r: /a/g, m: new Map([["a", 1]]), s: new Set([1]), b: new Uint8Array([1]).buffer, v: new DataView(new ArrayBuffer(1)) })';
+    const other = runInNewContext(make) as { d: Date };
+    expect(other.d instanceof Date).toBe(false);
+    const own = { d: new Date(1), r: /a/g, m: new Map([['a', 1]]), s: new Set([1]), b: new Uint8Array([1]).buffer, v: new DataView(new ArrayBuffer(1)) };
+    expect(configKey(other)).toBe(configKey(own));
+  });
+
   it('distinguishes shared references and retains the key across a port clone', () => {
     const selected = { label: 'A' };
     const shared = { selected, items: [selected] };
