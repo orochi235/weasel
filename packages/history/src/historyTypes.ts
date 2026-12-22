@@ -55,7 +55,8 @@ export interface HistoryBranch {
  * - `'coalesce'` — a push merged into the entry on top; `applied` holds the ops it brought, and `ops` the
  *   entry's forward ops after it.
  * - `'undo'` / `'redo'` / `'goto'` — the entries walked across, in the order walked. A `goto` that threw
- *   and could not walk all the way back lists both walks, so an entry can appear twice.
+ *   and could not fully recover lists both walks, so an entry can appear twice. A failed
+ *   step whose own unwind failed includes the mutations made during the attempt and unwind.
  * - `'branch'` — `switchBranch` made another future the redo stack: its entries, next redo first.
  * - `'prune'` — the undo entries `prune` evicted, oldest first.
  * - `'drop'` — the redo entries `dropRedo` took off the redo stack, next redo first, or the kept branch `dropBranch`
@@ -108,8 +109,9 @@ export interface History {
    *  Equivalent to repeated `undo()`/`redo()` calls but doesn't bother
    *  rebuilding entry snapshots between steps. No-op if already at `n`. Throws
    *  a `RangeError` for an `n` that is not a whole number in that range.
-   *  When a step throws, as with `undo` and `redo`, the ops it ran are
-   *  inverted and the history stays where the call found it. Throws while a journal is active, as `undo` does. */
+   *  If an op throws, history attempts to return to the starting depth and selection.
+   *  If writing the selection throws during a move, the completed moves stay applied and
+   *  are reported, as with `undo` and `redo`. Throws while a journal is active. */
   goto(n: number): void;
   /** The `timestamp` of entry `i`, counting in time order through the undo
    *  stack and on into the redo stack, so `timestampAt(undoDepth())` is the
@@ -253,7 +255,7 @@ export interface CreateHistoryOptions {
    *  `0` disables the undo stack entirely — every push is evicted
    *  synchronously (negative values are clamped to `0`; `NaN` throws a `RangeError`). Default: unbounded. */
   historyLimit?: number;
-  /** Fired once per entry that permanently leaves the history: undo entries
+  /** Fired after the history publishes the operation, once per entry that permanently leaves it: undo entries
    *  evicted by `historyLimit` or `prune`, the entries of every branch evicted
    *  with them or past `historyLimit`, and, without `branching`, the redo
    *  entries a push, `recordEntry` or `dropRedo` drops (with it, those are kept as a branch).

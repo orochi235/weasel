@@ -44,6 +44,36 @@ function evictBranchesPast(forks: Map<number, Entry[][]>, limit: number, evict: 
   }
 }
 
+/** Report entries that just became permanently unreachable. A throwing
+ *  callback must not desync the stacks mid-mutation, so failures are
+ *  contained and surfaced via the debug flag. */
+function reportEvicted(entries: Entry[], onEvict: ForksEnv['onEvict'], logger: HistoryLogger): void {
+  if (!onEvict) return;
+  for (const e of entries) {
+    try {
+      onEvict({ id: e.id, label: e.label, forwardOps: e.forwardOps, baseOps: e.baseOps });
+    } catch (err) {
+      logger.warn(`onEvict callback threw for entry id=${e.id} "${e.label}": ${textOf(err)}`);
+    }
+  }
+}
+
+/** Evict a batch and every descendant branch in depth-first order. */
+function evictTree(forks: Map<number, Entry[][]>, entries: Entry[], collect: (entries: Entry[]) => void): void {
+  const pending = [entries];
+  while (pending.length > 0) {
+    const batch = pending.pop()!;
+    collect(batch);
+    for (let i = batch.length - 1; i >= 0; i--) {
+      const id = batch[i]!.id;
+      const kept = forks.get(id);
+      if (!kept) continue;
+      forks.delete(id);
+      for (let j = kept.length - 1; j >= 0; j--) pending.push(kept[j]!);
+    }
+  }
+}
+
 export function createForks(env: ForksEnv) {
   const { undoStack, redoStack, branching, branchLimit, onEvict, logger } = env;
   /** Futures a push set aside, by the id of the entry they fork from (the floor's for the oldest
@@ -52,30 +82,12 @@ export function createForks(env: ForksEnv) {
   /** Names the state beneath the undo stack: 0 at the start, then the id of
    *  the last undo entry evicted. */
   let floorId = 0;
+  let evictions: Entry[] = [];
 
-  /** Report entries that just became permanently unreachable. A throwing
-   *  callback must not desync the stacks mid-mutation, so failures are
-   *  contained and surfaced via the debug flag. */
-  function reportEvicted(entries: Entry[]): void {
-    if (!onEvict) return;
-    for (const e of entries) {
-      try {
-        onEvict({ id: e.id, label: e.label, forwardOps: e.forwardOps, baseOps: e.baseOps });
-      } catch (err) {
-        logger.warn(`onEvict callback threw for entry id=${e.id} "${e.label}": ${textOf(err)}`);
-      }
-    }
-  }
-
-  /** Report `entries` evicted, and evict every branch forking from them. */
   function evict(entries: Entry[]): void {
-    reportEvicted(entries);
-    for (const e of entries) {
-      const kept = forks.get(e.id);
-      if (!kept) continue;
-      forks.delete(e.id);
-      for (const branch of kept) evict(branch);
-    }
+    evictTree(forks, entries, (batch) => {
+      if (onEvict) for (const entry of batch) evictions.push(entry);
+    });
   }
 
   /** Evict `entries` off the bottom of the undo stack, oldest first. Each one
@@ -84,7 +96,7 @@ export function createForks(env: ForksEnv) {
    *  floor. */
   function evictFloor(entries: Entry[]): void {
     for (const e of entries) {
-      if (onEvict) reportEvicted([e]);
+      if (onEvict) evictions.push(e);
       const stranded = forks.size > 0 ? forks.get(floorId) : undefined;
       if (stranded !== undefined) forks.delete(floorId);
       floorId = e.id;
@@ -111,6 +123,11 @@ export function createForks(env: ForksEnv) {
 
   return {
     forkPoint,
+    takeEvictions(): () => void {
+      const entries = evictions;
+      evictions = [];
+      return () => reportEvicted(entries, onEvict, logger);
+    },
     retireRedo,
     /** Evict the oldest undo entries past `limit`, reporting each, then the oldest branches past the branch cap. */
     evictPast(limit: number): void {
@@ -160,9 +177,9 @@ export function createForks(env: ForksEnv) {
       }
       return undefined;
     },
-    /** Drop every branch and lower the floor to the start; returns whether any branch was kept. */
+    /** Drop every branch and lower the floor to the start; returns whether the branch map or floor changed. */
     reset(): boolean {
-      const had = forks.size > 0;
+      const had = forks.size > 0 || floorId !== 0;
       forks.clear();
       floorId = 0;
       return had;

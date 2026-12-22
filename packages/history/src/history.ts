@@ -61,6 +61,40 @@ function limitOf(limit: number | undefined): number {
   return Math.max(0, limit ?? Infinity);
 }
 
+function retentionActions(
+  forks: ReturnType<typeof createForks>, redoStack: Entry[], clock: ReturnType<typeof createVersionClock>,
+): Pick<History, 'prune' | 'branches' | 'dropRedo' | 'dropBranch' | 'switchBranch'> {
+  return {
+    prune(t) {
+      const evicted = forks.evictBefore(t);
+      const notify = forks.takeEvictions();
+      if (evicted.length > 0) clock.bump(stepOf('prune', evicted));
+      notify();
+    },
+    branches: forks.branches,
+    dropRedo() {
+      if (redoStack.length === 0) return;
+      const dropped = [...redoStack].reverse();
+      forks.retireRedo(forks.forkPoint());
+      const notify = forks.takeEvictions();
+      clock.bump(stepOf('drop', dropped));
+      notify();
+    },
+    dropBranch(id) {
+      const dropped = forks.discard(id);
+      const notify = forks.takeEvictions();
+      if (dropped) clock.bump(stepOf('drop', dropped));
+      notify();
+    },
+    switchBranch(id) {
+      const chosen = forks.switchTo(id);
+      const notify = forks.takeEvictions();
+      if (chosen) clock.bump(stepOf('branch', chosen));
+      notify();
+    },
+  };
+}
+
 /** Build an op-batched undo/redo `History`. The adapter is passed to each op's `apply`/`invert`. */
 export function createHistory(adapter: unknown, options: CreateHistoryOptions = {}): History {
   const undoStack: Entry[] = [];
@@ -124,32 +158,14 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
       if (depth === undoStack.length) return;
       reported('goto', (into) => walkOrReturn(n, into));
     },
-    prune(t) {
-      const evicted = forks.evictBefore(t);
-      if (evicted.length > 0) clock.bump(stepOf('prune', evicted));
-    },
-    branches: forks.branches,
-    dropRedo() {
-      if (redoStack.length === 0) return;
-      const dropped = [...redoStack].reverse();
-      forks.retireRedo(forks.forkPoint());
-      clock.bump(stepOf('drop', dropped));
-    },
-    dropBranch(id) {
-      const dropped = forks.discard(id);
-      if (dropped) clock.bump(stepOf('drop', dropped));
-    },
-    switchBranch(id) {
-      const chosen = forks.switchTo(id);
-      if (chosen) clock.bump(stepOf('branch', chosen));
-    },
+    ...retentionActions(forks, redoStack, clock),
     getVersion: clock.current,
     subscribe: clock.subscribe,
     observe: clock.observe,
     serialize: () => snapshot({ undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, logger),
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
-      record(...twice(recordedOps(ops, [], false)), label, options);
+      record(...twice(recordedOps(ops, undefined, false)), label, options);
     },
     nextEntryId: recorder.nextEntryId,
     beginJournal: (opts) => journals.begin(history, opts),

@@ -12,7 +12,7 @@ import type { HistoryStep, RecordEntryOptions } from './historyTypes';
 
 export interface RecorderEnv {
   undoStack: Entry[];
-  forks: Pick<Forks, 'forkPoint' | 'retireRedo' | 'evictPast'>;
+  forks: Pick<Forks, 'forkPoint' | 'retireRedo' | 'evictPast' | 'takeEvictions'>;
   clock: VersionClock;
   applyAllOrNothing: ReturnType<typeof createApplier>;
   readSelection(): readonly string[] | undefined;
@@ -46,13 +46,15 @@ export function createRecorder(env: RecorderEnv) {
     undoStack.push(entry);
     forks.retireRedo(at);
     forks.evictPast(historyLimit);
+    const notify = forks.takeEvictions();
     clock.bump(clock.observed() ? stepOf('push', [entry], [entry.forwardOps]) : undefined, anchor);
+    notify();
   }
 
   function pushOrCoalesce(applied: Op[], label: string, owned = false): void {
     if (applied.length === 0) return;
     const selectionBefore = readSelection();
-    const idle: Op[] = [];
+    const idle = new Set<number>();
     const anyMutated = applyAllOrNothing(applied, undefined, idle);
     const ops = recordedOps(applied, idle, owned);
     if (!anyMutated) {
@@ -68,10 +70,9 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     if (ops.length === 0) return;
-    const incoming = touchedIdsOf(ops);
     const top = undoStack[undoStack.length - 1];
     if (top && canCoalesce(top, ops)) {
-      coalesceEntry(top, ops, incoming, now());
+      coalesceEntry(top, ops, now());
       // No dropRedo() here: the anchor only survives until the stack is
       // stepped, and every step clears it, so a live anchor implies an empty
       // redo stack.
@@ -81,7 +82,7 @@ export function createRecorder(env: RecorderEnv) {
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
     push({
-      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: incoming,
+      id: nextEntryId++, forwardOps: ops, baseOps: ops, label, timestamp: now(), pushes: 1, touchedIds: touchedIdsOf(ops),
       ...(selectionBefore ? { selectionBefore } : {}),
     }, true);
   }

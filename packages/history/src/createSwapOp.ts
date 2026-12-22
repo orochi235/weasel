@@ -26,8 +26,8 @@ export function createSwapOp<V>({ name, label, before, after, emit, coalesceKey 
     name,
     args: { before, after } satisfies SwapArgs<V>,
     ...(coalesceKey !== undefined ? { coalesceKey } : {}),
-    apply: () => emit(after),
-    invert: () => ({ label, name, args: { before: after, after: before } satisfies SwapArgs<V>, apply: () => emit(before), invert: () => forward }),
+    apply: () => { emit(after); },
+    invert: () => ({ label, name, args: { before: after, after: before } satisfies SwapArgs<V>, apply: () => { emit(before); }, invert: () => forward }),
   };
   return forward;
 }

@@ -126,3 +126,12 @@ describe('History.observe', () => {
     expect(t.steps).toEqual([]);
   });
 });
+
+it('delivers a reentrant undo after the push to every observer', () => {
+  const history = createHistory({ v: 0 });
+  const kinds: string[] = [];
+  history.observe((step) => { if (step.kind === 'push') history.undo(); });
+  history.observe((step) => kinds.push(step.kind));
+  history.applyOps([setOp(0, 1)], 'set');
+  expect(kinds).toEqual(['push', 'undo']);
+});

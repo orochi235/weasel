@@ -4,7 +4,7 @@
  */
 import { deepEqual } from '@weasel-js/registry';
 import type { Op, ReplayMemory } from './op';
-import { rollingBack } from './rollback';
+import { noteRollbackSkip, rollingBack } from './rollback';
 import {
   entryTouchedIds,
   type Entry, type HistoryLogger, type SerializedHistory, type SerializedHistoryEntry, type SerializedOp, type Stacks,
@@ -113,11 +113,17 @@ export function rebuilt(
   const issue = (se: SerializedHistoryEntry, name: string, args: unknown, reason: string): UnresolvedOp =>
     ({ entryId: se.id, label: se.label, name, args, reason });
 
+  function reportSkip(skip: UnresolvedOp): void {
+    if (recovery !== 'best-effort') return;
+    if (rollingBack()) noteRollbackSkip();
+    else options.onSkip?.(skip);
+  }
+
   function op(so: SerializedOp, se: SerializedHistoryEntry): Op {
     const context: RebuildContext = {
       entry: { id: se.id, label: se.label },
       recovery,
-      skipped: (name, args, reason) => { if (!rollingBack()) options.onSkip?.(issue(se, name, args, reason)); },
+      skipped: (name, args, reason) => reportSkip(issue(se, name, args, reason)),
     };
     const got = rebuild?.(so.name, so.args, context) ?? null;
     if (got !== null && !('unresolved' in got)) {
@@ -130,7 +136,7 @@ export function rebuilt(
     const u = issue(se, so.name, so.args, got === null ? 'unknown' : got.unresolved);
     unresolved.push(u);
     logger.log(`restore: cannot rebuild "${so.name}" (${u.reason}) — substituting no-op placeholder`);
-    return placeholderOp(so, se.label, () => { if (!rollingBack()) options.onSkip?.(u); });
+    return placeholderOp(so, se.label, () => reportSkip(u));
   }
 
   const entry = (se: SerializedHistoryEntry): Entry => serialToEntry(se, op);

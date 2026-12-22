@@ -1,6 +1,7 @@
 /**
  * A history's entries, their wire form, and the trip between the two.
  */
+import { reachableBranches } from './branchReachability';
 import type { Op } from './op';
 
 export interface Entry {
@@ -69,8 +70,8 @@ export interface SerializedHistoryEntry {
 export interface SerializedHistory {
   version: 1;
   undoStack: SerializedHistoryEntry[];
-  /** Stored newest-first, mirroring the in-memory stack so a deserialized
-   *  history matches the original's `entries().redo` ordering. */
+  /** Stored in stack order, with the next redo entry last.
+   *  `entries().redo` exposes the next redo entry first. */
   redoStack: SerializedHistoryEntry[];
   nextEntryId: number;
   /** Futures kept by a branching history, each under the id of the entry it
@@ -135,23 +136,12 @@ export function snapshot(stacks: Stacks, logger: HistoryLogger): SerializedHisto
   const saved = undoStack.filter((e) => !stateUnder.has(e.id));
   const floor = undo.length === saved.length ? floorId : saved[saved.length - undo.length - 1]!.id;
   const reachable = new Set<number>([floor, ...[...undo, ...redo].map((e) => e.id)]);
-  let pending = [...forks].flatMap(([at, kept]) => kept.map((b) => {
+  const candidates = [...forks].flatMap(([at, kept]) => kept.map((b) => {
     const serial = project(b);
     const cut = serial.indexOf(null);
     return { at: savedState(at), entries: (cut < 0 ? serial : serial.slice(0, cut)) as SerializedHistoryEntry[] };
   })).filter((b) => b.entries.length > 0);
-  const branches: { at: number; entries: SerializedHistoryEntry[] }[] = [];
-  for (let grew = true; grew; ) {
-    grew = false;
-    const waiting: typeof pending = [];
-    for (const b of pending) {
-      if (!reachable.has(b.at)) { waiting.push(b); continue; }
-      branches.push(b);
-      for (const e of b.entries) reachable.add(e.id);
-      grew = true;
-    }
-    pending = waiting;
-  }
+  const branches = [...reachableBranches(reachable, candidates)];
 
   const carried = undo.length + redo.length + branches.reduce((n, b) => n + b.entries.length, 0);
   return {
