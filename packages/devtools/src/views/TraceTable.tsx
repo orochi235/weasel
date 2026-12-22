@@ -1,5 +1,6 @@
 /** The trace as rows, newest first under the live prediction, each keyed by its place in the page's ring; a dispatch row
  *  opens to the path it took and every stage behind it. */
+import { retainedExpansion } from './retainedExpansion';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import type { DispatchRecord, TraceLogEntry } from '@weasel-js/core/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -61,8 +62,8 @@ function renderOutcome(entry: TraceLogEntry): ReactNode {
 
 export function TraceTable({ entries, live, now, showHandled, showUnhandled, empty }: TraceTableProps): ReactElement {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  // The live row's id outlives its record, so a prediction that goes away takes its open state with it.
-  if (!live && expanded.has(LIVE_ID)) setExpanded((cur) => new Set([...cur].filter((id) => id !== LIVE_ID)));
+  const retained = retainedExpansion(expanded, entries, live ? LIVE_ID : undefined);
+  if (retained !== expanded) setExpanded(retained);
 
   const rows = keepEach(entries, DISPLAY_LIMIT)
     .map(({ seq, record }): TraceRow => ({ id: String(seq), entry: record }))

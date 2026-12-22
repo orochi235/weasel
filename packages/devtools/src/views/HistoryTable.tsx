@@ -1,5 +1,6 @@
 /** History steps as rows, newest first, each keyed by its place in the page's ring; a row opens to the entries it touched
  *  and each entry's ops. */
+import { retainedExpansion } from './retainedExpansion';
 import { useState, type ReactElement } from 'react';
 import type { DevtoolsHistoryRecord } from '../protocol';
 import { Code } from '@weasel-js/ui/components/Code';
@@ -56,6 +57,8 @@ function StepDetail({ step }: { step: DevtoolsHistoryRecord }): ReactElement {
 
 export function HistoryTable({ steps, now }: { steps: readonly Sequenced<DevtoolsHistoryRecord>[]; now: number }): ReactElement {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const retained = retainedExpansion(expanded, steps);
+  if (retained !== expanded) setExpanded(retained);
   const rows: StepRow[] = steps.slice(-DISPLAY_LIMIT).map(({ seq, record }) => ({ id: String(seq), step: record })).reverse();
   const columns: readonly DataGridColumn<StepRow>[] = [
     { id: 'age', header: 'Age', sortable: false, className: s.age, render: ({ step }) => formatAge(Math.max(0, now - step.ts)) },
