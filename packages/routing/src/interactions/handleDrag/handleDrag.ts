@@ -224,7 +224,7 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
       const start = localOf(e.clientX, e.clientY);
       // Judged in the rect's space, where a scroll under a still pointer moves the point too.
       const away = (p: HandleDragPoint) => p.x !== start.x || p.y !== start.y;
-      live.current = openPointerSession(target, e, {
+      const session = openPointerSession(target, e, {
         onMove: (ev) => {
           const point = localOf(ev.clientX, ev.clientY);
           if (away(point)) moved = true;
@@ -241,7 +241,13 @@ export function useHandleDrag<T extends HTMLElement | SVGElement>(
         },
       }, { escape: optsRef.current.escape !== false });
 
-      onStart?.(start, e);
+      live.current = session;
+      try {
+        onStart?.(start, e);
+      } catch (error) {
+        session.cancel();
+        throw error;
+      }
     },
     [optsRef],
   );
