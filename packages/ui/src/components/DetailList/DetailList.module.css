@@ -112,7 +112,7 @@
 }
 
 /* Temporarily resolve one pair at its intrinsic floor, including a declared label rail. */
-.list.measure[data-columns='auto']:not([data-layout='block']) {
+.list.measure.measure[data-columns='auto']:not([data-layout='block']) {
   grid-template-columns: var(--wzl-params-label-width, max-content) min-content;
 }
 
