@@ -36,8 +36,9 @@ export function checkCmap(cmap: DataView): void {
     for (let i = 0; i < groups && total <= UNICODE; i++) {
       const start = cmap.getUint32(at + 16 + i * 12);
       const end = cmap.getUint32(at + 20 + i * 12);
-      if (start >= UNICODE || end >= UNICODE) throw bad(`its format ${format} group names a code point outside Unicode`);
       total += Math.max(0, end - start + 1);
+      if (total > UNICODE) break;
+      if (start >= UNICODE || end >= UNICODE) throw bad(`its format ${format} group names a code point outside Unicode`);
     }
     if (total > UNICODE) throw bad(`its format ${format} groups name more than ${UNICODE} code points`);
   }
