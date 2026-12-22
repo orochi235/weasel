@@ -115,7 +115,7 @@ export {
 export { snipPathAt, type SnipPathOptions, type SnipResult } from './paths/snipPath';
 export { pathAwayFromAnchors, type PathAwayFromAnchors } from './paths/pathAwayFromAnchors';
 export {
-  reachToMeet, tugOpenEnd, openEndRay, openPathEnds, type ReachToMeetOptions, type OpenPathEnd,
+  reachToMeet, reachPathEnd, tugOpenEnd, openEndRay, openPathEnds, type ReachToMeetOptions, type OpenPathEnd,
 } from './paths/reachPath';
 export {
   tugPathEnd, lengthToward, openEndAt, pathEndAnchorIndex, pathEndFrame,

@@ -1,7 +1,7 @@
 /** Reach: carry an open end on until it meets a stroke. */
 import { type ActionDeps, ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import {
-  anchorAt, anchorsToPath, DEG_TO_RAD, distance, editAnchorSetTracked, reachToMeet, tugPathEnd, openEndAt, openEndRay,
+  anchorAt, DEG_TO_RAD, distance, editAnchorSetTracked, reachPathEnd, openEndAt, openEndRay,
   openPathEnds, pathDistanceToPoint, pathEndAnchorIndex, pathToAnchors, splitSubpaths, scale, transformPath,
   type AnchorSet, type ReachToMeetOptions, type OpenPathEnd, type PenAnchor, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
@@ -96,7 +96,7 @@ interface Extended {
 
 /** Carry each of `ends` on to meet `boundaries`, as one edit of `path`; null when none meets anything. */
 function extendEnds(
-  path: PolygonPath, boundaries: Parameters<typeof reachToMeet>[1], ends: readonly OpenPathEnd[],
+  path: PolygonPath, boundaries: Parameters<typeof reachPathEnd>[2], ends: readonly OpenPathEnd[],
   opts: ReachToMeetOptions, selected: ReadonlySet<number>,
 ): Omit<Extended, 'node'> | null {
   let after: number[] = [];
@@ -108,8 +108,7 @@ function extendEnds(
     }
     let changed = false;
     for (const end of ends) {
-      const met = reachToMeet(anchorsToPath(set.anchors, set.closed, path), boundaries, end, opts);
-      if (met && tugPathEnd(set, end, met.distance, opts.mode ?? 'eased', opts)) changed = true;
+      if (reachPathEnd(set, path, boundaries, end, opts)) changed = true;
     }
     const flatOf = new Map(set.anchors.flat().map((a, k) => [a, k]));
     after = [...kept].flatMap(([anchor, end]) => {
