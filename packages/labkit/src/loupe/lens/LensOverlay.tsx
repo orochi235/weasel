@@ -16,6 +16,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -90,7 +91,6 @@ export interface LensReadoutProps<C> extends LensSlotProps<C> {
   interior: HTMLElement | null;
 }
 
-const TILE = 'lab-loupe';
 
 const sameSize = (
   a: { width: number; height: number } | null,
@@ -184,6 +184,7 @@ function reticleClient<C>(
  *  the layer covers `own` and takes its measured size. */
 function useLensTile(layer: HTMLElement | null, redraw: () => void, own: HTMLElement | null) {
   const surface = useSurfaceOptional();
+  const tile = `lab-loupe-${useId()}`;
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const ownRef = useMemo(() => ({ current: surface ? null : own }), [surface, own]);
   const measured = useElementSize(ownRef);
@@ -196,18 +197,18 @@ function useLensTile(layer: HTMLElement | null, redraw: () => void, own: HTMLEle
   );
   useEffect(() => {
     if (!surface || !layer) return;
-    return surface.registerTile(TILE, layer);
-  }, [surface, layer]);
+    return surface.registerTile(tile, layer);
+  }, [surface, layer, tile]);
   useEffect(
     () =>
-      surface?.registerPainter(TILE, (rect) => {
+      surface?.registerPainter(tile, (rect) => {
         const next = { width: rect.width, height: rect.height };
         setSize((prev) => (sameSize(prev, next) ? prev : next));
         // After the surface commits the size: the renderer reads its size from
         // the last render, and a redraw landing first paints at the old one.
         return redraw;
       }),
-    [surface, redraw],
+    [surface, redraw, tile],
   );
   if (!surface) return { container: own, size: ownSize };
   return { container: surface.getContainer(), size };
