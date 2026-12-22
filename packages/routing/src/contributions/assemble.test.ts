@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleEntries, scopeBindings } from './assemble';
 import type { Contribution } from './types';
 
-const tool = (id: string, extra: Partial<Contribution['eligibility']> = {}): Contribution => ({
+const tool = (id: string, extra: Extract<Contribution['eligibility'], { keymap?: never }> = {}): Contribution => ({
   id,
   eligibility: { focus: true, ...extra },
   bindings: [{ spec: { kind: 'drag' }, actionId: `${id}.drag` }],

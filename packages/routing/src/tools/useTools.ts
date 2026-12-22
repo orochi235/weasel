@@ -79,6 +79,7 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
  *  consumers compare identity. A `claimed` entry is already live under any
  *  tool, for its own affordances, so the `always` slot leaves it as declared. */
 function declareSlot<T extends Contribution<unknown>>(tool: T, slot: 'focus' | 'always'): T {
+  if (tool.eligibility?.keymap) return tool;
   const hotkey = (tool.def as { hotkey?: HotkeyTrigger } | undefined)?.hotkey;
   const keepsClaim = slot === 'always' && tool.eligibility?.claimed;
   const eligibility: Eligibility = {
@@ -120,13 +121,15 @@ function sameRecord<T>(a: Record<string, T>, b: Record<string, T>): boolean {
 function sameEligibility(a: Eligibility | undefined, b: Eligibility): boolean {
   if (!a) return false;
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Eligibility>;
-  for (const key of keys) if (a[key] !== b[key]) return false;
+  for (const key of keys) if (getOwn<unknown>(a, key) !== getOwn<unknown>(b, key)) return false;
   return true;
 }
 
 /** One tool's eligibility as both its registry and its ambient copy declare it: a slot either copy is live in
  *  stays live, so the ambient copy's own `focus: false` cannot undo the registry's. */
 function mergedEligibility(a: Eligibility | undefined, b: Eligibility | undefined): Eligibility {
+  if (b?.keymap) return { ...b, capabilities: b.capabilities ?? a?.capabilities };
+  if (a?.keymap) return { ...a, capabilities: b?.capabilities ?? a.capabilities };
   return { ...a, ...b, ...(a?.focus || b?.focus ? { focus: true } : {}), ...(a?.always || b?.always ? { always: true } : {}) };
 }
 
