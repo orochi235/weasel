@@ -1,0 +1,318 @@
+{
+ "run": 864,
+ "areas": [
+  {
+   "area": "core.core.layers.groups",
+   "ledgerCommit": "2ff07587b03d229f360c542322d98b715f86d1c1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+     "defects": [
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/gateLayer.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/layerGroup.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/layerStack.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] scour · Group member missing from explicit layer order | fixed `f80703db43`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] scour · Empty visible masks, with the compositing rule recorded in `docs/unruled.md` | fixed `b72e36d59a`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] scour · Tiled backdrop blends, with the live fallback rule recorded in `docs/unruled.md` | fixed `915f209cd1`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] scour · Tiled effects callback evaluated twice | fixed `f2e4fee098`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] scour · Standalone screen-space tiling warning | fixed `09ca8412ab`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] scour · Effects and tile-plane methods lose their receiver | fixed `240778c8af`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] scour · Stale commands return when memoization resumes | fixed `646984657d`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] scour · Gates drop class methods and freeze accessors | fixed `5e3f97c9fb`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] scour · Nested gates retain tiles after the inner gate closes | fixed `5e3f97c9fb`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] scour · A throwing tile gate interrupts canvas painting | fixed `5e3f97c9fb`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] scour · Group member blends reach below the group, with the isolation rule recorded in `docs/unruled.md` | fixed `c60fbf6bb4`",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "question",
+       "line": "[D10] scour · Raster and embedded stacks ignore default visibility | question (published API) The fix needs optional visibility and order on the public stack inputs so callers can explicitly show a hidden-by-default layer.",
+       "sha": null
+      }
+     ],
+     "commits": 15,
+     "branch": "scour864-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3108,
+       "total": 3108
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8496176333333333,
+     "minutes": 13.766673148148147
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.poses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+     "defects": [
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] scour · Spec replacement deletes scene-authored children and dependents | fixed `1b03f43a21`",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] scour · Spec replacement discards live edits to unchanged fields | fixed `1b03f43a21`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] scour · Parent relayering erases live child layers | fixed `c7d9ea3b08`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] scour · Spec replacement changes sibling stacking order | fixed `1b03f43a21`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] scour · Departures from temporary groups use the wrong frame | fixed `db9b964839`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] scour · A departing child inherits its parent’s later transform | fixed `db9b964839`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] scour · Departures ignore listener-session previews, with the reporting rule recorded in `docs/unruled.md` | fixed `db9b964839`",
+       "sha": null
+      }
+     ],
+     "commits": 15,
+     "branch": "scour864-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3108,
+       "total": 3108
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5406657666666667,
+     "minutes": 8.760610185185184
+    }
+   ]
+  }
+ ],
+ "commit": "4edbc35f7907d9f4aaa340c0042e929f65f611b0",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-22T15:01:26.588Z"
+}
