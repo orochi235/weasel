@@ -172,6 +172,118 @@ describe('WeaselRenderer context loss', () => {
     r.dispose();
   });
 
+  it('leaves the canvas CSS size alone, at construction and on resize', () => {
+    const style = { width: '', height: '' };
+    const canvas = {
+      width: 0,
+      height: 0,
+      style,
+      getContext: () => recorder.gl,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as HTMLCanvasElement;
+    const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 2 });
+    r.resize({ width: 200, height: 150, dpr: 2 });
+    expect(style).toEqual({ width: '', height: '' });
+  });
+});
+
+describe('WeaselRenderer context loss', () => {
+  let recorder: ReturnType<typeof createGLRecorder>;
+  beforeEach(() => {
+    recorder = createGLRecorder();
+  });
+
+  function makeFakeCanvas(gl: WebGL2RenderingContext = recorder.gl) {
+    const listeners = new Map<string, EventListener>();
+    return {
+      width: 0,
+      height: 0,
+      getContext: () => gl,
+      addEventListener: (type: string, listener: EventListener) => {
+        listeners.set(type, listener);
+      },
+      removeEventListener: () => {},
+      dispatchEvent: (type: string) => {
+        listeners.get(type)?.(new Event(type) as unknown as Event);
+        return true;
+      },
+    } as unknown as HTMLCanvasElement & { dispatchEvent: (t: string) => boolean };
+  }
+
+  it('frees GLMeshCache transient resources by the end of render()', () => {
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 100, height: 100, dpr: 1 });
+    const cache = rendererParts(r).meshCache;
+    // Simulate a stroke draw allocating a transient ribbon mesh.
+    cache.uploadTransient({
+      vertices: new Float32Array([0, 0, 1, 0, 1, 1]),
+      indices: new Uint32Array([0, 1, 2]),
+    });
+    expect(cache._transientCount()).toBe(1);
+    recorder.reset();
+    r.render([]);
+    expect(cache._transientCount()).toBe(0);
+    expect(recorder.calls.some((c) => c.name === 'deleteBuffer')).toBe(true);
+  });
+
+  it('drains GLMeshCache pending deletes at the start of render()', () => {
+    const r = new WeaselRenderer({ gl: recorder.gl, width: 100, height: 100, dpr: 1 });
+    const cache = rendererParts(r).meshCache;
+    cache._enqueueDeleteForTest({
+      geometry: { kind: 'geometry', indexFormat: 'uint32', vao: { __id: 'vao_z' }, indexBuffer: {} },
+      vbo: { kind: 'vertex', handle: { __id: 'vbo_z' } },
+      ibo: { kind: 'index', handle: { __id: 'ibo_z' } },
+    } as unknown as Parameters<typeof cache._enqueueDeleteForTest>[0]);
+    expect(cache._pendingDeleteCount()).toBe(1);
+    recorder.reset();
+    r.render([]);
+    // Render drained the queue; gl.deleteVertexArray + 2x gl.deleteBuffer fired,
+    // and they came BEFORE gl.clear (so no draw runs against half-deleted state).
+    const names = recorder.calls.map((c) => c.name);
+    const idxClear = names.indexOf('clear');
+    const idxFirstDelete = names.findIndex(
+      (n) => n === 'deleteVertexArray' || n === 'deleteBuffer',
+    );
+    expect(idxFirstDelete).toBeGreaterThanOrEqual(0);
+    expect(idxFirstDelete).toBeLessThan(idxClear);
+    expect(cache._pendingDeleteCount()).toBe(0);
+  });
+
+  it('stops holding the images it drew once its context is lost', () => {
+    const canvas = makeFakeCanvas();
+    const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });
+    const key = {};
+    rendererParts(r).imageCache.upload(key, { width: 2, height: 2 } as unknown as ImageBitmap);
+    expect(imageSourceInLatestFrame(key)).toBe(true);
+    canvas.dispatchEvent('webglcontextlost');
+    expect(imageSourceInLatestFrame(key)).toBe(false);
+    r.dispose();
+  });
+
+  it('skips drawing when WebGL reports a loss before the event arrives', () => {
+    let lost = false;
+    const gl = new Proxy(recorder.gl, {
+      get(target, prop) {
+        return prop === 'isContextLost' ? () => lost : Reflect.get(target, prop);
+      },
+    });
+    const r = new WeaselRenderer({ gl, width: 10, height: 10, dpr: 1 });
+    lost = true;
+    recorder.reset();
+    expect(r.isContextLost()).toBe(true);
+    r.render([]);
+    expect(recorder.calls.some((call) => call.name === 'clear')).toBe(false);
+    r.dispose();
+  });
+
+  it('leaves the canvas dimensions alone when resized after disposal', () => {
+    const canvas = makeFakeCanvas();
+    const r = new WeaselRenderer({ canvas, width: 10, height: 20, dpr: 2 });
+    r.dispose();
+    r.resize({ width: 100, height: 200, dpr: 1 });
+    expect([canvas.width, canvas.height]).toEqual([20, 40]);
+  });
+
   it('reinitializes after webglcontextrestored', () => {
     const canvas = makeFakeCanvas();
     const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });

@@ -384,6 +384,7 @@ export class WeaselRenderer {
   }
 
   resize(dims: { width: number; height: number; dpr: number }): void {
+    if (this.disposed) return;
     this.widthCss = dims.width;
     this.heightCss = dims.height;
     this.dpr = dims.dpr;
