@@ -108,14 +108,20 @@ export function seamHit<C>(
 ): { lensId: string } | null {
   const { x, y } = viewWorldToScreen(view, { x: wx, y: wy });
   const boxes = hitBoxesOf(scene, new Set(scene.getSelection()), view, preview);
-  const top = [...pressableLensBoxes(scene, boxes, rider)].reverse().find((box) => boxContains(box, x, y));
+  const top = [...pressableLensBoxes(scene, boxes, rider)]
+    .reverse()
+    .find((box) => boxContains(box, x, y));
   if (top?.role !== 'lens-seam') return null;
   const lensId = scene.get(top.nodeId as never)?.data.lensId;
   return lensId === undefined ? null : { lensId };
 }
 
 /** The layer the lens canvas registers so a press on a seam reaches `loupe.seam` instead of the body's move. */
-export function seamLayer<C>(scene: LensScene<C>, preview: SeamPreview, riding?: () => string | null): RenderLayer<unknown> {
+export function seamLayer<C>(
+  scene: LensScene<C>,
+  preview: SeamPreview,
+  riding?: () => string | null,
+): RenderLayer<unknown> {
   return {
     id: SEAM_LAYER_ID,
     label: 'Lens seams',

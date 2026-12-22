@@ -96,7 +96,6 @@ function mirrorState(root: Element, copy: Element): void {
     if (showing) target.removeAttribute('popover');
     else if (popover !== null && target.getAttribute('popover') !== popover)
       target.setAttribute('popover', popover);
-
   });
 }
 
@@ -106,20 +105,22 @@ function controlMirror(root: Element, copy: Element): (() => void) | null {
   const sources = matching(root, CONTROLS);
   if (!sources.length) return null;
   const targets = matching(copy, CONTROLS);
-  return () => sources.forEach((source, i) => {
-    const target = targets[i];
-    if (!target) return;
-    if (isInput(source) && isInput(target)) {
-      if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
-        target.value = source.value;
-      if (target.checked !== source.checked) target.checked = source.checked;
-      if (target.indeterminate !== source.indeterminate) target.indeterminate = source.indeterminate;
-    } else if (isTextArea(source) && isTextArea(target)) {
-      if (target.value !== source.value) target.value = source.value;
-    } else if (isOption(source) && isOption(target)) {
-      if (target.selected !== source.selected) target.selected = source.selected;
-    }
-  });
+  return () =>
+    sources.forEach((source, i) => {
+      const target = targets[i];
+      if (!target) return;
+      if (isInput(source) && isInput(target)) {
+        if (source.type.toLowerCase() !== 'file' && target.value !== source.value)
+          target.value = source.value;
+        if (target.checked !== source.checked) target.checked = source.checked;
+        if (target.indeterminate !== source.indeterminate)
+          target.indeterminate = source.indeterminate;
+      } else if (isTextArea(source) && isTextArea(target)) {
+        if (target.value !== source.value) target.value = source.value;
+      } else if (isOption(source) && isOption(target)) {
+        if (target.selected !== source.selected) target.selected = source.selected;
+      }
+    });
 }
 
 /** Events after which a root's scroll offsets, control state or popover state may differ from its copy's. */
@@ -298,7 +299,10 @@ class CloneCell {
   wants(): boolean {
     return (
       this.copy !== null &&
-      (this.stale || this.drifted || this.controls !== null || matching(this.copy, 'canvas').length > 0)
+      (this.stale ||
+        this.drifted ||
+        this.controls !== null ||
+        matching(this.copy, 'canvas').length > 0)
     );
   }
 
