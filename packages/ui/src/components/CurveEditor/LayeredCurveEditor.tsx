@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { undoKeyStep } from '@weasel-js/routing';
+import { isEditableTarget } from '@weasel-js/gestures';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import {
@@ -142,7 +143,8 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     if (e.nativeEvent.defaultPrevented) return;
     const step = historyEnabled ? undoKeyStep(e.nativeEvent) : null;
     if (busy()) {
-      if (step || arrowMove(e.key, e.shiftKey)) e.preventDefault();
+      const activation = (e.key === ' ' || e.key === 'Enter') && !isEditableTarget(e.target);
+      if (step || activation || arrowMove(e.key, e.shiftKey)) e.preventDefault();
       return;
     }
     if (step && hold.refuses) return;
