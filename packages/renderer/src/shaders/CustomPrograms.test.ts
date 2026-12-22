@@ -122,6 +122,29 @@ describe('CustomPrograms re-registration', () => {
     expect(programs.epoch).toBeGreaterThan(epoch);
   });
 
+  it('leaves retained output alone when a program nothing was skipped for first compiles', () => {
+    const programs = new CustomPrograms(countingDevice().gpu);
+    registerProgram('fx', { glsl: { frag: FRAG } });
+    const epoch = programs.epoch;
+    expect(programs.ensure('fx')).not.toBeNull();
+    expect(programs.epoch).toBe(epoch);
+  });
+
+  it('invalidates retained output once a skipped program has a new source to compile', () => {
+    const programs = new CustomPrograms(countingDevice().gpu);
+    registerProgram('fx', { glsl: { frag: 'BROKEN' } });
+    expect(programs.ensure('fx')).toBeNull();
+    const epoch = programs.epoch;
+    registerProgram('other', { glsl: { frag: FRAG } });
+    programs.refresh();
+    expect(programs.epoch).toBe(epoch);
+    registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
+    programs.refresh();
+    expect(programs.epoch).toBe(epoch + 1);
+    expect(programs.ensure('fx')).not.toBeNull();
+    expect(programs.epoch).toBe(epoch + 1);
+  });
+
   it('compiles nothing again for a program already built from its registered source', () => {
     const { gpu, state } = countingDevice();
     const programs = new CustomPrograms(gpu);
