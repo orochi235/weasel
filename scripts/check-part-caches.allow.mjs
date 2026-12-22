@@ -46,6 +46,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/history/src/history.ts', 'set at history creation from its state, and read without being made'],
   ['packages/history/src/journal.ts', ['set from another argument or deleted on close, and read without being made', 3]],
   ['packages/hud/src/loupe/loupeRoutes.ts', 'holds the hud argument and is deleted on release'],
+  ['packages/hud/src/menu/panelCommands.ts', 'the fitted text turns on the entries, font family and text measure, and is replaced when they change'],
   ['packages/kernel3d/src/pickIndex.ts', 'replaced whenever the version, overrides or bounds change'],
   ['packages/path-tools/src/constraints/constraintsExtension.ts', 'replaced when the key it is computed from changes'],
   ['packages/path-tools/src/warp/pathWarp.ts', 'replaced by a second set with a result computed elsewhere'],
