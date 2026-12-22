@@ -8,7 +8,7 @@ export class PointerLog {
   private readonly moves = new MoveSampler();
   /** The recorded press of each pointer still held. */
   private readonly presses = new Map<number, RecordedPointer>();
-  /** Releases already recorded from the document, which the surface then hears too. */
+  /** Events already recorded from the document, which the surface then hears too. */
   private readonly heardOnDocument = new WeakSet<Event>();
 
   private readonly onCanvas = new Set<number>();
@@ -52,8 +52,7 @@ export class PointerLog {
     this.record(pressRecordOf(type, pe, t, target));
   }
 
-  /** A release heard on the document, so one landing off a surface that did not capture the pointer
-   *  still ends its gesture; a pointer the surface never pressed stays unrecorded. */
+  /** Follow a recorded press through document moves and releases, including off the surface. */
   documentEvent(type: 'pointermove' | 'pointerup' | 'pointercancel', pe: PointerEvent, t: number, target: Target): void {
     if (!this.presses.has(pe.pointerId)) return;
     this.heardOnDocument.add(pe);
@@ -63,7 +62,9 @@ export class PointerLog {
 
   /** Cancel every press held, as a live drag cancels when its window loses focus. */
   cancelAll(t: number): void {
-    for (const press of [...this.presses.values()]) this.record({ ...press, type: 'pointercancel', t, buttons: 0 });
+    for (const { origin: _origin, ...press } of [...this.presses.values()]) {
+      this.record({ ...press, type: 'pointercancel', t, buttons: 0 });
+    }
   }
 
   leave(pe: PointerEvent, t: number): void {
