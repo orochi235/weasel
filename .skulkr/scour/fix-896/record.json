@@ -1,0 +1,155 @@
+{
+ "run": 896,
+ "areas": [
+  {
+   "area": "text-shaping",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/shaper.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/text-shaping/src/scripts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Reused font buffer (scour) — fixed `f8de0e03ad`. Documented and recorded the immutable face-buffer contract. Verified fresh-buffer behavior with a temporary test.",
+       "sha": null
+      },
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Embedded NUL in shaping settings (scour) — fixed `073df12b75`. Feature settings and language tags reject NUL. Recorded the rule and verified both cases with a temporary test.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Legacy kerning absent from `hasFeature` (scour) — not a defect. The API reports OpenType feature tags from GSUB and GPOS. HarfBuzz can apply legacy kerning independently.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Unbounded shaping cache weight (scour) — fixed `14024ca77c`. Verified that oversized results are skipped with a temporary test.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Native buffers left to finalizers (scour) — fixed `b531acbdd0`. One buffer is reused and released per shaping call.",
+       "sha": null
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Full text copied for each script run (scour) — fixed `af33ebab29`. Text is uploaded once. A regression test covers absolute feature ranges across a script boundary.",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Invalid glyph IDs cached (scour) — fixed `9cfac5edeb`. Added a regression test for out-of-range IDs and checked fractional and NaN IDs with a temporary test.",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "duplicate",
+       "line": "[D9] Fractional and NaN glyph IDs coerced (scour) — duplicate of [D5]. Both findings concern validation before outline lookup.",
+       "sha": null
+      },
+      {
+       "id": "D2",
+       "verdict": "not a defect",
+       "line": "[D2] Chisoi missing from the Unicode 17 script list (scour) — not a defect. Chisoi was deferred from the final Unicode 17 release. [Unicode Technical Committee decision](https://www.unicode.org/L2/L2025/25182.htm)",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour896-text-shaping-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 21,
+       "total": 21
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3610286,
+     "minutes": 6.47235
+    }
+   ]
+  }
+ ],
+ "commit": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+ "on": "main",
+ "started": "2026-12-22T16:09:20.654Z"
+}

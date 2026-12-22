@@ -19,6 +19,94 @@
    "at": "2026-11-26T23:11:34.238Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.045328,
+   "minutes": 2.6609166666666666,
+   "at": "2026-11-29T01:58:58.823Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 1.0252339999999998,
+   "minutes": 3.753016666666667,
+   "at": "2026-11-29T02:02:45.576Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.777236,
+   "minutes": 2.542816666666667,
+   "at": "2026-11-29T02:05:18.425Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 1.0962776,
+   "minutes": 2.6657333333333337,
+   "at": "2026-11-29T02:07:59.028Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.7747972000000001,
+   "minutes": 2.4301333333333335,
+   "at": "2026-11-29T02:10:27.612Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6720303999999999,
+   "minutes": 2.1791666666666667,
+   "at": "2026-11-29T02:12:38.626Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/08-claude.md",
+   "costUsd": 0.7892162,
+   "minutes": 2.8965333333333336,
+   "at": "2026-11-29T02:15:32.709Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/09-claude.md",
+   "costUsd": 0.6640464000000001,
+   "minutes": 2.1904500000000002,
+   "at": "2026-11-29T02:17:44.434Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
   }
  ],
  "defects": [
@@ -41,6 +129,192 @@
    "sources": {
     "codex": [
      1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "SCRIPT_NAMES says it covers every script through Unicode 17 but leaves out Chisoi",
+   "where": "packages/text-shaping/src/scripts.ts:14 (SCRIPT_NAMES)",
+   "severity": "low",
+   "scenario": "on a runtime whose Unicode is 17, a Chisoi letter is not `\\p{Script=Unknown}`, so `SHARED` misses it; `scriptOf` then tests it against every regex in the table (~170) and returns null, so Chisoi text joins its neighbors' piece (shaped as, say, Latin) instead of getting a piece of its own, and costs a full table scan per character. Unicode 17 added Beria_Erfe, Chisoi, Sidetic, Tai_Yo and Tolong_Siki; the list has four of them.",
+   "fix": [
+    "packages/text-shaping/src/scripts.ts"
+   ],
+   "size": "line",
+   "cause": "missing table entry",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    8
+   ],
+   "sources": {
+    "claude": [
+     2,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Each script piece copies the whole text into the WebAssembly heap instead of only that piece",
+   "where": "packages/text-shaping/src/shaper.ts:166 (HarfBuzzShaper.#piece)",
+   "severity": "medium",
+   "scenario": "`buffer.addText(text, start, end - start)` runs harfbuzzjs's `string_to_utf16_ptr(text)` over the entire string for each piece, so shaping costs O(text length × piece count). Japanese prose alternates Han and Hiragana every few characters, so a 2,000-character paragraph with ~600 pieces copies ~1.2M code units into wasm memory (malloc + write + free each time) to shape 2,000 characters. Only a few characters of context on each side are needed (HarfBuzz reads at most 5 of pre/post context).",
+   "fix": [
+    "packages/text-shaping/src/shaper.ts"
+   ],
+   "size": "function",
+   "cause": "full-text copy per piece; context could be sliced",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     2,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "HarfBuzz buffers are never freed explicitly, only when garbage-collector finalizers run",
+   "where": "packages/text-shaping/src/shaper.ts:165 (HarfBuzzShaper.#piece)",
+   "severity": "low",
+   "scenario": "each piece creates `new hb.Buffer()` and never releases it; harfbuzzjs frees `hb_buffer_t` only from a `FinalizationRegistry` callback (vendor/harfbuzzjs/index.js:9–14, 1801). A layout pass shaping many strings allocates wasm-side buffers (sized to the text, plus glyph info/position arrays) faster than finalizers run, since the JS wrappers are tiny and put no pressure on the JS heap; WebAssembly memory grows and never shrinks. One buffer per shaper reused with `reset`/`clearContents`, or an explicit destroy after reading the glyphs, would bound it.",
+   "fix": [
+    "packages/text-shaping/src/shaper.ts"
+   ],
+   "size": "function",
+   "cause": "native resource left to finalization",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    9
+   ],
+   "sources": {
+    "claude": [
+     2,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "glyphD caches an entry for every gid a caller passes, valid or not, with no bound",
+   "where": "packages/text-shaping/src/shaper.ts:216 (HarfBuzzShaper.glyphD)",
+   "severity": "low",
+   "scenario": "`glyphD(face, gid)` is called with gids that are not glyphs of the face: out of range (`70000`, `-1`), fractional (`1.5`, from arithmetic on a gid), or computed. HarfBuzz coerces or rejects each and answers an empty outline, and `rec.paths.set(gid, cmds)` keeps one entry per distinct number for as long as the font's ArrayBuffer lives. A long-lived face drawn with drifting or computed gids grows its path cache without limit. It should either refuse a gid that is not an integer in `[0, numGlyphs)` or key and bound the cache so only real glyphs are held.",
+   "fix": [
+    "packages/text-shaping/src/shaper.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated cache key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "claude": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Face cache keyed by ArrayBuffer identity returns the old font when the buffer is reused with new bytes, since HarfBuzz holds a copy",
+   "where": "packages/text-shaping/src/shaper.ts:116 (HarfBuzzShaper.#face)",
+   "severity": "low",
+   "scenario": "a caller reads font files into one pooled `ArrayBuffer` (or overwrites a buffer it already passed in) and then calls `shape(buf, …)` or `glyphD(buf, …)` with a different font's bytes in it. `#faces.get(bytes)` hits, and `hb.Blob` had copied the first font into WebAssembly memory (`vendor/harfbuzzjs/index.js:213-216`). So the second font is shaped and drawn with the first font's glyphs, advances and cached shapings, and nothing signals it. Either the contract should say a face's bytes must never change once passed, or the key needs to notice the change (detach check, length or hash).",
+   "fix": [
+    "packages/text-shaping/src/shaper.ts"
+   ],
+   "size": "function",
+   "cause": "identity key over copied contents",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "claude": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "hasFeature answers false for kerning HarfBuzz applies from a legacy kern table or AAT morx/kerx",
+   "where": "packages/text-shaping/src/shaper.ts:124 (HarfBuzzShaper.#face features set), :232 (hasFeature)",
+   "severity": "low",
+   "scenario": "many TrueType fonts (older system fonts, Apple's AAT fonts) kern through a `kern` table or `kerx`, with no GPOS `kern` feature. `shape` kerns them, because HarfBuzz falls back to those tables, but `hasFeature(face, 'kern')` reads only GSUB and GPOS feature tags and answers false. A consumer that offers a kerning toggle only when `hasFeature` says so hides a toggle that would work. The doc says \"in its substitutions or positioning\", and a `kern` table is positioning.",
+   "fix": [
+    "packages/text-shaping/src/shaper.ts"
+   ],
+   "size": "function",
+   "cause": "feature set read from GSUB/GPOS only",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    9
+   ],
+   "sources": {
+    "claude": [
+     3,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The per-face shaping cache is capped only by entry count, and each key holds the whole shaped text, so its memory grows with text length",
+   "where": "packages/text-shaping/src/shaper.ts:150 (HarfBuzzShaper.shape)",
+   "severity": "low",
+   "scenario": "a document shaping long paragraphs (say 50 kB each, one `shape` call per paragraph) in one face keeps up to 512 keys of the full text plus every paragraph's glyph array (about one six-field object per character) alive until the 513th distinct shaping clears the map. That comes to tens of MB per face, and it multiplies across faces, since each `FaceRecord` has its own 512. The bound counts entries, not size, so long text has no ceiling short of 512 × the text length.",
+   "size": "function",
+   "cause": "count-only cache bound with unbounded key/value size",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "glyphD accepts a non-integer or NaN gid, draws another glyph's outline, and caches it under the invalid key",
+   "where": "packages/text-shaping/src/shaper.ts:216 (HarfBuzzShaper.glyphD)",
+   "severity": "low",
+   "scenario": "`glyphD(face, 3.5)` reaches `font.glyphToJson(3.5)`. The wasm boundary truncates the value to 3, so the call returns glyph 3's path and caches it under 3.5. `glyphD(face, NaN)` likewise returns `.notdef`'s outline (gid 0) rather than throwing or returning null. The offsets get validated with a RangeError, but `gid` gets no check at all. An integer gid past the face's glyph count also caches an empty entry per distinct value, which `paths` never prunes.",
+   "size": "line",
+   "cause": "gid not validated as a non-negative integer",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "claude": [
+     8
     ]
    }
   }
