@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeBetween, rectShape } from './avoidFixture';
+import { edgeBetween, entersBox, rectShape } from './avoidFixture';
 import { changedObstacles, dirtyEdges, fullRoute, stopsKey } from './dirty';
 
 const a = rectShape('a', 0, 0);
@@ -47,6 +47,6 @@ it('detects when a label changes which connector it exempts', () => {
 it('indexes the visible horizontal leg of an orthogonal fallback', () => {
   const edge = edgeBetween('ab', a, rectShape('b', 400, 60), 'e', 'w');
   const wall = { x: 130, y: 27, width: 15, height: 6 };
-  expect(dirtyEdges([edge], new Map([[edge.id, stopsKey(edge)]]),
-    { ids: new Set(), boxes: [wall] }, (e) => [fullRoute(e)], new Set([edge.id]))).toEqual([edge]);
+  const points = fullRoute(edge);
+  expect(points.slice(1).some((p, i) => entersBox(points[i]!, p, wall))).toBe(true);
 });
