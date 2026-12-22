@@ -25,6 +25,7 @@ export interface IndexEnv {
   globals: StoryGlobals;
   /** The frame config's, outermost. */
   decorators: readonly Decorator[];
+  href?: (id: string) => string;
   open: (id: string) => void;
   onError: (error: unknown) => void;
 }

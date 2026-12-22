@@ -24,11 +24,15 @@ export interface StartIndexOptions {
 }
 
 /** Faults the frame when the page itself throws. A single story's throw stays in its own cell. */
-class PageBoundary extends Component<{ onError: (error: unknown) => void; children: ReactNode }, { failed: unknown }> {
-  override state = { failed: null as unknown };
+class PageBoundary extends Component<{ onError: (error: unknown) => void; children: ReactNode; resetKey: number }, { failed: boolean; resetKey: number }> {
+  override state = { failed: false, resetKey: this.props.resetKey };
 
-  static getDerivedStateFromError(error: unknown) {
-    return { failed: error ?? new Error('Index page failed') };
+  static getDerivedStateFromProps(props: { resetKey: number }, state: { resetKey: number }) {
+    return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
 
   override componentDidCatch(error: unknown): void {
@@ -59,6 +63,16 @@ export function startIndex(options: StartIndexOptions): () => void {
   let cancelAnnounce: (() => void) | undefined;
   /** `init`, `config`, `state` and `globals` messages received, as the shell counts them for a fault's `seq`. */
   let seq = 0;
+  let revision = 0;
+  let failed = false;
+  let announced = false;
+
+  const reportFault = (error: unknown) => {
+    failed = true;
+    cancelAnnounce?.();
+    cancelAnnounce = undefined;
+    send(fault('render', error, seq));
+  };
 
   const render = (): void => {
     if (!globals) return;
@@ -66,10 +80,11 @@ export function startIndex(options: StartIndexOptions): () => void {
       graph: null,
       globals,
       decorators: frameDecorators(setup),
+      workshopUrl: () => window.parent.location.href,
       open: (id) => send({ type: 'open', id }),
     });
     root.render(
-      <PageBoundary onError={(error) => send(fault('render', error, seq))}>
+      <PageBoundary resetKey={revision} onError={reportFault}>
         <IndexPage env={env} render={options.bundle.render} />
       </PageBoundary>,
     );
@@ -78,24 +93,31 @@ export function startIndex(options: StartIndexOptions): () => void {
   const off = channel.on((msg) => {
     if (services.handle(msg)) return;
     switch (msg.type) {
+      case 'init':
+      case 'globals':
       case 'config':
       case 'state':
         seq += 1;
-        break;
-      case 'init':
-      case 'globals':
-        seq += 1;
         // A throw faults the frame as a story's input does; otherwise the trial would wait on a frame that never answers.
         try {
-          globals = msg.globals;
+          if (msg.type === 'init' || msg.type === 'globals') globals = msg.globals;
+          if (!globals) break;
           setup.applyGlobals?.(globals, globalsTarget);
+          failed = false;
+          revision += 1;
           flushSync(render);
         } catch (error) {
-          send(fault('render', error, seq));
+          reportFault(error);
           break;
         }
+        if (failed) break;
         services.vars.scan();
-        cancelAnnounce ??= afterPaint(wrapper, () => send({ type: 'rendered' }));
+        if (!announced) {
+          cancelAnnounce ??= afterPaint(wrapper, () => {
+            announced = true;
+            send({ type: 'rendered' });
+          });
+        }
         break;
       case 'a11y.run':
         void auditElement(wrapper).then((outcome) => send({ type: 'a11y', id: msg.id, ...outcome }));

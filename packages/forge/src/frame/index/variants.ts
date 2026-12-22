@@ -56,11 +56,15 @@ export function variantRows(schema: ConfigSchema<unknown>): VariantRow[] {
 
 /** `over` merged into `base`: nested plain objects merge, anything else replaces. */
 export function mergeConfig(base: unknown, over: unknown): unknown {
-  if (!isPlainObject(base) || !isPlainObject(over)) return over === undefined ? base : over;
+  return over === undefined ? base : mergeOverride(base, over);
+}
+
+function mergeOverride(base: unknown, over: unknown): unknown {
+  if (!isPlainObject(base) || !isPlainObject(over)) return over;
   const keys = [...Object.keys(base), ...Object.keys(over).filter((key) => !Object.hasOwn(base, key))];
   // Built from entries, so a key named `__proto__` stays an own key rather than setting the prototype.
   return Object.fromEntries(
-    keys.map((key) => [key, Object.hasOwn(over, key) ? mergeConfig(getOwn(base, key), over[key]) : getOwn(base, key)]),
+    keys.map((key) => [key, Object.hasOwn(over, key) ? mergeOverride(getOwn(base, key), getOwn(over, key)) : getOwn(base, key)]),
   );
 }
 

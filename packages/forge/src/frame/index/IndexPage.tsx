@@ -1,3 +1,4 @@
+import { withStoryGlobals } from '../../shell/globals';
 // The components' own entries, not the barrel: the barrel would bring every weasel-ui component into each frame.
 import { Badge } from '@weasel-js/ui/components/Badge';
 import {
@@ -12,7 +13,7 @@ import {
 import { formatRoute } from '../../route/url';
 import { indexId } from '../../story/indexPages';
 import type { IndexContext, IndexStoryProps, LoadedStory, StoryContext } from '../../story/types';
-import { StoryHost } from '../StoryHost';
+import { StoryBoundary, StoryHost } from '../StoryHost';
 import { useNearViewport, watchResize } from '@weasel-js/react';
 import { mergeConfig, variantRows, withValueAt } from './variants';
 import './index.css';
@@ -23,7 +24,7 @@ import { IndexApi } from './IndexApi';
 import { LabBadge } from './LabBadge';
 import { LibraryBadge } from './LibraryBadge';
 import num from '@weasel-js/theme/numeric.module.css';
-import { getOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 
 export { type IndexEnv, IndexEnvContext } from './envContext';
 
@@ -36,8 +37,10 @@ const NEAR_MARGIN = '100%';
  */
 export function IndexStory({ story, config: over, label }: IndexStoryProps) {
   const env = useEnv();
-  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
-  const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
+  const [seed, setSeed] = useState({ story, over, revision: 0 });
+  if (seed.story !== story || !deepEqual(seed.over, over)) {
+    setSeed({ story, over, revision: seed.revision + 1 });
+  }
   const cell = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   // Starts unmounted, so a page of canvas stories never mounts every cell at once.
@@ -50,16 +53,6 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
     return watchResize(el, () => setHeight(el.getBoundingClientRect().height));
   }, [near]);
   useFullscreenFit(stage, near && story.layout === 'fullscreen');
-  const ctx: StoryContext = {
-    config,
-    setConfig: (path, value) => setConfig((prev: unknown) => withValueAt(prev, path, value)),
-    state,
-    setState: (next) =>
-      setState((prev: unknown) => (typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next)),
-    globals: env.globals,
-    title: story.title,
-    name: story.name,
-  };
   return (
     <figure
       ref={cell}
@@ -67,13 +60,30 @@ export function IndexStory({ story, config: over, label }: IndexStoryProps) {
       style={!near && height !== null ? { minHeight: height } : undefined}
     >
       <div ref={stage} className="fg-index-cell__stage">
-        {near ? (
-          <StoryHost story={story} ctx={ctx} decorators={env.decorators} resetKey={0} onError={env.onError} />
-        ) : null}
+        <StoryBoundary key={seed.revision} resetKey={seed.revision} onError={env.onError}>
+          <IndexSpecimen story={story} over={over} near={near} />
+        </StoryBoundary>
       </div>
       {label === undefined ? null : <figcaption className="fg-index-cell__label">{label}</figcaption>}
     </figure>
   );
+}
+
+function IndexSpecimen({ story, over, near }: { story: LoadedStory; over: IndexStoryProps['config']; near: boolean }) {
+  const env = useEnv();
+  const [config, setConfig] = useState(() => mergeConfig(story.config.defaults(), over));
+  const [state, setState] = useState<unknown>(() => story.initialState?.(config) ?? null);
+  const ctx: StoryContext = {
+    config,
+    setConfig: (path, value) => setConfig((prev: unknown) => withValueAt(prev, path, value)),
+    state,
+    setState: (next) =>
+      setState((prev: unknown) => (typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next)),
+    globals: withStoryGlobals(env.globals, story.globals),
+    title: story.title,
+    name: story.name,
+  };
+  return near ? <StoryHost story={story} ctx={ctx} decorators={env.decorators} resetKey={0} onError={env.onError} /> : null;
 }
 
 /** `story` once per value of each boolean and enum control, every other control at its default. Each row is headed one
@@ -120,7 +130,7 @@ function OpenLink({ id, className, children }: { id: string; className: string; 
     env.open(id);
   };
   return (
-    <a className={className} href={formatRoute({ story: id, params: {} })} onClick={follow}>
+    <a className={className} href={env.href?.(id) ?? formatRoute({ story: id, params: {} })} onClick={follow}>
       {children}
     </a>
   );

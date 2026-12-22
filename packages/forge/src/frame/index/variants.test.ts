@@ -61,6 +61,11 @@ describe('mergeConfig', () => {
     });
   });
 
+  it('preserves explicitly cleared values at any depth', () => {
+    expect(mergeConfig({ size: 1, group: { size: 2, other: 3 } }, { size: undefined, group: { size: undefined } }))
+      .toStrictEqual({ size: undefined, group: { size: undefined, other: 3 } });
+  });
+
   it('keeps the base where there is nothing to merge', () => {
     expect(mergeConfig({ a: 1 }, undefined)).toEqual({ a: 1 });
   });

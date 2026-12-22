@@ -197,6 +197,24 @@ describe('startIndex', () => {
     );
   });
 
+  it('retries a failed page on sequenced inputs and announces only after recovery', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { shell, received } = start({
+      render: ({ globals }) => {
+        if (globals.mode === 'dark') throw new Error('bad mode');
+        return <h1>Recovered index</h1>;
+      },
+    });
+    await init(shell);
+    await waitFor(() => expect(received).toContainEqual(expect.objectContaining({ type: 'fault', seq: 1 })));
+    shell.send({ type: 'config', config: {} });
+    await waitFor(() => expect(received).toContainEqual(expect.objectContaining({ type: 'fault', seq: 2 })));
+    expect(received.some((m) => m.type === 'rendered')).toBe(false);
+    shell.send({ type: 'globals', globals: { mode: 'light' } });
+    await waitFor(() => expect(received).toContainEqual({ type: 'rendered' }));
+    expect(screen.getByRole('heading', { name: 'Recovered index' })).toBeInTheDocument();
+  });
+
   it('outlines the elements an a11y.highlight names, and clears them on an empty one', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { shell } = start();

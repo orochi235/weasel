@@ -107,8 +107,8 @@
 
 .fg-index-cell__stage {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  justify-content: safe center;
   min-height: 96px;
   padding: var(--wzl-space-2);
   background: var(--wzl-surface);

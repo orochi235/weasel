@@ -1,3 +1,4 @@
+import { withStoryGlobals } from './globals';
 import { useLatest } from '@weasel-js/core';
 import { LabBoundary, TrialIdContext } from '@weasel-js/labkit';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
@@ -74,7 +75,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
   const computed = useTrialGlobals((config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY]);
   const base = copy?.globals ?? computed;
   const globals = useMemo(
-    () => (storyGlobals && Object.keys(storyGlobals).length > 0 ? { ...base, ...storyGlobals } : base),
+    () => withStoryGlobals(base, storyGlobals),
     [base, storyGlobals],
   );
   const [persisted] = useCssOverrides();

@@ -69,6 +69,10 @@ const APP_OPTION = { value: FOLLOW_APP, label: 'App' } as const;
 
 const isRecord = isPlainObject;
 
+export function withStoryGlobals(globals: StoryGlobals, declared: StoryGlobals | undefined): StoryGlobals {
+  return declared && Object.keys(declared).length > 0 ? { ...globals, ...declared } : globals;
+}
+
 /** The config key forge once kept a paused playhead under; a saved config may still hold it, so a story never sees it. */
 export const PLAYHEAD_KEY = '$playhead';
 
