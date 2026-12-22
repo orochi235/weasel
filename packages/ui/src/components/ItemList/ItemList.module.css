@@ -139,7 +139,9 @@
 
 /* Forced colors repaint the selected row's fill as Canvas, so no row would read as selected. */
 @media (forced-colors: active) {
-  .row.selected {
+  /* The second selector outranks a disabled list's row color. */
+  .row.selected,
+  .list > .row.selected {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
