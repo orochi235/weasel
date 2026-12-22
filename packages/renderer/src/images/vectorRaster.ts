@@ -22,6 +22,21 @@ export interface VectorRaster {
   smallerReads: number;
 }
 
+export function createVectorRaster(
+  bitmap: ImageBitmap, natural: ImageRasterSize | undefined, rasterize: VectorRaster['rasterize'],
+): VectorRaster {
+  const dimensions = natural ?? { width: bitmap.width, height: bitmap.height };
+  return {
+    natural: dimensions,
+    rasterize,
+    scale: Math.min(bitmap.width / dimensions.width, bitmap.height / dimensions.height),
+    failed: new Set(),
+    floor: 0,
+    floorAskedAt: 0,
+    smallerReads: 0,
+  };
+}
+
 /** A raster is only shrunk once it is this many times larger than needed, so
  *  zooming back and forth across a bucket edge does not re-raster each way. */
 const SHRINK_SLACK = 4;

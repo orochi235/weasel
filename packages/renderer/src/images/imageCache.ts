@@ -18,7 +18,7 @@ import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
 import { decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
-import { rasterTarget, type VectorRaster } from './vectorRaster';
+import { createVectorRaster, rasterTarget, type VectorRaster } from './vectorRaster';
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId } from '../patterns/imagePatternId';
 import { unregisterTexture } from '../textures/registerTexture';
@@ -170,19 +170,8 @@ async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?:
   const bitmap = decoded && natural
     ? await decoded.rasterize(firstVectorRasterSize(natural.width, natural.height))
     : await load(src);
-  const dimensions = natural ?? { width: bitmap.width, height: bitmap.height };
-  return {
-    bitmap,
-    vector: {
-      natural: dimensions,
-      rasterize: decoded?.rasterize ?? ((size) => load(src, size)),
-      scale: Math.min(bitmap.width / dimensions.width, bitmap.height / dimensions.height),
-      failed: new Set(),
-      floor: 0,
-      floorAskedAt: budgetPass,
-      smallerReads: 0,
-    },
-  };
+  const rasterize = decoded?.rasterize ?? ((size: ImageRasterSize) => load(src, size));
+  return { bitmap, vector: createVectorRaster(bitmap, natural, rasterize) };
 }
 
 function startLoad(src: string): void {
