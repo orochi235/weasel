@@ -51,10 +51,25 @@ export class Meter {
 export const Gauge = forwardRef<Meter, {}>((_props, _ref) => null);
 export const Either = (_props: { ref?: Ref<HTMLInputElement> | Ref<HTMLTextAreaElement> }) => null;
 `,
+  'Variants.ts': `import type { Options } from './pkgs/opts/src/one';
+type A = { readonly value: number; run: (() => string) | null; open(id: string): void; open(index: number): void };
+type B = { value: string; open(): void };
+export const EitherHandle = (_props: { ref: { current: A } | { current: B } }) => null;
+interface Field<T> { callback: T }
+export const Variants = (_props: (Options & { kind: 'a'; ref: { current: A } })
+  | ({ kind: 'b'; a: string; ref: { current: B } } & Field<(() => string) | null>)
+  | { kind: 'c' }) => null;
+const View = ({ size = 2 }: { size?: number }) => size;
+const factory = (_view: typeof View) => ({ size = 3 }: { size?: number }) => size;
+export const Wrapped = factory(View);
+`,
   'Labeled.ts': `export const Labeled = ({ ['aria-label']: _label = 'Field', [\`data-n\`]: _n = 2 }: { 'aria-label'?: string; 'data-n'?: number }) => null;\n`,
 };
 
 const STORIES: Record<string, string> = {
+  eitherHandle: "import { EitherHandle } from './Variants'; export default { component: EitherHandle };",
+  variants: "import { Variants } from './Variants'; export default { component: Variants };",
+  wrapped: "import { Wrapped } from './Variants'; export default { component: Wrapped };",
   opts: `import { Opts } from './Opts';\nexport default { component: Opts };\n`,
   anon: `import Anon from './Anon';\nexport default { component: Anon };\n`,
   nullish: `import { Nullish } from './Nullish';\nexport default { component: Nullish };\n`,
@@ -70,6 +85,34 @@ describe('PropReader.api, past the common cases', () => {
   const at = (name: string) => join(root, name);
   const api = (name: string): ReadApi | null => reader.api(at(`${name}.stories.ts`));
   const prop = (table: ReadApi | null, name: string) => table?.props.find((p) => p.name === name);
+
+  it('collects refs from every declaring props variant', () => {
+    expect(api('variants')?.ref?.type).toBe('A | B');
+  });
+
+  it('shows alternate types and overload groups from different ref targets', () => {
+    const members = api('eitherHandle')?.ref?.members;
+    expect(members?.find((member) => member.name === 'value')).toMatchObject({ signature: 'number | string', readonly: true });
+    const open = members?.find((member) => member.name === 'open');
+    expect(open?.signature).toBe('{ (id: string): void; (index: number): void } | (() => void)');
+    expect(open?.overloads).toBeUndefined();
+  });
+
+  it('preserves null on callable ref properties', () => {
+    expect(api('eitherHandle')?.ref?.members.find((member) => member.name === 'run')?.signature).toBe('(() => string) | null');
+  });
+
+  it('puts null on a generic callback prop', () => {
+    expect(prop(api('variants'), 'callback')?.type).toBe('(() => string) | null');
+  });
+
+  it('lists locally declared props even when another branch inherits them', () => {
+    expect(prop(api('variants'), 'a')?.type).toBe('boolean | string');
+  });
+
+  it('does not infer defaults through arbitrary factories', () => {
+    expect(prop(api('wrapped'), 'size')?.default).toBeUndefined();
+  });
 
   beforeAll(async () => {
     root = realpathSync(mkdtempSync(join(tmpdir(), 'forge-api-edges-')));

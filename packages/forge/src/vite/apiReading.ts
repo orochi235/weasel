@@ -22,3 +22,27 @@ export function tagText({ tsm, checker }: ApiReading, symbol: ts.Symbol, names: 
   const tag = symbol.getJsDocTags(checker).find((t) => names.includes(t.name));
   return tag ? tsm.displayPartsToString(tag.text).trim() : undefined;
 }
+
+export function unionText(tsm: typeof ts, texts: readonly string[]): string {
+  const arms = [...new Set(texts)];
+  if (arms.length < 2) return arms.join('');
+  return arms.map((text) => {
+    if (!text.includes('=>') && !text.includes('extends')) return text;
+    const source = tsm.createSourceFile('type.ts', `type Arm = ${text};`, tsm.ScriptTarget.Latest);
+    const declaration = source.statements[0];
+    const node = declaration && tsm.isTypeAliasDeclaration(declaration) ? declaration.type : undefined;
+    return node && (tsm.isFunctionTypeNode(node) || tsm.isConstructorTypeNode(node) || tsm.isConditionalTypeNode(node))
+      ? `(${text})` : text;
+  }).join(' | ');
+}
+
+export const holds = (type: ts.Type, flag: ts.TypeFlags): boolean =>
+  type.isUnion() ? type.types.some((part) => (part.flags & flag) !== 0) : (type.flags & flag) !== 0;
+
+export function nullishArms({ tsm, checker, at }: ApiReading, symbol: ts.Symbol): string[] {
+  const type = checker.getTypeOfSymbolAtLocation(symbol, at);
+  const arms: string[] = [];
+  if (holds(type, tsm.TypeFlags.Null)) arms.push('null');
+  if (!(symbol.flags & tsm.SymbolFlags.Optional) && holds(type, tsm.TypeFlags.Undefined)) arms.push('undefined');
+  return arms;
+}

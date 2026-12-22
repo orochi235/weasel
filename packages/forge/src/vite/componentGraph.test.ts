@@ -233,6 +233,32 @@ describe('createComponentGraph', () => {
     expect(graph['ui/Plain']?.uses).toEqual([]);
   });
 
+  it('drops files from removed stories and keeps files still reached', async () => {
+    const ws = workspace(FILES);
+    const deps = createComponentGraph({ root: ROOT, read: ws.read });
+    await deps.build(ENTRIES, ws.resolve);
+    deps.reset();
+    ws.reads.length = 0;
+    await deps.build(ENTRIES.slice(0, 2), ws.resolve);
+    expect(ws.reads).toEqual([]);
+    expect(deps.invalidate(ws.abs('ui/Dialog/Dialog.tsx'))).toBe(false);
+  });
+
+  it('keeps the files reached by overlapping builds', async () => {
+    const ws = workspace(FILES);
+    const deps = createComponentGraph({ root: ROOT, read: ws.read });
+    const gate = Promise.withResolvers<void>();
+    const first = deps.build(ENTRIES.slice(0, 2), async (spec, importer) => {
+      await gate.promise;
+      return ws.resolve(spec, importer);
+    });
+    await deps.build(ENTRIES.slice(2), ws.resolve);
+    gate.resolve();
+    await first;
+    expect(deps.invalidate(ws.abs('stories/Button.stories.tsx'))).toBe(true);
+    expect(deps.invalidate(ws.abs('stories/Dialog.stories.tsx'))).toBe(true);
+  });
+
   it('re-reads only the files an invalidation names', async () => {
     const ws = workspace(FILES);
     const deps = createComponentGraph({ root: ROOT, read: ws.read });

@@ -16,6 +16,7 @@ export interface CaptureBrowser {
 export const IDLE_CLOSE_MS = 120_000;
 /** How long one capture may take, page load included, before it fails and frees the queue. */
 export const SHOT_DEADLINE_MS = 20_000;
+const CONTEXT_CLOSE_GRACE_MS = 1_000;
 export const QUEUE_CAP = 8;
 export const QUEUE_FULL = 'capture queue is full';
 export const CAPTURE_CLOSED = 'capture browser is closed';
@@ -159,6 +160,18 @@ async function guard(page: Page, url: string, allow: readonly string[], hmr: str
   );
 }
 
+async function closeContext(context: BrowserContext): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), CONTEXT_CLOSE_GRACE_MS);
+  });
+  try {
+    return await Promise.race([context.close().then(() => true, () => false), expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Loads Playwright and starts Chromium, or says why it cannot. Chromium closes after `IDLE_CLOSE_MS` with nothing
  * to capture and starts again for the next capture, so there is never more than one.
@@ -186,13 +199,13 @@ export async function launchCaptureBrowser(
   let tail: Promise<unknown> = Promise.resolve();
   let closed = false;
   /** Every Chromium `shut` has let go of, closed: a launch waits for it, so there is never more than one. */
-  let closing: Promise<unknown> = Promise.resolve();
+  let closing: Promise<void> = Promise.resolve();
 
-  const shut = (): Promise<unknown> => {
+  const shut = (): Promise<void> => {
     clearTimeout(idle);
     const open = chromium;
     chromium = null;
-    closing = Promise.all([closing, open?.then((b) => b.close()).catch(() => {})]);
+    if (open) closing = open.then((b) => b.close()).catch(() => {});
     return closing;
   };
   const arm = () => {
@@ -233,15 +246,18 @@ export async function launchCaptureBrowser(
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`capture took longer than ${SHOT_DEADLINE_MS / 1000} s`)), SHOT_DEADLINE_MS);
     });
-    const close = () => (context as BrowserContext | null)?.close().catch(() => {});
+    const opening = browser();
     const work = (async () => {
-      const made = await (await browser()).newContext({
+      const made = await (await opening).newContext({
         deviceScaleFactor: payload.dpr,
         ignoreHTTPSErrors: url.startsWith('https:'),
         serviceWorkers: 'block',
       });
       context = made;
-      if (late) throw new Error('capture timed out');
+      if (late) {
+        void made.close().catch(() => {});
+        throw new Error('capture timed out');
+      }
       return render(await made.newPage(), payload, url, allow, hmr);
     })();
     try {
@@ -250,8 +266,8 @@ export async function launchCaptureBrowser(
       late = true;
       clearTimeout(timer);
       // Closing the context rejects whatever of the capture is still waiting on its page.
-      await close();
-      void work.catch(close);
+      const made = context as BrowserContext | null;
+      if (made && !(await closeContext(made)) && chromium === opening) void shut();
     }
   };
 

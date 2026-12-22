@@ -1,26 +1,53 @@
 import type ts from 'typescript';
 import type { ApiMember, ApiRef } from '../story/api.ts';
-import { type ApiReading, docOf, filesOf, tagText } from './apiReading.ts';
+import { type ApiReading, docOf, filesOf, nullishArms, tagText, unionText } from './apiReading.ts';
 
-/** What `ref` holds: the type of `current` on each ref object it accepts, and their members but the platform's own. */
+/** What each accepted ref holds, with alternate signatures for members shared by different handles. */
 export function refOf(
   reading: ApiReading,
-  prop: ts.Symbol,
+  props: readonly ts.Symbol[],
   record: (symbol: ts.Symbol) => void,
   define: (symbol: ts.Symbol, text: string) => void,
   defineType: (symbol: ts.Symbol) => void,
 ): ApiRef | null {
   const { checker, at } = reading;
-  const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at));
   const targets: ApiRef[] = [];
-  for (const part of type.isUnion() ? type.types : [type]) {
-    const current = part.getProperty('current');
-    if (current) targets.push(targetOf(reading, checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(current, at)), record, define, defineType));
+  for (const prop of props) {
+    const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, at));
+    for (const part of type.isUnion() ? type.types : [type]) {
+      const current = part.getProperty('current');
+      if (current) targets.push(targetOf(reading, checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(current, at)), record, define, defineType));
+    }
   }
   if (targets.length === 0) return null;
-  const members = new Map<string, ApiMember>();
-  for (const target of targets) for (const member of target.members) if (!members.has(member.name)) members.set(member.name, member);
-  return { type: [...new Set(targets.map((target) => target.type))].join(' | '), members: [...members.values()] };
+  const members = new Map<string, [ApiMember, ...ApiMember[]]>();
+  for (const target of targets) for (const member of target.members) {
+    const group = members.get(member.name);
+    if (group) group.push(member);
+    else members.set(member.name, [member]);
+  }
+  return { type: unionText(reading.tsm, targets.map((target) => target.type)), members: [...members.values()].map((group) => mergeMembers(reading, group)) };
+}
+
+function mergeMembers({ tsm }: ApiReading, members: [ApiMember, ...ApiMember[]]): ApiMember {
+  const [first] = members;
+  if (members.length === 1) return first;
+  const signatures = members.map(({ signature, overloads }) => {
+    if (!overloads?.length) return signature;
+    const calls = [signature, ...overloads].map((text) => {
+      const source = tsm.createSourceFile('signature.ts', `type Call = ${text};`, tsm.ScriptTarget.Latest);
+      const declaration = source.statements[0];
+      if (!declaration || !tsm.isTypeAliasDeclaration(declaration) || !tsm.isFunctionTypeNode(declaration.type)) return text;
+      const node = declaration.type;
+      return `${source.text.slice(node.getStart(source), node.type.getStart(source)).replace(/=>\s*$/, '').trimEnd()}: ${node.type.getText(source)}`;
+    });
+    return `{ ${calls.join('; ')} }`;
+  });
+  const readonly = members.some((member) => member.readonly);
+  if (signatures.every((signature) => signature === signatures[0])) return { ...first, readonly };
+  const merged = { ...first, readonly, signature: unionText(tsm, signatures) };
+  delete merged.overloads;
+  return merged;
 }
 
 /** One type a ref can hold, and its members but the platform's own. */
@@ -52,15 +79,19 @@ function targetOf(
 
 function memberEntry(reading: ApiReading, member: ts.Symbol): ApiMember {
   const { tsm, checker, at } = reading;
-  const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(member, at));
-  const [call, ...overloads] = type.getCallSignatures();
+  const full = checker.getTypeOfSymbolAtLocation(member, at);
+  const type = checker.getNonNullableType(full);
+  const nullish = nullishArms(reading, member);
+  const [call, ...overloads] = nullish.length ? [] : type.getCallSignatures();
   const written = (signature: ts.Signature) =>
     checker.signatureToString(signature, undefined, tsm.TypeFormatFlags.WriteArrowStyleSignature | tsm.TypeFormatFlags.NoTruncation);
   const declarations = member.getDeclarations() ?? [];
   const entry: ApiMember = {
     name: member.getName(),
     kind: call ? 'method' : 'property',
-    signature: call ? written(call) : checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation),
+    signature: call ? written(call) : type.flags & tsm.TypeFlags.Never
+      ? checker.typeToString(full, undefined, tsm.TypeFormatFlags.NoTruncation)
+      : unionText(tsm, [checker.typeToString(type, undefined, tsm.TypeFormatFlags.NoTruncation), ...nullish]),
     readonly:
       declarations.some((d) => (tsm.getCombinedModifierFlags(d) & tsm.ModifierFlags.Readonly) !== 0) ||
       ((member.flags & tsm.SymbolFlags.GetAccessor) !== 0 && (member.flags & tsm.SymbolFlags.SetAccessor) === 0),

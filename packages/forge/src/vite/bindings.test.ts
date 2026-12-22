@@ -49,6 +49,24 @@ const bindingsOver = (files: Record<string, string>) =>
 const entry = (file: string, title: string, componentName?: string) => ({ file, title, componentName }) as IndexEntry;
 
 describe('createBindings.componentOf', () => {
+  it('finds members assigned to a const alias, including namespace members', async () => {
+    const bindings = bindingsOver({
+      '/button.ts': 'export const Button = 1;',
+      '/tabs.ts': "import * as widgets from './button'; const Root = {}; export const Tabs = Root; const Panel = 0; const Body = 1; Tabs.Panel = Panel; Root.Panel = Panel; Tabs.Panel = Body; Tabs.Widgets = widgets;",
+      '/story.ts': "import { Tabs } from './tabs';",
+    });
+    expect(await bindings.componentOf(entry('/story.ts', 'Controls/Tabs', 'Tabs.Widgets.Button'))).toBe('/button.ts#Button');
+    expect(await bindings.componentOf(entry('/story.ts', 'Controls/Tabs', 'Tabs.Panel'))).toBe('/tabs.ts#Body');
+  });
+
+  it('follows assigned members of a story-local compound to their imported declarations', async () => {
+    const bindings = bindingsOver({
+      '/button.ts': 'export const Button = 1;',
+      '/story.ts': "import { Button } from './button'; const Root = {}; const Parts = Object.assign(Root, { Trigger: Button });",
+    });
+    expect(await bindings.componentOf(entry('/story.ts', 'Controls/Tabs', 'Parts.Trigger'))).toBe('/button.ts#Button');
+  });
+
   it('keys a component exported under a const alias as the binding the alias names', async () => {
     const bindings = bindingsOver({
       '/button.ts': 'export function Button() { return null; }\nexport const Primary = Button;\n',

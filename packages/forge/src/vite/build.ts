@@ -25,16 +25,27 @@ export function writePages(root: string, title?: string): Record<string, string>
 const URL_ATTRIBUTES: ReadonlySet<string> = new Set(['src', 'href', 'xlink:href', 'srcset', 'imagesrcset', 'poster', 'content']);
 
 /** An attribute, its name and its value, quoted either way or not at all. */
-const ATTRIBUTE = /(\s([\w:-]+)\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+)/g;
+const ATTRIBUTE = /(\s([^\s"'=<>/]+)\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+)/g;
 
 /** A URL in an attribute value written from two directories down: at its start, or after a `srcset` comma. */
 const NESTED_URL = /(^["']?\s*|,\s*)\.\.\/\.\.\//g;
 
-/** Vite wrote a relative base's urls from two directories down; the documents now sit at the output root. */
-const up = (source: Source) =>
-  (typeof source === 'string' ? source : new TextDecoder().decode(source)).replace(ATTRIBUTE, (all, lead: string, name: string, value: string) =>
+const HTML_TOKEN = /<!--[\s\S]*?(?:-->|$)|(<(script|style|title|textarea)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>)([\s\S]*?(?:<\/\2\s*>|$))|(<[a-z][^\s/"'<>]*(?:[^"'<>]|"[^"]*"|'[^']*')*>)|<![^>]*>|<\/[^>]*>/gi;
+
+function rewriteTag(tag: string): string {
+  return tag.replace(ATTRIBUTE, (all, lead: string, name: string, value: string) =>
     URL_ATTRIBUTES.has(name.toLowerCase()) ? lead + value.replace(NESTED_URL, '$1./') : all,
   );
+}
+
+/** Vite wrote a relative base's URLs from two directories down. The documents now sit at the output root. */
+function up(source: Source): string {
+  const document = typeof source === 'string' ? source : new TextDecoder().decode(source);
+  return document.replace(HTML_TOKEN, (token, rawStart?: string, _name?: string, rawContent?: string, start?: string) => {
+    if (rawStart !== undefined) return rewriteTag(rawStart) + rawContent;
+    return start === undefined ? token : rewriteTag(start);
+  });
+}
 
 /** Replaces the documents vite emitted at their input path with copies at the output root. */
 export function hoistPages(
