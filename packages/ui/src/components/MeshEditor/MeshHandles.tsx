@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useLayoutEffect, useState, type ReactElement } from 'react';
 import type { Paint } from '@weasel-js/paint';
 import { meshGuides, meshHandlePoints, meshHandles, moveMeshHandle, type MeshGradientPaint, type MeshHandle, type MeshPoint } from '@weasel-js/renderer/mesh';
 import type { EditPart } from '@weasel-js/ui-input';
@@ -64,7 +64,11 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   // Which points are one handle is settled when a drag starts, so a point carried onto another keeps its own
   // handle, and its focus and pointer, until the drag ends.
   const [frozen, setFrozen] = useState<readonly MeshHandle[]>([]);
-  const groups = edits.active && frozen.length > 0 ? frozen : meshHandles(value);
+  const active = edits.active;
+  useLayoutEffect(() => {
+    if (!active && frozen.length > 0) setFrozen([]);
+  }, [active, frozen]);
+  const groups = active && frozen.length > 0 ? frozen : meshHandles(value);
   const handles = groups.flatMap((h) => {
     const at = pointOf(value, h.refs[0]);
     return at ? [{ ...h, at }] : [];
