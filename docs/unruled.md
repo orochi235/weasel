@@ -5742,6 +5742,9 @@ Calls the lanes made without a ruling:
 - 2026-12-10 (the fixer's call): prefs-schema's entry exports its recursive helper types, as `PrefPathKey`,
   `PrefPathJoined`, `PrefKeyNamed`, `PrefFlatFieldsOf`, `PrefNestedFields`, `PrefDottedHead`, `PrefHeldValueOf`, and
   `PrefUnsetValueOf`, so its public declarations name nothing unexported; a `minor` changeset (80fcc869df).
+- 2026-12-22 (the fixer's call): d3 transition delays run on the animator's clock, so suspension and
+  time scaling apply while an item waits. Canceling or disposing of the animator settles waiting items,
+  including those with infinite delays.
 
 ## Audit scour fix 748 (2026-12-10): react hooks
 

@@ -181,9 +181,10 @@ later transition tweens from where the node stands, and moves it only with `.pos
 ### Delays
 
 - **A delay function** is called once per item, when the item's turn comes. Negative values count as 0.
-- **`Infinity`** never starts the item, so the transition never ends.
+- **`Infinity`** holds the item until it is interrupted.
 - **A function answering `NaN`** for an item warns and starts it at once.
-- **Delays wait on a timer** (`after`, from `@weasel-js/registry`), not on the animator's frames.
+- **Delays use the animator's clock.** Pausing or slowing the animator pauses or slows the wait. Canceling or
+  disposing of the animator interrupts waiting items.
 - **On a chained transition** an item's delay counts from the moment its previous transition finished it.
 
 ### Custom tweens

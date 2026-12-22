@@ -37,3 +37,39 @@ it('remembers an interrupt on a finished transition when chaining later', async 
   expect(start).not.toHaveBeenCalled();
   clock.dispose();
 });
+
+it.each([500, Infinity])('settles a delay of %s when the animator is disposed', async (delay) => {
+  const scene = makeScene();
+  const clock = makeAnimator();
+  const selection = d3Bind(scene, ['a'], { key: (d) => d, animator: clock.animator })
+    .pose(() => ({ x: 0, y: 0, width: 10, height: 10 })).join();
+  const start = vi.fn();
+  const interrupt = vi.fn();
+  const end = selection.transition().delay(delay).on('start', start).on('interrupt', interrupt).end();
+  clock.dispose();
+  clock.advance(1000);
+  expect(await settled(end)).toBe(true);
+  expect(start).not.toHaveBeenCalled();
+  expect(interrupt).toHaveBeenCalledOnce();
+});
+
+it('waits on the paused and scaled animator clock', async () => {
+  const scene = makeScene();
+  const clock = makeAnimator();
+  const selection = d3Bind(scene, ['a'], { key: (d) => d, animator: clock.animator })
+    .pose(() => ({ x: 0, y: 0, width: 10, height: 10 })).join();
+  const start = vi.fn();
+  const end = selection.transition().delay(100).duration(0).on('start', start).end();
+  clock.animator.pause();
+  clock.advance(1000);
+  expect(start).not.toHaveBeenCalled();
+  clock.animator.setTimeScale(0.5);
+  clock.animator.resume();
+  clock.advance(100);
+  expect(start).not.toHaveBeenCalled();
+  clock.advance(100);
+  expect(start).toHaveBeenCalledOnce();
+  clock.advance(16);
+  await end;
+  clock.dispose();
+});

@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
 import { linear } from '@weasel-js/core';
 import { createTransitionRig } from './transitionRig.fixture';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('d3Bind transition — interrupted as it starts', () => {
   it('a start listener that interrupts its own transition stops every tween before it runs', () => {
@@ -22,7 +18,6 @@ describe('d3Bind transition — interrupted as it starts', () => {
 
 describe('d3Bind transition — the first after a join, over a node still moving', () => {
   it('starts from where the older transition has moved the node, not where it stood at the join', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const s = createTransitionRig();
     act(() => void s.bind([{ id: 'a', x: 0 }]));
     act(() => void s.bind([{ id: 'a', x: 100 }]).transition().duration(1000).ease(linear).end());
@@ -59,7 +54,6 @@ describe('d3Bind transition — which of two transitions on a node runs', () => 
   });
 
   it('one created earlier, starting first, leaves a later one still waiting out its delay', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const s = createTransitionRig();
     act(() => void s.bind([{ id: 'a', x: 0 }]));
     const events: string[] = [];

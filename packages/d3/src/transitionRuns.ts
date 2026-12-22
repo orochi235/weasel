@@ -1,5 +1,4 @@
-import type { AnimationHandle } from '@weasel-js/animator';
-import { after } from '@weasel-js/registry';
+import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import { interruptNode, trackItem, untrackItem } from './liveTransitions';
 import type { TweenJob } from './transitionTweens';
 
@@ -23,21 +22,34 @@ export interface ItemRuns {
  * stops through `stops[i]` when another transition starting on its node interrupts it.
  */
 export function createItemRuns(
-  animator: object,
+  animator: Animator,
   keys: readonly string[],
   stops: readonly (() => void)[],
   order: number,
 ): ItemRuns {
   /** Each item's running tweens; `gone` once the animator has stopped one itself. */
   const handles = new Map<number, Array<{ handle: AnimationHandle | null; gone: boolean }>>();
-  const pendingDelays = new Map<number, () => void>();
+  const pendingDelays = new Map<number, { handle: AnimationHandle | null }>();
   const untrack = (i: number): void => untrackItem(animator, keys[i], stops[i]);
   const runs: ItemRuns = {
     wait(i, ms, fn) {
-      pendingDelays.set(i, after(ms, () => {
+      const wait: { handle: AnimationHandle | null } = { handle: null };
+      pendingDelays.set(i, wait);
+      let reachedEnd = false;
+      const finish = (next: () => void): void => {
+        if (pendingDelays.get(i) !== wait) return;
         pendingDelays.delete(i);
-        fn();
-      }));
+        next();
+      };
+      wait.handle = animator.tween({
+        from: 0,
+        to: 1,
+        ms,
+        onTick: (value) => { reachedEnd = ms < Infinity && value === 1; },
+        onDone: () => finish(reachedEnd ? fn : stops[i]),
+        onCancel: () => finish(stops[i]),
+      });
+      if (pendingDelays.get(i) !== wait) wait.handle.cancel();
     },
     claim: (i, active) => interruptNode(animator, keys[i], { stop: stops[i], order, active }),
     launch(i, jobs, onDone) {
@@ -80,8 +92,9 @@ export function createItemRuns(
     track: (i) => trackItem(animator, keys[i], stops[i], order),
     untrack,
     stop(i) {
-      pendingDelays.get(i)?.();
+      const wait = pendingDelays.get(i);
       pendingDelays.delete(i);
+      wait?.handle?.cancel();
       const list = handles.get(i) ?? [];
       handles.delete(i);
       for (const run of list) {

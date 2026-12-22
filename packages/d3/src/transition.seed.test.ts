@@ -89,23 +89,17 @@ describe('d3Bind transition — a removal its locked layer refuses', () => {
 });
 
 describe('d3Bind transition — a delay callback interrupting its own transition', () => {
-  it('leaves no timer waiting out the delay', () => {
-    vi.useFakeTimers();
-    try {
-      const s = createTransitionRig();
-      act(() => void s.bind([{ id: 'a', x: 0 }]));
-      const before = vi.getTimerCount();
-      act(() => {
-        const t = s.bind([{ id: 'a', x: 50 }]).transition().delay(() => {
-          t.interrupt();
-          return 60_000;
-        });
-        void t.end();
+  it('leaves no animation waiting out the delay', () => {
+    const s = createTransitionRig();
+    act(() => void s.bind([{ id: 'a', x: 0 }]));
+    act(() => {
+      const t = s.bind([{ id: 'a', x: 50 }]).transition().delay(() => {
+        t.interrupt();
+        return 60_000;
       });
-      expect(vi.getTimerCount()).toBe(before);
-    } finally {
-      vi.useRealTimers();
-    }
+      void t.end();
+    });
+    expect(s.animator().isActive()).toBe(false);
   });
 });
 
