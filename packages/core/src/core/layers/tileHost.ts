@@ -123,9 +123,9 @@ function refreshTileLayer(
   return layer;
 }
 
-function bakeWithoutBackdrop(draw: Parameters<TileHost['layerFrame']>[4]): typeof draw {
+function bakeWithoutBackdrop(draw: Parameters<TileHost['layerFrame']>[4], inPlane: LayerDims['inPlane']): typeof draw {
   return (view, dims) => {
-    const commands = draw(view, dims);
+    const commands = draw(view, inPlane === undefined ? dims : { ...dims, inPlane });
     if (needsBackdrop(commands)) throw NEEDS_BACKDROP;
     return commands;
   };
@@ -206,7 +206,7 @@ export function createTileHost(
       const ms = Math.max(0, share.ms - (t0 - frameStart));
       // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
       const spent = share.paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
-      const bakeDraw = bakeWithoutBackdrop(draw);
+      const bakeDraw = bakeWithoutBackdrop(draw, dims.inPlane);
       const bakedBefore = stats.baked;
       const bake = (key: PlaneTileKey) => {
         const b0 = clock();
