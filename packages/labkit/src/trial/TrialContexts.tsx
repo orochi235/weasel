@@ -1,4 +1,3 @@
-import type { LabStore } from '../state/store';
 import type { createPointerStore } from '@weasel-js/core';
 import {
   type ContextType,
@@ -19,6 +18,7 @@ import {
 import { TrialClockContext, TrialRootContext } from '../clock/contexts';
 import type { Instrument } from '../instrument/types';
 import { TrialIdProvider, type TrialWriters } from '../state/context';
+import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { LoupeDropper } from './LoupeDropper';
 import { type LoupeSwitch, LoupeSwitchContext } from './loupeSwitch';

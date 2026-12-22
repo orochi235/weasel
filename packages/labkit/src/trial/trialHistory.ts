@@ -106,17 +106,31 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
     redo: () => latest.current?.redo(),
     record: (op, label) => latest.current?.record(op, label),
     subscribe: changes.subscribe,
-    get undoStamp() { return latest.current?.undoStamp?.bind(latest.current); },
-    get redoStamp() { return latest.current?.redoStamp?.bind(latest.current); },
-    get dropRedo() { return latest.current?.dropRedo?.bind(latest.current); },
-    get clear() { return latest.current?.clear?.bind(latest.current); },
-    get batch() { return latest.current?.batch?.bind(latest.current); },
-    get serialize() { return latest.current?.serialize?.bind(latest.current); },
-    get restore() { return latest.current?.restore?.bind(latest.current); },
+    get undoStamp() {
+      return latest.current?.undoStamp?.bind(latest.current);
+    },
+    get redoStamp() {
+      return latest.current?.redoStamp?.bind(latest.current);
+    },
+    get dropRedo() {
+      return latest.current?.dropRedo?.bind(latest.current);
+    },
+    get clear() {
+      return latest.current?.clear?.bind(latest.current);
+    },
+    get batch() {
+      return latest.current?.batch?.bind(latest.current);
+    },
+    get serialize() {
+      return latest.current?.serialize?.bind(latest.current);
+    },
+    get restore() {
+      return latest.current?.restore?.bind(latest.current);
+    },
   }));
   const enabled = source !== null;
   useInsertionEffect(() => {
-    if (enabled) return mount?.(proxy);
+    return enabled ? mount?.(proxy) : undefined;
   }, [enabled, mount, proxy]);
   useLayoutEffect(() => {
     const release = source?.subscribe(changes.emit);
@@ -136,16 +150,21 @@ export function useMountedHistory(): MountedTrialHistory {
   const [slot] = useState(() => createClaims<TrialHistorySource>());
   const mount = useCallback<MountTrialHistory>((source) => slot.claim(source).release, [slot]);
   const current = useCallback(() => slot.current() ?? null, [slot]);
-  const subscribeSlot = useCallback((listener: () => void) => {
-    let active = true;
-    const release = slot.subscribe(() => queueMicrotask(() => {
-      if (active) listener();
-    }));
-    return () => {
-      active = false;
-      release();
-    };
-  }, [slot]);
+  const subscribeSlot = useCallback(
+    (listener: () => void) => {
+      let active = true;
+      const release = slot.subscribe(() =>
+        queueMicrotask(() => {
+          if (active) listener();
+        }),
+      );
+      return () => {
+        active = false;
+        release();
+      };
+    },
+    [slot],
+  );
   const history = useSyncExternalStore(subscribeSlot, current, current);
   const subscribe = useMemo(
     () => (history ? (listener: () => void) => history.subscribe(listener) : NO_SUBSCRIBE),

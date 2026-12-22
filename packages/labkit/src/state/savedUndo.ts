@@ -1,11 +1,11 @@
-import { getOwn, isPlainObject } from '@weasel-js/registry';
-import type { TrialSettings } from '../trial/trialEdit';
 import type {
   History,
   SerializedHistory,
   SerializedHistoryEntry,
   SerializedOp,
 } from '@weasel-js/core';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
+import type { TrialSettings } from '../trial/trialEdit';
 import {
   TRIAL_EDIT_OP,
   TRIAL_GUIDES_OP,
@@ -79,8 +79,8 @@ export function withoutSessionSteps<T extends SerializedHistory>(saved: T): T {
   };
 }
 
-function readSettings(value: unknown): TrialSettings | undefined {
-  if (!isPlainObject(value) || !Object.hasOwn(value, 'config')) return undefined;
+function readSettings(value: Record<string, unknown> | undefined): TrialSettings | undefined {
+  if (!value || !Object.hasOwn(value, 'config')) return undefined;
   const auto = getOwn(value, 'auto');
   if (auto !== undefined && (!Array.isArray(auto) || auto.some((path) => typeof path !== 'string')))
     return undefined;
@@ -93,18 +93,24 @@ export function readSavedTrialEdit(value: unknown): TrialEditArgs | null {
   const fields = getOwn(value, 'fields');
   const rawBefore = getOwn(value, 'before');
   const rawAfter = getOwn(value, 'after');
+  if (!isPlainObject(rawBefore)) return null;
+  const afterRecord = isPlainObject(rawAfter) ? rawAfter : undefined;
   const before = readSettings(rawBefore);
-  const after = readSettings(rawAfter);
+  const after = readSettings(afterRecord);
   if (!before || (rawAfter !== undefined && !after)) return null;
   if (fields === 'edit') {
     return {
       fields,
       before: { ...before, state: getOwn(rawBefore, 'state') },
-      ...(after ? { after: { ...after, state: getOwn(rawAfter, 'state') } } : {}),
+      ...(after ? { after: { ...after, state: getOwn(afterRecord, 'state') } } : {}),
     };
   }
-  if (fields !== 'settings' || Object.hasOwn(rawBefore as object, 'state') ||
-      (after && Object.hasOwn(rawAfter as object, 'state'))) return null;
+  if (
+    fields !== 'settings' ||
+    Object.hasOwn(rawBefore, 'state') ||
+    (afterRecord && Object.hasOwn(afterRecord, 'state'))
+  )
+    return null;
   return { fields, before, ...(after ? { after } : {}) };
 }
 
@@ -114,7 +120,9 @@ function withEditStates(
   map: (state: unknown, config: unknown) => unknown,
 ): SerializedHistory {
   const side = <T extends TrialEditArgs['before'] | undefined>(value: T): T =>
-    value && 'state' in value && value.state !== undefined ? { ...value, state: map(value.state, value.config) } : value;
+    value && 'state' in value && value.state !== undefined
+      ? { ...value, state: map(value.state, value.config) }
+      : value;
   return withTrialEdits(saved, (args) => (args.fields === 'edit' ? withSides(args, side) : args));
 }
 

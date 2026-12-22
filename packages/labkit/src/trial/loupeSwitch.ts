@@ -104,7 +104,7 @@ export function useLoupeSwitch(): { loupeSwitch: LoupeSwitch; loupeBindings?: Lo
   );
   const toggle = useCallback(() => lab.setOn(!lab.on()), [lab]);
   const toggleDropper = useCallback(
-    () => setArmed((current) => current ? null : { lab, generation: generationOf() }),
+    () => setArmed((current) => (current ? null : { lab, generation: generationOf() })),
     [lab, generationOf],
   );
   const loupeBindings = useMemo(

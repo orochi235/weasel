@@ -83,8 +83,9 @@ export function trialEditOf(
   store: LabStore,
   codec?: TrialStateCodec,
 ): Op {
-  const args: TrialEditArgs = fields === 'edit'
-    ? { fields, before: copyEdit(readTrialEdit(record), codec) }
-    : { fields, before: copySettings(readTrialSettings(record)) };
+  const args: TrialEditArgs =
+    fields === 'edit'
+      ? { fields, before: copyEdit(readTrialEdit(record), codec) }
+      : { fields, before: copySettings(readTrialSettings(record)) };
   return trialEditOp(args, store, record.id, codec);
 }

@@ -1,9 +1,9 @@
-import { readSavedTrialEdit } from '../state/savedUndo';
 import { type Op, useLatest } from '@weasel-js/core';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'zustand/react';
 import type { Instrument } from '../instrument/types';
 import { undoCapability } from '../instrument/undo';
+import { readSavedTrialEdit } from '../state/savedUndo';
 import type { LabStore } from '../state/store';
 import { onTrialRestart } from '../state/trialRestarts';
 import type { TrialRecord } from '../state/types';

@@ -66,7 +66,8 @@ function openingConfig(
   const config = seeded.pinned.length
     ? fillConfigDefaults(seeded.config, defaults, schema?.group)
     : defaults;
-  const pinned = (path: string) => seeded.pinned.some((s) => s === path || s.startsWith(`${path}.`));
+  const pinned = (path: string) =>
+    seeded.pinned.some((s) => s === path || s.startsWith(`${path}.`));
   const defaultAuto = schema ? startAutoPathsOf(schema).filter((path) => !pinned(path)) : [];
   return { config, autoPaths: [...new Set([...defaultAuto, ...seeded.auto, ...autoSeed])], seeded };
 }
