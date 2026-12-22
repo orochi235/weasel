@@ -65,3 +65,15 @@ it('keeps placement finite during scale-in at zero', () => {
   const point = clientToBlock({ x: 40, y: 30 }, blockFrame(host));
   expect(Number.isFinite(point.x) && Number.isFinite(point.y)).toBe(true);
 });
+
+it.each(['', 'transform: scaleX(-1)'])('inverts offsets in a foreignObject its viewBox enlarges, under "%s"', (style) => {
+  const outer = hostWith('position: relative');
+  outer.innerHTML = `<svg width="400" height="400" viewBox="0 0 200 200"><foreignObject width="200" height="200">
+    <div style="position: relative; width: 100px; height: 80px; ${style}">
+      <div style="position: absolute; left: 40px; top: 30px; width: 0; height: 0"></div>
+    </div></foreignObject></svg>`;
+  const child = outer.querySelector<HTMLElement>('foreignObject > div > div')!;
+  const position = clientToBlock(child.getBoundingClientRect(), blockFrame(child.parentElement!, child));
+  expect(position.x).toBeCloseTo(40);
+  expect(position.y).toBeCloseTo(30);
+});

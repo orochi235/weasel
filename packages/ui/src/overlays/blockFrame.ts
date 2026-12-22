@@ -67,10 +67,13 @@ function drawnFrame(block: HTMLElement): BlockFrame {
   const rect = realRect(block);
   const matrix = drawnTransform(block);
   const zoom = cssZoomOf(block);
-  const scaleX = (matrix?.a ?? 1) * zoom;
-  const scaleY = (matrix?.d ?? 1) * zoom;
   const skewX = (matrix?.c ?? 0) * zoom;
   const skewY = (matrix?.b ?? 0) * zoom;
+  const upright = skewX === 0 && skewY === 0;
+  const styledX = (matrix?.a ?? 1) * zoom;
+  const styledY = (matrix?.d ?? 1) * zoom;
+  const scaleX = upright ? drawnScale(styledX, rect.width, block.offsetWidth) : styledX;
+  const scaleY = upright ? drawnScale(styledY, rect.height, block.offsetHeight) : styledY;
   const insetLeft = block.clientLeft - block.scrollLeft;
   const insetTop = block.clientTop - block.scrollTop;
   if (scaleX * scaleY === skewX * skewY) return { ...UNSCALED, left: rect.left, top: rect.top, insetLeft, insetTop };
@@ -115,6 +118,15 @@ function drawnTransform(block: Element): DOMMatrix | undefined {
 function cssZoomOf(el: Element): number {
   const reported = 'currentCSSZoom' in el ? el.currentCSSZoom : undefined;
   return typeof reported === 'number' && reported > 0 ? reported : 1;
+}
+
+/**
+ * The scale an unrotated box is drawn at: `styled`, what its styles compose to, unless its drawn size contradicts that
+ * by more than `offsetWidth`'s rounding. An SVG `viewBox` around a `foreignObject` resizes it with no style to read.
+ */
+function drawnScale(styled: number, drawn: number, own: number): number {
+  const agrees = Math.abs(drawn - Math.abs(styled) * own) < Math.max(1, Math.abs(styled));
+  return agrees || styled === 0 || !(own > 0 && drawn > 0) ? styled : Math.sign(styled) * (drawn / own);
 }
 
 // offsetWidth is rounded to a whole px, so an unscaled box 300.4px wide reads as drawn at 0.9987. A box drawn at no
