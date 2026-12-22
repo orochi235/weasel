@@ -53,3 +53,12 @@ describe('meshStops', () => {
 it.each(['rgb', 'oklab'] as const)('preserves %s interpolation in a converted mesh', (space) => {
   expect(meshFromStops([{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }], space).interpolate).toBe(space);
 });
+
+it('keeps the left color first at a hard edge when both patches walk backward', () => {
+  const mesh = meshFromStops([{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }]);
+  const patches = mesh.patches.map((patch) => ({
+    ...patch,
+    points: [...patch.points.slice(0, 4).reverse(), ...patch.points.slice(4).reverse()],
+  }));
+  expect(meshStops({ ...mesh, patches })).toEqual([{ offset: 0.5, color: '#ff0000' }, { offset: 0.5, color: '#0000ff' }]);
+});

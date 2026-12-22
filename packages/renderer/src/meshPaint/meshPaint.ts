@@ -187,7 +187,10 @@ export function meshStops(mesh: MeshGradientPaint): GradStop[] {
   const placed: (GradStop & { side: number })[] = [];
   const seen = new Set<string>();
   for (const patch of valid) {
-    for (const [side, point, color] of [[0, patch.points[0], patch.colors[0]], [1, patch.points[3], patch.colors[1]]] as const) {
+    const start = patch.points[0];
+    const end = patch.points[3];
+    const startSide = start.x > end.x ? 1 : 0;
+    for (const [side, point, color] of [[startSide, start, patch.colors[0]], [1 - startSide, end, patch.colors[1]]] as const) {
       const offset = offsetOf(point.x);
       const key = `${offset} ${color}`;
       if (seen.has(key)) continue;
