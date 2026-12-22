@@ -337,7 +337,8 @@ export interface ControlMatchers {
 /** Storybook's rule: a string arg with no control or options whose name matches `color` gets a color picker. */
 function matched(key: string, value: unknown, argType: ArgType | undefined, matchers: ControlMatchers): Leaf | null {
   if (typeof value !== 'string' || argType?.control !== undefined || (argType?.options?.length ?? 0) > 0) return null;
-  return matchers.color?.test(key) ? f.color(value) : null;
+  const color = matchers.color;
+  return color && new RegExp(color.source, color.flags).test(key) ? f.color(value) : null;
 }
 
 /**
