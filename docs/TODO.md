@@ -872,6 +872,19 @@ these entries are what is left of them.
 
 Defects a triage pass found too big for one fix run, each with the scour defects it answers for.
 
+- **(P2) [agent] Pick inside nested isolated groups by the chain of composites they land through (scour
+  renderer.draw.effects D23, D27).** `composeMapping` collapses enclosing isolated groups into one matrix and one alpha,
+  but what is drawn is a chain (per level: 0 stays 0, matrix, clamp, opacity), so intermediate clamps are lost (D23) and
+  `outer.alpha * inner.alpha` moves the inner opacity past the outer matrix's alpha row and bias (D27). Make
+  `IdFrame.owed` an ordered list of levels, and have one evaluator per language, shared by the id output
+  (shaders/idOutput.ts, `weasel_out`) and both id composites, apply each level in turn. Fold two levels on the CPU only
+  where exact (identity inner matrix folds into the outer matrix's alpha column scaled by the inner opacity; identity
+  outer matrix multiplies its opacity onto the inner), and decide what happens past the levels a uniform array holds.
+  Replace the idFrame.test.ts case that pins the collapsed form. Adds uniforms and fragment work to every id-writing
+  program, so it ships with before/after numbers for ordinary and id frames. Closes when a property test over random
+  nests of isolated groups with alpha matrices, biases, and opacities claims an id exactly where the drawn alpha reaches
+  minAlpha, on both backends.
+
 - **(P2) [agent] Scope a paint kind's shader programs to its registration (scour renderer.paints D34, D35).** Program
   ids are one global table, so a kind and the override covering it cannot each keep their own source for an id. Reachable
   today: kind k declares `p:A`, an override declares `p:B`, the app calls `registerProgram('p', B)`, and disposing the
