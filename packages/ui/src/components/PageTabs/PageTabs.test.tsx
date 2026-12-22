@@ -258,9 +258,8 @@ describe('PageTabs', () => {
 
 describe('PageTabs drop line', () => {
   it('lights the edge a tab is dropped against on its reading side, in either direction', () => {
-    expect(rule('.strip .dropBefore')).toBe('box-shadow: inset 2px 0 0 var(--wzl-accent);');
-    expect(rule('.strip .dropAfter')).toBe('box-shadow: inset -2px 0 0 var(--wzl-accent);');
-    expect(rule('.strip:dir(rtl) .dropBefore')).toBe('box-shadow: inset -2px 0 0 var(--wzl-accent);');
-    expect(rule('.strip:dir(rtl) .dropAfter')).toBe('box-shadow: inset 2px 0 0 var(--wzl-accent);');
+    expect(rule('.strip .dropBefore::before')).toBe('border-inline-start: 2px solid var(--wzl-accent);');
+    expect(rule('.strip .dropAfter::before')).toBe('border-inline-end: 2px solid var(--wzl-accent);');
+    expect(rule('.strip :is(.dropBefore, .dropAfter)::before')).toContain('border-color: Highlight;');
   });
 });

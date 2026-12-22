@@ -10,6 +10,8 @@ import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/b
 import { useDisabled, type DisableableProps } from '../Disabled';
 import type { ListOption } from '../listOption';
 
+const EMPTY_ENTRIES: readonly MenuEntry[] = [];
+
 /** One row in a {@link MenuButton}'s list: a {@link ListOption} whose label is text, since a row is named and typed
  *  against its label, and which draws no glyph. */
 export type MenuButtonItem<T extends string = string> = Omit<ListOption<T>, 'label' | 'icon' | 'textValue'> & {
@@ -78,19 +80,8 @@ export function MenuButton<T extends string = string>({
 }: MenuButtonProps<T>) {
   const off = useDisabled({ disabled, disabledReason }).disabled;
   const held = useButtonAccess({ disabled, disabledReason, holdsValue: current === true }).state !== 'enabled';
-  const trigger = useMenuTrigger(portalContainer, held);
   // A row runs the `onAction` of the latest render, not the one the menu opened under.
   const latestAction = useLatest(onAction);
-  const triggerButtonRef = trigger.button;
-  const setButton = useCallback(
-    (el: HTMLButtonElement | null) => {
-      triggerButtonRef.current = el;
-      if (!el) return undefined;
-      const detach = attachRef(ref, el);
-      return () => { triggerButtonRef.current = null; detach(); };
-    },
-    [triggerButtonRef, ref],
-  );
   const fromItems = useMemo(
     (): MenuEntry[] | null => items ? items.map((item) => ({
       kind: 'item',
@@ -106,8 +97,19 @@ export function MenuButton<T extends string = string>({
     })) : null,
     [items, latestAction],
   );
-  const build = (): ReadonlyArray<MenuEntry> =>
-    typeof entries === 'function' ? entries() : entries ?? fromItems ?? [];
+  const staticEntries = typeof entries === 'function' ? undefined : entries ?? fromItems ?? EMPTY_ENTRIES;
+  const trigger = useMenuTrigger(portalContainer, held, staticEntries);
+  const triggerButtonRef = trigger.button;
+  const setButton = useCallback(
+    (el: HTMLButtonElement | null) => {
+      triggerButtonRef.current = el;
+      if (!el) return undefined;
+      const detach = attachRef(ref, el);
+      return () => { triggerButtonRef.current = null; detach(); };
+    },
+    [triggerButtonRef, ref],
+  );
+  const build = (): ReadonlyArray<MenuEntry> => typeof entries === 'function' ? entries() : staticEntries ?? EMPTY_ENTRIES;
   return (
     <>
       {trigger.anchor}

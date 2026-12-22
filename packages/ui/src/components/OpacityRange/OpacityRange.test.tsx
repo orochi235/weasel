@@ -44,6 +44,18 @@ describeEditProtocol<number>('OpacityRange', {
 });
 
 describe('OpacityRange', () => {
+  it('clears a commit-only draft when the owner changes alpha within the same percent', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<OpacityRange aria-label="Fill" value={127 / 255} onChange={onChange} />);
+    fireEvent.pointerDown(range());
+    slide(70);
+    expect(range().value).toBe('70');
+    rerender(<OpacityRange aria-label="Fill" value={128 / 255} onChange={onChange} />);
+    expect(range().value).toBe('50');
+    fireEvent.pointerUp(range());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('shows the drag in its readout and commits the alpha once at the end', () => {
     const onChange = vi.fn();
     const { container } = render(<OpacityRange aria-label="Fill" value={0.4} onChange={onChange} />);
@@ -79,15 +91,15 @@ describe('OpacityRange', () => {
     expect(range()).toHaveClass(s.range!);
     expect(range()).toHaveAttribute('data-disabled');
     for (const part of ['-webkit-slider-runnable-track', '-moz-range-track', '-webkit-slider-thumb', '-moz-range-thumb']) {
-      expect(css).toContain(`.range:is(:disabled, [data-disabled])::${part}`);
+      expect(css).toContain(`.range:is(:disabled, [data-disabled], [aria-readonly="true"])::${part}`);
     }
   });
 
   it('takes the accent fill off a dead range, and the bevel off its thumb', () => {
     const rule = (sel: string): string | undefined => css.split(`${sel} {`)[1]?.split('}')[0];
-    expect(rule('.range:is(:disabled, [data-disabled])')).toContain('--wzl-range-bg: transparent;');
+    expect(rule('.range:is(:disabled, [data-disabled], [aria-readonly="true"])')).toContain('--wzl-range-bg: transparent;');
     for (const part of ['-webkit-slider-thumb', '-moz-range-thumb']) {
-      expect(rule(`.range:is(:disabled, [data-disabled])::${part}`)).toContain('box-shadow: none;');
+      expect(rule(`.range:is(:disabled, [data-disabled], [aria-readonly="true"])::${part}`)).toContain('box-shadow: none;');
     }
   });
 });

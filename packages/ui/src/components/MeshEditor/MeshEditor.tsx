@@ -23,11 +23,11 @@ const SPACE: EditPart<MeshGradientPaint, ColorSpace> = {
   write: (mesh, interpolate) => ({ ...mesh, interpolate }),
 };
 
-/** One corner's color, as an edit's part: gone once `mesh` changes how many patches it has. */
+/** One corner's color, as an edit's part: gone if the patch list shrinks. */
 function cornerPart(mesh: MeshGradientPaint, patchIndex: number, corner: number): EditPart<MeshGradientPaint, string> {
   const count = mesh.patches.length;
   return {
-    read: (now) => (now.patches.length === count ? now.patches[patchIndex]?.colors[corner] : undefined),
+    read: (now) => (now.patches.length >= count ? now.patches[patchIndex]?.colors[corner] : undefined),
     write: (now, color) => ({
       ...now,
       patches: now.patches.map((patch, i) => {
@@ -107,7 +107,8 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
   const access = useControlAccess(props);
   const { onInput, onChange, onCancel } = useHeldCallbacks(access)(props);
   // A commit-only caller sees the corner's draft in its patch's swatch too.
-  const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
+  const mesh = props.value.patches ? props.value : { ...props.value, patches: [] };
+  const { shown: value, edits } = useControlEdits<MeshGradientPaint>(mesh, {
     onInput: onInput && ((next) => onInput(asPaint(next))),
     onChange: (next) => onChange(asPaint(next)),
     onCancel,

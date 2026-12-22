@@ -101,6 +101,7 @@ export function DragPoint<V, P>({
   part,
   place,
   onStart,
+  onEnd,
 }: {
   at: OverlayPoint;
   label: string;
@@ -115,6 +116,7 @@ export function DragPoint<V, P>({
   place: (p: OverlayPoint, from: P) => P;
   /** A drag of this point began. */
   onStart?: () => void;
+  onEnd?: () => void;
 }): ReactElement {
   const overlay = useContext(OverlayContext);
   const hold = overlay?.hold;
@@ -135,12 +137,11 @@ export function DragPoint<V, P>({
       return { x, y };
     };
     // Where the pointer last was over the overlay, which a scroll moves under a still one.
-    let last = local(down);
-    // Where on the handle the press landed, so the point keeps that offset from the pointer.
-    const grab = { x: last.x - at.x, y: last.y - at.y };
+    const start = local(down);
+    let last = start;
     const placed = (p: { x: number; y: number }): P => {
       last = local(p);
-      return live.current.place({ x: last.x - grab.x, y: last.y - grab.y }, edit.from);
+      return live.current.place({ x: at.x + (last.x - start.x), y: at.y + (last.y - start.y) }, edit.from);
     };
     const letGo = holdPointer(element, event.pointerId);
     return editRun(edit, placed, {
@@ -149,7 +150,7 @@ export function DragPoint<V, P>({
         const now = local(up);
         return now.x === was.x && now.y === was.y ? null : placed(up);
       },
-      over: letGo,
+      over: () => { letGo(); onEnd?.(); },
     });
   };
   useLayoutEffect(() => { if (circle.current) overlay?.offered.set(circle.current, begin); });
