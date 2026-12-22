@@ -64,7 +64,11 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     return {
       size: desc.size, usage: desc.usage,
       destroy: () => { record.destroyed = true; },
-      mapAsync: () => (isLost || state.failMaps ? Promise.reject(new DOMException('lost', 'OperationError')) : Promise.resolve()),
+      mapAsync: () => {
+        if (record.destroyed) return Promise.reject(new DOMException('buffer destroyed', 'OperationError'));
+        if (isLost || state.failMaps) return Promise.reject(new DOMException('lost', 'OperationError'));
+        return Promise.resolve();
+      },
       getMappedRange: () => bytes,
       unmap: () => {},
     } as unknown as GPUBuffer;

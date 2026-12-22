@@ -78,3 +78,10 @@ it('expires the current texture on reconfiguration', () => {
   expect(fake.textures[0].destroyed).toBe(true);
   expect(fake.context.getCurrentTexture()).not.toBe(first);
 });
+
+it('rejects mapping a destroyed readback buffer', async () => {
+  const { device } = fakeGpuDevice();
+  const buffer = device.createBuffer({ size: 4, usage: 1 });
+  buffer.destroy();
+  await expect(buffer.mapAsync(1)).rejects.toMatchObject({ name: 'OperationError' });
+});
