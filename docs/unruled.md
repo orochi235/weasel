@@ -895,6 +895,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   text carries no language; a language's LangSys (`NLD `, `TRK `) no longer kerns a pair the default leaves unkerned.
   A script with no default LangSys takes one tagged `dflt`, as HarfBuzz does, and a GPOS whose languages alone name a
   `kern` feature kerns nothing from GPOS, so the legacy `kern` table is read.
+- 2026-12-22 (font, the fixer's call, scour fix 863): the outline parser refuses a CFF or CFF2 table if the
+  total size of the distinct Private DICT ranges it reads exceeds the table's byte length. GPOS kerning counts
+  every subtable that a glyph pair can visit against its existing work budget, including shared subtables reached
+  through distinct lookup indices. Exceeding that budget leaves kerning to the legacy table.
 - 2026-11-23 (font, audit round 80, the fixer's call): `gposPairKerning` stops reading a GPOS table once its
   `kern` features and LangSys tables have named more lookup and feature indexes than four per byte of the font, and
   answers `null`, so the face kerns from its legacy `kern` table, rather than refusing the face; a damaged GPOS

@@ -237,6 +237,14 @@ describe('outline registry', () => {
       expect(glyphOutline('Open', 400, 'normal', 65)).toBe('M0 0L0.5-0.7L1 0Z');
     });
 
+    it('preserves a compact implicit line after a rewritten relative move', async () => {
+      const parser: OutlineParser = async (bytes) => ({ ...await openParser(bytes), glyphD: () => 'M0 0L1 0m1 0.0.5 1' });
+      registerFontOutlines('Compact', {}, new ArrayBuffer(4), { parser });
+      glyphOutline('Compact', 400, 'normal', 65);
+      await settle();
+      expect(glyphOutline('Compact', 400, 'normal', 65)).toBe('M0 0L1 0Zm2 0 .5 1Z');
+    });
+
     it('closes every contour, not just the last', async () => {
       registerFontOutlines('Two', {}, new ArrayBuffer(4), { parser: twoContourParser });
       glyphOutline('Two', 400, 'normal', 65);

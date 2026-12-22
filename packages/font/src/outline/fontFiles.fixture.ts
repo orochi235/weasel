@@ -111,10 +111,12 @@ export function dataFork(resources: ReadonlyArray<{ type: string; data: Uint8Arr
   view.setUint32(8, dataLength);
   view.setUint32(12, mapLength);
 
-  const dataAt = new Map<Uint8Array, number>();
+  const byType = new Map<string, number[]>();
   let cursor = 0;
   for (const r of resources) {
-    dataAt.set(r.data, cursor);
+    const offsets = byType.get(r.type) ?? [];
+    offsets.push(cursor);
+    byType.set(r.type, offsets);
     view.setUint32(dataOffset + cursor, r.data.length);
     bytes.set(r.data, dataOffset + cursor + 4);
     cursor += 4 + r.data.length;
@@ -126,21 +128,20 @@ export function dataFork(resources: ReadonlyArray<{ type: string; data: Uint8Arr
   view.setUint16(typeListAt, types.length - 1);
   let refAt = typeList;
   types.forEach((type, t) => {
-    const mine = resources.filter((r) => r.type === type);
+    const offsets = byType.get(type)!;
     const entry = typeListAt + 2 + t * 8;
     [...type].forEach((ch, i) => view.setUint8(entry + i, ch.charCodeAt(0)));
-    view.setUint16(entry + 4, mine.length - 1);
+    view.setUint16(entry + 4, offsets.length - 1);
     view.setUint16(entry + 6, refAt);
-    mine.forEach((r, i) => {
+    offsets.forEach((off, i) => {
       const ref = typeListAt + refAt + i * 12;
       view.setUint16(ref, 128 + i);
       view.setUint16(ref + 2, 0xffff);
-      const off = dataAt.get(r.data)!;
       view.setUint8(ref + 5, (off >> 16) & 0xff);
       view.setUint8(ref + 6, (off >> 8) & 0xff);
       view.setUint8(ref + 7, off & 0xff);
     });
-    refAt += mine.length * 12;
+    refAt += offsets.length * 12;
   });
   return out;
 }

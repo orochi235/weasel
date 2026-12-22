@@ -251,3 +251,56 @@ describe('a GPOS whose tables share one long list', () => {
     expect(gposPairKerning(sfntWithGpos(gpos))).toBeNull();
   });
 });
+
+it('does not follow a PairPos extension into bytes beyond the GPOS directory length', () => {
+  const bytes = sfntWithGpos([...kernExtension(8), ...pairPos(2, -50)]);
+  const view = new DataView(bytes);
+  view.setUint32(24, view.getUint32(24) - pairPos(2, -50).length);
+  expect(gposPairKerning(bytes)?.(1, 2) ?? 0).toBe(0);
+});
+
+it('applies GDEF mark filtering to adjacent glyph pairs', () => {
+  const extension = kernExtension(8, 10);
+  const gpos = [...extension.slice(0, 36), ...u16(0), ...extension.slice(36), ...pairPos(2, -50)];
+  const gdef = [
+    ...u32(0x00010002), ...u16(14), ...u16(0), ...u16(0), ...u16(22), ...u16(30),
+    ...u16(1), ...u16(2), ...u16(1), ...u16(3),
+    ...u16(1), ...u16(2), ...u16(1), ...u16(1),
+    ...u16(1), ...u16(1), ...u32(8),
+    ...u16(1), ...u16(1), ...u16(2),
+  ];
+  const offset = 44;
+  const bytes = new Uint8Array(offset + gpos.length + gdef.length);
+  bytes.set(new Uint8Array(sfntWithGpos(gpos)).subarray(0, 28));
+  bytes.set([0x47, 0x44, 0x45, 0x46], 28);
+  bytes.set(gpos, offset);
+  bytes.set(gdef, offset + gpos.length);
+  const view = new DataView(bytes.buffer);
+  view.setUint16(4, 2);
+  view.setUint32(20, offset);
+  view.setUint32(36, offset + gpos.length);
+  view.setUint32(40, gdef.length);
+
+  for (const [flags, expected] of [[8, 0], [0x100, -50], [0x200, 0], [0x210, -50]] as const) {
+    view.setUint16(offset + 30, flags);
+    expect(gposPairKerning(bytes.buffer)?.(1, 2)).toBe(expected);
+  }
+});
+
+it('takes the first matching feature substitution at the face coordinates', () => {
+  const base = [...kernExtension(8), ...pairPos(2, -50)];
+  const variations = [
+    ...u32(0x00010000), ...u32(2), ...u32(24), ...u32(38), ...u32(0), ...u32(54),
+    ...u16(1), ...u32(6), ...u16(1), ...u16(0), ...u16(8192), ...u16(16384),
+    ...u32(0x00010000), ...u16(1), ...u16(0), ...u32(12), ...u16(0), ...u16(0),
+    ...u32(0x00010000), ...u16(0),
+  ];
+  const bytes = sfntWithGpos([
+    ...u32(0x00010001), ...u16(0), ...u16(14), ...u16(28), ...u32(base.length + 4), ...base.slice(10), ...variations,
+  ]);
+  expect(gposPairKerning(bytes)?.(1, 2)).toBe(-50);
+  expect(gposPairKerning(bytes, null, [0.5])).toBeNull();
+  expect(gposPairKerning(bytes, null, [-0.5])?.(1, 2)).toBe(-50);
+  new DataView(bytes).setInt16(28 + base.length + 4 + 34, 0);
+  expect(gposPairKerning(bytes)).toBeNull();
+});

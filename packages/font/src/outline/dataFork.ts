@@ -36,7 +36,7 @@ export function isDataForkFont(bytes: ArrayBuffer): boolean {
   const dataLength = view.getUint32(8);
   const mapLength = view.getUint32(12);
   return dataOffset >= RESOURCE_HEADER_BYTES
-    && dataOffset + dataLength === mapOffset
+    && dataOffset + dataLength <= mapOffset
     && mapOffset + mapLength <= bytes.byteLength;
 }
 
@@ -84,13 +84,13 @@ export function sfntResources(bytes: ArrayBuffer): ArrayBuffer[] {
       if (offset + 4 > dataLength) throw truncated();
       if (seen.has(offset)) throw overlapping();
       seen.add(offset);
-      const start = dataOffset + offset + 4;
-      const length = view.getUint32(start - 4);
+      const start = dataOffset + offset;
+      const length = view.getUint32(start);
       if (offset + 4 + length > dataLength) throw truncated();
-      ranges.push([start, start + length]);
+      ranges.push([start, start + 4 + length]);
     }
   }
   const placed = [...ranges].sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < placed.length; i++) if (placed[i]![0] < placed[i - 1]![1]) throw overlapping();
-  return ranges.map(([start, end]) => bytes.slice(start, end));
+  return ranges.map(([start, end]) => bytes.slice(start + 4, end));
 }
