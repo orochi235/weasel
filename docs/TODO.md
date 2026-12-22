@@ -560,6 +560,17 @@ only story runner in the repo.
   page gets the edit within seconds rather than never. The cause needs the machine in that state.
   Closes when a capture of `fseventsd` in that state (a `sample` or `spindump`) names what holds it, or
   on 2026-12-31 with no sighting, delete it.
+- **(P2) [agent] [scour] A Pixels capture of a story in the workshop document renders at the story host's width, so
+  media queries, `vw`/`vh` and `innerWidth` answer the host box where the screen answers the workshop window.**
+  (2026-12-22; scour area forge.vite.capture, D51.) `render` (`packages/forge/src/vite/capture/browser.ts`) sizes the
+  page to the host box because the payload never carries the window's size. One change across forge.shell.loupe,
+  forge.vite.capture and forge.frame: `capturePayload.ts` sends `viewport` (the `innerWidth`/`innerHeight` of
+  `host.ownerDocument.defaultView`); `payload.ts` validates it and it joins the cache key; `browser.ts` sets the
+  page's viewport from it while the shot stays the `[data-fg-capture]` element at `box`; `capture.css` and
+  `CaptureView` are checked with a box larger than the viewport. An isolated story keeps its frame's own viewport
+  (`capture.css` relies on `100vh` being the box there), and `captureBoxFits`' device-pixel limit is restated for a
+  viewport and box that differ. Closes when a workshop story whose layout switches on a media query captures in the
+  layout the screen shows, with a test on a box wider than the viewport.
 
 ---
 
