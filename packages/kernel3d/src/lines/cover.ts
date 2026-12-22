@@ -93,9 +93,7 @@ export function drawLineSpans(gl: WebGL2RenderingContext, spans: readonly LineSp
   let ours = false;
   for (const s of spans) {
     if (!s.translucent) {
-      // With the host's test off nothing reads or writes the stencil, so turning it off is all of putting it back.
-      if (ours && host.test) writeHost(gl, host);
-      else if (ours) gl.disable(gl.STENCIL_TEST);
+      if (ours) writeHost(gl, host);
       ours = false;
       gl.drawArrays(gl.TRIANGLES, s.first, s.count);
       continue;
