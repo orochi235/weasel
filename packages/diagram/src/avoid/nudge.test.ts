@@ -76,6 +76,8 @@ describe('nudge', () => {
     ]);
     const own = nudge(routes(), 8, new ObstacleIndex([labelOf('r1')], 10, 4));
     expect(own.get('r1')![1]!.y).toBe(104);
+    const peer = nudge(routes(), 8, new ObstacleIndex([labelOf('r2')], 10, 0));
+    expect(peer.get('r1')![1]!.y).toBeLessThanOrEqual(102);
     const other = nudge(routes(), 8, new ObstacleIndex([labelOf('r9')], 10, 4));
     expect(other.get('r1')![1]!.y).toBeLessThanOrEqual(102);
   });
