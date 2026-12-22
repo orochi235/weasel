@@ -169,7 +169,10 @@ function buildScene<TData, TLayer extends string, TPose>(
   const { state, locks, reads } = doc;
   const notifier = createNotifier();
   const mode = createEditMode();
-  const poseWrites = createPoseWriteLog({ untracked: mode.untracked, changes: notifier, shown: (id) => shownNode(scene, id) });
+  const poseWrites = createPoseWriteLog({
+    untracked: mode.untracked, changes: notifier,
+    stored: (id) => state.nodes.get(id), shown: (id) => shownNode(scene, id),
+  });
   const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
