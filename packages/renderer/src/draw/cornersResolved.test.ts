@@ -27,6 +27,6 @@ describe('withCornersResolved', () => {
 it('requires a painted fill for path vertex colors', () => {
   type Colored = { kind: 'path'; path: PolygonPath; vertexColors: number[] };
   expectTypeOf<Colored>().not.toExtend<PathDrawCommand>();
-  expectTypeOf<Colored & { fill: {} }>().not.toExtend<PathDrawCommand>();
+  expectTypeOf<Colored & { fill: { paint?: undefined } }>().not.toExtend<PathDrawCommand>();
   expectTypeOf<Colored & { fill: { paint: { color: string } } }>().toExtend<PathDrawCommand>();
 });
