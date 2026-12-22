@@ -12,6 +12,7 @@ import {
   worldToLocal,
   type Affordance,
   type AffordanceRegion,
+  type ChromeState,
   type RectPose,
   type RenderLayer,
   type Vec2,
@@ -98,52 +99,55 @@ export function messageReach(m: SequenceGeometry['messages'][number]): Rect {
   return { x: left, y: top, width: right - left, height: y1 - top };
 }
 
-function region(id: string, r: Rect, placed: PlacedSequence, scratch: SequenceScratch, cursor: string): AffordanceRegion {
+function region(id: string, r: Rect, offset: Vec2, scratch: SequenceScratch, cursor: string): AffordanceRegion {
   return {
-    id, targetId: placed.id,
-    shape: { kind: 'rect', x: placed.pose.x + r.x, y: placed.pose.y + r.y, width: r.width, height: r.height },
+    id, targetId: scratch.root,
+    shape: { kind: 'rect', x: offset.x + r.x, y: offset.y + r.y, width: r.width, height: r.height },
     cursor: cursor as never,
     strength: 'exclusive', claimedKinds: ['pointer'], bind: () => ({ initialScratch: scratch }),
   };
 }
 
 /** The regions for heads and rows, and the ones for message ends, which win wherever they overlap the rest. */
-function regionsOf(all: readonly PlacedSequence[]): { parts: AffordanceRegion[]; ends: AffordanceRegion[] } {
+function regionsOf(all: readonly PlacedSequence[], state: ChromeState): { parts: AffordanceRegion[]; ends: AffordanceRegion[] } {
   const parts: AffordanceRegion[] = [];
   const ends: AffordanceRegion[] = [];
   for (const placed of all) {
     const { id: root, geometry } = placed;
+    const origin = placed.toWorld(0, 0);
+    const offset = worldToLocal(targetTransformOf(state.boundsOf(root)), origin.x, origin.y);
+    if (offset === null) continue;
     const base = { targetId: root, root };
-    for (const h of geometry.heads) parts.push(region(`${root}/head:${h.id}`, h.box, placed, { ...base, part: 'head', id: h.id }, 'ew-resize'));
-    for (const m of geometry.marks ?? []) parts.push(region(`${root}/${m.id}`, m.grip, placed, { ...base, part: 'mark', id: m.id }, 'default'));
-    for (const b of geometry.boxes ?? []) parts.push(region(`${root}/box:${b.id}`, b.grip, placed, { ...base, part: 'box', id: b.id }, 'default'));
-    for (const f of geometry.fragments ?? []) parts.push(region(`${root}/frag:${f.id}`, f.grip, placed, { ...base, part: 'step', id: f.id }, 'ns-resize'));
-    for (const n of geometry.notes) parts.push(region(`${root}/note:${n.id}`, n.box, placed, { ...base, part: 'step', id: n.id }, 'ns-resize'));
+    for (const h of geometry.heads) parts.push(region(`${root}/head:${h.id}`, h.box, offset, { ...base, part: 'head', id: h.id }, 'ew-resize'));
+    for (const m of geometry.marks ?? []) parts.push(region(`${root}/${m.id}`, m.grip, offset, { ...base, part: 'mark', id: m.id }, 'default'));
+    for (const b of geometry.boxes ?? []) parts.push(region(`${root}/box:${b.id}`, b.grip, offset, { ...base, part: 'box', id: b.id }, 'default'));
+    for (const f of geometry.fragments ?? []) parts.push(region(`${root}/frag:${f.id}`, f.grip, offset, { ...base, part: 'step', id: f.id }, 'ns-resize'));
+    for (const n of geometry.notes) parts.push(region(`${root}/note:${n.id}`, n.box, offset, { ...base, part: 'step', id: n.id }, 'ns-resize'));
     for (const m of geometry.messages) {
-      parts.push(region(`${root}/msg:${m.id}`, messageReach(m), placed, { ...base, part: 'step', id: m.id }, 'ns-resize'));
+      parts.push(region(`${root}/msg:${m.id}`, messageReach(m), offset, { ...base, part: 'step', id: m.id }, 'ns-resize'));
       const at = [['from', m.x1, m.y], ['to', m.x2, m.loopY ?? m.y]] as const;
       for (const [end, x, y] of at) {
         const r = { x: x - END, y: y - END, width: END * 2, height: END * 2 };
-        ends.push(region(`${root}/msg:${m.id}/${end}`, r, placed, { ...base, part: 'end', id: m.id, end }, 'crosshair'));
+        ends.push(region(`${root}/msg:${m.id}/${end}`, r, offset, { ...base, part: 'end', id: m.id, end }, 'crosshair'));
       }
     }
   }
   return { parts, ends };
 }
 
-const indexOf = createPart((scene: AnyScene): () => { parts: AffordanceRegion[]; ends: AffordanceRegion[] } | null =>
+const indexOf = createPart((scene: AnyScene): () => PlacedSequence[] | null =>
   keyedIndex(
     () => (typeof scene.getVersion === 'function' ? [scene.getVersion()] : undefined),
-    () => regionsOf(placedSequences(scene)),
+    () => placedSequences(scene),
   ));
 
-function regionsIn(scene: AnyScene) {
-  return indexOf(scene)() ?? regionsOf(placedSequences(scene));
+function regionsIn(scene: AnyScene, state: ChromeState) {
+  return regionsOf(indexOf(scene)() ?? placedSequences(scene), state);
 }
 
 /** The composed layer, for `CanvasExtensionApi.registerLayer`. Register it last: the last registered is hit first. */
 export function createSequenceLayer(scene: AnyScene): RenderLayer<unknown> {
-  const parts: Affordance = { id: SEQUENCE_LAYER_ID, regions: () => regionsIn(scene).parts };
-  const ends: Affordance = { id: `${SEQUENCE_LAYER_ID}-ends`, regions: () => regionsIn(scene).ends };
+  const parts: Affordance = { id: SEQUENCE_LAYER_ID, regions: (state) => regionsIn(scene, state).parts };
+  const ends: Affordance = { id: `${SEQUENCE_LAYER_ID}-ends`, regions: (state) => regionsIn(scene, state).ends };
   return composeAffordanceLayer(SEQUENCE_LAYER_ID, 'Sequence diagram parts', [parts, ends]) as unknown as RenderLayer<unknown>;
 }
