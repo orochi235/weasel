@@ -32,7 +32,7 @@
 }
 
 .strip .tab[data-selected]::after {
-  top: -1px;
+  top: 0;
   bottom: auto;
 }
 
