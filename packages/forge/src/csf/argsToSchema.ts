@@ -3,7 +3,7 @@ import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { portSafePart } from './portSafe';
+import { portSafePart, withUnsent } from './portSafe';
 
 /** Storybook's conditional control: shown only while an arg, or a global, meets the test. */
 export type ArgCondition = ({ arg: string } | { global: string }) & {
@@ -355,9 +355,10 @@ export function argsToSchema(
   const choices = argChoices(argTypes);
   const read: ArgReader = (config, arg, trialId) => {
     const own = local?.(config, trialId);
-    if (own && Object.hasOwn(own, arg)) return own[arg];
+    if (own && Object.hasOwn(own, arg)) return getOwn(own, arg);
     const held = getOwn(config, arg);
-    return held === undefined ? getOwn(args, arg) : choiceValue(getOwn(choices, arg), held);
+    const original = getOwn(args, arg);
+    return held === undefined ? original : withUnsent(choiceValue(getOwn(choices, arg), held), original);
   };
   for (const key of new Set([...Object.keys(args), ...Object.keys(argTypes)])) {
     const has = Object.hasOwn(args, key);
