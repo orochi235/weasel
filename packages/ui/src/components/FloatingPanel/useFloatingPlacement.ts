@@ -26,7 +26,7 @@ export interface FloatingPlacementOptions {
   placement: FloatingPlacement;
   /** Called once per drag, on release, with where the drag left it. */
   onPlacementChange: (next: FloatingPlacement) => void;
-  /** Corners that may capture it. Default: all four. */
+  /** Corners that may capture it; an empty list, none. Default: all four. */
   snapCorners?: readonly Corner[];
   /** Pixels in from a corner when snapped. Default windease's `DEFAULT_INSET`. */
   inset?: number;
