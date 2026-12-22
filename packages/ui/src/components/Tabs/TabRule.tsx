@@ -22,7 +22,7 @@ export function ruleSideAt(run: TrackRun, g: number): 1 | -1 {
 
 /** Path data for the rule along `run`, `half` px to the inside of the bend: in pieces that change side where an
  *  S-shaped run's bend does, so each stretch lies under the tabs on it. */
-export function ruleLineD(run: TrackRun, half: number): string {
+export function ruleLineD(run: TrackRun, half: number, start = 0, end = run.length): string {
   const steps = Math.max(1, Math.ceil(run.length / 4));
   const pieces: string[] = [];
   let from = 0;
@@ -31,7 +31,9 @@ export function ruleLineD(run: TrackRun, half: number): string {
     const next = i === steps ? side : ruleSideAt(run, (i + 0.5) / steps);
     if (next === side && i < steps) continue;
     const to = (run.length * i) / steps;
-    pieces.push(runStretchD(run, from, to, side * half));
+    const clippedFrom = Math.max(start, from);
+    const clippedTo = Math.min(end, to);
+    if (clippedTo > clippedFrom) pieces.push(runStretchD(run, clippedFrom, clippedTo, side * half));
     from = to;
     side = next;
   }
@@ -56,7 +58,7 @@ export const TabRule = forwardRef(function TabRule(
     const from = clamp(center - reach, 0, run.length);
     const to = clamp(center + reach, 0, run.length);
     // Laid half its own width onto the tabs' side, so it covers the rule and reads as part of the lit tab.
-    if (to > from) marker = runStretchD(run, from, to, ruleSideAt(run, place.at) * (half - 0.5));
+    if (to > from) marker = ruleLineD(run, half - 0.5, from, to);
   }
   return (
     <svg className={s.rule} aria-hidden="true" ref={ref}>
