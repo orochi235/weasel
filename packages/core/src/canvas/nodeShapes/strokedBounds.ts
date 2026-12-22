@@ -149,14 +149,22 @@ export function poseOutlineDrawnBounds(
   const box = outline === 'sharp' || reachesUnevenly(stroke)
     ? strokedPoseBox(node, pose, stroke, ctx, pathAt)
     : outsetPoseBox(pose, stroke, ctx);
-  return outline === 'rect' || stroke.cap !== 'square' ? box : union(box, capReach(pathAt(pose), stroke, ctx));
+  if (stroke.cap !== 'square') return box;
+  if (outline === 'rect' && perpendicularStrokeAxes(stroke, ctx?.screen)) return box;
+  return union(box, capReach(pathAt(pose), stroke, ctx));
+}
+
+function perpendicularStrokeAxes(stroke: Stroke, screen: ScreenMap | undefined): boolean {
+  if (!screen || typeof stroke.width !== 'object') return true;
+  const [a, b, c, d] = screen;
+  return Math.abs(a * c + b * d) <= Number.EPSILON * Math.hypot(a, b) * Math.hypot(c, d);
 }
 
 /**
  * The box every round or square cap a trim could open on `path` stays inside: an animated trim is never seen here.
  * A round cap is a disc of the ribbon's reach, which a beveled corner stands inside of; a square cap's corner stands
  * half the width along the tangent past the ribbon's edge, so √2 times the ribbon's reach.
- * A rect's caps lie along its sides, inside its even outset.
+ * A rect's caps stay inside its even outset when its sides are perpendicular in stroke space.
  */
 function capReach(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefined): Bounds {
   const { markerStart: _s, markerMid: _m, markerEnd: _e, ...line } = stroke;
