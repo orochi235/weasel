@@ -93,3 +93,13 @@ test('removing Zoom updates the listed stops without a stage event', async () =>
   await settle();
   expect(stops().map((li) => li.textContent)).not.toContain('slider "Zoom"');
 });
+
+test('the focused stop follows focus with both logging filters off', async () => {
+  await mount({ ...CONFIG, log: { ...CONFIG.log, focus: false, keys: false } });
+  screen.getByRole('button', { name: 'After' }).focus();
+  await settle();
+  expect(stops().find((li) => li.hasAttribute('data-focused'))?.textContent).toBe('button "After"');
+  screen.getByRole('button', { name: 'Clear' }).focus();
+  await settle();
+  expect(stops().some((li) => li.hasAttribute('data-focused'))).toBe(false);
+});
