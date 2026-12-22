@@ -137,7 +137,11 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
       return { kind: 'separator', rect, line: { x: m.inset, y: y + (h - 1) / 2, width: rect.width, height: 1 } };
     }
     const icon = { x: m.padX, y: y + (h - m.iconSize) / 2, width: m.iconSize, height: m.iconSize };
-    const tw = trailingWidth(r.trailing, r.current);
+    const rowWidth = Math.max(0, width - m.padX * 2);
+    const available = Math.max(0, rowWidth - m.iconSize - m.gap * 2);
+    const font = r.current ? m.currentFont : m.font;
+    const labelFloor = Math.min(env.text('00000000', font).width + m.labelPad, rowWidth * 0.4);
+    const tw = Math.min(trailingWidth(r.trailing, r.current), Math.max(0, available - labelFloor));
     const right = width - m.padX;
     const labelX = m.padX + m.iconSize + m.gap;
     const label = { x: labelX, y: y + (h - m.lineHeight) / 2, width: Math.max(0, right - tw - m.gap - labelX), height: m.lineHeight };

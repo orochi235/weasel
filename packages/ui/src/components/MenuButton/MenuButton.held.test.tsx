@@ -92,3 +92,13 @@ describe('a bare current MenuButton', () => {
     expect(css).not.toContain('.trigger[data-current] .label {');
   });
 });
+
+it('returns focus when an open trigger becomes current', () => {
+  const view = render(<ReadOnly when><MenuButton label="Edit" items={ITEMS} /></ReadOnly>);
+  const button = screen.getByRole('button');
+  fireEvent.click(button);
+  expect(screen.getByRole('menu')).toHaveFocus();
+  view.rerender(<ReadOnly when><MenuButton label="Edit" items={ITEMS} current /></ReadOnly>);
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(button).toHaveFocus();
+});

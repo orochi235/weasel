@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { focusedElementOf } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { rootOf } from '../../focusNear';
 
@@ -19,6 +20,18 @@ export function byIdNear(el: Node | null | undefined, id: string): HTMLElement |
 /** The window `el` is drawn in. */
 export function viewOf(el: Node | null | undefined): Window {
   return el?.ownerDocument?.defaultView ?? window;
+}
+
+export function canReturnMenuFocus(doc: Document, owns: (target: Element | null) => boolean, quiet = false): boolean {
+  const focused = focusedElementOf(doc.activeElement);
+  return owns(focused) || (!quiet && (focused === null || focused === doc.body));
+}
+
+export function navigateMenuLink(el: Node, href: string, newTab = false): void {
+  const view = viewOf(el);
+  const url = new URL(href, el.ownerDocument?.baseURI ?? view.document.baseURI);
+  if (newTab) view.open(url.href, '_blank', 'noopener');
+  else view.location.assign(url.href);
 }
 
 /** Listen for `type` on the window the node `nodeOf` names is drawn in, read once mounted, while `enabled`. */
