@@ -8,7 +8,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { registerFont } from '@weasel-js/font';
-import { registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
+import { registerPaintDrawKind, registerTexture, unregisterTexture, type TextureHandle } from '@weasel-js/renderer';
+import { meshDrawKind, seedMeshPatch } from '@weasel-js/renderer/mesh';
+import type { Paint } from '@weasel-js/paint';
 import type { DrawCommand } from '../../DrawCommand';
 import {
   closeBackends, diff, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu,
@@ -234,6 +236,36 @@ it('keeps the run-breaking paint transparent under an alpha bias', async () => {
     }]);
     expect(gl.every((byte) => byte === 0)).toBe(true);
     expect(gpu.every((byte) => byte === 0)).toBe(true);
+  } finally {
+    remove();
+  }
+});
+
+it('applies alpha bias inside transparent mesh patches and leaves gaps empty', async () => {
+  const remove = registerPaintDrawKind(meshDrawKind);
+  try {
+    const left = seedMeshPatch('#ff0000');
+    const right = seedMeshPatch('#00000000');
+    const paint = {
+      ...left, units: 'local',
+      patches: [left, right].flatMap((mesh, i) => mesh.patches.map((patch) => ({
+        ...patch,
+        points: patch.points.map((point) => ({ x: 4 + i * 32 + point.x * 16, y: 4 + point.y * 16 })),
+      }))),
+    } as unknown as Paint;
+    const b = await openBackends({ width: W, height: H, dpr: 1 });
+    const { gl, gpu } = await renderEach(b, [{
+      kind: 'group',
+      colorMatrix: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0.5],
+      children: [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: W, height: H }, fill: { paint } }],
+    }]);
+    for (const pixels of [gl, gpu]) {
+      const alpha = (x: number) => pixels[(12 * W + x) * 4 + 3];
+      expect(alpha(12)).toBe(255);
+      expect(alpha(28)).toBe(0);
+      expect(alpha(44)).toBeGreaterThanOrEqual(127);
+      expect(alpha(44)).toBeLessThanOrEqual(128);
+    }
   } finally {
     remove();
   }

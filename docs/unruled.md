@@ -6477,3 +6477,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer's call): The mesh gradient predicate exposes the mesh fields on a `Paint`. Its
   predicate omits the extension's discriminant so the built-in `Paint.kind` union stays closed.
+
+- 2026-12-22 (the fixer's call): A mesh color matrix applies only where patches cover the shape.
+  Its alpha bias can reveal a transparent patch, and gaps between patches stay empty.

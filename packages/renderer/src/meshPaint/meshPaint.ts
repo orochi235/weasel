@@ -221,12 +221,20 @@ function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint):
  *  node's pose changes, and bakes the same texels as its source. */
 const BAKE_SOURCE = new WeakMap<object, object>();
 
-const CACHES = new WeakMap<PaintResources, MeshBakeCache<PaintTexture>>();
+interface MeshTextures {
+  color: PaintTexture;
+  coverage: PaintTexture;
+}
 
-function cacheFor(ctx: PaintBindContext): MeshBakeCache<PaintTexture> {
+const CACHES = new WeakMap<PaintResources, MeshBakeCache<MeshTextures>>();
+
+function cacheFor(ctx: PaintBindContext): MeshBakeCache<MeshTextures> {
   let cache = CACHES.get(ctx.resources);
   if (!cache) {
-    const made = new MeshBakeCache<PaintTexture>((texture) => ctx.deleteTexture(texture));
+    const made = new MeshBakeCache<MeshTextures>(({ color, coverage }) => {
+      ctx.deleteTexture(color);
+      if (coverage !== color) ctx.deleteTexture(coverage);
+    });
     ctx.resources.onRelease(() => {
       made.clear();
       CACHES.delete(ctx.resources);
@@ -244,7 +252,7 @@ function devicePixelsOf(ctx: PaintBindContext, mesh: MeshGradientPaint, box: Mes
   return Math.max(box.width * Math.hypot(m[0], m[1]), box.height * Math.hypot(m[3], m[4]));
 }
 
-function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint, box: MeshRect): PaintTexture | null {
+function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint, box: MeshRect): MeshTextures | null {
   const size = meshBakeSize(devicePixelsOf(ctx, mesh, box), ctx.maxTextureSize);
 
   const cache = cacheFor(ctx);
@@ -255,10 +263,16 @@ function ensureBake(ctx: PaintBindContext, mesh: MeshGradientPaint, box: MeshRec
   const baked = bakeMesh(patchesOf(mesh), mesh.interpolate ?? 'rgb', size);
   if (!baked) return null;
 
-  const texture = ctx.createTexture(baked.size, baked.size, baked.pixels);
-
-  cache.set(key, size, texture);
-  return texture;
+  const color = ctx.createTexture(baked.size, baked.size, baked.pixels);
+  try {
+    const coverage = baked.coverage ? ctx.createTexture(baked.size, baked.size, baked.coverage) : color;
+    const textures = { color, coverage };
+    cache.set(key, size, textures, baked.pixels.byteLength + (baked.coverage?.byteLength ?? 0));
+    return textures;
+  } catch (error) {
+    ctx.deleteTexture(color);
+    throw error;
+  }
 }
 
 function bindMesh(ctx: PaintBindContext, fill: Paint): PaintBinding | null {
@@ -276,7 +290,8 @@ function bindMesh(ctx: PaintBindContext, fill: Paint): PaintBinding | null {
     program: MESH_PROGRAM_ID,
     uniforms: {
       u_worldInv: mat3.toUniform(inverse),
-      u_sampler: texture,
+      u_sampler: texture.color,
+      u_coverage: texture.coverage,
       u_meshSize: [box.width, box.height],
       u_opacity: mesh.opacity ?? 1,
       u_alpha: ctx.alpha,

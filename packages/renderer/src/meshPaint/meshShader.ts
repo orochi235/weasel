@@ -37,6 +37,7 @@ export const MESH_FRAG_SRC = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_world;
 uniform sampler2D u_sampler;
+uniform sampler2D u_coverage;
 uniform vec2  u_meshSize;
 uniform float u_opacity;
 uniform float u_alpha;
@@ -53,14 +54,16 @@ void main() {
   vec2 texels = vec2(textureSize(u_sampler, 0));
   vec2 uv = (t * (texels - 1.0) + 0.5) / texels;
   vec4 texel = texture(u_sampler, uv);
-  vec4 mapped = clamp(u_colorMatrix * vec4(straightRgb(texel), texel.a) + u_colorBias, 0.0, 1.0);
-  float a = mapped.a * u_opacity * u_alpha;
+  float coverage = texture(u_coverage, uv).a;
+  float alpha = coverage > 0.0 ? texel.a / coverage : 0.0;
+  vec4 mapped = clamp(u_colorMatrix * vec4(straightRgb(texel), alpha) + u_colorBias, 0.0, 1.0);
+  float a = mapped.a * coverage * u_opacity * u_alpha;
   outColor = vec4(mapped.rgb * a, a);
 }
 `;
 
 export const MESH_UNIFORMS = [
-  'u_proj', 'u_model', 'u_origin', 'u_worldInv', 'u_sampler',
+  'u_proj', 'u_model', 'u_origin', 'u_worldInv', 'u_sampler', 'u_coverage',
   'u_meshSize', 'u_opacity', 'u_alpha', 'u_colorMatrix', 'u_colorBias',
 ] as const;
 
