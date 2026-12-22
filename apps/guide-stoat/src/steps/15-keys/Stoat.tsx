@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, nodeShapesOf, useAction, useDepSource, useScene, type ActionsProp, type AddNodeSpec, type NodeId,
@@ -23,7 +24,7 @@ import { ARRANGE } from './arrange';
 import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
+import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -67,6 +68,8 @@ const FEATURES = [outline, del, duplicate, group, nudge, align];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
+const MIN_STAGE_WIDTH = 160;
+const SEAM_WIDTH = 4;
 
 /** Which move a drag runs: Stoat's own action, or the kit's move and resize presets. */
 type Mover = 'own' | 'kit';
@@ -165,12 +168,37 @@ function StoatEditor() {
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const [mover, setMover] = useState<Mover>('kit');
+  const dragBindings = {
+    features: mover === 'kit' ? KIT_FEATURES : FEATURES,
+    actions: mover === 'kit' ? ACTIONS : OWN_ACTIONS,
+    selectTool: DRAG_OPTIONS,
+  };
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
   // The sidebar's width, which the seam beside it sets.
+  const body = useRef<HTMLDivElement>(null);
+  const { width: bodyWidth } = useElementSize(body);
   const [side, setSide] = useState(260);
+  const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
+  const sideWidth = Math.min(side, sideMax);
   const color = colorIndexOf(scene, ID.start);
+  const canColorStart = canSetBoxColor(scene, ID.start);
+  const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
+  const previewColor = (index: number) => {
+    if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
+    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+    setBoxColor(scene, ID.start, BOX_COLORS[index]);
+  };
+  const finishColor = (cancel: boolean) => {
+    const edit = colorEdit.current;
+    colorEdit.current = null;
+    if (edit?.isActive()) {
+      if (cancel) edit.cancel();
+      else edit.commit();
+    }
+    scene.history.seal();
+  };
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -208,13 +236,15 @@ function StoatEditor() {
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
         <Field orientation="row" label="Start's color">
-          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
           <Slider
             className="stoat-color"
-            min={0} max={BOX_COLORS.length - 1} step={1}
-            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
-            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
-            onChange={() => scene.history.seal()}
+            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+            disabled={canColorStart !== true}
+            disabledReason={canColorStart === true ? undefined : canColorStart}
+            thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
+            onInput={([thumb]) => previewColor(thumb.value)}
+            onChange={() => finishColor(false)}
+            onCancel={() => finishColor(true)}
           />
         </Field>
         <Field orientation="row" label="Grid">
@@ -238,7 +268,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         <div className="stoat-main">
           <div className="stoat-stage">
             {/* --8<-- [start:scene-canvas] */}
@@ -250,10 +280,8 @@ function StoatEditor() {
               height={CANVAS.height}
               scene={scene}
               selection={selection}
-              features={mover === 'kit' ? KIT_FEATURES : FEATURES}
+              {...dragBindings}
               insertNodeFactories={GROUP_FACTORIES}
-              actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
-              selectTool={DRAG_OPTIONS}
               defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
@@ -272,8 +300,8 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           {/* --8<-- [start:sidebar-panel] */}
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, and history shared. */}
@@ -284,9 +312,8 @@ function StoatEditor() {
                 height={OVERVIEW.height}
                 scene={scene}
                 selection={selection}
-                features={FEATURES}
+                {...dragBindings}
                 insertNodeFactories={GROUP_FACTORIES}
-                actions={ACTIONS}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
               />
