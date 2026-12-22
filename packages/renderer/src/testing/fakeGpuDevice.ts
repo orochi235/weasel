@@ -91,7 +91,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   }) as GPURenderPassEncoder;
 
   const device = {
-    limits: { maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
+    limits: { maxBufferSize: 256 * 1024 * 1024, maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
     lost,
     queue: { writeBuffer() {}, writeTexture() {}, copyExternalImageToTexture() {}, submit: () => { present(); } },
     createBuffer: buffer,

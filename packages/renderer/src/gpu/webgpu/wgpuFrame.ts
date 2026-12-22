@@ -1,4 +1,3 @@
-import { CanvasTarget } from './wgpuTargets';
 /**
  * The command encoder, the open pass, and the uniform ring, and the one rule
  * that keeps them ordered as GL orders its calls: a queue write lands before
@@ -8,7 +7,7 @@ import { CanvasTarget } from './wgpuTargets';
 import type { GpuPassDesc, GpuRect } from '../types';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
-import { topDown, type PassAttachments } from './wgpuTargets';
+import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
 import type { UtilityDraws } from './wgpuUtility';
 
 /** Uniform values, every draw's at an offset of its own, uploaded in one

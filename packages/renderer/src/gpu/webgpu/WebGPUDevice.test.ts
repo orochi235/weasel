@@ -154,7 +154,7 @@ describe('a WebGPU device reading back across a device loss', () => {
     const fake = fakeGpuDevice();
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     const target = gpu.createTarget({ width: 8, height: 8, ids: true });
-    fake.failMaps = true;
+    fake.lose('destroyed');
     const before = fake.buffers.length;
     await expect(gpu.readIds(target, { x: 0, y: 0, width: 2, height: 2 })).resolves.toEqual(new Uint8Array(16));
     await expect(gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 })).resolves.toEqual(new Uint8Array(16));
@@ -445,6 +445,21 @@ describe('a WebGPU canvas read back before and after a resize', () => {
     fake.canvas.height = height;
     await expect(gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 })).resolves.toEqual(new Uint8Array(16));
     expect(calls).toEqual([]);
+    fake.canvas.width = fake.canvas.height = 64;
+    await gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 });
+    expect(calls).toEqual([]);
+  });
+
+  it('discards the frame when notified of a same-size resize during a pass', async () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    const calls = copies(fake);
+    gpu.canvasResized();
+    await gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 });
+    expect(calls).toEqual([]);
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true, false]);
+    gpu.endPass();
   });
 });
 
