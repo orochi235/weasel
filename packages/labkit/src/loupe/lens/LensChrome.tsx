@@ -51,6 +51,14 @@ export function LensChrome<C>({
 }) {
   const registry = useActionsRegistry();
   const cells = useContext(LensCellsContext);
+  const actionIds = () =>
+    registry
+      ?.list()
+      .map((action) => action.id)
+      .join('\n') ?? '';
+  const registered = new Set(
+    useSyncExternalStore(registry?.subscribe ?? subscribeEmpty, actionIds).split('\n'),
+  );
   // The toggles say which source the lens is set to; the label says what it shows.
   const { source } = useLensResolution(settings.source, sources);
   const shown = useShownSource(settings, sources);
@@ -84,7 +92,7 @@ export function LensChrome<C>({
   );
   const at = { lensId: lens.lensId, reticle, source: shown.source?.kind ?? null };
   const fire = (id: string | undefined): void => {
-    if (id === undefined) return;
+    if (id === undefined || !registered.has(id)) return;
     onFocus?.(lens.lensId);
     registry?.trigger(id);
   };
@@ -101,7 +109,11 @@ export function LensChrome<C>({
           aria-label="Source"
           size="sm"
           variant="minimal"
-          items={SOURCE_TOGGLES.map((t) => ({ value: t.kind, label: t.label }))}
+          items={SOURCE_TOGGLES.map((t) => ({
+            value: t.kind,
+            label: t.label,
+            disabled: !registered.has(t.id),
+          }))}
           value={source?.kind ?? null}
           // The pressed source may be a fallback for the one wanted, so pressing it again still asks for it.
           allowDeselect
@@ -117,6 +129,7 @@ export function LensChrome<C>({
             variant="minimal"
             items={readoutToggles.map((t) => ({
               value: t.readout,
+              disabled: !registered.has(t.id),
               label:
                 t.readout === 'grid' && settings.readouts.includes('grid') && !gridOk
                   ? GRID_NEEDS
@@ -136,7 +149,11 @@ export function LensChrome<C>({
             aria-label="View"
             size="sm"
             variant="minimal"
-            items={VIEW_TOGGLES.map((t) => ({ value: t.view, label: t.label }))}
+            items={VIEW_TOGGLES.map((t) => ({
+              value: t.view,
+              label: t.label,
+              disabled: !registered.has(t.id),
+            }))}
             value={settings.view}
             onChange={(next) => fire(VIEW_TOGGLES.find((t) => t.view === next)?.id)}
           />
