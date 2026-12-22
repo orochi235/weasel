@@ -81,7 +81,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   const setValue = (v: unknown) => doc.commit({ ...doc.bench, value: v }, 'value');
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const to = historyKey(e);
-    if (!to || !e.currentTarget.contains(e.target as Node)) return;
+    if (!to || e.defaultPrevented) return;
     e.preventDefault();
     doc.step(to);
   };
