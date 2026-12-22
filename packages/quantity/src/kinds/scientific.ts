@@ -1,5 +1,5 @@
 import { escapeMarkup, spokenSign, type DisplayKind, type FormatContext, type Part } from '../kind';
-import { latinDigits, MINUS_SIGN, parseNumberIn } from '../number';
+import { latinDigits, MINUS_SIGN, parseNumberIn, withoutBidiMarks } from '../number';
 
 /**
  * A mantissa times a power of ten at `digits` significant figures (default 3),
@@ -50,8 +50,8 @@ const zeroParts = (locale: string): Part[] => [{ type: 'number', value: (0).toLo
 /** `× 10^n`, `x10^n`, `*10^n`, and the superscript form, rewritten as the `e` form `parseNumber` reads. */
 function asENotation(text: string): string {
   const raised = text.trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+$/, (s) => `^${[...s].map((c) => (c === '⁻' ? '-' : SUPERSCRIPT.indexOf(c))).join('')}`);
-  const m = /^(?:(.*\d)\s*[×xX*·]\s*)?10\s*\^\s*([-−+]?\d+)$/.exec(raised.trim());
-  return m ? `${m[1] ?? '1'}e${m[2]!}` : text;
+  const m = /^(?:(.*\d)\s*[×xX*·]\s*|([-−+]?))10\s*\^\s*([-−+]?\d+)$/.exec(raised.trim());
+  return m ? `${m[1] ?? `${m[2]}1`}e${m[3]!}` : text;
 }
 
 /** The built-in `scientific` kind, to spread into a `registerDisplayKind` replacement. */
@@ -76,15 +76,15 @@ export const scientificKind: DisplayKind<ScientificDisplay> = {
     if (!Number.isFinite(value)) return String(value);
     const s = split(value, d, ctx.locale);
     if (s === null) return zeroParts(ctx.locale)[0]!.value;
-    return spokenSign(`${s.mantissa} times 10 to the power of ${spokenSign(String(s.exponent))}`);
+    return spokenSign(`${s.mantissa} times 10 to the power of ${spokenSign(String(s.exponent), ctx.locale)}`, ctx.locale);
   },
   parse: (text, _d, ctx) => parseNumberIn(asENotation(latinDigits(text, ctx.locale)), undefined, ctx.locale),
   mathml: (value, d, ctx) => {
     if (!Number.isFinite(value)) return undefined;
     const s = split(value, d, ctx.locale);
     if (s === null) return undefined;
-    const sign = s.mantissa.startsWith(MINUS_SIGN) ? `<mo>${MINUS_SIGN}</mo>` : '';
-    const mantissa = `${sign}<mn>${escapeMarkup(s.mantissa.replace(MINUS_SIGN, ''))}</mn>`;
+    const sign = value < 0 ? `<mo>${MINUS_SIGN}</mo>` : '';
+    const mantissa = `${sign}<mn>${escapeMarkup(withoutBidiMarks(s.mantissa).replace(MINUS_SIGN, ''))}</mn>`;
     const power = s.exponent < 0 ? `<mrow><mo>${MINUS_SIGN}</mo><mn>${-s.exponent}</mn></mrow>` : `<mn>${s.exponent}</mn>`;
     return `<math>${mantissa}<mo>×</mo><msup><mn>10</mn>${power}</msup></math>`;
   },

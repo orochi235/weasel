@@ -36,3 +36,9 @@ export function shiftedDecimal(n: number, power: number): number {
   const [mantissa, exponent = '0'] = String(n).split('e');
   return Number(`${mantissa}e${Number(exponent) + power}`);
 }
+
+/** Round at a decimal place using the same half-away rule as Intl. */
+export function roundToPlaces(n: number, places: number): number {
+  const shifted = shiftedDecimal(n, places);
+  return Math.abs(shifted) < Number.MAX_SAFE_INTEGER ? shiftedDecimal(roundWhole(shifted), -places) : n;
+}
