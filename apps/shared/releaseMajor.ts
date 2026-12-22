@@ -4,7 +4,7 @@ export const CURRENT_MAJOR = 2;
 
 /** The major of a release version, `1` for `1.9.4`; undefined for text that is not one, "Unreleased" included. */
 export function majorOf(version: string): number | undefined {
-  const major = /^(\d+)\./.exec(version);
+  const major = /^(0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[\da-z-]+(?:\.[\da-z-]+)*)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?$/i.exec(version);
   return major === null ? undefined : Number(major[1]);
 }
 
