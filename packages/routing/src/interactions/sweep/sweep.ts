@@ -239,7 +239,7 @@ export function createSweepDrag<K>(opts: Omit<SweepOptions<K>, 'binding'>): Cont
       const driver = sweepDriver(surface, opts.keyOf, run, first, press.at);
       return {
         move: driver.move,
-        end: (how, release) => { driver.end(how, release?.at); },
+        end: (how, release, why) => { driver.end(how, why === 'missed' ? undefined : release?.at); },
       };
     },
   };

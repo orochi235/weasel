@@ -6356,3 +6356,8 @@ Calls the lanes made without a ruling:
 ## Marker draw commands (2026-12-22)
 
 - 2026-12-22 (the fixer's call): `markerDrawCommands` returns groups for a head’s own paint so its paint turns with the head, as in the renderer. Keeping the path-only return type would leave a bounds-relative gradient aligned with the axes of the placed bounds.
+
+## Audit scour fix 936 (2026-12-22): routing interactions
+
+- 2026-12-22 (the fixer's call): a control sweep whose release the page missed commits its last held point.
+  The next move proves that the button was released, but does not tell the sweep where that happened.
