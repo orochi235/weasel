@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import type { Grade } from '@weasel-js/theme';
@@ -236,4 +236,42 @@ test('a grade dot leaves the label on its value text\'s baseline', () => {
   };
   const [plain, graded] = [...must(container.querySelector('dl')).children];
   expect(offset(graded!)).toBeCloseTo(offset(plain!), 0);
+});
+
+test.each([false, true])('long block figures stay inside the list with wrapped JSX %s', (wrapped) => {
+  const value = '−123,456,789.123 kg';
+  const { container } = render(<div style={{ width: 60 }}>
+    <DetailList layout="block" values="figures">
+      <DetailRow label="Mass">{wrapped ? <span>{value}</span> : value}</DetailRow>
+    </DetailList>
+  </div>);
+  const list = must(container.querySelector('dl'));
+  const range = document.createRange();
+  range.selectNodeContents(must(list.querySelector('dd')));
+  for (const line of Array.from(range.getClientRects())) {
+    expect(line.left).toBeGreaterThanOrEqual(box(list).left - 0.5);
+    expect(line.right).toBeLessThanOrEqual(box(list).right + 0.5);
+  }
+});
+
+test('auto columns respond to row contents and to width after a title remount', async () => {
+  const ui = (label: string, value: string, width = 360, title?: string) => (
+    <div style={{ width }}>
+      <DetailList columns="auto" values="figures" title={title}>
+        <DetailRow label={<span>{label}</span>}><span>{value}</span></DetailRow>
+        <DetailRow label="B">{value}</DetailRow>
+      </DetailList>
+    </div>
+  );
+  const { container, rerender } = render(ui('A', '1'));
+  const twoUp = () => must(container.querySelector('dl')).hasAttribute('data-two-up');
+  await waitFor(() => expect(twoUp()).toBe(true));
+  rerender(ui('LongUnbrokenLabelMeasurement', '1'));
+  await waitFor(() => expect(twoUp()).toBe(false));
+  rerender(ui('A', '−123,456,789,012,345,678.123 kg'));
+  await waitFor(() => expect(twoUp()).toBe(false));
+  rerender(ui('A', '1', 360, 'Measures'));
+  await waitFor(() => expect(twoUp()).toBe(true));
+  rerender(ui('A', '1', 250, 'Measures'));
+  await waitFor(() => expect(twoUp()).toBe(false));
 });
