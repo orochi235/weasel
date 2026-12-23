@@ -4,6 +4,7 @@ import { createScene } from '../../core/scene/scene';
 import { effectivePose } from '../../core/scene/effectivePose';
 import type { NodeId, RectPose } from '../../core/scene/types';
 import { bindRig } from './bindRig';
+import { remapSkin } from './skinBinding';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
 
@@ -156,6 +157,15 @@ describe('bindRig with skins', () => {
       restPath: (node) => (node.data as Data).outline ?? null,
     }).pose(BENT);
     expect(shown(scene, id)).toEqual([100, 100, 150, 150]);
+  });
+
+  it('reads no weights from a skin\'s prototype, when it binds one or remaps it', () => {
+    const { scene, sleeve } = sleeveScene();
+    const skin: Skin = Object.assign(Object.create({ knee: [1, 1, 1, 1] }) as Skin, SLEEVE);
+    bindRig({ scene, skeleton: ARM, skins: { [sleeve]: skin } }).pose(BENT);
+    expect(shown(scene, sleeve)).toEqual([100, 95, 155, 150, 145, 150, 100, 105]);
+    const kept = remapSkin(skin, [0, 1, 2, 3].map((i) => ({ a: i, b: i, t: 0 })));
+    expect(kept).toEqual(SLEEVE);
   });
 
   it('throws on a skin it cannot bind', () => {

@@ -34,7 +34,7 @@ export function dataRestPath<TPose>(node: { pose: TPose; data?: unknown }): Path
  */
 export function remapSkin(skin: Skin, origins: readonly (PointOrigin | null)[]): Skin {
   const next: Record<string, number[]> = {};
-  for (const joint in skin) {
+  for (const joint of Object.keys(skin)) {
     const weights = remapPointValues(skin[joint], origins);
     if (weights.some((w) => w > 0)) setOwn(next, joint, weights);
   }
@@ -67,12 +67,11 @@ export function skinMembers<TPose>(
     const restPose = frames.world(id);
     const rest = restPath({ ...node, pose: restPose });
     if (!rest) throw new Error(`bindRig: node "${id}" has no path to skin.`);
-    const joints: string[] = [];
-    for (const joint in skin) joints.push(joint);
     return {
       node: id,
       entry: {},
-      joints,
+      // Own keys: a weight the skin inherits counts for nothing.
+      joints: Object.keys(skin),
       at(_world, motions) {
         const path = skinPath(rest, skin, motions);
         return { path, pose: descriptor.fromBounds(boundsOfPath(path), restPose) };
