@@ -146,7 +146,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
 
-  const { history, methods, openJournal, targetJournal, anyJournalOpen, namesNode, clear } = createSceneHistory({
+  const { history, methods, openJournal, targetJournal, namesNode, clear } = createSceneHistory({
     engine,
     applying: (step) => atomically(() => engineDriven(step), () => true),
     causing: outer.causing,
@@ -163,7 +163,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     ops,
     recorder,
     clearHistory: () => { clear(); lineage.forget(); }, namesNode,
-    journalOpen: () => anyJournalOpen() || outer.activeJournal() !== null,
+    journalOpen: () => history.openJournals().length > 0,
     methods: {
       registerOp(kind, handler, options) {
         if (kind.startsWith('kit:')) throw new Error(`Scene: op kind "${kind}" is reserved (kit:* prefix)`);

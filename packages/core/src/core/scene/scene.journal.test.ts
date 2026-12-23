@@ -18,6 +18,26 @@ function makeScene() {
   return { scene, move, x };
 }
 
+describe('Scene — openJournals', () => {
+  it('answers the journals loadState refuses for: suspended ones, and the accessor\'s', () => {
+    const { scene } = makeScene();
+    const saved = scene.toJSON();
+    const own = scene.history.beginJournal({ label: 'session' });
+    own.suspend();
+    expect(scene.history.activeJournal?.()).toBeNull();
+    expect(scene.history.openJournals()).toEqual([own]);
+    expect(() => scene.loadState(saved)).toThrow(/journal is open/);
+    const other = createHistory(undefined).beginJournal({ label: 'other' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    expect(scene.history.openJournals()).toEqual([own, other]);
+    scene.history.resumeJournal(own);
+    own.commit();
+    other.cancel();
+    expect(scene.history.openJournals()).toEqual([]);
+    expect(() => scene.loadState(saved)).not.toThrow();
+  });
+});
+
 describe('Scene — applyBatch under a journal opened on scene.history', () => {
   it('applies adapter-driven ops against the call-site adapter', () => {
     const { scene, move, x } = makeScene();

@@ -1,4 +1,4 @@
-import type { History } from '@weasel-js/history';
+import type { History, Journal } from '@weasel-js/history';
 import type { Reflection } from '@weasel-js/registry';
 import type { SceneHistoryPersistence, SceneReplay } from './historyForm';
 import type { LayoutStrategy } from '../../layout/types';
@@ -64,6 +64,13 @@ export type { DerivedDep, Bivariant, DerivePathFn, DerivePoseFn, ClipFromPoseFn,
 
 import type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip } from './nodeTypes';
 export type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip };
+
+/** A scene's undo history, as {@link Scene.history} answers it. */
+export interface SceneHistory extends History {
+  /** Every journal opened on this history and not yet closed, suspended ones included, and the one the scene's
+   *  active-journal accessor answers. `loadState` throws while there is one. */
+  openJournals(): readonly Journal[];
+}
 
 /**
  * The kit-owned scene tree: nodes, layers, and the undo history over both.
@@ -292,7 +299,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  {@link Scene.getVersion} and notifies subscribers exactly as
    *  {@link Scene.undo} does; `getVersion` / `subscribe` on it report the
    *  engine's history version, not the scene's. */
-  readonly history: History;
+  readonly history: SceneHistory;
   /** Step back one history entry. Returns false when there is none. */
   undo(): boolean;
   /** Step forward one history entry. Returns false when there is none. */

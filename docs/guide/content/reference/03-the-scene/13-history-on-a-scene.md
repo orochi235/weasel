@@ -88,6 +88,7 @@ entry or cancels as none. `scene.history` is the handle a mode machine
 | `scene.history.beginJournal(opts)` | Opens a journal inside the one edits go to now, else on the engine, so an edit session begun during a mode lands in the mode's journal as one entry. |
 | `scene.history.resumeJournal(journal)` | Resumes a suspended journal. |
 | `scene.history.activeJournal()` | The journal edits go to now, or `null`. |
+| `scene.history.openJournals()` | Every journal not yet closed, suspended ones included. `loadState` throws while there is one. |
 | `getActiveJournal` (scene option) | `() => Journal | null`, consulted by every recorded edit. |
 | `scene.setActiveJournalAccessor(fn)` | Installs the accessor after construction, or clears it with `null`. Overrides the option. For a journal source that needs `scene.history` to be built. |
 
@@ -99,7 +100,7 @@ While the accessor answers a journal:
 - `scene.undo()`, `redo()`, `canUndo()`, and `canRedo()` step and read the journal, so they take back the
   edits that went to it.
 - `jumpToHistoryIndex` and `history.goto` refuse, because the journal's edits sit over the stack's top.
-- `loadState` throws. Commit or cancel the journal first.
+- `loadState` throws, as it does while a journal opened through `scene.history` is suspended. Commit or cancel the journal first.
 
 A journal opened through `scene.history` applies, undoes, and cancels through the scene as the history's own
 steps do, and each of its changes notifies the scene's subscribers, opening, suspending, and resuming

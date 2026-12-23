@@ -3,6 +3,7 @@ import { createPart } from '@weasel-js/registry';
 import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
+import { sceneArrivalsOf } from './sceneArrivals';
 
 type AnyScene = Pick<Scene<unknown, string, unknown>, 'history'>;
 
@@ -39,13 +40,20 @@ interface SavedSceneHistory {
  *  entry. Each step is
  *  stamped from `stamps` (`stampSceneEdits`), else from the scene's own
  *  timestamp. It saves and restores the scene's history with its stamps; the
- *  trial saves the scene itself, in its state. */
+ *  trial saves the scene itself, in its state, and a restore that arrives while that state waits to load
+ *  (`sceneArrivalsOf`) waits with it. */
 export function sceneTrialHistory<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   stamps: Map<number, number> = new Map(),
 ): TrialHistorySource {
+  const arrivals = sceneArrivalsOf(scene);
   // Inside a batch, a settings entry is applied as part of it, which joins it to the batch's entry.
   let batching = 0;
+  const clear = (): void => {
+    arrivals.dropRestore();
+    scene.history.clear();
+    stamps.clear();
+  };
   return {
     canUndo: () => scene.canUndo(),
     canRedo: () => scene.canRedo(),
@@ -54,10 +62,7 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     undoStamp: () => stampOf(scene.history, stamps, 'undo'),
     redoStamp: () => stampOf(scene.history, stamps, 'redo'),
     dropRedo: () => scene.history.dropRedo(),
-    clear: () => {
-      scene.history.clear();
-      stamps.clear();
-    },
+    clear,
     subscribe: (listener) => scene.subscribe(listener),
     record: (op, label) => {
       if (batching > 0) scene.applyBatch([op], label, null);
@@ -75,10 +80,14 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
         batching -= 1;
       }
     },
-    serialize: (): SavedSceneHistory => ({
-      history: scene.serializeHistory(),
-      stamps: [...stamps],
-    }),
+    // While a scene waits to load, the trial's state is already that scene, and the history here is the old one's.
+    serialize: (): unknown =>
+      arrivals.waiting()
+        ? arrivals.waitingRestore()
+        : ({
+            history: scene.serializeHistory(),
+            stamps: [...stamps],
+          } satisfies SavedSceneHistory),
     restore: (data, rebuild) => {
       const saved = data as Partial<SavedSceneHistory> | null;
       if (!saved?.history) return;
@@ -87,9 +96,14 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
       trialEditKindOf(scene).rebuild = rebuild;
       // Saved by an earlier session, it may name an op this one no longer registers: that entry steps nothing.
       const history = saved.history;
-      restoringStamps(stamps, saved.stamps, history, () =>
-        scene.restoreHistory(history, { recovery: 'best-effort' }),
-      );
+      arrivals.restore({
+        data,
+        run: () =>
+          restoringStamps(stamps, saved.stamps, history, () =>
+            scene.restoreHistory(history, { recovery: 'best-effort' }),
+          ),
+        clear,
+      });
     },
   };
 }

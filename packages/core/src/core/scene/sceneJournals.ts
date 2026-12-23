@@ -93,6 +93,8 @@ export interface SceneJournals {
   innermost(): Journal | null;
   /** Every journal opened here not yet closed, suspended ones included, outermost first. */
   opened(): readonly Journal[];
+  /** `opened`, and the journal edits go to now when it was not opened here. */
+  unclosed(): readonly Journal[];
   /** The journal edits go to now as the engine holds it, unwrapped when it was opened here; or null. */
   target(): Journal | null;
 }
@@ -154,6 +156,10 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       return null;
     },
     opened: () => [...opened],
+    unclosed() {
+      const active = env.activeJournal();
+      return active === null || opened.includes(active) ? [...opened] : [...opened, active];
+    },
     target() {
       const j = env.activeJournal();
       return j === null ? null : (raws.get(j) ?? j);

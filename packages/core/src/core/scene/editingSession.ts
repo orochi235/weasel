@@ -4,11 +4,11 @@
  * same history. See `docs/editing-sessions.md`.
  */
 import { setOwn } from '@weasel-js/registry';
-import type { History, Journal } from '@weasel-js/history';
+import type { Journal } from '@weasel-js/history';
 import { isDocument } from './documentOf';
 import { readOnlyGate } from './readOnlyGate';
 import { sessionHostOf, type SessionHost, type SessionState } from './sessionHost';
-import type { NodeId, Scene } from './types';
+import type { NodeId, Scene, SceneHistory } from './types';
 
 /**
  * An editing session over a scene. It is a `Scene` in every respect, so
@@ -87,15 +87,14 @@ function wrapped<T extends object>(target: T, run: <R>(fn: () => R) => R, own: P
 
 /** `history` acting as the session `run` acts for, and so is every journal it hands out, nested ones included.
  *  A journal handed back to `resumeJournal` is the scene's own again, which is what the scene resumes. */
-function actingHistory(history: History, run: <R>(fn: () => R) => R): History {
+function actingHistory(history: SceneHistory, run: <R>(fn: () => R) => R): SceneHistory {
   const sceneOf = new WeakMap<Journal, Journal>();
   const actingOf = new WeakMap<Journal, Journal>();
-  const acting = (journal: Journal | null): Journal | null => {
-    if (journal === null) return null;
+  const acting = (journal: Journal): Journal => {
     let held = actingOf.get(journal);
     if (held === undefined) {
       held = wrapped(journal, run, {
-        beginJournal: { value: (opts: Parameters<Journal['beginJournal']>[0]) => acting(run(() => journal.beginJournal(opts)))! },
+        beginJournal: { value: (opts: Parameters<Journal['beginJournal']>[0]) => acting(run(() => journal.beginJournal(opts))) },
       });
       actingOf.set(journal, held);
       sceneOf.set(held, journal);
@@ -103,8 +102,14 @@ function actingHistory(history: History, run: <R>(fn: () => R) => R): History {
     return held;
   };
   return wrapped(history, run, {
-    beginJournal: { value: (opts: Parameters<History['beginJournal']>[0]) => acting(run(() => history.beginJournal(opts)))! },
-    activeJournal: { value: () => acting(run(() => history.activeJournal?.() ?? null)) },
+    beginJournal: { value: (opts: Parameters<SceneHistory['beginJournal']>[0]) => acting(run(() => history.beginJournal(opts))) },
+    activeJournal: {
+      value: () => {
+        const active = run(() => history.activeJournal?.() ?? null);
+        return active && acting(active);
+      },
+    },
+    openJournals: { value: () => run(() => history.openJournals()).map(acting) },
     resumeJournal: { value: (journal: Journal) => run(() => history.resumeJournal(sceneOf.get(journal) ?? journal)) },
   });
 }

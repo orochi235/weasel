@@ -14,7 +14,7 @@ import { dwarn } from 'debug/flag';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
 import { idsNamedBy } from './historyIds';
 import { createSceneJournals } from './sceneJournals';
-import type { Scene } from './types';
+import type { Scene, SceneHistory } from './types';
 
 /** What the facade needs from the scene it fronts. */
 export interface SceneHistoryEnv {
@@ -73,14 +73,12 @@ function strictDepth(n: number, engine: Pick<History, 'undoDepth' | 'redoDepth'>
 }
 
 export interface SceneHistoryParts {
-  history: History;
+  history: SceneHistory;
   methods: SceneHistoryMethods;
   /** The innermost active journal opened through `history`, or null. */
   openJournal(): Journal | null;
   /** The journal edits go to now as the engine holds it, or null. */
   targetJournal(): Journal | null;
-  /** Whether a journal opened through `history` is not yet closed, suspended ones included. */
-  anyJournalOpen(): boolean;
   /** Whether a restored history adds or removes node `id`, so a minted id must pass over it. */
   namesNode(id: string): boolean;
   /** Empty the engine's stacks, and forget the ids a restored history named. */
@@ -163,7 +161,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     },
   };
 
-  const history: History = {
+  const history: SceneHistory = {
     // Mutating: applied ops re-enter the scene's own mutation methods.
     apply(op, label) {
       refuseUntracked('history.apply');
@@ -204,7 +202,8 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     beginJournal: journals.begin,
     resumeJournal: journals.resume,
     activeJournal: () => env.activeJournal(),
+    openJournals: journals.unclosed,
   };
-  return { history, methods, openJournal: journals.innermost, targetJournal: journals.target, anyJournalOpen: () => journals.opened().length > 0,
+  return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,
     namesNode: (id) => named.has(id), clear };
 }
