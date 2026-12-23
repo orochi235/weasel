@@ -35,6 +35,9 @@ export interface TokenFieldProps<T = string> extends HoldProps {
   maxItems?: number;
   /** Shown in the empty text field, whether or not there are tokens, to mark where a new one is typed. */
   placeholder?: string;
+  /** The most characters a typed token takes, counted as an `<input>`'s `maxLength` counts them. A longer one in
+   *  pasted text makes no token and stays in the field. */
+  maxLength?: number;
   /** Whether the token at `index` opens no editor. It can still be moved and removed. */
   locked?: (index: number) => boolean;
   /** Names the field for assistive tech; each token is named by its label. */
@@ -76,6 +79,7 @@ export function TokenField<T>({
   minItems = 0,
   maxItems = Infinity,
   placeholder,
+  maxLength,
   locked,
   'aria-label': ariaLabel,
   className, ...own
@@ -95,7 +99,7 @@ export function TokenField<T>({
   const edit = (at: number): void => { if (editable(at)) setEditing(at); };
   // A drag begun before the field was held drops nothing.
   const { drag, ref, idOf } = useTokenDrag(value, (next, at) => { if (!movable) return; onChange(next); focus.request(at); }, edit);
-  const { draft, full, commit, type, composition } = useTokenDraft({ value, onChange, create, maxItems, focusChip: focus.request, held: disabled });
+  const { draft, full, commit, type, paste, composition } = useTokenDraft({ value, onChange, create, maxItems, maxLength, focusChip: focus.request, held: disabled });
 
   const remove = (at: number): void => {
     if (!removable) return;
@@ -171,10 +175,12 @@ export function TokenField<T>({
         aria-label={ariaLabel ? `Add to ${ariaLabel}` : 'Add'}
         value={draft}
         placeholder={placeholder}
+        maxLength={maxLength}
         {...hold.attrs}
         disabled={hold.attrs.disabled === true || full}
         readOnly={disabled}
         onChange={(e) => type(e.target.value, (e.nativeEvent as Partial<InputEvent>).isComposing === true)}
+        onPaste={paste}
         {...composition}
         onKeyDown={onInputKey}
         onBlur={() => commit(false)}
@@ -186,6 +192,7 @@ export function TokenField<T>({
           anchor={focus.chips.current[open] ?? null}
           label={label}
           create={create}
+          maxLength={maxLength}
           renderEditor={renderEditor}
           set={(next) => set(open, next)}
           onClose={() => { setEditing(null); focus.request(open); }}

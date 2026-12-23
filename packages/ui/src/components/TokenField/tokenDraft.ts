@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ClipboardEvent } from 'react';
 
 /** What {@link useTokenDraft} reads. */
 export interface TokenDraftArgs<T> {
@@ -6,13 +6,15 @@ export interface TokenDraftArgs<T> {
   onChange: (next: T[]) => void;
   create: (text: string) => T | undefined;
   maxItems: number;
+  /** The most characters a token takes. Default: any number. */
+  maxLength?: number;
   focusChip: (at: number) => void;
   /** Disabled or read-only: text makes no token. */
   held: boolean;
 }
 
 /** The text typed into a {@link TokenField}, and the adds that turn it into tokens. */
-export function useTokenDraft<T>({ value, onChange, create, maxItems, focusChip, held }: TokenDraftArgs<T>) {
+export function useTokenDraft<T>({ value, onChange, create, maxItems, maxLength = Infinity, focusChip, held }: TokenDraftArgs<T>) {
   const [draft, setDraft] = useState('');
   const composing = useRef(false);
   const full = value.length >= maxItems;
@@ -25,7 +27,7 @@ export function useTokenDraft<T>({ value, onChange, create, maxItems, focusChip,
     for (const raw of texts) {
       const text = raw.trim();
       if (text === '') continue;
-      const token = value.length + made.length < maxItems ? create(text) : undefined;
+      const token = value.length + made.length < maxItems && text.length <= maxLength ? create(text) : undefined;
       if (token === undefined) left.push(text);
       else made.push(token);
     }
@@ -48,6 +50,15 @@ export function useTokenDraft<T>({ value, onChange, create, maxItems, focusChip,
     setDraft(left.length === 0 ? tail : [...left, tail.trimStart()].join(', '));
   };
 
+  // The field's own `maxLength` would cut pasted text as one token, where each comma in it ends one.
+  const paste = (e: ClipboardEvent<HTMLInputElement>): void => {
+    const pasted = e.clipboardData.getData('text');
+    if (held || maxLength === Infinity || !pasted.includes(',')) return;
+    e.preventDefault();
+    const { value: text, selectionStart, selectionEnd } = e.currentTarget;
+    type(text.slice(0, selectionStart ?? text.length) + pasted.replace(/[\r\n]+/g, ' ') + text.slice(selectionEnd ?? text.length));
+  };
+
   const composition = {
     onCompositionStart: (): void => { composing.current = true; },
     onCompositionEnd: (e: { currentTarget: { value: string } }): void => {
@@ -56,5 +67,5 @@ export function useTokenDraft<T>({ value, onChange, create, maxItems, focusChip,
     },
   };
 
-  return { draft, full, commit, type, composition };
+  return { draft, full, commit, type, paste, composition };
 }

@@ -39,6 +39,11 @@ export interface ListEditorProps<T = string> extends HoldProps {
   settleWhenIdle?: boolean;
   /** Shown in an empty entry. */
   placeholder?: string;
+  /** The most characters a text entry takes, counted as an `<input>`'s `maxLength` counts them. */
+  maxLength?: number;
+  /** The text entries take no typing, and can still be read, added, moved, and removed. `readOnly` holds the whole
+   *  list. */
+  entryReadOnly?: boolean;
   /** Shown in place of the entries when there are none. */
   empty?: string;
   /** Text of the add button. */
@@ -94,6 +99,8 @@ export function ListEditor<T>({
   reorder = false,
   minItems = 0,
   maxItems = Infinity,
+  maxLength,
+  entryReadOnly = false,
   entryDisabled,
   settleWhenIdle,
   ...hold
@@ -105,7 +112,7 @@ export function ListEditor<T>({
   const { entries: held, write } = useEntryIds(value, onChange);
   const { ids } = held;
   const focus = useListFocus(held.focus);
-  const entries = useEntryDraft(held, write, settleWhenIdle, disabled);
+  const entries = useEntryDraft(held, write, settleWhenIdle, disabled || entryReadOnly);
   const list = entries.typed;
 
   const { insert, remove, set, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
@@ -162,8 +169,9 @@ export function ListEditor<T>({
                   aria-label={name(i)}
                   value={entries.shown(i)}
                   placeholder={placeholder}
+                  maxLength={maxLength}
                   disabled={(disabled && !access.reachable) || entryDisabled?.(i) === true}
-                  readOnly={disabled} aria-disabled={access.state === 'disabled' || undefined}
+                  readOnly={disabled || entryReadOnly} aria-disabled={access.state === 'disabled' || undefined}
                   onFocus={() => entries.focus(i)}
                   onChange={(e) => entries.type(i, e.target.value)}
                   onBlur={entries.settle}

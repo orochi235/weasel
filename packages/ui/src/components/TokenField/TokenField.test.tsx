@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TokenField } from './TokenField';
@@ -363,5 +364,15 @@ describe('TokenField', () => {
     expect(onChange).toHaveBeenLastCalledWith(['a', 'b']);
     expect((field() as HTMLInputElement).value).toBe('c, d');
     expect(document.activeElement).toBe(chip('b'));
+  });
+
+  it('splits a paste at its commas before holding each token to maxLength, and keeps one past it in the field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithIcons(<TokenField aria-label="Tag" value={[]} onChange={onChange} maxLength={4} />);
+    await user.click(field());
+    await user.paste('blue, green, red,');
+    expect(onChange).toHaveBeenLastCalledWith(['blue', 'red']);
+    expect(field()).toHaveValue('green, ');
   });
 });
