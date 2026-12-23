@@ -1,7 +1,8 @@
 import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
-import { resolveScreenLength, scaleVertexWidth, type Stroke } from '@weasel-js/paint';
+import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  markerGeneration, markerHeads, strokeAtScale, strokeInsets, tessellateStroke, widthHasInk,
+  alignedRibbonStroke, markerGeneration, markerHeads, ribbonAligns, strokeAtScale, strokeInsets,
+  tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
@@ -13,9 +14,10 @@ import { strokeOutsetPerAxis } from './nodePaint';
 /**
  * The box `stroke` covers along `path`, from the ribbon the renderer draws:
  * joins, caps, dashes, and per-vertex widths as tessellated, and marker heads.
- * An inner stroke stays inside the path, and an outer one reaches as far out as
- * a centered stroke twice as wide, and one with no paint covers only its
- * heads. `null` when the stroke paints nothing.
+ * An inner stroke stays inside the path, and one with no paint covers only its
+ * heads. An outer one is measured along the shifted rect where the renderer
+ * strokes that, and as the centered ribbon twice as wide it is cut from
+ * elsewhere. `null` when the stroke paints nothing.
  *
  * With `screen` (see `NodeInkCtx.screen`), each screen-sized part is built the
  * way the renderer builds it under that map, so a `{ px }` stroke is exact in
@@ -29,11 +31,10 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
   const align = stroke.align ?? 'center';
   const tolerance = flattenFor(path, scale, screen);
   if (align !== 'inner' && stroke.paint != null) {
-    const k = align === 'outer' ? 2 : 1;
     const insets = strokeInsets(sized, width);
     const mesh = tessellateStroke(
       path,
-      { ...sized, width: width * k, align: 'center', vertexWidths: stroke.vertexWidths?.map((w) => scaleVertexWidth(w, k)) },
+      ribbonAligns(path, sized, spaces.ribbon?.metric) ? sized : alignedRibbonStroke(sized),
       {
         flattenTolerance: tolerance.flatten,
         startInset: insetIn(insets.start, spaces.start, spaces.ribbon),

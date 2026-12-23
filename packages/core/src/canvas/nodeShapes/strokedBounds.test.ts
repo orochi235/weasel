@@ -83,3 +83,26 @@ it('includes a marker placed at the authored trim endpoint', () => {
   }, 1);
   expect(box?.y).toBeLessThan(-5);
 });
+
+describe('strokedBounds of an outer stroke', () => {
+  const rect = { kind: 'rect', x: 0, y: 0, width: 100, height: 100 } as const;
+  const outer = { paint: PAINT, width: 20, align: 'outer', cap: 'butt' } as const;
+
+  it('starts a rect\'s first dash where the shifted rect does', () => {
+    const b = strokedBounds(rect, { ...outer, dash: [10, 1000] }, 1)!;
+    // The rect the renderer strokes runs from (-10, -10), 20 wide about its edge.
+    expect(b).toMatchObject({ x: -10, y: -20, width: 10, height: 20 });
+  });
+
+  it('measures the doubled ribbon where a turned screen map keeps the rect from shifting', () => {
+    const px = (width: number, align: 'outer' | 'center') =>
+      strokedBounds(rect, { ...outer, align, width: { px: width }, dash: [10, 1000] }, 1, [1, 0, 0.5, 1]);
+    expect(px(20, 'outer')).toEqual(px(40, 'center'));
+  });
+
+  it('doubles per-vertex widths, which no one shift lands', () => {
+    const b = strokedBounds(rect, { ...outer, vertexWidths: [20, 20, 20, 20] }, 1)!;
+    expect(b.x).toBeCloseTo(-20, 4);
+    expect(b.width).toBeCloseTo(140, 4);
+  });
+});
