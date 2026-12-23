@@ -360,7 +360,7 @@ Each component's own props, slots, and keys are in its doc comment.
 | `ItemList` | The row chrome of a flat column of selectable rows; what a row means stays the caller's. |
 | `Tree` | A hierarchy of rows that expand and collapse, as a WAI-ARIA `tree`. |
 | `LayerList` | A drag-reorderable `Tree` of layers with selection, visibility, locking, renaming, removal, and an add palette, each on when its handler is given. |
-| `DataGrid` | A sortable table; `onReorder` adds a drag-handle column, live while unsorted. |
+| `DataGrid` | A sortable table; `onReorder` adds a drag-handle column, live while unsorted. `renderDetail` gives a row a detail to open; `pressExpands` opens it from anywhere on the row. |
 | `DetailList`, `DetailRow` | A read-only list of labeled values, on the same label rail as a property panel. |
 | `ListEditor` | One control per entry, with remove and add buttons. |
 | `RailList`, `RailListBox` | A rail's entries as buttons, or as a listbox to select from. |

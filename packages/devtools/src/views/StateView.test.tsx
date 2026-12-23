@@ -66,6 +66,65 @@ describe('<StateView> overlays', () => {
     expect(page.on()).toEqual([DEBUG_FEATURES[1]]);
   });
 
+  /** `page` with every get-state after the first held until `release`, and `set-overlays` refused while `refuse` holds. */
+  const slowReads = (page: ReturnType<typeof fakePage>, refuse = false) => {
+    const request = page.client.request.bind(page.client);
+    let reads = 0;
+    let release!: () => void;
+    const released = new Promise<void>((r) => { release = r; });
+    page.client.request = (async (root: string, m: { type: string }) => {
+      if (m.type === 'set-overlays' && refuse) throw new Error('refused');
+      if (m.type === 'get-state' && reads++ > 0) await released;
+      return request(root, m as never);
+    }) as typeof page.client.request;
+    return () => act(async () => { release(); });
+  };
+  const checked = (name: string) => (screen.getByRole('switch', { name }) as HTMLInputElement).checked;
+
+  it('turns an overlay back off on a second press made before the page answers the first', async () => {
+    const page = fakePage([]);
+    const release = slowReads(page);
+    renderWithIcons(<StateView client={page.client} rootId="r" />);
+    await flip('bounds');
+    expect(checked('bounds')).toBe(true);
+    await flip('bounds');
+    expect(page.sent).toEqual([{ bounds: true }, { bounds: false }]);
+    await release();
+    expect(checked('bounds')).toBe(false);
+  });
+
+  it('keeps an overlay on when another is pressed before the page answers', async () => {
+    const page = fakePage([]);
+    const release = slowReads(page);
+    renderWithIcons(<StateView client={page.client} rootId="r" />);
+    await flip('bounds');
+    await flip('fps');
+    expect(page.sent).toEqual([{ bounds: true }, { fps: true }]);
+    await release();
+    expect([checked('bounds'), checked('fps')]).toEqual([true, true]);
+  });
+
+  it("shows the page's own value again once a write it refused is read back", async () => {
+    const page = fakePage([]);
+    const release = slowReads(page, true);
+    renderWithIcons(<StateView client={page.client} rootId="r" />);
+    await flip('bounds');
+    expect(checked('bounds')).toBe(true);
+    await release();
+    await waitFor(() => expect(checked('bounds')).toBe(false), { timeout: 2000 });
+  });
+
+  it('drops what it asked of one root when shown another', async () => {
+    const page = fakePage([]);
+    slowReads(page);
+    const view = renderWithIcons(<StateView client={page.client} rootId="r" />);
+    await flip('bounds');
+    const other = fakePage([]);
+    view.rerender(<StateView client={other.client} rootId="r" />);
+    await screen.findByRole('switch', { name: 'bounds' });
+    expect(checked('bounds')).toBe(false);
+  });
+
   it('shows an overlay the page turned on by other means, without a notice', async () => {
     const page = fakePage([]);
     renderWithIcons(<StateView client={page.client} rootId="r" />);

@@ -188,6 +188,16 @@ describe('<HistoryView>', () => {
     fireEvent.click(screen.getByRole('cell', { name: 'undo' }));
     expect(screen.getByText('kit:open')).toBeTruthy();
   });
+
+  it('leaves the open steps open when another is opened by its row', async () => {
+    const page = fakePage();
+    renderWithIcons(<HistoryView client={page.client} rootId="r" />);
+    act(() => { for (const op of ['kit:a', 'kit:b', 'kit:c']) page.push(step(op)); });
+    await waitFor(() => expect(screen.getAllByRole('cell', { name: 'push' })).toHaveLength(3));
+    for (const cell of screen.getAllByRole('cell', { name: 'push' })) fireEvent.click(cell);
+    for (const op of ['kit:a', 'kit:b', 'kit:c']) expect(screen.getByText(op)).toBeTruthy();
+  });
+
   it('starts over, the entries switch off, when its client changes', async () => {
     const first = fakePage();
     first.push(step('only-op'));

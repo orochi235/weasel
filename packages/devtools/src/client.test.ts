@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DEVTOOLS_PROTOCOL, createInPageTransports, type PageMessage, type PanelMessage, type PanelTransport } from './protocol';
+import { DEVTOOLS_PROTOCOL, NO_NODE, createInPageTransports, type PageMessage, type PanelMessage, type PanelTransport } from './protocol';
 import { createDevtoolsHook, createDevtoolsRoot, type DevtoolsRootSource } from './hook';
 import { createScene } from '@weasel-js/core';
 import type { DevtoolsHistoryRecord } from './protocol';
@@ -90,6 +90,12 @@ describe('connectDevtools', () => {
     await expect(client.request(t.root.id, { type: 'get-state' })).rejects.toThrow('port gone');
     fail = false;
     await expect(client.request(t.root.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: 'select' });
+  });
+
+  it('rejects a request naming a node the scene does not hold with the code for it', async () => {
+    const t = setup({ scene: () => createScene<unknown, string>({ systemLayers: [{ id: 'main' }] }) as never });
+    const client = connectDevtools(t.transport);
+    await expect(client.request(t.root.id, { type: 'get-children', nodeId: 'gone' })).rejects.toMatchObject({ code: NO_NODE });
   });
 
   it('rejects a request the page refuses, with its message', async () => {

@@ -58,7 +58,7 @@ export function isPageMessage(m: unknown): m is PageMessage {
     case 'root-removed': return typeof m.rootId === 'string';
     case 'changed': return typeof m.rootId === 'string' && isFields(m.areas) && Object.values(m.areas).every((n) => optional(n, isNumber));
     case 'result': return isRequestId(m.requestId) && 'result' in m;
-    case 'error': return (m.requestId === null || isRequestId(m.requestId)) && typeof m.message === 'string';
+    case 'error': return (m.requestId === null || isRequestId(m.requestId)) && typeof m.message === 'string' && optional(m.code, isString);
     default: return false;
   }
 }

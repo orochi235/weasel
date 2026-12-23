@@ -1,11 +1,12 @@
 /**
  * The Registry tab: what the canvas has registered, filtered by name, beside
- * the entry picked. Re-read when the registry changes, and on selection, scene, and active tool changes too, since an action's `enabled` and `active` move with them
- * and no notice reports that.
+ * the entry picked. An action's `enabled` and `active` read whatever deps and
+ * closures they like, which no notice covers, so this polls while the tab is
+ * open; the notices it also re-reads on only make the common changes show at once.
  */
 import { useMemo, useState, type ReactElement } from 'react';
 import type { DevtoolsRegistry } from '../protocol';
-import { useRootQuery } from '../hooks';
+import { REREAD_MS, usePoll, useRootQuery } from '../hooks';
 import type { DevtoolsViewProps } from '../tabs';
 import { RegistryBrowser, type RegistryBrowserPick, type RegistryCategory } from './RegistryBrowser';
 import { RegistryEntryDetail, type RegistryPick } from './RegistryEntryDetail';
@@ -42,6 +43,7 @@ export function RegistryView({ client, rootId }: DevtoolsViewProps): ReactElemen
   const registry = useRootQuery(
     client, rootId, ['registry', 'selection', 'scene', 'tool'], () => client.request(rootId, { type: 'get-registry' }),
   );
+  usePoll(registry.refresh, REREAD_MS, true);
   const [picked, setPicked] = useState<RegistryBrowserPick | null>(null);
   const reg = registry.data;
   const categories = useMemo(() => (reg ? categoriesOf(reg) : []), [reg]);
