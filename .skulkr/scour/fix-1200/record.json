@@ -1,0 +1,248 @@
+{
+ "run": 1200,
+ "areas": [
+  {
+   "area": "core.canvas.nodeShapes.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e220107cf3994e60ba55cb8fa4848b5b4b964ca1",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/strokeRegion.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] drawn bounds of an outer stroke measured along a different rect than the renderer shifts — scour — fixed 51af3460c0",
+       "sha": "51af3460c0"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] drawn bounds of a nib stroke ignored the nib's ribbon — scour — fixed ba620c3f77",
+       "sha": "ba620c3f77"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] a mark that paints nothing was picked near its invisible outline — scour — fixed f818f3bedf",
+       "sha": "f818f3bedf"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] an aligned dashed stroke on a turned node picked off its drawn dashes — scour — fixed c233913a0b",
+       "sha": "c233913a0b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] marker heads with nothing to paint them counted in picks and drawn bounds — scour — fixed 18be282c70",
+       "sha": "18be282c70"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1200-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 82,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1155,
+       "total": 1155
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.5005049230769227,
+     "minutes": 12.346833333333333
+    }
+   ]
+  },
+  {
+   "area": "core.affordances",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e220107cf3994e60ba55cb8fa4848b5b4b964ca1",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/affordances/types.ts",
+        "packages/core/src/affordances/composeAffordanceLayer.ts",
+        "packages/core/src/affordances/pathAnchors.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/affordances/annulusPaint.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/DepRegistryProviderIfRoot.tsx",
+        "packages/core/src/canvas/SceneCanvas/ActionsProviderIfRoot.tsx",
+        "packages/core/src/canvas/SceneCanvas/PointerProviderIfRoot.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] a composed region's declared `hitKind` was lost from the layer hit — scour — fixed 10951f8cd8",
+       "sha": "10951f8cd8"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] a small body's corner handles were not cut along its edges as they land on screen — scour — fixed 63c5ffbffb",
+       "sha": "63c5ffbffb"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] an affordance's `regions` had no view, and the slops overlay was not gated by region — scour — fixed a2a5955885",
+       "sha": "a2a5955885"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] a region shape could be paired with a paint that cannot draw over it — scour — fixed 2e4e73a1e2",
+       "sha": "2e4e73a1e2"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] an outline region was not ranked by its distance to the pointer — scour — fixed fce54faa02",
+       "sha": "fce54faa02"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] a corner cut did not follow the body's screen edges when picked — scour — fixed 63c5ffbffb",
+       "sha": "63c5ffbffb"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] an annulus was not stroked along one closed outline of its ring — scour — fixed bea1bc9039",
+       "sha": "bea1bc9039"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] toggling `isolate` on `WeaselProvider` remounted its children — scour — fixed 6ab15ff917",
+       "sha": "6ab15ff917"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1200-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 82,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1155,
+       "total": 1155
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.000807876923077,
+     "minutes": 19.754933333333337
+    }
+   ]
+  }
+ ],
+ "commit": "e220107cf3994e60ba55cb8fa4848b5b4b964ca1",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T20:10:25.099Z",
+ "ready": "scour1200-group-b1",
+ "finished": "2026-12-23T20:53:43.143Z",
+ "landing": "main merged c0f718aac3 by hand",
+ "landedAt": "2026-12-23T21:13:38.000Z"
+}

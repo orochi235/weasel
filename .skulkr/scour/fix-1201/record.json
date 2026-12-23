@@ -1,0 +1,446 @@
+{
+ "run": 1201,
+ "areas": [
+  {
+   "area": "ui.components.Prefs.views",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsPane.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/renderLeaf.tsx",
+        "packages/ui/src/components/Prefs/PrefsRow.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRow.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRow.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRow.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/GroupTabs.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/GroupTabs.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/GroupTabs.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/MapEditor.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/MapEditor.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/Prefs.kinds.stories.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/Prefs.kinds.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] hiding the first tab resets the open tab (scour): fixed 162faaf3a0",
+       "sha": "162faaf3a0"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] hidden leaves stay hidden in a form's bar under `showHidden` (scour): fixed c2db9e64be",
+       "sha": "c2db9e64be"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a disabled menu in a form bar still opens (scour): fixed 5b7ade96b7",
+       "sha": "5b7ade96b7"
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "- [D34] a resettable tab omits its group reset (scour): not a defect (no longer applies). 684db06929 already draws the group's reset at the head of the open tab, through `tabReset` in `PrefsPane.tsx`.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] a path renderer cannot take a broken alias (scour): fixed e1d7810191",
+       "sha": "e1d7810191"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "- [D13] an alias's path renderer is skipped in a bar (scour): fixed e1d7810191",
+       "sha": "e1d7810191"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] the target path's renderer is lost on an alias row (scour): fixed e1d7810191",
+       "sha": "e1d7810191"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] split alias members bypass the row's renderer (scour): fixed e1d7810191",
+       "sha": "e1d7810191"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] errors are missing on block leaves and action rows (scour): fixed 31fff94304",
+       "sha": "31fff94304"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "- [D9] a returning tab takes over from the fallback (scour): fixed d9f5421c65, in both `GroupTabs` and `useHeldTab`",
+       "sha": "d9f5421c65"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] an extra DOM `id` breaks tab selection (scour): fixed f6a2df7404",
+       "sha": "f6a2df7404"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] a map draft leaks into the next tab (scour): fixed 15f644b361",
+       "sha": "15f644b361"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] `MapEditor` drops drafts when keys come back reordered (scour): fixed 056731486e",
+       "sha": "056731486e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] a refused map edit stays on screen (scour): fixed 056731486e",
+       "sha": "056731486e"
+      },
+      {
+       "id": "D19",
+       "verdict": "not a defect",
+       "line": "- [D19] the Compound Kinds story drops every edit (scour): not a defect (contradicted by the code). The story's leaves sit at the schema root, so the form emits `phases`, not `timing.phases`. I ran the story's own `play` in jsdom and it passed.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] Replace all in the Mixed story does nothing (scour): fixed f58359512a",
+       "sha": "f58359512a"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1201-ui.components.Prefs.views-b1",
+     "verify": {
+      "ok": true,
+      "files": 88,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1278,
+       "total": 1278
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.1025524,
+     "minutes": 20.8187
+    },
+    {
+     "n": 2,
+     "on": "8b2fcfff6454ac3f013c393088536a2db117d142",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/Prefs.module.css"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/Prefs.module.css"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/RailLayout.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/RailLayout.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ListEditor/ListEditor.tsx",
+        "packages/ui/src/components/TokenField/TokenField.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ListLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ObjectLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefControl.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/Prefs.stories.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsForm.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/selection.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/PrefsRail.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/schema.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] right-to-left rail puts the divider and scrollbar clearance on the wrong edge (scour): fixed 456c1064ed. Nested sections and the columns layout's scroll padding had the same fault and went with it. A local headless Chromium check showed a right-to-left box's scrollbar on its left, which is where the padding now is.",
+       "sha": "456c1064ed"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] rail resize handle runs past the width the form draws (scour): fixed 5fff74febb. The choice is recorded in `docs/unruled.md`.",
+       "sha": "5fff74febb"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] choosing a page resets scroll when the owner keeps the current one (scour): fixed 000408a501",
+       "sha": "000408a501"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] rail resize handle moves against the pointer in right-to-left (scour): fixed 587ad0091c",
+       "sha": "587ad0091c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] plain-text list bypasses its item's `maxLength` and placeholder (scour): fixed 7e02b84e3f. This adds `maxLength` to `ListEditor` and `TokenField`, and `entryReadOnly` to `ListEditor`. `TokenField` needed no read-only prop because its `locked` already does that. With a `maxLength`, a paste holding commas is split first, and a token past the limit stays in the field; that call is in `docs/unruled.md`.",
+       "sha": "7e02b84e3f"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] list of readout strings is editable (scour): fixed 7e02b84e3f (same cause as D27)",
+       "sha": "7e02b84e3f"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] object field whose renderer returns null leaves a labeled row (scour): fixed d49d78ac89. The rows of a split setting had the same gap and are covered too.",
+       "sha": "d49d78ac89"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] bare number `PrefControl` ignores bounds read from `values` (scour): fixed 0c523e57ce",
+       "sha": "0c523e57ce"
+      },
+      {
+       "id": "D11",
+       "verdict": "not a defect",
+       "line": "- [D11] story dropdown ignores disabled state (scour): not a defect. A disabled row wraps its control in a disabled scope that `Select` reads. In a throwaway test, a form with the leaf in `disabledPaths` and the same kind of renderer drew the dropdown's button natively `disabled`.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "- [D10] removing the filter field leaves the form filtered (scour): fixed 2383b93774",
+       "sha": "2383b93774"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] selecting the loose-settings rail entry cannot mark it (scour): fixed 3ec39ee5da",
+       "sha": "3ec39ee5da"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] fold controls record hidden changes while filtering (scour): fixed 41f15c90c7. A fold also now survives a filter that takes its open page out of the rail.",
+       "sha": "41f15c90c7"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] active root rail entry opens an empty page (scour): fixed 3279f23802",
+       "sha": "3279f23802"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1201-ui.components.Prefs.views-b2",
+     "verify": {
+      "ok": true,
+      "files": 88,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1278,
+       "total": 1278
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.2721542,
+     "minutes": 13.55885
+    }
+   ]
+  }
+ ],
+ "commit": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+ "on": "main",
+ "started": "2026-12-23T20:30:34.677Z",
+ "ready": "scour1201-ui.components.Prefs.views-b2",
+ "finished": "2026-12-23T21:12:13.207Z",
+ "landing": "main merged a6ad9f65c2 by hand",
+ "landedAt": "2026-12-23T21:13:38.000Z"
+}

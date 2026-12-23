@@ -26,6 +26,7 @@
   "packages/ui/src/components/Prefs/PrefWords.module.css",
   "packages/ui/src/components/Prefs/PrefWords.tsx",
   "packages/ui/src/components/Prefs/Prefs.across.stories.tsx",
+  "packages/ui/src/components/Prefs/Prefs.everyKind.stories.tsx",
   "packages/ui/src/components/Prefs/Prefs.heading.stories.tsx",
   "packages/ui/src/components/Prefs/Prefs.kinds.stories.tsx",
   "packages/ui/src/components/Prefs/Prefs.module.css",
@@ -98,6 +99,73 @@
    "at": "2026-11-29T16:24:57.960Z",
    "matcher": "claude-opus-5-5",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1453762,
+   "minutes": 0.08053333333333333,
+   "at": "2026-12-23T01:29:55.478Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3930646,
+   "minutes": 1.4582166666666667,
+   "at": "2026-12-23T01:31:23.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4739226000000001,
+   "minutes": 1.7863333333333333,
+   "at": "2026-12-23T01:33:14.855Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5367241,
+   "minutes": 2.09075,
+   "at": "2026-12-23T01:35:24.283Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5184803,
+   "minutes": 2.089,
+   "at": "2026-12-23T01:37:32.064Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5270007,
+   "minutes": 2.0998666666666668,
+   "at": "2026-12-23T01:39:41.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -288,8 +356,655 @@
      5
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "Uncontrolled GroupTabs keeps a disappeared tab's id in state, so when a condition restores that tab it becomes selected again and replaces the visible fallback panel without user input",
+   "where": "packages/ui/src/components/Prefs/GroupTabs.tsx:33 (GroupTabs)",
+   "severity": "low",
+   "scenario": "The picked conditional tab disappears and the strip falls back to another tab; the user starts working there, then a condition restores the missing tab and it replaces the fallback panel",
+   "cause": "The last picked id stays in state after its tab disappears, with the fallback applied only visually",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Removing the filter field can leave the form filtered",
+   "where": "packages/ui/src/components/Prefs/PrefsForm.tsx:230 (PrefsFormBody)",
+   "severity": "medium",
+   "scenario": "Type “grid” into a filterable form and have its owner turn filterable off. The input disappears, but the form still shows only grid matches and supplies no way to clear the query while it has matches. Turning off filtering should restore the full form.",
+   "size": "function",
+   "cause": "query applied independently of filterable",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Custom dropdown in the preferences stories ignores disabled state",
+   "where": "packages/ui/src/components/Prefs/Prefs.stories.tsx:175 (STORY_RENDERERS)",
+   "severity": "low",
+   "scenario": "Disable Favorite tool through the form's disabledPaths. Its custom Select still takes input and calls setValue because the renderer never passes along ctx.disabled.",
+   "size": "line",
+   "cause": "disabled flag omitted from custom control",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Hiding the first section remounts the rail page's following rows",
+   "where": "packages/ui/src/components/Prefs/PrefsPane.tsx:105 (paneRuns)",
+   "severity": "medium",
+   "scenario": "On a rail page that begins with a conditional section followed by a map, add a blank map entry and toggle the section off. The section takes the key \"rows after \" while visible, forcing the following row run to use a numbered suffix. Hiding the section drops that suffix, remounts the map, and discards its unsaved blank entry.",
+   "size": "function",
+   "cause": "section and row-run keys share an order-dependent namespace",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A path-specific alias renderer is skipped in a bar",
+   "where": "packages/ui/src/components/Prefs/PrefsPane.tsx:226 (PaneBar)",
+   "severity": "medium",
+   "scenario": "Give a form an alias at shortcuts.zoom pointing to canvas.zoom and a renderer keyed by shortcuts.zoom. The row layout looks up the renderer at shortcuts.zoom, but placing that alias inside an as: 'bar' group resolves it first and looks up the control using canvas.zoom. The custom control disappears when the alias is drawn in the bar.",
+   "size": "function",
+   "cause": "renderer lookup uses the resolved value path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Prefs/renderLeaf.tsx",
+    "packages/ui/src/components/Prefs/PrefsRow.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Split alias members bypass the renderer used by the main row",
+   "where": "packages/ui/src/components/Prefs/PrefsRow.tsx:211 (LeafRow)",
+   "severity": "medium",
+   "scenario": "Give a scoped leaf an alias, register a renderer at the alias path, and open its split row. The main row uses the alias-path renderer, while each option looks up the target path and uses the built-in control or target renderer. All members should use the alias row's chosen control.",
+   "size": "function",
+   "cause": "split rendering drops the alias's display path",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Extra DOM ids can break group tab selection",
+   "where": "packages/ui/src/components/Prefs/GroupTabs.tsx:47 (GroupTabs)",
+   "severity": "low",
+   "scenario": "Provide a tab with id \"fill\" and attrs containing id \"fill-tab\" to identify it in the DOM. The spread changes the Tabs collection id to \"fill-tab\" while the selection and panel still use \"fill\". The strip should preserve its declared selection identity when handling extra attributes. The panel spread has the same problem.",
+   "size": "line",
+   "cause": "extra attributes overwrite collection identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Fold controls record hidden changes while filtering",
+   "where": "packages/ui/src/components/Prefs/PrefsRail.tsx:119 (PrefsRail)",
+   "severity": "low",
+   "scenario": "Start on Canvas with its children expanded, filter to a matching child, and press Canvas's disclosure. The disclosure stores a closed fold but the filtered rail remains expanded. Clear the filter and Canvas unexpectedly collapses. The visible disclosure should not queue a change it cannot show.",
+   "size": "function",
+   "cause": "fold writes remain enabled while expansion is forced",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Choosing a page resets scroll even when the controlled owner keeps the current page",
+   "where": "packages/ui/src/components/Prefs/RailLayout.tsx:72 (RailLayout)",
+   "severity": "medium",
+   "scenario": "Scroll a long page and click a different rail entry while the owner keeps section fixed, for example while waiting for a confirmation. The visible page jumps to the top. The layout already resets scroll when the effective open page changes, so the rejected or pending request should leave the current reading position intact.",
+   "size": "line",
+   "cause": "scroll reset runs on navigation request as well as page change",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "RTL rail puts the divider and scrollbar clearance on the wrong edge",
+   "where": "packages/ui/src/components/Prefs/Prefs.module.css:230 (.rail)",
+   "severity": "low",
+   "scenario": "Render the rail form under dir=\"rtl\" on a browser with overlay scrollbars. Flex places the rail on the right of the pane, but its divider and large right padding stay on the physical right. The divider should mark the boundary at the rail's left, and the scrollbar clearance should follow its inline end. The pane also pins its extra clearance to the physical right.",
+   "size": "function",
+   "cause": "physical spacing and border on a direction-aware layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Compound Kinds story drops every edit",
+   "where": "packages/ui/src/components/Prefs/Prefs.kinds.stories.tsx:101 (CompoundKindsStory)",
+   "severity": "medium",
+   "scenario": "Click Remove Phase 3 in Compound Kinds. The form emits timing.phases, and the story stores it as a literal root key. PrefsRow reads a nested timing.phases value via prefValueAt, falls back to the three defaults, and still shows Remove Phase 3. The story's own play assertion fails.",
+   "size": "function",
+   "cause": "dotted paths written as literal keys",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Hiding the first tab resets the active tab even when the active tab survives",
+   "where": "packages/ui/src/components/Prefs/PrefsPane.tsx:136 (paneChildren)",
+   "severity": "medium",
+   "scenario": "Three adjacent tabs A, B and C are visible, and the reader chooses C. A showIf controlled by a setting outside the strip then hides A. The key switches from A to B, remounting PaneTabs so useHeldTab opens B. C is still available and should retain the reader's choice and its mounted controls.",
+   "size": "design",
+   "cause": "tab strip identity tied to first visible member",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Selecting the loose-settings rail entry cannot mark it as selected",
+   "where": "packages/ui/src/components/Prefs/PrefsForm.tsx:245 (PrefsFormBody)",
+   "severity": "low",
+   "scenario": "A form with loose leaves in rail layout reports the empty path when the reader presses the root entry, as the onSelect contract describes. The owner echoes selected={['']}, but shownPath rejects the empty path, so the root never reaches the selection state supplied to the pane.",
+   "fix": [
+    "packages/ui/src/components/Prefs/selection.ts"
+   ],
+   "size": "function",
+   "cause": "selection projection rejects the root path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Selecting a different tab can reuse the previous tab's map draft",
+   "where": "packages/ui/src/components/Prefs/GroupTabs.tsx:49 (GroupTabs)",
+   "severity": "medium",
+   "scenario": "Two sibling tabs each have an empty map setting at the same relative key. Add a row in the first without entering a key, then switch to the second. The same unkeyed panel position and same row key can preserve MapEditor's pairs, whose holds check accepts the second empty record as an echo of the first tab's edit. The blank row belongs only to the first tab.",
+   "size": "line",
+   "cause": "active panel has no React key",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A renderer registered for the target path is lost on the row of an alias to it",
+   "where": "packages/ui/src/components/Prefs/PrefsRow.tsx:193 (LeafRow)",
+   "severity": "medium",
+   "scenario": "An alias shows appearance.width, and the form supplies a custom renderer at appearance.width. The target's own row and the alias in a bar use that renderer. The alias in a regular form row looks up only the alias path and kind, then draws the built-in number control, even though the alias shows the target's leaf.",
+   "size": "function",
+   "cause": "renderer lookup uses inconsistent paths across surfaces",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A list of readout strings makes its item values editable",
+   "where": "packages/ui/src/components/Prefs/ListLeaf.tsx:71 (ListLeaf)",
+   "severity": "medium",
+   "scenario": "Declare a list with a plain string item marked readout and a default such as ['en']. The text shortcut passes only the list's readout flag to the editor, so the reader can change en. A textarea item goes through the normal leaf renderer and honors its own readout flag. Plain text should honor the item's flag too.",
+   "size": "function",
+   "cause": "text shortcut skips the item readout flag",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A map edit the controlled owner rejects stays visible in MapEditor instead of reverting to the owner's value",
+   "where": "packages/ui/src/components/Prefs/MapEditor.tsx:68 (MapEditor)",
+   "severity": "medium",
+   "scenario": "An owner validates breakpoint gaps and refuses to store a negative gap, retaining the previous record. The edited gap remains on screen because the local pairs are written before validation and only reconciled when the record reference changes. A later edit can resend the rejected gap.",
+   "size": "function",
+   "cause": "optimistic edits treated as authoritative without owner acknowledgement",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "MapEditor discards unfinished entries when the owner echoes a written map back as a copy with its keys reordered",
+   "where": "packages/ui/src/components/Prefs/MapEditor.tsx:24 (holds)",
+   "severity": "medium",
+   "scenario": "A settings owner keeps keys sorted. With keys medium and small, adding and typing a new key large causes the owner to return large, medium, small. The same entries in a different order count as a replacement, so editing state can jump to another row and any other blank draft is discarded even though the owner accepted the write.",
+   "size": "function",
+   "cause": "write acknowledgement compares record insertion order",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A list edited as plain text bypasses its item's character limit",
+   "where": "packages/ui/src/components/Prefs/ListLeaf.tsx:15 (prefListIsText)",
+   "severity": "medium",
+   "scenario": "Give a list a string item with maxLength 4, then paste five letters into one field. The plain text branch uses ListEditor without the item's limit and passes the longer string to onChange. A textarea item with the same schema limit goes through the normal leaf control. The plain branch also drops the item's placeholder.",
+   "fix": [
+    "packages/ui/src/components/ListEditor/ListEditor.tsx",
+    "packages/ui/src/components/TokenField/TokenField.tsx"
+   ],
+   "size": "design",
+   "cause": "text list specialization omits item control props",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The active root rail entry can open an empty page above matching nested pages",
+   "where": "packages/ui/src/components/Prefs/RailLayout.tsx:49 (RailLayout)",
+   "severity": "medium",
+   "scenario": "Put a page inside a top-level section in a rail form, with all settings in the nested page. The section creates the root entry, which opens by default. The empty-path guard skips automatic descent and ownOf strips the nested page from the pane, leaving the user on an empty pane despite available settings. Filtering away the section's own leaves can produce the same state.",
+   "fix": [
+    "packages/ui/src/components/Prefs/schema.ts"
+   ],
+   "size": "function",
+   "cause": "empty root path excluded from pass-through navigation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A bare number PrefControl ignores bounds derived from the supplied values",
+   "where": "packages/ui/src/components/Prefs/PrefControl.tsx:41 (PrefControl)",
+   "severity": "medium",
+   "scenario": "Render a number whose maxAt refers to another setting, pass the containing values with that setting at 10, and attempt to enter 12. PrefsForm resolves the bound with leafAtValues before drawing the same number, while PrefControl passes the unresolved schema directly to the renderer.",
+   "size": "line",
+   "cause": "standalone context skips dynamic schema resolution",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An object field whose renderer returns null still leaves a labeled empty row",
+   "where": "packages/ui/src/components/Prefs/ObjectLeaf.tsx:61 (ObjectLeaf)",
+   "severity": "low",
+   "scenario": "Supply a form renderer for stroke.width that returns null when the stroke is off. A top-level leaf with that renderer collapses as documented, but the object field still draws Width, its row spacing and any description around an empty cell.",
+   "size": "function",
+   "cause": "nested object rows are created before checking renderer output",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A renderer registered for an alias's path cannot override the alias when its target is missing",
+   "where": "packages/ui/src/components/Prefs/PrefsRow.tsx:105 (shownLeaf)",
+   "severity": "medium",
+   "scenario": "Change a schema's target path while developing an alias and give that alias's path a custom renderer to show repair UI. The form shows the broken-alias placeholder without ever calling the path renderer. Register the renderer under `alias` instead and it is called.",
+   "fix": [
+    "packages/ui/src/components/Prefs/PrefsPane.tsx"
+   ],
+   "size": "function",
+   "cause": "alias resolution only checks kind overrides",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Validation errors are not shown for block controls and action rows",
+   "where": "packages/ui/src/components/Prefs/PrefsRow.tsx:216 (LeafRow)",
+   "severity": "medium",
+   "scenario": "Pass `errors` for a block editor with an invalid value. Its control renders but the validation message never appears and the row has no invalid state. The same error on a regular row is announced and shown below the control.",
+   "size": "function",
+   "cause": "early return bypasses error chrome",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Resizing a narrow rail can change the stored width while the divider stays still",
+   "where": "packages/ui/src/components/Prefs/RailLayout.tsx:121 (RailLayout)",
+   "severity": "medium",
+   "scenario": "Enable the resizable rail in the Rail story's 420px-wide host and drag the divider wider. The layout caps the rail at roughly 168px while the resize handle starts at 176 and accepts up to 360. The divider stays put even as the handle announces and saves larger widths that take effect when the host grows.",
+   "fix": [
+    "packages/ui/src/components/Prefs/Prefs.module.css"
+   ],
+   "size": "design",
+   "cause": "resize range ignores available layout width",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Resettable groups shown as tabs omit their group reset control",
+   "where": "packages/ui/src/components/Prefs/PrefsPane.tsx:300 (PaneTabs)",
+   "severity": "medium",
+   "scenario": "Set `resettable: true` on the Lines tab group from the PrefsPane story and change Dashed from its default. The tab body only draws the leaf's reset. The group reset would appear if the same group were drawn as a section.",
+   "size": "function",
+   "cause": "tab rendering skips group heading controls",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Hidden leaves stay hidden in a form's bar even when showHidden is set",
+   "where": "packages/ui/src/components/Prefs/PrefsPane.tsx:216 (PaneBar)",
+   "severity": "medium",
+   "scenario": "Put a hidden debug toggle in a schema group drawn as a bar and enable the form's Show hidden option. The filtered schema retains the toggle and an ordinary form row would reveal it, but groupBarNodes uses its default visibility predicate and discards it.",
+   "size": "line",
+   "cause": "bar traversal reapplies its default visibility filter",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A disabled menu in a form bar still opens and edits settings",
+   "where": "packages/ui/src/components/Prefs/PrefsPane.tsx:242 (PaneBar)",
+   "severity": "medium",
+   "scenario": "Put a menu group with an enableIf condition in a form bar. When the condition fails, the menu trigger remains enabled and its rows are built without that ancestor's condition. The shared bar renderer can disable this trigger through disabledAt, which PaneBar omits.",
+   "size": "line",
+   "cause": "omitted menu access predicate",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Replace all in the Mixed story leaves the editor inaccessible",
+   "where": "packages/ui/src/components/Prefs/Prefs.kinds.stories.tsx:173 (MixedStory)",
+   "severity": "low",
+   "scenario": "Click Replace all beside Dash or Tags. The story prints the replacement but continues passing the constant DIFFER set and the same values, so the row stays Mixed and the list or map editor never appears. The example should apply the replacement and clear that row's mixed state.",
+   "size": "function",
+   "cause": "story logs writes without applying replacements",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The rail resize handle moves against the pointer in right-to-left layouts",
+   "where": "packages/ui/src/components/Prefs/RailLayout.tsx:121 (RailLayout)",
+   "severity": "medium",
+   "scenario": "Use a resizable rail in a right-to-left form wide enough for the rail to grow. The rail is on the right, so dragging the divider left should widen it. ResizeHandle uses the negative horizontal delta to shrink it because RailLayout omits inversion.",
+   "size": "function",
+   "cause": "physical resize direction ignores inline direction",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 3922,
- "firstArea": "ui.components.Prefs.part1"
+ "firstArea": "ui.components.Prefs.part1",
+ "reviewAt": "b2a622662755e3269f1778cdea9d4da9a7478292",
+ "fixMoves": [
+  {
+   "run": 177,
+   "after": 5,
+   "from": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "to": "b2a622662755e3269f1778cdea9d4da9a7478292",
+   "kept": 0.998,
+   "gained": 1
+  }
+ ]
 }

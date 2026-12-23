@@ -55,6 +55,39 @@
    "at": "2026-12-20T04:32:27.559Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3860761,
+   "minutes": 1.69685,
+   "at": "2026-12-23T01:35:11.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3739692,
+   "minutes": 1.5666333333333333,
+   "at": "2026-12-23T01:36:47.871Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4002502,
+   "minutes": 1.8446,
+   "at": "2026-12-23T01:38:41.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -213,7 +246,7 @@
    "id": "D7",
    "claim": "outsetPoseBox under-outsets a mitered { px } rect under a skewed screen map, so the drawn bounds fall short of the stroke.",
    "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:139 (outsetPoseBox)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "a `shape: 'rect'` node (or a group box border) with `stroke: { width: { px: 10 }, join: 'miter' }`, viewed through a `ctx.screen` map that has shear (a skewed pose frame). The renderer builds the `{ px }` ribbon on screen, where the rect's corners are no longer right angles. At the acute corners the miter spikes reach past the disk-support outset that `strokeOutsetPerAxis` adds, by up to `miterLimit × w/2`. The \"exact for a rect\" claim holds only when the map keeps angles. Expected: under a non-conformal map, route the rect through `strokedPoseBox` the way polygon and star are routed.",
    "fix": [
     "packages/core/src/canvas/nodeShapes/shapePainter.ts",
@@ -221,9 +254,15 @@
    ],
    "size": "function",
    "cause": "right-angle assumption broken by a shearing screen map",
-   "confidence": "likely",
-   "sightings": [],
-   "sources": {},
+   "confidence": "sure",
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
    "carried": {
     "area": "core.canvas.nodeShapes",
     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
@@ -231,7 +270,8 @@
     "sightings": [
      12
     ]
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D8",
@@ -466,18 +506,24 @@
    "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:76 (headsCover)",
    "severity": "medium",
    "scenario": "Stretch a marker-only path horizontally by two and trim its horizontal run to an absolute length of 50. A small end dot renders at world x=100 from an origin of zero. The picker calls markerPlacements on the transformed outline with the original trim, so it tests for the dot at x=50 and misses the rendered dot.",
-   "size": "function",
+   "size": "design",
    "cause": "marker placements ignore the trim span resolved in the painter's frame",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     5
     ]
-   }
+   },
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+   ]
   },
   {
    "id": "D19",
@@ -491,12 +537,16 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      3,
-     4
+     4,
+     6,
+     7
     ]
    }
   },
@@ -515,12 +565,16 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      3,
-     4
+     4,
+     6,
+     7
     ]
    }
   },
@@ -528,7 +582,7 @@
    "id": "D21",
    "claim": "Marker-only picks cover blank space alongside a narrow marker",
    "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:81 (headsCover)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Register an independently painted version of the bar marker and use it as the only paint on a horizontal path. The bar is thin along the path and tall across it. An endpoint pick displaced along the path by the bar's half-height can hit the reach disc even though it is well beyond the bar's outline.",
    "size": "function",
    "cause": "marker geometry is replaced with its maximum radial reach",
@@ -536,14 +590,23 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    4
+    4,
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      3,
-     4
+     4,
+     5,
+     6,
+     7
     ]
-   }
+   },
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ]
   },
   {
    "id": "D22",
@@ -609,6 +672,194 @@
    "sources": {
     "codex": [
      4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Picks on transformed undashed strokes measure the stroke width in world units instead of local units",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:56 (inkCovers)",
+   "severity": "medium",
+   "scenario": "Stretch an unfilled outlined path vertically by 3 through its pose frame, with an ordinary centered world-width stroke of 4. On a horizontal portion, a point 4 world units past the centerline is visible ink but misses the 2-unit grab radius. The renderer builds the ribbon before stretching it and draws out to 6 units.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+   ],
+   "size": "design",
+   "cause": "local width tested against transformed outline",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A marker that inherits missing ribbon paint draws nothing but remains pickable",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:89 (headsCover)",
+   "severity": "medium",
+   "scenario": "On an unfilled open data.path, specify markerEnd 'dot' and omit stroke.paint. The dot's fill resolves to the absent ribbon paint, so the renderer emits no draw. The endpoint remains pickable because placement and reach are calculated without resolving the marker's paint.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "function",
+   "cause": "marker placement treated as visible ink",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Large markers widen the pick target along the entire undashed ribbon",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:57 (inkCovers)",
+   "severity": "medium",
+   "scenario": "On an unfilled 400-unit straight path with a painted width-2 ribbon and a size-10 end arrow, a point 15 units off the middle picks the path. The head reach is included in the outset tested against every segment, even though the only ink near the middle is the narrow ribbon.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint marker reach added to ribbon reach",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Rotating an aligned dashed rectangle changes its pick dash pattern",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:70 (dashedInkCovers)",
+   "severity": "medium",
+   "scenario": "Rotate an unfilled rectangular shape with a width-20 outer stroke and dash pattern [10, 30]. The renderer continues to dash the expanded rectangle in its local frame, starting 10 units before the original corner. The picker first converts the rectangle to a polygon, and inverse mapping preserves that polygon type, so its stroke region starts dashing at the original corner and clips a double-width ribbon. Visible dashes and gaps disagree with the hit region.",
+   "fix": [
+    "packages/core/src/domains/paths/strokeRegion.ts"
+   ],
+   "size": "function",
+   "cause": "rectangle alignment fast path lost during frame round trip",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Drawn bounds miss the leading edge of an outer-aligned rectangular dash",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:32 (strokedBounds)",
+   "severity": "medium",
+   "scenario": "Use a 100 by 100 rect as data.path with an outer width-20 butt stroke and dash pattern [10, 1000]. The first dash on the rendered shifted rectangle starts at x = -10. The bounds routine measures a centered double-width ribbon along the original rectangle, whose first dash starts at x = 0, and unioning the original pose box still leaves the visible dash outside the left bound.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional double-width measurement for outer alignment",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Animated trim can move marker ink outside the reported drawn bounds",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:252 (drawnStrokeBounds)",
+   "severity": "medium",
+   "scenario": "Use an open path that runs right across the top of its box, down, and then back left along the bottom, with a painted butt stroke and an end arrow. Animate trim.end so the arrow travels along the top run. The arrow then extends above the top ribbon edge, while drawn bounds only measure the arrow on the bottom run at the original endpoint and any authored trim position.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "only static marker placements measured",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A blank unfilled shape that paints nothing can intercept a pick within tolerance",
+   "where": "packages/core/src/canvas/nodeShapes/pickOutline.ts:58 (inkCovers)",
+   "severity": "medium",
+   "scenario": "A built-in ellipse with both fill and stroke null reports a hit near its invisible boundary when the picker supplies positive tolerance. The untrimmed branch runs the distance test with zero ink reach. A blank shape should let the pick reach a visible mark behind it.",
+   "size": "line",
+   "cause": "tolerance applies without checking for ink",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Rect drawn bounds ignore a broad nib's narrow axis",
+   "where": "packages/core/src/canvas/nodeShapes/strokedBounds.ts:196 (reachesUnevenly)",
+   "severity": "low",
+   "scenario": "Give a rect a centered width-20 stroke with a horizontal nib at ratio 0.1 and bevel joins. The top and bottom edges run along the nib and extend roughly 1 unit beyond the rect. Drawn bounds add 10 units there, so alignment and spacing based on the drawn box use empty space.",
+   "size": "line",
+   "cause": "nib strokes use the uniform outset shortcut",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
     ]
    }
   }
@@ -835,7 +1086,7 @@
  },
  "lines": 549,
  "firstArea": "core.canvas.nodeShapes_2",
- "reviewAt": "94bd2dc292196c1deb24de10bff039b54b37923e",
+ "reviewAt": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
  "fixMoves": [
   {
    "run": 477,
@@ -864,6 +1115,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "94bd2dc292196c1deb24de10bff039b54b37923e",
    "changed": true
+  },
+  {
+   "run": 877,
+   "after": 4,
+   "from": "94bd2dc292196c1deb24de10bff039b54b37923e",
+   "to": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+   "changed": true
   }
  ],
  "drifts": [
@@ -872,6 +1130,23 @@
    "from": "e90149c36037325cfbf4839c56a3b82451d881be",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.982
+  },
+  {
+   "after": 4,
+   "from": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+   "to": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
+   "to": "eceab2bbe9d4ada6dbc13a22527f7f373a69cfde",
+   "changed": false
   }
  ]
 }

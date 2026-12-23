@@ -35,6 +35,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3460793,
+   "minutes": 1.3267666666666666,
+   "at": "2026-12-23T01:40:23.074Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.33793070000000003,
+   "minutes": 1.2315,
+   "at": "2026-12-23T01:41:39.696Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.38255740000000005,
+   "minutes": 1.6335,
+   "at": "2026-12-23T01:43:20.153Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3416221,
+   "minutes": 1.2892333333333335,
+   "at": "2026-12-23T01:44:38.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.38263110000000006,
+   "minutes": 1.5342,
+   "at": "2026-12-23T01:46:13.332Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -81,7 +136,468 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Changing a shape's fill overwrites its explicit header text color",
+   "where": "packages/diagram/src/theme/applyTheme.ts:142 (colorTextNodesOf)",
+   "severity": "medium",
+   "scenario": "Build a header shape with `colors.headerText` set and use a theme with no role header text. Set the shape's fill with `setDiagramColor`. The header row is recolored to the new fill even though the body carries `ownBand: ['headerText']`. A subsequent theme apply treats the overwritten color as author-owned and preserves it. The explicit header text color should survive the fill edit.",
+   "size": "line",
+   "cause": "fill propagation ignores ownBand",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A theme's label face can produce different sizes for fresh and existing labels",
+   "where": "packages/diagram/src/theme/resolve.ts:46 (themeLabelStyle)",
+   "severity": "low",
+   "scenario": "Set a custom theme's label font to size 2. The theme checker accepts it and fresh labels receive size 0 via `labelStyleOf`. Applying the same theme to existing labels with the baseline theme's size instead produces size 1 via `paintText`. Both paths should use the same valid minimum size.",
+   "fix": [
+    "packages/diagram/src/edgeLabel.ts",
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "label size floor only applied on theme changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Changing a theme's tag font leaves the off-page tag box at its old size",
+   "where": "packages/diagram/src/theme/themeWrites.ts:167 (paintTag)",
+   "severity": "medium",
+   "scenario": "Create a cross-page edge with a long destination page name and apply a theme with a larger label font. The tag text grows while its authored pose retains the smaller width and height. The derived pose positions the tag using that stale box, so the background and gap to the connector no longer fit the text. The tag should be remeasured and repositioned as if built in the new face.",
+   "fix": [
+    "packages/diagram/src/theme/applyTheme.ts",
+    "packages/diagram/src/offPage/tag.ts"
+   ],
+   "size": "function",
+   "cause": "theme writes update tag data without its measured pose",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Theme changes treat explicit connector ends as defaults when their values match",
+   "where": "packages/diagram/src/theme/themeWrites.ts:191 (reEnded)",
+   "severity": "medium",
+   "scenario": "Build an edge with `colors.markerEnd: 'arrow'` in Paper, which also defaults to an arrow. Apply a theme whose end marker is null. The explicitly specified arrow disappears, though rebuilding the same edge data under the new theme keeps it. Explicit trim values that equal the old default have the same problem.",
+   "fix": [
+    "packages/diagram/src/dataColors.ts",
+    "packages/diagram/src/types.ts",
+    "packages/diagram/src/dataEdges.ts",
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/theme/styleField.ts"
+   ],
+   "size": "design",
+   "cause": "value comparison substitutes for explicit end ownership",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Applying a theme adds a fill to lanes built without one",
+   "where": "packages/diagram/src/theme/themeWrites.ts:111 (paintBox)",
+   "severity": "medium",
+   "scenario": "Build a pool with Paper's lane styles, then apply Paper to the scene. `regionSpecs` intentionally emits lane nodes without a fill, but applying Paper creates an opaque lane fill. Applying the same theme changes how the pool draws, while a freshly built Paper pool has no lane fills.",
+   "size": "function",
+   "cause": "box fill writes ignore the lane outline kind",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Connector label geometry keeps its old dimensions after a font edit",
+   "where": "packages/diagram/src/theme/applyTheme.ts:54 (writeAll)",
+   "severity": "medium",
+   "scenario": "Grow a connector label from size 10 to 24 with `setDiagramFontSize`, or apply a theme with a larger label font. The label's data changes, but its pose retains the width and height measured at 10. The label derivation centers that stale box on the route, so the larger text no longer has the positioning it would get if measured at 24.",
+   "fix": [
+    "packages/diagram/src/edgeLabel.ts"
+   ],
+   "size": "function",
+   "cause": "font writes only trigger body relayout",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Locked text permanently misses theme font size changes",
+   "where": "packages/diagram/src/theme/applyTheme.ts:84 (applyDiagramTheme)",
+   "severity": "medium",
+   "scenario": "Lock a body, apply a theme with font size 18 to a scene in size 12, unlock the body, then reapply the size-18 theme. Leaving the locked body untouched on the first pass is expected, but the second pass computes a zero step from the saved theme and leaves the unlocked body's text at 12. Further theme changes keep the erroneous six-unit offset.",
+   "fix": [
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "document theme advances independently of each text's applied baseline",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Theme files accept marker sizes that violate the marker type",
+   "where": "packages/diagram/src/theme/themeFile.ts:24 (isMarker)",
+   "severity": "medium",
+   "scenario": "Edit an exported theme so its edge end marker is `{\"key\":\"arrow\",\"size\":\"large\"}`, then import it with `parseDiagramTheme`. The parser reports success and returns a theme whose marker size is neither a number nor a screen length. The checker should report the invalid size at import.",
+   "size": "function",
+   "cause": "marker object validation only checks the key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An unlocked body can retain a stale font size after a theme switch",
+   "where": "packages/diagram/src/theme/applyTheme.ts:57 (writeAll)",
+   "severity": "medium",
+   "scenario": "Lock a body in a diagram with a 12px base font, apply an 18px theme, unlock the body, and reapply that theme. The first apply skips the locked text but saves the 18px theme document-wide. The second sees a zero size step and leaves the now-unlocked body at 12px. The body's size should catch up once it can be restyled.",
+   "fix": [
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "global font baseline advances past skipped nodes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Retheming a lane ignores its named role",
+   "where": "packages/diagram/src/theme/themeWrites.ts:80 (boxLook)",
+   "severity": "medium",
+   "scenario": "Build a pool from DiagramData with a lane styled 'accent', then reapply the same Paper theme. Construction resolves the lane's accent role before its position-based body style. Retheming replaces the accent stroke and title styling with the lane body's styling even though the named role still exists.",
+   "size": "line",
+   "cause": "lane role lookup bypassed",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Editing a connector label throws if an unrelated follower has null data",
+   "where": "packages/diagram/src/theme/applyTheme.ts:134 (textNodesOf)",
+   "severity": "medium",
+   "scenario": "In a mixed scene, add an ordinary mark with data: null and dependsOn: [connectorId], then call setDiagramFontSize on the connector. The label lookup dereferences diagram on the null data and throws instead of ignoring the mark. Reading the connector's font size and editing its text color hit the same lookup.",
+   "size": "line",
+   "cause": "unchecked follower data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A theme switch changes the size of fixed-size region titles",
+   "where": "packages/diagram/src/theme/themeWrites.ts:281 (themeWrites)",
+   "severity": "medium",
+   "scenario": "Build a titled container under a 12px base theme and switch to a theme with a 16px base. The title grows from 13px to 17px, while a container built directly under the 16px theme has a 13px title in the same header geometry. Existing and newly added regions show different title sizes under one theme.",
+   "size": "function",
+   "cause": "body row size delta applied to region titles",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/containers/regionSpecs.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Growing an unlocked row can leave a partly locked body with overlapping text",
+   "where": "packages/diagram/src/theme/applyTheme.ts:54 (writeAll)",
+   "severity": "medium",
+   "scenario": "Lock one row in a multi-row body and set the body's font size to 32px. Unlocked rows receive 32px text, but relayoutBodies skips the body entirely because of the locked sibling, so enlarged text is drawn in the previous row boxes without growing or restacking the body.",
+   "size": "design",
+   "cause": "face writes and relayout use different lock scopes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/bodyRelayout.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Applying a connector role can reset an unrelated off-page tag font",
+   "where": "packages/diagram/src/theme/themeWrites.ts:268 (themeWrites)",
+   "severity": "low",
+   "scenario": "Use a custom theme whose label face differs from the document's saved theme, then call setDiagramStyle on a split connector using its saved theme. A tag previously styled in the custom face changes family and fill even though the tag ignores connector roles and the document theme did not change.",
+   "size": "line",
+   "cause": "role-scoped writes include tags that do not resolve roles",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Relative CSS font sizes become tiny diagram sizes",
+   "where": "packages/diagram/src/theme/fromTokens.ts:28 (diagramThemeFromTokens)",
+   "severity": "medium",
+   "scenario": "A host sets --wzl-font-size to 0.875rem (14px with a 16px root) and passes the documented getComputedStyle custom-property reader. The reader supplies 0.875rem, and parseFloat yields 0.875 as the diagram font size instead of converting to pixels or falling back to a readable size.",
+   "size": "function",
+   "cause": "numeric parsing discards CSS units",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Theme validation stays stale after in-place corrections",
+   "where": "packages/diagram/src/theme/resolve.ts:49 (isWholeTheme)",
+   "severity": "low",
+   "scenario": "A host constructs a DiagramTheme with a CSS color typed into an editor, calls diagramThemeFrom, then corrects an invalid color by assigning to the existing role style's fill and calls again with the same theme object. The corrected theme keeps falling back because its first validation result is reused for that identity. The reverse sequence also accepts a newly invalid theme.",
+   "size": "design",
+   "cause": "validation cached for a mutable public value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Theme import accepts a null inline marker drawing that fails during rendering",
+   "where": "packages/diagram/src/theme/themeFile.ts:24 (isMarker)",
+   "severity": "medium",
+   "scenario": "Import a theme JSON file with edge.markerEnd set to {\"key\":\"arrow\",\"drawing\":null}, such as a file using null for an absent optional drawing as it can for an absent marker. Import accepts it because the key is valid. Rendering passes the null drawing to markerFromDrawing, whose drawnEntry destructures it and throws. The import should reject the malformed drawing.",
+   "size": "function",
+   "cause": "only the marker key is validated",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A valid small theme font generates invalid connector label sizes",
+   "where": "packages/diagram/src/theme/resolve.ts:46 (themeLabelStyle)",
+   "severity": "low",
+   "scenario": "Set a custom theme's label font size to 2 in its file. Import accepts it, but a new connector label or off-page tag gets a 0px font because labelStyleOf subtracts two. Applying the same theme to an existing label clamps its size at 1px. Newly created labels should use the same minimum.",
+   "fix": [
+    "packages/diagram/src/edgeLabel.ts",
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "label creation skips the minimum used during theme application",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Mutating one shipped theme's font also changes other shipped themes",
+   "where": "packages/diagram/src/theme/themes.ts:4 (SANS)",
+   "severity": "low",
+   "scenario": "A typed consumer changes the font size of a custom theme made by spreading Paper and assigning custom.font.size. Night, Pastel, and Mono change too because all four shipped themes share the same mutable font object. The effect extends beyond the theme the consumer derived its custom theme from.",
+   "size": "design",
+   "cause": "shared mutable font across presets",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 1097
+ "lines": 1097,
+ "reviewAt": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+ "fixMoves": [
+  {
+   "run": 622,
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
+   "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "kept": 0.989
+  }
+ ]
 }
