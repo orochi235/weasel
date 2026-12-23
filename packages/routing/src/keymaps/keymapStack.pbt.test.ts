@@ -9,7 +9,7 @@ import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createKeymapStack, KEYMAP_HOLD, type KeymapStack, type KeymapVerdict } from './keymapStack';
 
-interface MLevel { id: string; heldBy?: string; used: boolean; opening: number; openedIn: number }
+interface MLevel { id: string; heldBy?: string; used: boolean; opening: number; openedIn: number | null }
 
 class Model {
   levels: MLevel[] = [];
@@ -38,7 +38,7 @@ class Model {
   push(id: string, heldBy?: string): void {
     const at = this.levels.findIndex((l) => l.id === id);
     if (at !== -1) this.levels.splice(at);
-    this.levels.push({ id, ...(heldBy !== undefined ? { heldBy } : {}), used: false, opening: ++this.openings, openedIn: this.serial });
+    this.levels.push({ id, ...(heldBy !== undefined ? { heldBy } : {}), used: false, opening: ++this.openings, openedIn: this.depth > 0 ? this.serial : null });
     if (this.depth > 0) this.verdict = 'taken';
   }
   holdOpened(heldBy: string): boolean {

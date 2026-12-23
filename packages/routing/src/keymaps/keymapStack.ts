@@ -76,7 +76,8 @@ interface Level {
   usedWhileHeld: boolean;
   /** Which push opened it: ids repeat, and an edit replaces the object. */
   opening: number;
-  openedIn: number;
+  /** The raw input it opened in, or `null` for one opened outside any. */
+  openedIn: number | null;
 }
 
 /** Work held until the raw input ends. */
@@ -138,7 +139,7 @@ export function createKeymapStack(): KeymapStack {
       // Opening a keymap that is already open starts it over rather than stacking a copy.
       const open = levels.findIndex((l) => l.id === id);
       if (open !== -1) levels = levels.slice(0, open);
-      levels = [...levels, { id, label, bindings, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld: false, opening: ++openings, openedIn: serial }];
+      levels = [...levels, { id, label, bindings, ...(heldBy !== undefined ? { heldBy } : {}), usedWhileHeld: false, opening: ++openings, openedIn: depth > 0 ? serial : null }];
       if (depth > 0) verdict = 'taken';
       notify();
     },

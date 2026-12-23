@@ -193,4 +193,12 @@ describe('createKeymapStack', () => {
     s.batch(() => { s.closeInnermost(); s.inputSeen(); s.closeInnermost(); });
     expect(ids(s)).toEqual(['c']);
   });
+
+  it('holds only what the last input opened, not a level opened outside one since', () => {
+    const s = createKeymapStack();
+    s.batch(() => {});
+    s.push('toolbar', 'Toolbar');
+    expect(s.holdOpened('key:KeyG')).toBe(false);
+    expect(s.innermost()?.heldBy).toBeUndefined();
+  });
 });
