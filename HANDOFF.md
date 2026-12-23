@@ -21,8 +21,8 @@ session and just fucking do it that way", then "time how long it takes". The clo
   1160-b1, and the rest) or were dropped.
 - **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
-- **Batches 4–14** landed 11:35–15:55 EST (not pushed), 29 fixes, 1171 through 1202 less 1175 and 1184; the last is 466f1170ca,
-  recorded at 90bb510528. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
+- **Batches 4–15** landed 11:35–17:20 EST (not pushed), 32 fixes, 1171 through 1206 less 1175, 1184, and 1204; batch 15 (1203, 1205,
+  1206) merged at 037ea1f705, recorded at 6bc81d9106. Its first pre-run died silently on teitou beside a 31 GB verify job; the rerun passed. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
   (`StorePath` in 9, `SceneHistory` in 10), and 1193's merge with `main` in `devtools/src/page/session.ts` in 11 (`main`'s `refuse` and its
   `served()` guard kept, given 1193's optional `code`). Since 7d8a689ead the fixers' verify runs `scripts/core-inventory.test.ts`.
 - **Left out of batch 8: 1184 ui.components.Bar-b2.** It conflicts with `main` in six Bar/Along files. Its `useBarReorder` drag rewrite (`unitAt`, `fold`, each unit's `center` and `turned`) overlaps changes `main` made meanwhile (`measure` answering null while a transform flattens the bar, `dir` as a thunk, `past` on run items, and `hold.focus` on the popover trigger). That's a redesign, not a merge fix, like 1175.
@@ -30,10 +30,10 @@ session and just fucking do it that way", then "time how long it takes". The clo
 - **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
   against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
   That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
-- **Next, the standing loop:** `bash /private/tmp/claude-501/s/880979271931/scratchpad/ready.sh` lists ready branches not on `main`
+- **Next, the standing loop:** `bash /private/tmp/claude-501/s/932583107991/scratchpad/ready.sh` lists ready branches not on `main`
   (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
-  `bash /private/tmp/claude-501/s/880979271931/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
-  15), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
+  `bash /private/tmp/claude-501/s/932583107991/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
+  16), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
   and only with a clean tree. Green → `git merge --no-edit batch/…` on `main`, confirm with `git merge-base --is-ancestor` before removing
   anything (another process often holds the index lock: retry), remove the worktree and branch, then `skulkr scour land --hand`. Push only
   when Mike says to. Dropped and waiting on Mike: 1081 ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
