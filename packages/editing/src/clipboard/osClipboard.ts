@@ -21,16 +21,22 @@ const WELL_KNOWN_CLIPBOARD_MIMES = new Set(['text/plain', 'text/html', 'image/pn
 /** `mime` as `ClipboardItem` takes it; a MIME already spelled with the `web ` prefix is that. */
 const wireMime = (mime: string) => (WELL_KNOWN_CLIPBOARD_MIMES.has(mime) || mime.startsWith('web ') ? mime : `web ${mime}`);
 
+/** Counts the copies written, page-wide as the OS clipboard is, so an older copy can tell a newer one has started. */
+let latestWrite = 0;
+
 /** Degradation ladder: full map (every non-well-known MIME web-prefixed) →
  *  the same minus any promised flavor that rejected → well-known-only → give
  *  up with a dwarn. Chromium writes nothing when one flavor rejects, so a
  *  rejection costs only that flavor, never the clipboard's previous content
- *  half-overwritten. */
+ *  half-overwritten. A copy stops, unreported, once a newer one starts: its
+ *  pending flavors reject and it retries nothing. */
 export async function writeOsClipboard(flavors: ClipboardFlavors): Promise<void> {
   // Keyed by wire MIME, since a type given in both spellings is one clipboard type; the later entry wins.
   const byWire = new Map(Object.entries(flavors).map(([mime, text]): Flavor => [wireMime(mime), text]));
   const entries: Flavor[] = [...byWire];
   if (entries.length === 0) return;
+  const write = ++latestWrite;
+  const superseded = () => write !== latestWrite;
   const rejected = new Set<Flavor[1]>();
   for (const text of Object.values(flavors)) {
     if (typeof text !== 'string') text.catch(() => { rejected.add(text); });
@@ -41,26 +47,32 @@ export async function writeOsClipboard(flavors: ClipboardFlavors): Promise<void>
     fs.map(([wire, text]) => {
       const blob = (t: string) => new Blob([t], { type: wire });
       if (typeof text === 'string') return [wire, blob(text)];
-      const promised = text.then(blob);
+      const promised = text.then((t) => {
+        if (superseded()) throw new Error('a newer copy replaced this one');
+        return blob(t);
+      });
       // Chromium leaves a ClipboardItem's rejected promise unhandled.
       promised.catch(() => {});
       return [wire, promised];
     }),
   ));
   // Writes `fs`, dropping flavors whose promise rejected and retrying the
-  // rest. Returns the last error, or null once a write lands.
+  // rest. Returns the last error, or null once a write lands or a newer copy
+  // has started.
   const writeLive = async (fs: Flavor[]): Promise<unknown> => {
     let live = fs;
-    for (;;) {
+    while (!superseded()) {
       try {
         await cb.write([toItem(live)]);
         return null;
       } catch (err) {
+        if (superseded()) return null;
         const next = live.filter(([, text]) => !rejected.has(text));
         if (next.length === live.length || next.length === 0) return err;
         live = next;
       }
     }
+    return null;
   };
   if (await writeLive(entries) === null) return;
   const standard = entries.filter(([wire, text]) => WELL_KNOWN_CLIPBOARD_MIMES.has(wire) && !rejected.has(text));

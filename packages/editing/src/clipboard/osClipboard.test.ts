@@ -46,4 +46,24 @@ describe('writeOsClipboard over a clipboard', () => {
     await writeOsClipboard({ [WEASEL_CLIPBOARD_MIME]: 'bare', [WEASEL_CLIPBOARD_MIME_WEB]: 'web' });
     expect(landed).toEqual([{ [WEASEL_CLIPBOARD_MIME_WEB]: 'web' }]);
   });
+
+  it('retries nothing for a copy whose flavor rejects after a newer copy', async () => {
+    let reject!: (reason: Error) => void;
+    const older = writeOsClipboard({ 'image/svg+xml': new Promise<string>((_, no) => { reject = no; }), 'text/plain': 'A' });
+    await writeOsClipboard({ 'text/plain': 'B' });
+    reject(new Error('warm failed'));
+    await older;
+    expect(landed).toEqual([{ 'text/plain': 'B' }]);
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not land a copy whose flavor resolves after a newer copy', async () => {
+    let resolve!: (text: string) => void;
+    const older = writeOsClipboard({ 'image/svg+xml': new Promise<string>((yes) => { resolve = yes; }), 'text/plain': 'A' });
+    await writeOsClipboard({ 'text/plain': 'B' });
+    resolve('<svg/>');
+    await older;
+    expect(landed).toEqual([{ 'text/plain': 'B' }]);
+    expect(write).toHaveBeenCalledTimes(2);
+  });
 });

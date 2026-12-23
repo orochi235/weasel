@@ -127,6 +127,9 @@ When a write fails it tries again in steps: without any promised flavor that rej
 flavors alone, then gives up with a debug warning and the copy stays in memory. A rejected flavor costs only
 itself: Chromium writes nothing when one flavor rejects, so the rest are retried rather than lost.
 
+A newer copy anywhere on the page ends an older one still waiting on a promised flavor: the older copy neither
+lands nor retries, so the clipboard keeps the newer.
+
 Every flavor's payload is text, so a binary flavor cannot ride `produceFlavors`. `rasterToPng(image)` (core)
 encodes a `RasterImage` as a PNG `Blob`, through `OffscreenCanvas` where there is one, else a DOM canvas; it
 throws with neither, or with no 2D context.
