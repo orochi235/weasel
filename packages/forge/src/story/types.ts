@@ -1,5 +1,5 @@
 import type { ConfigSchema } from '@weasel-js/labkit/config';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, JSXElementConstructor, ReactNode } from 'react';
 import type { StoryGlobals, StoryLayout, StoryViewport } from '../protocol/messages.ts';
 import type { TimelineSpec } from '../timeline/types.ts';
 import type { ForgeKey } from './forgeKeys.ts';
@@ -32,6 +32,9 @@ export interface MetaSpec {
   /** What the file's story ids are made from in place of `title`, as Storybook's meta `id`. Read from the source, so
    *  it must be a string literal, inline or in a top-level `const`. */
   id?: string;
+  /** The component the file's stories show, whose dependencies, history and API its index page lists. Read from the
+   *  source; without it, the import the title's last segment names stands in. */
+  component?: JSXElementConstructor<never>;
   decorators?: Decorator[];
   layout?: StoryLayout;
   /** Renders this story in its own frame document, for a reason the value states. The default is the workshop document. */

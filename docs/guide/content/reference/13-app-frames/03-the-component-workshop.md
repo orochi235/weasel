@@ -54,6 +54,7 @@ export const Primary = story({
 |---|---|
 | `title` | The sidebar path, `/`-separated. Omitted, it comes from the file's path ([The index](#the-index)). |
 | `id` | What the file's story ids are made from in place of `title`. A string literal, inline or in a top-level `const`. |
+| `component` | The component the stories show, whose dependencies, history, and API its [index page](#index-pages) lists. Omitted, the import the title's last segment names stands in. |
 | `decorators` | `Decorator[]`, around every story of the file, inside the story's own. |
 | `layout` | `'centered'`, `'padded'` (default, `DEFAULT_LAYOUT`), or `'fullscreen'`. |
 | `isolate` | A reason, as a string literal: every story of the file renders in a frame document of its own ([Where a story renders](#where-a-story-renders)). |

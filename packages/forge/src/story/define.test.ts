@@ -1,9 +1,23 @@
 import { f } from '@weasel-js/labkit/config';
 import { describe, expectTypeOf, it } from 'vitest';
-import { story } from './define';
+import { Component, forwardRef } from 'react';
+import { meta, story } from './define';
 import type { StorySpec } from './types';
 
 const render = () => null;
+
+describe("a native meta's `component`", () => {
+  it('takes any component, whatever props it requires', () => {
+    class Panel extends Component<{ title: string }> {}
+    const Input = forwardRef<HTMLInputElement, { value: string }>(() => null);
+    meta({ component: ({ label }: { label: string }) => label });
+    meta({ component: <T,>({ rows }: { rows: T[] }) => rows.length });
+    meta({ component: Panel });
+    meta({ component: Input });
+    // @ts-expect-error -- not a component
+    meta({ component: 'Panel' });
+  });
+});
 
 describe("a story's config and state types", () => {
   it('are inferred from `config` and `initialState`', () => {
