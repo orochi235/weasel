@@ -152,7 +152,7 @@ export {
   VEC2_COMPONENTS,
   withDiagramRegistry,
 } from './edge';
-export type { EdgeRouteOptions, PointComponents, ResolvedRoute, RouteRequest, Router } from './edge';
+export type { EdgeRouteOptions, PointComponents, ResolvedRoute, RoutedEdge, RouteRequest, Router } from './edge';
 export { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute, layoutWritesRoute } from './edgeTrait';
 export type { DiagramEdge, EdgeEnd } from './edgeTrait';
 export { selfLoop } from './selfLoop';
@@ -265,7 +265,7 @@ export type {
 export { chain } from './chain';
 export { backEdges, layered, layeredPlan, simplexRanks, longestPathRanks, type LayeredPlan } from './layered';
 export { layeredRoutes } from './route';
-export type { LayeredRoute, LayeredRouteInput, RouteEdge } from './route';
+export type { Compass, LayeredRoute, LayeredRouteInput, RouteEdge } from './route';
 export {
   DEFAULT_NODE_GAP,
   DEFAULT_RANK_GAP,

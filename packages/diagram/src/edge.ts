@@ -179,6 +179,7 @@ export interface ResolvedRoute<P = Vec2> {
   stubs?: readonly [readonly P[], readonly P[]];
 }
 
+/** A route from {@link edgeRouter}, with the router that drew it and the key it was found under. */
 export interface RoutedEdge extends ResolvedRoute {
   routerKey: string;
   router: Router;
