@@ -232,6 +232,29 @@ describe('run grammar delimiters', () => {
     expect(() => markdownToRuns('\\x\\', g)).toThrow(/backslash/);
   });
 
+  it('refuses a line-break delimiter, since line breaks are text inside a run', () => {
+    for (const delimiter of ['\n', '\r', '\v', '\f', '\u0085', '\u2028', '\u2029']) {
+      const g: RunGrammar = { markers: [{ delimiter, repeat: 1, flags: ['underline'] }] };
+      expect(() => markdownToRuns(`a${delimiter}b${delimiter}c`, g)).toThrow(/line break/);
+      expect(() => runsToMarkdown([{ text: 'a', underline: true }], g)).toThrow(/line break/);
+    }
+  });
+
+  it('reads and writes a flag listed twice in a marker as listed once', () => {
+    const twice: RunGrammar = { markers: [
+      { delimiter: '!', repeat: 1, flags: ['bold', 'bold'] },
+      { delimiter: '~', repeat: 1, flags: ['bold', 'italic', 'bold', 'underline'] },
+    ] };
+    const once: RunGrammar = { markers: [
+      { delimiter: '!', repeat: 1, flags: ['bold'] },
+      { delimiter: '~', repeat: 1, flags: ['bold', 'italic', 'underline'] },
+    ] };
+    for (const md of ['!a!', '~a~', 'x~a!b!~y']) expect(markdownToRuns(md, twice)).toEqual(markdownToRuns(md, once));
+    const runs: StyledRun[] = [{ text: 'a', bold: true }, { text: 'b', bold: true, italic: true, underline: true }];
+    expect(runsToMarkdown(runs, twice)).toBe(runsToMarkdown(runs, once));
+    expect(markdownToRuns(runsToMarkdown(runs, twice), twice)).toEqual(runs);
+  });
+
   it('refuses a repeat that is not a positive integer, which no delimiter run could be read as', () => {
     for (const repeat of [0, -1, 1.5, NaN]) {
       const g: RunGrammar = { markers: [{ delimiter: '~', repeat, flags: ['underline'] }] };

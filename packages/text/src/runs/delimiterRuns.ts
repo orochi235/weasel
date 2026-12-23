@@ -5,21 +5,38 @@
  * checks a change it spells by reading it back.
  */
 import type { RunFlag, RunGrammar, RunMarker } from '../runs';
+import { graphemeEnds } from '../measure/graphemes';
 
-/** Each delimiter's markers, longest first. Throws for a delimiter that is not one UTF-16 unit, or is the
- *  backslash that escapes, which the reader could not find again in what the writer wrote, and for a `repeat`
- *  that is not a positive integer, which no run of delimiters could be read as. */
-export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]> {
-  const out = new Map<string, RunMarker[]>();
-  for (const m of grammar.markers) {
+/** One UTF-16 unit layout always breaks a line after: UAX #14's hard breaks less the CRLF pair. */
+const LINE_BREAK = /^[\n\v\f\r\u0085\u2028\u2029]$/;
+
+/** A grammar's markers in its own order, each flag listed once, since a marker turns its flags on and a flag
+ *  listed twice is still just on. Throws for a delimiter that is not one UTF-16 unit, or is the backslash that
+ *  escapes, which the reader could not find again in what the writer wrote, or a line break, which the format
+ *  keeps as text; and for a `repeat` that is not a positive integer, which no run of delimiters could be read as. */
+export function checkedMarkers(grammar: RunGrammar): RunMarker[] {
+  return grammar.markers.map((m) => {
     if (m.delimiter.length !== 1 || /[\ud800-\udfff]/.test(m.delimiter)) {
       throw new Error(`run grammar: the delimiter ${JSON.stringify(m.delimiter)} is not one character of one UTF-16 unit; `
         + 'spell a doubled marker with `repeat` instead');
     }
     if (m.delimiter === '\\') throw new Error('run grammar: a backslash cannot be a delimiter; it escapes the delimiters');
+    if (LINE_BREAK.test(m.delimiter)) {
+      throw new Error(`run grammar: the line break ${JSON.stringify(m.delimiter)} cannot be a delimiter; line breaks are text`);
+    }
     if (!Number.isInteger(m.repeat) || m.repeat < 1) {
       throw new Error(`run grammar: the ${JSON.stringify(m.delimiter)} marker's repeat ${String(m.repeat)} is not a positive integer`);
     }
+    const flags = [...new Set(m.flags)];
+    return flags.length === m.flags.length ? m : { ...m, flags };
+  });
+}
+
+/** Each delimiter's {@link checkedMarkers}, longest first. Throws as that does, and for two markers with one
+ *  delimiter and repeat. */
+export function markersByDelimiter(grammar: RunGrammar): Map<string, RunMarker[]> {
+  const out = new Map<string, RunMarker[]>();
+  for (const m of checkedMarkers(grammar)) {
     const list = out.get(m.delimiter) ?? [];
     list.push(m);
     out.set(m.delimiter, list);
@@ -49,7 +66,7 @@ export function toggle(on: Set<RunFlag>, flags: Iterable<RunFlag>): void {
 
 const FLAG_ORDER: readonly RunFlag[] = ['bold', 'italic', 'underline', 'strikethrough', 'overline'];
 
-/** `flags` as a bit mask, a flag listed twice toggling twice as `toggle` does. */
+/** `flags` as a bit mask, a flag listed twice toggling twice as `toggle` does; a checked marker lists each once. */
 export function maskOf(flags: Iterable<RunFlag>): number {
   let m = 0;
   for (const f of flags) m ^= 1 << FLAG_ORDER.indexOf(f);
@@ -153,48 +170,95 @@ export function difference(from: Iterable<RunFlag>, to: Iterable<RunFlag>): Set<
 
 export { key as flagsKey };
 
+/** A stretch of one run's raw text that wears one set of flags in a fitted spelling, `weight` graphemes long;
+ *  `inside` when it starts within its run rather than at the run's start. */
+interface Cell { run: number; start: number; end: number; weight: number; inside: boolean }
+
 /**
- * Escaped run texts with the flags each should wear, written in a grammar whose
- * markers fuse into misreadings: each change is spelled with delimiters that
- * read back as it, choosing the flags each run wears so that no run gains a
- * flag it lacks and as few as possible are dropped, and closing every flag
- * after the last run.
+ * The stretches each run is cut into for fitting: one per grapheme, except that a run longer than twice the
+ * number of flag sets it can wear has one stretch for its middle. A run wears its least costly set longest, and
+ * every other set on the way to it and from it costs at least as much, so no shortest way there or back takes a
+ * set for more than one grapheme or passes a set twice.
+ */
+function cellsOf(texts: readonly string[], wants: readonly ReadonlySet<RunFlag>[]): Cell[] {
+  const cells: Cell[] = [];
+  texts.forEach((text, run) => {
+    const ends = graphemeEnds(text);
+    const n = ends.length;
+    const cut = (from: number, to: number): void => {
+      cells.push({ run, start: from === 0 ? 0 : ends[from - 1]!, end: ends[to - 1]!, weight: to - from, inside: from > 0 });
+    };
+    const edge = wants[run]!.size === 0 ? 0 : 1 << wants[run]!.size;
+    if (n === 0) return;
+    if (n <= edge * 2 + 1) {
+      for (let g = 0; g < n; g++) cut(g, g + 1);
+      return;
+    }
+    for (let g = 0; g < edge; g++) cut(g, g + 1);
+    cut(edge, n - edge);
+    for (let g = n - edge; g < n; g++) cut(g, g + 1);
+  });
+  return cells;
+}
+
+/** How a fitted spelling reaches a set of flags: graphemes left without a flag they want, changes made inside a
+ *  run, and the length of the markers, compared in that order. */
+interface Step { cost: number; inside: number; length: number; flags: Set<RunFlag>; from: string; text: string }
+
+const better = (a: Omit<Step, 'flags' | 'from' | 'text'>, b: Omit<Step, 'flags' | 'from' | 'text'>): boolean =>
+  a.cost !== b.cost ? a.cost < b.cost : a.inside !== b.inside ? a.inside < b.inside : a.length < b.length;
+
+/**
+ * Raw run texts with the flags each should wear, written in a grammar whose markers fuse into misreadings and
+ * escaped by `escape`: each change is spelled with delimiters that read back as it, choosing the flags each
+ * stretch wears so that no run gains a flag it lacks and as few graphemes as possible lose one, and closing every
+ * flag after the last run. A change can fall between two graphemes of a run where that keeps more styling; on
+ * equal loss, fewer changes inside runs win, then the shorter spelling.
  */
 export function fittedMarkdown(
-  texts: readonly string[], wants: readonly ReadonlySet<RunFlag>[], byDelimiter: ReadonlyMap<string, readonly RunMarker[]>,
+  texts: readonly string[], wants: readonly ReadonlySet<RunFlag>[],
+  byDelimiter: ReadonlyMap<string, readonly RunMarker[]>, escape: (text: string) => string,
 ): string {
   const spelled = toggleSpellings(byDelimiter);
   const spellings = [...spelled.values()];
-  /** Per run, per flags worn, the least cost so far and how it got there. */
-  type Step = { cost: number; flags: Set<RunFlag>; from: string; text: string };
-  let layer = new Map<string, Step>([['', { cost: 0, flags: new Set(), from: '', text: '' }]]);
+  const cells = cellsOf(texts, wants);
+  let layer = new Map<string, Step>([['', { cost: 0, inside: 0, length: 0, flags: new Set(), from: '', text: '' }]]);
   const steps: Map<string, Step>[] = [];
-  wants.forEach((want, i) => {
+  for (const cell of cells) {
+    const want = wants[cell.run]!;
     const next = new Map<string, Step>();
     for (const [from, at] of layer) {
       for (const s of spellings) {
         const flags = difference(at.flags, s.flags);
         if ([...flags].some((f) => !want.has(f))) continue;
-        const missing = [...want].filter((f) => !flags.has(f)).length;
-        const cost = at.cost + missing * texts[i]!.length;
+        const step: Step = {
+          cost: at.cost + (want.size - flags.size) * cell.weight,
+          inside: at.inside + (cell.inside && s.text !== '' ? 1 : 0),
+          length: at.length + s.text.length,
+          flags, from, text: s.text,
+        };
         const k = key(flags);
         const had = next.get(k);
-        if (!had || cost < had.cost || (cost === had.cost && s.text.length < had.text.length)) {
-          next.set(k, { cost, flags, from, text: s.text });
-        }
+        if (!had || better(step, had)) next.set(k, step);
       }
     }
     steps.push(next);
     layer = next;
-  });
+  }
   let k = '';
-  let least = Infinity;
+  let least: Omit<Step, 'flags' | 'from' | 'text'> | undefined;
   // Only flags some spelling toggles at once can be closed after the last run; none worn always can be.
-  for (const [at, step] of layer) if (spelled.has(at) && step.cost < least) { least = step.cost; k = at; }
+  for (const [at, step] of layer) {
+    const closed = spelled.get(at);
+    if (!closed) continue;
+    const total = { ...step, length: step.length + closed.text.length };
+    if (!least || better(total, least)) { least = total; k = at; }
+  }
   let out = spelled.get(k)!.text;
   for (let i = steps.length - 1; i >= 0; i--) {
     const step = steps[i]!.get(k)!;
-    out = step.text + texts[i] + out;
+    const cell = cells[i]!;
+    out = step.text + escape(texts[cell.run]!.slice(cell.start, cell.end)) + out;
     k = step.from;
   }
   return out;
