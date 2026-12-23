@@ -60,3 +60,12 @@ it('carries a corner spec from a skipped closing stop onto the seam', () => {
   ];
   expect(simplifySubpath(sub, true, 0.5)[0].corner).toEqual(ROUND);
 });
+
+it('keeps a collinear anchor holding a corner shape picked before its radius', () => {
+  const zero = { shape: 'round' as const, radius: 0 };
+  const sub: PenAnchor[] = [{ x: 0, y: 0 }, { x: 10, y: 0, corner: zero }, { x: 20, y: 0 }];
+  for (const result of [simplifySpan(sub, false, 0, 2, 0.5), simplifySubpath(sub, false, 0.5)]) {
+    expect(result).toHaveLength(3);
+    expect(result[1]).toMatchObject({ x: 10, y: 0, corner: zero });
+  }
+});

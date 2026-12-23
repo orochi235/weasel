@@ -113,12 +113,13 @@ function fitParams(tolerance: number, opts: SimplifyPathOptions): { tol: number;
   };
 }
 
-/** The anchors a refit must keep: corners, anchors with a corner shape cut,
- *  and both ends of a long straight. */
+/** The anchors a refit must keep: corners, anchors storing a corner shape
+ *  (a zero radius included, picked before any radius is set), and both ends
+ *  of a long straight. */
 function breaksOf(sub: PenAnchor[], closed: boolean, cosCorner: number, tol: number): Set<number> {
   const n = sub.length;
   const breaks = new Set<number>();
-  for (let i = 0; i < n; i++) if (isCorner(sub, i, closed, cosCorner) || (sub[i].corner?.radius ?? 0) > 0) breaks.add(i);
+  for (let i = 0; i < n; i++) if (isCorner(sub, i, closed, cosCorner) || sub[i].corner) breaks.add(i);
   for (const [from, to] of longStraights(sub, closed, tol)) {
     breaks.add(from);
     breaks.add(to);
