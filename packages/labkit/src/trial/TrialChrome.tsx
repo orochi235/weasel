@@ -2,6 +2,7 @@ import { DevtoolsLabel } from '@weasel-js/core';
 import { type ReactNode, useContext } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import { drawsDom } from '../chrome/builtins';
+import { isDocked } from '../chrome/regions/docked';
 import { PaletteRegion } from '../chrome/regions/PaletteRegion';
 import { SidebarRegion } from '../chrome/regions/SidebarRegion';
 import { StatusRegion } from '../chrome/regions/StatusRegion';
@@ -202,8 +203,9 @@ export function TrialChrome({
   const inRegion = (region: TrialRegion): TrialContribution[] =>
     shown.filter((c) => c.region === region);
   const { slotted: sections, kept } = useSectionBodies(inRegion('sidebar'), ctx.undockedPanels);
-  const docked = <SidebarRegion key="docked" contributions={sections} ctx={ctx} />;
-  const undocked = <Undocked key="undocked" sections={sections} ctx={ctx} />;
+  const docked = sections.some((c) => isDocked(c, ctx.undockedPanels)) ? (
+    <SidebarRegion contributions={sections} ctx={ctx} />
+  ) : null;
 
   useLabChords(trialId, trialChords(presented, offered, ctx));
 
@@ -235,13 +237,13 @@ export function TrialChrome({
           width={record.sidebarWidth}
           onWidthChange={(w) => store.getState().updateTrialSidebarWidth(trialId, w)}
           contentClassName={contentClassOf(instrument, presented)}
-          sidebar={floating || sections.length === 0 ? null : [docked, undocked]}
+          sidebar={floating ? null : docked}
         >
           <TrialTheme mode={drawsDom(instrument) ? (record.colorMode ?? 'auto') : null}>
             <Titled title={title}>{children}</Titled>
           </TrialTheme>
           <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
-          {floating ? undocked : null}
+          <Undocked sections={sections} ctx={ctx} />
         </TrialBody>
         {kept}
       </div>
@@ -273,7 +275,7 @@ function Undocked({ sections, ctx }: { sections: TrialContribution[]; ctx: Trial
   return (
     <UndockedSections
       trialId={ctx.trialId}
-      sections={sections.filter((c) => ctx.undockedPanels.includes(c.id))}
+      sections={sections.filter((c) => !isDocked(c, ctx.undockedPanels))}
       onDock={ctx.dockPanel}
     />
   );

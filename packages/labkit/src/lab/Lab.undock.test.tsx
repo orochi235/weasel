@@ -143,6 +143,56 @@ describe('undocking a sidebar section', () => {
     expect(mounts).toBe(1);
   });
 
+  it('gives the trial the whole width while every section is out, and the body its state back after', async () => {
+    let mounts = 0;
+    function Tally() {
+      const [n, setN] = useState(0);
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return (
+        <button type="button" onClick={() => setN(n + 1)}>
+          {`tally ${n}`}
+        </button>
+      );
+    }
+    const only: Instrument = {
+      ...bare,
+      chrome: [{ id: 'tally', region: 'sidebar', item: { title: 'Tally', body: <Tally /> } }],
+    };
+    const { container } = await renderSettled(<Lab title="T" instruments={[only]} />, {
+      wrapper: withIcons,
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'tally 0' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Undock Tally' }));
+    expect(container.querySelector('.lk-trial__sidebar')).toBeNull();
+    expect(container.querySelector('.lk-trial [role="separator"]')).toBeNull();
+    expect(container.querySelector('.lk-panel-tile')).toContainElement(
+      screen.getByRole('button', { name: 'tally 1' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Dock Tally' }));
+    expect(container.querySelector('.lk-trial__sidebar')).toContainElement(
+      screen.getByRole('button', { name: 'tally 1' }),
+    );
+    expect(mounts).toBe(1);
+  });
+
+  it('keeps the sidebar for a contribution that draws itself', async () => {
+    const drawn: TrialContribution = {
+      id: 'drawn',
+      region: 'sidebar',
+      render: () => <p data-testid="drawn">here</p>,
+    };
+    const { container } = await renderSettled(
+      <Lab title="T" instruments={[bare]} chrome={[notes, drawn]} />,
+      { wrapper: withIcons },
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Undock Notes' }));
+    expect(container.querySelector('.lk-trial__sidebar')).toContainElement(
+      screen.getByTestId('drawn'),
+    );
+  });
+
   it('offers no tear-out control on a section that opts out', async () => {
     await renderSettled(<Lab title="T" instruments={[bare]} chrome={[pinned]} />, {
       wrapper: withIcons,
