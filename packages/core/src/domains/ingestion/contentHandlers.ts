@@ -61,10 +61,10 @@ export interface IngestCtx {
   svg?: SvgIngestOptions;
   /** Clipboard-paste seam — present when the hosting `SceneCanvas` supplied
    *  an adapter with `commitPaste`. `reviver` comes from
-   *  `SceneCanvasProps.ingestion.clipboard`. Absent ⇒ the kit weasel-JSON
-   *  handler declines inert (dwarn, nothing ingested) — its matched items
-   *  were already consumed at match time, so they do NOT fall through;
-   *  only match-level misses flow on to other handlers. */
+   *  `SceneCanvasProps.ingestion.clipboard`. Absent, the kit weasel-JSON
+   *  handler still claims the raw weasel JSON flavors and declines them inert
+   *  (dwarn, nothing ingested), while an SVG carrying the payload goes to
+   *  `kit:svg` as the picture it is. */
   clipboard?: ClipboardIngestCtx;
   /** Set to `true` by the kit weasel-JSON handler when a canvas that can
    *  paste weasel copies gets one in this event, whether or not the paste
@@ -84,11 +84,12 @@ export interface ContentHandlerEntry {
    *  registered handlers: a different entry under an id already registered throws unless registered
    *  with `replace`. Unregistering goes by the disposer `registerContentHandler` returns. */
   id: string;
-  /** MIME glob(s) (`'image/*'`, `'text/csv'`), without parameters, or an item predicate. A drop
+  /** MIME glob(s) (`'image/*'`, `'text/csv'`), without parameters, or an item predicate, handed the
+   *  arrival's ctx when one is landing and none when {@link couldClaim} asks whether it could. A drop
    *  or paste keeps string flavors of any exact MIME named here or in
    *  `types` while the handler is registered, so a handler can claim a drag
    *  from the app's own UI by a type of its own. */
-  match: string | string[] | ((item: IngestItem) => boolean);
+  match: string | string[] | ((item: IngestItem, ctx?: IngestCtx) => boolean);
   /** For a predicate `match`: the MIME globs it could say yes to. A drag
    *  still in flight shows its MIMEs and no contents, so a predicate cannot be
    *  asked about it; this is what it is asked instead. Without it, no drag
@@ -212,11 +213,11 @@ export interface RunIngestOptions {
   handlers?: readonly ContentHandlerEntry[];
 }
 
-function entryMatches(entry: ContentHandlerEntry, item: IngestItem): boolean {
+function entryMatches(entry: ContentHandlerEntry, item: IngestItem, ctx?: IngestCtx): boolean {
   const { match } = entry;
   if (typeof match === 'function') {
     try {
-      return match(item);
+      return match(item, ctx);
     } catch (err) {
       console.warn(`weasel ingest: handler "${entry.id}" match predicate threw`, err);
       return false;
@@ -269,7 +270,7 @@ export async function runIngest(
   const shares: [ContentHandlerEntry, IngestItem[]][] = [];
   for (const entry of handlers) {
     if (remaining.length === 0) break;
-    const mine = remaining.filter((it) => entryMatches(entry, it));
+    const mine = remaining.filter((it) => entryMatches(entry, it, ctx));
     if (mine.length === 0) continue;
     remaining = remaining.filter((it) => !mine.includes(it));
     shares.push([entry, mine]);

@@ -6804,3 +6804,11 @@ Calls the lanes made without a ruling:
   only where they meet to within their coordinates' rounding and pass to each other's other side, or one ends on the
   other at an angle. Curves within four millionths of their size of each other used to count, and so did a touch, two
   curves running along each other, and a curve that ends running along another.
+
+## Audit scour fix 1173 (2026-12-23): weasel copies on a canvas that cannot paste
+
+- 2026-12-23 (the fixer's call): on a canvas that cannot paste a weasel copy (`ingestion.clipboard.enabled` false, or an
+  adapter without `commitPaste`), a `text/plain` SVG carrying the copy in its `<metadata>` lands through `kit:svg` as a
+  picture, while the raw weasel JSON flavors (the custom MIME, and `text/plain` JSON) are still claimed and declined
+  inert, so they never land as a text node. A content handler's predicate `match` is handed the arrival's ctx to decide
+  this, and none when `couldClaim` asks.

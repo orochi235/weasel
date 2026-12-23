@@ -22,9 +22,9 @@ export interface SceneCanvasIngestion {
   clipboard?: {
     /** Restores JSON-unfriendly values the copying side encoded via `jsonReplacer`. */
     reviver?: (key: string, value: unknown) => unknown;
-    /** `false` opts the canvas out, but the kit handler still consumes
-     *  weasel-matching items and declines them inert rather than letting them
-     *  fall through. */
+    /** `false` opts the canvas out. The kit handler still consumes the raw
+     *  weasel JSON flavors and declines them inert rather than letting them land
+     *  as text; an SVG carrying a copy lands through `kit:svg` as a picture. */
     enabled?: boolean;
     /** Called when a paste left copied nodes out, with each one and the
      *  reason. `useClipboardOps` takes the same callback as

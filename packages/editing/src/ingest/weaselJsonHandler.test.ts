@@ -287,6 +287,42 @@ describe('kitWeaselJsonHandler — SVG with embedded weasel metadata', () => {
   });
 });
 
+describe('kitWeaselJsonHandler — a canvas that cannot paste', () => {
+  beforeEach(() => {
+    _resetSvgHandlerSeamsForTests();
+    __setSvgMeasureForTests(async () => ({ width: 400, height: 300 }));
+    __setFileToDataUriForTests(async (f) => `data:${f.type};base64,${f.name}`);
+  });
+
+  const { commitPaste: _omit, ...noPaste } = stubAdapter();
+  it.each([
+    ['the clipboard is disabled', {}],
+    ['the adapter lacks commitPaste', { clipboard: { adapter: noPaste } }],
+  ])('places an SVG carrying a copy as a picture when %s', async (_why, extra) => {
+    registerContentHandler(kitWeaselJsonHandler);
+    registerContentHandler(kitSvgHandler);
+    for (const items of [
+      [stringItem(metadataSvg(), 'text/plain')],
+      [stringItem(buildWeaselClipboardText(LABELED_NODES), WEASEL_CLIPBOARD_MIME), stringItem(metadataSvg(), 'text/plain')],
+    ]) {
+      const c = ctx({ point: { x: 0, y: 0 }, ...extra } as Partial<IngestCtx>);
+      await runIngest(items, c);
+      expect(c.applyOps).not.toHaveBeenCalled();
+      expect((c.insert.commit as Mock)).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('still claims the raw JSON flavor and lands nothing', async () => {
+    const lower = vi.fn();
+    registerContentHandler(kitWeaselJsonHandler);
+    registerContentHandler({ id: 'test:text', match: 'text/plain', priority: -200, handle: lower });
+    const c = ctx({ point: { x: 0, y: 0 } });
+    await runIngest([stringItem(buildWeaselClipboardText(NODES), 'text/plain')], c);
+    expect(lower).not.toHaveBeenCalled();
+    expect(c.applyOps).not.toHaveBeenCalled();
+  });
+});
+
 describe('kitWeaselJsonHandler — a weasel copy that pastes nothing', () => {
   it.each([
     ['commitPaste makes nothing', buildWeaselClipboardText(NODES), true],

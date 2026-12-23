@@ -10,9 +10,12 @@
  * `useClipboardOps.paste`'s op construction exactly so OS-arriving pastes
  * and in-memory pastes are indistinguishable in history.
  *
- * Declines when `ctx.clipboard` is absent or the payload fails to parse.
  * `runIngest` consumes items at *match* time, so "leave it for other
- * handlers" is the sniff's job: non-weasel `text/plain` never matches.
+ * handlers" is the match's job: non-weasel `text/plain` never matches, and an
+ * SVG carrying a payload matches only on a canvas that can paste it, so
+ * elsewhere `kit:svg` places it as the picture it is. The raw JSON flavors are
+ * claimed either way, and declined inert when the canvas cannot paste or no
+ * flavor parses, so they never land as text.
  */
 import type { NodeId, ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
 import type { ClipboardSnapshot } from '@weasel-js/core/engine';
@@ -36,18 +39,21 @@ const isMetadataBearingSvg = (text: string): boolean =>
  *  Cmd+V steps on from the last paste, as `useClipboard`'s in-memory paste does. */
 const lastPasted = new WeakMap<object, { text: string; items: unknown[] }>();
 
+/** Whether this arrival's canvas can paste a weasel copy; with no ctx, as `couldClaim` asks, it could. */
+const canPaste = (ctx: IngestCtx | undefined): boolean => ctx === undefined || !!ctx.clipboard?.adapter.commitPaste;
+
 /** The content handler that pastes nodes a kit canvas copied, from the clipboard's weasel JSON or an SVG carrying it. */
 export const kitWeaselJsonHandler: ContentHandlerEntry = {
   id: 'kit:weasel-json',
   // Above the other kit handlers (-100/-90) so weasel payloads never fall
   // through to the SVG/text paths; still below consumer handlers (default 0).
   priority: -50,
-  match: (item) =>
+  match: (item, ctx) =>
     item.kind === 'string'
     && (item.mime === WEASEL_CLIPBOARD_MIME
       || item.mime === WEASEL_CLIPBOARD_MIME_WEB
       || (item.mime === 'text/plain'
-        && (sniffWeaselClipboardText(item.text) || isMetadataBearingSvg(item.text)))),
+        && (sniffWeaselClipboardText(item.text) || (canPaste(ctx) && isMetadataBearingSvg(item.text))))),
   types: [WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, 'text/plain'],
   handle(items, ctx: IngestCtx) {
     const clipboard = ctx.clipboard;
