@@ -1,9 +1,20 @@
 import { API_EXPORT, type ApiTable } from './api';
+import { storyNameFromExport } from './ids';
 import { byComponent, isIndexId, pageIds } from './indexPages';
 import { type Libraries, TITLE_LIBRARIES } from './library';
 import { indexRenderOf, loadStories, type StoryLoader } from './load';
+import { prepareStory, type StoryOutcome, toError } from './prepareStory';
 import { taggedIds } from './tags';
 import type { IndexRender, LoadedStory } from './types';
+
+/** A story of the component that could not load, and why. */
+export interface IndexFailure {
+  id: string;
+  name: string;
+  error: Error;
+  /** How many of the page's `stories` come ahead of it. */
+  before: number;
+}
 
 /** A component's index page as it loads: its stories in index order, and the page's own render. */
 export interface IndexBundle {
@@ -18,6 +29,8 @@ export interface IndexBundle {
   /** The ids of the stories tagged `lab`. */
   labs: readonly string[];
   stories: readonly LoadedStory[];
+  /** The stories that could not load, in index order. */
+  failures: readonly IndexFailure[];
   descriptions: Readonly<Record<string, string>>;
   render: IndexRender | null;
   /** The component's API, from its primary file: null where forge found no component, absent where it read none. */
@@ -33,6 +46,8 @@ export type Loaded = { kind: 'story'; story: LoadedStory } | { kind: 'index'; bu
 export interface BundleEntry {
   id: string;
   title: string;
+  /** The story's own name; absent, its export's stands in. */
+  name?: string;
   metaId?: string;
   file: string;
   exportName: string;
@@ -59,48 +74,101 @@ const commonTags = (entries: readonly BundleEntry[]): string[] | undefined => {
 };
 
 /** A story module's API export: null as the plugin wrote it, undefined when it wrote none. */
-function apiOf(mod: Record<string, unknown> | undefined): ApiTable | null | undefined {
-  const api = mod?.[API_EXPORT];
+function apiOf(mod: Record<string, unknown>): ApiTable | null | undefined {
+  const api = mod[API_EXPORT];
   if (api === null) return null;
   return typeof api === 'object' && Array.isArray((api as ApiTable).props) ? (api as ApiTable) : undefined;
 }
 
+/** One story file as an index page reads it: its module and stories, or why it has neither. */
+type FileOutcome = { mod: Record<string, unknown>; stories: readonly LoadedStory[] } | { fault: Error };
+
+async function loadFile(entry: BundleEntry, { importOf, load = loadStories, parameters }: IndexBundleSource): Promise<FileOutcome> {
+  try {
+    const mod = await importOf(entry.file);
+    return { mod, stories: load(mod, entry.title, parameters, entry.metaId) };
+  } catch (error) {
+    return { fault: toError(error) };
+  }
+}
+
+/** Every entry whose story loaded or failed to, in order. An entry whose module lacks its export is left out. */
+async function outcomesOf(
+  entries: readonly BundleEntry[],
+  files: ReadonlyMap<string, FileOutcome>,
+  prepare: IndexBundleSource['prepare'],
+): Promise<{ entry: BundleEntry; outcome: StoryOutcome }[]> {
+  const found = await Promise.all(
+    entries.map(async (entry) => {
+      const file = files.get(entry.file);
+      if (!file) return [];
+      if ('fault' in file) return [{ entry, outcome: file }];
+      const story = file.stories.find((s) => s.exportName === entry.exportName);
+      return story ? [{ entry, outcome: await prepareStory(story, prepare) }] : [];
+    }),
+  );
+  return found.flat();
+}
+
+/** The stories among `outcomes`, and the failures, each placed among them. */
+function placed(outcomes: readonly { entry: BundleEntry; outcome: StoryOutcome }[]): Pick<IndexBundle, 'stories' | 'failures'> {
+  const stories: LoadedStory[] = [];
+  const failures: IndexFailure[] = [];
+  for (const { entry, outcome } of outcomes) {
+    if ('story' in outcome) stories.push(outcome.story);
+    else failures.push({ id: entry.id, name: entry.name ?? storyNameFromExport(entry.exportName), error: outcome.fault, before: stories.length });
+  }
+  return { stories, failures };
+}
+
+/** The page's own render: the primary file's, else another's of the same title. None while the primary file fails, as
+ *  what it would have drawn is not known. */
+function renderOf(entries: readonly BundleEntry[], primary: BundleEntry, files: ReadonlyMap<string, FileOutcome>): IndexRender | null {
+  const first = files.get(primary.file);
+  if (!first || 'fault' in first) return null;
+  // A file of another title sharing the page id is not this component's to be drawn by.
+  const own = entries.filter((e) => e.title === primary.title).flatMap((e) => files.get(e.file) ?? []);
+  for (const file of [first, ...own]) {
+    const render = 'mod' in file ? indexRenderOf(file.mod) : null;
+    if (render) return render;
+  }
+  return null;
+}
+
 /**
  * The index page `id` names, loaded from every file its component's stories live in. Its description and library are
- * its primary file's, and its render that file's or else another's of the same title. Each file's stories load under that file's own title, as they do opened alone. Rejects when no story of `index` belongs to the component, or none of its
- * stories' exports loads; an entry whose export is missing is left out of the page.
+ * its primary file's. Each file's stories load under that file's own title, as they do opened alone. A file or a story
+ * that fails is among the bundle's `failures`, and an entry whose export is missing is left out. Rejects when no story
+ * of `index` belongs to the component, or none loads, with what stopped the first.
  */
 export async function loadIndexBundle(id: string, source: IndexBundleSource): Promise<IndexBundle> {
-  const { importOf, load = loadStories, parameters, prepare, libraries = TITLE_LIBRARIES } = source;
+  const { libraries = TITLE_LIBRARIES } = source;
   const pages = pageIds(source.index);
   const entries = source.index.filter((e) => !isIndexId(e.id) && pages.get(e.title) === id);
   const primary = byComponent(entries)[0];
   if (!primary) throw new Error(`No component with index "${id}"`);
-  const { title } = primary;
-  // The primary file first, so its `index` render wins over another file's.
-  const files = [...new Set([primary.file, ...entries.map((e) => e.file)])];
-  const mods = await Promise.all(files.map(importOf));
-  const entryOf = (file: string) => entries.find((e) => e.file === file);
-  const byFile = new Map(files.map((file, i) => [file, load(mods[i] ?? {}, entryOf(file)?.title ?? title, parameters, entryOf(file)?.metaId)]));
-  const storyOf = (e: BundleEntry) => byFile.get(e.file)?.find((s) => s.exportName === e.exportName);
-  // An entry whose export did not load is left out of everything the page lists, not only its stories.
-  const shown = entries.filter((e) => storyOf(e) !== undefined);
-  if (shown.length === 0) throw new Error(`${primary.file} has no story export "${primary.exportName}"`);
-  const stories = shown.flatMap((e) => storyOf(e) ?? []);
-  for (const story of stories) await prepare?.(story);
-  // A file of another title sharing the page id is not this component's to be drawn by.
-  const own = mods.filter((_, i) => entryOf(files[i]!)?.title === title);
-  const tags = commonTags(shown);
-  const api = apiOf(mods[files.indexOf(primary.file)]);
+  const entryOf = new Map(entries.map((e) => [e.file, e]));
+  const files = new Map(await Promise.all([...entryOf].map(async ([file, e]) => [file, await loadFile(e, source)] as const)));
+  const outcomes = await outcomesOf(entries, files, source.prepare);
+  const { stories, failures } = placed(outcomes);
+  if (stories.length === 0) {
+    throw (failures.find((f) => f.id === primary.id) ?? failures[0])?.error
+      ?? new Error(`${primary.file} has no story export "${primary.exportName}"`);
+  }
+  const listed = outcomes.map(({ entry }) => entry);
+  const tags = commonTags(listed);
+  const first = files.get(primary.file);
+  const api = first && 'mod' in first ? apiOf(first.mod) : undefined;
   return {
-    title,
+    title: primary.title,
     library: libraries.of(primary),
     ...(primary.componentDescription === undefined ? {} : { description: primary.componentDescription }),
     ...(tags === undefined ? {} : { tags }),
-    ...taggedIds(shown),
+    ...taggedIds(listed),
     stories,
-    descriptions: Object.fromEntries(shown.flatMap((e) => (e.description ? [[e.id, e.description]] : []))),
-    render: own.map(indexRenderOf).find((render) => render !== null) ?? null,
+    failures,
+    descriptions: Object.fromEntries(listed.flatMap((e) => (e.description ? [[e.id, e.description]] : []))),
+    render: renderOf(entries, primary, files),
     ...(api === undefined ? {} : { api }),
     pages,
   };

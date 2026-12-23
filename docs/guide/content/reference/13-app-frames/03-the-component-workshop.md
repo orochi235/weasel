@@ -306,7 +306,8 @@ out first), cleared on any client module update. One Chromium starts on the firs
 Every title has an index page, opened from the component's row in the sidebar and routed at `#/<id>:index`, the id
 being the one its story ids start with: its meta's `id`, else its title, sanitized. Titles share a page only where
 those ids match. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
-its boolean and enum controls, one control at a time. Above the stories it lists the components this one uses and
+its boolean and enum controls, one control at a time. A story that fails to load shows its error in its place, or
+ahead of a custom page. Above the stories it lists the components this one uses and
 those that use it, and when its source file was created and last changed, each with the release that shipped it; beside
 them, the component's API.
 

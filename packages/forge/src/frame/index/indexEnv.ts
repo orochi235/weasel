@@ -26,6 +26,7 @@ export function indexEnvOf(bundle: IndexBundle, { graph, globals, decorators, op
     library: bundle.library,
     ...(bundle.description === undefined ? {} : { description: bundle.description }),
     stories: bundle.stories,
+    failures: bundle.failures,
     descriptions: bundle.descriptions,
     gallery,
     galleries: bundle.galleries,

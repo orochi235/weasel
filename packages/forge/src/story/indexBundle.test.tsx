@@ -3,6 +3,7 @@ import { API_EXPORT, type ApiTable } from './api';
 import { meta, story } from './define';
 import { type BundleEntry, loadIndexBundle } from './indexBundle';
 import { indexId } from './indexPages';
+import { loadStories } from './load';
 
 const API: ApiTable = { props: [{ name: 'label', type: 'string', required: true }], inherited: [], ref: null };
 
@@ -83,6 +84,69 @@ describe('an indexed export the module lacks', () => {
     await expect(loadIndexBundle(indexId('ui/Chip'), { index, importOf: async () => ({}) })).rejects.toThrow(
       /has no story export "Basic"/,
     );
+  });
+});
+
+describe('a file or a story that fails beside a healthy one', () => {
+  const index: BundleEntry[] = [
+    { ...entry('/lab/ChipArc.stories.tsx', 'Arc'), name: 'On an arc', tags: ['gallery'] },
+    { ...entry('/Chip.stories.tsx', 'Basic'), tags: ['gallery'], componentDescription: 'A chip.' },
+    entry('/lab/ChipArc.stories.tsx', 'Wide'),
+  ];
+  const own = () => null;
+  const chip = { ...moduleOf('Basic', API), default: meta({ index: own }) };
+  const arc = { ...moduleOf('Arc'), Wide: story({ render: () => null }) };
+  const importing = (mods: Record<string, unknown>) => async (file: string) => {
+    const mod = mods[file];
+    if (mod instanceof Error) throw mod;
+    return mod as Record<string, unknown>;
+  };
+  const healthy = importing({ '/Chip.stories.tsx': chip, '/lab/ChipArc.stories.tsx': arc });
+  const broke = new Error('broke');
+
+  it('keeps the page where another file fails to import, each of its stories in its place', async () => {
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), {
+      index,
+      importOf: importing({ '/Chip.stories.tsx': chip, '/lab/ChipArc.stories.tsx': broke }),
+    });
+    expect(bundle.stories.map((s) => s.exportName)).toEqual(['Basic']);
+    expect(bundle.failures).toEqual([
+      { id: 'ui-chip--arc', name: 'On an arc', error: broke, before: 0 },
+      { id: 'ui-chip--wide', name: 'Wide', error: broke, before: 1 },
+    ]);
+    expect([bundle.render, bundle.api, bundle.galleries]).toEqual([own, API, ['ui-chip--arc', 'ui-chip--basic']]);
+  });
+
+  it("keeps the description but not the API or render of a primary file that fails to load", async () => {
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), {
+      index,
+      importOf: healthy,
+      load: (mod, ...rest) => {
+        if (mod === chip) throw broke;
+        return loadStories(mod, ...rest);
+      },
+    });
+    expect(bundle.stories.map((s) => s.exportName)).toEqual(['Arc', 'Wide']);
+    expect(bundle.failures).toEqual([{ id: 'ui-chip--basic', name: 'Basic', error: broke, before: 1 }]);
+    expect([bundle.description, bundle.render, bundle.api]).toEqual(['A chip.', null, undefined]);
+  });
+
+  it('loses only the story whose preparation rejects', async () => {
+    const bundle = await loadIndexBundle(indexId('ui/Chip'), {
+      index,
+      importOf: healthy,
+      prepare: async (s) => {
+        if (s.exportName === 'Arc') throw broke;
+      },
+    });
+    expect(bundle.stories.map((s) => s.exportName)).toEqual(['Basic', 'Wide']);
+    expect(bundle.failures.map((f) => [f.id, f.error, f.before])).toEqual([['ui-chip--arc', broke, 0]]);
+    expect(bundle.render).toBe(own);
+  });
+
+  it("rejects with the primary file's error when no story loads", async () => {
+    const importOf = importing({ '/Chip.stories.tsx': broke, '/lab/ChipArc.stories.tsx': new Error('another') });
+    await expect(loadIndexBundle(indexId('ui/Chip'), { index, importOf })).rejects.toBe(broke);
   });
 });
 

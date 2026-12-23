@@ -143,6 +143,20 @@ describe('IndexPage', () => {
     expect(within(plainSection).getByRole('region', { name: `${plain?.name}: Dense` })).toBeTruthy();
   });
 
+  it('shows each story that failed to load in its place, with its error, and ahead of a custom page', () => {
+    const failures = [
+      { id: 'ui-dialog--early', name: 'Early', error: new Error('no early'), before: 0 },
+      { id: 'ui-dialog--late', name: 'Late', error: new Error('no late'), before: 1 },
+    ];
+    const { container, rerender } = render(<IndexPage env={envOf({ failures })} render={null} />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Early', 'Basic', 'Late']);
+    expect(within(screen.getByRole('region', { name: 'Late' })).getByText('no late')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Late' }).getAttribute('href')).toBe('#/ui-dialog--late');
+    rerender(<IndexPage env={envOf({ failures })} render={({ DefaultIndex }) => <DefaultIndex />} />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Early', 'Late', 'Basic']);
+    expect(container.querySelectorAll('.fg-frame__fault')).toHaveLength(2);
+  });
+
   it('heads the path with the package as a badge, in place of a first segment naming it', () => {
     const { container, rerender } = render(<IndexPage env={envOf({ title: 'ui/Properties/Field', library: 'ui' })} render={null} />);
     const path = container.querySelector('.fg-index__path') as HTMLElement;

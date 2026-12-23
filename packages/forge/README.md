@@ -271,7 +271,8 @@ the component's row in the sidebar (its fold mark only folds it) and routed at
 `#/<id>:index`, the id being the one its story ids start with: its meta's `id`,
 else its title, sanitized. It renders all
 of the component's stories in one trial: each at its defaults, then once per
-value of each of its boolean and enum controls, one control at a time.
+value of each of its boolean and enum controls, one control at a time. A story
+that fails to load shows its error in its place, or ahead of a custom page.
 
 Under its title, an index page lists the components it uses and the ones that
 use it, each linking to that component's index page. The plugin reads these

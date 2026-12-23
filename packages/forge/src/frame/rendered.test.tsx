@@ -15,7 +15,7 @@ const frames: [string, Start][] = [
   ['an index frame', (channel, container) =>
     startIndex({
       bundle: {
-        title: 'Kit/Dot', library: 'Kit', description: '', galleries: [], labs: [], pages: new Map(), stories, descriptions: {}, render: null,
+        title: 'Kit/Dot', library: 'Kit', description: '', galleries: [], labs: [], pages: new Map(), failures: [], stories, descriptions: {}, render: null,
       },
       channel,
       container,

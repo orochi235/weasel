@@ -20,6 +20,8 @@ export interface FrameIndexEntry {
   /** The meta's own `id`, which the file's story ids are made from in place of `title`. */
   metaId?: string;
   file: string;
+  /** The story's name, which its index page shows where the story fails to load. Default its export's. */
+  name?: string;
   exportName: string;
   /** The JSDoc above the story's export, which its index page shows. */
   description?: string;

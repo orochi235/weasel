@@ -14,6 +14,7 @@ const bundleOf = (over: Partial<IndexBundle> = {}): IndexBundle => ({
   galleries: [],
   labs: [],
   pages: new Map(),
+  failures: [],
   stories: [],
   descriptions: {},
   render: null,

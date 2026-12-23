@@ -241,6 +241,7 @@ describe('LiveCopies', () => {
       galleries: [],
       labs: [],
       pages: new Map(),
+      failures: [],
       stories: [],
       descriptions: {},
       render: ({ globals, open }) => (
