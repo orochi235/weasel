@@ -17,6 +17,16 @@ describe('CSS animation import', () => {
     expect(t?.keys).toEqual([{ t: 0, value: 0 }, { t: 2000, value: 1 }]);
   });
 
+  it('finds keyframes by the name their escapes and quotes spell, on either side', () => {
+    const moves = (frames: string, animation: string) => track(
+      doc(`@keyframes ${frames} { from { opacity: 0 } to { opacity: 1 } } #r { ${animation} }`, '<rect id="r" width="10" height="10"/>'), 'r.opacity',
+    ).track !== undefined;
+    expect(moves('f\\61 de', 'animation: fade 1s')).toBe(true);
+    expect(moves('"f\\61 de"', 'animation: fade 1s')).toBe(true);
+    expect(moves('fade', 'animation: 1s f\\61 de')).toBe(true);
+    expect(moves('"a, b"', 'animation-name: "a, b"; animation-duration: 1s')).toBe(true);
+  });
+
   it('interpolates dash patterns of different lengths, each repeated to a common one', () => {
     const { track: t } = track(doc('@keyframes dash { from { stroke-dasharray: 2 4 } to { stroke-dasharray: 1 2 3 4 } } #p { animation: dash 1s linear forwards }',
       '<path id="p" d="M0 0L10 0" stroke="black"/>'), 'p.stroke-dasharray');

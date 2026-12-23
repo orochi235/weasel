@@ -6,7 +6,7 @@ import { tryParseColor } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 import { readDashArray } from './propertyLengths';
-import { PATH_NUMBERS } from './smilPathData';
+import { readNumbers } from './transform';
 
 const quiet = (): void => {};
 
@@ -14,23 +14,25 @@ const quiet = (): void => {};
 export type SmilValue = number | number[] | string;
 
 /** How an attribute's values are read and whether they interpolate: an `opacity` (an opacity, or a gradient stop's
- *  `offset`) as a number or a percentage of 1,
+ *  `offset`) as a number or a percentage of 1, a `pair` (one number or two, a filter's per axis) always as both,
  *  `dashes` as a list where `none` is the empty one, and `display` as 1 where it shows and 0 at `none`, as its clip
  *  target takes it, stepping. */
-export type SmilKind = 'number' | 'opacity' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
+export type SmilKind = 'number' | 'opacity' | 'pair' | 'list' | 'dashes' | 'color' | 'path' | 'display' | 'string';
 
 const OPACITIES = new Set(['opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'flood-opacity', 'offset']);
 const NUMBERS = new Set([
   'stroke-width', 'stroke-dashoffset',
   'stroke-miterlimit', 'r', 'rx', 'ry', 'cx', 'cy', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'font-size',
-  'pathLength', 'stdDeviation',
+  'pathLength',
 ]);
+const PAIRS = new Set(['stdDeviation', 'baseFrequency', 'radius', 'kernelUnitLength']);
 const COLORS = new Set(['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']);
 const LISTS = new Set(['points', 'viewBox']);
 
 export function smilKind(attribute: string): SmilKind {
   if (NUMBERS.has(attribute)) return 'number';
   if (OPACITIES.has(attribute)) return 'opacity';
+  if (PAIRS.has(attribute)) return 'pair';
   if (COLORS.has(attribute)) return 'color';
   if (LISTS.has(attribute)) return 'list';
   if (attribute === 'stroke-dasharray') return 'dashes';
@@ -45,22 +47,11 @@ function number(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** A list of numbers, as `points` and `stroke-dasharray` write one: a sign or a second decimal point starts the
- *  next number with no separator before it, as in `10-5` or `1.5.5`. Null where anything else is in it. */
+/** A list of numbers, as `points` and a `transform` write one, or null where anything else is in it, an empty entry
+ *  included: read as a static attribute's is. */
 export function numberList(raw: string): number[] | null {
-  const out: number[] = [];
-  for (const token of raw.trim().split(/[\s,]+/).filter(Boolean)) {
-    const n = number(token);
-    if (n !== null) {
-      out.push(n);
-      continue;
-    }
-    const run = token.match(PATH_NUMBERS);
-    const ns = run?.join('') === token ? run.map(Number) : [];
-    if (ns.length === 0 || !ns.every(Number.isFinite)) return null;
-    for (const v of ns) out.push(v);
-  }
-  return out.length > 0 ? out : null;
+  const list = readNumbers(raw);
+  return list && list.length > 0 ? list : null;
 }
 
 /** One value as `kind` reads it, or null where it cannot: a length in a unit other than px, a
@@ -72,6 +63,10 @@ export function smilValue(kind: SmilKind, raw: string): SmilValue | null {
       const percent = /^\s*(.*)%\s*$/.exec(raw);
       const n = number(percent ? percent[1] : raw);
       return n !== null && percent ? n / 100 : n;
+    }
+    case 'pair': {
+      const n = numberList(raw);
+      return n && n.length <= 2 ? [n[0], n[1] ?? n[0]] : null;
     }
     case 'list': return numberList(raw);
     case 'dashes': return dashesValue(raw, DEFAULT_FONT_SIZE);
@@ -103,7 +98,8 @@ export const repeatedTo = (list: readonly number[], n: number): number[] => Arra
 /**
  * A dash track's values and rest as one shape, as CSS interpolates dashes: each pattern repeated out to the least
  * common multiple of their lengths, which draws the same dashes, and `none`, the empty list, as that many zeros, since
- * a pattern summing to 0 draws solid. Patterns whose multiple passes {@link DASH_LIMIT} keep their own lengths.
+ * a pattern summing to 0 draws solid. Nothing lies between `none` and a pattern, so a track turns from one to the
+ * other (`switchedHalfway`) rather than through what is between their numbers. Patterns whose multiple passes {@link DASH_LIMIT} keep their own lengths.
  */
 export function dashesAlike(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
   const lists = [...values, rest].filter((v): v is number[] => Array.isArray(v) && v.length > 0);
@@ -117,6 +113,9 @@ export function dashesAlike(values: SmilValue[], rest: SmilValue | null): { valu
   };
   return { values: values.map(alike), rest: rest === null ? null : alike(rest) };
 }
+
+/** The kinds whose sum a target holds as it is: a color's is held to its range, which an added hold does not do. */
+export const STACKS: ReadonlySet<SmilKind> = new Set(['number', 'opacity', 'pair', 'list']);
 
 /** A value plus `by`, for a `by` animation: numbers and lists of one length add. Null where they do not, or where a
  *  sum leaves the finite range. */

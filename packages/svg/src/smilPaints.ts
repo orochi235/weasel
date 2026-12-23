@@ -55,39 +55,44 @@ const pxOf = (w: unknown): number | undefined => (typeof w === 'object' && w !==
  *  whose dashes the import left in their own units. */
 const scaleIn = (stroke: Stroke | undefined, scale: number): number => (pxOf(stroke?.width) === undefined ? scale : 1);
 
-/** A number of the stroke's, written times `scale`; a non-scaling width, `{ px }`, read and written in its own px. */
-function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: number): DataLens<Data, number> {
+/** `v` out of a stroke that holds it times `k`; 0 at a `k` of 0, which leaves nothing to read back. */
+const unscaled = (v: number, k: number): number => (k === 0 ? 0 : v / k);
+
+/** A number of the stroke's, written times `scale`, and `dashScale` whatever the width; a non-scaling width, `{ px }`,
+ *  read and written in its own px. */
+function strokeNumberLens(key: string, field: 'width' | 'dashOffset', scale: number, dashScale = 1): DataLens<Data, number> {
   return {
     key,
     get(data) {
       const stroke = data.stroke as Stroke | undefined;
       const v = stroke?.[field];
-      return pxOf(v) ?? ((v as number | undefined) ?? 0) / scaleIn(stroke, scale);
+      return pxOf(v) ?? unscaled((v as number | undefined) ?? 0, scaleIn(stroke, scale) * dashScale);
     },
     with(data, v) {
       if (typeof data.stroke !== 'object' || !data.stroke) return data;
       const stroke = data.stroke as Stroke;
-      return { ...data, stroke: { ...stroke, [field]: pxOf(stroke[field]) === undefined ? v * scaleIn(stroke, scale) : { px: v } } };
+      return { ...data, stroke: { ...stroke, [field]: pxOf(stroke[field]) === undefined ? v * scaleIn(stroke, scale) * dashScale : { px: v } } };
     },
   };
 }
 
 /** The stroke's dash, as long as `length` at least: repeated out to it where its length divides it, and a solid
- *  stroke's none as zeros, as its track writes them; written back with no dash where every entry is 0. */
-function dashLens(scale: number, length: number): DataLens<Data, number[]> {
+ *  stroke's none as zeros, as its track writes them; written back with no dash where every entry is 0. `dashScale` is
+ *  what the shape's `pathLength` scales it by, whatever the width. */
+function dashLens(scale: number, length: number, dashScale: number): DataLens<Data, number[]> {
   return {
     key: 'svg:stroke-dasharray',
     get(data) {
       const stroke = data.stroke as Stroke | undefined;
-      const dash = (stroke?.dash ?? []).map((d) => d / scaleIn(stroke, scale));
+      const dash = (stroke?.dash ?? []).map((d) => unscaled(d, scaleIn(stroke, scale) * dashScale));
       if (dash.length === 0) return new Array<number>(length).fill(0);
       return length > dash.length && length % dash.length === 0 ? repeatedTo(dash, length) : dash;
     },
     with(data, v) {
       if (typeof data.stroke !== 'object' || !data.stroke) return data;
       const { dash: _dash, ...stroke } = data.stroke as Stroke;
-      const s = scaleIn(stroke as Stroke, scale);
-      return { ...data, stroke: v.some((d) => d !== 0) ? { ...stroke, dash: v.map((d) => d * s) } : stroke };
+      const dash = v.map((d) => d * scaleIn(stroke as Stroke, scale) * dashScale);
+      return { ...data, stroke: dash.some((d) => d !== 0) ? { ...stroke, dash } : stroke };
     },
   };
 }
@@ -123,16 +128,30 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
   return target;
 }
 
-/** The lens for paint attribute `attribute`, its lengths scaled by `scale`, a dash array as long as `dashes` at
- *  least, and a color under `opacity`, the paint's apart from the color's own alpha, a stroke made where there is
- *  none being `latent`; undefined for one that is not a paint attribute. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function paintLensFor(attribute: string, scale: number, dashes = 0, opacity = 1, latent?: SvgLatentStroke): DataLens<Data, any> | undefined {
+/** How a paint attribute's values go into one node. */
+export interface PaintLensOptions {
+  /** What its lengths are scaled by. */
+  scale: number;
+  /** What its dashes and their offset are scaled by besides, as `SvgAnimatedFrom` has it. Default 1. */
+  dashScale?: number;
+  /** The least entries a dash array has. Default 0. */
+  dashes?: number;
+  /** The paint's opacity apart from the color's own alpha. Default 1. */
+  opacity?: number;
+  /** The stroke a color makes where there is none. */
+  latent?: SvgLatentStroke;
+}
+
+/** The lens for paint attribute `attribute`; undefined for one that is not a paint attribute. */
+export function paintLensFor(
+  attribute: string, { scale, dashScale = 1, dashes = 0, opacity = 1, latent }: PaintLensOptions,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): DataLens<Data, any> | undefined {
   switch (attribute) {
     case 'fill': case 'stroke': return colorLens(attribute, scale, opacity, latent);
     case 'stroke-width': return strokeNumberLens('svg:stroke-width', 'width', scale);
-    case 'stroke-dashoffset': return strokeNumberLens('svg:stroke-dashoffset', 'dashOffset', scale);
-    case 'stroke-dasharray': return dashLens(scale, dashes);
+    case 'stroke-dashoffset': return strokeNumberLens('svg:stroke-dashoffset', 'dashOffset', scale, dashScale);
+    case 'stroke-dasharray': return dashLens(scale, dashes, dashScale);
     default: return undefined;
   }
 }

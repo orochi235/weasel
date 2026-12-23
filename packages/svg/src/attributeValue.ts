@@ -1,5 +1,6 @@
 /** How an animation reads a value of one attribute of its target. */
 import { getOwn } from '@weasel-js/registry';
+import { EMPTY_STYLE, resolveCurrentColor } from './cascade';
 import { fontSizeOf } from './fontSize';
 import { lengthAxisOf } from './lowerLeaf';
 import { resolveLength } from './lengths';
@@ -7,6 +8,7 @@ import { readStrokeWidth, worldLength } from './propertyLengths';
 import { dashesValue, smilKind, smilValue, type SmilValue } from './smilValues';
 import { styleAt } from './styleAt';
 import { tagOf } from './svgTag';
+import { instanceParentOf } from './useInstances';
 
 const quiet = (): void => {};
 
@@ -18,8 +20,8 @@ const STROKE_LENGTHS: Readonly<Record<string, (raw: string, fontSize: number) =>
 };
 
 /** The reader of `attribute`'s values on `target`: a shape's length as its shape reads it, a percentage of the
- *  viewport or an em included, a stroke length as the stroke reader reads it at the target's font size, and anything
- *  else as {@link smilValue} reads its kind. */
+ *  viewport or an em included, a stroke length as the stroke reader reads it at the target's font size, `currentColor`
+ *  as the color it computes to there, and anything else as {@link smilValue} reads its kind. */
 export function attributeReader(target: Element, attribute: string): (raw: string) => SmilValue | null {
   const stroke = getOwn(STROKE_LENGTHS, attribute);
   if (stroke) {
@@ -29,7 +31,11 @@ export function attributeReader(target: Element, attribute: string): (raw: strin
   const axis = lengthAxisOf(tagOf(target), attribute);
   if (!axis) {
     const kind = smilKind(attribute);
-    return (raw) => smilValue(kind, raw);
+    if (kind !== 'color') return (raw) => smilValue(kind, raw);
+    // The `color` property's own `currentColor` is the color it inherits.
+    const around = attribute === 'color' ? instanceParentOf(target) : target;
+    const style = around ? styleAt(around) : EMPTY_STYLE;
+    return (raw) => smilValue(kind, resolveCurrentColor(raw, style)!);
   }
   return (raw) => {
     const n = resolveLength(raw, target, attribute, axis, NaN, quiet);

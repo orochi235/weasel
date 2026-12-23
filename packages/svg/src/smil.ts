@@ -8,16 +8,18 @@ import type { Clip, ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } fr
 import { createTimes, type Interval } from './smilTime';
 import { FOREVER, placed } from './smilLayout';
 import {
-  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, transformKeyOf, transformValue, dashesAlike,
+  addScaled, addValues, distance, neutralOf, ownTransformValue, sameShape, smilKind, STACKS, transformKeyOf, transformValue, dashesAlike,
   type SmilKind, type SmilValue,
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { attributeReader } from './attributeValue';
+import { dashSwitches, switchedHalfway } from './dashSwitch';
 import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
 import { inheritedEntries, type SmilEntry } from './smilInherits';
 import { tagOf } from './svgTag';
+import { readNumbers } from './transform';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
 
@@ -83,8 +85,8 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
     warn(`${nameOf(el)} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`);
     return null;
   }
-  const splines = mode === 'spline' ? el.getAttribute('keySplines')?.split(';').map((s) => s.trim().split(/[\s,]+/).map(Number)) : undefined;
-  if (splines && (splines.length !== n - 1 || splines.some((b) => b.length !== 4 || b.some((x) => !Number.isFinite(x))))) {
+  const splines = mode === 'spline' ? el.getAttribute('keySplines')?.split(';').map((s) => readNumbers(s) ?? []) : undefined;
+  if (splines && (splines.length !== n - 1 || splines.some((b) => b.length !== 4))) {
     warn(`${nameOf(el)} has keySplines that do not match its values`);
     return null;
   }
@@ -120,9 +122,6 @@ const zeroOf = (v: SmilValue): SmilValue => (typeof v === 'number' ? 0 : Array.i
 /** `a` less `b`, for values that add; `a` where they do not. Not held to a color's range. */
 const less = (a: SmilValue, b: SmilValue): SmilValue => addValues(a, typeof b === 'number' ? -b : Array.isArray(b) ? b.map((x) => -x) : b) ?? a;
 
-/** The kinds whose sum a target holds as it is: a color's is held to its range, which an added hold does not do. */
-const STACKS: readonly SmilKind[] = ['number', 'opacity', 'list'];
-
 /**
  * The tracks one interval of an animation element makes, or null, warned, where it makes none. Where `stack` says
  * others animate the same attribute, it replaces them or adds onto them, frozen holds its value as long as they play,
@@ -153,12 +152,13 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   // A turned motion holds its angle beside its point: a fixed one, or one a face writes.
   if (turn) values = values.map((v) => turned(v as number[], turn));
   // Of one length with the base too, so the rest the binder reads it as has the same shape.
+  const switches = dashSwitches(kind === 'dashes' ? values : []);
   if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
   if (adds.sum && !sums) warn(`${nameOf(el)} adds to the value under it, which ${attribute} cannot be added to; it is imported replacing it`);
   // An added transform is composed onto the element's own by the binder, and the binder stacks an element's transforms.
-  const composite = stack.shared && (!transform || motion) ? (sums && STACKS.includes(kind) ? 'add' : 'replace') : undefined;
+  const composite = stack.shared && (!transform || motion) ? (sums && STACKS.has(kind) ? 'add' : 'replace') : undefined;
   if (stack.shared && sums && composite === 'replace') warn(`${nameOf(el)} adds a ${attribute} onto another animation of it, which the import cannot sum for a ${kind}; it is imported replacing it`);
   const toOnly = tagOf(el) !== 'set' && el.hasAttribute('to') && !el.hasAttribute('from') && !el.hasAttribute('values');
   if (composite && toOnly) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import does not read; it is imported from the attribute's own`);
@@ -167,7 +167,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   let stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
   // A repeat moves on along the path, never further round.
   if (turn && stride !== null) stride = [...(stride as number[]).slice(0, 2), 0];
-  const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.includes(kind)
+  const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.has(kind)
     ? (n: number): SmilValue => addScaled(kind, zeroOf(stride), stride, n) ?? stride
     : undefined;
   if (stride !== null && !Number.isFinite(at.end) && !stair) warn(`${nameOf(el)} accumulates over a repeat that never ends, which the import carries for numbers and lists alone; each repeat is imported from its first value`);
@@ -194,8 +194,9 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   }
   if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
   const held = values;
-  const keys = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
-  if (!keys) return null;
+  const paced = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
+  if (!paced) return null;
+  const keys = switchedHalfway(paced, switches);
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
