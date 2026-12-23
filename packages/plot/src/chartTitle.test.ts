@@ -21,6 +21,19 @@ describe('chartTitle', () => {
     expect(mark!.data.style?.fontWeight).toBe(700);
     expect(mark!.pose.width).toBe(45);
   });
+
+  it('sets a title too wide for its box smaller until it fits, whole, and starts the chart below it', () => {
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize * 0.6), height: Math.ceil(font.fontSize * 1.2) });
+    const text = 'Quarterly revenue by region and channel';
+    const { marks: [mark], top } = chartTitle(text, 240, PLOT_THEME, sized);
+    expect(mark!.data.text).toBe(text);
+    expect(mark!.pose.width).toBeLessThanOrEqual(240 - 2 * CHART_PAD);
+    expect(mark!.pose.x).toBeGreaterThanOrEqual(CHART_PAD);
+    expect(mark!.data.style?.fontSize).toBeLessThan(PLOT_THEME.font.fontSize);
+    expect(top).toBe(CHART_PAD + mark!.pose.height + 8);
+    const narrow = chartTitle(text, 10, PLOT_THEME, sized).marks[0]!.data.style?.fontSize;
+    expect(narrow).toBe(1);
+  });
 });
 
 describe('withTitle', () => {

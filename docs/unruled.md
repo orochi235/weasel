@@ -1744,6 +1744,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   in. A sankey in a box narrower than a node starts every column at the box's left edge.
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
+- 2026-12-23 (the fixer's call, scour fix 1155): a chart title wider than its box inside the padding is set smaller
+  until it fits, down to 1px, and is written whole on one line. It is not wrapped, cut, or ellipsized: in-place
+  editing starts from the drawn text, so a shortened one would be edited back into the spec.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of
