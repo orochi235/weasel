@@ -142,6 +142,37 @@ describe('watchRecovery', () => {
     expect(warnings).toEqual([expect.stringContaining('[watch] part.css changed with no file event; serving the new text')]);
   });
 
+  // Vite replaces a sheet's imports in its graph only while it has one, so the edit keeps another.
+  it('stops recovering a stylesheet another one no longer imports', async () => {
+    const files = { 'sheet.css': "@import './part.css';\n@import './keep.css';\n", 'part.css': '.part { top: 0px; }\n', 'keep.css': '.keep { top: 0px; }\n' };
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
+    await get('/sheet.css');
+    await get('/sheet.css');
+    edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
+    expect(await get('/sheet.css')).toContain('left: 0px');
+    await get('/sheet.css');
+    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    await get('/sheet.css');
+    expect(warnings).toEqual([expect.stringContaining('[watch] sheet.css changed with no file event')]);
+  });
+
+  it('keeps recovering a stylesheet one sheet stops importing while another still does', async () => {
+    const files = {
+      'sheet.css': "@import './part.css';\n@import './keep.css';\n",
+      'other.css': "@import './part.css';\n",
+      'part.css': '.part { top: 0px; }\n',
+      'keep.css': '.keep { top: 0px; }\n',
+    };
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: Infinity })], files, undefined, ['**/*.css']);
+    for (const url of ['/sheet.css', '/other.css', '/sheet.css', '/other.css']) await get(url);
+    edit(join(root, 'sheet.css'), "@import './keep.css';\n.sheet { left: 0px; }\n");
+    await get('/sheet.css');
+    await get('/sheet.css');
+    await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
+    expect(await get('/other.css')).toContain('top: 1px');
+    expect(warnings).toEqual([expect.stringContaining('sheet.css changed'), expect.stringContaining('[watch] part.css changed with no file event')]);
+  });
+
   it('leaves an edit to the watcher when its event arrives late', async () => {
     const { root, server, get, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], {
       'part.ts': 'export const part = 0;\n',

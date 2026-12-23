@@ -76,16 +76,20 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
 
   const skipped = (file: string) => !isAbsolute(file) || file.includes('/node_modules/') || file.startsWith(cacheDir);
 
-  /** Stamps what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
+  /** Learns what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
   const learnDepsOf = (file: string) => {
+    const current = new Set<string>();
+    let settled = false;
     for (const environment of Object.values(server.environments)) {
       for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
+        // A module mid-transform, or invalidated, has not settled what it imports.
+        if (!mod.transformResult) continue;
+        settled = true;
         // Only a file-only entry, as a stylesheet's `@import` makes: a virtual module's id can look like a path.
-        for (const dep of mod.importedModules) {
-          if (dep.type === 'asset' && dep.file && !skipped(dep.file)) served.stampDep(file, dep.file);
-        }
+        for (const dep of mod.importedModules) if (dep.type === 'asset' && dep.file && !skipped(dep.file)) current.add(dep.file);
       }
     }
+    if (settled) served.pulledIn(file, current);
   };
 
   const graphed = (file: string) =>

@@ -122,8 +122,26 @@ export function servedFiles() {
     suspects.delete(file);
     stamps.delete(file);
     readAt.delete(file);
-    deps.delete(file);
+    setDeps(file, new Set());
     for (const [url, served] of fileOfUrl) if (served === file) fileOfUrl.delete(url);
+  };
+
+  /** Lets go of `dep` once no file pulls it in, unless vite also served it as a module of its own. */
+  const release = (dep: string) => {
+    for (const pulled of deps.values()) if (pulled.has(dep)) return;
+    const modules = stamps.get(dep);
+    if (modules instanceof Map) {
+      modules.delete('dep');
+      if (modules.size > 0) return;
+    }
+    drop(dep);
+  };
+
+  const setDeps = (importer: string, current: ReadonlySet<string>) => {
+    const before = deps.get(importer);
+    if (current.size > 0) deps.set(importer, new Set(current));
+    else deps.delete(importer);
+    for (const dep of before ?? []) if (!current.has(dep)) release(dep);
   };
 
   return {
@@ -144,21 +162,19 @@ export function servedFiles() {
       if (url !== undefined) fileOfUrl.set(url, file);
     },
     /**
-     * Records `dep` as pulled in by `importer`, and stamps it the first time: as changed when it was modified after
-     * `importer` was read, since vite read it then, unseen, and names it only once every transform has run, and as
-     * owing its deletion when it is already gone.
+     * Takes `current` as everything `importer` pulls in now, letting go of a file it no longer does. Stamps each the
+     * first time: as changed when it was modified after `importer` was read, since vite read it then, unseen, and
+     * names it only once every transform has run, and as owing its deletion when it is already gone.
      */
-    stampDep(importer: string, dep: string) {
-      let pulled = deps.get(importer);
-      if (!pulled) {
-        pulled = new Set();
-        deps.set(importer, pulled);
-      }
-      pulled.add(dep);
+    pulledIn(importer: string, current: ReadonlySet<string>) {
+      setDeps(importer, current);
       const at = readAt.get(importer);
-      const now = fileTimeOf(dep);
-      if (stamps.has(dep) || at === undefined || now === 'unknown') return;
-      stamps.set(dep, new Map([['dep', now === 'gone' || now > at ? at : now]]));
+      if (at === undefined) return;
+      for (const dep of current) {
+        const now = fileTimeOf(dep);
+        if (stamps.has(dep) || now === 'unknown') continue;
+        stamps.set(dep, new Map([['dep', now === 'gone' || now > at ? at : now]]));
+      }
     },
     /** The files `importer` pulled in that vite never loaded on their own. */
     depsOf: (importer: string): ReadonlySet<string> => deps.get(importer) ?? new Set(),
@@ -183,7 +199,7 @@ export function servedFiles() {
       suspects.delete(file);
       stamps.set(file, 'gone');
       readAt.delete(file);
-      deps.delete(file);
+      setDeps(file, new Set());
     },
     /** The files whose deletion has been handled and that have not come back. */
     goneFiles: () => [...stamps].flatMap(([file, modules]) => (modules === 'gone' ? [file] : [])),
