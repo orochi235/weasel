@@ -6571,3 +6571,8 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): A WebGL target keeps its logical dimensions when either dimension is zero and
   allocates at least one texel on that axis, matching WebGPU. When its attachment formats share no multisample
   count, WebGL uses single-sample storage.
+
+## Audit scour fix 1127 (2026-12-23): geom's length tables
+
+- 2026-12-23 (the fixer's call): `pointAtLength` on a path that covers no distance answers the first subpath's point,
+  even when that subpath is a lone `M` and a later one of no length has a segment. The later one used to answer.
