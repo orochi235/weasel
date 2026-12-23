@@ -73,7 +73,7 @@ function canvasSnap(
   };
 }
 
-interface CtxOptions { affordance?: unknown; scale?: number; snap?: SnapDep; mods?: Mods }
+interface CtxOptions { scene?: AnyScene; affordance?: unknown; scale?: number; snap?: SnapDep; mods?: Mods }
 
 function ctxAt(start: Vec2, x: number, y: number, o: CtxOptions = {}): InvocationCtx {
   const scale = o.scale ?? 1;
@@ -81,7 +81,7 @@ function ctxAt(start: Vec2, x: number, y: number, o: CtxOptions = {}): Invocatio
     world: { x, y },
     screen: { x, y },
     modifiers: { ...KEYS, ...o.mods },
-    deps: { view: { get: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }) }, ...(o.snap ? { snap: o.snap } : {}) },
+    deps: { ...(o.scene === undefined ? {} : { scene: o.scene }), view: { get: () => ({ x: 0, y: 0, scale: { x: scale, y: scale } }) }, ...(o.snap ? { snap: o.snap } : {}) },
     drag: { start, current: { x, y }, delta: { x: x - start.x, y: y - start.y }, ...(o.affordance !== undefined ? { affordance: o.affordance } : {}) },
   } as unknown as InvocationCtx;
 }
@@ -222,6 +222,21 @@ describe('createRouteEditAction', () => {
     expect(store.get()).toEqual([{ kind: 'line', from: { x: 100, y: 20 }, to: { x: 100, y: 97 } }]);
     handle.onEnd!(at(104, 97), 'commit');
     expect(store.get()).toEqual([]);
+  });
+
+  it.each(['node', 'layer', 'deleted'])('drops a waypoint edit when the edge becomes unavailable through its %s', (change) => {
+    const scene = emptyScene();
+    const id = asNodeId('ab');
+    scene.add({ id, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    const commit = vi.fn();
+    const { handle, at } = open({ commit }, 'ab', VERTEX, ONE_BEND, { scene });
+    handle.onMove!(at(104, 97));
+    if (change === 'node') scene.setLocked(id, true);
+    else if (change === 'layer') scene.setLayerLocked('main', true);
+    else scene.remove(id);
+    expect(handle.previewIds!()).toBeNull();
+    handle.onEnd!(at(104, 97), 'commit');
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it('draws no guides of its own', () => {
