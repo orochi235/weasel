@@ -27,7 +27,7 @@ import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { corePaint } from './readPaint';
 import { headParts, withoutHeadsApart, type HeadPart } from './strokeOutlineHeads';
 import { formatMatrix, trimNumber } from './transform';
-import type { Matrix, SvgNode, SvgPaint, SvgStroke } from './types';
+import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from './types';
 
 const VERTEX_WIDTHS = 'vertex-widths';
 const NIB = 'nib';
@@ -211,13 +211,25 @@ export function strokeGroupXml(opacity: string, inner: string): string {
   return `<g ${opacity} ${WEASEL_NS_PREFIX}:${ROLE}="${GROUP}">${inner}</g>`;
 }
 
-/** The path a parsed {@link strokeGroupXml} group holds, carrying the
- *  group's opacity; anything else as it is. */
+/** The fields of a parsed {@link strokeGroupXml} group that its child already holds, or takes as it stands in for it. */
+const CARRIED: ReadonlySet<string> = new Set<keyof SvgGroupNode>(['kind', 'children', 'opacity', 'fill', 'stroke', 'inherits']);
+
+/** The path or text a parsed {@link strokeGroupXml} group holds, carrying the group's opacity; the group itself where
+ *  it holds more, such as a clip an editor put on it; anything else as it is. */
 export function unwrapStrokeGroup(el: Element, node: SvgNode | SvgNode[] | null): SvgNode | SvgNode[] | null {
   if (attrOf(el, ROLE) !== GROUP || !node || Array.isArray(node) || node.kind !== 'group') return node;
   const [only] = node.children;
   if (node.children.length !== 1 || (only.kind !== 'path' && only.kind !== 'text')) return node;
-  return node.opacity != null ? { ...only, opacity: node.opacity * (only.opacity ?? 1) } : only;
+  if (Object.entries(node).some(([field, value]) => value !== undefined && !CARRIED.has(field))) return node;
+  // A paint the group itself sets is the child's own once the group is gone.
+  const { inherits: taken, ...rest } = only;
+  const inherits: SvgInherits = {
+    ...(taken?.fill && node.inherits?.fill ? { fill: true } : {}), ...(taken?.stroke && node.inherits?.stroke ? { stroke: true } : {}),
+  };
+  return {
+    ...rest, ...(inherits.fill || inherits.stroke ? { inherits } : {}),
+    ...(node.opacity != null ? { opacity: node.opacity * (only.opacity ?? 1) } : {}),
+  };
 }
 
 /** Whether `el` is an outline written for an outlined stroke, or a carrier of a cut shaft's mid markers
