@@ -9,6 +9,7 @@ import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComp
 import { fontSizeOf } from './fontSize';
 import { transformOf } from './cssGeometry';
 import { noteDropped } from './dropped';
+import { SMIL_TAGS } from './smilElement';
 import { ownOf } from './own';
 import { withStatedLength } from './statedLength';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
@@ -52,7 +53,8 @@ export function parseLeaf(
     return imageNode;
   }
   if (!SUPPORTED_LEAF_TAGS.has(tag)) {
-    onWarn(`unsupported element: <${el.tagName}>`);
+    // An animation element is read into the clip, which reports what it cannot take.
+    if (!SMIL_TAGS.includes(tag)) onWarn(`unsupported element: <${el.tagName}>`);
     return null;
   }
   return parseShape(el, tag, ctm, style, from, gradients, onWarn, uriToPrefix);
