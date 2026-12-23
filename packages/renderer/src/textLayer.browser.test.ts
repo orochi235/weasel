@@ -44,12 +44,12 @@ function text(x: number, y: number, s: string, fontSize: number, extra: Partial<
 
 const GROUND: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: W, height: H }, fill: ink('#f4efe6') };
 
-function open(): { renderer: WeaselRenderer; read: () => Uint8Array } {
+function open(textOutlineMinScreenSize?: number): { renderer: WeaselRenderer; read: () => Uint8Array } {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const gl = canvas.getContext('webgl2', { stencil: true, antialias: false, preserveDrawingBuffer: true })!;
-  const renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: 1 });
+  const renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, textOutlineMinScreenSize });
   renderers.push(renderer);
   const px = new Uint8Array(W * H * 4);
   return { renderer, read: () => { gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.slice(); } };
@@ -67,13 +67,14 @@ function compare(a: Uint8Array, b: Uint8Array): { max: number; over: number } {
   return { max, over };
 }
 
-/** `texts` drawn one by one and as a layer, wrapped by `wrap`, under `view`. */
+/** `texts` drawn one by one and as a layer, wrapped by `wrap`, under `view`, in outlines from `outlines` px up. */
 function both(
   texts: TextDrawCommand[], view?: GlMat3, wrap: (inner: DrawCommand[]) => DrawCommand[] = (c) => c,
+  outlines?: number,
 ): { max: number; over: number; inked: number; calls: number } {
-  const plain = open();
+  const plain = open(outlines);
   plain.renderer.render([GROUND, ...wrap(texts)], view);
-  const layered = open();
+  const layered = open(outlines);
   layered.renderer.render([GROUND, ...wrap([{ kind: 'text-layer', texts }])], view);
   const a = plain.read();
   const inked = countInk(a);
@@ -145,6 +146,22 @@ describe('a text layer against its texts', () => {
       expect(d.over).toBe(0);
       expect(d.calls).toBe(2);
     }
+  });
+
+  it.each([[256], [0.6 * 256]])('draws the same at %i times, far down the layer from its first text', (zoom) => {
+    // Set small, so a glyph fills some of the frame rather than all of it, and one small enough for area coverage.
+    const far = 60000.013;
+    const texts = [
+      text(4, 0, 'first line', 14),
+      text(0.02, far, 'plain', 0.12),
+      text(0.32, far, 'slant', 0.1, { fontStyle: 'italic' }),
+      text(0.1, far + 0.16, 'turned', 0.1, { rotate: 25 }),
+      text(0.32, far + 0.2, 'tiny tiny', 0.02),
+    ];
+    const d = both(texts, new Float64Array([zoom, 0, 0, 0, zoom, 0, 0, -far * zoom, 1]), undefined, Infinity);
+    expect(d.inked).toBeGreaterThan(100);
+    expect(d.over).toBe(0);
+    expect(d.calls).toBe(2);
   });
 
   it('draws the same under a group with alpha, a color matrix and a clip', () => {

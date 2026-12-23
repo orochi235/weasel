@@ -10,15 +10,18 @@
  * batch inks it.
  *
  * Instance attributes, four floats each:
- *   a_rect    x0 y0 x1 y1, the quad in the layer's space, before the oblique
+ *   a_rect    x0 y0 x1 y1, the quad from its pen on the baseline, before the oblique
  *   a_uvRect  u0 v0 u1 v1
- *   a_pen     baseline y, pen x, and the turn's cos and sin
+ *   a_pen     the pen's x and y in the span's space, and the turn's cos and sin
  *   a_color   straight-alpha color
- *   a_glyph   slot + 16 * mode (`packSlot`), synthetic-bold shift, tan of the oblique, unused
+ *   a_glyph   slot + 16 * mode (`packSlot`), plus `GLYPH_BOLD_FLAG` for a synthetic bold; tan of the
+ *             oblique; and what a float32 rounded off the pen's x and y
+ * A corner is placed as (pen - u_origin) + (what was rounded off + the turned corner), so a glyph far from the
+ * span's origin lands as finely as one beside it, whatever the zoom.
  * Per vertex, `a_corner` is 0 to 3: top left, top right, bottom right, bottom left.
  */
 
-import { GLYPH_AREA_FROM, GLYPH_AREA_MARGIN } from '@weasel-js/font';
+import { GLYPH_AREA_FROM, GLYPH_AREA_MARGIN, SYNTH_BOLD_AMOUNT } from '@weasel-js/font';
 import { BATCH_TEXTURE_SLOTS, batchFragSrc } from './batchFill';
 
 export const GLYPH_LAYER_LOCATIONS = {
@@ -27,6 +30,9 @@ export const GLYPH_LAYER_LOCATIONS = {
 
 /** Floats an instance takes. */
 export const GLYPH_INSTANCE_FLOATS = 20;
+
+/** Added to a glyph's packed slot and mode to draw it with the synthetic bold's shift. */
+export const GLYPH_BOLD_FLAG = 4096;
 
 const L = GLYPH_LAYER_LOCATIONS;
 
@@ -43,6 +49,7 @@ layout(location = ${L.a_color}) in vec4 a_color;
 layout(location = ${L.a_glyph}) in vec4 a_glyph;
 uniform mat3 u_proj;
 uniform mat3 u_model;
+uniform vec2 u_origin;
 uniform float u_devicePx;
 uniform vec2 u_fieldScale[${BATCH_TEXTURE_SLOTS}];
 out vec4 v_vertexColor;
@@ -53,24 +60,25 @@ flat out float v_paintMode;
 flat out int v_matrix;${area ? '\nout vec2 v_cell;' : ''}
 
 // Corner k of rect r, leaned about the baseline and turned about the pen, then
-// mapped through u_model.
+// moved to the pen and mapped through u_model.
 vec2 corner(vec4 r, int k) {
   float x = (k == 1 || k == 2) ? r.z : r.x;
   float y = k >= 2 ? r.w : r.y;
-  x += (a_pen.x - y) * a_glyph.z;
-  vec2 d = vec2(x - a_pen.y, y - a_pen.x);
-  vec2 p = vec2(a_pen.y + d.x * a_pen.z - d.y * a_pen.w, a_pen.x + d.x * a_pen.w + d.y * a_pen.z);
-  return (u_model * vec3(p, 1.0)).xy;
+  x -= y * a_glyph.y;
+  vec2 d = vec2(x * a_pen.z - y * a_pen.w, x * a_pen.w + y * a_pen.z);
+  vec2 pen = a_pen.xy - u_origin;
+  return (u_model * vec3(pen + (a_glyph.zw + d), 1.0)).xy;
 }
 
 void main() {
   int k = int(a_corner + 0.5);
-  int packed = int(a_glyph.x + 0.5);
+  int flagged = int(a_glyph.x + 0.5);
+  int packed = flagged % ${GLYPH_BOLD_FLAG};
   v_texSlot = packed % ${BATCH_TEXTURE_SLOTS};
   v_paintMode = float(packed / ${BATCH_TEXTURE_SLOTS});
   v_matrix = 0;
   v_vertexColor = a_color;
-  v_post = a_glyph.y;
+  v_post = flagged >= ${GLYPH_BOLD_FLAG} ? float(${SYNTH_BOLD_AMOUNT}) : 0.0;
   vec4 r = a_rect;
   vec4 t = a_uvRect;${area ? `
   vec2 size = r.zw - r.xy;
@@ -80,7 +88,7 @@ void main() {
   // The quad's top and left edges on screen: the transform's linear part of the turned edges.
   mat2 lr = mat2(u_model[0].xy, u_model[1].xy) * mat2(a_pen.z, a_pen.w, -a_pen.w, a_pen.z);
   vec2 top = lr * vec2(size.x, 0.0);
-  vec2 side = lr * vec2(-size.y * a_glyph.z, size.y);
+  vec2 side = lr * vec2(-size.y * a_glyph.y, size.y);
   float span = abs(top.x * side.y - top.y * side.x);
   if (span > 0.0) {
     // glyphNeedsArea: the field per pixel the fragment stage reads from dFdx(uv) and dFdy(uv).
@@ -110,7 +118,7 @@ export const GLYPH_LAYER_FRAG_SRC = batchFragSrc(1);
 export const GLYPH_LAYER_AREA_FRAG_SRC = batchFragSrc(1, false, true);
 
 export const GLYPH_LAYER_UNIFORMS = [
-  'u_proj', 'u_model', 'u_devicePx', 'u_samplers', 'u_color', 'u_alpha', 'u_fieldScale', 'u_colorMatrix', 'u_colorBias',
+  'u_proj', 'u_model', 'u_origin', 'u_devicePx', 'u_samplers', 'u_color', 'u_alpha', 'u_fieldScale', 'u_colorMatrix', 'u_colorBias',
 ] as const;
 
 export const GLYPH_LAYER_ATTRIBUTES = Object.keys(GLYPH_LAYER_LOCATIONS);
