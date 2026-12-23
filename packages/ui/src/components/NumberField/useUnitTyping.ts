@@ -40,6 +40,8 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     const n = disabled ? null : idleValue(typing.current?.text ?? null, read, bounds);
     if (n !== null) pause(n);
   }, settleWhenIdle);
+  // An input method's text is no one's yet: it may still be replaced or canceled, so no pause in it commits.
+  const composing = useRef(false);
 
   // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
   // they step on from it; a key or a stepper waits for it, and never runs ahead of a caller that kept its value.
@@ -97,17 +99,31 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     settleNow.current = settle;
   });
   return {
-    draft, spin, leave, settle,
+    draft, spin, settle,
     /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
     spent: (key: string, carry = false): boolean => next(key, carry) === null,
     atMax: step('ArrowUp', draft, value) === null,
     atMin: step('ArrowDown', draft, value) === null,
     type: (text: string) => {
       type(text);
-      idle.typed();
+      if (!composing.current) idle.typed();
+    },
+    composition: {
+      onCompositionStart: () => {
+        composing.current = true;
+        idle.stop();
+      },
+      onCompositionEnd: () => {
+        composing.current = false;
+        if (typing.current !== null) idle.typed();
+      },
     },
     focus: () => {
       canceled.current = false;
+    },
+    blur: () => {
+      composing.current = false;
+      leave();
     },
     key: (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin),
   };

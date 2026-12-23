@@ -236,10 +236,11 @@ function UnitFieldBody({
           onFocus?.(e);
         }}
         onBlur={(e) => {
-          typing.leave();
+          typing.blur();
           onBlur?.(e);
         }}
         onKeyDown={typing.key}
+        {...typing.composition}
       />
       {steppers && (
         <Steppers

@@ -147,6 +147,27 @@ describe('UnitField settling when idle', () => {
     expect(onInput.mock.calls.at(-1)).toEqual([15]);
     expect(field).toHaveValue('15');
   });
+
+  it('commits nothing while an input method is composing, and waits again once it is done', () => {
+    const { onChange, field } = setup();
+    fireEvent.compositionStart(field);
+    type(field, '1', '15');
+    wait(IDLE_SETTLE_MS * 2);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(field);
+    wait(IDLE_SETTLE_MS);
+    expect(onChange.mock.calls).toEqual([[15]]);
+  });
+
+  it('settles again after a blur the end of a composition never came before', () => {
+    const { onChange, field } = setup();
+    fireEvent.compositionStart(field);
+    fireEvent.blur(field);
+    field.focus();
+    type(field, '15');
+    wait(IDLE_SETTLE_MS);
+    expect(onChange.mock.calls).toEqual([[15]]);
+  });
 });
 
 describe('UnitField, the value its caller keeps after a pause commits', () => {
