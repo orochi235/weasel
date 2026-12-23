@@ -438,7 +438,7 @@ a caller with no `onInput`. Callbacks fire left to right (2026-12-15).
 | Release, value changed | – | `onInput(release point)` if it differs from the last, `onChange(final)` | `onChange(final)` |
 | Release where it began | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
 | Escape (the key goes no further) | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
-| `pointercancel`, lost capture, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
+| `pointercancel`, capture taken by another element, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
 | Release the document never saw | nothing | as a release, at the move that showed it | as a release |
 | Focus leaves, during a drag | – | nothing; the drag goes on | nothing |
 | Focus leaves, while typing | nothing | commits, as a release | commits |
@@ -450,7 +450,8 @@ a caller with no `onInput`. Callbacks fire left to right (2026-12-15).
 | Second pointer | ignored | ignored | ignored |
 | Key edit during a drag | refused, default prevented | same | same |
 
-A press only edits from the primary button, and a press that opens
+Capture lost with no other element taking it is no ending of its own: Chrome lets a pointer's implicit capture go just
+before its `pointerup`, so the release ends the drag. A press only edits from the primary button, and a press that opens
 the context menu (Ctrl-click on a Mac) is none at all. A press that is held partway through, or canceled while the
 browser drags on, edits nothing until its release, whatever happens to the hold before then (2026-12-23).
 

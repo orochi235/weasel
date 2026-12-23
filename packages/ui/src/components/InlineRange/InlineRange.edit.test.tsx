@@ -204,13 +204,14 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('a drag that loses its pointer capture cancels and lets go', () => {
+  it('a drag whose pointer another element captures cancels and lets go', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();
     const onCancel = vi.fn();
-    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+    render(<><Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} /><div data-testid="overlay" /></>);
     press();
     slide(9);
+    fireEvent.gotPointerCapture(screen.getByTestId('overlay'), { pointerId: 1 });
     fireEvent.lostPointerCapture(range(), { pointerId: 1 });
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onInput.mock.calls.at(-1)).toEqual([5]);
@@ -220,6 +221,20 @@ describe('InlineRange edit protocol', () => {
     expect(escape).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drag that loses its capture just before its release commits once, at the release', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.gotPointerCapture(range(), { pointerId: 1 });
+    fireEvent.lostPointerCapture(range(), { pointerId: 1 });
+    release();
+    settle();
+    expect(onChange.mock.calls).toEqual([[9]]);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('a drag released after its capture is let go normally commits', () => {

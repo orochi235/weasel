@@ -112,9 +112,9 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     const { held, reports } = now();
     track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
   };
-  // Capture taken elsewhere ends the browser's drag, though the input stays in the document.
-  const onLost = (ev: PointerEvent): void => {
-    if (press?.session.pointerId === ev.pointerId) letGo(false);
+  // Capture taken by another element ends the browser's drag; the native thumb's own, inside the input, does not.
+  const onTaken = (ev: PointerEvent): void => {
+    if (press?.session.pointerId === ev.pointerId && !ev.composedPath().includes(el)) letGo(false);
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (!VALUE_KEYS.has(ev.key)) return;
@@ -128,11 +128,14 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   const onBlur = (): void => {
     if (press === null) commit();
   };
-  const listeners = { input: onInput, change: onChange, pointerdown: onPress, lostpointercapture: onLost, keydown: onKey, blur: onBlur } as const;
+  const listeners = { input: onInput, change: onChange, pointerdown: onPress, keydown: onKey, blur: onBlur } as const;
   const listen = () => {
+    const doc = el.ownerDocument;
     for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
+    doc.addEventListener('gotpointercapture', onTaken, true);
     return () => {
       for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn as EventListener);
+      doc.removeEventListener('gotpointercapture', onTaken, true);
     };
   };
   const end = (): void => {
