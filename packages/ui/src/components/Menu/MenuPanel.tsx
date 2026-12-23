@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { MenuController, MenuEntry } from '@weasel-js/menu';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { imeKey } from '@weasel-js/ui-input';
@@ -85,6 +85,8 @@ export function MenuPanel(props: {
     if (index >= 0) c.hover(level, index);
   });
 
+  const escapedFocus = useEscapedFocus();
+
   return (
     <div
       ref={(el) => { ref.current = el; props.register(el); }}
@@ -95,6 +97,7 @@ export function MenuPanel(props: {
       tabIndex={-1}
       className={s.panel}
       aria-activedescendant={highlight == null ? undefined : `${idBase}-${level}-${highlight}`}
+      {...escapedFocus}
       onKeyDown={onKeyDown}
       onPointerLeave={() => c.hover(level, null)}
       onPointerMove={(e) => { if (e.target === e.currentTarget) c.hover(level, null, { x: e.clientX, y: e.clientY }); }}
@@ -127,6 +130,22 @@ export function MenuPanel(props: {
       />
     </div>
   );
+}
+
+/** Gives the panel the focus a field in it drops on Escape: a number field ending its typing keeps the key, and only
+ *  blurs. */
+function useEscapedFocus() {
+  const escaping = useRef(false);
+  return {
+    onKeyDownCapture: (e: KeyboardEvent<HTMLDivElement>): void => {
+      escaping.current = e.key === 'Escape' && !imeKey(e.nativeEvent) && e.currentTarget.contains(e.target as Node);
+    },
+    onBlur: (e: FocusEvent<HTMLDivElement>): void => {
+      const back = escaping.current && e.relatedTarget === null;
+      escaping.current = false;
+      if (back) e.currentTarget.focus();
+    },
+  };
 }
 
 /** A key pressed in a panel. Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never

@@ -125,17 +125,18 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
       composing.current = false;
       leave();
     },
-    key: (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin),
+    key: (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, typing.current !== null, canceled, spin),
   };
 }
 
-/** Enter commits, Escape cancels, and an unmodified arrow steps; an input method's keys, and a step key
+/** Enter commits, Escape cancels, going no further where there is typing to end, and an unmodified arrow steps; an input method's keys, and a step key
  *  with a modifier held, keep their text-editing meaning, as React Aria's spin button leaves them. */
-function fieldKey(e: KeyboardEvent<HTMLInputElement>, canceled: RefObject<boolean>, spin: (key: string) => boolean): void {
+function fieldKey(e: KeyboardEvent<HTMLInputElement>, typing: boolean, canceled: RefObject<boolean>, spin: (key: string) => boolean): void {
   if (imeKey(e.nativeEvent)) return;
   if (e.key === 'Enter') {
     e.currentTarget.blur();
   } else if (e.key === 'Escape') {
+    if (typing) e.stopPropagation();
     canceled.current = true;
     e.currentTarget.blur();
   } else if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && spin(e.key)) {
