@@ -52,7 +52,14 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   callbacks: TypingCallbacks;
 }) {
   const { onChange, onInput, onCancel, onOffset, onClear } = callbacks;
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, drawDraft] = useState<string | null>(null);
+  // The draft as the last event left it, which everything but drawing reads: a second notch, or a blur on the heels of
+  // `settle`, comes before the render that would show it ended.
+  const live = useRef<string | null>(null);
+  const setDraft = (next: string | null) => {
+    live.current = next;
+    drawDraft(next);
+  };
   // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it. Above
   // the hook, whose own cleanup cancels the edit.
   const settleNow = useRef<() => void>(() => {});
@@ -61,11 +68,14 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   /** An edit of the value: any result is a change to a field that showed none, which has none to put back either. */
   const begin = (ahead = false): Edit<number> | null => edits.begin(undefined, { mixed: ahead || Number.isNaN(value), same: sameNumber });
   // A field that comes to refuse input drops the text being typed, as its edit is canceled.
-  if (disabled && draft !== null) setDraft(null);
+  if (disabled && draft !== null) drawDraft(null);
+  useLayoutEffect(() => {
+    if (disabled) live.current = null;
+  }, [disabled]);
   const canceled = useRef(false);
   const typing = useRef<Typing | null>(null);
   const idle = useIdleSettle(() => {
-    const n = disabled ? null : idleValue(draft, read, bounds);
+    const n = disabled ? null : idleValue(live.current, read, bounds);
     if (n === null) return;
     const { edit, at } = typing.current ?? { edit: null, at: value };
     typing.current = { at: n, edit: null };
@@ -79,12 +89,15 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   useEffect(() => {
     stepped.current = null;
   });
-  const from = (carry = false): number =>
-    stepStart(draft === null ? (carry ? stepped.current : null) ?? value : read(draft), value, bounds.endless);
+  const from = (carry = false): number => {
+    const typed = live.current;
+    const at = (carry ? stepped.current : null) ?? value;
+    return stepStart(typed === null ? at : read(typed), at, bounds.endless);
+  };
   /** What `key` moves each of a mixed field's values by, while no typed value stands for them all: none for Home
    *  and End, which go to a bound, or for a field with no `onOffset` to send it to. */
   const offsetStep = (key: string): number | null =>
-    mixed && onOffset && (draft === null || !holds(read(draft), bounds.endless)) ? spinKey(key, 0, { step: bounds.step }) : null;
+    mixed && onOffset && (live.current === null || !holds(read(live.current), bounds.endless)) ? spinKey(key, 0, { step: bounds.step }) : null;
   /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
   const spin = (key: string, carry = false): boolean => {
     const by = disabled ? null : offsetStep(key);
@@ -129,7 +142,7 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   const leave = () => {
     idle.stop();
     // A field that came to refuse input while holding a draft drops it, as Escape does.
-    const typedText = canceled.current || disabled ? null : draft;
+    const typedText = canceled.current || disabled ? null : live.current;
     const by = typedText === null ? null : offsetIn(typedText, read);
     const { edit, at } = typing.current ?? { edit: null, at: value };
     if (typedText?.trim() === '' && !Number.isNaN(at) && onClear) {
