@@ -1,5 +1,5 @@
 import { isPlainObject, setOwn, getOwn } from '@weasel-js/registry';
-import { axisNameProblem, axisValueProblem, mergeAxes, schemeAxesProblem, type AxisDef, type AxisDefs, type AxisChoice, type Varying } from './axes';
+import { axisNameProblem, axisNamesProblem, axisValueProblem, mergeAxes, schemeAxesProblem, type AxisDef, type AxisDefs, type AxisChoice, type Varying } from './axes';
 import { isSerializableColorList, type SerializableColorList } from './colorListItems';
 import { checkAliasGroups } from './dtcg/aliasGroups';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from './dtcg/axesExtension';
@@ -113,8 +113,8 @@ function readAxes(doc: DtcgDocument, base: Theme | null, ext: DtcgAxesExtension 
       throw new Error(`DTCG document "${doc.name}": axis "${name}" defaults to "${def.default}", which is not one of its values`);
     }
   }
-  const schemes = schemeAxesProblem(all);
-  if (schemes) throw new Error(`DTCG document "${doc.name}": ${schemes}`);
+  const problem = axisNamesProblem(all) ?? schemeAxesProblem(all);
+  if (problem) throw new Error(`DTCG document "${doc.name}": ${problem}`);
   return { axes, all };
 }
 

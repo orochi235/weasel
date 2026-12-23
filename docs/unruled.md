@@ -3897,6 +3897,10 @@ Calls the lanes made without a ruling:
   `data-wzl-*` attribute and that attribute's selector both carry unescaped; `defineTheme` and `fromDtcg` throw on
   another, and `derive` reports it. `fromDtcg` refuses `theme`, `variant`, and `__proto__` as `defineTheme` does.
   Escaping the name in the selector was the alternative, but `setAttribute` refuses a space whatever the selector does.
+- 2026-12-23 (the fixer's call, scour fix 1195): two axes whose names differ only by case are refused, a parent's and a
+  child's included, as is `Theme` or `Variant`, because HTML lowercases an attribute's name and each pair would share
+  one: `defineTheme`, `fromDtcg`, and `emitCss` (across every theme it writes) throw, and `derive` reports it. A single
+  axis may hold capitals. Lowercasing the names silently was the alternative.
 - 2026-11-20 (the fixer's call): a token's alpha is a number from 0 to 1. `fromDtcg` and `defineTheme` throw on
   another, `derive` reports one on a `ref` rule, and a hand-built theme's is held to that range wherever it is
   written, so `rgba()` and `color-mix()` agree. Clamping on read instead was the alternative.

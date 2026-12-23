@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { derive } from './engine/derive';
+import { fromDtcg } from './fromDtcg';
 import { themeAxes } from './resolveTheme';
 import { defineTheme, weaselTheme } from './theme';
 
@@ -55,6 +57,17 @@ describe('defineTheme', () => {
     expect(() => defineTheme({ name: 'x', axes: { mode: { default: 'dark', values: { dark: {}, by: {} } } } })).toThrow(/"by" is reserved/);
     const scheme = { scheme: 'dim' } as unknown as { scheme: 'dark' };
     expect(() => defineTheme({ name: 'x', axes: { mode: { default: 'dark', values: { dark: scheme } } } })).toThrow(/neither "dark" nor "light"/);
+  });
+
+  it('refuses axes whose names HTML would write as one attribute, counting the axes it inherits', () => {
+    const axis = { default: 'a', values: { a: {}, b: {} } };
+    expect(() => defineTheme({ name: 'x', axes: { Mode: axis } })).toThrow(/axes "mode" and "Mode" differ only by case/);
+    expect(() => defineTheme({ name: 'x', axes: { Theme: axis } })).toThrow(/"Theme" is reserved/);
+    expect(defineTheme({ name: 'x', extends: null, axes: { Mode: axis } }).axes).toEqual({ Mode: axis });
+    const doc = { name: 'x', $extensions: { 'com.weasel.axes': { axes: { Mode: axis } } } };
+    expect(() => fromDtcg(doc)).toThrow(/differ only by case/);
+    const { issues } = derive({ name: 'x', axes: { Mode: axis, mode: axis } });
+    expect(issues).toContainEqual({ kind: 'invalid', path: 'axes', message: expect.stringMatching(/"Mode" and "mode" differ only by case/) });
   });
 
   it('refuses a second axis carrying a color scheme, counting the axes it inherits', () => {

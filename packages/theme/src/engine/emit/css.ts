@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { axisScheme, axisValueProblem, enumerateAxisChoices, fullAxisChoice, pickAll, schemeAxesProblem, wzlAttr, type AxisDefs, type AxisChoice } from '../../axes.ts';
+import { axisNamesProblem, axisScheme, axisValueProblem, enumerateAxisChoices, fullAxisChoice, pickAll, schemeAxesProblem, wzlAttr, type AxisDefs, type AxisChoice } from '../../axes.ts';
 import { tokenAt } from '../../chainTokens.ts';
 import { mixAlpha } from '../../dtcg/color.ts';
 import { refTarget, resolveTokens } from '../../dtcg/resolve.ts';
@@ -225,6 +225,9 @@ export function emitCss(themes: readonly EmitInput[]): string {
   const defaults = themes.filter((t) => t.isDefault);
   if (defaults.length !== 1) throw new Error(`emitCss needs exactly one default theme, got ${defaults.length}`);
   for (const t of themes) checkSchemes(t.baked);
+  // Every theme's axes at once: the default theme's blocks match an element of any of them.
+  const names = axisNamesProblem(Object.assign({}, ...themes.map((t) => t.baked.axes)) as AxisDefs);
+  if (names) throw new Error(`emitCss: ${names}`);
 
   const byName = new Map(themes.map((t) => [t.baked.name, t.baked]));
   const def = defaults[0];
