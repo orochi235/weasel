@@ -2,7 +2,7 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import { pathFromD, textCommandFromRuns } from '@weasel-js/core';
 import { menuNumberCanStep, menuNumberText, type MenuColorEntry, type MenuEntry, type MenuNumberEntry } from '@weasel-js/menu';
 import type { WidgetBounds } from '../widget';
-import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
+import { collapseLabelWhitespace, type MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { selectionOf, shownEdit, type HudTextEdit } from './textEdit';
 import { clusterStops } from './segments';
 import { typedLine, type CaretPlace, type TypedLine } from './typedLine';
@@ -67,13 +67,16 @@ export type ColorOf = (e: MenuColorEntry) => string | undefined;
 /** The color each row opened with. */
 export const openedColor: ColorOf = (e) => e.value;
 
+/** The text a color row shows for its color, runs of whitespace as one space. */
+export const colorText = (e: MenuColorEntry, colorOf: ColorOf): string => collapseLabelWhitespace(colorOf(e) ?? '—');
+
 /** A value row's trailing column's width, for sizing the panel; undefined for any other row. `measure` gives the
  *  width of a run of the row's text. */
 export function valueRowWidth(
   e: MenuEntry, m: MenuPanelMetrics, measure: (text: string) => number, locale?: string, colorOf: ColorOf = openedColor,
 ): number | undefined {
   if (e.kind === 'number') return numberChips(0, m, numberCell(e, m, measure, locale)).width;
-  if (e.kind === 'color') return measure(colorOf(e) ?? '—');
+  if (e.kind === 'color') return measure(colorText(e, colorOf));
   // Room to type into, as the DOM menu's 12ch field gives.
   if (e.kind === 'text') return Math.max(measure(e.value ?? '—') + CARET_ROOM, m.font.size * 7);
   return undefined;

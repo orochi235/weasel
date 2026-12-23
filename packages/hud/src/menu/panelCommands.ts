@@ -2,7 +2,7 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import { pathFromD, textCommandFromRuns } from '@weasel-js/core';
 import { roundRectPath } from '@weasel-js/geom';
 import {
-  MENU_CARET_SIZE, UNBOUNDED, exactly, measureMenuPanel, menuPanelMetrics, menuRowAtY, menuRowSpans,
+  MENU_CARET_SIZE, UNBOUNDED, collapseLabelWhitespace, exactly, measureMenuPanel, menuPanelMetrics, menuRowAtY, menuRowSpans,
   type Constraints, type MeasureEnv, type Measured, type MenuPanelFace, type MenuPanelLayout, type MenuPanelMetrics,
   type MenuRowFace,
 } from '@weasel-js/ui-logic';
@@ -14,7 +14,7 @@ import { boxShadowCommands } from '../boxShadow';
 import { iconCommands } from '../glyph';
 import type { HudDrawCtx, WidgetBounds } from '../widget';
 import { startX } from '../measureEnv';
-import { colorCommands, endAlign, numberCommands, swatchCommand, textCommands, typingCommands, valueEdge, valueRowWidth, openedColor, type ColorOf } from './valueRows';
+import { colorCommands, colorText, endAlign, numberCommands, swatchCommand, textCommands, typingCommands, valueEdge, valueRowWidth, openedColor, type ColorOf } from './valueRows';
 import { ellipsize, textLine, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
 import { cutEdges, rowWindow, scrollMarkCommands, type PanelView } from './menuScroll';
@@ -22,10 +22,11 @@ import type { HudTextEdit } from './textEdit';
 import { getOwn } from '@weasel-js/registry';
 import { solidFill } from '@weasel-js/paint';
 
-/** A row's shortcut as the DOM menu prints it, or undefined. */
+/** A row's shortcut as the DOM menu shows it, runs of whitespace as one space, or undefined. */
 export const shortcutOf = (e: MenuEntry): string | undefined => {
   if (e.kind !== 'item' && e.kind !== 'submenu') return undefined;
-  return typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut);
+  const shortcut = typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut);
+  return shortcut === undefined ? undefined : collapseLabelWhitespace(shortcut);
 };
 
 /** What a row keeps of its trailing column after its shortcut: a submenu's caret and the gap before it. */
@@ -130,8 +131,8 @@ export function fitRows(
     const labelLine = e.kind === 'item' && e.current
       ? (s: string) => measure(s, m.font.size, family, m.currentFont.weight)
       : lineOf;
-    const label = ellipsize(e.label, box.label.width - m.labelPad, m.font.size, family, labelLine);
-    const end = e.kind === 'color' ? colorOf(e) ?? '—' : shortcutOf(e);
+    const label = ellipsize(collapseLabelWhitespace(e.label), box.label.width - m.labelPad, m.font.size, family, labelLine);
+    const end = e.kind === 'color' ? colorText(e, colorOf) : shortcutOf(e);
     return {
       label,
       labelWidth: m.direction === 'rtl' ? labelLine(label).width : 0,
