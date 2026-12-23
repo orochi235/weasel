@@ -282,6 +282,26 @@ describe('WebGLDevice textures it cannot sample', () => {
 });
 
 describe('WebGLDevice sampler arrays', () => {
+  it('shares units across aliases and ignores writes to optimized-out slots', () => {
+    const rec = createGLRecorder({
+      activeUniforms: [{ name: 'u_a[0]', size: 1, type: 0x8b5e }],
+    });
+    const gpu = new WebGLDevice(rec.gl);
+    const { program } = drawable(gpu);
+    program.lookupUniformArrays(new Map([['u_a', { type: 'sampler2D', size: 3 }]]));
+    const sampling = { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' } as const;
+    const first = gpu.createTexture('rgba8', sampling, { width: 1, height: 1, data: null });
+    const second = gpu.createTexture('rgba8', sampling, { width: 1, height: 1, data: null });
+    rec.reset();
+    program.set1i('u_a', 2);
+    program.setTexture('u_a[0]', first);
+    program.setTexture('u_a', second, 0);
+    program.setTexture('u_a', first, 1);
+    expect(argsOf(rec, 'uniform1i')).toEqual([]);
+    expect(program).toMatchObject({ textures: [second] });
+    expect(() => program.setTexture('u_a', first, 3)).toThrow(RangeError);
+  });
+
   it('refuses a texture index outside the sampler, which would take another sampler\'s unit', () => {
     const { gpu } = setup();
     const program = gpu.createProgram({ glsl: { vert: VERT, frag: '#version 300 es\nprecision highp float;\n'
@@ -371,6 +391,43 @@ describe('WebGLDevice id targets', () => {
     gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 }, clear: { color: true } });
     expect(argsOf(rec, 'drawBuffers')).toEqual([[[gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]]]);
     expect(names(rec).indexOf('drawBuffers')).toBeLessThan(names(rec).indexOf('clear'));
+  });
+
+  it('restores output routing for the canvas and pick target after a frame reset', () => {
+    const { rec, gpu } = setup();
+    const { gl } = rec;
+    const viewport = { x: 0, y: 0, width: 4, height: 4 };
+    const picked = gpu.createTarget({ width: 4, height: 4, ids: true });
+    for (const [target, routing] of [
+      [null, [gl.BACK]], [picked, [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]],
+    ] as const) {
+      const pass = { target, viewport, clear: { color: true } };
+      gpu.beginPass(pass);
+      gpu.endPass();
+      gl.drawBuffers([gl.NONE]);
+      gpu.beginFrame();
+      rec.reset();
+      gpu.beginPass(pass);
+      gpu.endPass();
+      expect(argsOf(rec, 'drawBuffers')).toEqual([[routing]]);
+    }
+  });
+
+  it('invalidates ID mipmaps when the pass clears or draws IDs', () => {
+    const { rec, gpu } = setup();
+    const { geometry, state } = drawable(gpu);
+    const viewport = { x: 0, y: 0, width: 4, height: 4 };
+    const target = gpu.createTarget({ width: 4, height: 4, ids: true });
+    const ids = target.ids as GlTexture;
+    gpu.generateMipmaps(ids);
+    gpu.beginPass({ target, viewport, clear: { color: true } });
+    expect(ids.mipmapped).toBe(false);
+    gpu.generateMipmaps(ids);
+    rec.reset();
+    gpu.draw(state({ ids: false }), geometry, 3);
+    expect(ids.mipmapped).toBe(true);
+    gpu.draw(state({ ids: true }), geometry, 3);
+    expect(ids.mipmapped).toBe(false);
   });
 
   it('writes no color under a stencil-only draw on an id target', () => {

@@ -28,7 +28,7 @@ function scratchCanvas(): typeof scratch {
  * between uploads.
  */
 export function withFlagHonoringSource(source: GpuImageSource, upload: (source: TexImageSource) => void): void {
-  const s = typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap ? scratchCanvas() : null;
+  const s = Object.prototype.toString.call(source) === '[object ImageBitmap]' ? scratchCanvas() : null;
   if (!s) {
     upload(source);
     return;

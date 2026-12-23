@@ -15,6 +15,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   directly subtract the matching origin. When the renderer cannot recognize the subtraction, it treats the read
   as raw and uses the full buffer.
 
+- 2026-12-22 (the fixer's call): only `setTexture` writes samplers. Numeric uniform setters ignore sampler names.
+  A sampler array index within its declared size ignores a write when WebGL optimizes that slot out.
+- 2026-12-22 (the fixer's call): a WebGL shader with an active `u_weaselId` can supply the renderer's pick output
+  without source injection. A shader without that uniform needs the draw to enable the pick attachment explicitly.
+
 ## Quantity (2026-12-22)
 
 - 2026-12-22 (the fixer's call): unit scope conversion ignores the outermost scope's scale. A nested scope
@@ -6533,3 +6538,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
 - 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.
+
+## Audit round 1102 (2026-12-22): WebGL render targets
+
+- 2026-12-22 (the fixer's call): A WebGL target keeps its logical dimensions when either dimension is zero and
+  allocates at least one texel on that axis, matching WebGPU. When its attachment formats share no multisample
+  count, WebGL uses single-sample storage.

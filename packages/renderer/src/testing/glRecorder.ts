@@ -148,6 +148,7 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   EQUAL: 0x0202,
   NOTEQUAL: 0x0205,
   // Color masks
+  BACK: 0x0405,
   FRONT_AND_BACK: 0x0408,
   // Misc constants used in step 1
   COLOR_WRITEMASK: 0x0C23,

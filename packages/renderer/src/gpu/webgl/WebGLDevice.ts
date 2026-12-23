@@ -110,7 +110,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   deleteProgram(program: GpuProgram): void {
     const gl = program as GlProgram;
-    this.cache.forgetProgram(gl.handle);
+    this.cache.releaseProgram(gl.handle);
     gl.delete();
   }
 
@@ -173,6 +173,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   restoreCanvasBinding({ viewport, scissor }: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void {
     this.beginFrame();
     this.cache.bindFramebuffer(null);
+    this.cache.setDrawBuffers(null, 'single');
     this.cache.setViewport(viewport);
     this.cache.setScissor(scissor ?? null);
   }
@@ -184,18 +185,17 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.target = target;
     this.drawnInto = target ? [target.color, target.ids] : [];
     cache.bindFramebuffer(target ? target.fbo : null);
-    if (target?.color) {
-      res.dropTextureMips(this.gl, cache, target.color);
-      cache.unbindTexture(target.color.handle);
-    }
+    if (target?.color) cache.unbindTexture(target.color.handle);
+    if (target?.ids) cache.unbindTexture(target.ids.handle);
     cache.setViewport(desc.viewport);
     cache.setScissor(desc.scissor ?? null);
     const clear = desc.clear;
     if (!clear || (!clear.color && !clear.stencil)) return;
     let bits = 0;
     if (clear.color) {
+      this.dropPassMips(true, true);
       cache.setColorMask(true);
-      if (target?.ids) cache.setDrawBuffers(target.fbo, 'both');
+      cache.setDrawBuffers(target?.fbo ?? null, target?.ids ? 'both' : 'single');
       bits |= gl.COLOR_BUFFER_BIT;
     }
     if (clear.stencil) {
@@ -203,6 +203,12 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
       bits |= gl.STENCIL_BUFFER_BIT;
     }
     gl.clear(bits);
+  }
+
+  private dropPassMips(color: boolean, ids: boolean): void {
+    const target = this.target;
+    if (color && target?.color) res.dropTextureMips(this.gl, this.cache, target.color);
+    if (ids && target?.ids) res.dropTextureMips(this.gl, this.cache, target.ids);
   }
 
   endPass(): void {
@@ -239,7 +245,9 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
       cache.setDrawBuffers(target.fbo, !state.ids ? 'color' : state.colorWrite ? 'both' : 'ids');
     } else {
       cache.setColorMask(state.colorWrite);
+      if (state.colorWrite) cache.setDrawBuffers(target?.fbo ?? null, 'single');
     }
+    this.dropPassMips(state.colorWrite, state.ids === true);
     cache.setStencil(state.stencil);
     const geom = geometry as res.GlGeometry;
     cache.bindVertexArray(geom.vao);
@@ -307,7 +315,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
     }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
-    this.cache.bindFramebuffer(null);
+    this.cache.bindFramebuffer(null, true);
+    gl.readBuffer(gl.BACK);
     readRgba(gl, rect, bytes);
     return bytes;
   };
