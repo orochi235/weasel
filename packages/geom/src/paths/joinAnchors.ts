@@ -173,14 +173,15 @@ function unit(from: Vec, to: Vec): Vec | null {
   return d > 0 && Number.isFinite(d) ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : null;
 }
 
-/** The direction `sub` heads in at its last anchor: along the last segment's
- *  final tangent, from the nearest of its controls that is apart from it. */
+/** The direction `sub` heads in at its last anchor: along its final tangent,
+ *  from the nearest point before it, handle or anchor, that is apart from it. */
 function headingAtLast(sub: PenAnchor[]): Vec | null {
   const end = sub[sub.length - 1];
-  const prev = sub.length > 1 ? sub[sub.length - 2] : null;
-  for (const c of [end.inHandle, prev?.outHandle, prev]) {
-    const u = c ? unit(c, end) : null;
-    if (u) return u;
+  for (let i = sub.length - 1; i >= 0; i--) {
+    for (const c of [i < sub.length - 1 && sub[i].outHandle, sub[i], sub[i].inHandle]) {
+      const u = c ? unit(c, end) : null;
+      if (u) return u;
+    }
   }
   return null;
 }
@@ -188,10 +189,11 @@ function headingAtLast(sub: PenAnchor[]): Vec | null {
 /** The direction `sub` heads in as it leaves its first anchor. */
 function headingAtFirst(sub: PenAnchor[]): Vec | null {
   const start = sub[0];
-  const next = sub.length > 1 ? sub[1] : null;
-  for (const c of [start.outHandle, next?.inHandle, next]) {
-    const u = c ? unit(start, c) : null;
-    if (u) return u;
+  for (let i = 0; i < sub.length; i++) {
+    for (const c of [i > 0 && sub[i].inHandle, sub[i], sub[i].outHandle]) {
+      const u = c ? unit(start, c) : null;
+      if (u) return u;
+    }
   }
   return null;
 }
