@@ -136,6 +136,14 @@ describe('a cubic that loops over itself', () => {
 });
 
 describe('pathCrossings at a vertex', () => {
+  it('reports each crossing of a grid once, vertices on the other path included', () => {
+    const across = Array.from({ length: 12 }, (_, i) => `M0 ${i} L6 ${i} L13 ${i}`).join(' ');
+    const down = Array.from({ length: 12 }, (_, i) => `M${i + 1} -1 L${i + 1} 5 L${i + 1} 12`).join(' ');
+    const hits = pathCrossings([pathFromD(across), pathFromD(down)]);
+    expect(hits).toHaveLength(144);
+    expect(new Set(hits.map((h) => `${h.x},${h.y}`)).size).toBe(144);
+  });
+
   it('reports a stroke passing through another path\'s vertex once', () => {
     const hits = pathCrossings([pathFromD('M0 0 L10 0 L10 10'), pathFromD('M5 -5 L15 5')]);
     expect(hits).toHaveLength(1);

@@ -33,14 +33,15 @@ export function elevateQuadraticToCubic(
 /**
  * Real roots of `a t² + b t + c`, in no particular order. Solved in the form
  * that never subtracts nearly equal numbers, so a coefficient `a` that is only
- * rounding (a quadratic elevated to a cubic) still gives the root it has.
+ * rounding (a quadratic elevated to a cubic) still gives the root it has. A
+ * double root comes back once.
  */
 export function quadraticRoots(a: number, b: number, c: number): number[] {
   if (a === 0) return b === 0 ? [] : [-c / b];
   const disc = b * b - 4 * a * c;
   if (disc < 0) return [];
+  if (disc === 0) return [-b / (2 * a)];
   const q = -0.5 * (b + (b < 0 ? -1 : 1) * Math.sqrt(disc));
-  if (q === 0) return [0];
   return [q / a, c / q];
 }
 

@@ -1,6 +1,6 @@
 /** A contour as Bézier segments: evaluating and splitting one, and where one crosses a line. */
 
-import { splitCubicAt, splitQuadraticAt } from '../curve';
+import { quadraticRoots, splitCubicAt, splitQuadraticAt } from '../curve';
 import { ringSignedArea } from '../polyline';
 import type { Point } from '../paths/cubicMath';
 import { nearestOnCubic, nearestOnQuadratic, nearestOnSegment, type CurveNearest } from '../nearest';
@@ -172,12 +172,7 @@ function criticalPoints(f: number[]): number[] {
   if (Math.abs(A) / scale < 1e-12) {
     if (Math.abs(B) / scale > 1e-12) out.push(-C / B);
   } else {
-    const disc = B * B - 4 * A * C;
-    if (disc >= 0) {
-      const q = -0.5 * (B + Math.sign(B || 1) * Math.sqrt(disc));
-      out.push(q / A);
-      if (q !== 0) out.push(C / q);
-    }
+    out.push(...quadraticRoots(A, B, C));
   }
   return out.filter((t) => t > 0 && t < 1).sort((x, y) => x - y);
 }

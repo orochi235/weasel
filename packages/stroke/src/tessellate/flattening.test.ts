@@ -26,11 +26,26 @@ describe('stroke flattening', () => {
     expect(strokeFlattening(0.5, 1, [1, 4]).offset).toBe(2);
   });
 
-  it('flattens gentle bends on the fill\'s vertices even when the stroke is thick', () => {
+  /** 64 gentle bends in a row, each one curve from `(3i, 0)` to `(3i + 3, 0)`. */
+  const waves = (() => {
     let d = 'M0 0';
     for (let i = 0; i < 64; i++) d += `C${i * 3 + 1} 0.3 ${i * 3 + 2} 0.3 ${i * 3 + 3} 0`;
-    const waves = pathFromD(d);
-    expect(extractPolylines(waves, strokeFlattening(0.5, 4))).toEqual(extractPolylines(waves));
+    return d;
+  })();
+
+  it('flattens gentle bends on the fill\'s vertices even when the stroke is thick', () => {
+    const closed = pathFromD(`${waves}Z`);
+    expect(extractPolylines(closed, strokeFlattening(0.5, 4))).toEqual(extractPolylines(closed));
+  });
+
+  it('flattens only the curves at a thick stroke\'s open ends past the fill\'s vertices', () => {
+    const open = pathFromD(waves);
+    const [fill] = extractPolylines(open);
+    const [stroke] = extractPolylines(open, strokeFlattening(0.5, 4));
+    const xs = (points: readonly number[]) => points.filter((_, i) => i % 2 === 0);
+    const added = xs(stroke!.points).filter((x) => !xs(fill!.points).includes(x));
+    expect(added).toEqual([1.5, 190.5]);
+    expect(stroke!.points).toHaveLength(fill!.points.length + 4);
   });
 
   it('flattens a thin stroke on the same vertices as its fill', () => {

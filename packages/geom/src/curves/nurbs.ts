@@ -1,8 +1,10 @@
 import type { CurveRepresentation, Discriminator, SharedAnchor } from './types';
 import { polygonPathFrom } from '../paths/pathOrigin';
 import { PATH_L, PATH_M } from '../commands';
-import { clamp01 } from '../scalar';
+import { clamp01, lerp } from '../scalar';
+import { DEFAULT_FLATTEN_TOLERANCE, MAX_FLATTEN_DEPTH } from '../flatten';
 import { curvatureFromDerivatives } from '../paths/curvature';
+import { pointSegmentDistance } from '../points2';
 
 const DEGREE = 3;
 const WEIGHT_MIN = 1e-3;
@@ -24,7 +26,7 @@ function openUniformKnots(n: number, p = DEGREE): number[] {
   return knots;
 }
 
-function findSpan(n: number, p: number, u: number, knots: number[]): number {
+function findSpan(n: number, p: number, u: number, knots: readonly number[]): number {
   if (u >= knots[n]) return n - 1;
   if (u <= knots[p]) return p;
   let lo = p;
@@ -95,6 +97,88 @@ function evalNurbs(
   return { x: wx / wTotal, y: wy / wTotal };
 }
 
+/** A weighted point: `[w·x, w·y, w]`. */
+type Homogeneous = readonly [number, number, number];
+
+const perPart = (f: (i: 0 | 1 | 2) => number): Homogeneous => [f(0), f(1), f(2)];
+
+const mix = (a: Homogeneous, b: Homogeneous, t: number): Homogeneous => perPart((i) => lerp(a[i], b[i], t));
+
+const project = ([x, y, w]: Homogeneous) => ({ x: x / w, y: y / w });
+
+/** The stretch from `u0` to `u1` of the curve, inside knot span `span`, as the control points of a rational
+ *  Bézier, measured from `(ox, oy)`: each is the spline's blossom at a mix of the two ends. */
+function rationalPiece(
+  anchors: readonly SharedAnchor[], knots: readonly number[], p: number, span: number, u0: number, u1: number, ox = 0, oy = 0,
+): Homogeneous[] {
+  const out: Homogeneous[] = [];
+  for (let k = 0; k <= p; k++) {
+    const d = anchors.slice(span - p, span + 1).map((a): Homogeneous => {
+      const w = weightOf(a);
+      return [w * (a.x - ox), w * (a.y - oy), w];
+    });
+    for (let r = 1; r <= p; r++) {
+      const u = r <= k ? u1 : u0;
+      for (let j = p; j >= r; j--) {
+        const lo = knots[span - p + j], hi = knots[span + 1 + j - r];
+        d[j] = mix(d[j - 1], d[j], (u - lo) / (hi - lo));
+      }
+    }
+    out.push(d[p]);
+  }
+  return out;
+}
+
+/** Points along rational Bézier `c` past its start, short of its end, wherever a chord would stray from it by more
+ *  than the flattening tolerance. The weights are positive, so the projected control points bound the curve. */
+function splitUntilFlat(c: readonly Homogeneous[], out: number[], depth = 0): void {
+  const pts = c.map(project);
+  const a = pts[0], b = pts[pts.length - 1];
+  if (depth >= MAX_FLATTEN_DEPTH
+    || pts.every((q) => pointSegmentDistance(q.x, q.y, a.x, a.y, b.x, b.y) <= DEFAULT_FLATTEN_TOLERANCE)) return;
+  let row = c;
+  const left = [row[0]], right = [row[row.length - 1]];
+  while (row.length > 1) {
+    const from = row;
+    row = from.slice(1).map((q, i) => mix(from[i], q, 0.5));
+    left.push(row[0]);
+    right.unshift(row[row.length - 1]);
+  }
+  splitUntilFlat(left, out, depth + 1);
+  const m = project(row[0]);
+  out.push(m.x, m.y);
+  splitUntilFlat(right, out, depth + 1);
+}
+
+/** The first and second derivatives of the curve in `t`, by the quotient rule on its weighted form. */
+function derivativesAt(anchors: readonly SharedAnchor[], t: number): [{ x: number; y: number }, { x: number; y: number }] {
+  const p = Math.min(DEGREE, anchors.length - 1);
+  const knots = openUniformKnots(anchors.length, p);
+  const u = clamp01(t);
+  const span = findSpan(anchors.length, p, u, knots);
+  const width = knots[span + 1] - knots[span];
+  const s = (u - knots[span]) / width;
+  // Each level of de Casteljau holds one derivative more in its differences.
+  let row = rationalPiece(anchors, knots, p, span, knots[span], knots[span + 1], anchors[0].x, anchors[0].y);
+  let d1: Homogeneous = [0, 0, 0], d2 = d1;
+  while (row.length > 1) {
+    const from = row;
+    if (from.length === 3) {
+      const k = (p * (p - 1)) / (width * width);
+      d2 = perPart((i) => k * (from[0][i] - 2 * from[1][i] + from[2][i]));
+    } else if (from.length === 2) {
+      d1 = perPart((i) => (p / width) * (from[1][i] - from[0][i]));
+    }
+    row = from.slice(1).map((q, i) => mix(from[i], q, s));
+  }
+  const [nx, ny, w] = row[0];
+  const x1 = (d1[0] - d1[2] * (nx / w)) / w, y1 = (d1[1] - d1[2] * (ny / w)) / w;
+  return [
+    { x: x1, y: y1 },
+    { x: (d2[0] - 2 * d1[2] * x1 - d2[2] * (nx / w)) / w, y: (d2[1] - 2 * d1[2] * y1 - d2[2] * (ny / w)) / w },
+  ];
+}
+
 /** NURBS: anchors act as weighted control points the curve is pulled toward rather than passing through. Flattened to line segments when converted to a path. */
 export const nurbs: CurveRepresentation = {
   kind: 'nurbs',
@@ -111,29 +195,22 @@ export const nurbs: CurveRepresentation = {
     const degree = Math.min(DEGREE, anchors.length - 1);
     const knots = openUniformKnots(anchors.length, degree);
     const spans = anchors.length - degree;
-    const samples = spans * Math.max(2, Math.ceil(FLATTEN_SAMPLES / spans));
+    const perSpan = Math.max(2, Math.ceil(FLATTEN_SAMPLES / spans));
+    const samples = spans * perSpan;
     for (let s = 0; s <= samples; s++) {
+      if (s > 0) {
+        const span = degree + Math.floor((s - 1) / perSpan);
+        splitUntilFlat(rationalPiece(anchors, knots, degree, span, (s - 1) / samples, s / samples), xs);
+      }
       const p = evalNurbs(anchors, s / samples, degree, knots);
       xs.push(p.x, p.y);
-      if (s > 0) cmds.push(PATH_L);
     }
+    while (cmds.length < xs.length / 2) cmds.push(PATH_L);
     return polygonPathFrom(cmds, xs, 'nonzero');
   },
   curvatureAt(anchors, t) {
     if (anchors.length < 2) return 0;
-    const eps = 1e-3;
-    // The stencil needs a sample each side, so at an end it sits one step in.
-    const tm = Math.min(1 - eps, Math.max(eps, t));
-    const t0 = tm - eps;
-    const t1 = tm + eps;
-    const p0 = evalNurbs(anchors, t0);
-    const p2 = evalNurbs(anchors, t1);
-    const pm = evalNurbs(anchors, tm);
-    const d1x = (p2.x - p0.x) / (t1 - t0);
-    const d1y = (p2.y - p0.y) / (t1 - t0);
-    const d2x = (p2.x - 2 * pm.x + p0.x) / (eps * eps);
-    const d2y = (p2.y - 2 * pm.y + p0.y) / (eps * eps);
-    return curvatureFromDerivatives({ x: d1x, y: d1y }, { x: d2x, y: d2y }, controlReach(anchors));
+    return curvatureFromDerivatives(...derivativesAt(anchors, t), controlReach(anchors));
   },
   discriminators(anchors) {
     const out: Discriminator[] = [];

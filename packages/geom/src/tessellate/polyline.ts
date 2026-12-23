@@ -165,6 +165,14 @@ function createContourBuilder(origin: Polyline['origin']): ContourBuilder {
   };
 }
 
+/** Whether the subpath that command `i` belongs to ends in a `Z`. */
+function closesAfter(commands: PolygonPath['commands'], i: number): boolean {
+  for (let j = i + 1; j < commands.length && commands[j] !== PATH_M; j++) {
+    if (commands[j] === PATH_Z) return true;
+  }
+  return false;
+}
+
 function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
   const { commands, coords } = p;
@@ -175,12 +183,15 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
   // The anchor a subpath opened by a bare drawing command starts from: before any M, a point no command authored.
   let startAnchor = IMPLICIT_ANCHOR;
 
-  forEachSegment(commands, coords, (cmd, coordIdx, prevX, prevY, _i, opensSubpath) => {
+  forEachSegment(commands, coords, (cmd, coordIdx, prevX, prevY, i, opensSubpath) => {
     if (opensSubpath) {
       b.begin();
       b.pushAnchor(prevX, prevY, startAnchor);
       prevAnchor = startAnchor;
     }
+    // Whether a curve here starts or ends its contour with nothing joined to it.
+    const startOpen = (): boolean => b.points().length === 2 && !closesAfter(commands, i);
+    const endOpen = i + 1 >= commands.length || commands[i + 1] === PATH_M;
     switch (cmd) {
       case PATH_M:
       case PATH_L: {
@@ -200,7 +211,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
           prevX, prevY,
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
-          tolerance, b.points(), arcAccum, opts.offset,
+          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen,
         );
         b.pushCurveAnchors(segStart, arcAccum, total, prevAnchor, anchorCounter);
         prevAnchor = anchorCounter;
@@ -215,7 +226,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
           coords[coordIdx + 4], coords[coordIdx + 5],
-          tolerance, b.points(), arcAccum, opts.offset,
+          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen,
         );
         b.pushCurveAnchors(segStart, arcAccum, total, prevAnchor, anchorCounter);
         prevAnchor = anchorCounter;

@@ -5,17 +5,21 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { EASINGS } from './easings';
+import { clamp } from './scalar';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { EASING_NAMES, easingBezier, easingLabel, resolveEasing, sampleEasing, type EasingSpec } from './easingSpec';
 
 const RUNS = 300;
 const name = fc.constantFrom(...EASING_NAMES);
-const bezier = fc.tuple(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: -2, max: 2, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: -2, max: 2, noNaN: true }));
+const x = fc.oneof(fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: -2, max: 3, noNaN: true }));
+const y = fc.double({ min: -2, max: 2, noNaN: true });
+const bezier = fc.tuple(x, y, x, y);
+const unit = (v: number) => clamp(v, 0, 1);
 const spec: fc.Arbitrary<EasingSpec | undefined> = fc.oneof(
   name, name.map((n) => EASINGS[n] as EasingSpec), bezier.map((b) => ({ bezier: b }) as EasingSpec), fc.constant(undefined));
 
 describe('easingLabel and easingBezier', () => {
-  it('read a built-in back as its name whether named or passed as its function, and a bezier as its points', async () => {
+  it('read a built-in back as its name whether named or passed as its function, and a bezier as the points it plays', async () => {
     const t = tally();
     await fc.assert(fc.property(spec, (s) => {
       const label = easingLabel(s);
@@ -25,14 +29,16 @@ describe('easingLabel and easingBezier', () => {
         expect(EASINGS[label as keyof typeof EASINGS]).toBe(s);
         t.count('function');
       } else {
-        const b = (s as { bezier: readonly number[] }).bezier;
+        const [x1, y1, x2, y2] = (s as { bezier: readonly number[] }).bezier;
+        const b = [unit(x1), y1, unit(x2), y2];
+        if (b[0] !== x1 || b[2] !== x2) t.count('clamped');
         expect(easingBezier(s)).toEqual(b);
         expect(label).toBe(`cubic-bezier(${b.join(', ')})`);
         t.count('bezier');
       }
       if (typeof s !== 'object') expect(easingBezier(s)).toBeNull();
     }), runs(RUNS));
-    for (const k of ['none', 'name', 'function', 'bezier']) t.atLeast(k, 30);
+    for (const k of ['none', 'name', 'function', 'bezier', 'clamped']) t.atLeast(k, 20);
   }, timeoutFor(RUNS, 1));
 });
 

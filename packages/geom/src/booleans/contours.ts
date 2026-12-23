@@ -1,7 +1,7 @@
 /** Reading a path into contours, and what a set of contours encloses. */
 
 import { segmentsCross } from '../polyline';
-import type { Path, PathFillRule } from '../path';
+import type { Path, PathFillRule, RectPath } from '../path';
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z } from '../commands';
 import type { Point } from '../paths/cubicMath';
 import { EPS } from '../scalar';
@@ -23,20 +23,24 @@ export interface Subpath {
   closed: boolean;
 }
 
+/** A subpath read from a path, and where it sits there. */
+export interface ParsedSubpath extends Subpath {
+  /** Its index among all the path's subpaths, as `splitSubpaths` counts them. */
+  index: number;
+}
+
 /**
- * Subpaths of `path` with their segments. With `implicitClose` (the default,
+ * Subpaths of `path` with their segments, less any that draws nothing. With `implicitClose` (the default,
  * as a fill sees them) every subpath ends in its closing edge; without it,
  * only a subpath closed by `Z` does, as a stroke sees them.
  */
-export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
+export function parseSubpaths(given: Path, implicitClose = true): ParsedSubpath[] {
   const path = resolveCorners(given);
-  if (path.kind === 'rect') {
-    const { x, y, width: w, height: h } = path;
-    const p = [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
-    return [{ segs: p.map((q, i) => i === 3 ? closingEdge(q, p[0]) : [q, p[i + 1]]), closed: true }];
-  }
-  const out: Subpath[] = [];
+  if (path.kind === 'rect') return rectSubpaths(path);
+  const out: ParsedSubpath[] = [];
   let cur: Contour = [];
+  let index = -1;
+  let open = false;
   // A subpath that opens without an `M` starts at the origin, as it is drawn.
   let start: Point = { ...originOf(path) };
   let pen: Point = start;
@@ -44,15 +48,20 @@ export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
     if (cur.length > 0 && (closed || implicitClose) && (pen.x !== start.x || pen.y !== start.y)) {
       cur.push(closingEdge(pen, start));
     }
-    if (cur.length > 0) out.push({ segs: cur, closed });
+    if (cur.length > 0) out.push({ segs: cur, closed, index });
     cur = [];
     pen = start;
+    open = false;
   };
   const c = worldCoords(path);
   let k = 0;
   for (const cmd of path.commands) {
+    if (cmd === PATH_M) finish(false);
+    if (cmd !== PATH_Z && !open) {
+      open = true;
+      index++;
+    }
     if (cmd === PATH_M) {
-      finish(false);
       start = pen = { x: c[k], y: c[k + 1] };
       k += 2;
     } else if (cmd === PATH_L) {
@@ -76,6 +85,14 @@ export function parseSubpaths(given: Path, implicitClose = true): Subpath[] {
   }
   finish(false);
   return out;
+}
+
+/** The outline of a rect as the same path written in commands gives it: no edge where a side has no length. */
+function rectSubpaths({ x, y, width: w, height: h }: RectPath): ParsedSubpath[] {
+  const p = [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+  const segs = p.map((q, i) => i === 3 ? closingEdge(q, p[0]) : [q, p[i + 1]])
+    .filter(([a, b]) => a.x !== b.x || a.y !== b.y);
+  return segs.length > 0 ? [{ segs, closed: true, index: 0 }] : [];
 }
 
 function closingEdge(pen: Point, start: Point) {

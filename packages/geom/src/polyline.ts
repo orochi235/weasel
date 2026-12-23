@@ -70,6 +70,12 @@ export function segmentsCross(
   return d1 !== d2 && d3 !== d4;
 }
 
+/** Whether (px,py) lies exactly on segment (ax,ay)-(bx,by), its ends included; a segment of no length is its one point. */
+export function pointOnSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): boolean {
+  return (bx - ax) * (py - ay) === (by - ay) * (px - ax)
+    && px >= Math.min(ax, bx) && px <= Math.max(ax, bx) && py >= Math.min(ay, by) && py <= Math.max(ay, by);
+}
+
 /** Whether two collinear segments of some length share exactly one point, an end of each. */
 function endToEnd(
   ax: number, ay: number, bx: number, by: number,

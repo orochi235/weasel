@@ -7,8 +7,7 @@
  */
 import type { Rect } from './box';
 import type { Point } from './paths/cubicMath';
-import { pointSegmentDistance2 } from './points2';
-import { polygonContainsPoint, segmentsCross } from './polyline';
+import { pointOnSegment, polygonContainsPoint, segmentsCross } from './polyline';
 
 /** A closed region: the ring of its boundary, interleaved, the closing edge implicit. */
 export interface HitRegion {
@@ -77,11 +76,11 @@ export function compoundRegion(boundaries: readonly (readonly number[])[]): HitR
 }
 
 /** Whether (x, y) lies on an edge of the ring, its closing edge included. */
-export function onRing(ring: readonly number[], x: number, y: number): boolean {
+function onRing(ring: readonly number[], x: number, y: number): boolean {
   const n = ring.length;
   for (let i = 0; i < n; i += 2) {
     const j = (i + 2) % n;
-    if (pointSegmentDistance2(x, y, ring[i], ring[i + 1], ring[j], ring[j + 1]) === 0) return true;
+    if (pointOnSegment(x, y, ring[i], ring[i + 1], ring[j], ring[j + 1])) return true;
   }
   return false;
 }
@@ -132,9 +131,7 @@ export function segmentMeets(q: HitRegion, ax: number, ay: number, bx: number, b
   const r = q.ring, n = r.length;
   for (let i = 0; i < n; i += 2) {
     const j = (i + 2) % n;
-    const x = r[i], y = r[i + 1];
-    if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) &&
-      (x - ax) * (x - bx) <= 0 && (y - ay) * (y - by) <= 0) return true;
+    if (pointOnSegment(r[i], r[i + 1], ax, ay, bx, by)) return true;
     if (segmentsCross(ax, ay, bx, by, r[i], r[i + 1], r[j], r[j + 1])) return true;
   }
   return false;

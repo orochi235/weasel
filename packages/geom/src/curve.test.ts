@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cubicEvalAt, elevateQuadraticToCubic, cubicBounds, quadraticEvalAt, splitCubicAt, splitQuadraticAt, splitLineAt } from './curve';
+import { cubicEvalAt, elevateQuadraticToCubic, cubicAxisExtremaTs, cubicBounds, quadraticEvalAt, quadraticRoots, splitCubicAt, splitQuadraticAt, splitLineAt } from './curve';
 import { approxEq } from './scalar';
 
 describe('cubicEvalAt', () => {
@@ -119,5 +119,18 @@ describe('splitting at t = 1', () => {
     expect(splitLineAt(0.7, 0.7, 0.1, 0.1, 1)[0].slice(2)).toEqual([0.1, 0.1]);
     expect(splitQuadraticAt(0.7, 0.7, 0.7, 0.7, 0.1, 0.1, 1)[0].slice(4)).toEqual([0.1, 0.1]);
     expect(splitCubicAt(0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.1, 0.1, 1)[0].slice(6)).toEqual([0.1, 0.1]);
+  });
+});
+
+describe('quadraticRoots', () => {
+  it('gives a double root once', () => {
+    expect(quadraticRoots(1, -1, 0.25)).toEqual([0.5]);
+    expect(quadraticRoots(3, 0, 0).map(Math.abs)).toEqual([0]);
+    expect(cubicAxisExtremaTs(0, 1, 0, 1)).toEqual([0.5]);
+  });
+
+  it('gives two roots apart, zero included', () => {
+    expect(quadraticRoots(1, -3, 2).sort()).toEqual([1, 2]);
+    expect(quadraticRoots(1, -1, 0).map(Math.abs).sort()).toEqual([0, 1]);
   });
 });

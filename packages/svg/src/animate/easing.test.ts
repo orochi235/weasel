@@ -33,6 +33,7 @@ describe('cssTimingOf', () => {
   });
   it('writes a bezier as cubic-bezier', () => {
     expect(cssTimingOf({ bezier: [0.4, 0, 0.2, 1] })).toBe('cubic-bezier(0.4, 0, 0.2, 1)');
+    expect(cssTimingOf({ bezier: [-0.2, 0.3, 1.2, 0.7] })).toBe('cubic-bezier(0, 0.3, 1, 0.7)');
   });
   it('writes steps, defaulting the jump to end', () => {
     expect(cssTimingOf({ steps: 3, jump: 'none' })).toBe('steps(3, jump-none)');
