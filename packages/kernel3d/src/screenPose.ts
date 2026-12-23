@@ -12,7 +12,7 @@ import type { Axis } from './ground';
 import type { Pose3 } from './pose3';
 import type { ScreenRect } from './screen';
 import { castOntoPlane, rayAt, type Viewport3d } from './project';
-import type { Point } from '@weasel-js/geom';
+import { lerp, type Point } from '@weasel-js/geom';
 
 /**
  * The plane through `p` that faces the camera.
@@ -95,7 +95,7 @@ export function dragOnLevel(vp: Viewport3d, from: Point, d: Point, up: Vec3, hei
 export function heldInReach(vp: Viewport3d, drag: Pick<LevelDrag, 'from' | 'reach'>, delta: Vec3): Vec3 {
   const { near, far } = vp.camera;
   const { eye, forward } = cameraBasis(vp.camera, vp.up);
-  const limit = near + drag.reach * (far - near);
+  const limit = lerp(near, far, drag.reach);
   const start = dot(sub(drag.from, eye), forward);
   const gain = dot(delta, forward);
   if (!(start + gain > limit * (1 + 1e-9))) return delta;
