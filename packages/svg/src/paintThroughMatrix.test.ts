@@ -35,10 +35,11 @@ describe('a user-space gradient under a group transform', () => {
     expect(paint.angle as number).toBeCloseTo(Math.PI / 2, 9);
   });
 
-  it('warns that a radial gradient under a non-uniform scale is painted circular', () => {
+  it('warns that a radial gradient is painted circular only where no frame keeps its ellipse', () => {
     const radial = '<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="5" cy="5" r="5">'
       + '<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></radialGradient>';
-    expect(fillOf(SVG('scale(2 1)', radial)).warnings.join('\n')).toMatch(/radial gradient/);
+    expect(fillOf(SVG('scale(2 1)', radial)).warnings).toEqual([]);
+    expect(fillOf(SVG('scale(2 0)', radial)).warnings.join('\n')).toMatch(/radial gradient/);
   });
 });
 

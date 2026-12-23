@@ -86,12 +86,13 @@ export function groupPaint(
   const children = { fill: from.fill || setsOwnFill(el, style), stroke: from.stroke || setsOwnStroke(el, style) };
   const paint: Pick<SvgGroupNode, 'fill' | 'stroke' | 'inherits'> = {};
   // A box-relative paint `ctm` turns or skews lands differently in each child's box, so each keeps its own.
+  // What `ctm` costs a paint is for each child to say, which may keep it in a frame.
   const fill = children.fill ? readPaint(style, 'fill', gradients, onWarn) : undefined;
   if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
-  else if (fill) paint.fill = paintThroughMatrix(fill, ctm, onWarn);
+  else if (fill) paint.fill = paintThroughMatrix(fill, ctm);
   const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
   if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
-  else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm, onWarn);
+  else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm);
   // A stroke `own` scales, or a paint it moves, is the group's own, as a leaf's is.
   return { paint: { ...paint, ...inheritsFrom(el, from, style, leafBakeOf(own, fill, stroke)) }, children };
 }

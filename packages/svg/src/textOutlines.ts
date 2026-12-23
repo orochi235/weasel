@@ -12,7 +12,7 @@ import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
  * distinct fill and stroke, in world space with the node's rotation and
  * `transform` baked in, as `textToPathsByPaint` lays them out. A box-relative
  * paint is resolved into the node's box and carried through its frame; a stroke
- * under a skew or uneven scale keeps that frame as the path's `frame`.
+ * or a radial gradient under a skew or uneven scale keeps that frame as the path's `frame`.
  *
  * The group keeps the node's `id`, which animations and `decorate` name it
  * by, and its `opacity`, `hidden` and `meta`. Every face the
@@ -30,8 +30,8 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
     const stroke = svgStrokeFromKit(part.stroke, box);
     const path: SvgPathNode = { kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill };
     if (stroke) path.stroke = frame ? strokeThroughMatrix(stroke, frame) : stroke;
-    // A skewed or unevenly scaled text strokes its glyphs in its frame, as live text is written.
-    if (frame && needsFrame(stroke, frame)) path.frame = frame;
+    // A skewed or unevenly scaled text strokes and paints its glyphs in its frame, as live text is written.
+    if (frame && needsFrame({ fill, stroke }, frame)) path.frame = frame;
     return path;
   });
   const out: SvgGroupNode = { kind: 'group', children };
