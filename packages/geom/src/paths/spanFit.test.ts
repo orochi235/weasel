@@ -47,7 +47,7 @@ describe('fitCubicThroughDeletion', () => {
     const cusp: [Point, Point, Point, Point] = [
       { x: 3 / 1024, y: -1 / 1024 }, { x: -125 / 1024, y: 63 / 1024 }, { x: 3843 / 1024, y: -3969 / 1024 }, { x: 11907 / 1024, y: 250047 / 1024 },
     ];
-    for (const [[p0, p1, p2, p3], t] of [[cusp, 1 / 64], [cusp.toReversed() as typeof cusp, 63 / 64]] as const) {
+    for (const [[p0, p1, p2, p3], t] of [[cusp, 1 / 64], [[cusp[3], cusp[2], cusp[1], cusp[0]], 63 / 64]] as const) {
       const { left, right } = splitCubicPoints(p0, p1, p2, p3, t);
       const { c1, c2 } = fitCubicThroughDeletion(
         { ...p0, outHandle: left[1] },

@@ -8,6 +8,7 @@
  */
 import type { PolygonPath } from '../path';
 import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
+import type { Point } from './cubicMath';
 import { eulerCubicError, eulerSegmentCubic, subEulerSegment, type EulerSegment } from './eulerSpiral';
 import { solveSpiro, type SpiroKind, type SpiroPoint } from './spiro';
 

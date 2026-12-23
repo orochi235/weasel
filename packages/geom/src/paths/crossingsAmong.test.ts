@@ -119,8 +119,8 @@ describe('crossingsAmong on two bent cubics', () => {
   it('finds where one curve ends on the inside of another', () => {
     const arch = bent(0, 0, 0, 100, 100, 100, 100, 0);
     const [ex, ey] = cubicEvalAt(...arch.c, 0.3);
-    for (const start of [[-50, 150], [60, 10]] as const) {
-      const crossings = crossingsAmong([bent(...start, start[0] + 10, start[1], ex + (start[0] - ex) / 3, ey + 5, ex, ey), arch]);
+    for (const [x, y] of [[-50, 150], [60, 10]]) {
+      const crossings = crossingsAmong([bent(x!, y!, x! + 10, y!, ex + (x! - ex) / 3, ey + 5, ex, ey), arch]);
       expect(crossings).toHaveLength(1);
       expect(crossings[0]!.s).toBeCloseTo(1, 9);
       expect(crossings[0]!.t).toBeCloseTo(0.3, 9);
