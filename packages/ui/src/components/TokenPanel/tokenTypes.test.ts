@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, tokenCategory, type TokenScale } from './tokenTypes';
+import { bezierPoints, generatedAmounts, inferTokenType, refitScale, shownAlike, splitUnit, standingAmounts, tokenCategory, type TokenScale } from './tokenTypes';
 
 describe('tokenCategory', () => {
   it('files each DTCG type under its section', () => {
@@ -139,6 +139,35 @@ describe('shownAlike and refitScale', () => {
     expect(shownAlike(0.00015, 0.0002)).toBe(true);
     const scale: TokenScale = { tokens: ['--a'], base: 1, rule: { kind: 'step', step: 1 } };
     expect(refitScale(scale, 'factors', [0.00015]).rule).toEqual({ kind: 'factors', factors: [0.0002] });
+  });
+});
+
+describe('standingAmounts', () => {
+  const scale: TokenScale = { tokens: ['--s-0', '--s-1', '--s-2'], base: 8, rule: { kind: 'factors', factors: [1, 2, 4] } };
+  const amounts = (...values: string[]) =>
+    standingAmounts(scale, values.map((value, i) => ({ name: `--s-${i}`, type: 'dimension', group: 's', value })));
+
+  it('stands a step in another unit where the rule puts it, so a refit fits amounts in one unit', () => {
+    const held = amounts('8px', '1rem', '32px');
+    expect(held).toEqual([8, 16, 32]);
+    expect(refitScale(scale, 'ratio', held)).toMatchObject({ base: 8, rule: { kind: 'ratio', ratio: 2 } });
+    expect(refitScale(scale, 'step', held)).toMatchObject({ base: 8, rule: { kind: 'step', step: 12 } });
+  });
+
+  it("takes the unit of a step standing where the rule puts it over an earlier one's", () => {
+    expect(amounts('1rem', '16px', '40px')).toEqual([8, 16, 40]);
+  });
+
+  it('takes the first unit where no step stands where the rule puts it', () => {
+    expect(amounts('10px', '1rem', '40px')).toEqual([10, 16, 40]);
+  });
+
+  it('reads units whatever their case, and a bare zero in any of them', () => {
+    expect(amounts('0', '20PX', '40px')).toEqual([0, 20, 40]);
+  });
+
+  it('gives a step missing or with no amount what the rule does', () => {
+    expect(amounts('10px', 'auto')).toEqual([10, 16, 32]);
   });
 });
 

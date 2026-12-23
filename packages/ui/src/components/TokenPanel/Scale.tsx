@@ -8,10 +8,10 @@ import { ScaleSlider } from './ScaleSlider';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import s from './TokenPanel.module.css';
 import {
-  generatedAmounts,
   type OnTokenChange,
   refitScale,
   splitUnit,
+  standingAmounts,
   type TokenEntry,
   type TokenScale,
   type TokenScaleRule,
@@ -99,8 +99,6 @@ export function Scale({
   const steps = tokens.map((t) => splitUnit(t.value)?.amount ?? 0);
   const grid = steps.every((n) => n > 0) ? amountGrid(steps) : null;
   const overridden = resetTokens('scale', tokens, panelTokens, generator);
-  // A step the panel leaves out, as a filter does, refits from what the rule gives it.
-  const generated = generator ? generatedAmounts(generator) : [];
   return (
     <div className={s.scale} role="group" aria-label={group}>
       <span className={s.name} title={group}>
@@ -115,9 +113,7 @@ export function Scale({
           <ScaleRuleControls
             group={group}
             scale={generator}
-            amounts={generator.tokens.map(
-              (name, i) => splitUnit(panelTokens.find((t) => t.name === name)?.value ?? '')?.amount ?? generated[i] ?? generator.base,
-            )}
+            amounts={standingAmounts(generator, panelTokens)}
             onScaleChange={(next) => onScaleChange(group, next)}
           />
         ) : null}

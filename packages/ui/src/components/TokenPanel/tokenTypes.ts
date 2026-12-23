@@ -67,6 +67,20 @@ export function generatedAmounts(scale: TokenScale): (number | undefined)[] {
   });
 }
 
+/**
+ * The amount each of `scale`'s tokens stands at in the scale's unit, which a refit fits. The unit is that of the first
+ * step where the rule puts it, or else of the first with an amount. A step in another unit, or missing from `tokens`,
+ * stands at what the rule gives it. A bare zero is in every unit.
+ */
+export function standingAmounts(scale: TokenScale, tokens: readonly TokenEntry[]): number[] {
+  const made = generatedAmounts(scale);
+  const held = scale.tokens.map((name) => splitUnit(tokens.find((t) => t.name === name)?.value ?? ''));
+  const sized = held.map((h) => (h && !(h.amount === 0 && h.unit === '') ? h : null));
+  const ruled = sized.find((h, i) => h && made[i] !== undefined && shownAlike(h.amount, made[i]));
+  const unit = (ruled ?? sized.find((h) => h !== null))?.unit.toLowerCase();
+  return held.map((h, i) => (h && (sized[i] === null || h.unit.toLowerCase() === unit) ? h.amount : (made[i] ?? scale.base)));
+}
+
 /** A fitted multiplier, ratio or step, kept to the places a number field shows, so a refit regenerates the steps it
  *  was fitted to. */
 export const roundFit = (n: number) => (Number.isFinite(n) ? Number(SHOWN.format(n)) : n);
