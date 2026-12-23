@@ -273,3 +273,12 @@ it('rounds the sharp seam of a closed loop of one cubic, its two setbacks sharin
   const deep = cornerFrameAt(withCorner(loop, 0, { shape: 'round', radius: 1000 }), 0)!;
   expect(deep.trim).toBeCloseTo(frame.maxTrim, 9);
 });
+
+it('gives back the bare path, with no anchors to remap, where no spec can be cut', () => {
+  for (const d of ['M0 0 L20 0', 'M0 0 Q10 10 20 0']) {
+    const path = pathFromD(d);
+    const { path: drawn, anchorSources } = resolveCornersWithSources(withCorner(path, 1, { shape: 'round', radius: 5 }));
+    expect(anchorSources).toBeNull();
+    expect(drawn).toEqual(path);
+  }
+});
