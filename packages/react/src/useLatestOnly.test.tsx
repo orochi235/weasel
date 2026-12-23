@@ -1,6 +1,7 @@
 import { render, renderHook } from '@testing-library/react';
-import { StrictMode, useEffect, useLayoutEffect } from 'react';
+import { Activity, StrictMode, useEffect, useLayoutEffect } from 'react';
 import { describe, expect, it } from 'vitest';
+import { Hideable } from './testing/hideable';
 import { useLatestOnly } from './useLatestOnly';
 
 let ticket: (() => boolean) | null = null;
@@ -39,5 +40,26 @@ describe('useLatestOnly', () => {
     const { rerender } = render(<><Owner /><Sibling tick={0} /></>);
     rerender(<Sibling tick={1} />);
     expect(seen).toEqual([false]);
+  });
+
+  it('holds a ticket while a Suspense boundary hides its owner, until the owner unmounts', () => {
+    ticket = null;
+    const { rerender } = render(<Hideable hidden={false}><Owner /></Hideable>);
+    const mine = ticket as unknown as () => boolean;
+    rerender(<Hideable hidden><Owner /></Hideable>);
+    expect(mine()).toBe(true);
+    rerender(<Hideable hidden={false}><Owner /></Hideable>);
+    expect(mine()).toBe(true);
+    rerender(<Hideable hidden><Owner /></Hideable>);
+    rerender(<></>);
+    expect(mine()).toBe(false);
+  });
+
+  it('holds a ticket while an Activity hides its owner', () => {
+    ticket = null;
+    const { rerender } = render(<Activity mode="visible"><Owner /></Activity>);
+    const mine = ticket as unknown as () => boolean;
+    rerender(<Activity mode="hidden"><Owner /></Activity>);
+    expect(mine()).toBe(true);
   });
 });
