@@ -44,6 +44,18 @@ function lowered(cmds: DrawCommand[]): { nodes: ReturnType<typeof svgNodesFromKi
 const resolvedOf = (node: SvgTextNode) => resolveRuns(toRuns(node.runs ?? node.text), resolveTextStyle(node.style));
 
 describe("a painter's text command", () => {
+  it("is written at its face's own script size though built before the face loaded", async () => {
+    registerFontOutlines('late', {}, new ArrayBuffer(4), {
+      parser: () => ({ ...BARS, faceMetrics: { superscript: { size: 0.5, shift: 0.4 } } }),
+    });
+    const build = () => textCommandFromRuns(18, 20, [{ text: 'x' }, { text: '2', script: 'super' }],
+      { fontFamily: 'late', fontSize: 20 }, 104, 20, 'top', INK) as TextDrawCommand;
+    const early = build();
+    await loadFontOutlines('late');
+    const [was, now] = [early, build()].map((cmd) => serializeSvg(lowered([cmd]).nodes));
+    expect(was).toBe(now);
+  });
+
   it('is written as SVG text in its box, which resolves to the runs the canvas draws', () => {
     const cmd = textCommand(18, 20, 'Backlog', { fontFamily: 'bars', fontSize: 11 }, 104, 20, 'center', INK) as TextDrawCommand;
     const { nodes, warnings } = lowered([cmd]);

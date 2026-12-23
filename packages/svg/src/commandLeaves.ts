@@ -4,11 +4,11 @@
  * or sprite command as image nodes, which it writes as `<image>`.
  */
 import {
-  bitmapSrc, SPRITE_STRIDE,
-  type ImageDrawCommand, type SpritesDrawCommand, type TextDrawCommand,
+  bitmapSrc, laidOutText, SPRITE_STRIDE,
+  type ImageDrawCommand, type LaidOutText, type SpritesDrawCommand, type TextDrawCommand,
 } from '@weasel-js/core';
 import {
-  DEFAULT_TEXT_STYLE, layoutRuns, resolveTextStyle,
+  resolveTextStyle,
   type ResolvedRun, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
 import { fadeRun } from './fadePaint';
@@ -21,6 +21,8 @@ import type { SvgImageNode, SvgTextNode } from './types';
  * box is the one its lines take up.
  */
 export function textLeafOf(cmd: TextDrawCommand, alpha: number): SvgTextNode | null {
+  // Laid out first: that brings the runs up to the faces loaded since the command was built.
+  const { laid } = laidOutText(cmd);
   const own = resolveTextStyle(cmd.style);
   const runs = cmd.runs.flatMap((r) => styledRuns(r, own.fontSize)).map((r) => fadeRun(r, alpha));
   if (runs.length === 0) return null;
@@ -37,7 +39,7 @@ export function textLeafOf(cmd: TextDrawCommand, alpha: number): SvgTextNode | n
   const text = runs.map((r) => r.text).join('');
   const box = width !== undefined && cmd.height !== undefined
     ? { x: cmd.x, width, height: cmd.height }
-    : linesBox(cmd, width);
+    : linesBox(cmd, laid, width);
   return {
     kind: 'text', x: box.x, y: cmd.y, width: box.width, height: box.height, text, runs, style,
     ...(cmd.verticalAlign && cmd.height !== undefined ? { verticalAlign: cmd.verticalAlign } : {}),
@@ -45,17 +47,9 @@ export function textLeafOf(cmd: TextDrawCommand, alpha: number): SvgTextNode | n
 }
 
 /** The box `cmd`'s lines take up, at the box width it states, else spanning its lines. */
-function linesBox(cmd: TextDrawCommand, width: number | undefined): { x: number; width: number; height: number } {
-  const style = cmd.style;
-  const laid = layoutRuns(cmd.runs, {
-    maxWidth: cmd.maxWidth ?? Infinity,
-    ...(cmd.width !== undefined ? { alignWidth: cmd.width } : {}),
-    lineHeight: style.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight,
-    align: cmd.align ?? style.align ?? DEFAULT_TEXT_STYLE.align,
-    direction: cmd.direction ?? style.direction ?? DEFAULT_TEXT_STYLE.direction,
-    tabSize: style.tabSize ?? DEFAULT_TEXT_STYLE.tabSize,
-    ...(cmd.justify !== undefined ? { justify: cmd.justify } : {}),
-  });
+function linesBox(
+  cmd: TextDrawCommand, laid: LaidOutText['laid'], width: number | undefined,
+): { x: number; width: number; height: number } {
   const height = cmd.height ?? laid.bounds.height;
   if (width !== undefined) return { x: cmd.x, width, height };
   const lines = laid.lines.filter((l) => l.x1 > l.x0);

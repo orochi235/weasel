@@ -3,6 +3,7 @@ import {
 } from '@weasel-js/text';
 import type { TextDrawCommand } from './DrawCommand';
 import { refreshTextPaints } from './textPaints';
+import { refreshRuns } from './textRuns';
 
 /** Where a command's layout lands. */
 export interface LaidOutText { laid: LaidOutRuns; dx: number; dy: number }
@@ -20,12 +21,17 @@ const out = { laid: null as unknown as LaidOutRuns, dx: 0, dy: 0 };
  * lands: its position plus the `verticalAlign` shift. The layout is the cached
  * one, so drawing and bounding a command share it.
  *
+ * Reads the faces registered now: a command built while one loaded has its
+ * runs and `'bounds'` paints brought up to it here, so call this before
+ * reading them.
+ *
  * The result is overwritten by the next call: read it, don't keep it. Nor is
  * the layout kept: it is asked for as `'read'`, so the cache may give its
  * arrays to another layout once nothing files it. Pass `'keep'` to retain the
  * layout across asynchronous work, and copy the result fields first.
  */
 export function laidOutText(cmd: TextDrawCommand, use: 'read' | 'keep' = 'read'): Readonly<LaidOutText> {
+  refreshRuns(cmd.runs);
   const laid = cachedLayoutRuns(cmd.runs, layoutOptsOf(cmd), use);
   refreshTextPaints(cmd, laid);
   // Applied at upload time, not baked in: a cached layout that absorbed either
