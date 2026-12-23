@@ -7,6 +7,7 @@ import type { DepName, DepSchema } from '../../index';
 import { getOwn } from '@weasel-js/registry';
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { flatParentOf } from '../elementAt';
+import { releasedFromCapture } from '../pointerSession';
 import { clientToCanvas } from '../../viewport/clientToCanvas';
 import type { DepRegistry } from '../actions/depRegistry';
 import type { ActionsRegistry } from '../actions/registry';
@@ -181,12 +182,13 @@ export function capturedMoveOf(canvas: HTMLElement | null, e: PointerEvent): 'in
   return inBox(canvas, e) ? 'inside' : 'outside';
 }
 
-/** Whether the release `e` let go over `canvas`. Captured by the canvas it lands there wherever it was, so its box
- *  decides, though the capture may already have been let go. */
+/** Whether the release `e` let go over `canvas`. Captured, it lands on its captor wherever it was, so the
+ *  canvas's box decides; otherwise it landed on what was under it. */
 export function releasedOver(canvas: HTMLElement, e: PointerEvent): boolean {
   if (!e.composedPath().includes(canvas)) return false;
   const on = pressedElementOf(e);
-  return (on !== canvas && !capturedBy(on, e)) || inBox(canvas, e);
+  const captured = capturedBy(on, e) || (on !== null && releasedFromCapture(on, e));
+  return !captured || inBox(canvas, e);
 }
 
 const capturedBy = (el: Partial<Element> | null, e: PointerEvent): boolean => el?.hasPointerCapture?.(e.pointerId) === true;

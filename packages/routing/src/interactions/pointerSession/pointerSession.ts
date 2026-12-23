@@ -93,7 +93,19 @@ export interface PointerSession {
 }
 
 // Every session still open, so a surface can tell when something inside it has taken its pointer.
-const OPEN = new Map<PointerSession, { origin: Element; captured: () => boolean }>();
+const OPEN = new Map<PointerSession, { origin: Element; captured: () => boolean; tookHold: () => boolean }>();
+
+// Releases that ended a session whose origin had the pointer captured, which it lets go of before anyone is told.
+const CAPTURED_RELEASES = new WeakSet<Event>();
+
+/** Whether a session had `el`, which `up` landed on, capture the pointer it releases, though the capture may already have been let go. */
+export function releasedFromCapture(el: EventTarget, up: PointerEvent): boolean {
+  if (CAPTURED_RELEASES.has(up)) return true;
+  for (const [session, { origin, tookHold }] of OPEN) {
+    if (origin === el && session.pointerId === up.pointerId && tookHold()) return true;
+  }
+  return false;
+}
 
 /**
  * Whether a session other than `self` follows `pointerId` from `surface` or an
@@ -150,6 +162,8 @@ export function openPointerSession(
   const buttonsReported = reportsButtons(down);
   let active = true;
   let captured = opts.capture !== false;
+  // Whether the browser granted the capture asked for.
+  let tookHold = false;
   const escape = opts.escape !== false;
   let withdrawEscape = () => {};
 
@@ -176,6 +190,7 @@ export function openPointerSession(
 
   const end = (e: PointerEvent) => {
     if (!active) return;
+    if (tookHold) CAPTURED_RELEASES.add(e);
     teardown();
     cb.onEnd?.(e);
   };
@@ -225,7 +240,10 @@ export function openPointerSession(
   // records the call and does nothing. Neither is a reason to fail the drag.
   const capture = () => {
     captured = true;
-    try { origin.setPointerCapture?.(pointerId); } catch { /* uncaptured is fine */ }
+    try {
+      origin.setPointerCapture?.(pointerId);
+      tookHold = origin.hasPointerCapture?.(pointerId) === true;
+    } catch { /* uncaptured is fine */ }
   };
   if (captured) capture();
   // Capture phase, so a consumer's own stopPropagation cannot strand a session.
@@ -245,6 +263,6 @@ export function openPointerSession(
     cancel: () => abort('aborted'),
     capture: () => { if (active && !captured) capture(); },
   };
-  OPEN.set(session, { origin, captured: () => captured });
+  OPEN.set(session, { origin, captured: () => captured, tookHold: () => tookHold });
   return session;
 }

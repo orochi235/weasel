@@ -117,7 +117,11 @@ describe('a pointer let go of or canceled off the surface', () => {
   const offs = (hovers: () => { ev: Extract<InputEvent, { kind: 'hover' }> }[]) => hovers().filter((h) => h.ev.off === true).length;
 
   it('leaves once as a captured release lands outside with no move there first', () => {
-    const { fire, hovers } = mount();
+    const { canvas, fire, hovers } = mount();
+    let captured = false;
+    canvas.setPointerCapture = () => { captured = true; };
+    canvas.releasePointerCapture = () => { captured = false; };
+    canvas.hasPointerCapture = () => captured;
     fire('pointermove', 50);
     fire('pointerdown', 50, 1);
     fire('pointerup', -20);
@@ -126,6 +130,14 @@ describe('a pointer let go of or canceled off the surface', () => {
     act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })); });
     expect(offs(hovers)).toBe(1);
     expect(hovers().at(-1)!.ev.off).toBe(true);
+  });
+
+  it('stays for a release on the surface that nothing captured, wherever its box is', () => {
+    const { fire, hovers } = mount();
+    fire('pointermove', 50);
+    fire('pointerdown', 50, 1);
+    fire('pointerup', 250);
+    expect(offs(hovers)).toBe(0);
   });
 
   it('leaves once as the browser cancels it', () => {
