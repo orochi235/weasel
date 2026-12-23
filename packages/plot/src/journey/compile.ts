@@ -2,12 +2,12 @@
 import { maxOf, type Rect } from '@weasel-js/geom';
 import { axisMarks, axisRoom } from '../axes';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { legendCellAt, legendGridFor, type LegendGrid } from '../legendGrid';
+import { legendCellAt, legendGridFor, legendShare, type LegendGrid } from '../legendGrid';
 import { pointMark, spanMark } from '../marks/boxes';
 import { ruleMark } from '../marks/paths';
 import { textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
-import type { PlotMeasure } from '../measure';
+import { scaledText, type PlotMeasure } from '../measure';
 import { bandScale, type BandScale } from '@weasel-js/scale';
 import { linearScale, type LinearScale } from '@weasel-js/scale';
 import { ordinalScale, type OrdinalScale } from '@weasel-js/scale';
@@ -56,7 +56,7 @@ interface JourneyPlacement {
 
 /** Lays out the plot area in `size` below `top`: room for section headers above, step names (in as many rows as keep
  *  them apart, taking at most half the height) and actors below, the score axis to the left, and to the right a legend
- *  of `actors` entries `column` wide, in as many columns as keep it within the plot's height. */
+ *  of `actors` entries `column` wide, within its share of the width and the plot's height. */
 function journeyLayout(
   data: JourneyData, size: { width: number; height: number }, top: number, legend: { actors: number; column: number }, theme: PlotTheme,
   measure: PlotMeasure,
@@ -71,7 +71,7 @@ function journeyLayout(
   // More name rows leave a shorter plot, which may take more legend columns and so narrower steps: settle both.
   for (let labelRows = 1; ;) {
     const height = Math.max(1, room - labelRows * line);
-    const grid = legendGridFor(legend.actors, legend.column, line, GAP, height);
+    const grid = legendGridFor(legend.actors, { column: legend.column, row: line, gap: GAP }, { width: legendShare(size.width, 2 * GAP), height });
     const right = size.width - PAD - (grid.width > 0 ? grid.width + 2 * GAP : 0);
     const plot = { x: left, y: plotTop, width: Math.max(1, right - left), height };
     const steps = bandScale({ domain: names.map((_, k) => String(k)), range: [plot.x, plot.x + plot.width] });
@@ -139,15 +139,18 @@ function stepMarks(data: JourneyData, { layout, labelRows }: JourneyPlacement, a
 
 /** The actor legend in `grid`'s columns, from `x`, centered on the plot's height. */
 function legendMarks(names: readonly string[], actors: OrdinalScale<string>, grid: LegendGrid, x: number, plot: Rect, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
+  if (grid.columns === 0) return [];
   const top = plot.y + (plot.height - grid.height) / 2;
+  const text = scaledText(theme.font, measure, grid.scale);
+  const dot = DOT * grid.scale;
   return names.flatMap((actor, k) => {
     const cell = legendCellAt(grid, k);
     const y = top + cell.y + grid.row / 2;
     const at = x + cell.x;
     return [
-      pointMark({ key: `legend:actor:${k}`, x: at + 2 * DOT, y, radius: 2 * DOT, color: actors.map(actor), datum: { actor } }),
+      pointMark({ key: `legend:actor:${k}`, x: at + 2 * dot, y, radius: 2 * dot, color: actors.map(actor), datum: { actor } }),
       textMark({
-        key: `legend:label:${k}`, text: actor, x: at + 4 * DOT + GAP, y, anchor: 'start', font: theme.font, color: theme.text, measure, datum: { actor },
+        key: `legend:label:${k}`, text: actor, x: at + 4 * dot + grid.gap, y, anchor: 'start', ...text, color: theme.text, datum: { actor },
       }),
     ];
   });

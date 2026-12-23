@@ -4,7 +4,7 @@ import { pointMark, spanMark } from '../marks/boxes';
 import { ruleMark } from '../marks/paths';
 import { boldFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
-import type { PlotMeasure } from '../measure';
+import { scaledText, type PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
 import { timelineLength } from './edit';
 import type { TimelineData } from './types';
@@ -47,14 +47,10 @@ function verticalLayout(data: TimelineData, top: number, height: number, font: P
   const boxHeight = naturalBox * scale;
   const periodTop = top + (named ? boxHeight + GAP * scale : 0);
   const lineY = periodTop + boxHeight + LINE_GAP * scale;
-  const scaledMeasure: PlotMeasure = (text, style) => {
-    const bounds = measure(text, { ...style, fontSize: font.fontSize });
-    return { width: bounds.width * scale, height: bounds.height * scale };
-  };
   return {
     bottom, boxHeight, periodTop, lineY, eventTop: lineY + LINE_GAP * scale,
     eventStep: boxHeight + EVENT_GAP * scale, scale,
-    font: { ...font, fontSize: font.fontSize * scale }, measure: scale === 1 ? measure : scaledMeasure,
+    ...scaledText(font, measure, scale),
   };
 }
 

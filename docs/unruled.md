@@ -1741,6 +1741,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   in. A sankey in a box narrower than a node starts every column at the box's left edge.
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
+- 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the
+  chart's padding, the gap beside it included, as a git graph's branch names do. One that does not fit that and the
+  height at any number of columns shrinks its text, swatches, and gaps together until it does. One with no room at all
+  is not drawn.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of
