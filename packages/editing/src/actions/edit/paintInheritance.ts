@@ -11,31 +11,30 @@ const own = (scene: PaintScene, id: NodeId, key: string): unknown => {
   return data ? getOwn(data as Record<string, unknown>, key) : undefined;
 };
 
-/** `id`'s `key` as stored, an `'inherit'` fill or stroke being its source's. */
-export function paintBaseOf(scene: PaintScene, id: NodeId, key: string): unknown {
-  let at: NodeId | null = id;
-  while (at !== null && (key === 'fill' || key === 'stroke') && own(scene, at, key) === INHERIT) {
-    at = (scene.get(at)?.parent ?? null) as NodeId | null;
-  }
+const parentOf = (scene: PaintScene, id: NodeId): NodeId | null => (scene.get(id)?.parent ?? null) as NodeId | null;
+
+/** Whether `id`'s `key` is a fill or stroke set to `'inherit'`. */
+export const inherits = (scene: PaintScene, id: NodeId, key: string): boolean =>
+  (key === 'fill' || key === 'stroke') && own(scene, id, key) === INHERIT;
+
+/** The `key` an `'inherit'` child of `parent` takes, as its source stores it: a record with no paint keeps its
+ *  width and dash here, where core's `inheritedPaintIn` answers what is drawn. */
+export function authoredPaintAbove(scene: PaintScene, parent: NodeId | null, key: string): unknown {
+  let at = parent;
+  while (at !== null && inherits(scene, at, key)) at = parentOf(scene, at);
   return at === null ? undefined : own(scene, at, key);
 }
 
-/** For each `'inherit'` node of `ids`, the nearest ancestor among `ids` it inherits `key` from, through
- *  `'inherit'` nodes only. */
-export function paintHeirsIn(scene: PaintScene, ids: ReadonlySet<NodeId>, key: string): Map<NodeId, NodeId> {
-  const heirs = new Map<NodeId, NodeId>();
-  if (key !== 'fill' && key !== 'stroke') return heirs;
-  for (const id of ids) {
-    if (own(scene, id, key) !== INHERIT) continue;
-    const seen = new Set<string>();
-    for (let at = scene.get(id)?.parent ?? null; at !== null && !seen.has(at); at = scene.get(at as NodeId)?.parent ?? null) {
-      seen.add(at);
-      if (ids.has(at as NodeId)) {
-        heirs.set(id, at as NodeId);
-        break;
-      }
-      if (own(scene, at as NodeId, key) !== INHERIT) break;
-    }
+/** `id`'s `key` as stored, an `'inherit'` fill or stroke being its source's. */
+export function paintBaseOf(scene: PaintScene, id: NodeId, key: string): unknown {
+  return inherits(scene, id, key) ? authoredPaintAbove(scene, parentOf(scene, id), key) : own(scene, id, key);
+}
+
+/** Whether `id` inherits its `key` from or through one of `ids`. */
+export function inheritsFromAny(scene: PaintScene, id: NodeId, ids: ReadonlySet<NodeId>, key: string): boolean {
+  for (let at: NodeId | null = id; at !== null && inherits(scene, at, key);) {
+    at = parentOf(scene, at);
+    if (at !== null && ids.has(at)) return true;
   }
-  return heirs;
+  return false;
 }
