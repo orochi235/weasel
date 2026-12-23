@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { drawOneWithoutEditedText, type EditingDrawOne } from './editingDrawOne';
+import { useCancelOnSceneSwap, useEditScene } from './openEdit';
 import { textHitAt } from './textHitAt';
 import { registerHostTextEditor, type HostTextEditorHandle } from './hostTextEditors';
 import { editedData, sceneTextDrafts } from './sceneTextDrafts';
@@ -221,7 +222,8 @@ export function useSceneTextEditor<
   const optsRef = useLatest(options);
   const containerRef = useLatest(container);
   const canvasRef = useLatest(canvas);
-  const drafts = useMemo(() => sceneTextDrafts(sceneRef, optsRef), [sceneRef, optsRef]);
+  const edited = useEditScene(sceneRef);
+  const drafts = useMemo(() => sceneTextDrafts(edited, optsRef), [edited, optsRef]);
   useEffect(() => () => drafts.close(), [drafts]);
 
   // The canvas's box in container pixels is both the origin its view projects
@@ -251,30 +253,34 @@ export function useSceneTextEditor<
     isEditorChrome: (el) => optsRef.current.isEditorChrome?.(el) ?? false,
     escape: options.escape,
     fontHold: options.fontHold,
-    onStart: (id) => optsRef.current.onStart?.(id),
+    onStart: (id) => {
+      edited.begin();
+      optsRef.current.onStart?.(id);
+    },
     onEnd: (id) => {
+      const scene = edited.end();
       drafts.end(id);
-      dropIfEmpty(sceneRef.current, id, optsRef.current.dropEmpty, read);
+      dropIfEmpty(scene, id, optsRef.current.dropEmpty, read);
       optsRef.current.onEnd?.(id);
-      sceneRef.current.history.seal();
+      scene.history.seal();
     },
     onInput: drafts.draft,
     getText: (id) => {
-      const node = sceneRef.current.get(asNodeId(id));
+      const node = edited.current.get(asNodeId(id));
       return node ? read.text(node.data) : '';
     },
     getStyle: (id) => {
-      const node = sceneRef.current.get(asNodeId(id));
+      const node = edited.current.get(asNodeId(id));
       return node ? read.style(node.data) : undefined;
     },
     getPaint: (id) => {
-      const node = sceneRef.current.get(asNodeId(id));
+      const node = edited.current.get(asNodeId(id));
       if (!node) return undefined;
       const get = optsRef.current.getPaint;
-      return get ? get(node.data) : shownTextPaint(sceneRef.current, node);
+      return get ? get(node.data) : shownTextPaint(edited.current, node);
     },
     getScreenPose: (id) => {
-      const scene = sceneRef.current;
+      const scene = edited.current;
       const node = shownLookup(scene).get(asNodeId(id)); // As shown, so a fit follows the draft being typed.
       if (!node) return null;
       const at = surface();
@@ -283,19 +289,19 @@ export function useSceneTextEditor<
     },
     getClipRect: () => surface()?.box ?? null,
     getRuns: (id) => {
-      const node = sceneRef.current.get(asNodeId(id));
+      const node = edited.current.get(asNodeId(id));
       return node ? read.runs(node.data) : undefined;
     },
     onChange: (id, { text, runs, style }) => {
       const nid = asNodeId(id);
-      const node = sceneRef.current.get(nid);
+      const node = edited.current.get(nid);
       // A node removed or locked during the edit takes no write; the edit still ends.
-      if (!node || sceneRef.current.isLocked(nid)) return;
+      if (!node || edited.current.isLocked(nid)) return;
       drafts.commit(id, editedData(node.data, { text, runs, style }, optsRef.current));
     },
   });
 
-  useCancelOnSceneSwap(scene, edit);
+  useCancelOnSceneSwap(scene, edited, edit);
 
   const textAt = useCallback(
     (at: Point2) => {
@@ -319,17 +325,6 @@ export function useSceneTextEditor<
 
   const drawOne = useMemo(() => drawOneWithoutEditedText(edit.editingId), [edit.editingId]);
   return { ...edit, startEdit, textAt, isTextNode, drawOne };
-}
-
-/** Cancel `edit` when `scene` is replaced: a replacement scene's node of the same id is another node. */
-function useCancelOnSceneSwap(scene: object, edit: Pick<UseTextEditReturn, 'cancelEdit' | 'editingId'>): void {
-  const { cancelEdit, editingId } = edit;
-  const openedOn = useRef(scene);
-  useEffect(() => {
-    if (openedOn.current === scene) return;
-    openedOn.current = scene;
-    if (editingId !== null) cancelEdit();
-  }, [scene, editingId, cancelEdit]);
 }
 
 /** A text node's paint as the canvas paints it: an inherited one is its container's. */
