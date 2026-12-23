@@ -2,7 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { Slider } from '@weasel-js/ui/components/Slider';
+import { Along, type AlongArc } from '@weasel-js/ui/components/Along';
+import { Slider, type SliderStop } from '@weasel-js/ui/components/Slider';
 
 afterEach(cleanup);
 
@@ -139,4 +140,46 @@ test('a label narrower than the track stays on one line at either end', async ()
   const { labelRects } = await layout(['Follow the system', 'b', 'c', 'Follow the system']);
   expect(labelRects[0].height).toBeCloseTo(labelRects[1].height, 1);
   expect(labelRects[3].height).toBeCloseTo(labelRects[1].height, 1);
+});
+
+const shownLabels = (container: HTMLElement) => [...container.querySelectorAll('[data-slider-stop-label]')]
+  .filter((e) => getComputedStyle(e).visibility !== 'hidden')
+  .map((e) => e.textContent);
+
+async function curvedLabels(arc: AlongArc, stops: SliderStop[]) {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60 }}>
+      <Along arc={arc}>
+        <Slider min={0} max={1} thumbFit="overhang" stops={stops} thumbs={[{ value: 0.5 }]} onInput={() => {}} />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(r));
+  return shownLabels(container);
+}
+
+test('a ring hides the label of its last stop where it meets the first at the seam', async () => {
+  const stops = [{ value: 0, label: 'Low' }, { value: 0.5, label: 'Mid' }, { value: 1, label: 'High' }];
+  expect(await curvedLabels({ start: 180, end: 180, inset: 16 }, stops)).toEqual(['Low', 'Mid']);
+});
+
+test('a curve keeps two tipped labels whose bounding boxes cross and whose own boxes do not', async () => {
+  const label = <span style={{ display: 'inline-block', width: 60, height: 30 }} />;
+  expect(await curvedLabels({ start: 0, end: 360, inset: 16 }, [{ value: 0.325, label }, { value: 0.425, label }])).toHaveLength(2);
+  const [a, b] = [...document.querySelectorAll('[data-slider-stop-label]')].map((e) => e.getBoundingClientRect());
+  expect(a!.left < b!.right && b!.left < a!.right && a!.top < b!.bottom && b!.top < a!.bottom).toBe(true);
+});
+
+test('a straight track turned on its side keeps every label it has room for', async () => {
+  const { container } = render(
+    <div style={{ width: 300, height: 300 }}>
+      <div style={{ width: 300, transform: 'rotate(90deg)' }}>
+        <Slider min={0} max={1} stops={[{ value: 0, label: 'None' }, { value: 1, label: 'Full' }]} thumbs={[{ value: 0 }]} onInput={() => {}} />
+      </div>
+    </div>,
+  );
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(r));
+  expect(shownLabels(container)).toEqual(['None', 'Full']);
 });

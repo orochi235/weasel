@@ -59,3 +59,15 @@ export function clears(a: AlongBox, b: AlongBox, gap: number): boolean {
   }
   return false;
 }
+
+/** Which of `boxes` come within `gap` of one before them that is kept: each is kept unless it would crowd one already
+ *  kept. A box with nothing to measure crowds nothing. */
+export function crowdedBoxes(boxes: readonly (AlongBox | null)[], gap: number): boolean[] {
+  const kept: AlongBox[] = [];
+  return boxes.map((box) => {
+    if (!box) return false;
+    if (!kept.every((k) => clears(k, box, gap))) return true;
+    kept.push(box);
+    return false;
+  });
+}

@@ -33,7 +33,7 @@ export function ReadoutsAlong({ readouts, place }: {
 
   return (
     <div ref={ref} className={s.readoutsAlong}>
-      <span className={s.readoutsReach} aria-hidden="true" />
+      <span className={s.reachProbe} aria-hidden="true" />
       {readouts.map((r) => (
         <span key={r.key} data-readout="below" className={`${s.readoutAlong} ${on.onRun}`} style={place(r.g)}>
           {r.content}
