@@ -10,7 +10,7 @@
  * rather than reading the drag as a move on the node's level.
  */
 
-import { SNAP_ROLES, type SnapDep, type SnapSession } from '@weasel-js/core/engine';
+import { SNAP_ROLES, type OperandsDep, type SnapDep, type SnapSession } from '@weasel-js/core/engine';
 import {
   roleMods, type Action, type AffordanceHit, type Contribution, type InvocationCtx, type NodeId, type OngoingHandle,
 } from '@weasel-js/routing';
@@ -33,7 +33,8 @@ export const AXIS_HANDLE_KIND = 'move3d.axis:';
 
 /** Options for `createAxisMove`. */
 export interface AxisMoveOptions extends AxisHandleOptions {
-  /** Whose handles are drawn and hit: the selection, as the `selection` dep reads it. */
+  /** Whose handles are drawn and hit, and what a drag on one moves, whatever the canvas's `operands` dep names: the
+   *  selection, as the `selection` dep reads it. */
   selection: { get(): readonly NodeId[] };
   /** The view whose camera handles are hit through. Default the surface's. */
   viewId?: string | null;
@@ -101,7 +102,12 @@ export function createAxisMove<TData, TLayer extends string>(
         const axis = axisOfHit(ctx.drag?.affordance);
         if (!axis || inner?.timing !== 'ongoing') return {};
         const snap = alongAxis(AXIS_DIRECTIONS[axis], viewId, ctx.deps.snap, unsourced);
-        return inner.start({ ...ctx, deps: { ...ctx.deps, snap } }, binding);
+        const { operands: host } = ctx.deps;
+        const operands: OperandsDep = {
+          get: () => opts.selection.get(),
+          set: (ids) => host?.set(ids),
+        };
+        return inner.start({ ...ctx, deps: { ...ctx.deps, snap, operands } }, binding);
       },
     },
     enabled: () => true,

@@ -3,7 +3,7 @@ import {
   IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
 import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
-import type { SnapDep } from '@weasel-js/core/engine';
+import { createOperandList, type SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -195,6 +195,15 @@ describe('the axis move', () => {
     const r = { ...base, world, vp: detail, move: createAxisMove(world, { selection: base.selection, viewId: 'detail' }) };
     dragAlong(r, 'x', 1.3, { snap: createSnap3dDep(world) });
     expect(positionOf(r).x).toBeCloseTo(1.55, 6);
+  });
+
+  it('moves what the handles surround, whatever the operands dep names', () => {
+    for (const other of [[1], []]) {
+      const r = rig([pose3({ x: 0, y: 0, z: 0 }), pose3({ x: 3, y: 0, z: 0 })]);
+      dragAlong(r, 'y', 1.3, { operands: createOperandList(other.map((i) => r.ids[i]!)) });
+      expect(positionOf(r).y).toBeCloseTo(1.3, 6);
+      expect(r.world.scene.get(r.ids[1]!)!.pose.position).toEqual({ x: 3, y: 0, z: 0 });
+    }
   });
 
   it('repeats as the same world move, for Transform Again', () => {
