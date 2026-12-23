@@ -119,3 +119,13 @@ test('considers both endpoint rays when the bounded foot is interior', () => {
   expect(shape.nearest({ x: -5, y: 4.9 }, { open: true })).toEqual({ f: -0.125, distance: 5.1 });
   expect(shape.nearest({ x: -15, y: 11 }, { open: true }).f).toBe(1.125);
 });
+
+test('selects the station on the projected side of a pen lift', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  for (const x of [10, 100]) {
+    const point = { x, y: 0 };
+    const foot = shape.nearest(point);
+    expect(foot.distance).toBe(0);
+    expect(shape.at(foot.f, foot).point).toEqual(point);
+  }
+});

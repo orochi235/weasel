@@ -103,3 +103,19 @@ test('keeps the station frame of a zero-width line slice', () => {
   const slice = trackSlice(line, 0.5, 0.5);
   expect(slice.at(0)).toEqual(line.at(0.5));
 });
+
+test('preserves lifts through slices and starts a slice on the landing side', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  const middle = trackSlice(shape, 0.25, 0.75);
+  expect(trackShapeD(middle)).toContain('L 10 0 M 100 0');
+  expect(trackSlice(shape, 0.5, 0.75).at(0).point.x).toBe(100);
+  expect(trackSlice(shape, 0.25, 0.5).at(1).point.x).toBe(10);
+});
+
+test('finds a short subpath inside a restricted stretch', () => {
+  const shape = pathShape(pathFromD('M0 100 H1000 M31 1 V2 M0 200 H1000 M31 0 V-1'))!;
+  const slice = trackSlice(shape, 0, 0.9);
+  const foot = slice.nearest({ x: 31, y: 0 });
+  expect(foot.distance).toBe(1);
+  expect(slice.at(foot.f, foot).point).toEqual({ x: 31, y: 1 });
+});

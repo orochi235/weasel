@@ -1,5 +1,5 @@
 import type { Point } from '../paths/cubicMath';
-import { clamp } from '../scalar';
+import { clamp, lerp } from '../scalar';
 import type { TrackAtOptions, TrackNearestOptions, TrackShape, TrackStation } from './shape';
 
 const SAMPLES = 256;
@@ -28,48 +28,37 @@ export function bendSide(shape: TrackShape): -1 | 0 | 1 {
 export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null {
   if (shift === 0) return shape;
   const moved = (s: TrackStation): TrackStation => ({ ...s, point: { x: s.point.x + shift * s.normal.x, y: s.point.y + shift * s.normal.y } });
-  // `table[i]` is the shifted track's length to the base's fraction i / SAMPLES.
-  const table = new Float64Array(SAMPLES + 1);
+  const baseLifts = new Map(shape.lifts?.map((lift) => [lift.f, lift]));
+  const fractions = [...new Set([...Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES), ...baseLifts.keys()])]
+    .sort((a, b) => a - b);
+  const last = fractions.length - 1;
+  const table = [0];
   let prev = moved(shape.at(0));
-  for (let i = 1; i <= SAMPLES; i++) {
-    const next = moved(shape.at(i / SAMPLES));
+  for (const f of fractions.slice(1)) {
+    const lift = baseLifts.get(f);
+    const next = moved(lift?.before ?? shape.at(f));
     const step = { x: next.point.x - prev.point.x, y: next.point.y - prev.point.y };
     const tangent = { x: prev.tangent.x + next.tangent.x, y: prev.tangent.y + next.tangent.y };
     if (shape.length > 0 && dot(step, tangent) <= 0) return null;
-    table[i] = table[i - 1]! + Math.hypot(step.x, step.y);
-    prev = next;
+    table.push(table.at(-1)! + Math.hypot(step.x, step.y));
+    prev = lift ? moved(lift.after) : next;
   }
-  const length = table[SAMPLES]!;
-  const per = shape.length / SAMPLES;
-  // Base length per shifted length off either end, where the track carries on as its shape does.
-  const startRatio = table[1]! > 0 ? per / table[1]! : 1;
-  const endRatio = table[SAMPLES]! - table[SAMPLES - 1]! > 0 ? per / (table[SAMPLES]! - table[SAMPLES - 1]!) : 1;
+  const length = table[last]!;
+  const startRatio = table[1]! > 0 ? fractions[1]! / table[1]! : 1 / shape.length;
+  const endRatio = table[last]! > table[last - 1]! ? (1 - fractions[last - 1]!) / (table[last]! - table[last - 1]!) : 1 / shape.length;
 
-  /** The base fraction under shifted fraction `f`, carried on past the ends at the end's ratio. */
   const toBaseOpen = (f: number): number => {
-    const d = f * length;
     if (length <= 0 || shape.length <= 0) return f;
-    if (d < 0) return (d * startRatio) / shape.length;
-    if (d > length) return 1 + ((d - length) * endRatio) / shape.length;
-    let lo = 0;
-    let hi = SAMPLES;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (table[mid]! <= d) lo = mid;
-      else hi = mid;
-    }
-    const span = table[hi]! - table[lo]!;
-    return (lo + (span > 0 ? (d - table[lo]!) / span : 0)) / SAMPLES;
+    const d = f * length;
+    if (d < 0) return d * startRatio;
+    if (d > length) return 1 + (d - length) * endRatio;
+    return interpolateTable(table, fractions, d);
   };
-
-  /** The shifted fraction over base fraction `g`, the inverse of {@link toBaseOpen}. */
   const fromBaseOpen = (g: number): number => {
     if (length <= 0 || shape.length <= 0) return g;
-    if (g < 0) return (g * shape.length) / startRatio / length;
-    if (g > 1) return (length + ((g - 1) * shape.length) / endRatio) / length;
-    const x = g * SAMPLES;
-    const i = Math.min(SAMPLES - 1, Math.floor(x));
-    return (table[i]! + (x - i) * (table[i + 1]! - table[i]!)) / length;
+    if (g < 0) return g / startRatio / length;
+    if (g > 1) return (length + (g - 1) / endRatio) / length;
+    return interpolateTable(fractions, table, g) / length;
   };
 
   // A closed shape carries on round itself past its seam, so its laps past either end go through the table again.
@@ -80,20 +69,37 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
   const toBase = shape.closed ? laps(toBaseOpen) : toBaseOpen;
   const fromBase = shape.closed ? laps(fromBaseOpen) : fromBaseOpen;
 
-  const at = (f: number, options?: TrackAtOptions): TrackStation =>
-    moved(shape.at(toBase(options?.open ? f : clamp(f, 0, 1)), options));
+  const lifts = shape.lifts?.map(({ f, before, after }) => ({ f: fromBase(f), before: moved(before), after: moved(after) }));
+  const at = (f: number, options?: TrackAtOptions): TrackStation => {
+    const lift = lifts?.find((entry) => entry.f === f);
+    if (lift) return options?.side === 'after' ? lift.after : lift.before;
+    return moved(shape.at(toBase(options?.open ? f : clamp(f, 0, 1)), options));
+  };
 
-  return {
+  const shifted: TrackShape = {
     kind: shape.kind,
     length,
     closed: shape.closed,
+    ...(lifts?.length ? { lifts } : {}),
     at,
     nearest(p: Point, options?: TrackNearestOptions) {
       const base = shape.nearest(p, options?.open ? { open: true, about: toBase(options.about ?? 0.5) } : undefined);
       const f = fromBase(base.f);
-      // On the track itself: a closed one round its laps, any other at its clamped spot.
-      const q = (shape.closed ? at(f, { open: true }) : at(f)).point;
-      return { f, distance: Math.hypot(p.x - q.x, p.y - q.y) };
+      const q = at(f, { open: shape.closed, side: base.side }).point;
+      return { ...base, f, distance: Math.hypot(p.x - q.x, p.y - q.y) };
     },
   };
+  return shifted;
+}
+
+function interpolateTable(keys: readonly number[], values: readonly number[], key: number): number {
+  let lo = 0;
+  let hi = keys.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (keys[mid]! <= key) lo = mid;
+    else hi = mid;
+  }
+  const span = keys[hi]! - keys[lo]!;
+  return lerp(values[lo]!, values[hi]!, span > 0 ? (key - keys[lo]!) / span : 0);
 }

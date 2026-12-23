@@ -9,10 +9,20 @@ export interface TrackStation extends PathStation {
   normal: Point;
 }
 
+export type TrackLiftSide = 'before' | 'after';
+
+export interface TrackLift {
+  readonly f: number;
+  readonly before: TrackStation;
+  readonly after: TrackStation;
+}
+
 /** The nearest spot on a track to a point: its fraction along and the distance to it. */
 export interface TrackNearest {
   f: number;
   distance: number;
+  /** The side of a pen lift selected by the projection. */
+  side?: TrackLiftSide;
 }
 
 /** How `nearest` treats a track's ends. */
@@ -28,6 +38,8 @@ export interface TrackNearestOptions {
 
 /** How `at` treats a fraction past 0 or 1. */
 export interface TrackAtOptions {
+  /** Which station to read at a pen lift. Default 'before'. */
+  side?: TrackLiftSide;
   /** Carry on past the ends rather than clamp: a line and an open path straight along their end, an arc and an ellipse
    *  round themselves, a closed path round its contour. Default false. */
   open?: boolean;
@@ -42,6 +54,8 @@ export interface TrackShape {
   readonly length: number;
   /** True when the track's end meets its start: a whole circle or ellipse, or a path that is one closed contour. */
   readonly closed: boolean;
+  /** Pen lifts in ascending fraction order. */
+  readonly lifts?: readonly TrackLift[];
   /** The station at fraction `f`, clamped to 0..1 unless `options.open`. */
   at(f: number, options?: TrackAtOptions): TrackStation;
   /** The spot on the track nearest `p`. */

@@ -208,3 +208,14 @@ test('clamps run endpoints before measuring the stretch', () => {
     expect(run.at(1).point.x - run.at(0).point.x).toBe(length);
   }
 });
+
+test.each(['ltr', 'rtl'] as const)('round-trips both sides of a pen lift in %s reading order', (direction) => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  const run = trackRun(shape, 0.25, 0.75, { direction });
+  for (const x of [10, 100]) {
+    const point = { x, y: 0 };
+    const foot = run.nearest(point);
+    expect(foot.distance).toBe(0);
+    expect(run.at(foot.f, foot).point).toEqual(point);
+  }
+});

@@ -1,8 +1,9 @@
 import type { Path } from '../path';
+import type { PathStation } from '../paths/pathMeasure';
 import type { Point } from '../paths/cubicMath';
 import { measurePath } from '../paths/pathMeasure';
 import { clamp } from '../scalar';
-import type { TrackShape } from './shape';
+import type { TrackShape, TrackStation } from './shape';
 import { wrapPositive } from '../angle';
 
 /** A track shape that remembers the path it was built from, so path data can be drawn as the path itself. */
@@ -17,13 +18,21 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
   if (!measure) return null;
   const { length, closed } = measure;
 
+  const station = ({point, tangent}: PathStation): TrackStation =>
+    ({ point, tangent, normal: { x: tangent.y, y: -tangent.x } });
+  const breaks = measure.breaks.filter((entry) => entry.lift);
+  const lifts = breaks.map(({ s, before, after }) => ({ f: s / length, before: station(before), after: station(after) }));
+
   const shape: TrackShape = {
     kind: 'path',
     length,
     closed,
+    ...(lifts.length ? { lifts } : {}),
     at(f, options) {
       const open = options?.open === true && (f < 0 || f > 1);
       const g = open && closed ? wrapPositive(f, 1) : clamp(f, 0, 1);
+      const lift = lifts.find(({ f }) => f === g);
+      if (lift) return station(options?.side === 'after' ? lift.after : lift.before);
       const { point, tangent } = measure.at(g * length, true);
       // An open path past an end carries on straight along it.
       const past = open && !closed ? (f - g) * length : 0;
@@ -32,7 +41,11 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
     nearest(p: Point, opts) {
       const n = measure.nearest(p);
       const f = length === 0 ? 0 : n.s / length;
-      if (!opts?.open || length === 0) return { f, distance: n.distance };
+      const lift = lifts.find((entry) => entry.f === f);
+      const matches = (s: PathStation) => s.point.x === n.point.x && s.point.y === n.point.y;
+      const bounded = lift ? { f, distance: n.distance, side: matches(lift.before) ? 'before' as const : 'after' as const }
+        : { f, distance: n.distance };
+      if (!opts?.open || length === 0) return bounded;
       if (closed) return { f: f + Math.round((opts.about ?? 0.5) - f), distance: n.distance };
       let best = f;
       let distance = n.distance;
@@ -48,7 +61,7 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
           distance = candidate;
         }
       }
-      return { f: best, distance: n.distance };
+      return best === f ? bounded : { f: best, distance: n.distance };
     },
   };
   Object.defineProperty(shape, 'path', { value: path, enumerable: false });
