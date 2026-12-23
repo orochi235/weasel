@@ -99,3 +99,30 @@ it('detects a first target arriving in a known document while the loop is suspen
     delete (document as { hidden?: boolean }).hidden;
   }
 });
+
+it('drops a report queued for an earlier observation of the element it observes again', () => {
+  const [a, b] = ['a', 'b'].map(() => document.body.appendChild(document.createElement('div')));
+  const target = { current: a };
+  const queued: FrameRequestCallback[] = [];
+  const frame = vi.fn();
+  let loop!: VisibleRaf;
+  function Owner() {
+    loop = useVisibleRaf(frame, { target, requestFrame: (cb) => queued.push(cb), cancelFrame: () => { queued.length = 0; } });
+    return null;
+  }
+  const view = render(<Owner />);
+  try {
+    const firstReport = report!;
+    for (const el of [b, a]) {
+      target.current = el;
+      act(() => loop.request());
+    }
+    act(() => firstReport([{ isIntersecting: false, target: a } as unknown as IntersectionObserverEntry], null as never));
+    expect(loop.isVisible()).toBe(true);
+    expect(queued).toHaveLength(1);
+  } finally {
+    view.unmount();
+    a.remove();
+    b.remove();
+  }
+});

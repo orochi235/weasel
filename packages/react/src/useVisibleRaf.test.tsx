@@ -440,8 +440,9 @@ describe('useVisibleRaf', () => {
     const onSuspend = vi.fn();
     const onResume = vi.fn();
     const loopRef = { current: null as VisibleRaf | null };
+    const target = { current: document.body };
     const view = render(
-      <StrictMode><Host loopRef={loopRef} frame={vi.fn()} options={{ ...clock, onSuspend, onResume }} /></StrictMode>,
+      <StrictMode><Host loopRef={loopRef} frame={vi.fn()} options={{ ...clock, target, onSuspend, onResume }} /></StrictMode>,
     );
     const [first, second] = observerCallbacks;
     hidden = true;
