@@ -9,6 +9,7 @@ export type {
   LoupeBindings,
   TrialChromeOptions,
   TrialChromeProps,
+  TrialChromeWrites,
   UndoBindings,
 } from './TrialChrome';
 export { TrialChrome } from './TrialChrome';

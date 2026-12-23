@@ -115,6 +115,19 @@ describe('<TrialChrome>', () => {
     expect(screen.getByTestId('content')).toBeInTheDocument();
   });
 
+  it('sends a slider in motion to the setConfig it is given with no draftConfig', async () => {
+    const setConfig = vi.fn();
+    const sized = {
+      ...stubInstrument,
+      config: f.schema({ size: f.number(2).range(0, 10) }),
+    };
+    await renderSettled(<ChromeHarness instrument={sized} writes={{ setConfig }} />, {
+      wrapper: withIcons,
+    });
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '7' } });
+    expect(setConfig).toHaveBeenLastCalledWith('size', 7);
+  });
+
   it('renders the built-in trial actions', async () => {
     await renderSettled(<ChromeHarness />, { wrapper: withIcons });
     expect(screen.getByRole('button', { name: 'Close trial' })).toBeInTheDocument();

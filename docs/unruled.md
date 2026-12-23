@@ -7214,3 +7214,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a wheel over an annotation goes to the camera inside its target under the pointer, else
   to the innermost one whose element is or contains the target. A target related to no camera no longer drives one,
   where it drove whichever camera of the trial was used last (`labkit.trial.chrome` D5).
+- 2026-12-23 (the fixer's call): `TrialChrome` takes its config writers as one `writes` object, `{ setConfig,
+  draftConfig? }`, a breaking type change. Honoring a lone `draftConfig` was the alternative, and would have sent drafts
+  to one writer and the settled value to another, splitting the undo step (`labkit.trial.chrome` D4).

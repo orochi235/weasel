@@ -163,7 +163,7 @@ function TrialRuntime({
         instrument={instrument}
         isLastTrial={isLast}
         undoBindings={edits.undoBindings}
-        {...writes}
+        writes={writes}
         reported={reports}
         trialChrome={extraChrome}
         {...options}

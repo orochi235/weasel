@@ -59,6 +59,13 @@ export interface TrialChromeOptions {
   sidebar?: TrialSidebar;
 }
 
+/** The config writes a `<TrialChrome>`'s settings make. */
+export interface TrialChromeWrites {
+  setConfig: (path: string, value: unknown) => void;
+  /** Writes a value an edit is passing through, as a slider's drag does. Default: `setConfig`. */
+  draftConfig?: (path: string, value: unknown) => void;
+}
+
 /** Props for `<TrialChrome>`. */
 export interface TrialChromeProps extends TrialChromeOptions {
   trialId: string;
@@ -66,11 +73,9 @@ export interface TrialChromeProps extends TrialChromeOptions {
   instrument: Instrument;
   isLastTrial: boolean;
   undoBindings?: UndoBindings;
-  /** The trial's one config write, which `Trial` hands its instrument too.
+  /** The trial's config writes, which `Trial` hands its instrument too.
    *  Omitted, a chrome mounted without a trial makes its own. */
-  setConfig?: (path: string, value: unknown) => void;
-  /** The trial's write of a value an edit is passing through, given with `setConfig`. */
-  draftConfig?: (path: string, value: unknown) => void;
+  writes?: TrialChromeWrites;
   /** What the instrument reported for its auto paths, which the settings panel quotes. */
   reported?: AutoReports;
   /** Supplied when the instrument declares a `job`. */
@@ -100,7 +105,7 @@ const contentClassOf = (instrument: Instrument, presented: boolean): string | un
     .filter(Boolean)
     .join(' ') || undefined;
 
-/** The trial's writes, for chrome mounted without a `setConfig`: its marks end a gesture, as in the trial. */
+/** The trial's writes, for chrome mounted without `writes`: its marks end a gesture, as in the trial. */
 function useChromeWrites(opts: Omit<TrialWritesOptions, 'marks' | 'mounted'>) {
   return useTrialWrites({ ...opts, marks: useContext(AnnotationsContext) });
 }
@@ -139,8 +144,7 @@ export function TrialChrome({
   instrument,
   isLastTrial,
   undoBindings,
-  setConfig: setConfigProp,
-  draftConfig: draftConfigProp,
+  writes,
   reported,
   job,
   loupe,
@@ -163,8 +167,7 @@ export function TrialChrome({
   const configSchema = useConfigSchema(instrument, trialId);
   const { config: settled, auto } = useResolvedConfig(configSchema, record.config, record.auto);
   const ownWrites = useChromeWrites({ store, trialId, instrument, schema: configSchema });
-  const setConfig = setConfigProp ?? ownWrites.setConfig;
-  const draftConfig = setConfigProp ? (draftConfigProp ?? setConfigProp) : ownWrites.draftConfig;
+  const { setConfig, draftConfig = setConfig } = writes ?? ownWrites;
 
   const title = record.title ?? instrument.title ?? instrument.name;
   const ctx = useTrialChromeContext({
