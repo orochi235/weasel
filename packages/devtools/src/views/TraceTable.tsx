@@ -102,10 +102,7 @@ export function TraceTable({ entries, live, now, showHandled, showUnhandled, emp
       rowExpandable={({ entry }) => entry.kind === 'dispatch'}
       expandedIds={expanded}
       onExpandedChange={setExpanded}
-      onRowClick={({ id, entry }) => {
-        if (entry.kind !== 'dispatch') return;
-        setExpanded((cur) => (cur.has(id) ? new Set() : new Set([id])));
-      }}
+      pressExpands
       renderDetail={({ entry }) => (entry.kind === 'dispatch'
         ? <div className={s.detail}><DecisionPath record={entry} /><FallthroughDiagram record={entry} /></div>
         : null)}

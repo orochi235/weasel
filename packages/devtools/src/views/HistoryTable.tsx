@@ -91,9 +91,7 @@ export function HistoryTable({ steps, now }: { steps: readonly Sequenced<Devtool
       rowExpandable={expandable}
       expandedIds={expanded}
       onExpandedChange={setExpanded}
-      onRowClick={(row) => {
-        if (expandable(row)) setExpanded((cur) => (cur.has(row.id) ? new Set() : new Set([row.id])));
-      }}
+      pressExpands
       renderDetail={({ step }) => <StepDetail step={step} />}
     />
   );
