@@ -17,7 +17,7 @@ type S = Scene<Data, 'default', Pose>;
 function readsOf(scene: S): SceneLeafReads {
   const commit = defaultCommitAdapter(scene, {
     getSelection: () => [...scene.getSelection()],
-    setSelection: (ids: NodeId[]) => scene.setSelection(ids),
+    setSelection: (ids: readonly NodeId[]) => scene.setSelection(ids),
   });
   return {
     scene: () => scene as never,

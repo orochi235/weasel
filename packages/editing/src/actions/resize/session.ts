@@ -197,7 +197,7 @@ export function beginResize(
   const scene = ctx.deps.scene;
   if (!selection || !scene) return null;
 
-  const ids = selection.get() as NodeId[];
+  const ids = selection.get();
   if (ids.length === 0) return null;
 
   const anchor = ctx.drag?.affordance?.anchor;

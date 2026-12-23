@@ -104,7 +104,7 @@ type MintFn = Exclude<InsertOptions['mint'], undefined>;
 /** A selection a `node` insert commits its change to, as the `selection` dep reads and writes one. */
 export interface InsertSelection {
   get(): readonly NodeId[];
-  set(ids: NodeId[]): void;
+  set(ids: readonly NodeId[]): void;
 }
 
 type Built = { id: NodeId; ops: ReturnType<typeof coreOps.insert>[] };

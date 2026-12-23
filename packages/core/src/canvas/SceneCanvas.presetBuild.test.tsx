@@ -97,8 +97,8 @@ describe('FeaturePreset.build', () => {
 
 describe('FeaturePreset.selection', () => {
   const writable: SelectionFactory = (store) => {
-    const get = () => store.getSelection() as NodeId[];
-    const set = (ids: NodeId[]) => store.setSelection(ids);
+    const get = () => store.getSelection();
+    const set = (ids: readonly NodeId[]) => store.setSelection(ids);
     const api: SelectionApi = {
       get current() { return get(); },
       get, set,

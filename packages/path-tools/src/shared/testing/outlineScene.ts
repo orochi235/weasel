@@ -42,7 +42,7 @@ export function outlineScene({ outlines = true } = {}) {
     scene.add({ id: asNodeId(id), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 200, height: 120 }, data, ...extra });
   const commit = defaultCommitAdapter(scene, {
     getSelection: () => [...scene.getSelection()],
-    setSelection: (ids: NodeId[]) => scene.setSelection(ids),
+    setSelection: (ids: readonly NodeId[]) => scene.setSelection(ids),
   });
   const adapter = createSceneOutlinesAdapter({
     scene: () => scene as never,

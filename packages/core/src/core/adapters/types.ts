@@ -134,9 +134,9 @@ export interface AreaSelectAdapter {
     view?: PickingView,
   ): string[];
   /** Current selection — read by behaviors to compute additive merges. */
-  getSelection?(): string[];
+  getSelection?(): readonly string[];
   /** Mutator wired by `setSelection` op. */
-  setSelection?(ids: string[]): void;
+  setSelection?(ids: readonly string[]): void;
   /** Apply ops without checkpointing or pushing a history entry. The optional
    *  `label` parameter is accepted (and ignored by transient implementations)
    *  so that this signature is compatible with `MoveAdapter.applyOps`. */
@@ -202,11 +202,11 @@ export interface InsertAdapter<TNode extends { id: string }> {
    *  Omit only for an unordered store. */
   insertNode(node: TNode, index?: number): void;
   /** Mutator wired by `setSelection` ops batched alongside paste. */
-  setSelection(ids: string[]): void;
+  setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */
   applyOps?(ops: Op[], label: string): void;
   /** Returns the current selection. Used by clone behaviors. */
-  getSelection(): string[];
+  getSelection(): readonly string[];
 }
 
 /**

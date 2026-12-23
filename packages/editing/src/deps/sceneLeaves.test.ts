@@ -12,7 +12,7 @@ type Pose = { x: number; y: number; width: number; height: number };
 function readsOf(scene: Scene<Data, 'default', Pose>): SceneLeafReads {
   const selection = {
     getSelection: () => [...scene.getSelection()],
-    setSelection: (ids: NodeId[]) => scene.setSelection(ids),
+    setSelection: (ids: readonly NodeId[]) => scene.setSelection(ids),
   };
   return {
     scene: () => scene as unknown as Scene<unknown, string, unknown>,

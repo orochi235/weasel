@@ -42,7 +42,7 @@ function mount() {
     selection = sel;
     const adapter: BooleansAdapter = {
       ...rootsTree(ids.slice()),
-      getSelection: () => sel.get() as NodeId[],
+      getSelection: () => sel.get(),
       getWorldPath: pathOf,
       compareZ: (a, b) => ids.indexOf(a) - ids.indexOf(b),
       getNode: (id) => ({ id }),

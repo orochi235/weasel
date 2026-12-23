@@ -9,8 +9,8 @@ const B = asNodeId('b');
 
 function makeApi(): SelectionApi {
   const store = createSelectionStore<NodeId>([A]);
-  const get = (): NodeId[] => store.getSelection() as NodeId[];
-  const set = (ids: NodeId[]): void => store.setSelection(ids);
+  const get = (): readonly NodeId[] => store.getSelection();
+  const set = (ids: readonly NodeId[]): void => store.setSelection(ids);
   return {
     get current() { return get(); },
     get,

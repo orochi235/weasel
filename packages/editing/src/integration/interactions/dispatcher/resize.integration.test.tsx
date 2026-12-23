@@ -92,7 +92,7 @@ function makeSelection(initial: string[]): SelectionApi {
   return {
     get current() { return ids; },
     get() { return [...ids]; },
-    set(next) { ids = next; },
+    set(next) { ids = [...next]; },
     add(id) { if (!ids.includes(id)) ids = [...ids, id]; },
     remove(id) { ids = ids.filter((i) => i !== id); },
     toggle(id) { if (ids.includes(id)) { this.remove(id); } else { this.add(id); } },
@@ -108,7 +108,7 @@ function makeSelection(initial: string[]): SelectionApi {
     },
     adapterMethods: {
       getSelection: () => [...ids],
-      setSelection: (next) => { ids = next; },
+      setSelection: (next) => { ids = [...next]; },
     },
   };
 }

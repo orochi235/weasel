@@ -27,7 +27,7 @@ function pathEditTarget(deps: ActionDeps | undefined, world: { x: number; y: num
   // The path under the pointer wins: with several selected, the first may not be the one double-clicked.
   const under = world ? deps.nodeAtPoint?.(world) : null;
   if (under && editAnchors.getEditablePath(under)) return under;
-  const selected = selection.get() as NodeId[];
+  const selected = selection.get();
   // An unselected body under the pointer is what the double-click is aimed at, not some selected path elsewhere.
   if (under && !selected.includes(under as NodeId)) return null;
   const scene = deps.scene;

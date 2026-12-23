@@ -32,7 +32,7 @@ function heldSelection(ids: readonly string[]) {
     get: () => held,
     set: (next: readonly NodeId[]) => { held = [...next]; },
     clear: () => { held = []; },
-    adapterMethods: { getSelection: () => held, setSelection: (next: NodeId[]) => { held = [...next]; } },
+    adapterMethods: { getSelection: () => held, setSelection: (next: readonly NodeId[]) => { held = [...next]; } },
   };
   return api;
 }

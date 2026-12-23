@@ -46,8 +46,8 @@ export const createSelection: SelectionFactory = (store, options) => {
     const range = options().range ?? (extend === 'shift' ? undefined : 'shift');
     return { mode, extend, lock, range, order };
   };
-  const get = (): NodeId[] => store.getSelection() as NodeId[];
-  const set = (ids: NodeId[]): void => {
+  const get = (): readonly NodeId[] => store.getSelection();
+  const set = (ids: readonly NodeId[]): void => {
     if (policy().lock) return;
     dlog('selection', 'set', { from: get().length, to: ids.length, ids });
     store.setSelection(ids);
@@ -88,7 +88,7 @@ export const createSelection: SelectionFactory = (store, options) => {
     intentOf: intentOfMods,
     adapterMethods: {
       getSelection: () => get(),
-      setSelection: (ids: NodeId[]) => set(ids),
+      setSelection: (ids: readonly NodeId[]) => set(ids),
     },
   };
 };
