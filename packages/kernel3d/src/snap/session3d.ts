@@ -7,7 +7,7 @@ import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { inDepth, projectAabbToScreen } from '../screen';
 import { lodStateOf, viewportOf, type World3d } from '../world';
-import { drawnAsIn } from '@weasel-js/core';
+import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
 import { landingOf, type Landing3d } from './landing';
 import { boxProbes, subjectOf } from './probes3d';
@@ -219,18 +219,18 @@ type Offering = Pick<SnapCollect<Vec3>, 'exclude' | 'drawnAs' | 'drawnGeneration
  *  same list while neither changes, so what is worked out from it can be kept. */
 function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Session3dInputs<TData, TLayer>): () => Offering {
   const own = req.exclude ?? req.ids ?? [];
-  let last: { generation: number | undefined; offering: Offering } | null = null;
+  let last: { lod: LodState; generation: number | undefined; offering: Offering } | null = null;
   return () => {
     const lod = lodStateOf(world, viewId);
     if (!lod) return { exclude: own };
     const generation = lod.generation?.();
-    if (last && generation !== undefined && last.generation === generation) return last.offering;
+    if (last?.lod === lod && generation !== undefined && last.generation === generation) return last.offering;
     const folded = [...lod.skipping()].map(([id]) => id);
     const offering: Offering = {
       exclude: folded.length > 0 ? [...own, ...folded] : own,
       drawnAs: drawnAsIn(world.scene as never, lod), drawnGeneration: generation ?? NaN,
     };
-    last = { generation, offering };
+    last = { lod, generation, offering };
     return offering;
   };
 }

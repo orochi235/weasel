@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapCollect, type SnapSource } from '@weasel-js/core';
 import { add, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, createCamera } from '../camera';
@@ -405,6 +405,33 @@ describe('createSnap3dDep: a required plane the gesture runs along', () => {
     const out = createSnap3dDep(world, { sources: [ground(required), corner] }).begin({ gesture: 'point', press }).at(press, FREE);
     expect(out.marks.map((m) => m.kind === 'point' && m.glyph)).toEqual(glyphs);
     expect(cast(world.viewport(), out.point, 0).x).toBeCloseTo(1, 6);
+  });
+});
+
+describe('createSnap3dDep: a world whose level-of-detail record is replaced', () => {
+  it('offers sources what the new record drew, though both have finished one walk', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })]);
+    const pile = () => {
+      const group = world.scene.add({ kind: 'group', layer: 'solids', pose: pose3({ x: 0, y: 0, z: 0 }), data: {} });
+      const child = world.scene.add({ kind: 'mark', layer: 'solids', parent: group, pose: pose3({ x: 3, y: 0.5, z: 0 }), data: {} });
+      const lod = createLodState();
+      const walk = lod.begin('w');
+      walk.record(group, { rung: 'box', skip: true });
+      walk.end();
+      return { group, child, lod };
+    };
+    const [a, b] = [pile(), pile()];
+    const told: SnapCollect<Vec3>[] = [];
+    const spy: SnapSource<Vec3> = { id: 'spy', roles: ['geometry'], collect(q) { told.push(q); return []; } };
+    const move = moveOf(world, ids[0]!);
+    const session = createSnap3dDep(world, { sources: [spy] }).begin({ gesture: 'move', ids: [ids[0]!], press: move.press });
+    for (const { lod } of [a, b]) {
+      world.lod = lod;
+      session.at(move.press, FREE);
+    }
+    expect(told.map((q) => q.exclude)).toEqual([[ids[0], a.group], [ids[0], b.group]]);
+    expect(told.map((q) => [q.drawnAs!(a.child), q.drawnAs!(b.child)])).toEqual([[null, 'full'], ['full', null]]);
+    expect(told[0]!.drawnGeneration).not.toBe(told[1]!.drawnGeneration);
   });
 });
 
