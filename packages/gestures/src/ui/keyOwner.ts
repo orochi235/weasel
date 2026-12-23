@@ -24,9 +24,20 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   if (!el) return false;
   if (isHtmlElementNamed(el, 'textarea')) return true;
   if (isInputElement(el)) return TEXT_INPUT_TYPES.has(el.type);
-  if ((el as HTMLElement).isContentEditable) return true;
-  const ce = el.getAttribute('contenteditable')?.toLowerCase();
-  return ce === 'true' || ce === '' || ce === 'plaintext-only';
+  return insideEditableRegion(el);
+}
+
+/** Whether `el` is editable content: the nearest `contenteditable` around it says so. An SVG or MathML element has no
+ *  `isContentEditable` and inherits from its ancestors, as does every element where the DOM leaves that unimplemented. */
+function insideEditableRegion(el: Element): boolean {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const known = (at as Partial<HTMLElement>).isContentEditable;
+    if (typeof known === 'boolean') return known;
+    const ce = at.getAttribute('contenteditable')?.toLowerCase();
+    if (ce === 'true' || ce === '' || ce === 'plaintext-only') return true;
+    if (ce === 'false') return false;
+  }
+  return false;
 }
 
 const hasCommandMod = (e: KeyboardEvent): boolean => e.metaKey || e.ctrlKey || e.altKey;
