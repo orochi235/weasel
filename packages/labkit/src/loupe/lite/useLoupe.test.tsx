@@ -14,6 +14,7 @@ interface HarnessProps {
   enabled?: boolean;
   peekKey?: string | null;
   sample?: (p: { x: number; y: number }) => string | null;
+  subscribeResample?: (fn: () => void) => () => void;
   minFactor?: number;
   maxFactor?: number;
   mode?: LoupeOptions['mode'];
@@ -38,6 +39,7 @@ function Harness({
   enabled = true,
   seen,
   sample,
+  subscribeResample,
   hostWheel,
   dropping,
   onPick,
@@ -49,6 +51,7 @@ function Harness({
     hostRef: hostRef as RefObject<HTMLElement | null>,
     enabled,
     sample,
+    subscribeResample,
     options,
     dropping,
     onPick,
@@ -346,6 +349,34 @@ describe('useLoupe', () => {
     expect(read('color')).toBe('#ff0000');
     expect(onColorChange).toHaveBeenCalledWith('#ff0000');
     move(4, 25);
+    expect(read('color')).toBe('#00ff00');
+  });
+
+  it('renders a color that changes under a still aim, from its subscription or `resample`', () => {
+    let color = '#ff0000';
+    let changed = () => {};
+    let loupe!: LoupeState;
+    const sample = () => color;
+    const subscribeResample = (fn: () => void) => {
+      changed = fn;
+      return () => {};
+    };
+    render(
+      <Harness
+        sample={sample}
+        subscribeResample={subscribeResample}
+        seen={(l) => {
+          loupe = l;
+        }}
+      />,
+    );
+    move(40, 25);
+    expect(read('color')).toBe('#ff0000');
+    color = '#0000ff';
+    act(() => changed());
+    expect(read('color')).toBe('#0000ff');
+    color = '#00ff00';
+    act(() => loupe.resample());
     expect(read('color')).toBe('#00ff00');
   });
 

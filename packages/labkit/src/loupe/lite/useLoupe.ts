@@ -211,7 +211,10 @@ export function useLoupe({
     shown,
     gone: () => goneRef.current,
     changed: bump,
-    onColorChange: (hex) => onColorChangeRef.current?.(hex),
+    onColorChange: (hex) => {
+      bump();
+      onColorChangeRef.current?.(hex);
+    },
     onPick: (hex) => onPickRef.current?.(hex),
   });
   const model = modelRef.current;
