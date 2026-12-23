@@ -117,12 +117,13 @@ const PLAIN_WORDS: readonly string[] = [
  * "Condensed", "Display", "Poster". A face with none is the plain member of its
  * slot, and the one to keep when two faces collide. A word counts unless it is
  * made of nothing but weight and slant words, so "CondensedBold" leaves
- * "condensed" and "BoldItalic" leaves nothing.
+ * "condensed" and "BoldItalic" leaves nothing. "W0" counts: it is lighter than
+ * the W1 it shares the 100 slot with (Hiragino Sans).
  */
 function styleQualifiers(style: string): string[] {
   return joinWeightWords(style).split(/[\s_-]+/)
     .map((word) => PLAIN_WORDS.reduce((rest, p) => rest.replaceAll(p, ''), word))
-    .filter((rest) => rest !== '' && !NUMBERED_WEIGHT.test(rest));
+    .filter((rest) => rest === 'w0' || (rest !== '' && !NUMBERED_WEIGHT.test(rest)));
 }
 
 /** Options for `enableLocalFontOutlines`. */

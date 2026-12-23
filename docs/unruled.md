@@ -2156,9 +2156,9 @@ Calls the round made:
   dragged. A `PlotView` whose `theme` prop is removed draws in `PLOT_THEME`.
 - A quadrant chart keeps an optional `classOrder` beside `classes`, rather than `classes` becoming an array; code
   walking classes reads them through `quadrantClassEntries`.
-- A local face styled `W0` reads as weight 100, the same as `W1`. A glyph contour followed by a relative `m` stays
-  open, rather than being closed and its `m` rewritten. A shaped run starting with a closing bracket takes its
-  script's direction.
+- A local face styled `W0` reads as weight 100, the same as `W1`, and `W1` takes the slot where a family has both. A
+  glyph contour followed by a relative `m` stays open, rather than being closed and its `m` rewritten. A shaped run
+  starting with a closing bracket takes its script's direction.
 - symmetry's radial, kaleidoscope and repeat counts are held to `MAX_WALLPAPER_COPIES`, and a NaN kaleidoscope count
   draws one wedge. A tiled parallax layer draws its sources one layer at a time, each with its effects.
 - `sceneContentBounds` is new in core: content bounds that include the copies a group draws, used by zoom to fit and

@@ -177,6 +177,20 @@ describe('enableLocalFontOutlines', () => {
     expect(outlineCssSource('Optima', 400, 'normal')).toMatchObject({ src: 'local("Optima-Book")' });
   });
 
+  it('gives the 100 slot to a W1 face over a lighter W0, which takes it alone', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
+      fontData('Hiragino Sans', 'W0'),
+      fontData('Hiragino Sans', 'W1'),
+      fontData('Hiragino Maru', 'W1'),
+      fontData('Hiragino Maru', 'W0'),
+      fontData('Hiragino Mincho', 'W0'),
+    ]));
+    await enableLocalFontOutlines();
+    expect(outlineCssSource('Hiragino Sans', 100, 'normal')).toMatchObject({ src: 'local("HiraginoSans-W1")' });
+    expect(outlineCssSource('Hiragino Maru', 100, 'normal')).toMatchObject({ src: 'local("HiraginoMaru-W1")' });
+    expect(outlineCssSource('Hiragino Mincho', 100, 'normal')).toMatchObject({ src: 'local("HiraginoMincho-W0")' });
+  });
+
   it('registers no face of another width, even where the family has no normal one at that weight', async () => {
     vi.stubGlobal('queryLocalFonts', vi.fn(async () => [
       fontData('Helvetica Neue', 'Bold'),
