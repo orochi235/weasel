@@ -64,21 +64,29 @@ class Add implements fc.Command<Model, Real> {
   toString = () => `add(${fc.stringify(this.g)}, ${this.index})`;
 }
 
-/** Move a guide: the one standing (`stale` false), or a copy of it at another offset, as a press read it before. */
+/** Move a guide: the one standing (`stale` false), or a copy of it at another offset, as a press read it before; onto
+ *  `onto` when given, another id than its own or not. */
 class Move implements fc.Command<Model, Real> {
-  constructor(readonly pick: number, readonly to: number, readonly stale: boolean, readonly id: string) {}
+  constructor(readonly pick: number, readonly to: number, readonly stale: boolean, readonly id: string, readonly onto: string | null) {}
   check = () => true;
   run(m: Model, r: Real): void {
     const cur = now(m);
     const g = cur.length > 0 ? cur[this.pick % cur.length]! : { id: this.id, axis: 'x' as const, offset: 0 };
     const from = this.stale || cur.length === 0 ? { ...g, offset: g.offset + 1 } : g;
-    const to = { ...g, offset: this.to };
+    const to = { ...g, id: this.onto ?? g.id, offset: this.to };
     seen.count(cur.length === 0 ? 'move missing' : this.stale ? 'move stale' : 'move');
-    const i = cur.findIndex((h) => h.id === to.id);
-    const still = i >= 0 && sameFields(cur[i]!, to);
-    commit(m, r, createReplaceGuideOp(r.hook.current, from, to), still ? null : i >= 0 ? cur.map((h, j) => (j === i ? to : h)) : [...cur, to]);
+    let next: Guide[];
+    if (cur.some((h) => h.id === to.id)) {
+      if (to.id !== from.id) seen.count('move onto a held id');
+      next = cur.filter((h) => h.id === to.id || h.id !== from.id).map((h) => (h.id === to.id ? to : h));
+    } else if (cur.some((h) => h.id === from.id)) {
+      seen.count('move to a new id');
+      next = cur.map((h) => (h.id === from.id ? to : h));
+    } else next = [...cur, to];
+    const still = next.length === cur.length && next.every((h, i) => sameFields(h, cur[i]!));
+    commit(m, r, createReplaceGuideOp(r.hook.current, from, to), still ? null : next);
   }
-  toString = () => `move(${this.pick}, ${fc.stringify(this.to)}, ${this.stale ? 'stale' : 'fresh'}, ${this.id})`;
+  toString = () => `move(${this.pick}, ${fc.stringify(this.to)}, ${this.stale ? 'stale' : 'fresh'}, ${this.id}, ${this.onto})`;
 }
 
 /** Remove a guide: the one standing, a stale copy of it, or one with an id the list does not hold. */
@@ -141,7 +149,7 @@ describe('guide ops through a history, stateful', () => {
     await fc.assert(fc.property(fc.commands([
       fc.tuple(guide, fc.option(fc.integer({ min: -2, max: 8 }), { nil: undefined })).map(([g, i]) => new Add(g, i)),
       fc.tuple(guide, fc.option(fc.integer({ min: -2, max: 8 }), { nil: undefined })).map(([g, i]) => new Add(g, i)),
-      fc.tuple(fc.nat(), offset, fc.boolean(), ID).map(([p, o, s, id]) => new Move(p, o, s, id)),
+      fc.tuple(fc.nat(), offset, fc.boolean(), ID, fc.option(ID)).map(([p, o, s, id, onto]) => new Move(p, o, s, id, onto)),
       fc.tuple(fc.nat(), fc.constantFrom('fresh' as const, 'stale' as const, 'missing' as const), ID).map(([p, k, id]) => new Remove(p, k, id)),
       fc.constant(new Undo()),
       fc.constant(new Undo()),
@@ -150,6 +158,6 @@ describe('guide ops through a history, stateful', () => {
     ], { maxCommands: 80, size: 'max' }), (cmds) => {
       fc.modelRun(() => ({ model: { lists: [[]], at: 0 }, real: setup() }), cmds);
     }), RUNS);
-    for (const what of ['add', 'add over', 'move', 'move stale', 'remove fresh', 'remove stale', 'remove missing', 'undo', 'redo', 'goto']) seen.atLeast(what, 10);
+    for (const what of ['add', 'add over', 'move', 'move stale', 'move to a new id', 'move onto a held id', 'remove fresh', 'remove stale', 'remove missing', 'undo', 'redo', 'goto']) seen.atLeast(what, 10);
   }, TIMEOUT);
 });

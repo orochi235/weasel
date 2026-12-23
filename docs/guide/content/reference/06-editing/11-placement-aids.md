@@ -278,7 +278,7 @@ the steps around them.
 | Op builder | Label | Applied | Inverse |
 |---|---|---|---|
 | `createAddGuideOp(store, guide, index?)` | `'Add Guide'` | Adds, or replaces the guide with its id; a no-op over an equal one. | Puts back the guide it replaced, else removes it. |
-| `createReplaceGuideOp(store, from, to)` | `'Move Guide'` | Puts `to` in place of the guide with its id; a no-op when the store already holds `to`. | Puts back the guide it replaced, which may differ from `from` if the store changed; removes `to` where it held none. Before apply, puts `from` back. |
+| `createReplaceGuideOp(store, from, to)` | `'Move Guide'` | Puts `to` in place of `from`: over the guide with its id, or, where the ids differ, where `from`'s guide stood, which is removed. A no-op when that changes nothing. | Puts back what the store held, which may differ from `from` if the store changed; removes `to` where it held none. Before apply, puts `from` back. |
 | `createRemoveGuideOp(store, guide)` | `'Remove Guide'` | Removes the guide with `guide`'s id; a no-op when there is none. | Adds back the removed guide where it stood. Before apply, adds `guide`. |
 
 Guides are compared field by field (`span` by its ends, a field set to `undefined` counting as absent).

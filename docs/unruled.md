@@ -7119,3 +7119,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a `Guide` and the lists `useGuides` takes and hands out are read-only types, so a change
   goes through the store and reaches its subscribers. Copying the list on each read was the alternative, and would have
   cost `getGuides` its identity between changes (`guides.guides~b1` D26).
+- 2026-12-23 (the fixer's call): `createReplaceGuideOp` between two ids removes `from`'s guide and puts `to` where it
+  stood, or over a guide already holding `to`'s id. Refusing two ids was the alternative (D17).
