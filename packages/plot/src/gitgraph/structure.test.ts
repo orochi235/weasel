@@ -204,4 +204,20 @@ describe('gitgraph structure', () => {
     expect(picked.commands[8]).toEqual({ kind: 'cherry-pick', id: 'S' });
     expect(pickError(picked)).toBeUndefined();
   });
+
+  it('fills a new cherry-pick with a commit given no id, then a cherry-pick, then a merge, where the other branches hold no better', () => {
+    const last = (commands: GitGraphData['commands']) => {
+      const d = setGitCommandKind({ kind: 'gitgraph', commands }, commands.length - 1, 'cherry-pick');
+      expect(pickError(d)).toBeUndefined();
+      return d.commands.at(-1);
+    };
+    const side = [{ kind: 'commit' }, { kind: 'branch', name: 'side' }] as const;
+    const main = { kind: 'checkout', name: 'main' } as const;
+    expect(last([...side, { kind: 'commit' }, main, { kind: 'commit' }])).toEqual({ kind: 'cherry-pick', id: '#1' });
+    expect(last([...side, { kind: 'commit' }, main, { kind: 'commit', id: '#1' }])).toEqual({ kind: 'cherry-pick', id: '#1' });
+    expect(last([...side, main, { kind: 'commit' }, { kind: 'checkout', name: 'side' }, { kind: 'cherry-pick', id: '#1' }, main, { kind: 'commit' }]))
+      .toEqual({ kind: 'cherry-pick', id: '#2' });
+    expect(last([...side, main, { kind: 'commit' }, { kind: 'checkout', name: 'side' }, { kind: 'merge', branch: 'main' }, main, { kind: 'commit' }]))
+      .toEqual({ kind: 'cherry-pick', id: '#2', parent: '#0' });
+  });
 });

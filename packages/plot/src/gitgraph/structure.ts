@@ -2,7 +2,7 @@
  *  out. */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import { withPicksKept } from './picks';
-import { gitBranchHead, gitCommitIds, makesCommit, replayGitCommands } from './replay';
+import { gitBranchHead, gitCommitIds, givenId, makesCommit, replayGitCommands } from './replay';
 import type { GitCommand, GitCommitType, GitGraphData } from './types';
 
 /** The kinds of command a graph runs. */
@@ -58,7 +58,8 @@ export function setGitCommand(data: GitGraphData, at: number, command: GitComman
 /**
  * `data` with command `at` turned into a command of `kind`, keeping the fields both kinds hold. What the new kind needs
  * and the old did not hold is filled in, from the history before it: a fresh name for a branch, the main branch to check
- * out, the latest other branch to merge, the latest commit on another branch to pick.
+ * out, the latest other branch to merge, the latest commit on another branch to pick, one with
+ * an id of its own first.
  */
 export function setGitCommandKind(data: GitGraphData, at: number, kind: GitCommand['kind']): GitGraphData {
   const old = data.commands[at];
@@ -91,16 +92,20 @@ function mergeable(data: GitGraphData, at: number): string {
   return (others.find(merges) ?? others[0])?.name ?? mainOf(data);
 }
 
-/** What a cherry-pick at `at` can take: the latest commit before it on another branch, one given an id of its own
- *  first. */
-function pickable(data: GitGraphData, at: number): { id: string } {
+/** What a cherry-pick at `at` can take: the latest commit before it on another branch, one given an id of its own over
+ *  one given none, then the latest cherry-pick there, then the latest merge, by its first parent. An empty id when there
+ *  is none. */
+function pickable(data: GitGraphData, at: number): { id: string; parent?: string } {
   const { history, current } = replayGitCommands(data, at);
-  const named = (k: number) => (data.commands[k] as { id?: string }).id !== undefined;
-  const picks = history.commits.filter((c) => c.branch !== current && c.parents.length <= 1 && c.source === undefined && named(c.command));
-  const source = picks.at(-1);
+  const others = history.commits.filter((c) => c.branch !== current).reverse();
+  const plain = others.filter((c) => c.parents.length <= 1 && c.source === undefined);
+  const source = plain.find((c) => givenId(data.commands[c.command]!) !== undefined) ?? plain[0]
+    ?? others.find((c) => c.source !== undefined) ?? others[0];
+  if (source === undefined) return { id: '' };
   // The conversion can free the id command `at` gave, and so renumber the commits given none.
   const ids = gitCommitIds({ ...data, commands: updateAt(data.commands, at, () => ({ kind: 'cherry-pick', id: '' }), 'setGitCommandKind') });
-  return { id: source === undefined ? '' : ids[source.command]! };
+  const parent = source.parents.length > 1 ? history.commits.find((c) => c.id === source.parents[0]) : undefined;
+  return { id: ids[source.command]!, ...(parent !== undefined ? { parent: ids[parent.command]! } : {}) };
 }
 
 const TYPES: readonly GitCommitType[] = ['NORMAL', 'REVERSE', 'HIGHLIGHT'];
