@@ -2,7 +2,6 @@
  "area": "routing.interactions.dispatcher.channels_2",
  "commit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
  "files": [
-  "packages/routing/src/interactions/dispatcher/channels/keystroke.ts",
   "packages/routing/src/interactions/dispatcher/channels/listeners.ts",
   "packages/routing/src/interactions/dispatcher/channels/modal.ts",
   "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts",
@@ -10,6 +9,7 @@
   "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
   "packages/routing/src/interactions/dispatcher/channels/paste.ts",
   "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+  "packages/routing/src/interactions/dispatcher/channels/pressClaims.ts",
   "packages/routing/src/interactions/dispatcher/channels/touchView.ts",
   "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts",
   "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
@@ -47,6 +47,105 @@
    "at": "2026-12-20T05:19:41.252Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3726256,
+   "minutes": 1.7068666666666665,
+   "at": "2026-12-22T21:50:10.880Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4114782,
+   "minutes": 2.35905,
+   "at": "2026-12-22T21:52:41.693Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.33688229999999997,
+   "minutes": 1.5777666666666665,
+   "at": "2026-12-22T21:54:23.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4084375,
+   "minutes": 2.105183333333333,
+   "at": "2026-12-22T21:56:38.351Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4267658,
+   "minutes": 2.2614,
+   "at": "2026-12-22T21:59:00.277Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.42933810000000006,
+   "minutes": 2.0407333333333333,
+   "at": "2026-12-22T22:01:04.416Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.37581699999999996,
+   "minutes": 1.5907166666666668,
+   "at": "2026-12-22T22:02:43.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4002713,
+   "minutes": 1.91215,
+   "at": "2026-12-22T22:04:41.091Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.44496290000000005,
+   "minutes": 2.54595,
+   "at": "2026-12-22T22:07:20.227Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -939,6 +1038,595 @@
      3
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A newly installed double-click observer can claim a native double-click event it never observed",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts:8 (nativeDoubleClicks)",
+   "severity": "low",
+   "scenario": "An immediate double-click action synchronously installs an onDoubleClick observer and passes the gesture on, with no later binding handling it. The recognizer already called the observer slot while it was empty, but the later observer lookup marks the browser's dblclick handled. A parent that honors defaultPrevented then skips its own double-click behavior.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "observer presence sampled after dispatch",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An unidentified native hold can miss the touch that opened it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:375 (takeNativeHold)",
+   "severity": "low",
+   "scenario": "With gestures.tapPx set below gestures.dragPx, hold a finger and move it more than tapPx but less than dragPx. The recognizer keeps the hold armed. If a browser reports the native context menu as a MouseEvent at the original press coordinates, the lookup uses the last moved sample, misses the armed hold, and lets the contextmenu channel dispatch separately from the pending long-press timer.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+   ],
+   "size": "function",
+   "cause": "native hold matching uses the last pointer location rather than the hold origin",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A nested wheel can be offered to the outer dispatcher twice",
+   "where": "packages/routing/src/interactions/dispatcher/channels/wheel.ts:65 (wheelInput)",
+   "severity": "medium",
+   "scenario": "The outer dispatcher has wheelFirst enabled at capture. Its wheel action changes the state behind wheelFirst and passes the event on. The nested surface leaves it unhandled. With wheelFirst now false, the outer bubble listener offers the same wheel again. The per-wheel priority choice should survive through both phases, and the outer dispatcher should get one offer.",
+   "size": "function",
+   "cause": "priority recomputed in both event phases",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A WebKit pinch already handled by the host also drives nested routing bindings",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:106 (onGestureStart)",
+   "severity": "medium",
+   "scenario": "A child widget uses native gesturestart and gesturechange listeners to implement its own pinch and calls preventDefault on both. Its events bubble to a Weasel surface with a pinch binding. The surface only checks Weasel's private event marker, claims the already-handled start, and dispatches the changes too. The outer surface should leave a pinch already handled by the child to that child.",
+   "size": "function",
+   "cause": "native event cancellation omitted from ownership checks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A WebKit pinch that starts away from the dispatcher applies the movement it already missed when its changes first arrive",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:120 (onGestureChange)",
+   "severity": "medium",
+   "scenario": "A Safari pinch starts outside a surface and its first change that reaches the surface has a cumulative scale of 1.5. The channel dispatches a 1.5× step against its default baseline of 1, applying movement that occurred before the surface heard the stream. The first sample should establish a baseline when there is no preceding sample for that stream. If this is a later stream whose start and predecessor's end both missed the surface, it can also divide by the predecessor's last scale.",
+   "size": "design",
+   "cause": "missing stream baseline treated as unit scale",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A halted WebKit pinch still blocks another surface after the halt has expired",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:139 (onGestureChange)",
+   "severity": "low",
+   "scenario": "A surface claims a Safari pinch, the window blurs, and the gesture end never arrives. After 250 ms without a change, wheel handling considers the pinch over. A later gesture that starts outside a second surface and sends its changes over that surface still cannot dispatch there. The document owner check sees the expired owner's function and returns without checking its liveness.",
+   "size": "function",
+   "cause": "ownership check ignores expiration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A button loses its native click when the press travels but opens no drag",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pressClaims.ts:25 (moved)",
+   "severity": "medium",
+   "scenario": "A surface uses `controls: 'take'` and the default `presses: 'all'`, with a drag binding limited to some of its buttons or disabled by the current mode. Press an ordinary button, move five pixels while remaining inside it, then release. The channel captures to the surface before the recognizer tries to open a drag. When no drag takes the press, the captured release can still retarget the browser's click to the surface, so the button loses its activation. Capture should follow an accepted drag for a control press.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "capture based on travel alone",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The page-only modal check counts a forwarded dialog as content outside itself",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:37 (hiddenOutside)",
+   "severity": "low",
+   "scenario": "A page keyboard or paste dispatcher has no canvas. Focus is in an ARIA dialog without explicit aria-modal, forwarded through two open-shadow slots. The surrounding page is aria-hidden. When the walk reaches the inner slot, the outer slot's flattened assignments contain the dialog instead of the inner slot. The dialog is treated as a visible sibling, so this modal check lets the page dispatcher handle the input.",
+   "size": "line",
+   "cause": "flattened siblings compared with an unflattened child",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A context menu opened from the keyboard can be swallowed during a secondary drag",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts:49 (nativeMenus.take)",
+   "severity": "low",
+   "scenario": "On a browser reporting contextmenu as MouseEvent, hold the secondary mouse button on a binding that accepts a secondary drag and invoke the focused control's keyboard context menu. The event does not name a pointer and held.size is positive, so the channel consumes it regardless of the focused control's position. The context-menu binding should receive the keyboard request.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+   ],
+   "size": "function",
+   "cause": "unnamed events attributed to any held secondary press",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Changing modifiers can restore a canceled pointer to the held samples",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:164 (heldMoves.modifiersChanged)",
+   "severity": "medium",
+   "scenario": "Hold two pointers and change Shift. The first resampled move invokes an action that synchronously cancels both sessions, for example by removing the dispatcher's surface. The loop still visits the second snapshot entry and puts it back in lastSample after teardown. A retained held-pointer reader can report the canceled pointer, and without teardown the stale entry can still be replayed by repeatHeld.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "writing back snapshots after dispatch invalidates them",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An active WebKit pinch suppresses Ctrl-wheel on unrelated surfaces",
+   "where": "packages/routing/src/interactions/dispatcher/channels/wheel.ts:31 (wheelInput.onWheel)",
+   "severity": "low",
+   "scenario": "A trackpad pinch claims surface A while the user holds Ctrl and scrolls an external mouse over sibling surface B. The page-wide owner makes pinchLive true on B, so B consumes its wheel without trying its wheel binding or allowing the default. Suppression should apply to duplicate wheel events from the pinch.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts",
+    "packages/routing/src/interactions/dispatcher/attachInput.ts"
+   ],
+   "size": "design",
+   "cause": "page-wide deduplication without event attribution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A pinch action that unmounts its surface can leave the document's pinch owned by a detached listener",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:139 (onGestureChange)",
+   "severity": "medium",
+   "scenario": "A pinch binding synchronously closes the panel containing its dispatcher during a change. The panel's teardown calls release and removes its listeners. The handled branch then puts the detached channel's live callback back into gestureOwners and sets pinchLive true. The detached channel never sees gestureend, so later Ctrl-wheel on remaining surfaces is suppressed until another gesturestart clears the owner.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts"
+   ],
+   "size": "function",
+   "cause": "claiming ownership after a dispatch that can release it",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A held over key stays in the drag's original view when the pointer crosses a view boundary mid-drag",
+   "where": "packages/routing/src/interactions/dispatcher/channels/overKeys.ts:69 (followPointer)",
+   "severity": "medium",
+   "scenario": "Hold a key with an over binding in view A, begin a drag there, and move the still-pressed pointer into view B. The cross handler calls routeAt with the pressed pointer ID, so the view resolver returns its pinned drag view A. The over binding stays active in A and never starts in B while the pointer is there. The hover-following key should use the view under the pointer while the drag keeps its own pin.",
+   "size": "function",
+   "cause": "hover routing uses the press pin",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/keyboard.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "A native modal dialog in an XHTML document is not recognized as modal, so background canvas shortcuts stay active",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:59 (inModalOver)",
+   "severity": "low",
+   "scenario": "In an XHTML host, showModal() opens a lowercase dialog element containing a focused button. Its tagName is lowercase, so without an explicit ARIA role the modal walk skips it. A background canvas holding keys can still take a shortcut from the button. The native modal should block the background canvas as it does in an HTML host.",
+   "size": "line",
+   "cause": "HTML-only tagName casing assumption",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A direction-only WebKit pinch binding does not claim the pinch at its start, leaving native page zoom enabled",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:112 (onGestureStart)",
+   "severity": "medium",
+   "scenario": "Configure the supported pinch direction 'out' without a wildcard pinch binding, then pinch outward in Safari. The start is probed at scale 1, which cannot match 'out', so the channel leaves the start unprevented and Safari begins its page zoom. The first outward change can also run the bound action. The matched gesture should drive the bound action without also starting browser zoom.",
+   "size": "design",
+   "cause": "gesture ownership requires a direction before the browser supplies one",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An interactive live region can make a nonmodal dialog look modal to the page dispatcher",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:39 (hiddenOutside)",
+   "severity": "low",
+   "scenario": "A page-level dispatcher has no canvas. An ordinary ARIA dialog has focus, a hidden sibling is present, and another visible sibling is an aria-live notification container with a dismiss button. The walk ignores the whole live region, counts the hidden sibling, and concludes the page outside the dialog is hidden from interaction. The visible notification control is still interactive, so that layout should not establish modality or block page shortcuts and paste from the dialog.",
+   "size": "function",
+   "cause": "live region exemption ignores interactive descendants",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A modeless native dialog marked aria-modal is not recognized as modal, so it does not shield the canvas behind it",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:58 (inModalOver)",
+   "severity": "medium",
+   "scenario": "An embedder shows a native dialog with show(), marks it aria-modal=\"true\", and implements focus containment and background hiding itself. With focus on a button in the dialog, a canvas behind it can still consume a page-level shortcut or paste. The native element enters the walk but only passes the :modal test or the explicit role selector, so its implicit dialog role never qualifies for the ARIA modal checks.",
+   "size": "line",
+   "cause": "ARIA modal checks require an explicit role",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "A context menu arriving after the release with the right pointer ID can be treated as a fresh menu instead of the released press's own",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts:53 (nativeMenus.take)",
+   "severity": "medium",
+   "scenario": "An owned secondary press releases over a fractional CSS-pixel position and the browser names the same pointer in its post-release contextmenu but reports rounded mouse coordinates. The channel consumes the pending record and rejects the event on exact coordinate equality, so contextMenuInput dispatches it again after a stationary press or opens a menu after an owned drag. A named, timely event can be correlated by pointer ID, with coordinate matching reserved for the unnamed fallback.",
+   "size": "line",
+   "cause": "exact coordinate fallback applied to identified events",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A nested wheel can miss both the capture and bubble phases when wheel priority changes during delivery",
+   "where": "packages/routing/src/interactions/dispatcher/channels/wheel.ts:65 (wheelInput)",
+   "severity": "medium",
+   "scenario": "The outer surface's wheelFirst callback reads a mode ref. A wheel over an inner surface reaches outer capture with the mode off. The inner surface has no matching wheel binding and its DOM wheel listener switches the mode on without consuming the event. Outer bubble now skips the wheel because the new mode says it should have been handled in capture. The phase decision made for this event should still allow the outer fallback.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/wheel.ts"
+   ],
+   "size": "function",
+   "cause": "phase eligibility recomputed after child callbacks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The app-level modal check treats a slot whose assigned content is inert as interactive background, so the modal is not recognized",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:39 (hiddenOutside)",
+   "severity": "low",
+   "scenario": "A web component places an ARIA dialog and a named background slot side by side in its open shadow root. The host makes the assigned background wrapper inert while the dialog is open. Focus a button in the dialog and press an app shortcut with no canvas. The modal walk reaches the dialog, but hiddenOutside rejects the background slot because the slot itself has no inert attribute. The shortcut should stay with the dialog because the rendered background is inert.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/modal.ts"
+   ],
+   "size": "function",
+   "cause": "physical slot siblings checked instead of assigned content",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A double-click observer that removes itself while handling a double-click lets the enclosing control be triggered too",
+   "where": "packages/routing/src/interactions/dispatcher/channels/nativeDoubleClicks.ts:8 (nativeDoubleClicks.released)",
+   "severity": "low",
+   "scenario": "A surface inside a double-clickable container uses onDoubleClick for a one-shot action. The observer synchronously changes mode with flushSync and clears the observer prop while keeping the same surface and listeners. No double-click binding claims the event. The release then queries the current observer prop, sees it absent, and lets the browser's dblclick toggle the container even though the observer already acted on the click.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/gestures/src/recognizer/click.ts"
+   ],
+   "size": "function",
+   "cause": "claim checks current observer registration instead of actual invocation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A held-only shortcut can cause an over binding to retry on every pointer move",
+   "where": "packages/routing/src/interactions/dispatcher/channels/overKeys.ts:117 (followPointer.cross)",
+   "severity": "low",
+   "scenario": "Hold a shortcut whose binding requires key ownership in the left view. Keep holding it and a second key while moving into the right view, where the second key's over binding declines to begin. The left shortcut is correctly kept alive when release with OVER_ONLY declines it, but it remains in away on every move in the right view. This repeatedly attempts the second key's begin, even though the pointer has not crossed again and an arrival is supposed to try the key once per view transition.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/channels/overKeys.ts",
+    "packages/routing/src/interactions/dispatcher/channels/keystroke.ts"
+   ],
+   "size": "function",
+   "cause": "crossing candidates include gestures opened with held-only reach",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A long-press timer firing leaves the press view selected, so subsequent keyboard and paste input is routed to that view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:138 (holdClock)",
+   "severity": "medium",
+   "scenario": "Hold a finger in view A and move a mouse across view B, as in the long-press view tests. When the timer fires it correctly dispatches the hold in A but leaves the shared routed view at A. Paste, or a key dispatched without pointer-over reach, then uses A's dispatcher even though the mouse's last route was B. The timer needs to restore the route that was current when it fired.",
+   "size": "function",
+   "cause": "timer changes shared routing without restoring it",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Handling a native hold leaves the press view selected, so later input is routed to that view",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:377 (pointerInput)",
+   "severity": "medium",
+   "scenario": "With a pending touch hold in A and a mouse that has since moved over B, the platform sends a contextmenu for the touch. takeNativeHold switches to A, the recognizer fires, and contextMenuInput returns early. A subsequent paste gets A instead of the saved B route even though neither pointer has moved since the menu.",
+   "size": "function",
+   "cause": "native hold dispatch changes shared routing without restoring it",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A WebKit pinch whose gesture end never arrives can suppress later Ctrl-wheel input indefinitely",
+   "where": "packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts:96 (webkitPinchInput)",
+   "severity": "medium",
+   "scenario": "Safari drops gestureend after a claimed trackpad pinch without blurring the window, or a focused widget stops that end from bubbling to the surface. An ordinary subsequent Ctrl-wheel over a surface in the same document is swallowed by wheelInput. The halted state has a recency limit, but an uninterrupted claimed state stays live until another gesture starts, blur arrives, or the surface detaches.",
+   "size": "function",
+   "cause": "claimed gesture lifetime depends on receiving its end",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A pending hold switches the route to its press view even when the native context menu names a different pointer, so the hold is not the one being taken",
+   "where": "packages/routing/src/interactions/dispatcher/channels/pointer.ts:377 (takeNativeHold)",
+   "severity": "low",
+   "scenario": "Hold a pen in view A and use a mouse in view B with a secondary press taken for a drag. When the mouse's native contextmenu arrives while the pen timer is pending, menuHeldPointer finds the mouse and routeToPress switches to A before takeHold rejects the mouse. The native secondary-menu check then consumes the event without routing it again. The previously selected B route is lost, so a subsequent paste can use A's dispatcher instead.",
+   "size": "function",
+   "cause": "hold route is applied before pointer eligibility and persists after rejection",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A canvas that is itself accessibility-hidden loses its shortcuts to a modeless dialog, which is wrongly treated as modal",
+   "where": "packages/routing/src/interactions/dispatcher/channels/modal.ts:27 (hiddenBy)",
+   "severity": "medium",
+   "scenario": "A host puts aria-hidden=\"true\" on the visual canvas and supplies an accessible representation elsewhere. A modeless settings dialog with role=\"dialog\" sits beside the canvas under the same parent. With focus on a button in that dialog, hiddenBy treats the canvas's permanent attribute as evidence that the dialog made the page modal. The canvas's held keyboard shortcuts and paste bindings are blocked even though the settings dialog is modeless.",
+   "size": "design",
+   "cause": "static accessibility hiding mistaken for modal ownership",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1064,14 +1752,40 @@
   "after": 10,
   "lines": 2064
  },
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
  "drifts": [
   {
    "after": 0,
    "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "a5ead42c4363d58f4db651eddd2f529f66ce58c6",
+   "to": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+   "kept": 0.999
   }
  ],
- "lines": 1055
+ "lines": 1055,
+ "fixMoves": [
+  {
+   "run": 816,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "a5ead42c4363d58f4db651eddd2f529f66ce58c6",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D48",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 12,
+   "from": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+   "to": "4a094c4bd2c04549fcbb21a0292d6509275768d4",
+   "changed": false
+  }
+ ]
 }
