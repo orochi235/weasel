@@ -1,11 +1,11 @@
 # registry: saturation
 
-Repeated blind reviews of the area `registry` (25 files, 1390 lines) at the frozen commit
+Repeated blind reviews of the area `registry` (34 files, 1390 lines) at the frozen commit
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.39. `skulkr scour report registry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D33 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.11. `skulkr scour report registry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |       15 |   5 |       27 |  15 |  11 |       35.9 |    8.9 |    30.2% | $0.47 |    $0.18 |     3.1 |
 |   9 | codex  |       12 |   3 |       30 |  15 |   7 |       44.3 |   14.3 |    24.9% | $0.43 |    $0.17 |     2.4 |
 |  10 | codex  |       14 |   2 |       32 |  16 |   5 |       55.0 |   23.0 |    22.0% | $0.46 |    $0.18 |     2.5 |
+|  11 | codex  |       12 |  11 |       43 |  26 |   6 |       94.2 |   51.2 |    31.1% | $0.34 |    $0.14 |     1.7 |
+|  12 | codex  |        8 |   3 |       46 |  24 |  11 |       70.0 |   24.0 |    25.2% | $0.33 |    $0.14 |     1.3 |
+|  13 | codex  |       10 |   4 |       50 |  26 |   9 |       84.7 |   34.7 |    25.1% | $0.33 |    $0.13 |     1.3 |
+|  14 | codex  |       16 |   5 |       55 |  27 |  10 |       88.8 |   33.8 |    22.4% | $0.36 |    $0.13 |     2.4 |
+|  15 | codex  |       10 |   1 |       56 |  26 |  10 |       87.5 |   31.5 |    19.9% | $0.32 |    $0.13 |     1.3 |
 
 ## Estimates
 
@@ -33,8 +38,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        10 |       32 |       10.0 |   23.0 |    22.0% |       – |
-| codex × claude | Chapman   |         – |       32 |       51.5 |   19.5 |        – |       3 |
+| codex          | Chao2     |         5 |       26 |       34.2 |    8.2 |    16.6% |       – |
+| all sources    | Chao2     |        15 |       56 |       15.0 |   37.5 |    40.1% |       – |
+| codex × claude | Chapman   |         – |       56 |       93.5 |   37.5 |        – |       3 |
 
 ## Defects
 
@@ -49,13 +55,13 @@ Each source's column counts the occasions that found the defect.
 | D5  | The README says `shadowed` is ordered oldest first, but it is ordered by rank first                                                                              | packages/registry/README.md:44 (Exports)                                                        |     3 |     0 |      1 | low      |
 | D6  | deepEqual reads an array hole through the prototype chain, so a hole can compare equal to an inherited value                                                     | packages/registry/src/deepEqual.ts:36 (step)                                                    |     5 |     1 |      1 | low      |
 | D7  | createPart makes two parts for one owner when make reads the part re-entrantly                                                                                   | packages/registry/src/part.ts:15 (createPart)                                                   |     5 |     2 |      1 | low      |
-| D8  | Strict deepEqual treats an array hole as equal to an explicit undefined entry, because array indices are left out of the key-presence comparison                 | packages/registry/src/deepEqual.ts:34 (step)                                                    |     6 |     2 |      0 | medium   |
+| D8  | Strict deepEqual treats an array hole as equal to an explicit undefined entry, because array indices are left out of the key-presence comparison                 | packages/registry/src/deepEqual.ts:34 (step)                                                    |     6 |     3 |      0 | medium   |
 | D9  | Comparing sparse arrays takes time proportional to their length even when they hold no entries                                                                   | packages/registry/src/deepEqual.ts:35 (step)                                                    |     7 |     4 |      0 | medium   |
 | D10 | Subscribing the same listener to a key repeatedly piles up cleanup closures for that one listener                                                                | packages/registry/src/emitter.ts:89 (createKeyedEmitter)                                        |     7 |     4 |      0 | medium   |
 | D11 | A cached snapshot keeps removed registrants alive after clear                                                                                                    | packages/registry/src/reflectable.ts:190 (changed)                                              |     7 |     4 |      0 | medium   |
 | D12 | A NaN rank stops later higher-ranked values from reaching their proper tier                                                                                      | packages/registry/src/reflectable.ts:243 (push)                                                 |     7 |     4 |      0 | low      |
 | D13 | During a parent clear, a child listener can see held ids missing                                                                                                 | packages/registry/src/extensionRegistry.ts:106 (settle)                                         |     7 |     4 |      0 | medium   |
-| D14 | Re-registering while a takeover is being reversed loses the new child's hold                                                                                     | packages/registry/src/extensionRegistry.ts:116 (relean)                                         |     7 |     1 |      0 | medium   |
+| D14 | Re-registering while a takeover is being reversed loses the new child's hold                                                                                     | packages/registry/src/extensionRegistry.ts:116 (relean)                                         |     7 |     3 |      0 | medium   |
 | D15 | When a wrapped parent reacquires an id, the id keeps its obsolete order                                                                                          | packages/registry/src/extensionRegistry.ts:151 (see)                                            |     7 |     3 |      0 | low      |
 | D16 | The merged entries cache keeps cleared extension values alive                                                                                                    | packages/registry/src/extensionRegistry.ts:226 (entries)                                        |     7 |     1 |      0 | medium   |
 | D17 | Uppercase German queries miss labels containing sharp S                                                                                                          | packages/registry/src/match.ts:33 (foldText)                                                    |     7 |     4 |      0 | medium   |
@@ -74,3 +80,27 @@ Each source's column counts the occasions that found the defect.
 | D30 | An earlier release can erase the order a later release reserved                                                                                                  | packages/registry/src/extensionRegistry.ts:213 (createRelease)                                  |     9 |     1 |      0 | low      |
 | D31 | Formatting the clash warning can throw, which stops an otherwise valid registration                                                                              | packages/registry/src/reflectable.ts:144 (createClashWarnings.warn)                             |    10 |     1 |      0 | low      |
 | D32 | A dictionary (null-prototype) prototype makes objects that inherit from it pass as plain objects                                                                 | packages/registry/src/isPlainObject.ts:7 (isPlainPrototype)                                     |    10 |     1 |      0 | low      |
+| D33 | Appending an array to itself never finishes normally                                                                                                             | packages/registry/src/appendAll.ts:4 (appendAll)                                                |    11 |     5 |      0 | medium   |
+| D34 | A hex escape consumes a nonbreaking space from a CSS family name                                                                                                 | packages/registry/src/cssString.ts:13 (cssUnescape)                                             |    11 |     5 |      0 | medium   |
+| D35 | CSS string continuations decode as literal line breaks                                                                                                           | packages/registry/src/cssString.ts:13 (cssUnescape)                                             |    11 |     5 |      0 | medium   |
+| D36 | Reentering a loss reporter defeats its once-per-sentence guarantee                                                                                               | packages/registry/src/coverage.ts:79 (lossReporter)                                             |    11 |     1 |      0 | low      |
+| D37 | A child registry drops a null value inherited from its parent                                                                                                    | packages/registry/src/extensionRegistry.ts:272 (get)                                            |    11 |     5 |      0 | medium   |
+| D38 | Numeric probes can narrow to impossible literal key types                                                                                                        | packages/registry/src/getOwn.ts:10 (hasOwnKey)                                                  |    11 |     2 |      0 | medium   |
+| D39 | Equivalent child registrations can change the value when the parent releases                                                                                     | packages/registry/src/extensionRegistry.ts:359 (register)                                       |    11 |     2 |      0 | medium   |
+| D40 | Coverage ignores symbol fields even when their rules say to warn                                                                                                 | packages/registry/src/coverage.ts:50 (lostRulesOf)                                              |    11 |     4 |      0 | low      |
+| D41 | A loss sweep can credit a warning already present on the baseline                                                                                                | packages/registry/src/testing/sweepCoverage.ts:58 (probe)                                       |    11 |     3 |      0 | medium   |
+| D42 | Vocabulary sweeps let inherited properties satisfy loss exemptions                                                                                               | packages/registry/src/testing/sweepCoverage.ts:123 (sweepVocabulary)                            |    11 |     1 |      0 | low      |
+| D43 | A list warning replaces a standalone warning with the same lead                                                                                                  | packages/registry/src/warnings.ts:19 (all)                                                      |    11 |     3 |      0 | low      |
+| D44 | A parent and child disagree on registration order after a queued re-registration                                                                                 | packages/registry/src/extensionRegistry.ts:318 (createRelease)                                  |    12 |     1 |      0 | medium   |
+| D45 | Reading all claims can keep released values alive for the lifetime of the slot                                                                                   | packages/registry/src/claims.ts:66 (createClaims)                                               |    12 |     1 |      0 | low      |
+| D46 | A codec loss rule can report an inherited field omitted by the writer                                                                                            | packages/registry/src/coverage.ts:60 (lossesOf)                                                 |    12 |     1 |      0 | low      |
+| D47 | A registration made in a parent change listener can attach to a displaced hold                                                                                   | packages/registry/src/extensionRegistry.ts:353 (register)                                       |    13 |     2 |      0 | medium   |
+| D48 | Canonically equivalent Greek text can fold to different search keys                                                                                              | packages/registry/src/match.ts:34 (foldText)                                                    |    13 |     2 |      0 | low      |
+| D49 | The coverage sweep accepts a field declared lost that the codec actually writes                                                                                  | packages/registry/src/testing/sweepCoverage.ts:56 (probe)                                       |    13 |     1 |      0 | medium   |
+| D50 | The vocabulary sweep can flag configured unknown-key filtering as a fault                                                                                        | packages/registry/src/testing/sweepCoverage.ts:129 (sweepVocabulary)                            |    13 |     2 |      0 | low      |
+| D51 | A reader's loss predicate cannot see a present key whose value is undefined                                                                                      | packages/registry/src/coverage.ts:144 (bagOf)                                                   |    14 |     1 |      0 | low      |
+| D52 | The finite-number type guard excludes every number on its false branch, though NaN and infinities reach it                                                       | packages/registry/src/isFiniteNumber.ts:3 (isFiniteNumber)                                      |    14 |     1 |      0 | medium   |
+| D53 | Case-insensitive search misses Greek letter variants that should fold together                                                                                   | packages/registry/src/match.ts:33 (foldText)                                                    |    14 |     2 |      0 | low      |
+| D54 | The vocabulary sweep can use a declared key as its supposedly unknown probe key                                                                                  | packages/registry/src/testing/sweepCoverage.ts:129 (sweepVocabulary)                            |    14 |     1 |      0 | low      |
+| D55 | Comparing an array with itself bypasses the caller's element comparator                                                                                          | packages/registry/src/sameList.ts:12 (sameList)                                                 |    14 |     1 |      0 | low      |
+| D56 | An empty stack changes identity without a registry change                                                                                                        | packages/registry/src/reflectable.ts:251 (release)                                              |    15 |     1 |      0 | low      |
