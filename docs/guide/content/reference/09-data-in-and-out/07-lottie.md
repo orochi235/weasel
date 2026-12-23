@@ -177,8 +177,8 @@ A fill with `r: 2` is even-odd.
 parameters of one built shape, that move apart are keyed wherever any of them is. A span keeps one easing where that
 says exactly what each does: they share it, and the outline runs straight between its ends, as it does for a
 position, an ellipse's or a rectangle's size, and a corner radius its size does not cap. Any other span is keyed at
-every whole frame, straight between frames, with a warning. A hold, or two keys at one time, stays a jump. Keys with different vertex
-counts cannot morph and jump halfway, warned.
+every whole frame, straight between frames, with a warning. A hold, or two keys at one time, stays a jump. A key cannot morph from
+one with another vertex count, or from an open path to a closed one, and jumps halfway, warned unless it is held.
 
 ### Paints
 

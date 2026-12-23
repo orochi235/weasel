@@ -4,8 +4,9 @@
  * lottie-web's does. Every segment is a cubic, so two outlines of one vertex count interpolate.
  */
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { pathPartsOf, sameCommands } from '@weasel-js/svg/internal';
 import { flattened, vectorLaneOf } from './flatten';
-import { readProp, readScalar, readVector, type Ease, type Prop } from './keys';
+import { HOLD, readProp, readScalar, readVector, type Ease, type Prop } from './keys';
 import type { ReadCtx } from './context';
 import type { RawBuilt, RawEllipse, RawPath, RawProp, RawRect, RawStar } from './json';
 
@@ -170,14 +171,15 @@ function builtOutline(item: RawBuilt, ctx: ReadCtx, what: string): Outline {
   const placed = rows.map(({ t, values, ease }) => ({ t, v: named(values), ease }));
   build.rounded = item.ty === 'rc' && [rest, ...placed.map((r) => r.v)].some((v) => cornerOf(v.s, v.r[0]) !== 0);
   const keys = placed.map(({ t, v, ease }) => ({ t, value: builtD(item.ty, v, build), ease }));
-  warnUnmorphable(keys.map((k) => k.value), ctx, what);
+  warnUnmorphable(keys, ctx, what);
   return { rest: builtD(item.ty, rest, build), keys };
 }
 
-/** Warns where outlines `ds`, the keys of one shape, differ in vertex count, which cannot morph. */
-function warnUnmorphable(ds: readonly string[], ctx: ReadCtx, what: string): void {
-  const counts = new Set(ds.map((d) => (d.match(/C/g) ?? []).length));
-  if (counts.size > 1) ctx.warn(`${what}'s keys have different vertex counts, so it jumps between them halfway rather than morphing`);
+/** Warns where one of `keys` cannot morph from the key before it: their commands differ, by a vertex or by the close. */
+function warnUnmorphable(keys: NonNullable<Outline['keys']>, ctx: ReadCtx, what: string): void {
+  const parts = keys.map((k) => pathPartsOf(k.value));
+  if (keys.every((k, n) => n === 0 || k.ease === HOLD || k.t === keys[n - 1].t || sameCommands(parts[n - 1], parts[n]))) return;
+  ctx.warn(`${what}'s keys differ in vertex count, or one is closed and another open, so it jumps between them halfway rather than morphing`);
 }
 
 /** A path (`sh`) item's outline: its bezier, or its keyed beziers. */
@@ -185,8 +187,9 @@ function pathOutline(item: RawPath, ctx: ReadCtx, what: string): Outline | null 
   const prop = readProp<string>(item.ks, '', pathData, ctx, what);
   if (!prop.rest) return null;
   if (!prop.keys) return { rest: prop.rest };
-  warnUnmorphable(prop.keys.map((k) => k.value), ctx, what);
-  return { rest: prop.rest, keys: prop.keys.map((k) => ({ t: k.t, value: k.value, ease: k.ease[0] })) };
+  const keys = prop.keys.map((k) => ({ t: k.t, value: k.value, ease: k.ease[0] }));
+  warnUnmorphable(keys, ctx, what);
+  return { rest: prop.rest, keys };
 }
 
 /** The outline of shape item `item`, or null where it has none. */

@@ -252,6 +252,15 @@ describe('readLottie', () => {
     });
   });
 
+  it('says a path jumps where a key is closed and the next open, and not where the first is held until the next', () => {
+    const path = (c: boolean, n: number) => [{ c, v: [[0, 0], [20, 0], [20, 20], [0, 20]].slice(0, n), i: Array(n).fill([0, 0]), o: Array(n).fill([0, 0]) }];
+    const warned = (h: number) => readLottie(anim([shapeLayer({
+      shapes: [{ ty: 'sh', ks: { a: 1, k: [{ t: 0, s: path(true, 3), h }, { t: 30, s: path(false, 4) }] } }, shapeLayer({}).shapes[1]],
+    })])).warnings;
+    expect(warned(0)).toEqual([expect.stringMatching(/one is closed and another open, so it jumps/)]);
+    expect(warned(1)).toEqual([]);
+  });
+
   it('records no moving transform for a group that draws nothing', () => {
     const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
     const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };
