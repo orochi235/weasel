@@ -56,6 +56,17 @@ describe('weighScope', () => {
     expect(members[1]!.weight).toBe(1);
   });
 
+  it('weighs more alternatives than a call takes arguments', () => {
+    const selectors = Array.from({ length: 18 }, (_, i) => `s${i}`);
+    const nested = selectors.reduce<unknown>((inner, by) => ({ $by: by, $in: {}, [PREF_ELSE]: inner }), 4);
+    const evenly = (share: number) => Object.fromEntries(selectors.map((by) => [by, { a: share, b: share }]));
+    for (const share of [1, 1e200]) {
+      const members = weighScope(nested, evenly(share), 0);
+      expect(members).toHaveLength(2 ** 18);
+      expect(members[0]).toEqual({ value: 4, weight: 1 });
+    }
+  });
+
   it('reads an option the scope has no member for as the absent value', () => {
     expect(weighScope({ $by: MODE, $in: { dark: 4 } }, selectionWeights({ [MODE]: 'light' }), 99)).toEqual([{ value: 99, weight: 1 }]);
   });

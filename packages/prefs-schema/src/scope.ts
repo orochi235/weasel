@@ -157,6 +157,9 @@ export function weighScope(
   return values.map((value, i) => ({ value, weight: weightAt(i) }));
 }
 
+/** The greatest of `of`. `Math.max(...of)` throws past the engine's argument limit, which nested selectors reach. */
+const greatest = (of: readonly number[]): number => of.reduce((most, each) => Math.max(most, each), -Infinity);
+
 /**
  * Each alternative's weight scaled to the heaviest: its product divided by the heaviest's, or, where a product
  * overflowed or underflowed, from its log. An infinite weight stays infinite, and the finite ones beside it weigh
@@ -164,10 +167,10 @@ export function weighScope(
  */
 function scaled(products: readonly number[], logs: readonly number[]): (i: number) => number {
   if (products.every((p) => p > 0 && p < Infinity)) {
-    const most = Math.max(...products);
+    const most = greatest(products);
     return (i) => products[i]! / most;
   }
-  const most = Math.max(...logs);
+  const most = greatest(logs);
   return (i) => (most === Infinity ? (logs[i] === Infinity ? Infinity : 0) : Math.exp(logs[i]! - most));
 }
 
