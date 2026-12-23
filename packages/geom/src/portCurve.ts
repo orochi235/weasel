@@ -19,11 +19,14 @@ export const PORT_REACH = 0.4;
 /**
  * `[c1, c2]` for the cubic from `a` to `b`.
  *
- * A null normal falls back to a plain lerp along the chord, which is what makes
- * an unported waypoint curve smoothly instead of kinking. The two ends are not
- * symmetric: `outNormal` points the way the curve departs, while `inNormal`
- * points out of the receiving port, so `c2` is pushed *along* it to arrive
- * against it.
+ * A null normal falls back to a plain lerp along the chord, so that end's tangent
+ * is its own leg's direction. Two legs that turn at an unported waypoint therefore
+ * kink there; for a smooth join, give the leg out of it a unit tangent as
+ * `outNormal` and the leg into it that tangent's negative as `inNormal`.
+ *
+ * The two ends are not symmetric: `outNormal` points the way the curve departs,
+ * while `inNormal` points out of the receiving port, so `c2` is pushed *along* it
+ * to arrive against it.
  */
 export function portControls(
   a: readonly number[],
