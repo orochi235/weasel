@@ -136,11 +136,12 @@ export function captureBox(
   const rotation = framed?.rotation ?? 0;
   const transform = framed?.transform;
 
-  const fixedLocal = fixedCornerOf(bounds, anchor);
-  const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
   const extents = boxExtents(starts, bounds, lone);
+  const ink = outsetBox({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, extents);
+  const fixedLocal = fixedCornerOf(ink, anchor);
+  const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
   return {
-    box: { bounds, anchor, rotation, transform, fixedWorld, extents },
+    box: { bounds, ink, anchor, rotation, transform, fixedWorld, extents },
     ruleOrigin: outsetBox(framed ?? bounds, extents),
   };
 }

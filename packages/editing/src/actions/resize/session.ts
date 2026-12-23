@@ -20,12 +20,14 @@ export interface ResizeBox {
   readonly rotation: number;
   /** A lone target's `transform`; none for a group. */
   readonly transform?: PoseLinear;
-  /** World position of the corner opposite the dragged one, which a resize
-   *  in a turned or skewed frame pins. */
+  /** `bounds` with its ink, in its own frame: the box the handles sit on, which
+   *  the drag moves the edges of. */
+  readonly ink: Bounds;
+  /** World position of the corner of `ink` opposite the dragged one, which a
+   *  resize in a turned or skewed frame pins. */
   readonly fixedWorld: { x: number; y: number };
-  /** How far the ink reaches past `bounds` in its own frame. The handles sit
-   *  on `bounds` grown by it, and the constraints see that box; the stroke
-   *  does not scale, so the same extents come off whatever box they return. */
+  /** How far the ink reaches past `bounds` in its own frame. The stroke does
+   *  not scale, so the same extents come off whatever box `ink` is taken to. */
   readonly extents: InkExtents;
 }
 
