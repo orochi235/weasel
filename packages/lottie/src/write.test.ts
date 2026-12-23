@@ -283,6 +283,13 @@ describe('writeLottie', () => {
     expect(warnings).toEqual(['a.stroke-width moves stroke-width, which Lottie cannot animate on a path; it is skipped']);
   });
 
+  it('skips trim tracks with a stroke it does not write, saying so', () => {
+    const warnings: string[] = [];
+    const paint = { kind: 'gradient', paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [], units: 'world' } };
+    writeLottie([path('a', 'M0 0 L10 0 L10 10 Z', { stroke: { paint, width: 2 } } as Partial<SvgNode>)], clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toContain("#a's trim tracks move a stroke this writer does not write; they are skipped");
+  });
+
   it('writes no layer for a path its transform flattens, whatever its stroke', () => {
     const under = (transform: Affine, width: number | { px: number }): SvgNode =>
       ({ kind: 'group', transform, children: [path('a', 'M0 0 L10 0 L10 10 Z', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width } } as Partial<SvgNode>)] });

@@ -228,7 +228,9 @@ function layerOf(leaf: Leaf, tracks: Map<string, PlannedTrack>, ctx: { fps: numb
   const tr: LottieShapeItem = leaf.placed ?? { ty: 'tr', ...transformOf([0, 0], held(100)) };
   const start = tracks.get('trim.start');
   const end = tracks.get('trim.end');
-  if (!node.stroke && (start || end)) warn(strokelessTrimWarning(label));
+  if (!stroke && (start || end)) {
+    warn(node.stroke ? `${label}'s trim tracks move a stroke this writer does not write; they are skipped` : strokelessTrimWarning(label));
+  }
   const groups: LottieGroup[] = [];
   if (stroke && (start || end || node.stroke?.trim)) {
     const rest = trimEdgesOf(node);
