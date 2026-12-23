@@ -103,3 +103,11 @@ describe('contours that bound no edge of the fill', () => {
     expect(polygonIntersectsPath(corners(around), twin, { filled: false })).toBe(true);
   });
 });
+
+it('backwards rectangles use normalized bounds', () => {
+  const box = { x: 12, y: 2, width: -4, height: 4 };
+  for (const path of [{ kind: 'rect', x: 0, y: 0, width: 10, height: 10 } as const, pathFromD('M0 0H10V10H0Z')]) {
+    expect(pathIntersectsRect(path, box)).toBe(true);
+    expect(pathContainsRect(path, box)).toBe(false);
+  }
+});

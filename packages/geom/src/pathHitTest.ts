@@ -13,7 +13,7 @@
  */
 
 import { pointSegmentDistance2 } from './points2';
-import { rectsIntersect, type Rect, rectContainsPoint } from './box';
+import { rectBetween, rectsIntersect, type Rect, rectContainsPoint } from './box';
 import type { Path, PolygonPath } from './path';
 import type { CurveSpan } from './along/curvePosition';
 import { closedSubpaths, flatSubpaths, regionSubpaths, type FlatSubpaths } from './pathSubpaths';
@@ -198,6 +198,7 @@ function rectMeets(rect: Rect, q: HitRegion): boolean {
 
 /** Returns true if `rect` lies entirely within `path`'s fill, edges included. */
 export function pathContainsRect(path: Path, rect: Rect, opts: PathHitTestOptions = {}): boolean {
+  if (rect.width < 0 || rect.height < 0) rect = rectBetween(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
   if (path.kind === 'rect') {
     return (
       rect.x >= path.x &&
@@ -211,6 +212,7 @@ export function pathContainsRect(path: Path, rect: Rect, opts: PathHitTestOption
 
 /** Returns true if `rect` shares any point with `path`: its fill, or an open subpath's line. */
 export function pathIntersectsRect(path: Path, rect: Rect, opts: PathHitTestOptions = {}): boolean {
+  if (rect.width < 0 || rect.height < 0) rect = rectBetween(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
   if (path.kind === 'rect') return rectsIntersect(path, rect);
   return fillMeets(path, rectRegion(rect), opts);
 }
