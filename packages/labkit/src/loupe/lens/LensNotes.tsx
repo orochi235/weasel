@@ -1,7 +1,8 @@
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-const ReasonHostContext = createContext<HTMLElement | null>(null);
+/** Where a {@link LensReason} below writes: the notes' own row, or null where no notes are above. */
+export const ReasonHostContext = createContext<HTMLElement | null>(null);
 
 /** Lays out what a lens writes across the top of its interior: a source's {@link LensReason}, then `readouts`. */
 export function LensNotes({ readouts, children }: { readouts: ReactNode; children: ReactNode }) {
