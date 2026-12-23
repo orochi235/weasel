@@ -113,7 +113,7 @@ export { matchSpec, matchModifiers, matchKey, matchKeyEvent, matchTarget, matchP
 export { CHORD_MODIFIERS, chordKey, codeLetter } from './ui/keyLetter';
 export { fieldChord, typedWithAltGraph } from './ui/fieldChord';
 export type { ChordSource } from './ui/keyLetter';
-export { mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
+export { ingestTypesMeet, mimeEssence, mimeMatchesGlob, matchIngestTypes, UNKNOWN_MIME } from './ui/ingestTypes';
 export type { PhaseContext, TargetSpecForm } from './ui/match';
 export { isApplePlatform, isContextPress, modHeld, modKey } from './ui/platform';
 export { historyKey } from './ui/historyKey';

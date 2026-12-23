@@ -4,7 +4,7 @@ import type { ActiveMode } from '@weasel-js/modes';
 import { specificity } from '@weasel-js/gestures';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
-import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, viewsTie, type Platform } from './conflictKeys';
+import { argKeysOf, chordArgsOf, modifierTieKeys, phasesTie, PLATFORMS, rulesCanHoldTogether, modifiersOf, sameOutcome, shiftArgsOf, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { heldModifierOf, withHeldModifier } from '../../../contributions/heldModifier';
 
@@ -87,7 +87,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   };
   // A binding of a gated action outranks every ungated one of its tier while its rule holds (`preferContextual`).
   const gated = (e: RegistryEntry): boolean => actionRules?.has(e.actionId) === true;
-  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f)
+  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f) && typesMeet(e, f)
     && gated(e) === gated(f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.

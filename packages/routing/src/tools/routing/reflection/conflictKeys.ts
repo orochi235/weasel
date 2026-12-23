@@ -1,4 +1,4 @@
-import { CHORD_MODIFIERS, chordCodesFor, codeLetter, parseTargetSpec, usLayoutCharsOf, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
+import { CHORD_MODIFIERS, chordCodesFor, codeLetter, ingestTypesMeet, parseTargetSpec, usLayoutCharsOf, type PhaseSpec, type TargetSpec } from '@weasel-js/gestures';
 import { identityKeyOf } from '@weasel-js/registry';
 import type { ParsedModifiers } from '../routeGrammar';
 import { VALID_MOD_NAMES } from '../routeGrammar';
@@ -64,7 +64,7 @@ export function viewsTie(
  *  `code` a key spec names, which fires it whatever key that press types, with the letter or digit that key bears,
  *  which a press of it types on a Latin layout and so meets a spec naming that key. */
 export function argKeysOf(entry: RegistryEntry): readonly string[] {
-  // Any two MIME filters meet: an ingest fires on any one item passing, so one drop of an item for each passes both.
+  // MIME filters share one arg, and `typesMeet` decides whether two meet.
   if ('types' in entry.spec) return [''];
   const alts = entry.argAlternatives;
   const args = alts && alts.length > 0 ? [...new Set(alts.map((a) => a.toLowerCase()))] : [(entry.arg ?? '').toLowerCase()];
@@ -148,6 +148,13 @@ export function phasesTie(e: RegistryEntry, f: RegistryEntry): boolean {
   if (a === undefined || b === undefined) return true;
   const bNeeds = phaseNeedsOf(b, f.ownerId);
   return phaseNeedsOf(a, e.ownerId).some((p) => bNeeds.some((q) => needsMeet(p, q)));
+}
+
+/** Whether one input can pass both bindings' MIME filters. A drop or a paste fires on any one of its items passing,
+ *  so one bringing an item for each passes any two; a carry brings one item, which has to pass both. */
+export function typesMeet(a: RegistryEntry, b: RegistryEntry): boolean {
+  if (a.spec.kind !== 'carry' || b.spec.kind !== 'carry') return true;
+  return ingestTypesMeet(a.spec.types, b.spec.types);
 }
 
 /** Bucket key for an entry's target slot. Predicate targets all render as
