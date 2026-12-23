@@ -14,6 +14,7 @@ import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTa
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
 import { beginDragSnap, snapLanding, snappedDelta, type DragSnap } from '../move/dragSnap';
+import { copiesLocked } from '../lockedWrites';
 import { createEmitter } from '@weasel-js/registry';
 import { startOnPressedBody } from '../move/selectPressedBody';
 import * as coreOps from '@weasel-js/core/ops';
@@ -115,8 +116,9 @@ function placementShift(
 /** The ops making the copies where the drag left them and selecting them;
  *  with a `placement`, each copied root goes under its parent instead, at its
  *  pose there when it has one. `null` when a copy would land in a singular
- *  frame, so the clone refuses whole. */
+ *  frame or, with no placement, against a lock, so the clone refuses whole. */
 function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?: Placement): Op[] | null {
+  if (placement === undefined && copiesLocked(scratch.scene, scratch.ids)) return null;
   const { dx, dy } = scratch.currentDelta;
   const parent = placement?.parentId as NodeId | null | undefined;
   let refused = false;

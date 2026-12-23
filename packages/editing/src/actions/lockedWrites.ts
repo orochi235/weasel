@@ -1,5 +1,5 @@
 import type { NodeId, Op, Scene } from '@weasel-js/core';
-import { writtenBy, commitOps, finishTransformOps } from '@weasel-js/core';
+import { writtenBy, commitOps, finishTransformOps, rootsAmong, subtreeIds } from '@weasel-js/core';
 import { ActionDisabledReason, type ActionDeps } from '@weasel-js/routing';
 
 /** Whether committing `ops` would write the pose or data of a locked node, which the scene's lock guard refuses:
@@ -13,6 +13,17 @@ export function writesLocked(scene: Scene<unknown, string, unknown>, ops: readon
 /** Whether any of `ids` is locked: by its own flag, a group holding it, or its layer. */
 export function anyLocked(scene: Pick<Scene<unknown, string, unknown>, 'isLocked'>, ids: readonly NodeId[]): boolean {
   return typeof scene.isLocked === 'function' && ids.some((id) => scene.isLocked(id));
+}
+
+/** Whether the scene would refuse copies of `ids` for a lock: a copy goes under its source's parent and onto its
+ *  source's layer. A source's own lock is no bar, its copy being locked as it is. */
+export function copiesLocked(scene: Scene<unknown, string, unknown>, ids: readonly string[]): boolean {
+  const locked = new Set<string>(scene.layers.filter((l) => l.locked === true).map((l) => l.id));
+  return rootsAmong(scene, ids).some((root) => {
+    const parent = scene.get(root)?.parent ?? null;
+    return (parent !== null && anyLocked(scene, [parent]))
+      || (locked.size > 0 && subtreeIds(scene, root).some((id) => locked.has(scene.get(id)!.layer)));
+  });
 }
 
 /** `enabled`'s answer for a command that would commit `ops` (ruled 2026-11-09 and 2026-11-10): not applicable when

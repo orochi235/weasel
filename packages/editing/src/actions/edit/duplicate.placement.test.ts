@@ -65,3 +65,39 @@ describe('which copy leads', () => {
   });
 });
 
+describe('copies a lock stands in the way of', () => {
+  const locks: [string, (t: ReturnType<typeof rig>, group: NodeId, child: NodeId) => string][] = [
+    ['the layer of the node', (t, group) => { t.scene.setLayerLocked('main', true); return group; }],
+    ['the layer of something it holds', (t, group) => {
+      t.scene.add({ kind: 'mark', layer: 'top', data: {}, pose: box(0, 0), parent: group });
+      t.scene.setLayerLocked('top', true);
+      return group;
+    }],
+    ['the group it sits in', (t, group, child) => { t.scene.setLocked(group, true); return child; }],
+  ];
+  for (const [name, lock] of locks) {
+    it(`are refused as Locked: ${name}`, () => {
+      const t = rig();
+      const group = t.scene.add({ kind: 'group', layer: 'main', data: {}, pose: box(0, 0) });
+      const child = t.mark(box(0, 0), group);
+      t.select(lock(t, group, child));
+      const before = t.count();
+      expect(duplicateAction.enabled!(t.deps as never)).toBe(ActionDisabledReason.Locked);
+      expect(transformAgainAction.enabled!(t.deps as never)).toBe(ActionDisabledReason.Locked);
+      t.run(duplicateAction);
+      t.run(transformAgainAction);
+      t.clone(20, 5);
+      expect(t.count()).toBe(before);
+    });
+  }
+
+  it('are made of a node locked by its own flag, and locked too', () => {
+    const t = rig();
+    const a = t.mark(box(0, 0));
+    t.scene.setLocked(a, true);
+    t.select(a);
+    expect(duplicateAction.enabled!(t.deps as never)).toBe(true);
+    t.run(duplicateAction);
+    expect(t.node(t.selected()[0]!).locked).toBe(true);
+  });
+});
