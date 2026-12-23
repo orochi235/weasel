@@ -4,6 +4,7 @@ import { targetTransformOf } from 'core/geometry/targetFrame';
 import type { Affordance, AffordanceRegion } from './types';
 import type { ChromeState } from 'core/selection/chromeState';
 import { asNodeId } from 'core/scene/types';
+import { linePath } from '@weasel-js/geom';
 
 const NO_MOD = { alt: false, shift: false, meta: false, ctrl: false };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
@@ -99,6 +100,25 @@ describe('hitAffordanceRegions', () => {
       expect(at(6, 0)).toBe('tr');
       expect(at(0, 6)).toBe('bl');
       expect(at(6, 6)).toBe('br');
+    });
+
+    it('ranks an outline by its nearest point on screen, in the target\'s frame', () => {
+      const line = (targetId: string | null): AffordanceRegion => ({
+        id: 'line', targetId, shape: { kind: 'outline', path: linePath({ x: 0, y: 50 }, { x: 100, y: 50 }), hitRadiusPx: 8 },
+        bind: () => ({}),
+      });
+      const pick = (regions: AffordanceRegion[], x: number, y: number, view = VIEW, s = state()) =>
+        hitAffordanceRegions([affordance('a', regions)], x, y, s, view)?.regionId;
+      const dot = pointRegion('dot', 50, 50);
+      // Off along the line, the line is nearer; off across it by more than along it, a dot set off the line is.
+      expect(pick([dot, line(null)], 54, 51)).toBe('line');
+      expect(pick([pointRegion('dot', 50, 55), line(null)], 50, 54)).toBe('dot');
+      expect(pick([line(null), pointRegion('dot', 50, 55)], 50, 51)).toBe('line');
+      // Turned a quarter about (50, 50) the line runs down x = 50, and 10x on x a world unit there is 10 px.
+      const turned = state({ x: 0, y: 0, width: 100, height: 100, rotation: Math.PI / 2 } as never);
+      const wide = { x: 0, y: 0, scale: { x: 10, y: 1 } };
+      expect(pick([pointRegion('dot', 50, 54), line('t')], 50.5, 50, wide, turned)).toBe('line');
+      expect(pick([pointRegion('dot', 50.5, 53), line('t')], 50.5, 50, wide, turned)).toBe('dot');
     });
 
     it('breaks an exact tie in favor of the later-declared region', () => {

@@ -4,7 +4,10 @@
  */
 
 import type { View } from 'core/viewport/view';
-import { multiply, scale, scaleDelta, screenAngleOf, standoff, strokeHitTest, rectContainsPoint } from '@weasel-js/geom';
+import {
+  multiply, pathDistanceToPoint, rectContainsPoint, scale, scaleDelta, screenAngleOf, standoff, strokeHitTest,
+  transformPath, translate,
+} from '@weasel-js/geom';
 import type { ChromeState } from 'core/selection/chromeState';
 import {
   angleOf, IDENTITY_TARGET, localToWorld, normalToWorld, pxExtentIn, targetTransformOf, worldToLocal,
@@ -55,16 +58,21 @@ export function hitAffordanceRegions(
     const a = affordances[i];
     if (isVisible && !isVisible(a.id)) continue;
     const regions = a.regionsAt ? a.regionsAt(state, wx, wy, view) : a.regions(state);
-    let best: { region: AffordanceRegion; d2: number } | null = null;
+    let best: { region: AffordanceRegion; xf: TargetTransform; d2?: number } | null = null;
     for (let j = 0; j < regions.length; j++) {
       const region = regions[j];
       if (!regionShown(region, isVisible)) continue;
       const xf = transformOf(state, region.targetId);
       if (!hitRegion(region, wx, wy, xf, view)) continue;
+      if (best === null) {
+        best = { region, xf };
+        continue;
+      }
+      best.d2 ??= regionDistance2(best.region, wx, wy, best.xf, view);
       const d2 = regionDistance2(region, wx, wy, xf, view);
       // `<=` so a later-declared region wins an exact tie, preserving the
       // "later is on top" reading of declaration order.
-      if (best === null || d2 <= best.d2) best = { region, d2 };
+      if (d2 <= best.d2) best = { region, xf, d2 };
     }
     if (best) {
       const { cursor } = best.region;
@@ -86,8 +94,9 @@ export function regionShown(region: AffordanceRegion, isVisible: ((id: string) =
   return !isVisible || !region.chromeId || isVisible(region.chromeId);
 }
 
-/** Squared screen distance from the point to a region's representative center,
- *  used only to rank regions that all already contain the point. */
+/** Squared screen distance from the point to a region's center, or to the
+ *  nearest point of an outline, used only to rank regions that all already
+ *  contain the point. */
 function regionDistance2(
   region: AffordanceRegion,
   wx: number,
@@ -96,7 +105,11 @@ function regionDistance2(
   view: View,
 ): number {
   const s = region.shape;
-  if (s.kind === 'outline') return 0;
+  if (s.kind === 'outline') {
+    // Carried to the screen about the pointer, so float32 coordinates keep their precision near it.
+    const toScreen = multiply(scale(view.scale.x, view.scale.y), multiply(translate(-wx, -wy), xf.toWorld));
+    return pathDistanceToPoint(transformPath(s.path, toScreen, { expandCorners: true }), 0, 0) ** 2;
+  }
   const w = s.kind === 'point'
     ? pointRegionAnchor(s, xf, view)
     : s.kind === 'annulus'

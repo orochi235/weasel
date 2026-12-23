@@ -161,7 +161,7 @@ function hitAffordanceRegions(
   does not beat a farther one on a higher.
 - **Within one, the nearest wins.** Regions overlap (the four corners of a small selection all contain one
   press), so among the regions under the point the one whose center is nearest on screen wins, ties going to the
-  later-declared region. An `outline` region counts as distance 0.
+  later-declared region. An `outline` region is as near as the nearest point of its path.
 - **Visible is hittable.** With `isVisible`, an affordance whose `id`, or a region whose `chromeId`, it answers
   `false` for is skipped, the same test paint makes.
 - **`bind` runs once**, on the winning region.
