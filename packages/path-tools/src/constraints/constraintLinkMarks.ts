@@ -11,6 +11,7 @@ import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, t
 import { chromeColorFrom, fromPlane, planeMap, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
 import { PATH_TOOL_COLORS } from '../chromeColors';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
+import { pointsOnScreen } from './constraintMarkPlaces';
 import { brokenConstraintLinks, type BrokenConstraintLink } from './constraintLinks';
 
 /** Id of the broken-link marks' layer and contribution. */
@@ -48,13 +49,10 @@ export function constraintLinkMarks(
   const conflict = new Set([0]);
   return links.flatMap((link) => {
     if (!link.points) return [];
-    const screen = link.points.map((p) => ({
-      ...p,
-      ...toScreen(p),
-      ...(p.inHandle ? { inHandle: toScreen(p.inHandle) } : {}),
-      ...(p.outHandle ? { outHandle: toScreen(p.outHandle) } : {}),
-    }));
-    const out = constraintGlyphs(screen, [link.constraint], conflict, style);
+    const screen = pointsOnScreen(link.points, toScreen);
+    const segment = (a: number, b: number) =>
+      link.segments?.find((s) => s[0] === a && s[1] === b) ?? link.segments?.find((s) => s[0] === b && s[1] === a) ?? null;
+    const out = constraintGlyphs(screen, [link.constraint], conflict, style, null, { segment });
     // Where the link wants its anchor is a world-space question: a stretched view would move a nearest point.
     const want = wanted(link, link.points);
     if (want) {

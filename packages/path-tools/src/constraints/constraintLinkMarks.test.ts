@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
+import { PathBuilder, polygonFromPoints, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION, createScene, type RectPose } from '@weasel-js/core';
 import { brokenConstraintLinks, constraintLinkNode } from './constraintLinks';
 import { constraintLinkMarks, createConstraintLinkMarks } from './constraintLinkMarks';
@@ -29,6 +29,20 @@ describe('broken constraint link marks', () => {
       layer: 'main', nodes: [mid, square], constraint: { kind: 'onPath', anchor: 0, segment: [2, 4] },
     }) as never);
     expect(brokenConstraintLinks(scene).map((l) => l.id)).toEqual([across]);
+  });
+
+  it('marks a curved segment a link measures on its stroke', () => {
+    const { scene } = setup(0);
+    const arch = scene.add({
+      kind: 'mark', layer: 'main', data: {}, pose: new PathBuilder().moveTo(0, 0).curveTo(0, -120, 100, -120, 100, 0).build() as PolygonPath,
+    });
+    const short = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: line(0, 50, 20, 50) });
+    scene.add(constraintLinkNode<unknown>({
+      layer: 'main', nodes: [short, arch], constraint: { kind: 'equalLength', segments: [[0, 1], [2, 3]] },
+    }) as never);
+    const [mark] = constraintLinkMarks(brokenConstraintLinks(scene), (p) => p, STYLE);
+    const ys = [...worldCoords((mark as unknown as { path: PolygonPath }).path)].filter((_, k) => k % 2 === 1);
+    expect(Math.max(...ys.slice(-4))).toBeLessThan(-80);
   });
 
   it('finds only the links that do not hold', () => {

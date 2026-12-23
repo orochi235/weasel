@@ -18,7 +18,9 @@ import {
   constraintAnchors,
   constraintFitsPaths,
   pathAnchorPoints,
+  segmentBetween,
   unsatisfiedPathConstraints,
+  type AnchorPair,
   type ConstraintPoint,
   type PathConstraint,
   type PathLink,
@@ -43,6 +45,7 @@ import {
   type AnyScene,
 } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
+import { segmentsOf } from './constraintMarkLayout';
 import { constraintAxisOf, constraintsOf } from './pathConstraints';
 
 /** What a link node keeps in `data`. */
@@ -247,6 +250,8 @@ export interface BrokenConstraintLink {
   constraint: PathConstraint;
   /** Their anchors one after another in the link's reference frame, as its constraint numbers them; null when one of them has no path. */
   points: ConstraintPoint[] | null;
+  /** The segments its constraint measures that the paths draw, numbered as `points` and in the order their path runs them; the rest are measured straight. */
+  segments?: readonly AnchorPair[];
   /** The node whose plane contains the reference frame of a cross-plane link. */
   referenceNode?: string;
 }
@@ -270,6 +275,19 @@ function pointsInLinkFrame(path: PolygonPath, map: ConstraintProjection | null |
   } : p);
 }
 
+/** The segments `c` measures that one of `paths` draws, numbered over them all. */
+function drawnSegments(paths: readonly PolygonPath[], c: PathConstraint): AnchorPair[] {
+  let base = 0;
+  return paths.flatMap((path) => {
+    const from = base;
+    base += pathAnchorPoints(path).length;
+    return segmentsOf(c).flatMap(([a, b]) => {
+      const s = segmentBetween(path, a - from, b - from);
+      return s ? [[from + s[0], from + s[1]] as const] : [];
+    });
+  });
+}
+
 /** Link node `id` when its constraint does not hold, else null — null too when `id` is no link. */
 export function brokenConstraintLink(scene: AnyScene, id: string, extensions: readonly PathEditExtension[] = []): BrokenConstraintLink | null {
   const link = linkAt({ node: (nid) => scene.get(nid as NodeId) ?? null, dependents: () => [] }, id);
@@ -279,7 +297,7 @@ export function brokenConstraintLink(scene: AnyScene, id: string, extensions: re
   if (present.length !== paths.length) return { ...link, points: null };
   if (linkHolds(present, link.constraint, link.projections)) return null;
   const points = present.flatMap((p, i) => pointsInLinkFrame(p, link.projections?.[i]));
-  return { ...link, points, ...(link.projections ? { referenceNode: link.nodes[0] } : {}) };
+  return { ...link, points, segments: drawnSegments(present, link.constraint), ...(link.projections ? { referenceNode: link.nodes[0] } : {}) };
 }
 
 /** Every link in `scene` whose constraint does not hold. */

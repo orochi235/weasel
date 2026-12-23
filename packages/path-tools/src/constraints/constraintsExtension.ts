@@ -5,8 +5,8 @@
  */
 import { PATH_TOOL_COLORS } from '../chromeColors';
 import {
-  PATH_Z, fillsOpenSubpaths, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedPathConstraints, worldCoords, type PathConstraint,
-  type PolygonPath,
+  PATH_Z, fillsOpenSubpaths, pathAnchorPoints, pathContainsPoint, segmentBetween, solvePathConstraints, unsatisfiedPathConstraints, worldCoords,
+  type ConstraintPoint, type PathConstraint, type PolygonPath,
 } from '@weasel-js/geom';
 import { resolveFill } from '@weasel-js/core';
 import type {
@@ -15,7 +15,7 @@ import type {
 import { deepEqual } from '@weasel-js/registry';
 import { finishLinkedEdit, finishLinkedTransform, registerConstraintLinkShape } from './constraintLinks';
 import { constraintGlyphs, constraintMarkAt, type ConstraintGlyphStyle } from './constraintGlyphs';
-import type { InsideTest } from './constraintMarkLayout';
+import { pointsOnScreen, type InsideTest, type MarkedShape } from './constraintMarkPlaces';
 import { conflictsIn, constrainNodeEdit, constraintAxisOf, constraintsOf, solveNodeConstraints } from './pathConstraints';
 
 /** Owner id of the constraint marks, as `EditAnchorsDep.selectedMark` names them. */
@@ -110,8 +110,6 @@ export function selectedConstraintOf(dep: EditAnchorsDep): number | null {
 
 type ToScreen = (p: { x: number; y: number }) => { x: number; y: number };
 
-const screenPoints = (target: PathEditTarget, toScreen: ToScreen) => pathAnchorPoints(target.path).map(toScreen);
-
 /** Whether a screen point is inside the fill of `target`'s path, carried to the screen by `toScreen`; undefined where
  *  no subpath is closed, by itself or by the fill the node paints, and marks go by the anchors. */
 function screenFillOf({ path, node }: Pick<PathEditTarget, 'path' | 'node'>, toScreen: ToScreen): InsideTest | undefined {
@@ -128,6 +126,15 @@ function screenFillOf({ path, node }: Pick<PathEditTarget, 'path' | 'node'>, toS
   return (p) => pathContainsPoint(shown, p.x, p.y);
 }
 
+/** What the marks on `target` are laid out by: drawing and picking read the same. */
+function markedOn(target: Pick<PathEditTarget, 'path' | 'node'>, toScreen: ToScreen): { points: ConstraintPoint[]; shape: MarkedShape } {
+  const contains = screenFillOf(target, toScreen);
+  return {
+    points: pointsOnScreen(pathAnchorPoints(target.path), toScreen),
+    shape: { segment: (a, b) => segmentBetween(target.path, a, b), ...(contains ? { contains } : {}) },
+  };
+}
+
 /** The constraints extension, its marks drawn in `style`'s colors, and the theme's for one it leaves out. */
 export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> = {}): PathEditExtension {
   registerConstraintLinkShape();
@@ -139,14 +146,15 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
       const colors = {
         stroke: ctx.color(PATH_TOOL_COLORS.constraint), conflictStroke: ctx.color(PATH_TOOL_COLORS.constraintConflict), ...style,
       };
-      const world = pathAnchorPoints(ctx.path);
       const conflicts = conflictsOf(ctx.path, constraints, constraintAxisOf(ctx.node));
-      return constraintGlyphs(world.map(ctx.toScreen), constraints, conflicts, colors, ctx.selected, screenFillOf(ctx, ctx.toScreen));
+      const { points, shape } = markedOn(ctx, ctx.toScreen);
+      return constraintGlyphs(points, constraints, conflicts, colors, ctx.selected, shape);
     },
     markAt(target, toScreen, screen) {
       const constraints = constraintsOf(target.node.data);
       if (constraints.length === 0) return -1;
-      return constraintMarkAt(screenPoints(target, toScreen), constraints, screen, MARK_CLICK_PX, screenFillOf(target, toScreen));
+      const { points, shape } = markedOn(target, toScreen);
+      return constraintMarkAt(points, constraints, screen, MARK_CLICK_PX, shape);
     },
     deleteMark(target, index, store, edit) {
       const current = constraintsOf(target.node.data);
