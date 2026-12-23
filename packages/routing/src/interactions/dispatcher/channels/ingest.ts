@@ -6,7 +6,7 @@
 import { captureDrop, itemTypesFromDataTransfer } from '../../../ingestion/ingestItems';
 import { isNode, type IngestItem } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
-import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { dropPreview } from './dropPreview';
 
@@ -108,7 +108,7 @@ export function ingestInput(core: DispatchCore): {
     if (!dt || !(allowsCopy(dt) || dt.effectAllowed === 'none') || eventTaken(e)) return;
     const failed = (err: unknown) => { console.error('weasel dispatcher: a drop failed', err); };
     let read: Promise<IngestItem[]>;
-    let dropView: string | null;
+    let dropView: SavedRoute;
     let landed: Extract<InputEvent, { kind: 'drop' }>;
     try {
       const drop = captureDrop(dt);
@@ -116,7 +116,7 @@ export function ingestInput(core: DispatchCore): {
       if (!winner) return;
       e.preventDefault();
       takeEvent(e);
-      dropView = core.routedView();
+      dropView = core.saveRoute();
       landed = event;
       read = drop.read();
     } catch (err) {
@@ -124,12 +124,12 @@ export function ingestInput(core: DispatchCore): {
       return;
     }
     void read.then((items) => {
-      // A view closed meanwhile takes the drop with it: its point means nothing to another.
-      if (core.disposed() || items.length === 0 || !core.hasView(dropView)) return;
+      if (core.disposed() || items.length === 0) return;
       // The routed view is whatever moved under the cursor since; the drop
       // runs on the one it landed in, dispatcher and context both.
       const routedNow = core.routedView();
-      core.setRoutedView(dropView);
+      // A view closed meanwhile takes the drop with it: its point means nothing to another.
+      if (!core.restoreRoute(dropView)) return;
       try {
         dispatch({ ...landed, items });
       } finally {

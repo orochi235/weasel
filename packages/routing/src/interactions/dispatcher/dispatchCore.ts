@@ -16,6 +16,15 @@ import type { InputEvent } from './matcher';
 import { isMultiTouchGestureId, isPointerGestureId } from './gestureIds';
 import type { KeymapStack } from '../../keymaps/keymapStack';
 
+/** A view to route to later, and the dispatcher it ran: a view that closes can leave its id to another. */
+export interface SavedRoute {
+  readonly id: string | null;
+  readonly dispatcher: Dispatcher;
+}
+
+/** Whether `a` and `b` are one view, not two that had the same id. */
+export const sameRoute = (a: SavedRoute, b: SavedRoute): boolean => a.id === b.id && a.dispatcher === b.dispatcher;
+
 /** What a channel reads and calls. Every member is a closure over the
  *  hook's effect, so a channel may destructure it. */
 export interface DispatchCore {
@@ -29,12 +38,15 @@ export interface DispatchCore {
    *  gesture, when the routed one runs none: input with no pointer of its own
    *  (a wheel) goes where a live drag is pinned. */
   routeToHeld(): void;
-  /** The routed view's id, and a way to put one back: an event that
-   *  dispatches later runs on the view it landed in. */
+  /** The routed view's id, and a way to put one back before the event at hand is done with. What outlives it goes
+   *  through `saveRoute`. */
   routedView(): string | null;
   setRoutedView(id: string | null): void;
-  /** Whether a view with `id` is still among the targets; the root (`null`) always is. */
-  hasView(id: string | null): boolean;
+  /** The routed view, for an event that dispatches later to run on the view it landed in. */
+  saveRoute(): SavedRoute;
+  /** Route to a saved view. False, and the routing left as it was, once that view has closed, though another has
+   *  its id; the root is always there. */
+  restoreRoute(route: SavedRoute): boolean;
   dispatcherNow(): Dispatcher;
   ctxNow(): DispatcherContext;
   /** Client point to the routed view's world point. */
@@ -254,7 +266,15 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
     },
     routedView: () => routedId,
     setRoutedView: (id) => { routedId = id; },
-    hasView: (id) => id === null || (src.views()?.targets().some((t) => t.id === id) ?? false),
+    saveRoute: () => {
+      const { id, dispatcher } = target();
+      return { id, dispatcher };
+    },
+    restoreRoute: (route) => {
+      if (route.id !== null && !src.views()?.targets().some((t) => sameRoute(t, route))) return false;
+      routedId = route.id;
+      return true;
+    },
     dispatcherNow,
     ctxNow,
     toWorld: (cx, cy) => {

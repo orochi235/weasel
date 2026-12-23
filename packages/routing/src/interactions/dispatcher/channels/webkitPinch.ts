@@ -2,7 +2,7 @@
  * The WebKit trackpad pinch channel: `gesturestart` / `gesturechange` / `gestureend` as `pinch` steps.
  * A gesture event a surface nested inside has taken is left to it, as a right-click is.
  */
-import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
+import { eventTaken, takeEvent, type DispatchCore, type SavedRoute } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { underPointer } from '../underPointer';
 
@@ -18,8 +18,9 @@ const HALTED_STREAM_MS = 250;
 function pinchTarget(core: DispatchCore) {
   const { canvas, routeAt, toWorld, target } = core;
   // The view under the gesture's first sample stays pinned for every step.
-  let pinView: string | null | undefined;
-  const eventOf = (e: Event, scale: number, rotation: number): InputEvent => {
+  let pinView: SavedRoute | undefined;
+  /** One step of the pinch in the pinned view, or null once that view has closed. */
+  const eventOf = (e: Event, scale: number, rotation: number): InputEvent | null => {
     const g = e as Event & {
       clientX?: number; clientY?: number;
       altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean;
@@ -32,9 +33,9 @@ function pinchTarget(core: DispatchCore) {
     const cy = typeof g.clientY === 'number' ? g.clientY : (rect ? rect.top + rect.height / 2 : 0);
     if (pinView === undefined) {
       routeAt(null, cx, cy);
-      pinView = core.routedView();
-    } else {
-      core.setRoutedView(pinView);
+      pinView = core.saveRoute();
+    } else if (!core.restoreRoute(pinView)) {
+      return null;
     }
     const local = core.toViewLocal(cx, cy);
     const hitPoint = toWorld(cx, cy);
@@ -110,7 +111,7 @@ export function webkitPinchInput(core: DispatchCore): {
     // `direction`-filtered bindings cannot match a unit step, so they are
     // resolved per change instead and do not claim the start.
     const probe = target.eventOf(e, 1, 0);
-    if (dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
+    if (probe === null || dispatcherNow().resolveOnly(probe, ctxNow()) === null) return;
     gestureOwners.set(page, live);
     pinchLive = true;
     takeEvent(e);
@@ -137,7 +138,8 @@ export function webkitPinchInput(core: DispatchCore): {
     }
     const owner = gestureOwners.get(page);
     if (owner !== undefined && owner !== live) return;
-    if (dispatch(target.eventOf(e, step, turn)) === 'handled') {
+    const ev = target.eventOf(e, step, turn);
+    if (ev !== null && dispatch(ev) === 'handled') {
       gestureOwners.set(page, live);
       pinchLive = true;
       takeEvent(e);
