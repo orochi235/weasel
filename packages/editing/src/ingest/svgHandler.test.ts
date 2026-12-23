@@ -160,6 +160,15 @@ describe('sniffSvgText', () => {
     expect(sniffSvgText('<!DOCTYPE html>\n<html><body>hi</body></html>')).toBe(false);
   });
 
+  it('skips a DOCTYPE with an internal subset, whose declarations hold their own angle brackets', () => {
+    expect(sniffSvgText(
+      '<?xml version="1.0"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "svg11.dtd" [\n'
+      + '  <!ENTITY st0 "fill:#f00;">\n  <!-- a > in a comment -->\n  <!ENTITY ns "a]b>">\n]>\n<svg xmlns="x">',
+    )).toBe(true);
+    expect(sniffSvgText('<!DOCTYPE svg [ <!ENTITY a "x"> ]>\n<html>')).toBe(false);
+    expect(sniffSvgText('<!DOCTYPE svg [ <!ENTITY a "x"> \n<svg>')).toBe(false);
+  });
+
   it('rejects prose, mid-document mentions, JSON, and near-miss tags', () => {
     expect(sniffSvgText('plain prose')).toBe(false);
     expect(sniffSvgText('prose mentioning <svg> later')).toBe(false);

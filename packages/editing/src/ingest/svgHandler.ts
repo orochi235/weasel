@@ -61,9 +61,9 @@ export function sniffSvgText(text: string): boolean {
       continue;
     }
     // Skipping ANY doctype is safe — a non-SVG doctype's root element fails
-    // the final `<svg` check anyway. No internal-subset (`[...]`) handling.
+    // the final `<svg` check anyway.
     if (/^<!doctype/i.test(t)) {
-      const end = t.indexOf('>');
+      const end = doctypeEnd(t);
       if (end < 0) return false;
       t = t.slice(end + 1);
       continue;
@@ -71,6 +71,32 @@ export function sniffSvgText(text: string): boolean {
     break;
   }
   return /^<svg[\s>/]/i.test(t);
+}
+
+/** The index of the `>` closing the DOCTYPE `t` opens, past quoted literals and an internal subset
+ *  (`[ … ]`, whose declarations hold `>`s of their own); -1 when it never closes. */
+function doctypeEnd(t: string): number {
+  let quote = '';
+  let inSubset = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '[') {
+      inSubset = true;
+    } else if (c === ']') {
+      inSubset = false;
+    } else if (c === '>' && !inSubset) {
+      return i;
+    } else if (inSubset && t.startsWith('<!--', i)) {
+      const close = t.indexOf('-->', i + 4);
+      if (close < 0) return -1;
+      i = close + 2;
+    }
+  }
+  return -1;
 }
 
 const defaultMeasure: Measure = async (file) => {
