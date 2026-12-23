@@ -16,7 +16,7 @@ export {
   rectsEqual, rectsOverlap, rectsCross, rectsIntersect, rectContainsPoint, rectContainsPointHalfOpen, rectBetween, growRect, unionRects,
   type Box, type Rect,
 } from './box';
-export { alignToGrid, snapToPitch, type OutputGrid } from './outputGrid';
+export { alignToGrid, snapToPitch, type AlignedPose, type OutputGrid } from './outputGrid';
 export { PATH_COMMANDS, PATH_M, PATH_L, PATH_C, PATH_Q, PATH_Z, PATH_CMD_LENGTHS, pathCommandCoordCount, forEachSegment, type PathCommandName, type PathCommandCode } from './commands';
 export {
   cubicEvalAt, quadraticEvalAt, elevateQuadraticToCubic, cubicBounds, cubicAxisExtremaTs,

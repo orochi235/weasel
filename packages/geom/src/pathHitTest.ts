@@ -13,7 +13,7 @@
  */
 
 import { pointSegmentDistance2 } from './points2';
-import { rectsIntersect, type Rect, rectContainsPoint } from './box';
+import { rectBetween, rectsIntersect, type Rect, rectContainsPoint } from './box';
 import type { Path, PolygonPath } from './path';
 import type { CurveSpan } from './along/curvePosition';
 import { closedSubpaths, flatSubpaths, regionSubpaths, type FlatSubpaths } from './pathSubpaths';
@@ -23,8 +23,8 @@ import type { Affine } from './affine';
 import type { Point } from './paths/cubicMath';
 import { capsuleWithinPx, isSimilarity, stretchOf, type Linear2 } from './screenBand';
 import { lerp } from './scalar';
-import { type HitRegion, polygonRegion, rectRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
-import { fillRings, fillRingsContain } from './resolvedFill';
+import { type HitRegion, compoundRegion, polygonRegion, rectRegion, segmentEnters, segmentLeaves, segmentMeets } from './hitRegion';
+import { fillRings, fillComponents, resolveFlatFill } from './resolvedFill';
 
 
 /** Options for the path hit-tests. */
@@ -76,8 +76,8 @@ export function pathContainsPoint(
   if (path.kind === 'rect') {
     return rectContainsPoint(path, x, y);
   }
-  let crossings = 0;
   let winding = 0;
+  let rays: { angle: number; change: number }[] | undefined;
   for (const sub of closedSubpaths(path, opts)) {
     const n = sub.length;
     for (let i = 0; i < n; i += 2) {
@@ -85,15 +85,35 @@ export function pathContainsPoint(
       const ay = sub[i + 1], by = sub[j + 1];
       if ((y < ay && y < by) || (y > ay && y > by)) continue;
       const ax = sub[i], bx = sub[j];
-      // On the outline is in the shape, as on a rect's edge is.
-      if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) && (x - ax) * (x - bx) <= 0) return true;
+      if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) && (x - ax) * (x - bx) <= 0) {
+        rays ??= [];
+        addWindingRay(rays, bx - x, by - y, 1);
+        addWindingRay(rays, ax - x, ay - y, -1);
+        continue;
+      }
       if ((ay > y) === (by > y)) continue;
       if (x >= lerp(ax, bx, (y - ay) / (by - ay))) continue;
-      crossings++;
       winding += ay <= y ? 1 : -1;
     }
   }
-  return path.fillRule === 'evenodd' ? (crossings & 1) === 1 : winding !== 0;
+  const filled = (w: number): boolean => path.fillRule === 'evenodd' ? (w & 1) === 1 : w !== 0;
+  if (filled(winding)) return true;
+  if (!rays) return false;
+  // The half-open ray cast starts just above the positive x-axis.
+  rays.sort((a, b) => a.angle - b.angle);
+  for (let i = 0; i < rays.length;) {
+    const angle = rays[i].angle;
+    do winding += rays[i++].change;
+    while (i < rays.length && rays[i].angle === angle);
+    if (filled(winding)) return true;
+  }
+  return false;
+}
+
+function addWindingRay(rays: { angle: number; change: number }[], x: number, y: number, change: number): void {
+  if (x === 0 && y === 0) return;
+  const angle = Math.atan2(y, x);
+  rays.push({ angle: angle > 0 ? angle : angle + 2 * Math.PI, change });
 }
 
 /**
@@ -152,23 +172,24 @@ function anyEdge(runs: Runs, closed: boolean, visit: SegmentVisit): boolean {
 
 const rectRing = (r: Rect): Runs => [rectRegion(r).ring];
 
-/** Whether the region `q` lies wholly in `path`'s fill, boundary included. */
+function regionContains(outer: HitRegion, inner: HitRegion): boolean {
+  const innerEdges = inner.boundaries ?? [inner.ring];
+  if (anyEdge(innerEdges, true, (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by))) return false;
+  const probe = inner.interiorPoint();
+  if (!probe) return true;
+  return outer.inside(probe.x, probe.y) &&
+    !anyEdge(outer.boundaries ?? [outer.ring], true, (ax, ay, bx, by) => segmentEnters(inner, ax, ay, bx, by));
+}
+
+/** Whether the query lies wholly in the resolved fill, boundary included. */
 function fillContains(path: PolygonPath, q: HitRegion, opts: PathHitTestOptions): boolean {
-  const closed = closedSubpaths(path, opts);
-  if (closed.length === 0) return false;
-  const ring = q.ring;
-  for (let i = 0; i < ring.length; i += 2) {
-    if (!pathContainsPoint(path, ring[i], ring[i + 1], opts)) return false;
-  }
-  const enters: SegmentVisit = (ax, ay, bx, by) => segmentEnters(q, ax, ay, bx, by);
-  const inner = q.interiorPoint();
-  // With no contour inside, the region's interior is all filled or all not.
-  if (!anyEdge(closed, true, enters)) return inner === null || pathContainsPoint(path, inner.x, inner.y, opts);
-  // A contour reaching in leaves part unfilled only where it bounds the fill,
-  // which a same-direction contour nested under nonzero does not.
   const rings = fillRings(path, opts);
-  if (anyEdge(rings, true, enters)) return false;
-  return inner === null || fillRingsContain(rings, inner.x, inner.y);
+  if (rings.length === 0) return false;
+  const outer = compoundRegion(rings);
+  const pieces = q.ring.length >= 6 ? resolveFlatFill([q.ring], 'evenodd') : [];
+  return pieces.length
+    ? pieces.every((piece) => regionContains(outer, compoundRegion(piece)))
+    : regionContains(outer, q);
 }
 
 /** Whether the region `q` shares any point with `path`'s fill or with an open subpath's line, which encloses nothing. */
@@ -198,6 +219,7 @@ function rectMeets(rect: Rect, q: HitRegion): boolean {
 
 /** Returns true if `rect` lies entirely within `path`'s fill, edges included. */
 export function pathContainsRect(path: Path, rect: Rect, opts: PathHitTestOptions = {}): boolean {
+  if (rect.width < 0 || rect.height < 0) rect = rectBetween(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
   if (path.kind === 'rect') {
     return (
       rect.x >= path.x &&
@@ -211,6 +233,7 @@ export function pathContainsRect(path: Path, rect: Rect, opts: PathHitTestOption
 
 /** Returns true if `rect` shares any point with `path`: its fill, or an open subpath's line. */
 export function pathIntersectsRect(path: Path, rect: Rect, opts: PathHitTestOptions = {}): boolean {
+  if (rect.width < 0 || rect.height < 0) rect = rectBetween(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
   if (path.kind === 'rect') return rectsIntersect(path, rect);
   return fillMeets(path, rectRegion(rect), opts);
 }
@@ -260,8 +283,13 @@ export function polygonContainsPath(
   const { closed, open } = drawnRuns(path, opts.filled !== false, opts);
   if (closed.length === 0 && open.length === 0) return false;
   const q = polygonRegion(polygon);
-  const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(q, ax, ay, bx, by);
-  return !anyEdge(closed, true, leaves) && !anyEdge(open, false, leaves);
+  const pieces = resolveFlatFill([q.ring], 'evenodd');
+  const outer = pieces.length ? compoundRegion(pieces.flat()) : q;
+  const leaves: SegmentVisit = (ax, ay, bx, by) => segmentLeaves(outer, ax, ay, bx, by);
+  if (anyEdge(open, false, leaves)) return false;
+  if (opts.filled === false) return !anyEdge(closed, true, leaves);
+  if (path.kind === 'rect') return regionContains(outer, rectRegion(path));
+  return fillComponents(path, opts).every((piece) => regionContains(outer, compoundRegion(piece)));
 }
 
 /**

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { splitLoops } from './cutPolyline';
 import { splitPathByPolyline } from './splitBySegment';
 import { PathBuilder } from '../paths/builder';
 import { pathContainsPoint } from '../pathHitTest';
@@ -57,4 +58,44 @@ describe('splitPathByPolyline chords and loops', () => {
     expect(filledBy(pieces, 0.75, 1.445)).toBe(0);
     expect(filledBy(pieces, 0.75, 1.3)).toBe(1);
   });
+});
+
+it('erases backtracking from the knife spine', () => {
+  for (const points of [
+    [P(0, 0), P(10, 0), P(5, 0), P(5, 5)],
+    [P(0, 0), P(3, 0), P(8, 0), P(10, 0), P(5, 0), P(5, 5)],
+  ]) {
+    const split = splitLoops(points);
+    expect(split.loops).toEqual([]);
+    expect(split.spine.slice(-2)).toEqual([P(5, 0), P(5, 5)]);
+  }
+});
+
+it('keeps an interior loop when the remainder of the knife grazes the boundary', () => {
+  const cut = [P(2, 8), P(4, 8), P(3, 6), P(2, 8), P(5, 0), P(6, 2), P(7, 3), P(8, 2), P(9, 3)];
+  expect(splitPathByPolyline(square(0, 0, 10, 10).build(), cut)).toHaveLength(2);
+});
+
+it('rejects a loop crossed by a chord at sampled vertices', () => {
+  const cut = [P(-1, 5), P(4, 5), P(6, 5), P(11, 5), P(11, -1), P(3, -1),
+    P(3, 3), P(7, 3), P(5, 7), P(3, 3)];
+  const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), cut)!;
+  expect(pieces).toHaveLength(2);
+  expect(filledBy(pieces, 5, 6)).toBe(1);
+});
+
+it('cuts a repeated interior ring once in either direction', () => {
+  const start = P(2, 2);
+  const middle = [P(6, 2), P(6, 6), P(2, 6)];
+  for (const repeat of [middle, [...middle].reverse()]) {
+    const cut = [start, ...middle, start, ...repeat, start];
+    const pieces = splitPathByPolyline(square(0, 0, 10, 10).build(), cut)!;
+    expect(pieces).toHaveLength(2);
+    expect(filledBy(pieces, 4, 4)).toBe(1);
+  }
+});
+
+it('starts a chord where the knife leaves a run shared around a corner', () => {
+  const cut = [P(-1, 0), P(10, 0), P(10, 5), P(-1, 5)];
+  expect(splitPathByPolyline(square(0, 0, 10, 10).build(), cut)).toHaveLength(2);
 });

@@ -69,7 +69,7 @@ function flatten(path: PolygonPath, tolerance: number): Flattened {
   const open: number[][] = [];
   const runs: FlatRun[] = [];
   const end = (run: number[], isClosed: boolean): void => {
-    (isClosed ? closed : open).push(run);
+    (isClosed && run.length >= 6 ? closed : open).push(run);
     runs.push({ coords: run, closed: isClosed });
   };
   let sub: number[] = [];
@@ -102,7 +102,7 @@ function flatten(path: PolygonPath, tolerance: number): Flattened {
         );
         break;
       case PATH_Z:
-        if (sub.length >= 4) end(sub, sub.length >= 6);
+        if (sub.length >= 4) end(sub, true);
         sub = [];
         break;
       default:

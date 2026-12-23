@@ -1,3 +1,4 @@
+import { defaultOpenFill, setDefaultOpenFill } from './openFill';
 import { describe, expect, it } from 'vitest';
 import type { Rect } from './box';
 import type { Path } from './path';
@@ -102,4 +103,68 @@ describe('contours that bound no edge of the fill', () => {
     // Their outline is still drawn.
     expect(polygonIntersectsPath(corners(around), twin, { filled: false })).toBe(true);
   });
+});
+
+it('backwards rectangles use normalized bounds', () => {
+  const box = { x: 12, y: 2, width: -4, height: 4 };
+  for (const path of [{ kind: 'rect', x: 0, y: 0, width: 10, height: 10 } as const, pathFromD('M0 0H10V10H0Z')]) {
+    expect(pathIntersectsRect(path, box)).toBe(true);
+    expect(pathContainsRect(path, box)).toBe(false);
+  }
+});
+
+it('collinear line and point marquees hit an open path', () => {
+  const path = pathFromD('M0 0H10');
+  expect(pathIntersectsRect(path, { x: 3, y: 0, width: 4, height: 0 })).toBe(true);
+  expect(pathIntersectsRect(path, { x: 3, y: 0, width: 0, height: 0 })).toBe(true);
+  expect(pathIntersectsPolygon(path, [{ x: 3, y: 0 }, { x: 7, y: 0 }])).toBe(true);
+  expect(pathIntersectsRect(pathFromD('M0 0V10'), { x: 0, y: 3, width: 0, height: 4 })).toBe(true);
+});
+
+it('resolves a cached path using the current default open fill', () => {
+  const path = pathFromD('M0 0H20V20H0Z M3 3H5V5H3Z M12 12V14H14V12');
+  const rect = { x: 2, y: 2, width: 16, height: 16 };
+  const prior = defaultOpenFill();
+  try {
+    setDefaultOpenFill('none');
+    expect(pathContainsRect(path, rect)).toBe(true);
+    setDefaultOpenFill('close');
+    expect(pathContainsRect(path, rect)).toBe(false);
+    setDefaultOpenFill('none');
+    expect(pathContainsRect(path, rect)).toBe(true);
+  } finally {
+    setDefaultOpenFill(prior);
+  }
+});
+
+it('a region crossing the flattened quadratic bulge meets the fill', () => {
+  const path = pathFromD('M0 0Q5 0.625 10 0V-5H0Z');
+  expect(pathIntersectsRect(path, { x: -1, y: 0.2, width: 12, height: 0.2 })).toBe(true);
+});
+
+it('a canceled contour contributes no closed fill', () => {
+  const path = { ...pathFromD('M0 0H10V10H0Z M0 0H10V10H0Z'), fillRule: 'evenodd' as const };
+  expect(pathContainsPoint(path, 0, 5)).toBe(false);
+  expect(pathContainsPoint(path, 0, 0)).toBe(false);
+  expect(pathIntersectsRect(path, { x: -2, y: 4, width: 2, height: 2 })).toBe(false);
+});
+
+it('checks the entire length of a segment for fill containment', () => {
+  const path = { ...pathFromD('M0 0H20V20H0Z M8 8H12V12H8Z'), fillRule: 'evenodd' as const };
+  for (const rect of [{ x: 4, y: 10, width: 12, height: 0 }, { x: 10, y: 4, width: 0, height: 12 }]) {
+    expect(pathContainsRect(path, rect)).toBe(false);
+    expect(pathContainsPolygon(path, corners(rect).filter((_, i) => i === 0 || i === 2))).toBe(false);
+  }
+  expect(pathContainsRect(path, { x: 4, y: 6, width: 12, height: 0 })).toBe(true);
+});
+
+it('checks filled shape interiors against a lasso with a hole', () => {
+  const lasso = [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0], [8, 8],
+    [12, 8], [12, 12], [8, 12], [8, 8], [0, 0]].map(([x, y]) => ({ x, y }));
+  const rect = { kind: 'rect', x: 4, y: 4, width: 12, height: 12 } as const;
+  for (const path of [rect, pathFromD('M4 4H16V16H4Z')]) {
+    expect(polygonContainsPath(lasso, path)).toBe(false);
+    expect(polygonContainsPath(lasso, path, { filled: false })).toBe(true);
+  }
+  expect(polygonContainsPath(lasso, pathFromD('M2 2H6V6H2Z'))).toBe(true);
 });

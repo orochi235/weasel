@@ -1,9 +1,10 @@
 /** The cut polyline itself: where it crosses itself, and the loops it closes inside a path. */
 
+import { polygonRegion, segmentEnters, segmentLeaves, type HitRegion } from '../hitRegion';
 import { polygonContainsPoint } from '../polyline';
 import { nearlyParallel, lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
-import { type Contour, evalSeg, reverseContour, sampleContour, signedArea } from './contourSegments';
+import { type Contour, evalSeg, nearestOnSeg, reverseContour, sampleContour, signedArea } from './contourSegments';
 import { type Crossing, findCrossings } from './cutCrossings';
 import { windingAt, negligibleArea } from './contours';
 
@@ -53,6 +54,15 @@ export function splitLoops(run: Point[]): { spine: Point[]; loops: Point[][] } {
     for (;;) {
       const from = spine[spine.length - 1];
       if (from.x === to.x && from.y === to.y) break;
+      const prior = spine[spine.length - 2];
+      if (prior && onSegment(prior, from, to, true)) {
+        spine.pop();
+        continue;
+      }
+      if (prior && onSegment(to, from, prior, false)) {
+        spine[spine.length - 1] = to;
+        break;
+      }
       const hit = firstReturn(spine, to);
       if (!hit) { spine.push(to); break; }
       if (hit.vertex) {
@@ -145,18 +155,32 @@ export function interiorLoops(cut: Point[], boundaries: Contour[]): Point[][] {
   for (let i = 0; i + 1 < stops.length; i++) {
     const a = stops[i], b = stops[i + 1];
     if (b.s - a.s <= 1e-9) continue;
-    if (windingAt(pointAt(cut, (a.s + b.s) / 2), boundaries) === 0) continue;
     const run = [a.pt];
     for (let v = Math.floor(a.s) + 1; v < b.s; v++) run.push(cut[v]);
     run.push(b.pt);
     for (const loop of splitLoops(distinctPoints(run)).loops) {
+      if (!loopInside(loop, boundaries)) continue;
       const ring = [...loop, loop[0]];
-      if (chords.some((c) => polylinesCross(ring, c)) || rings.some((r) => polylinesCross(ring, r))) continue;
+      const region = polygonRegion(loop);
+      if (chords.some((chord) => conflicts(region, chord, false)) ||
+        rings.some((prior) => conflicts(region, prior, true))) continue;
       rings.push(ring);
       loops.push(loop);
     }
   }
   return loops;
+}
+
+function loopInside(loop: Point[], boundaries: Contour[]): boolean {
+  let inside = false;
+  const edges = boundaries.flat();
+  for (let i = 0; i < loop.length; i++) {
+    const p = evalSeg([loop[i], loop[(i + 1) % loop.length]], 0.5);
+    if (edges.some((edge) => nearestOnSeg(edge, p).distance === 0)) continue;
+    if (windingAt(p, boundaries) === 0) return false;
+    inside = true;
+  }
+  return inside;
 }
 
 /**
@@ -172,8 +196,10 @@ export function cutOutLoops(regions: Contour[][], loops: Point[][]): boolean {
     const a = signedArea(ring);
     if (Math.abs(a) <= minArea) continue;
     if (a < 0) ring = reverseContour(ring);
-    const probe = evalSeg(ring[0], 0.5);
-    const at = regions.findIndex((r) => windingAt(probe, r) !== 0);
+    const probe = polygonRegion(loop).interiorPoint();
+    if (!probe) continue;
+    const owners = regions.flatMap((r, i) => loopInside(loop, r) ? [i] : []);
+    const at = owners.length === 1 ? owners[0] : owners.find((i) => windingAt(probe, regions[i]) !== 0) ?? -1;
     if (at < 0) continue;
     const samples = sampleContour(ring);
     const within = (c: Contour): boolean => {
@@ -188,13 +214,15 @@ export function cutOutLoops(regions: Contour[][], loops: Point[][]): boolean {
   return cut;
 }
 
-export function polylinesCross(a: Point[], b: Point[]): boolean {
-  for (let i = 0; i + 1 < a.length; i++) {
-    for (let j = 0; j + 1 < b.length; j++) {
-      if (properCrossing(a[i], a[i + 1], b[j], b[j + 1])) return true;
-    }
+function conflicts(region: HitRegion, line: Point[], closed: boolean): boolean {
+  let inside = false, outside = false;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    inside ||= segmentEnters(region, a.x, a.y, b.x, b.y);
+    outside ||= segmentLeaves(region, a.x, a.y, b.x, b.y);
+    if (inside && outside) return true;
   }
-  return false;
+  return closed && !inside && !outside;
 }
 
 /** Whether polylines `a` and `b` share any point, a touch at a vertex or an end included. */

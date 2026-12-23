@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { alignToGrid, snapToPitch } from './outputGrid';
 
 describe('snapToPitch', () => {
@@ -35,4 +35,10 @@ describe('alignToGrid', () => {
     const once = alignToGrid({ x: 192.13, y: 16.07 }, grid);
     expect(alignToGrid(once, grid)).toEqual(once);
   });
+});
+
+it('widens the coordinates while preserving other pose fields', () => {
+  const aligned = alignToGrid({ x: 1, y: 1, kind: 'mark' } as const, { pitch: 4, origin: { x: 0, y: 0 } });
+  expect(aligned).toEqual({ x: 0, y: 0, kind: 'mark' });
+  expectTypeOf(aligned).toEqualTypeOf<{ readonly x: number; readonly y: number; readonly kind: 'mark' }>();
 });

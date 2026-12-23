@@ -63,7 +63,7 @@ function segmentsMeet(e: { x0: number; y0: number; x1: number; y1: number }, f: 
  * arrangement under the same rule.
  */
 export function resolveRingFill(rings: readonly Ring[], fillRule: PathFillRule): Ring[] | null {
-  if (rings.length < (fillRule === 'evenodd' ? 1 : 2) || !ringsMeet(rings)) return null;
+  if (!ringsMeet(rings)) return null;
   const contour = (ring: Ring): Contour => ring.slice(0, -1).map(([x, y], i) => {
     const [nx, ny] = ring[i + 1];
     return [{ x, y }, { x: nx, y: ny }];

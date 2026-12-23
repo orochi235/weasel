@@ -17,14 +17,18 @@ export function snapToPitch(value: number, pitch: number): number {
   return Math.max(1, Math.round(value / pitch)) * pitch;
 }
 
+/** A pose `alignToGrid` has moved: `P` with `x` and `y` widened to `number`,
+ *  since snapping can change a coordinate typed as a literal. */
+export type AlignedPose<P> = { [K in keyof P]: K extends 'x' | 'y' ? number : P[K] };
+
 /** `pose` moved so its corner sits on the nearest corner of `grid`, size
  *  untouched. A mark a whole number of dots wide then has every edge on a
  *  dot boundary. */
-export function alignToGrid<P extends { x: number; y: number }>(pose: P, grid: OutputGrid): P {
+export function alignToGrid<P extends { x: number; y: number }>(pose: P, grid: OutputGrid): AlignedPose<P> {
   const { pitch, origin } = grid;
   return {
     ...pose,
     x: origin.x + Math.round((pose.x - origin.x) / pitch) * pitch,
     y: origin.y + Math.round((pose.y - origin.y) / pitch) * pitch,
-  };
+  } as AlignedPose<P>;
 }
