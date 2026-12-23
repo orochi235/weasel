@@ -119,6 +119,9 @@ export function frameFor<TPose>(
 
 /** The point an end aims at when it names none: the center of its box on the plane. */
 export function boxCenter<TPose>(frame: LayoutFrame<TPose>, pose: TPose): Vec2 {
-  const b = frame.box(pose);
+  return centerOfBounds(frame.box(pose));
+}
+
+export function centerOfBounds(b: Rect): Vec2 {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }

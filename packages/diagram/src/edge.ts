@@ -27,7 +27,7 @@ import { ANCHOR_DERIVE_POSE, DIAGRAM_ANCHOR, DIAGRAM_CLUSTER, CLUSTER_DERIVE_POS
 import { DIAGRAM_CLUSTER_UPGRADE, upgradeClusterNames } from './clusterUpgrade';
 import { CONTAINER_LAYOUTS } from './containers/layouts';
 import { DIAGRAM_LABEL, LABEL_DERIVE_POSE } from './label';
-import { boxCenter, frameFor } from './layoutFrame';
+import { centerOfBounds, frameFor } from './layoutFrame';
 import { DIAGRAM_OFF_PAGE_TAG, OFF_PAGE_TAG_DERIVE_POSE } from './offPage/tag';
 import { portSitesOf, portsOf, type PortsOptions } from './ports';
 import { selfLoop } from './selfLoop';
@@ -218,10 +218,6 @@ export function edgeRouter<TPose>(
   const portOpts: PortsOptions<TPose> = { frame, ...(opts.read ? { read: opts.read } : {}) };
   const allPorts = (d: DerivedDep<TPose>): Port[] =>
     portsOf(d.node as never, d.pose, portOpts);
-  const standoffOf = (d: DerivedDep<TPose>): number => {
-    const b = frame.box(d.pose);
-    return Math.min(b.width, b.height) / 2;
-  };
 
   return (node, deps) => {
     const edge = diagramEdgeOf(node);
@@ -229,11 +225,12 @@ export function edgeRouter<TPose>(
     const [fromDep, toDep] = deps;
     if (fromDep === undefined || toDep === undefined) return null;
 
+    const fromBox = frame.box(fromDep.pose), toBox = frame.box(toDep.pose);
     const authored = edge.waypoints ?? [];
-    const aims = endAims(boxCenter(frame, fromDep.pose), boxCenter(frame, toDep.pose), authored, edge.route);
+    const aims = endAims(centerOfBounds(fromBox), centerOfBounds(toBox), authored, edge.route);
     const named = edge.from.port !== undefined ? 'from' : edge.to.port !== undefined ? 'to' : null;
     const loop = fromDep.node.id === toDep.node.id && (edge.from.port === undefined || edge.to.port === undefined)
-      ? selfLoop(allPorts(fromDep), opts.selfLoopStandoff ?? standoffOf(fromDep), named === null ? {} : {
+      ? selfLoop(allPorts(fromDep), opts.selfLoopStandoff ?? Math.min(fromBox.width, fromBox.height) / 2, named === null ? {} : {
         [named]: named === 'from'
           ? resolveEnd(edge.from, fromDep, aims.from, portOpts, allPorts)
           : resolveEnd(edge.to, toDep, aims.to, portOpts, allPorts),
@@ -245,7 +242,7 @@ export function edgeRouter<TPose>(
 
     const waypoints = loop !== null && authored.length === 0 ? [loop.via] : authored;
     const { key: routerKey, router } = resolveRouter(edge, opts.routers);
-    const points = router({ from, to, waypoints, route: edge.route, fromBox: frame.box(fromDep.pose), toBox: frame.box(toDep.pose) });
+    const points = router({ from, to, waypoints, route: edge.route, fromBox, toBox });
     const resolved = { from, to, waypoints, points, routerKey, router };
     if (edge.offPage === undefined) return resolved;
     const stubs = [[from.point, stubTip(from, to.point)], [stubTip(to, from.point), to.point]] as const;
