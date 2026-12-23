@@ -55,3 +55,18 @@ describe('snipPathByPolyline at a joint of the cut', () => {
     expect(snipPathByPolyline(p, [P(-5, 0), P(0, 0), P(-3, 0)])).toBeNull();
   });
 });
+
+it('snips a curve join without stepping past a nearby crossing', () => {
+  const path = new PathBuilder().moveTo(-2, -1999.9).quadTo(-1, 0.05, 0, 0).lineTo(1, 1).build();
+  expect(snipPathByPolyline(path, [P(-10, 0), P(0, 0), P(0, 10)])).toHaveLength(3);
+});
+
+it('keeps a stroke on the same side after a shared run around a corner', () => {
+  const cut = [P(0, 0), P(10, 0), P(10, 10)];
+  const points = [P(5, -5), P(5, 0), P(10, 0), P(10, 5), P(15, 5)];
+  for (const run of [points, [...points].reverse()]) {
+    const path = new PathBuilder().moveTo(run[0].x, run[0].y);
+    for (const p of run.slice(1)) path.lineTo(p.x, p.y);
+    expect(snipPathByPolyline(path.build(), cut)).toBeNull();
+  }
+});

@@ -94,3 +94,8 @@ it('cuts a repeated interior ring once in either direction', () => {
     expect(filledBy(pieces, 4, 4)).toBe(1);
   }
 });
+
+it('starts a chord where the knife leaves a run shared around a corner', () => {
+  const cut = [P(-1, 0), P(10, 0), P(10, 5), P(-1, 5)];
+  expect(splitPathByPolyline(square(0, 0, 10, 10).build(), cut)).toHaveLength(2);
+});
