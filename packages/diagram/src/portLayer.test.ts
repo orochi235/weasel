@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createScene, type Scene } from '@weasel-js/core';
-import { createPortLayer, sceneParticipants } from './portLayer';
+import { createPortLayer, sceneParticipants, type ParticipantScene } from './portLayer';
 import {
   PORT_AFFORDANCE_KIND, PORT_LAYER_ID, createPortAffordance, portScratchOf,
 } from './portAffordance';
@@ -25,6 +25,19 @@ describe('sceneParticipants', () => {
     const [first] = [...sceneParticipants(scene)()];
     expect(first!.node.id).toBe(node.id);
     expect(first!.pose.x).toBe(500);
+  });
+});
+
+describe('sceneParticipants on a stand-in', () => {
+  it('iterates a scene with only the members it requires, its stored poses as world poses', () => {
+    const node = { id: 'a', kind: 'mark' as const, data: {}, pose: { x: 10, y: 20, width: 30, height: 40 } };
+    const standIn: ParticipantScene<Rect> = {
+      renderOrderNodes: () => [node],
+      overrides: { read: () => undefined },
+      get: (id) => (id === 'a' ? node : undefined),
+      childrenOf: () => [],
+    };
+    expect([...sceneParticipants(standIn)()].map((p) => p.pose)).toEqual([node.pose]);
   });
 });
 

@@ -5,7 +5,9 @@ import { scenePoseFrame,
   composeAffordanceLayer,
   nodeGates,
   type GatedLayer,
+  type PoseComposition,
   type RenderLayer,
+  type ScrollOffsets,
 } from '@weasel-js/core';
 import {
   PORT_LAYER_ID,
@@ -36,6 +38,10 @@ export interface ParticipantScene<TPose> {
   readonly overrides: { read(id: string): { pose?: TPose } | undefined; getGeneration?(): number };
   /** With `overrides.getGeneration`, what lets the port layer index the ports. */
   getVersion?(): number;
+  /** How a child's pose folds into its parent's. Absent, stored poses are world poses. */
+  readonly composition?: PoseComposition<TPose>;
+  /** The containers' scroll offsets, which move their children where they are painted. */
+  readonly scroll?: ScrollOffsets;
   get(id: string): unknown;
   childrenOf(id: string): readonly string[];
 }
@@ -60,7 +66,8 @@ export function sceneParticipants<TPose>(
 ): ParticipantSource<TPose> & (() => Iterable<ParticipantPose<TPose> & { node: GraphNodeLike }>) {
   const each = function* () {
     const gates = nodeGates(scene as never);
-    const frame = scenePoseFrame(scene as never);
+    // A stand-in's string ids and node shape stand for the scene's branded ones.
+    const frame = scenePoseFrame(scene as unknown as Parameters<typeof scenePoseFrame>[0]);
     for (const node of scene.renderOrderNodes()) {
       const hidden = gates.hidden(node.id);
       const locked = gates.locked(node.id);
