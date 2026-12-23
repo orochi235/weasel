@@ -315,13 +315,78 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     requests[2].d.resolve(sized(512, 512));
     await imageLoadsSettled();
 
+    const renderer = liveRenderer();
     for (let frame = 0; frame < 240; frame++) {
+      renderer.beginFrame();
       getImageBitmap(SVG, { width: 64, height: 64 });
     }
+    renderer.dispose();
     expect(requests[3]?.size).toEqual({ width: 64, height: 64 });
     requests[3].d.resolve(sized(64, 64));
     await imageLoadsSettled();
     expect(getImageBitmap(SVG)).toMatchObject({ width: 64, height: 64 });
+  });
+
+  /** Shrink a 512-pixel SVG to a thumbnail, grow it back, and answer the requests made. */
+  async function regrown(requests: Request[]): Promise<void> {
+    await primeNatural(requests, 512, 512);
+    for (const side of [64, 512]) {
+      getImageBitmap(SVG, { width: side, height: side });
+      requests[requests.length - 1].d.resolve(sized(side, side));
+      await imageLoadsSettled();
+    }
+  }
+
+  it('keeps a raster drawn large once a frame, however many thumbnails the frame draws', async () => {
+    const requests = manualLoader();
+    const renderer = liveRenderer();
+    await regrown(requests);
+    for (let frame = 0; frame < 300; frame++) {
+      renderer.beginFrame();
+      for (let i = 0; i < 200; i++) getImageBitmap(SVG, { width: 64, height: 64 });
+      const drawn = getImageBitmap(SVG, { width: 512, height: 512 })!;
+      renderer.noteDrawn(drawn);
+    }
+    renderer.dispose();
+    expect(requests).toHaveLength(3);
+  });
+
+  it('keeps a raster drawn large when many images land between two frames', async () => {
+    const requests = manualLoader();
+    const renderer = liveRenderer();
+    await regrown(requests);
+    renderer.beginFrame();
+    getImageBitmap(SVG, { width: 512, height: 512 });
+    for (let i = 0; i < 10; i++) {
+      getImageBitmap(`photo-${i}.png`);
+      requests[requests.length - 1].d.resolve(sized(10, 10));
+      await imageLoadsSettled();
+    }
+    renderer.beginFrame();
+    getImageBitmap(SVG, { width: 64, height: 64 });
+    renderer.dispose();
+    expect(requests).toHaveLength(13);
+  });
+
+  it('keeps the raster a still view shows large while another view animates it small', async () => {
+    const requests = manualLoader();
+    const still = liveRenderer();
+    const moving = liveRenderer();
+    await regrown(requests);
+    still.beginFrame();
+    still.noteDrawn(getImageBitmap(SVG, { width: 512, height: 512 })!);
+    const animate = () => {
+      for (let frame = 0; frame < 200; frame++) {
+        moving.beginFrame();
+        moving.noteDrawn(getImageBitmap(SVG, { width: 64, height: 64 })!);
+      }
+    };
+    animate();
+    expect(requests).toHaveLength(3);
+    still.dispose();
+    animate();
+    moving.dispose();
+    expect(requests[3]?.size).toEqual({ width: 64, height: 64 });
   });
 
   it('never asks for more than the pixel ceiling, nor again for the size it holds', async () => {

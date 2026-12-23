@@ -1,4 +1,4 @@
-import { maxImageTextureSide } from '../cache/GLImageCache';
+import { framesBegunSince, markFramesBegun, maxImageTextureSide, type FrameMarks } from '../cache/GLImageCache';
 import type { ImageRasterSize } from './imageCache';
 
 /** One vector raster may hold at most 64MB of RGBA. */
@@ -24,8 +24,8 @@ export interface VectorRaster {
    *  serves every size a source is drawn at, so that request may be a second
    *  consumer the shrink starved; shrinking below it again would loop. */
   floor: number;
-  floorAskedAt: number;
-  smallerReads: number;
+  /** When something last asked for at least `floor`. */
+  floorAskedAt: { pass: number; frames: FrameMarks };
 }
 
 /** The largest scale `natural` may be rasterized at: the texture side and {@link MAX_VECTOR_RASTER_PIXELS}. */
@@ -66,8 +66,7 @@ export function createVectorRaster(
     failed: new Set(),
     missed: new Set(),
     floor: 0,
-    floorAskedAt: 0,
-    smallerReads: 0,
+    floorAskedAt: { pass: 0, frames: new WeakMap() },
   };
 }
 
@@ -94,7 +93,7 @@ export function forgetMissedScales(raster: VectorRaster): boolean {
  *  zooming back and forth across a bucket edge does not re-raster each way. */
 const SHRINK_SLACK = 4;
 const FLOOR_IDLE_PASSES = 8;
-const FLOOR_IDLE_READS = 120;
+const FLOOR_IDLE_FRAMES = 120;
 
 /** The raster scale `drawnAt` calls for: the next power of two at or above the
  *  natural-to-drawn ratio, capped by texture size and the pixel ceiling. */
@@ -104,21 +103,30 @@ function rasterScaleFor(natural: ImageRasterSize, drawnAt: ImageRasterSize): num
   return Math.min(2 ** Math.ceil(Math.log2(need)), scaleCap(natural));
 }
 
+/** Whether nothing has asked for the floor in a while: counted in frames, which many reads in one frame or
+ *  many images landing between two do not advance, or in landings where no renderer is live to begin any. */
+function floorIdle({ floorAskedAt }: VectorRaster, bitmap: ImageBitmap | undefined, budgetPass: number): boolean {
+  const frames = framesBegunSince(floorAskedAt.frames, bitmap);
+  return frames === undefined ? budgetPass - floorAskedAt.pass >= FLOOR_IDLE_PASSES : frames >= FLOOR_IDLE_FRAMES;
+}
+
 export function rasterTarget(
   raster: VectorRaster, drawnAt: ImageRasterSize, bitmap: ImageBitmap | undefined, budgetPass: number,
 ): number | undefined {
   const wanted = rasterScaleFor(raster.natural, drawnAt);
   if (wanted === undefined) return undefined;
 
-  if (wanted >= raster.floor) {
-    raster.floorAskedAt = budgetPass;
-    raster.smallerReads = 0;
-  } else if (++raster.smallerReads >= FLOOR_IDLE_READS || budgetPass - raster.floorAskedAt >= FLOOR_IDLE_PASSES) {
-    raster.floor = 0;
-  }
-
   const grow = wanted > raster.scale;
   if (grow && raster.shrunkTo === raster.scale) raster.floor = Math.max(raster.floor, wanted);
+  if (raster.floor > 0) {
+    if (wanted >= raster.floor) {
+      raster.floorAskedAt.pass = budgetPass;
+      markFramesBegun(raster.floorAskedAt.frames);
+    } else if (floorIdle(raster, bitmap, budgetPass)) {
+      raster.floor = 0;
+    }
+  }
+
   const exceedsSide = bitmap !== undefined && Math.max(bitmap.width, bitmap.height) > maxImageTextureSide();
   const target = grow || exceedsSide ? wanted : Math.max(wanted, raster.floor);
   if (!grow && !exceedsSide && target * SHRINK_SLACK > raster.scale) return undefined;

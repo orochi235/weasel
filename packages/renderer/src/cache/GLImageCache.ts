@@ -65,6 +65,28 @@ export function imageSourceInLatestFrame(key: object): boolean {
   return false;
 }
 
+/** A frame count per renderer, as {@link markFramesBegun} last left it. */
+export type FrameMarks = WeakMap<object, number>;
+
+/** Set `marks` to the frames each live renderer has begun by now. */
+export function markFramesBegun(marks: FrameMarks): void {
+  for (const cache of liveCaches()) cache.markFrame(marks);
+}
+
+/** How many frames have begun since `marks` was set: the fewest any live renderer began whose latest frame drew
+ *  `key`, so one that sits still with it on screen holds the count, or the most any began when none drew it.
+ *  `undefined` when no renderer is live. */
+export function framesBegunSince(marks: FrameMarks, key: object | undefined): number | undefined {
+  let most: number | undefined;
+  let fewestDrawing: number | undefined;
+  for (const cache of liveCaches()) {
+    const begun = cache.framesSince(marks);
+    most = Math.max(most ?? 0, begun);
+    if (key !== undefined && cache.drewInLatestFrame(key)) fewestDrawing = Math.min(fewestDrawing ?? begun, begun);
+  }
+  return fewestDrawing ?? most;
+}
+
 /** The largest texture side every live renderer can hold: the smallest
  *  `MAX_TEXTURE_SIZE` among them, or a conservative default when none is live. */
 export function maxImageTextureSide(): number {
@@ -124,6 +146,12 @@ export class GLImageCache {
   drewInLatestFrame(key: object): boolean {
     return this.drawn.at.get(key) === this.drawn.frame;
   }
+
+  /** Set this renderer's entry in `marks` to the frames it has begun. */
+  markFrame(marks: FrameMarks): void { marks.set(this.drawn, this.drawn.frame); }
+
+  /** The frames begun since {@link markFrame}, or every one for a renderer made since. */
+  framesSince(marks: FrameMarks): number { return this.drawn.frame - (marks.get(this.drawn) ?? 0); }
 
   beginOffscreen(): void { this.offscreenDepth++; }
 
