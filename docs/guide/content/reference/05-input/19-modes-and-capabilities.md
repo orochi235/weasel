@@ -253,6 +253,7 @@ no edit made before `attach`.
 `enterModeOn(machine, modeId, targetId)` puts the machine in `modeId` on `targetId` from wherever it is: already there on that target does
 nothing; any other soft mode, on this target or another, is exited first; an open strict mode keeps its
 transaction and nothing happens. `canEnterModeOn(machine, modeId, targetId)` says whether it would change anything.
+Both throw on an unknown `modeId`, leaving the open mode as it was.
 
 ### Discarding without a journal
 
