@@ -1,9 +1,11 @@
-import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, useMemo } from 'react';
+import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, type SyntheticEvent, useMemo, useRef } from 'react';
 import { mergeRefs } from 'react-aria';
 import s from './InlineRange.module.css';
 import { thumbValue } from './thumbValue';
+import { useRangeDirection } from './rangeDirection';
 import { useRangeEdit, VALUE_KEYS, type RangeEditProps } from './useRangeEdit';
 import type { HoldProps } from '../Disabled';
+import { droppedHeldHandlers } from '../Disabled/heldHandlers';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl } from '../Field/fieldSemantics';
 
@@ -15,8 +17,9 @@ export type InlineRangeProps = Omit<
   value: number;
   min?: number;
   max?: number;
-  /** `value` is only where to draw the thumb, for a field that holds none: an edit that lands on it is still a change, and
-   *  a canceled one calls `onValueCancel` alone, with no value to put back. */
+  /** `value` is only where to draw the thumb, for a field that holds none: an edit that lands on it is still a change,
+   *  a click that leaves the thumb where it is, or a value key that cannot move it (Home at `min`), included, and a
+   *  canceled one calls `onValueCancel` alone, with no value to put back. */
   unset?: boolean;
   /** Paint the track up to the thumb in the accent. Default true; `false` leaves the plain track. */
   fill?: boolean;
@@ -24,7 +27,7 @@ export type InlineRangeProps = Omit<
   marks?: readonly number[];
 };
 
-const MARK = 'linear-gradient(var(--wzl-border-strong), var(--wzl-border-strong))';
+const MARK = 'linear-gradient(var(--wzl-range-mark, var(--wzl-border-strong)), var(--wzl-range-mark, var(--wzl-border-strong)))';
 
 /** Each mark centered where the thumb's center sits at it: `t/2 + f·(W − t)` of the content box, from the side the
  *  range starts on in its direction. */
@@ -37,6 +40,8 @@ function marksStyle(marks: readonly number[]): Record<string, string> {
     '--wzl-range-stop-at': marks.map(place).join(', '),
     // Per layer, since a shorter list repeats over the fill layer `.filled.marks` adds after them.
     '--wzl-range-stop-size': marks.map(() => '1px 75%').join(', '),
+    // On an unfilled range's track, which paints over the box: the track's full height.
+    '--wzl-range-track-stop-size': marks.map(() => '1px 100%').join(', '),
     '--wzl-range-stop-origin': marks.map(() => 'content-box').join(', '),
   };
 }
@@ -46,24 +51,15 @@ const fillAt = (f: number) => `calc(${f * 100}% + ${0.5 - f} * var(--wzl-slider-
 
 const NOOP = () => {};
 
-/** A held range's handlers: none of the caller's press, key or click handlers, from press through release, and the
- *  native thumb kept from moving under a key or a press. */
-const REFUSED = {
-  onInput: undefined,
+/** A held range's own handlers, laid over dropping every one of the caller's but its focus and hover handlers, from
+ *  press through release: the native thumb kept from moving under a key or a press. */
+const HELD = {
   // A handler still, or React warns of a controlled value with none; `useRangeEdit` refuses the edit itself.
   onChange: NOOP,
-  onPointerDown: undefined,
-  onPointerUp: undefined,
-  onPointerCancel: undefined,
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
     if (VALUE_KEYS.has(e.key)) e.preventDefault();
   },
-  onKeyUp: undefined,
   onMouseDown: (e: MouseEvent<HTMLInputElement>) => e.preventDefault(),
-  onMouseUp: undefined,
-  onClick: undefined,
-  onDoubleClick: undefined,
-  onAuxClick: undefined,
 };
 
 /**
@@ -91,10 +87,20 @@ export const InlineRange = forwardRef(function InlineRange(
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
   const thumb = (v: number) => thumbValue(v, min, max, own.step);
   const edit = useRangeEdit(given, hold.callbacks({ onValueInput, onValueChange, onValueCancel }), hold.refuses, thumb, unset);
-  const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
+  const el = useRef<HTMLInputElement>(null);
+  const merged = useMemo(() => mergeRefs(edit.ref, el, ref), [edit.ref, ref]);
+  useRangeDirection(el);
   const value = edit.shown;
-  const named = { ...own, onChange: own.onChange ?? NOOP, ...field };
-  const rest = hold.refuses ? { ...named, ...REFUSED } : named;
+  // A canceled drag the browser drags on, and the `change` after its release, reach none of the caller's handlers.
+  const heard = <E extends SyntheticEvent>(h: ((e: E) => void) | undefined) => h && ((e: E) => {
+    if (!edit.mutes(e.nativeEvent)) h(e);
+  });
+  const named = {
+    ...own, ...field,
+    onInput: heard(own.onInput), onInputCapture: heard(own.onInputCapture),
+    onChange: heard(own.onChange) ?? NOOP, onChangeCapture: heard(own.onChangeCapture),
+  };
+  const rest = hold.refuses ? { ...named, ...droppedHeldHandlers(own, { keys: false }), ...HELD } : named;
   const span = max - min;
   const filled = span > 0 ? ((thumb(value) - min) / span) * 100 : 0;
   const marked = marks !== undefined && marks.length > 0;

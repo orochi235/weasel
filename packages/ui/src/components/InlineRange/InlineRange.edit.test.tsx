@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, useState } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { Disabled } from '../Disabled';
+import { pressedRangeIn } from './pressedRanges';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { InlineRange } from './InlineRange';
 
@@ -203,13 +204,14 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('a drag that loses its pointer capture cancels and lets go', () => {
+  it('a drag whose pointer another element captures cancels and lets go', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();
     const onCancel = vi.fn();
-    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
+    render(<><Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} /><div data-testid="overlay" /></>);
     press();
     slide(9);
+    fireEvent.gotPointerCapture(screen.getByTestId('overlay'), { pointerId: 1 });
     fireEvent.lostPointerCapture(range(), { pointerId: 1 });
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onInput.mock.calls.at(-1)).toEqual([5]);
@@ -219,6 +221,20 @@ describe('InlineRange edit protocol', () => {
     expect(escape).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drag that loses its capture just before its release commits once, at the release', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    render(<Previewing onChange={onChange} onCancel={onCancel} />);
+    press();
+    slide(9);
+    fireEvent.gotPointerCapture(range(), { pointerId: 1 });
+    fireEvent.lostPointerCapture(range(), { pointerId: 1 });
+    release();
+    settle();
+    expect(onChange.mock.calls).toEqual([[9]]);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('a drag released after its capture is let go normally commits', () => {
@@ -338,5 +354,161 @@ describe('InlineRange edit protocol', () => {
     end();
     expect(onChange).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a press', () => {
+    const inDialog = (node: React.ReactNode) => {
+      const outer = vi.fn();
+      render(<div onKeyDown={(e) => outer(e.key)}>{node}</div>);
+      return outer;
+    };
+    function Holdable(props: { held: boolean; onInput?: (n: number) => void; onChange?: (n: number) => void; onCancel?: () => void }) {
+      return (
+        <InlineRange
+          aria-label="Width" min={0} max={20} value={5} readOnly={props.held}
+          onValueInput={props.onInput} onValueChange={props.onChange} onValueCancel={props.onCancel}
+        />
+      );
+    }
+
+    it('with the secondary button is not a drag: no mark, and Escape and the value keys go on', () => {
+      const outer = inDialog(<InlineRange aria-label="Width" min={0} max={20} value={5} onValueChange={() => {}} />);
+      fireEvent.pointerDown(range(), { pointerId: 1, button: 2 });
+      expect(pressedRangeIn(document.body)).toBeNull();
+      expect(fireEvent.keyDown(range(), { key: 'ArrowRight' })).toBe(true);
+      fireEvent.keyDown(range(), { key: 'Escape' });
+      expect(outer).toHaveBeenLastCalledWith('Escape');
+    });
+
+    it.each([
+      ['a held range', <InlineRange key="held" aria-label="Width" min={0} max={20} value={5} readOnly onValueChange={() => {}} />],
+      ['a range with no edit callbacks', <InlineRange key="plain" aria-label="Width" min={0} max={20} value={5} onChange={() => {}} />],
+    ])('on %s leaves Escape to the dialog around it', (_, node) => {
+      const outer = inDialog(node);
+      press();
+      fireEvent.keyDown(range(), { key: 'Escape' });
+      expect(outer).toHaveBeenCalledWith('Escape');
+      release();
+    });
+
+    it('on a held range edits nothing when the hold lifts before its release', () => {
+      const onInput = vi.fn();
+      const onChange = vi.fn();
+      const { rerender } = render(<Holdable held onInput={onInput} onChange={onChange} />);
+      press();
+      expect(pressedRangeIn(document.body)).toBeNull();
+      rerender(<Holdable held={false} onInput={onInput} onChange={onChange} />);
+      slide(9);
+      release();
+      settle();
+      expect(onInput).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('that the range is held under before it moves edits nothing after the hold lifts', () => {
+      const onInput = vi.fn();
+      const onChange = vi.fn();
+      const { rerender } = render(<Holdable held={false} onInput={onInput} onChange={onChange} />);
+      press();
+      rerender(<Holdable held onInput={onInput} onChange={onChange} />);
+      rerender(<Holdable held={false} onInput={onInput} onChange={onChange} />);
+      slide(9);
+      release();
+      settle();
+      expect(onInput).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+      press();
+      slide(12);
+      release();
+      expect(onChange.mock.calls).toEqual([[12]]);
+    });
+
+    it('lost to a window blur lets the next value key step, and drops the pressed mark', () => {
+      const onChange = vi.fn();
+      const onCancel = vi.fn();
+      render(<Previewing onChange={onChange} onCancel={onCancel} />);
+      press();
+      slide(9);
+      fireEvent.blur(window);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(pressedRangeIn(document.body)).toBeNull();
+      slide(11);
+      expect(fireEvent.keyDown(range(), { key: 'ArrowRight' })).toBe(true);
+      fireEvent.input(range(), { target: { value: '6' } });
+      settle();
+      expect(onChange.mock.calls).toEqual([[6]]);
+    });
+
+    it('canceled by Escape refuses the value keys until its release', () => {
+      render(<Previewing onChange={() => {}} />);
+      press();
+      fireEvent.keyDown(range(), { key: 'Escape' });
+      expect(fireEvent.keyDown(range(), { key: 'ArrowRight' })).toBe(false);
+      release();
+      expect(fireEvent.keyDown(range(), { key: 'ArrowRight' })).toBe(true);
+    });
+
+    it('canceled by Escape reaches none of the native input handlers, through its release', () => {
+      const native = { onInput: vi.fn(), onInputCapture: vi.fn(), onChange: vi.fn(), onChangeCapture: vi.fn() };
+      render(<InlineRange aria-label="Width" min={0} max={20} value={5} {...native} onValueCancel={() => {}} />);
+      press();
+      slide(9);
+      const before = Object.values(native).map((fn) => fn.mock.calls.length);
+      fireEvent.keyDown(range(), { key: 'Escape' });
+      slide(12);
+      release();
+      fireEvent.change(range(), { target: { value: '12' } });
+      expect(Object.values(native).map((fn) => fn.mock.calls.length)).toEqual(before);
+      fireEvent.input(range(), { target: { value: '7' } });
+      expect(native.onInput).toHaveBeenCalledTimes(before[0] + 1);
+    });
+  });
+
+  describe('an unset range', () => {
+    const unset = (onChange: (n: number) => void, more: { unset?: boolean; value?: number } = {}) => render(
+      <InlineRange aria-label="Width" min={0} max={20} value={more.value ?? 10} unset={more.unset ?? true} onValueChange={onChange} />,
+    );
+
+    it('commits the drawn value at the click of a press that left the thumb where it was', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      press();
+      release();
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.click(range());
+      expect(onChange.mock.calls).toEqual([[10]]);
+    });
+
+    it('commits once for a tap whose input comes after its release', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      press();
+      release();
+      slide(12);
+      settle();
+      fireEvent.click(range());
+      expect(onChange.mock.calls).toEqual([[12]]);
+    });
+
+    it('commits nothing for a click with no press, or a range that is not unset', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      fireEvent.click(range());
+      expect(onChange).not.toHaveBeenCalled();
+      cleanup();
+      unset(onChange, { unset: false });
+      press();
+      release();
+      fireEvent.click(range());
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits the drawn value for a value key that cannot move the thumb', () => {
+      const onChange = vi.fn();
+      unset(onChange, { value: 0 });
+      fireEvent.keyDown(range(), { key: 'Home' });
+      fireEvent.keyUp(range(), { key: 'Home' });
+      expect(onChange.mock.calls).toEqual([[0]]);
+    });
   });
 });
