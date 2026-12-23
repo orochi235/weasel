@@ -30,7 +30,7 @@ interface ShownData<TData> {
  * Previewed data is shown as the fields it changes from what the node stored
  * when its preview began, laid over what the node stores now: a write made
  * mid-gesture, or its undo, shows through, as it will be kept when the edit
- * commits against the node as it then stands. Data that is not a plain
+ * commits against the node as it then stands, and so does one the handle's data carries. Data that is not a plain
  * object is shown as it is.
  *
  * A handle with `previewHidesSource: false` previews a copy rather than its
@@ -51,7 +51,7 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
     const held = shownData.get(id);
     if (held !== undefined && held.value === value) return held.data;
     const origin = held !== undefined ? held.origin : scene.get(id)?.data;
-    const data = changesOver(origin, value) as (stored: TData) => TData;
+    const data = changesOver(origin, value, scene.get(id)?.data) as (stored: TData) => TData;
     shownData.set(id, { origin, value, data });
     return data;
   };
@@ -81,15 +81,22 @@ export function publishPreviews<TData, TLayer extends string, TPose>(
   };
 }
 
-/** `(stored) => value`'s changes from `origin` laid over `stored`. */
-function changesOver(origin: unknown, value: unknown): (stored: unknown) => unknown {
+const sameField = (a: Fields, b: Fields, key: string): boolean =>
+  Object.hasOwn(a, key) === Object.hasOwn(b, key) && getOwn(a, key) === getOwn(b, key);
+
+/** `(stored) => value`'s changes from `origin` laid over `stored`. A field `value` holds as the node stores it `now` is
+ *  a write made mid-gesture that the handle read back, not one it proposes. */
+function changesOver(origin: unknown, value: unknown, now: unknown): (stored: unknown) => unknown {
   if (!isPlainObject(origin) || !isPlainObject(value)) return () => value;
   const changed = new Set<string>();
+  let readBack = false;
   for (const key of new Set([...Object.keys(origin), ...Object.keys(value)])) {
-    if (Object.hasOwn(origin, key) !== Object.hasOwn(value, key) || getOwn(origin, key) !== getOwn(value, key)) changed.add(key);
+    if (sameField(origin, value, key)) continue;
+    if (now !== origin && isPlainObject(now) && sameField(now, value, key)) readBack = true;
+    else changed.add(key);
   }
   return (stored) => {
-    if (stored === origin || !isPlainObject(stored)) return value;
+    if ((stored === origin && !readBack) || !isPlainObject(stored)) return value;
     const out: Fields = { ...stored };
     for (const key of changed) {
       if (Object.hasOwn(value, key)) setOwn(out, key, getOwn(value, key));
