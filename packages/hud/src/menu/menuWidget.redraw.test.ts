@@ -78,9 +78,8 @@ describe('a HUD menu redrawn while one of its rows is in use', () => {
 
   it('chooses the row pressed when the edit it ends inserts a row above it', () => {
     const wrong = vi.fn(), right = vi.fn(), after = vi.fn();
-    let w: MenuWidget;
     const redrawn = () => [text('name', after), item('new', wrong), item('cut', right)];
-    w = widget([text('name', () => w.setEntries(redrawn())), item('cut', right)]);
+    const w: MenuWidget = widget([text('name', () => w.setEntries(redrawn())), item('cut', right)]);
     type(w, 'Enter', 'x');
     click(w, 1);
     expect(wrong).not.toHaveBeenCalled();
@@ -89,8 +88,7 @@ describe('a HUD menu redrawn while one of its rows is in use', () => {
 
   it('types into the text row pressed when the edit it ends redraws the menu', () => {
     const title = vi.fn();
-    let w: MenuWidget;
-    w = widget([text('name', () => w.setEntries([text('name', () => {}), item('new'), text('title', title)])), text('title', () => {})]);
+    const w: MenuWidget = widget([text('name', () => w.setEntries([text('name', () => {}), item('new'), text('title', title)])), text('title', () => {})]);
     type(w, 'Enter', 'x');
     click(w, 1);
     expect(w.textInput!.read()).toMatchObject({ label: 'title', rect: { y: m.padY + 2 * m.rowHeight } });
@@ -102,8 +100,7 @@ describe('a HUD menu redrawn while one of its rows is in use', () => {
     ['takes the pressed row away', (w: MenuWidget) => w.setEntries([text('name', () => {}), item('other')])],
     ['closes the menu', (w: MenuWidget) => w.dispose()],
   ])('presses nothing when the edit it ends %s', (_, redraw) => {
-    let w: MenuWidget;
-    w = widget([text('name', () => redraw(w)), text('title', () => {})]);
+    const w: MenuWidget = widget([text('name', () => redraw(w)), text('title', () => {})]);
     type(w, 'Enter', 'x');
     click(w, 1);
     expect(w.textInput!.read()).toBeNull();
