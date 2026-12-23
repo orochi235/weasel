@@ -16,7 +16,7 @@ import type { NamespaceMeta } from './namespaceMeta';
 
 export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './animationTypes';
 
-export type { NamespaceMeta, NamespacedContent, NamespacedElement } from './namespaceMeta';
+export type { NamespaceMeta, NamespacedContent, NamespacedElement, NamespacedRef } from './namespaceMeta';
 
 /**
  * 2x3 affine matrix in SVG's `matrix(a b c d e f)` order, mapping
