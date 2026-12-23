@@ -15,8 +15,10 @@ afterAll(() => {
   HTMLCanvasElement.prototype.getContext = realGetContext;
 });
 
-const source = () =>
-  createPixelSource<unknown>({ source: () => document.createElement('canvas'), onFrame: () => {} });
+const source = () => {
+  const canvas = document.createElement('canvas');
+  return createPixelSource<unknown>({ source: () => canvas, onFrame: () => {} });
+};
 const bubble = () => document.querySelector<HTMLElement>('.lk-loupe');
 const hover = (el: HTMLElement) => fireEvent.pointerMove(el, { clientX: 40, clientY: 25 });
 
