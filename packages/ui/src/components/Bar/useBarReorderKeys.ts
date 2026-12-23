@@ -3,7 +3,7 @@ import type { PrefOrder } from '@weasel-js/prefs';
 import { isEditableTarget, ownMatches } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { BAR_IN, BAR_ROOT, BAR_UNIT } from './barOrder';
-import { BAR_LEAD } from './useBarOverflow';
+import { BAR_LEAD } from './barMarks';
 import { containerUnits, grabbedUnit, movedInto, ownUnitAt, ownUnits } from './useBarReorder';
 import { activeNear, focusIsNowhere, rootOf } from '../../focusNear';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';

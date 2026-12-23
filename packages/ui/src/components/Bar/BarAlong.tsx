@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
 import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -9,11 +9,12 @@ import { layoutLength } from '../Along/layoutWidth';
 import { RUN_SLACK, RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
 import { sideAtRun } from './barSide';
-import { barKey, barLead, drawBarItem, inBarMenu, splitBarItems, type LineItem } from './barItems';
+import { barKey, barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { barRoot, type BarLineProps } from './BarLine';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
-import { BarOverflow } from './BarOverflow';
-import { BAR_ITEM, BAR_LEAD, BAR_MORE, fitting } from './useBarOverflow';
+import { BarLane, BarOverflow } from './BarOverflow';
+import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE } from './barMarks';
+import { useBarFold } from './useBarFold';
 import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
@@ -37,6 +38,9 @@ const MORE_KEY = barKey('more');
 const barKeyOf = (child: Element): string | null =>
   child.getAttribute(BAR_ITEM) ?? (child.hasAttribute(BAR_MORE) ? MORE_KEY : child.hasAttribute(BAR_LEAD) ? LEAD_KEY : null);
 
+/** Everything of a curved bar's with a length to read: its children, and the items off its line, in its lane. */
+const measuredOf = (root: HTMLElement): Iterable<Element> => [...root.children, ...root.querySelectorAll(`:scope > [${BAR_LANE}] > *`)];
+
 /**
  * A bar whose items lie along a curved track shape, each centered on its spot and tipped to it, from the shape's own
  * start (its end under `rtl`) and standing upright. Every leaf but an action opens from a button. In `'menu'` mode what does not fit along the
@@ -50,22 +54,14 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const rootRef = useRef<HTMLDivElement>(null);
   const run = useRowRun(rootRef, shape);
   const leading = useBarLead(barLead(props));
-  const lengths = useItemLengths(rootRef, drawnKeys(items, leading != null, menu), barKeyOf);
+  const lengths = useItemLengths(rootRef, drawnKeys(items, leading != null, menu), barKeyOf, measuredOf);
   const gap = useRunGap(rootRef);
 
   const leadLength = leading != null ? (lengths.get(LEAD_KEY) ?? 0) : 0;
   const room = { size: run.length + RUN_SLACK - (leadLength ? leadLength + gap : 0), gap };
-  const kept = menu ? Math.min(items.length, fitting(items.map((item) => item.key), lengths, lengths.get(MORE_KEY) ?? 0, room)) : items.length;
-  const { line, rest } = splitBarItems(items, kept);
-  // Measuring an item it has never seen draws every item; a bar that had folded some keeps its More button meanwhile,
-  // so a menu open from it stays open.
-  const unknown = menu && items.some((item) => !lengths.has(item.key));
-  const [folded, setFolded] = useState(false);
-  useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows what the last measured layout folded
-    if (!unknown) setFolded(rest.length > 0);
-  }, [unknown, rest.length]);
-  const more = rest.length > 0 || (unknown && folded);
+  const fold = useBarFold(items, menu, { sizes: lengths, more: lengths.get(MORE_KEY) ?? 0, room });
+  const { line, rest } = fold;
+  const more = rest.length > 0;
 
   const order = [...(leading != null ? [LEAD_KEY] : []), ...line.map((item) => item.key), ...(more ? [MORE_KEY] : [])];
   const spacerKeys = new Set(line.filter((item) => item.spacer).map((item) => item.key));
@@ -109,9 +105,10 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       {line.map((item, i) => drawBarItem(item, false, place(first + i)))}
       {more && (
         <span className={`${b.cell} ${s.item}`} {...{ [BAR_MORE]: '' }} style={place(order.length - 1).style}>
-          <BarOverflow label={overflowLabel} side={place(order.length - 1).side}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
+          <BarOverflow label={overflowLabel} open={fold.open} onOpenChange={fold.setOpen} side={place(order.length - 1).side}>{rest.map((item) => drawBarItem(inBarMenu(item), true))}</BarOverflow>
         </span>
       )}
+      <BarLane items={fold.lane} vertical={false} />
     </>
   );
 

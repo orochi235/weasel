@@ -7,7 +7,7 @@ import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { BAR_IN, BAR_UNIT, barUnitKey, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
-import { BAR_ITEM, BAR_SPACER } from './useBarOverflow';
+import { BAR_ITEM, BAR_SPACER } from './barMarks';
 import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarGroupProps, type BarItemProps } from './barParts';
 import type { BarProps } from './Bar';
 import s from './Bar.module.css';

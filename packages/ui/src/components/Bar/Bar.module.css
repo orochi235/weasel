@@ -87,8 +87,31 @@
   align-items: center;
 }
 
-.bar[data-orientation='vertical'] > .cell {
+:is(.bar[data-orientation='vertical'], .bar[data-orientation='vertical'] > .lane) > .cell {
   justify-content: center;
+}
+
+/* Items off the line, laid out as on it so their lengths can be read, in a box that takes no room and draws nothing. */
+.lane {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Down a bar an item is as wide as the bar inside its padding, which can set how tall it is. */
+.bar[data-orientation='vertical'] > .lane {
+  flex-direction: column;
+  align-items: stretch;
+  inset-inline-end: 0;
+  inline-size: auto;
+  padding-inline: inherit;
 }
 
 /* Sets a run apart from its neighbors. */
@@ -100,7 +123,7 @@
   background: var(--wzl-border);
 }
 
-.bar[data-orientation='vertical'] > .divider {
+:is(.bar[data-orientation='vertical'], .bar[data-orientation='vertical'] > .lane) > .divider {
   inline-size: auto;
   block-size: 1px;
   margin-block: 0;
@@ -115,7 +138,7 @@
   background: var(--wzl-border);
 }
 
-.bar[data-orientation='vertical'] > .cell > .rule {
+:is(.bar[data-orientation='vertical'], .bar[data-orientation='vertical'] > .lane) > .cell > .rule {
   flex: 1;
   block-size: 1px;
   margin-inline: var(--wzl-space-2);

@@ -2,113 +2,113 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
 import { contentLength, gapPx } from '../Along/layoutWidth';
+import type { LineItem } from './barItems';
+import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, BAR_SPACER } from './barMarks';
+import { useBarFold, type BarFold, type BarLengths } from './useBarFold';
 
-/** Marks a bar's child as one of its items, by key, for {@link useBarOverflow} to measure. */
-export const BAR_ITEM = 'data-bar-item';
-/** Marks an item that only takes up slack, which has no length of its own. */
-export const BAR_SPACER = 'data-bar-spacer';
-/** Marks the bar's child that opens what did not fit. */
-export const BAR_MORE = 'data-bar-more';
-/** Marks the bar's name at the start of its line, which takes room from its items. */
-export const BAR_LEAD = 'data-bar-lead';
+/** A straight bar's lengths as last measured, along the axis it was measured on. */
+interface Measured extends BarLengths {
+  vertical: boolean;
+  /** The lead's, with the gap after it; 0 with none. */
+  lead: number;
+  /** The bar's padding and border. */
+  frame: number;
+}
 
-// A bar's room is a whole number of pixels and its cells are not.
-const SLACK = 0.5;
+const NOTHING: BarLengths = { sizes: new Map(), more: 0, room: { size: 0, gap: 0 } };
+
+/** What {@link useBarOverflow} answers. */
+export interface BarOverflowFit extends BarFold {
+  bar: RefObject<HTMLDivElement | null>;
+  /** The length the bar takes with every item on its line, frame included: what it asks its host for, so that a host
+   *  sized to its content offers it that much and it opens the menu only once squeezed below it. Undefined until every
+   *  item has been measured. */
+  natural: number | undefined;
+  /** The shortest the bar can be and still draw something past its lead: its only item, or the button that opens the
+   *  rest. A host squeezing several bars into one line leaves each this much. Undefined until the first item has been
+   *  measured. */
+  least: number | undefined;
+}
 
 /**
- * How many of a bar's items, from the first, fit along its line beside the
- * button that opens the rest: all of them where the line holds every one.
- * Measured before the first paint, and again when the bar or an item on it
- * changes size. An item off the line keeps the size it last had on it, until it leaves the bar or the bar turns.
+ * Folds the items a straight bar's line has no room for, by {@link useBarFold}. Measured before the first paint, and
+ * again when the bar or an item changes size, those drawn in its lane included. An item in the open menu keeps the size
+ * it last had, until the menu closes, the item leaves, or the bar turns.
  *
- * `natural` is the length the bar takes with every item on its line, frame
- * included: what it asks its host for, so that a host sized to its content
- * offers it that much and it opens the menu only once squeezed below it.
- * Undefined until every item has been measured.
- *
- * `least` is the shortest the bar can be and still draw something past its
- * lead: its only item, or the button that opens the rest. A host squeezing
- * several bars into one line leaves each this much. Undefined until the first
- * item has been measured.
- *
- * `holdMore` says the bar keeps its More button while it draws every item to measure one it has never seen, so a
- * menu open from it stays open.
- *
- * `lead` says whether the bar draws a lead, so that one appearing or leaving measures the line again. `first`
- * is the key of the first item that is a cell, which stands in for the button until it is drawn: a spacer has no
- * length of its own to keep.
+ * `lead` says whether the bar draws a lead, so that one appearing or leaving measures the line again.
  */
-export function useBarOverflow(
-  on: boolean,
-  keys: readonly string[],
-  vertical: boolean,
-  lead = false,
-  first: string | undefined = keys[0],
-): { bar: RefObject<HTMLDivElement | null>; kept: number; holdMore: boolean; natural: number | undefined; least: number | undefined } {
+export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical: boolean, lead = false): BarOverflowFit {
   const bar = useRef<HTMLDivElement | null>(null);
-  const sizes = useRef(new Map<string, number>());
-  const more = useRef(0);
-  const axis = useRef(vertical);
-  const [kept, setKept] = useState(Number.POSITIVE_INFINITY);
-  const [holdMore, setHoldMore] = useState(false);
-  const [natural, setNatural] = useState<number | undefined>(undefined);
-  const [least, setLeast] = useState<number | undefined>(undefined);
-  const signature = compositeKey(keys);
-  const keysRef = useLatest(keys);
+  const [last, setLast] = useState<Measured | null>(null);
+  // A length measured across the line is no length along it.
+  const measured = last?.vertical === vertical ? last : null;
+  const fold = useBarFold(items, on, measured ?? NOTHING);
+  const keys = useLatest(items.map((item) => item.key));
+  const drawn = compositeKey([...items, ...fold.line, ...fold.lane].map((item) => item.key));
   // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
   const el = useCommittedElement(bar);
 
+  // `settled` too: the bar takes its natural length once every item is measured, which gives its line that room.
   useLayoutEffect(() => {
-    // A length measured across the line is no length along it.
-    if (axis.current !== vertical) {
-      axis.current = vertical;
-      sizes.current.clear();
-      more.current = 0;
-    }
     if (!on || el === null) return;
-    // Screen lengths over the bar's untransformed one, so a scaled ancestor leaves items in the frame its room is in.
-    let scale = 1;
-    const along = (node: Element): number => {
-      const box = node.getBoundingClientRect();
-      return (vertical ? box.height : box.width) / scale;
-    };
     const measure = (): void => {
-      const own = el.getBoundingClientRect();
-      const layout = vertical ? el.offsetHeight : el.offsetWidth;
-      const shown = vertical ? own.height : own.width;
-      scale = layout > 0 && shown > 0 ? shown / layout : 1;
-      const held = new Set(keysRef.current);
-      for (const key of sizes.current.keys()) if (!held.has(key)) sizes.current.delete(key);
-      for (const child of el.querySelectorAll(`:scope > [${BAR_ITEM}]`)) sizes.current.set(child.getAttribute(BAR_ITEM)!, child.hasAttribute(BAR_SPACER) ? 0 : along(child));
-      const button = el.querySelector(`:scope > [${BAR_MORE}]`);
-      if (button !== null) more.current = along(button);
-      const room = roomOf(el, vertical);
-      const lead = el.querySelector(`:scope > [${BAR_LEAD}]`);
-      if (lead !== null) room.size -= along(lead) + room.gap;
-      const all = keysRef.current;
-      const fit = fitting(all, sizes.current, more.current, room);
-      setHoldMore(fit === Number.POSITIVE_INFINITY && kept < all.length && all.some((key) => !sizes.current.has(key)));
-      setKept(fit);
-      const line = lineLength(all, sizes.current, room.gap);
-      const lead0 = lead === null ? 0 : along(lead) + (all.length > 0 ? room.gap : 0);
-      const frame = frameOf(el, vertical);
-      setNatural(line === undefined ? undefined : Math.ceil(line + lead0 + frame));
-      const cell = first === undefined ? 0 : sizes.current.get(first);
-      // Until the button has been drawn, the first cell stands in for it.
-      const end = all.length > 1 && more.current > 0 ? more.current : cell;
-      setLeast(end === undefined ? undefined : Math.ceil(end + lead0 + frame));
+      const read = readLine(el, vertical);
+      setLast((prev) => merged(prev?.vertical === vertical ? prev : null, read, keys.current));
     };
     measure();
-    return watchResize([el, ...el.children], measure);
-  }, [on, el, signature, kept, vertical, keysRef, lead, first]);
+    return watchResize([el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)], measure);
+  }, [on, el, drawn, fold.settled, vertical, keys, lead]);
 
-  return { bar, kept: on ? Math.min(kept, keys.length) : keys.length, holdMore: on && holdMore, natural: on ? natural : undefined, least: on ? least : undefined };
+  if (!on || measured === null) return { ...fold, bar, natural: undefined, least: undefined };
+  const { sizes, more, room, lead: ahead, frame } = measured;
+  const line = items.reduce((sum, { key }, i) => sum + (sizes.get(key) ?? 0) + (i > 0 ? room.gap : 0), 0);
+  // Until the button has been drawn, the first cell stands in for it. A spacer has no length of its own to keep.
+  const first = items.find((item) => !item.spacer);
+  const end = items.length > 1 && more > 0 ? more : first ? sizes.get(first.key) : 0;
+  return {
+    ...fold,
+    bar,
+    natural: fold.settled ? Math.ceil(line + ahead + frame) : undefined,
+    least: end === undefined ? undefined : Math.ceil(end + ahead + frame),
+  };
 }
 
-/** The length of `keys` laid end to end `gap` apart, or undefined while one has never been measured. */
-function lineLength(keys: readonly string[], sizes: ReadonlyMap<string, number>, gap: number): number | undefined {
-  if (keys.some((key) => !sizes.has(key))) return undefined;
-  return keys.reduce((sum, key, i) => sum + sizes.get(key)! + (i > 0 ? gap : 0), 0);
+/** What is drawn of the bar at `el` now, on its line and in its lane; `more` undefined while the button is not. */
+type Read = Omit<Measured, 'more'> & { more: number | undefined };
+
+function readLine(el: HTMLElement, vertical: boolean): Read {
+  const own = el.getBoundingClientRect();
+  const layout = vertical ? el.offsetHeight : el.offsetWidth;
+  const shown = vertical ? own.height : own.width;
+  // Screen lengths over the bar's untransformed one, so a scaled ancestor leaves items in the frame its room is in.
+  const scale = layout > 0 && shown > 0 ? shown / layout : 1;
+  const along = (node: Element): number => {
+    const box = node.getBoundingClientRect();
+    return (vertical ? box.height : box.width) / scale;
+  };
+  const sizes = new Map<string, number>();
+  for (const item of el.querySelectorAll(`:scope > [${BAR_ITEM}], :scope > [${BAR_LANE}] > [${BAR_ITEM}]`)) {
+    sizes.set(item.getAttribute(BAR_ITEM)!, item.hasAttribute(BAR_SPACER) ? 0 : along(item));
+  }
+  const button = el.querySelector(`:scope > [${BAR_MORE}]`);
+  const leading = el.querySelector(`:scope > [${BAR_LEAD}]`);
+  const gap = gapPx(el, vertical);
+  const lead = leading === null ? 0 : along(leading) + (sizes.size > 0 || button !== null ? gap : 0);
+  return { vertical, sizes, more: button === null ? undefined : along(button), room: { size: contentLength(el, vertical) - lead, gap }, lead, frame: frameOf(el, vertical) };
+}
+
+/** `read` over what `prev` held of the items in `keys` not drawn now; `prev` itself where nothing changed. */
+function merged(prev: Measured | null, read: Read, keys: readonly string[]): Measured {
+  const sizes = new Map<string, number>();
+  for (const key of keys) {
+    const size = read.sizes.get(key) ?? prev?.sizes.get(key);
+    if (size !== undefined) sizes.set(key, size);
+  }
+  const next: Measured = { ...read, sizes, more: read.more ?? prev?.more ?? 0 };
+  const same = prev !== null && prev.more === next.more && prev.lead === next.lead && prev.frame === next.frame
+    && prev.room.size === next.room.size && prev.room.gap === next.room.gap
+    && prev.sizes.size === sizes.size && [...sizes].every(([key, size]) => prev.sizes.get(key) === size);
+  return same ? prev : next;
 }
 
 /** A bar's padding and border along its line. */
@@ -117,27 +117,4 @@ function frameOf(el: HTMLElement, vertical: boolean): number {
   return vertical
     ? cssPx(style.paddingTop) + cssPx(style.paddingBottom) + cssPx(style.borderTopWidth) + cssPx(style.borderBottomWidth)
     : cssPx(style.paddingLeft) + cssPx(style.paddingRight) + cssPx(style.borderLeftWidth) + cssPx(style.borderRightWidth);
-}
-
-/** The length of a bar's line inside its padding, and the gap between two items on it. */
-export interface BarRoom {
-  size: number;
-  gap: number;
-}
-
-const roomOf = (el: HTMLElement, vertical: boolean): BarRoom => ({ size: contentLength(el, vertical), gap: gapPx(el, vertical) });
-
-/** The count of `keys` that fit in `room`: infinite for all of them, and while one has never been measured. */
-export function fitting(keys: readonly string[], sizes: ReadonlyMap<string, number>, more: number, room: BarRoom): number {
-  if (keys.some((key) => !sizes.has(key))) return Number.POSITIVE_INFINITY;
-  const all = keys.reduce((sum, key, i) => sum + sizes.get(key)! + (i > 0 ? room.gap : 0), 0);
-  if (all <= room.size + SLACK) return Number.POSITIVE_INFINITY;
-  let used = more;
-  let count = 0;
-  for (const key of keys) {
-    used += sizes.get(key)! + room.gap;
-    if (used > room.size + SLACK) break;
-    count++;
-  }
-  return count;
 }
