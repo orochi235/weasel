@@ -81,12 +81,17 @@ export function resamplePathTracked(
   const placements: (PointOrigin | null)[] = [];
   anchors.forEach((sub, s) => {
     const source = sources[s];
-    const point = (index: number, side: 'leaving' | 'arriving') => pointOn(source[index % sub.length], side);
+    const point = (index: number, side: 'leaving' | 'arriving') => {
+      const entry = source[index % sub.length];
+      const p = pointOn(entry, side);
+      return p >= 0 ? p : entry.pen ?? -1;
+    };
+    // Only a start before the first command has neither a stored point nor a pen's.
     const fallback = source.find((entry) => entry.point >= 0)?.point ?? source[0]?.closing ?? -1;
     const keep = (index: number) => {
       const entry = source[index % sub.length];
       held.push(entry);
-      const a = entry.point < 0 ? fallback : entry.point;
+      const a = entry.point >= 0 ? entry.point : entry.pen ?? fallback;
       placements.push(a < 0 ? null : { a, b: a, t: 0, ...(entry.point < 0 ? { made: true } : {}) });
     };
     if (!segmented[s]) {

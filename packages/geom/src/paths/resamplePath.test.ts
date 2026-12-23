@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_L } from '../commands';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { ellipsePath } from './builder';
 import { isAnchorSmooth, pathToAnchors } from './anchors';
@@ -8,6 +8,7 @@ import { pointAlongPath } from './pathAt';
 import { pathDistanceToPoint } from './pathDistance';
 import { arcRun } from './arcRun';
 import { resamplePath, resamplePathTracked } from './resamplePath';
+import { remapPointValues } from './anchorOrigins';
 
 function polygon(d: string): PolygonPath {
   const path = pathFromD(d);
@@ -159,6 +160,13 @@ it.each([
   if (scenario === 'open controls') expect(origins.map((origin) => origin!.a)).toEqual(
     Array.from({ length: source.coords.length / 2 }, (_, i) => i),
   );
+});
+
+it('carries the weight of the moveto a subpath restarts at after a Z', () => {
+  // M0 0 L0 10 Z L100 0: the open line starts at the first subpath's moveto, which no command stores again.
+  const source = { ...polygon('M0 0 L0 10'), commands: Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L), coords: Float32Array.of(0, 0, 0, 10, 100, 0) };
+  const { origins } = resamplePathTracked(source, { spacing: 50 });
+  expect(remapPointValues([10, 20, 30], origins)).toEqual([10, 20, 10, 20, 30]);
 });
 
 it('retains fixed corners beyond the spacing budget', () => {

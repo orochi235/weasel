@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_L } from '../commands';
+import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
@@ -258,5 +258,15 @@ describe('anchors an edit replaces with copies', () => {
   it('trades coincident handles of copies an edit makes itself when it turns them around', () => {
     const cusp = pathFromD('M0 0 C0 5 20 10 10 0 C20 10 0 -5 0 0 Z');
     expect(carried(cusp, (set) => { reverseSubpaths(set); fresh(set, 0); })).toEqual([6, 5, 4, 3, 2, 1, 0]);
+  });
+});
+
+describe('a subpath restarted after a Z with no moveto', () => {
+  it('gives its moved start the point of the moveto the pen sat on', () => {
+    // M0 0 L0 10 Z L100 0: points 0, 1, and 2, the line starting back at point 0.
+    const source: PolygonPath = {
+      ...square(), commands: Uint8Array.of(PATH_M, PATH_L, PATH_Z, PATH_L), coords: Float32Array.of(0, 0, 0, 10, 100, 0),
+    };
+    expect(carried(source, (set) => translateAnchorBy(set, 2, 1, 0))).toEqual([0, 1, 0, 2]);
   });
 });
