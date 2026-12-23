@@ -171,9 +171,10 @@
   padding: 0 var(--wzl-space-4);
 }
 
-/* A width given in the key's style is the width it gets, under the wider kinds' minimums too. */
+/* A width given in the key's style is the width it gets, under the wider kinds' minimums and side padding too. */
 .key[data-sized] {
   min-width: 0;
+  padding-inline: 0;
 }
 
 /* Inverse variant: light face, slightly-darker-than-face border, dark

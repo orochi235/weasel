@@ -56,7 +56,7 @@ export interface KeyCapProps {
   /** Optional inline style. Useful for one-off width overrides (e.g.
    *  building a keyboard-layout where the space bar spans several
    *  standard-key widths); a `width` here overrides the wider kinds'
-   *  minimum width. The component sets no inline styles of its
+   *  minimum width and side padding. The component sets no inline styles of its
    *  own — everything else comes from the CSS module — save one: a key in
    *  a `KeyBank` printing a two-line spelling carries its own
    *  `--key-legend-scale`. */

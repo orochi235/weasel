@@ -26,3 +26,8 @@ test('a right-to-left leader label reads in its own direction', () => {
   };
   expect(at(4)).toBeLessThan(at(0));
 });
+
+test('a key is as wide as its style says, below its kind\'s own padding', () => {
+  const { container } = render(<><KeyCap label="Tab" style={{ width: 16 }} /><KeyCap label="⌘" style={{ width: 16 }} /></>);
+  expect([...container.querySelectorAll('kbd')].map((k) => k.offsetWidth)).toEqual([16, 16]);
+});
