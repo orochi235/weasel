@@ -7,7 +7,7 @@ import { CONSTRAINT_TOLERANCE } from './check';
 import { constraintApplies, type ConstraintPoint } from './points';
 import type { SolveConstraintsOptions } from './solve';
 import { mobilityOf, type Tiers } from './system';
-import { constraintSegments, type AnchorPair, type PathConstraint } from './types';
+import { segmentSlots, type AnchorPair, type PathConstraint } from './types';
 
 /** Radians each collapsed segment is turned by, alternately one way and the other so two that were parallel no longer are. */
 const TURN = 1e-3;
@@ -33,7 +33,7 @@ export function turnedCollapsed(
   const free = (i: number) => mobility[2 * i] > 0;
   const len = (p: readonly ConstraintPoint[], [a, b]: AnchorPair) => Math.hypot(p[b].x - p[a].x, p[b].y - p[a].y);
   const seen = new Set<string>();
-  const segments = collapsed.flatMap((i) => constraintSegments(constraints[i])).filter((s) => {
+  const segments = collapsed.flatMap((i) => segmentSlots(constraints[i]).map(({ segment }) => segment)).filter((s) => {
     const key = `${Math.min(...s)},${Math.max(...s)}`;
     if (seen.has(key) || !(free(s[0]) || free(s[1]))) return false;
     seen.add(key);

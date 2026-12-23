@@ -4,6 +4,7 @@
  */
 
 import type { ConstraintPoint } from './points';
+import { scaleAlong } from './projection';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
 } from './residuals';
@@ -170,8 +171,8 @@ export function buildSystem(  points: readonly ConstraintPoint[],
     if (height === 0) continue;
     const param = c.kind === 'onPath' ? size++ : -1;
     const space = spaceAt(opts.axisAngles?.[i] ?? opts.axisAngle ?? 0);
-    const projection = opts.projections?.[i];
-    rows.push({ c, index: i, at: rowCols.length, param, space: projection ? { ...space, projection } : space });
+    const maps = opts.projections?.[i];
+    rows.push({ c, index: i, at: rowCols.length, param, space: maps ? { ...space, maps } : space });
     const vars = Int32Array.from(coordinatesOf(c, count, param));
     for (let k = 0; k < height; k++) rowCols.push(vars);
   }
@@ -197,13 +198,11 @@ export function settle(  sys: System,
   const r0 = new Float64Array(2);
   for (const row of sys.rows) {
     if (row.c.kind !== 'onPath') continue;
-    y[row.param] = nearestParam(row.c, y, points.length, row.space.projection);
+    y[row.param] = nearestParam(row.c, y, points.length, row.space.maps);
     const a = row.c.anchor;
     if (!held.has(a) || sys.pinned.has(a) || opts.locked?.has(a)) continue;
     writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
-    const scale = row.space.projection?.get(a)?.scale;
-    y[2 * a] -= r0[0] / (scale?.x ?? 1);
-    y[2 * a + 1] -= r0[1] / (scale?.y ?? 1);
+    for (let k = 0; k < 2; k++) y[2 * a + k] -= r0[k] / scaleAlong(row.space.maps?.[0], k);
   }
 
   let r = residualsOf(sys, y);

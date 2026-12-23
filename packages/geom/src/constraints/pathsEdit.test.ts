@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
+import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
 import { constrainPathsEdit, type PathLink } from './pathsEdit';
@@ -215,5 +216,38 @@ describe('constrainPathsEdit', () => {
     expect(Math.hypot(b.x, b.y)).toBeLessThan(0.1);
     const [a] = pathAnchorPoints(r.items[0].path);
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1e-3);
+  });
+
+  it('reads a path listed twice through each place\'s own projection', () => {
+    const shape = poly([0, 0], [10, 0], [5, 40]);
+    const other = poly([100, 0], [110, 5]);
+    const shift = { scale: { x: 1, y: 1 }, offset: { x: -10, y: 0 } };
+    // Anchor 1 seen 10 to the left sits on anchor 0.
+    const link: PathLink = { constraint: { kind: 'coincident', anchors: [0, 4] }, paths: [0, 0], projections: [null, shift] };
+    const edit = drag(shape, 1, 0, 30);
+    const r = constrainPathsEdit([
+      { before: shape, after: edit.path, constraints: [], origins: edit.origins },
+      { before: other, after: other, constraints: [] },
+    ], [link]);
+    expect(r.links).toEqual([{ constraint: link.constraint, satisfied: true }]);
+    const [p, q] = pathAnchorPoints(r.items[0].path);
+    expect(q).toEqual({ x: 10, y: 30 });
+    expect(p.x).toBeCloseTo(0, 3);
+    expect(p.y).toBeCloseTo(30, 3);
+  });
+
+  it('levels a link in its reference frame, through a reversal of a path it names', () => {
+    const a = poly([0, 0], [50, 0]);
+    const b = new PathBuilder().moveTo(0, 20).lineTo(50, 20).build() as PolygonPath;
+    // Path b seen 20 higher: its anchors are level with a's.
+    const up = { scale: { x: 1, y: 1 }, offset: { x: 0, y: -20 } };
+    const link: PathLink = { constraint: { kind: 'horizontal', segment: [1, 2] }, paths: [0, 1], projections: [null, up] };
+    const turned = editAnchorSetTracked(b, (set) => { reverseSubpaths(set); })!;
+    const r = constrainPathsEdit([
+      { before: a, after: a, constraints: [] },
+      { before: b, after: turned.path, constraints: [], origins: turned.origins },
+    ], [link]);
+    expect(r.links).toEqual([{ constraint: { kind: 'horizontal', segment: [1, 3] }, satisfied: true }]);
+    expect(pathAnchorPoints(r.items[1].path)).toEqual([{ x: 50, y: 20 }, { x: 0, y: 20 }]);
   });
 });

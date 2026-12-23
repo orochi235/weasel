@@ -44,17 +44,17 @@ export function constraintAnchors(c: PathConstraint): number[] {
   }
 }
 
-/** The anchor pairs `c` measures as segments. */
-export function constraintSegments(c: PathConstraint): AnchorPair[] {
+/** The anchor pairs `c` measures as segments, each with its first anchor's place in {@link constraintAnchors}. */
+export function segmentSlots(c: PathConstraint): { segment: AnchorPair; slot: number }[] {
   switch (c.kind) {
     case 'fixed':
     case 'tangent':
     case 'coincident': return [];
     case 'horizontal':
     case 'vertical':
-    case 'onPath':
-    case 'length': return [c.segment];
-    default: return [...c.segments];
+    case 'length': return [{ segment: c.segment, slot: 0 }];
+    case 'onPath': return [{ segment: c.segment, slot: 1 }];
+    default: return [{ segment: c.segments[0], slot: 0 }, { segment: c.segments[1], slot: 2 }];
   }
 }
 
