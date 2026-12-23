@@ -1597,6 +1597,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-30 (my call, audit round 97): `flattenTokens` (so `fromDtcg`) throws on a nested group, naming it, and on any
   other non-token entry under a type group. Recursing was the alternative; the flat naming rule would name `color.gray.100`
   just `100`, a custom property nobody means.
+- 2026-12-23 (the fixer's call, scour fix 1195): `fromDtcg` throws on an alias `{group.name}` whose target the document
+  defines only under other groups, naming the token, the alias, and the real group. A group the target has in any mode or
+  override layer, or as its type in the base theme, is accepted, and a target only the base defines is not checked.
+  Ignoring the group, as a flat token name does, was the alternative.
 - 2026-11-21 (my call, audit round 64): `generateTokens` refuses a set of themes in which one theme or selection
   lacks a token another holds, naming each gap, because `themes.ts` types every selection as a record of every
   `TokenName`. Typing a selection as a partial record was the alternative; it would make every reader of `THEMES`

@@ -176,3 +176,29 @@ describe('fromDtcg modes the document has no group for', () => {
     expect(fgAt(theme, { mode: 'dark' })).toBe('#000000');
   });
 });
+
+describe('fromDtcg aliases naming a group', () => {
+  const gap = { dimension: { $type: 'dimension', gap: { $value: '4px' } } };
+  const edge = (alias: string) => ({ color: { $type: 'color', edge: { $value: alias } } });
+
+  it('refuses one whose target the document has only in another group', () => {
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: { ...gap, ...edge('{color.gap}') } })).toThrow(
+      'Token "edge" aliases "{color.gap}", but "gap" is in the group "dimension"',
+    );
+    const overrides = { 'density=b': { primitives: edge('{color.gap}') } };
+    const axes = { density: { default: 'a', values: { a: {}, b: {} } } };
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: gap, $extensions: { 'com.weasel.axes': { axes, overrides } } })).toThrow(/"edge" aliases/);
+  });
+
+  it('takes a group the target has in any mode, or in the base theme', () => {
+    const modes = { dark: gap, light: { number: { $type: 'number', gap: { $value: 4 } } } };
+    const pad = (alias: string) => ({ number: { $type: 'number', pad: { $value: alias } } });
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: pad('{number.gap}'), modes })).not.toThrow();
+    const over = { number: { $type: 'number', accent: { $value: 1 } }, ...edge('{color.accent}') };
+    expect(() => fromDtcg({ name: 'x', primitives: over })).not.toThrow();
+  });
+
+  it('takes an alias that names no group', () => {
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: { ...gap, ...edge('{gap}') } })).not.toThrow();
+  });
+});

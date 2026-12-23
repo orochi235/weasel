@@ -1,6 +1,7 @@
 import { isPlainObject, setOwn, getOwn } from '@weasel-js/registry';
 import { axisNameProblem, axisValueProblem, mergeAxes, schemeAxesProblem, type AxisDef, type AxisDefs, type AxisChoice, type Varying } from './axes';
 import { isSerializableColorList, type SerializableColorList } from './colorListItems';
+import { checkAliasGroups } from './dtcg/aliasGroups';
 import { AXES_EXT, overrideKey, RAMPS_EXT, TINTS_EXT, type DtcgAxesExtension } from './dtcg/axesExtension';
 import { flattenTokens } from './dtcg/flatten';
 import type { FlatTokens, RawToken } from './dtcg/types';
@@ -24,7 +25,11 @@ interface Layer {
 
 const isRecord = isPlainObject;
 
-function readLayer(src: { primitives?: unknown; modes?: unknown }): Layer {
+type LayerSource = { primitives?: unknown; modes?: unknown };
+
+const groupsIn = (src: LayerSource) => [src.primitives, ...(isRecord(src.modes) ? Object.values(src.modes) : [])].filter(isRecord);
+
+function readLayer(src: LayerSource): Layer {
   const modes = isRecord(src.modes) ? src.modes : {};
   return {
     primitives: flattenTokens(isRecord(src.primitives) ? src.primitives : {}),
@@ -120,6 +125,7 @@ function readAxes(doc: DtcgDocument, base: Theme | null, ext: DtcgAxesExtension 
  * Axes besides mode come from `$extensions["com.weasel.axes"]`, the encoding
  * `toDtcg` writes; a document without it loads with mode as its only axis.
  * Ramps and tints come from `com.weasel.ramps` and `com.weasel.tints`.
+ * Throws on an alias naming a group its target is not in.
  */
 export function fromDtcg(doc: DtcgDocument): Theme {
   if (!isRecord(doc as unknown) || typeof doc.name !== 'string' || doc.name === '') {
@@ -129,6 +135,7 @@ export function fromDtcg(doc: DtcgDocument): Theme {
   const ext = readAxesExtension(doc.$extensions?.[AXES_EXT]);
   const plain = readLayer(doc);
   const overrides = Object.fromEntries(Object.entries(ext?.overrides ?? {}).map(([k, l]) => [k, readLayer(l)]));
+  checkAliasGroups([doc, ...Object.values(ext?.overrides ?? {})].flatMap(groupsIn), base);
   const groupModes = [...new Set([plain, ...Object.values(overrides)].flatMap((l) => Object.keys(l.modes)))];
   const { axes, all } = readAxes(doc, base, ext, groupModes);
   const modes = Object.keys(all.mode?.values ?? {});
