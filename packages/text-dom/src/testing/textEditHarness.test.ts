@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { readSelectionOffsets } from '../overlaySelection';
 import { useTextEdit } from '../useTextEdit';
 import {
-  appendChar, dispatchBeforeInput, getOverlay, makeHarness, makeRichHarness, placeCaretAtChar, pressKey, selectChars,
+  appendChar, dispatchBeforeInput, getOverlay, makeHarness, makeRichHarness, makeTrackingHarness, placeCaretAtChar, pressKey, selectChars,
 } from './textEditHarness';
 
 it('keeps a node whose id names an Object.prototype member as an entry of its own', () => {
@@ -97,4 +97,15 @@ it('appends as a keystroke: the armed style applies and onInput hears it', () =>
   act(() => { pressKey(overlay, 'b', { meta: true }); });
   appendChar(overlay, 'c');
   expect(onInput.mock.calls).toEqual([['a', { text: 'abc', runs: [{ text: 'ab' }, { text: 'c', bold: true }] }]]);
+});
+
+it('reopens an edit committed through the tracking harness with what it wrote', () => {
+  const h = makeTrackingHarness([{ text: 'ab', bold: true }], { fontSize: 16 });
+  const { result } = renderHook(() => useTextEdit(h.opts));
+  act(() => result.current.startEdit('a'));
+  appendChar(getOverlay(h.container)!, 'c');
+  act(() => result.current.commitEdit());
+  expect(h.runCommits).toEqual([{ id: 'a', runs: [{ text: 'abc', bold: true }] }]);
+  act(() => result.current.startEdit('a'));
+  expect(domToRuns(getOverlay(h.container)!)).toEqual([{ text: 'abc', bold: true }]);
 });
