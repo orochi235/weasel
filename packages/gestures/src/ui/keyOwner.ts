@@ -29,8 +29,10 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return ce === 'true' || ce === '' || ce === 'plaintext-only';
 }
 
+const hasCommandMod = (e: KeyboardEvent): boolean => e.metaKey || e.ctrlKey || e.altKey;
+
 const ACTIVATED_BY_EITHER = [
-  'button', 'summary', 'select',
+  'button', 'summary',
   'input[type="button"]', 'input[type="submit"]', 'input[type="reset"]', 'input[type="image"]',
   'input[type="file"]', 'input[type="color"]',
   '[role="button"]', '[role="menuitem"]', '[role="menuitemcheckbox"]', '[role="menuitemradio"]',
@@ -50,6 +52,8 @@ const ACTIVATED_BY_ENTER = ['a[href]', '[role="link"]'].join(', ');
 export function activatesFocusedControl(e: KeyboardEvent): boolean {
   const t = focusedElementOf(e.target);
   if (!t || (e.key !== ' ' && e.key !== 'Enter')) return false;
+  // A select claims no modifier chord.
+  if (isHtmlElementNamed(t, 'select')) return !hasCommandMod(e);
   if (t.matches(ACTIVATED_BY_EITHER)) return true;
   if (e.key === ' ') return t.matches(ACTIVATED_BY_SPACE);
   return t.matches(ACTIVATED_BY_ENTER) || (isInputElement(t) && t.form !== null && t.matches(ACTIVATED_BY_SPACE));
@@ -73,7 +77,7 @@ function stepperOwnsKey(e: KeyboardEvent): boolean {
 
 function selectOwnsKey(e: KeyboardEvent): boolean {
   if (!isHtmlElementNamed(focusedElementOf(e.target), 'select')) return false;
-  if (e.metaKey || e.ctrlKey || e.altKey) return false;
+  if (hasCommandMod(e)) return false;
   // A one-character `key` is a printable character, which a select reads as type-ahead.
   return SELECT_NAVIGATION.has(e.key) || isOneChar(e.key);
 }

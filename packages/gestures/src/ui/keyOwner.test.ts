@@ -122,6 +122,10 @@ describe('focusedControlOwnsKey', () => {
     expect(focusedControlOwnsKey(keyOn(select(), 'Escape'))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'z', { metaKey: true }))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'z', { ctrlKey: true }))).toBe(false);
+    expect(focusedControlOwnsKey(keyOn(select(), 'Enter', { ctrlKey: true }))).toBe(false);
+    expect(focusedControlOwnsKey(keyOn(select(), ' ', { metaKey: true }))).toBe(false);
+    expect(focusedControlOwnsKey(keyOn(select(), 'Enter'))).toBe(true);
+    expect(focusedControlOwnsKey(keyOn(select(), ' '))).toBe(true);
   });
 });
 
