@@ -55,7 +55,8 @@ export type ShaderUniform =
 /** A shading language a program's source can be written in: GLSL ES 3.0 for WebGL 2, WGSL for WebGPU. */
 export type ShaderLanguage = 'glsl' | 'wgsl';
 
-/** One language's stages of a program. No `vert` means the kit's default vertex shader. */
+/** One language's stages of a program. No `vert` means the kit's default vertex shader.
+ *  A whole WGSL module in `frag` declares its own vertex entry point and takes no `vert`. */
 export interface ShaderSource {
   vert?: string;
   frag: string;
