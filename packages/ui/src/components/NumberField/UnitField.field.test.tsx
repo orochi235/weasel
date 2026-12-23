@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NumberField } from './NumberField';
 import { UnitField, type UnitFieldProps } from './UnitField';
 import { Disabled } from '../Disabled';
+import { Field } from '../Field';
 
 const none = (): void => {};
 
@@ -33,6 +34,16 @@ describe('UnitField, as NumberField', () => {
     const input = screen.getByRole(role);
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Too wide.');
+  });
+
+  it.each([
+    ['UnitField', <UnitField key="u" aria-label="Width" errorMessage="Too wide." value={2} onChange={none} />, 'spinbutton'],
+    ['NumberField', <NumberField key="n" aria-label="Width" errorMessage="Too wide." value={2} />, 'textbox'],
+  ] as const)('%s shows its own error inside an invalid Field', (_, el, role) => {
+    render(<Field label="Size" error="Out of range.">{el}</Field>);
+    expect(screen.getByText('Too wide.')).toBeTruthy();
+    expect(screen.getByRole(role).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole(role)).toHaveAccessibleDescription(expect.stringContaining('Too wide.'));
   });
 
   it('shows no error while valid', () => {

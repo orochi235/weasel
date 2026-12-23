@@ -3,7 +3,7 @@ import { useObjectRef } from 'react-aria';
 import { decimal, entryScale, parseAs, parseNumber, qty, type Display, type Endless, type UnitTable } from '@weasel-js/quantity';
 import f from '../Field/Field.module.css';
 import { fieldRootClass, NativeFieldFoot, type FieldSlotProps } from '../Field/fieldSlots';
-import { shows, useFieldControl, useFieldIds, type FieldControlAttrs } from '../Field/fieldSemantics';
+import { shows, useFieldControl, useFieldIds, useFieldSemantics, type FieldControlAttrs } from '../Field/fieldSemantics';
 import { describedBy } from '../Disabled/HoldReason';
 import { MIXED_HINT } from '../Field/mixedHint';
 import s from './NumberField.module.css';
@@ -140,9 +140,11 @@ function offsetReader(accepts: Readonly<UnitTable> | undefined, display: Display
  * description and error of a `Field` around it. `ref` reaches the `<input>`, to move focus to it.
  */
 export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, ref: Ref<HTMLInputElement>) {
-  const { disabled, disabledReason, readOnly, readOnlyReason, label, orientation, description, errorMessage, invalid: invalidProp, required, name, width = 'fill', className, size, ...body } = props;
+  const { disabled, disabledReason, readOnly, readOnlyReason, label, orientation, description, errorMessage, invalid: ownInvalid, required, name, width = 'fill', className, size, ...body } = props;
   const sized = useFieldSizeClass(size, className);
-  const own = useFieldIds({ id: props.id, label: shows(label), description: shows(description), error: !!invalidProp && shows(errorMessage) });
+  const inherited = useFieldSemantics()?.invalid;
+  const invalid = ownInvalid || inherited;
+  const own = useFieldIds({ id: props.id, label: shows(label), description: shows(description), error: !!invalid && shows(errorMessage) });
   const field = useFieldControl({
     id: own.labelId === undefined ? props.id : own.id,
     'aria-label': props['aria-label'],
@@ -150,7 +152,6 @@ export const UnitField = forwardRef(function UnitField(props: UnitFieldProps, re
     'aria-describedby': describedBy(own.describedBy, props['aria-describedby']),
   });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
-  const invalid = invalidProp || field['aria-invalid'];
   const shown = props.mixed ? Number.NaN : props.value;
   return hold.wrap(
     <div className={fieldRootClass({ orientation, width, fit: s.fit, className: sized })} {...(invalid ? { 'data-invalid': '' } : {})}>
