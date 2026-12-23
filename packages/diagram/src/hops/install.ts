@@ -50,10 +50,12 @@ function reordered(before: readonly string[], now: readonly string[]): boolean {
   return a.some((id, i) => id !== b[i]);
 }
 
-/** What the pass holds between edits: each connector's last route, and the
- *  order and radius it computed against. */
+/** What the pass holds between edits: each drawn connector's last route and
+ *  the hops computed for it, and the order and radius it computed against. */
 interface Held {
   polylines: Map<string, Vec2[]>;
+  /** Locked connectors included: what each should store once it can be written. */
+  hops: Map<string, readonly EdgeHop[]>;
   order: string[];
   r: number;
 }
@@ -75,95 +77,87 @@ function candidates(sc: AnyScene, edges: readonly SceneEdge[], held: Held, s: Sc
   return edges.filter((e) => !held.polylines.has(e.node.id) || reroutedBy(sc, e, changed));
 }
 
+function computeAll(edges: readonly SceneEdge[], polylineOf: (e: SceneEdge) => Vec2[] | null, r: number): Held {
+  const order = edges.map((e) => e.node.id);
+  const polylines = allPolylines(edges, polylineOf);
+  return { polylines, hops: edgeHops(polylines, order, r), order, r };
+}
+
+/** Bring `held` up to `edges` as they stand, recomputing the hops of the
+ *  `rerouted` ones and of those whose routes meet theirs. */
+function refresh(held: Held, edges: readonly SceneEdge[], rerouted: readonly SceneEdge[], polylineOf: (e: SceneEdge) => Vec2[] | null): void {
+  const { polylines, hops, r } = held;
+  const boxes: Box[] = [];
+  const affected = new Set<string>();
+  for (const e of rerouted) {
+    const id = e.node.id;
+    const was = polylines.get(id);
+    const now = polylineOf(e);
+    if (was === undefined && now === null) {
+      hops.set(id, []);
+      continue;
+    }
+    if (was !== undefined && now !== null && samePoints(was, now)) continue;
+    affected.add(id);
+    if (was !== undefined) boxes.push(boxOf(was, r));
+    if (now === null) polylines.delete(id);
+    else {
+      boxes.push(boxOf(now, r));
+      polylines.set(id, now);
+    }
+  }
+  held.order = edges.map((e) => e.node.id);
+  const present = new Set<string>(held.order);
+  for (const [id, was] of polylines) {
+    if (present.has(id)) continue;
+    boxes.push(boxOf(was, r));
+    polylines.delete(id);
+  }
+  for (const id of hops.keys()) if (!present.has(id)) hops.delete(id);
+  if (boxes.length === 0) return;
+  for (const [id, points] of polylines) {
+    if (affected.has(id)) continue;
+    const box = boxOf(points, 0);
+    if (boxes.some((b) => meets(box, b))) affected.add(id);
+  }
+  for (const [id, list] of edgeHops(polylines, held.order, r, affected)) hops.set(id, list);
+}
+
 /**
  * Hop `scene`'s crossing connectors while its `HOPS_DOC_KEY` value is set.
  * Turning the value on or off, or changing its size, recomputes or clears
  * every connector in that same entry; any other edit recomputes the
- * connectors it rerouted and those whose routes meet theirs. Installing
- * writes nothing. A host without React calls this; a component calls `useHops`.
+ * connectors it rerouted and those whose routes meet theirs, and corrects any
+ * other whose stored hops are not the ones it should have: pasted, replaced,
+ * unlocked, or written with no pass to hear it. A locked connector is left
+ * until the edit that unlocks it. Installing writes nothing. A host without
+ * React calls this; a component calls `useHops`.
  */
 export function installHops<TPose>(scene: Scene<unknown, string, TPose>, opts: HopsOptions<TPose> = {}): Hops {
   const sc = scene as unknown as AnyScene;
   const polylineOf = edgePolylines(sc, opts);
   let held: Held | null = null;
-  // Connectors whose hops were computed while locked, so never written: each is due again once unlocked.
-  const stale = new Set<string>();
-  const write = (hops: ReadonlyMap<string, readonly EdgeHop[]>) => {
-    for (const id of hops.keys()) {
-      if (sc.isLocked(id as never)) stale.add(id);
-      else stale.delete(id);
-    }
-    return hopDataOps(sc, hops);
-  };
-  // A hidden connector, or one on a hidden layer, neither hops nor is hopped over.
-  const drawn = () => sceneEdges(sc).filter((e) => !sc.isHidden(e.node.id));
-  const unlocked = () => [...stale].filter((id) => !sc.isLocked(id as never));
-
-  const full = (edges: SceneEdge[], r: number) => {
-    const order = edges.map((e) => e.node.id);
-    held = { polylines: allPolylines(edges, polylineOf), order, r };
-    return write(edgeHops(held.polylines, order, r));
-  };
 
   const pass = (summary: SceneEditSummary) => {
     passed = true;
     const value = sc.doc.get<HopsDocValue>(HOPS_DOC_KEY);
-    const keyed = summary.docChanged.has(HOPS_DOC_KEY);
+    const all = sceneEdges(sc);
+    let due: ReadonlyMap<string, readonly EdgeHop[]>;
     if (value === undefined) {
       held = null;
-      const cleared = keyed ? sceneEdges(sc).map((e) => e.node.id) : unlocked();
-      const ops = cleared.length === 0 ? [] : write(new Map(cleared.map((id) => [id, []])));
-      return ops.length === 0 ? null : ops;
+      due = new Map(all.filter((e) => (e.trait.hops?.length ?? 0) > 0).map((e) => [e.node.id, []]));
+    } else {
+      // A hidden connector, or one on a hidden layer, neither hops nor is hopped over.
+      const edges = all.filter((e) => !sc.isHidden(e.node.id));
+      if (held === null || held.r !== value.size || reordered(held.order, edges.map((e) => e.node.id))) {
+        held = computeAll(edges, polylineOf, value.size);
+      } else refresh(held, edges, candidates(sc, edges, held, summary), polylineOf);
+      due = held.hops;
     }
-    const edges = drawn();
-    const order = edges.map((e) => e.node.id);
-    if (keyed || held === null || held.r !== value.size || reordered(held.order, order)) return full(edges, value.size);
-    const h: Held = held;
-    const r = h.r;
-    const boxes: Box[] = [];
-    const dirty = new Set<string>();
-    for (const e of candidates(sc, edges, h, summary)) {
-      const was = h.polylines.get(e.node.id);
-      const now = polylineOf(e);
-      if (was !== undefined && now !== null && samePoints(was, now)) continue;
-      dirty.add(e.node.id);
-      if (was !== undefined) boxes.push(boxOf(was, r));
-      if (now === null) h.polylines.delete(e.node.id);
-      else {
-        boxes.push(boxOf(now, r));
-        h.polylines.set(e.node.id, now);
-      }
-    }
-    const present = new Set<string>(order);
-    for (const [id, was] of h.polylines) {
-      if (present.has(id)) continue;
-      boxes.push(boxOf(was, r));
-      h.polylines.delete(id);
-    }
-    h.order = order;
-    // One whose route went while it was locked is in `order` with no polyline, so it is written empty.
-    const freed = unlocked();
-    if (boxes.length === 0 && freed.length === 0) return null;
-    const affected = new Set([...dirty, ...freed]);
-    for (const [id, points] of h.polylines) {
-      if (affected.has(id)) continue;
-      const box = boxOf(points, 0);
-      if (boxes.some((b) => meets(box, b))) affected.add(id);
-    }
-    const ops = write(edgeHops(h.polylines, order, r, affected));
+    const ops = hopDataOps(sc, due);
     return ops.length === 0 ? null : ops;
   };
 
-  const on = sc.doc.get<HopsDocValue>(HOPS_DOC_KEY);
-  // What an earlier install may have left due: with jumps on, a locked connector's hops; with them off, any
-  // stored hops. Each is recomputed or cleared once unlocked, as if this install had deferred it.
-  for (const e of sceneEdges(sc)) {
-    if (on === undefined ? (e.trait.hops?.length ?? 0) > 0 : sc.isLocked(e.node.id as never)) stale.add(e.node.id);
-  }
-  if (on !== undefined) {
-    const edges = drawn();
-    held = { polylines: allPolylines(edges, polylineOf), order: edges.map((e) => e.node.id), r: on.size };
-  }
   // Undo, redo, a replay, `loadState` and untracked writes change the scene with no pass to hear
   // them, so whatever `held` says after one is a guess: drop it, and the next pass starts over.
   let passed = false;

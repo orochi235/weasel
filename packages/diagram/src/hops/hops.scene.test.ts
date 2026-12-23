@@ -301,4 +301,81 @@ describe('line jumps in a scene', () => {
     scene.setLocked('cd' as never, false);
     expect(hopsOf(scene, 'cd')).toBeUndefined();
   });
+
+  describe('corrects stored hops that are not the ones a connector should have', () => {
+    const HOP = [{ at: { x: 250, y: 30 }, over: ['ab'], r: 5 }];
+    const crossed = () => {
+      const loaded = load(false);
+      loaded.scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+      return loaded;
+    };
+
+    it('clears a connector pasted with hops while jumps are off, in the paste\'s entry', () => {
+      const { scene } = load(false);
+      const depth = scene.historyEntries().length;
+      const cd = connector('cd2', 'c', 'd');
+      scene.add({ ...cd, data: { diagram: { ...cd.data.diagram, hops: HOP } } } as never);
+      expect(hopsOf(scene, 'cd2')).toBeUndefined();
+      expect(scene.historyEntries().length).toBe(depth + 1);
+    });
+
+    it('clears hops an untracked switch-off left, on the next edit', () => {
+      const { scene, move } = crossed();
+      scene.untracked(() => scene.doc.set(HOPS_DOC_KEY, undefined));
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      move('a', 0, 10);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+
+    it('restores hops a data replacement dropped without moving the route', () => {
+      const { scene } = crossed();
+      scene.update('cd' as never, { data: { diagram: { from: {}, to: {}, router: 'straight' } } });
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+    });
+
+    it('clears again after an undo restores the lock and the hops', () => {
+      const { scene } = crossed();
+      scene.setLocked('cd' as never, true);
+      scene.doc.set(HOPS_DOC_KEY, undefined);
+      scene.setLocked('cd' as never, false);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+      scene.undo();
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      scene.setLocked('cd' as never, false);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+
+    it('recomputes, on the first edit, connectors that moved while nothing was installed', () => {
+      const { scene, hops, move } = crossed();
+      hops.dispose();
+      move('c', 600, -200);
+      move('d', 600, 200);
+      const depth = scene.historyEntries().length;
+      installHops(scene);
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      expect(scene.historyEntries().length).toBe(depth);
+      scene.add(box('far', 2000, 2000) as never);
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+
+    it('writes a locked connector\'s hops on unlock, though its route held still', () => {
+      const { scene, move } = crossed();
+      scene.setLocked('cd' as never, true);
+      move('a', 0, 40);
+      move('b', 400, 40);
+      expect(hopsOf(scene, 'cd')).toEqual(HOP);
+      scene.setLocked('cd' as never, false);
+      expect(hopsOf(scene, 'cd')).toEqual([{ at: { x: 250, y: 70 }, over: ['ab'], r: 5 }]);
+    });
+
+    it('drops the hop over a connector unlocked and removed in one edit', () => {
+      const { scene } = crossed();
+      scene.setLocked('ab' as never, true);
+      scene.batch('Remove', () => {
+        scene.setLocked('ab' as never, false);
+        scene.remove('ab' as never);
+      });
+      expect(hopsOf(scene, 'cd')).toBeUndefined();
+    });
+  });
 });
