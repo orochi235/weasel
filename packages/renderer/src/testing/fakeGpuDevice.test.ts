@@ -185,3 +185,13 @@ describe('buffer mapping', () => {
     }
   });
 });
+
+it('gives a texture the sample and mip counts it was made with, one of each by default', () => {
+  const { device } = fakeGpuDevice();
+  const make = (extra: Partial<GPUTextureDescriptor>) => (
+    device.createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT, ...extra })
+  );
+  expect(make({})).toMatchObject({ sampleCount: 1, mipLevelCount: 1, dimension: '2d' });
+  expect(make({ sampleCount: 4 })).toMatchObject({ sampleCount: 4, mipLevelCount: 1 });
+  expect(make({ mipLevelCount: 4 })).toMatchObject({ sampleCount: 1, mipLevelCount: 4 });
+});

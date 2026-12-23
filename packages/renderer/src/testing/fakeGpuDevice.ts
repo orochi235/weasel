@@ -71,7 +71,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     const mapping = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
     return Object.assign(mapping, {
-      size: desc.size, usage: desc.usage,
+      label: desc.label ?? '', size: desc.size, usage: desc.usage,
       destroy: () => {
         record.destroyed = true;
         mapping.unmap();
@@ -87,7 +87,8 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       ? Array.from(size)
       : [size.width, size.height, size.depthOrArrayLayers];
     return {
-      width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
+      label: desc.label ?? '', width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
+      sampleCount: desc.sampleCount ?? 1, mipLevelCount: desc.mipLevelCount ?? 1, dimension: desc.dimension ?? '2d',
       createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view }),
       destroy: () => { record.destroyed = true; },
     } as unknown as GPUTexture;
