@@ -7,6 +7,7 @@
  */
 
 import { TextureUsage } from '../gpu/webgpu/flags';
+import { recordedArg } from './recordedArg';
 import { NOT_METHODS } from './standInKeys';
 
 export interface FakeGpuObject {
@@ -96,7 +97,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const renderPass = () => new Proxy({}, {
     get: (_, method: string | symbol) => (typeof method !== 'string' || NOT_METHODS.has(method)
       ? undefined
-      : (...args: unknown[]) => { passCalls.push([method, ...args]); }),
+      : (...args: unknown[]) => { passCalls.push([method, ...args.map(recordedArg)]); }),
   }) as GPURenderPassEncoder;
 
   const device = {

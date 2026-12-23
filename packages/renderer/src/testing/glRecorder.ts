@@ -13,6 +13,7 @@ import { getOwn } from '@weasel-js/registry';
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
+import { recordedArg } from './recordedArg';
 import { recordVertexState } from './recordedVertices';
 import { namesOf, recordAttributes } from './recordedProgramState';
 import { NOT_METHODS } from './standInKeys';
@@ -197,20 +198,6 @@ function syntheticHandle(name: string, seq: number): { __id: string } {
   return { __id: `${name}_${seq}` };
 }
 
-/**
- * Copy typed-array arguments as they are recorded.
- *
- * A caller is entitled to reuse the array it uploads from — the text ring
- * packs every draw through one scratch buffer — so storing the reference
- * records a value that later frames overwrite. A test reading it back then
- * compares two frames and sees the same numbers twice, which passes.
- */
-function snapshot(value: unknown): unknown {
-  return ArrayBuffer.isView(value) && !(value instanceof DataView)
-    ? (value as unknown as { slice(): unknown }).slice()
-    : value;
-}
-
 function recordFramebuffers() {
   let read: unknown = null;
   let draw: unknown = null;
@@ -347,7 +334,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = undefined;
     }
     if (calls.length === 0) vertices.clearLog();
-    const call = { name, args: args.map(snapshot), result };
+    const call = { name, args: args.map(recordedArg), result };
     vertices.record(call);
     calls.push(call);
     return result;

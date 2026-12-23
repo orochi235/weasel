@@ -158,3 +158,20 @@ it('tracks independent read and draw framebuffer bindings', () => {
   gl.deleteFramebuffer(framebuffer);
   expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
 });
+
+it('keeps the bytes an upload carried when the caller refills them', () => {
+  const { gl, calls } = createGLRecorder();
+  const staging = new ArrayBuffer(8);
+  const bytes = new Uint8Array(staging);
+  const upload = (value: number, data: ArrayBuffer | ArrayBufferView): void => {
+    bytes.fill(value);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data as ArrayBuffer);
+  };
+  for (const data of [staging, new DataView(staging, 4, 2), bytes]) upload(1, data);
+  bytes.fill(2);
+  const [whole, view, typed] = calls.map((call) => call.args[2]);
+  expect(Array.from(new Uint8Array(whole as ArrayBuffer))).toEqual(Array(8).fill(1));
+  expect((view as DataView).byteLength).toBe(2);
+  expect((view as DataView).getUint8(0)).toBe(1);
+  expect(Array.from(typed as Uint8Array)).toEqual(Array(8).fill(1));
+});

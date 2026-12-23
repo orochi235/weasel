@@ -99,3 +99,14 @@ it('rejects mapping a destroyed readback buffer', async () => {
   buffer.destroy();
   await expect(buffer.mapAsync(1)).rejects.toMatchObject({ name: 'OperationError' });
 });
+
+it('keeps the dynamic offsets a pass was given when the caller refills them, and its objects by identity', () => {
+  const fake = fakeGpuDevice();
+  const pass = fake.device.createCommandEncoder().beginRenderPass({ colorAttachments: [] });
+  const group = {} as GPUBindGroup;
+  const offsets = [256];
+  pass.setBindGroup(0, group, offsets);
+  offsets[0] = 512;
+  expect(fake.passCalls[0]).toEqual(['setBindGroup', 0, group, [256]]);
+  expect(fake.passCalls[0][2]).toBe(group);
+});
