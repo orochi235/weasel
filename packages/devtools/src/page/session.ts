@@ -114,12 +114,15 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
     }
   };
 
-  // A second `yo` is a new panel instance: whatever the one before laid over the canvas goes with it.
-  const greet = (): void => {
-    release();
-    me.seq = nextSeq++;
+  // A `yo` naming the session's own tag is the same panel greeting again, and keeps what it holds; any other second
+  // `yo` is a new panel instance, and whatever the one before laid over the canvas goes with it.
+  const greet = (again: boolean): void => {
+    if (!again) {
+      release();
+      me.seq = nextSeq++;
+      for (const root of host.roots()) notices.follow(root);
+    }
     greeted = true;
-    for (const root of host.roots()) notices.follow(root);
     send({ type: 'sup', protocol: DEVTOOLS_PROTOCOL, kitVersion: VERSION, roots: host.roots().map((r) => r.info()) });
   };
 
@@ -142,8 +145,9 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
         return;
       }
       if (message.type === 'yo') {
+        const again = greeted && tag !== undefined && message.session === tag;
         tag = message.session;
-        return greet();
+        return greet(again);
       }
       if (message.type === 'bye') {
         if (message.session !== tag) return;

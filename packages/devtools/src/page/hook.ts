@@ -76,24 +76,51 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
   };
 }
 
-/** Serve the one window-transport panel there can be: a `yo` posted to the window opens it, replacing any before,
- *  which hears that it was replaced unless the `yo` names its session. A `yo` in another protocol is refused and
- *  replaces nothing. Another frame's `yo` is ignored. */
+/** Serve the one window-transport panel there can be, as the window's only listener for panels: a `yo` posted to
+ *  the window opens it, replacing any before, which hears that it was replaced. A `yo` naming the live session's own
+ *  tag is the same panel greeting again (an extension relay repeats it to a woken frame), which keeps its session. A
+ *  `yo` in another protocol is refused once and replaces nothing. Another frame's messages are ignored. */
 function serveWindow(hook: WeaselDevtoolsHook): void {
-  const transport = createWindowPageTransport();
-  let close: ((reason?: string) => void) | null = null;
-  let session: string | undefined;
+  const out = createWindowPageTransport();
+  let live: { session: string | undefined; deliver(m: unknown): void; close(reason?: string): void } | null = null;
+  const open = (opening: PanelMessage): void => {
+    let listener: ((m: PanelMessage) => void) | null = null;
+    const conn = {
+      session: opening.session,
+      deliver: (m: unknown) => listener?.(m as PanelMessage),
+      close: (_reason?: string) => {},
+    };
+    // The session stops listening when it closes, on a `bye` as on a replacement; a later `yo` then opens anew.
+    const transport: PageTransport = {
+      send: out.send,
+      onMessage: (l) => {
+        listener = l;
+        return () => {
+          listener = null;
+          if (live === conn) live = null;
+        };
+      },
+    };
+    live = conn;
+    conn.close = hook.connect(transport, opening);
+  };
   window.addEventListener('message', (e) => {
-    if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel' || !isPanelMessage(e.data.message) || e.data.message.type !== 'yo') return;
-    if (e.data.message.protocol !== DEVTOOLS_PROTOCOL) {
-      hook.connect(transport, e.data.message)();
+    if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel') return;
+    const m: unknown = e.data.message;
+    if (!isPanelMessage(m) || m.type !== 'yo') {
+      live?.deliver(m);
       return;
     }
-    // The same session saying `yo` again (an extension relay repeats it to a woken frame) is not a new panel.
-    const again = session !== undefined && e.data.message.session === session;
-    close?.(again ? undefined : 'another devtools panel connected to this page in place of this one');
-    session = e.data.message.session;
-    close = hook.connect(transport, e.data.message);
+    if (m.protocol !== DEVTOOLS_PROTOCOL) {
+      hook.connect({ send: out.send, onMessage: () => () => {} }, m)();
+      return;
+    }
+    if (live && live.session !== undefined && m.session === live.session) {
+      live.deliver(m);
+      return;
+    }
+    live?.close('another devtools panel connected to this page in place of this one');
+    open(m);
   });
 }
 

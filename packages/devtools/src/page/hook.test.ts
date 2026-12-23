@@ -123,6 +123,48 @@ describe('the devtools hook', () => {
     await drain();
   });
 
+  it('refuses once a yo in another protocol beside an untagged window panel, which it keeps serving', async () => {
+    const hook = installDevtoolsHook()!;
+    const off = hook.register(root());
+    const panel = createWindowPanelTransport();
+    const heard: PageMessage[] = [];
+    const stop = panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL + 1 });
+    panel.send({ type: 'get-state', protocol: DEVTOOLS_PROTOCOL, requestId: 1, rootId: hook.roots()[0]!.id });
+    await vi.waitFor(() => expect(heard).toHaveLength(3));
+    await drain();
+    expect(heard.map((m) => m.type)).toEqual(['sup', 'error', 'result']);
+    panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL });
+    stop(); off();
+    await drain();
+  });
+
+  it('keeps what a window panel laid over a canvas when its session says yo again, and opens anew after its bye', async () => {
+    const hook = installDevtoolsHook()!;
+    const setOverride = vi.fn();
+    const r = createDevtoolsRoot({ ...root().source, setOverride });
+    const off = hook.register(r);
+    const panel = createWindowPanelTransport();
+    const heard: PageMessage[] = [];
+    const stop = panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    panel.send({ type: 'highlight', protocol: DEVTOOLS_PROTOCOL, session: 's', requestId: 1, rootId: r.id, ids: ['a'] });
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(heard).toHaveLength(3));
+    expect(setOverride).not.toHaveBeenCalledWith(null);
+    panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(setOverride).toHaveBeenLastCalledWith(null));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    await vi.waitFor(() => expect(heard).toHaveLength(4));
+    expect(heard.map((m) => m.type)).toEqual(['sup', 'result', 'sup', 'sup']);
+    panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL, session: 's' });
+    stop(); off();
+    await drain();
+  });
+
   it('reports the changes of a root registered under an id another root held', () => {
     const hook = createDevtoolsHook({ schedule: (f) => f() });
     const first = root();

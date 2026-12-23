@@ -227,6 +227,15 @@ describe('devtools session', () => {
     expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
   });
 
+  it('keeps the overrides of a panel whose own session says yo again', () => {
+    const t = setup();
+    t.panel.send({ type: 'yo', protocol: P, session: 's' } as PanelMessage);
+    t.panel.send({ type: 'highlight', protocol: P, session: 's', requestId: 1, rootId: t.root.id, ids: [t.leaf] } as PanelMessage);
+    t.panel.send({ type: 'yo', protocol: P, session: 's' } as PanelMessage);
+    expect(t.setOverride).not.toHaveBeenCalledWith(null);
+    expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
+  });
+
   it('refuses another protocol with a null requestId when the message carries an undefined one', () => {
     const t = setup();
     t.panel.send({ type: 'get-state', protocol: P + 1, requestId: undefined } as unknown as PanelMessage);
