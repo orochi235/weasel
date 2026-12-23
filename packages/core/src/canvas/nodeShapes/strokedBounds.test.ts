@@ -4,6 +4,8 @@ import { poseOutlineDrawnBounds, strokedBounds, strokedPoseBox, strokedPosePathB
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const PAINT = { color: '#000' };
+/** An arrowhead in a paint of its own, so it draws on a stroke with none. */
+const RED_ARROW = { key: 'test-red-arrow', drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: { color: '#f00' } } };
 
 describe('strokedBounds at a view scale', () => {
   it('sizes a { px } marker at the scale', () => {
@@ -43,7 +45,7 @@ describe('strokedPoseBox', () => {
 describe('strokedBounds of a stroke that draws no line', () => {
 
   it('holds only the heads of a stroke with no paint', () => {
-    const b = strokedBounds(LINE, { width: 20, markerEnd: { key: 'arrow', size: 4 } }, 1)!;
+    const b = strokedBounds(LINE, { width: 20, markerEnd: { ...RED_ARROW, size: 4 } }, 1)!;
     const painted = strokedBounds(LINE, { paint: PAINT, width: 20, markerEnd: { key: 'arrow', size: 4 } }, 1)!;
     expect(b.x).toBeGreaterThan(50);
     expect(b.height).toBeLessThan(painted.height);
@@ -61,7 +63,7 @@ describe('strokedBounds of a path far from the origin', () => {
 });
 
 describe('strokedPosePathBounds', () => {
-  const stroke = { width: 6, join: 'round', cap: 'round', markerEnd: 'arrow' } as const;
+  const stroke = { width: 6, join: 'round', cap: 'round', markerEnd: RED_ARROW } as const;
   const path = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 10');
 
   it('moves the box with a moved path, and measures a reshaped one again', () => {

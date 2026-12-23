@@ -1,7 +1,7 @@
 import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  alignedRibbonStroke, markerGeneration, markerHeads, ribbonAligns, strokeAtScale, strokeInsets,
+  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeAtScale, strokeInsets,
   tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
@@ -14,10 +14,10 @@ import { strokeOutsetPerAxis } from './nodePaint';
 /**
  * The box `stroke` covers along `path`, from the ribbon the renderer draws:
  * joins, caps, dashes, and per-vertex widths as tessellated, and marker heads.
- * An inner stroke stays inside the path, and one with no paint covers only its
- * heads. An outer one is measured along the shifted rect where the renderer
- * strokes that, and as the centered ribbon twice as wide it is cut from
- * elsewhere. `null` when the stroke paints nothing.
+ * An inner stroke stays inside the path, and one with no paint covers only the
+ * heads with a paint of their own. An outer one is measured along the shifted
+ * rect where the renderer strokes that, and as the centered ribbon twice as
+ * wide it is cut from elsewhere. `null` when the stroke paints nothing.
  *
  * With `screen` (see `NodeInkCtx.screen`), each screen-sized part is built the
  * way the renderer builds it under that map, so a `{ px }` stroke is exact in
@@ -47,8 +47,10 @@ export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?
     for (let i = 0; i + 1 < v.length; i += 2) box.add(v[i]! + ox, v[i + 1]! + oy, tolerance.pad);
   }
   for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance.flatten, spaces)) {
+    const parts = paintedMarkerParts(entry, stroke);
+    if (!parts.fill && !parts.outline) continue;
     const b = boundsOfPath(head);
-    const pad = entry.outline ? (entry.outline.width * size) / 2 : 0;
+    const pad = parts.outline && entry.outline ? (entry.outline.width * size) / 2 : 0;
     const metric = space?.metric;
     const padX = metric ? pad * Math.hypot(metric.r, metric.q) : pad;
     const padY = metric ? pad * Math.hypot(metric.q, metric.p) : pad;

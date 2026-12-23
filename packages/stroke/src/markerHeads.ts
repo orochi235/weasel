@@ -2,7 +2,7 @@
  * A stroke's marker heads as placed geometry, and how far they reach.
  */
 
-import type { MarkerRef, Stroke } from '@weasel-js/paint';
+import type { MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
 import { type Path, type PolygonPath, asPolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createPart, createWarnOnce } from '@weasel-js/registry';
@@ -221,6 +221,21 @@ function unitReach(entry: MarkerEntry, stroke: Stroke): number {
     byReading.set(key, (reach = measureUnitReach(entry, stroke)));
   }
   return reach;
+}
+
+/** The parts of a head {@link paintedMarkerParts} says paint. */
+export interface PaintedMarkerParts {
+  readonly fill: boolean;
+  readonly outline: boolean;
+}
+
+/**
+ * Which of `entry`'s fill and outline put ink down under `stroke`, as the renderer paints them: a `'none'` paint
+ * never does, a `'line'` one, the default, only while the stroke has a paint, and a head's own always.
+ */
+export function paintedMarkerParts(entry: MarkerEntry, stroke: Stroke): PaintedMarkerParts {
+  const paints = (paint: MarkerPaint = 'line') => (paint === 'line' ? stroke.paint != null : paint !== 'none');
+  return { fill: paints(entry.fill), outline: !!entry.outline && paints(entry.outline.paint) };
 }
 
 /**
