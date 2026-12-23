@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, PinObject, ThemeDefinition } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
-import { TokenPanel } from '@weasel-js/ui/components/TokenPanel';
+import { type OnTokenChange, type TokenChange, TokenPanel } from '@weasel-js/ui/components/TokenPanel';
 import { useEffect, useRef } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
@@ -23,6 +23,39 @@ export interface TokenLayerProps {
 const isPinObject = (v: unknown): v is PinObject =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && Object.hasOwn(v, 'value');
 
+/** `def` with one token's change written to the seed or pin `layer` edits it through; `def` itself where that changes nothing. */
+function withChange(
+  def: ThemeDefinition,
+  { name, value }: TokenChange,
+  { layer, result, selection }: Pick<TokenLayerProps, 'layer' | 'result' | 'selection'>,
+): ThemeDefinition {
+  if (layer === 'seeds') {
+    if (value === null) return def;
+    const key = name.slice('seeds.'.length);
+    const seed = getOwn(def.seeds ?? {}, key);
+    const leaf = keepNumberness(value, leafAt(seed, selection));
+    return { ...def, seeds: { ...def.seeds, [key]: writeAt(seed, selection, leaf) } };
+  }
+  // A pin no selection reaches is replaced by an edit and dropped by a reset, rather than edited at a branch.
+  const pinned = getOwn(def.pins ?? {}, name);
+  const own = reachableAt(pinned, selection) ? pinned : undefined;
+  if (value === null) {
+    if (own === undefined) return removePin(def, name);
+    const rest = clearAt(own, selection);
+    if (rest === own) return def;
+    return rest === undefined ? removePin(def, name) : setPin(def, name, rest);
+  }
+  const token = getOwn(result.tokens, name);
+  const leaf = leafAt(own, selection);
+  const pin = {
+    type: token?.type,
+    ...(token?.alpha === undefined ? {} : { alpha: token.alpha }),
+    ...(isPinObject(leaf) ? leaf : {}),
+    value: tokenValueFromText(token?.type, value, token?.value),
+  };
+  return setPin(def, name, writeAt(own, selection, pin));
+}
+
 /** Seeds, Components and Pins, edited by token type through weasel-ui's `TokenPanel`. */
 export function TokenLayer({ layer, draft, result, merged, selection, highlight, onChange }: TokenLayerProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,45 +71,12 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
     Array.from(labeled).find((el) => el.getAttribute('aria-label') === first)?.scrollIntoView?.({ block: 'nearest' });
   }, [highlight]);
 
-  const write = (name: string, value: string | null) => {
-    if (layer === 'seeds') {
-      if (value === null) return;
-      const key = name.slice('seeds.'.length);
-      const seed = getOwn(draft.seeds ?? {}, key);
-      const leaf = keepNumberness(value, leafAt(seed, selection));
-      onChange(
-        { ...draft, seeds: { ...draft.seeds, [key]: writeAt(seed, selection, leaf) } },
-        `seed:${key}`,
-        `Edit ${name}`,
-      );
-      return;
-    }
-    // A pin no selection reaches is replaced by an edit and dropped by a reset, rather than edited at a branch.
-    const pinned = getOwn(draft.pins ?? {}, name);
-    const own = reachableAt(pinned, selection) ? pinned : undefined;
-    if (value === null) {
-      if (pinned !== undefined && own === undefined) {
-        onChange(removePin(draft, name), `unpin:${name}`, `Reset ${name}`);
-        return;
-      }
-      const rest = clearAt(own, selection);
-      if (rest === own) return;
-      onChange(rest === undefined ? removePin(draft, name) : setPin(draft, name, rest), `unpin:${name}`, `Reset ${name}`);
-      return;
-    }
-    const token = getOwn(result.tokens, name);
-    const leaf = leafAt(own, selection);
-    const pin = {
-      type: token?.type,
-      ...(token?.alpha === undefined ? {} : { alpha: token.alpha }),
-      ...(isPinObject(leaf) ? leaf : {}),
-      value: tokenValueFromText(token?.type, value, token?.value),
-    };
-    onChange(
-      setPin(draft, name, writeAt(own, selection, pin)),
-      `pin:${name}`,
-      `Edit ${name}`,
-    );
+  const write: OnTokenChange = (changes) => {
+    const next = changes.reduce((def, change) => withChange(def, change, { layer, result, selection }), draft);
+    if (next === draft) return;
+    const verb = changes.every(({ value }) => value === null) ? 'Reset' : 'Edit';
+    const names = changes.map(({ name }) => name);
+    onChange(next, `${layer}:${verb}:${names.join(' ')}`, `${verb} ${names.length === 1 ? names[0] : `${names.length} tokens`}`);
   };
 
   if (entries.length === 0) {

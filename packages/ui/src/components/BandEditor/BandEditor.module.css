@@ -205,6 +205,10 @@
 }
 
 /* A thumb's slop is drawn in its `::before`; the seam needs no more than its own width. */
+.strip [role='slider'] {
+  --wzl-slider-thumb-slop: 0px;
+}
+
 .strip [role='slider']::before {
   content: none;
 }

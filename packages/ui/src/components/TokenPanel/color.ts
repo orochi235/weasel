@@ -33,21 +33,22 @@ function painted(value: string): readonly [number, number, number, number] | nul
   return [r / 255, g / 255, b / 255, a / 255];
 }
 
-function rgbaOf(value: string): readonly [number, number, number, number] | null {
+function rgbaOf(value: string, parsedOnly = false): readonly [number, number, number, number] | null {
   const v = value.trim();
   // A detached canvas resolves currentColor to its own black, not the color the token takes where it is used.
   if (/currentcolor/i.test(v)) return null;
   const direct = tryParseColor(v);
   if (direct) return direct;
-  const browser = typeof document === 'undefined' ? null : serialized(v);
+  const browser = parsedOnly || typeof document === 'undefined' ? null : serialized(v);
   if (!browser) return null;
   // Some canvases keep any string as their fill style, so only a color is painted.
   return (browser !== v ? tryParseColor(browser) : null) ?? (parsesAsColor(v) ? painted(v) : null);
 }
 
-/** `value` as the `#rrggbb` a color input takes, alpha dropped; null when it cannot be converted. */
-export function toHex(value: string): string | null {
-  const rgba = rgbaOf(value);
+/** `value` as the `#rrggbb` a color input takes, alpha dropped; null when it cannot be converted. `parsedOnly` leaves the
+ *  browser's canvas out, so a server and a browser answer alike. */
+export function toHex(value: string, parsedOnly = false): string | null {
+  const rgba = rgbaOf(value, parsedOnly);
   return rgba && rgbaToHex([rgba[0], rgba[1], rgba[2]]);
 }
 

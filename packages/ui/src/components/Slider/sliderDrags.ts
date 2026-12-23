@@ -6,6 +6,7 @@ import { regionRun } from './regionDrag';
 import type { SliderGeometry } from './sliderGeometry';
 import { dragSpanOf, shiftAllRun, thumbRun, type HeldThumb } from './thumbDrags';
 import { draggedValue } from './thumbDragValues';
+import { thumbInPile } from './thumbPile';
 import type { SliderProps, Thumb } from './types';
 import type { useScale, useSpan } from './useSpan';
 
@@ -101,8 +102,9 @@ export function sliderDrags<T extends Thumb>(live: () => SliderPress<T>, hold: (
       id: 'slider.thumb.move', label: 'Move', opens: 'press',
       begin: when((press, at, path) => {
         const { thumbs, allowShiftAll } = at.props;
-        const index = thumbs.findIndex((_, i) => path.includes(at.thumbAt(i)!));
-        if (index < 0) return null;
+        const topmost = thumbs.findIndex((_, i) => path.includes(at.thumbAt(i)!));
+        if (topmost < 0) return null;
+        const index = thumbInPile(at, topmost, press.at);
         // preventDefault suppresses the focus the press would otherwise give the thumb, and the arrow keys are on the thumb.
         at.thumbAt(index)!.focus();
         press.event.preventDefault();

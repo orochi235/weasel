@@ -144,8 +144,9 @@
   outline-offset: 1px;
 }
 
+/* The focused or dragged thumb draws over any it shares its place with, so its ring shows. */
+.thumb:focus,
 .thumbActive {
-  /* Visual marker for the dragging/focused thumb; subclass-overridable. */
   z-index: 2;
 }
 

@@ -6920,3 +6920,25 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): when `startEdit` on another node commits the open edit and that commit's callbacks open
   an edit of their own, theirs stays open and the outer call opens nothing, as a standalone commit already behaves.
   The outer call winning was the alternative, and closed the callback's edit before it ever had an overlay.
+## Audit scour fix 1178 (2026-12-23): TokenPanel's scale and value fields
+
+- 2026-12-23 (the fixer's call): a `TokenPanel` font weight outside the nine stays among the options, after them, for as
+  long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
+- 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
+  shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.
+- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
+  tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
+  them. A window that loses focus does not end this.
+- 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
+  per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
+  left the per-token path losing resets in a host that writes from its rendered state.
+- 2026-12-23 (the fixer's call): the ends of a `TokenPanel` scale's track round outward to amounts its slider writes, so
+  5px, 8px, and 12px run from 3px to 18px; a step finer than it writes is still the low end. Where fewer than two amounts
+  it writes fit on the track, the scale draws its fields alone. Raising the four-place cap was the alternative, and the
+  fields would not have shown it.
+- 2026-12-23 (the fixer's call): `Slider` thumbs at one place on the track, to the pixel, share the topmost one's hit area
+  evenly in list order along the track, for a press and a right-click alike; one press used to reach only the last. Partly
+  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest.
+- 2026-12-23 (the fixer's call): a `TokenPanel` scale switched to another rule is fitted in one unit: that of its first
+  step standing where the rule puts it, else of its first step with an amount. A step in another unit counts as what the
+  rule gives it, and forge counts one as the theme's own value. Converting rem or em would have meant guessing a font size.

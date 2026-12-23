@@ -54,6 +54,16 @@ function fits(source: ScaleSource, edit: TokenScale | undefined): edit is TokenS
   return edit !== undefined && (edit.rule.kind !== 'factors' || edit.rule.factors.length === source.steps.length);
 }
 
+/** `value` in px, which the theme's scales are in, and which a zero needs no unit for; otherwise NaN. */
+const inPx = (value: string): number => Number(/^([+-]?[\d.]+(?:e[+-]?\d+)?)px$/i.exec(value.trim())?.[1] ?? (/^[+-]?0+$/.test(value.trim()) ? 0 : NaN));
+
+/** What a step showing `value` counts as: its px, the theme's own for an amount in another unit, or NaN for no amount. */
+function stepAmount(name: string, value: string): number {
+  if (Number.isNaN(Number.parseFloat(value))) return NaN;
+  const px = inPx(value);
+  return Number.isNaN(px) ? inPx(MANIFEST.get(name)?.defaultValue ?? '') : px;
+}
+
 /** Each of a scale's tokens and the value `next` gives it. */
 function scaleValues(source: ScaleSource, next: TokenScale): [string, string][] {
   const { rule } = next;
@@ -94,7 +104,7 @@ export function scalesFor(
 ): Record<string, TokenScale> {
   const out: Record<string, TokenScale> = {};
   for (const source of SCALE_SOURCES) {
-    const amounts = source.tokens.map((name) => Number.parseFloat(values.get(name) ?? ''));
+    const amounts = source.tokens.map((name) => stepAmount(name, values.get(name) ?? ''));
     if (amounts.some(Number.isNaN)) continue;
     const own = source.tokens.some((name) => getOwn(overrides, name) !== undefined) ? getOwn(edited, source.group) : undefined;
     setOwn(out, source.group, fits(source, own) ? own : standingScale(source, amounts));
