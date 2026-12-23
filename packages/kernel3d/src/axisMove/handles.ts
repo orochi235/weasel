@@ -56,10 +56,9 @@ export interface AxisHandleOptions {
   axes?: readonly WorldAxis[];
 }
 
-/** An arrow drawn shorter than this points too nearly at the camera to drag along, and gets no handle. */
-const MIN_SCREEN_PX = 12;
-/** The share of an arrow's world length stepped along its axis to read how long it draws. */
-const STEP = 1e-3;
+/** An axis foreshortened below this share of its side-on length points too nearly at the camera to drag along, and
+ *  gets no handle: 12 px of the default 80. A share rather than a length, so a compact gizmo keeps its handles. */
+const MIN_FORESHORTENING = 12 / 80;
 
 /**
  * The selection's axis handles in `viewport`: none when nothing in `ids` is
@@ -77,23 +76,32 @@ export function axisHandles<TData, TLayer extends string>(
   const vp = inWorld(world, viewport);
   const center = scale(add(subject.box.min, subject.box.max), 0.5);
   const from = projectPoint(center, vp);
-  const { eye, forward } = cameraBasis(vp.camera, vp.up);
-  const depth = dot(sub(center, eye), forward);
+  const basis = cameraBasis(vp.camera, vp.up);
+  const sight = sub(center, basis.eye);
+  const depth = dot(sight, basis.forward);
   // projectPoint clips only at the near plane.
   if (!from || !(depth <= vp.camera.far)) return [];
   const lengthPx = opts.lengthPx ?? 80;
   const headPx = Math.min(opts.headPx ?? 14, lengthPx / 2);
-  // A short step's screen rate, so the arrow is foreshortened as at its base rather than swollen by its tip's depth.
-  const step = (STEP * lengthPx * Math.max(0, depth) * 2 * Math.tan(vp.camera.fov / 2)) / Math.max(1, vp.height);
+  // How far across and up the center stands for each unit of depth.
+  const across = dot(sight, basis.right) / depth;
+  const above = dot(sight, basis.up) / depth;
+  // An arrow's world length over the center's depth.
+  const reach = (lengthPx * 2 * Math.tan(vp.camera.fov / 2)) / Math.max(1, vp.height);
   const out: AxisHandle[] = [];
   for (const axis of opts.axes ?? WORLD_AXES) {
-    const near = projectPoint(add(center, scale(AXIS_DIRECTIONS[axis], step)), vp);
-    if (!near) continue;
-    const seen = Math.hypot(near.x - from.x, near.y - from.y) / STEP;
-    const length = Math.min(lengthPx, seen);
-    if (!(length >= MIN_SCREEN_PX)) continue;
-    const ux = (near.x - from.x) / (seen * STEP);
-    const uy = (near.y - from.y) / (seen * STEP);
+    const dir = AXIS_DIRECTIONS[axis];
+    const away = dot(dir, basis.forward);
+    // The screen rate along the axis at the center, over that of an axis side-on there.
+    const gx = dot(dir, basis.right) - across * away;
+    const gy = above * away - dot(dir, basis.up);
+    const seen = Math.hypot(gx, gy);
+    if (!(seen >= MIN_FORESHORTENING)) continue;
+    // Foreshortened as at its base, so an arrow toward the camera does not swell with its tip's depth; one running away
+    // shortens with it, which keeps it short of its vanishing point, where nothing can be dragged to.
+    const length = lengthPx * Math.min(1, seen / (1 + reach * Math.max(0, away)));
+    const ux = gx / seen;
+    const uy = gy / seen;
     const tip = { x: from.x + ux * length, y: from.y + uy * length };
     const head = Math.min(headPx, length / 2);
     const base = { x: tip.x - ux * head, y: tip.y - uy * head };

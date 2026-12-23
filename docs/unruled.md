@@ -641,6 +641,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   their straight screen distances from the tip. The shaft stops at the base if the cutoff lies outside the
   triangle. Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
   the head to the visible tip piece's reach.
+- 2026-12-23 (the fixer's call): kernel3d drops an axis handle by foreshortening, under 12/80 of its side-on length at
+  its base, rather than under 12 px drawn, so `lengthPx` sets the gizmo's size and never which axes it has. An arrow
+  running away from the camera draws as long as its world segment projects, which can be only a few pixels.
 - 2026-12-07 (my call, scour fix 322): kernel3d's line pass and `layoutLine` draw no head shorter than half a pixel
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
   head, and the shaft cut for it was half the line. Since 2026-12-23 (the fixer's call) a head whose base is under half a

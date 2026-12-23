@@ -23,8 +23,10 @@ const Z_UP: Vec3 = { x: 0, y: 0, z: 1 };
 function rig(
   poses: readonly Pose3[], up?: Vec3,
   camera = createCamera({ distance: 12, pitch: 0.45, yaw: 0.6, target: { x: 0, y: 0, z: 0 } }),
+  pane: { width: number; height: number; lengthPx?: number } = { width: 800, height: 600 },
 ) {
-  const vp: Viewport3d = { camera, width: 800, height: 600 };
+  const { width, height, lengthPx } = pane;
+  const vp: Viewport3d = { camera, width, height };
   const scene: Scene3d<object, 'solids'> = createScene<object, 'solids', Pose3>({
     composition: IDENTITY_POSE_COMPOSITION,
     systemLayers: [{ id: 'solids' }],
@@ -34,7 +36,7 @@ function rig(
   const ids = [...scene.renderOrder()] as NodeId[];
   let selected: NodeId[] = [ids[0]!];
   const selection = { get: () => selected, set: (next: NodeId[]) => { selected = next; } };
-  const move = createAxisMove(world, { selection });
+  const move = createAxisMove(world, { selection, ...(lengthPx ? { lengthPx } : {}) });
   return { world, ids, move, selection, vp: { ...vp, ...(up ? { up } : {}) } };
 }
 
@@ -105,6 +107,31 @@ describe('axis handles', () => {
     for (const h of r.move.handles({ ...r.vp, width: 200, height: 100 })) {
       expect(Math.hypot(h.head[0].x - h.from.x, h.head[0].y - h.from.y)).toBeLessThanOrEqual(80 + 1e-9);
     }
+  });
+
+  it('keeps every handle but one down the line of sight at any length', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({}), { width: 800, height: 600, lengthPx: 10 });
+    expect(r.move.handles(r.vp).map((h) => h.axis)).toEqual(['x', 'y']);
+    const [tip] = r.move.handles(r.vp)[0]!.head;
+    expect(tip.x - 400).toBeCloseTo(10, 9);
+  });
+
+  it('draws an axis running toward the camera from just inside the near plane', () => {
+    const r = rig([pose3({ x: 0.5, y: 0, z: 10 - 1.00002 })], undefined, createCamera({ near: 1 }), { width: 1200, height: 800 });
+    expect(r.move.handles(r.vp).map((h) => h.axis)).toContain('z');
+  });
+
+  it('keeps an axis running away short of its vanishing point, where a drag still reaches', () => {
+    const r = rig([pose3({ x: 3, y: 0, z: 0 })], undefined, createCamera({ yaw: Math.PI }), { width: 200, height: 50 });
+    const away = r.move.handles(r.vp).find((h) => h.axis === 'z')!;
+    const [tip] = away.head;
+    // +z runs straight away from the eye, so it vanishes at the pane's middle.
+    const toVanishing = Math.abs(100 - away.from.x);
+    const drawn = Math.abs(tip.x - away.from.x);
+    expect(drawn).toBeGreaterThan(1);
+    expect(drawn).toBeLessThan(toVanishing);
+    dragFrom(r, away.from, tip);
+    expect(positionOf(r).z).toBeGreaterThan(1);
   });
 
   it('has none for a selection beyond the far clip plane', () => {
