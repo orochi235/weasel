@@ -1,5 +1,5 @@
-import { lookupT } from './arcLookup';
-import { bezierDirection, bezierPoint } from './bezier';
+import { lookupLength, lookupT } from './arcLookup';
+import { arrivingDirection, bezierDirection, bezierPoint } from './bezier';
 import { segmentArc, tableInternals, type LengthTable, type SegmentArc } from './lengthTable';
 import { lerp } from '../scalar';
 
@@ -46,9 +46,29 @@ export function pointOnSegment(t: LengthTable, r: number, i: number, len: number
   const arc = segmentArc(t, r, i);
   if (arc) {
     const u = segmentParam(t, r, i, len, arc);
-    return { point: bezierPoint(arc.coords, t.dim, u), tangent: bezierDirection(arc.coords, t.dim, u) ?? tangentNear(t, r, i) };
+    return { point: bezierPoint(arc.coords, t.dim, u), tangent: cuspTangent(t, arc, r, i, len) ?? bezierDirection(arc.coords, t.dim, u) ?? tangentNear(t, r, i) };
   }
   return { point: linePoint(t, r, i, len), tangent: tangentNear(t, r, i) };
+}
+
+/** A dip in speed narrower than this, in the curve's parameter, is a cusp. */
+const CUSP_WIDTH = 1e-9;
+/** How far off a solved station can be, as a share of the curve's length: twice what `lookupT` solves to. */
+const SOLVED_TO = 2e-10;
+
+/**
+ * The direction segment `i` arrives in at a cusp, when the station `len` is one: the curve doubles back there, so a
+ * parameter solved a hair past it would answer the direction it leaves in. Null away from a cusp.
+ */
+function cuspTangent(t: LengthTable, arc: SegmentArc, r: number, i: number, len: number): [number, number, number] | null {
+  const { coords, lookup } = arc;
+  for (const dip of lookup.dips) {
+    if (!(dip.width < CUSP_WIDTH)) continue;
+    const c = tableInternals(t).cum[r];
+    const off = len - c[i] - lookupLength(coords, t.dim, lookup, dip.t);
+    if (Math.abs(off) <= SOLVED_TO * (c[i + 1] - c[i]) + 4 * Number.EPSILON * len) return arrivingDirection(coords, t.dim, dip.t);
+  }
+  return null;
 }
 
 /** @internal {@link pointOnSegment}'s point alone, given the segment's `segmentArc` when the caller kept it, and

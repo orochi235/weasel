@@ -102,6 +102,28 @@ describe('the end of a curve far along the path', () => {
   });
 });
 
+describe('the tangent at a cusp inside a curve', () => {
+  const at = (points: number[], control: number[], cusp: number) => {
+    const t = lengthTable([{ points, closed: false, controls: [control] }], 2);
+    return pointAtLength(t, lengthAtCurve(t, { run: 0, segment: 0, t: cusp })).tangent;
+  };
+
+  it('is the direction the curve arrives in', () => {
+    expect(at([0, 0, 2, 0], [2, 2, 0, 2], 0.5)).toEqual([0, 1, 0]);
+  });
+
+  it('is that direction where the cusp is at no round parameter', () => {
+    // x' = 20 (t - c), y' = 30 (t - c)(t - 0.9)
+    for (const c of [0.3, 1 / 3, 0.61]) {
+      const [x, y] = at([0, 0, 10 - 20 * c, 10 - 15 * (c + 0.9) + 27 * c],
+        [(-20 * c) / 3, 9 * c, 10 / 3 - (40 * c) / 3, 18 * c - 5 * (c + 0.9)], c);
+      const l = Math.hypot(20, 30 * (c - 0.9));
+      expect(x).toBeCloseTo(-20 / l, 9);
+      expect(y).toBeCloseTo((-30 * (c - 0.9)) / l, 9);
+    }
+  });
+});
+
 describe('a path that opens with a curve and no M', () => {
   // The same drawing as CUBIC, its implicit start at (0, 0) standing in for the M.
   const opened: PolygonPath = {
