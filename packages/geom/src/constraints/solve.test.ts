@@ -291,6 +291,25 @@ describe('onPath constraints', () => {
     expect(dist(r.points[2], P(100, 0))).toBeLessThan(0.5);
   });
 
+  it('keeps a held anchor two segments bind on their crossing, leaving both where they are', () => {
+    const ends = [P(0, 0), P(100, 0), P(50, -50), P(50, 50)];
+    const onto: PathConstraint[] = [{ kind: 'onPath', anchor: 0, segment: [1, 2] }, { kind: 'onPath', anchor: 0, segment: [3, 4] }];
+    for (const constraints of [onto, [onto[1], onto[0]]]) {
+      const r = solveConstraints([P(70, 20), ...ends], constraints, { held: [0] });
+      expect(r.converged).toBe(true);
+      expect(dist(r.points[0], P(50, 0))).toBeLessThan(1e-4);
+      expect(r.points.slice(1)).toEqual(ends);
+    }
+  });
+
+  it('brings two segments that do not cross to a held anchor both bind', () => {
+    const pts = [P(50, 10), P(0, 0), P(100, 0), P(0, 30), P(100, 30)];
+    const onto: PathConstraint[] = [{ kind: 'onPath', anchor: 0, segment: [1, 2] }, { kind: 'onPath', anchor: 0, segment: [3, 4] }];
+    const r = solveConstraints(pts, onto, { held: [0] });
+    expect(r.converged).toBe(true);
+    expect(dist(r.points[0], pts[0])).toBeLessThan(1e-3);
+  });
+
   it('stops an anchor at the end of its segment', () => {
     const pts = curve();
     pts[0] = P(160, 10);

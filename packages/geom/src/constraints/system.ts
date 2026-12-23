@@ -8,7 +8,7 @@ import { scaleAlong } from './projection';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
 } from './residuals';
-import { residualSize } from './check';
+import { CONSTRAINT_TOLERANCE, residualSize } from './check';
 import { NormalSystem } from './sparse';
 import { constraintAnchors, type PathConstraint } from './types';
 import type { SolveConstraintsOptions } from './solve';
@@ -143,7 +143,8 @@ export function mobilityOf(
 }
 
 /** The system for the constraints at `activeIndices`, with the anchors `pinned` holds still. */
-export function buildSystem(  points: readonly ConstraintPoint[],
+export function buildSystem(
+  points: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   activeIndices: readonly number[],
   pinned: ReadonlySet<number>,
@@ -186,25 +187,61 @@ export function buildSystem(  points: readonly ConstraintPoint[],
   };
 }
 
+type OnPathRow = Row & { c: PathConstraint & { kind: 'onPath' } };
+
+/**
+ * Set each `onPath` parameter in `y` to the point on its segment nearest its anchor. A held anchor
+ * slides: it starts from that point, or where several segments bind it, from the point near where the
+ * edit put it that lies on them all, so they stay put. With no such point it starts where the edit put it.
+ */
+function startOnPaths(sys: System, y: Float64Array, count: number, opts: SolveConstraintsOptions): void {
+  const rows = sys.rows.filter((row): row is OnPathRow => row.c.kind === 'onPath');
+  const nearest = (row: OnPathRow, x: Float64Array) => { x[row.param] = nearestParam(row.c, x, count, row.space.maps); };
+  for (const a of new Set(opts.held ?? [])) {
+    if (sys.pinned.has(a) || opts.locked?.has(a)) continue;
+    const bound = rows.filter((row) => row.c.anchor === a);
+    if (bound.length === 0) continue;
+    const at = y.slice();
+    for (const row of bound) nearest(row, at);
+    if (bound.length === 1) {
+      const [{ c, space, param }] = bound;
+      const off = new Float64Array(2);
+      writeResiduals(c, at, space, off, 0, undefined, param);
+      for (let k = 0; k < 2; k++) y[2 * a + k] -= off[k] / scaleAlong(space.maps?.[0], k);
+      continue;
+    }
+    const own = slidingSystem(sys, bound, a, count);
+    const { residuals } = iterate(own, at, opts);
+    if (worstOf(own, residuals) <= CONSTRAINT_TOLERANCE) y.set(at.subarray(2 * a, 2 * a + 2), 2 * a);
+  }
+  for (const row of rows) nearest(row, y);
+}
+
+/** `rows` of `sys`, all binding anchor `a`, with nothing free but where it sits and how far along each segment. */
+function slidingSystem(sys: System, rows: readonly OnPathRow[], a: number, count: number): System {
+  const mobility = new Float64Array(sys.size);
+  mobility.fill(1, 2 * a, 2 * a + 2);
+  for (const { param } of rows) mobility[param] = sys.mobility[param];
+  const own = rows.map((row, k) => ({ ...row, at: 2 * k }));
+  const cols = own.flatMap((row) => { const v = Int32Array.from(coordinatesOf(row.c, count, row.param)); return [v, v]; });
+  return { rows: own, m: cols.length, normal: new NormalSystem(cols, mobility), pinned: sys.pinned, mobility, size: sys.size };
+}
+
 /** Run the damped solve for `sys` on its coordinates `y`, in place, answering the residuals it ends at. */
-export function settle(  sys: System,
+export function settle(
+  sys: System,
   y: Float64Array,
   points: readonly ConstraintPoint[],
   opts: SolveConstraintsOptions,
 ): { iterations: number; residuals: Float64Array } {
-  const { maxIterations = 100, tolerance = 1e-7 } = opts;
-  // A held anchor an `onPath` binds slides: it starts from the point on its segment nearest where the edit put it.
-  const held = new Set(opts.held ?? []);
-  const r0 = new Float64Array(2);
-  for (const row of sys.rows) {
-    if (row.c.kind !== 'onPath') continue;
-    y[row.param] = nearestParam(row.c, y, points.length, row.space.maps);
-    const a = row.c.anchor;
-    if (!held.has(a) || sys.pinned.has(a) || opts.locked?.has(a)) continue;
-    writeResiduals(row.c, y, row.space, r0, 0, undefined, row.param);
-    for (let k = 0; k < 2; k++) y[2 * a + k] -= r0[k] / scaleAlong(row.space.maps?.[0], k);
-  }
+  startOnPaths(sys, y, points.length, opts);
+  return iterate(sys, y, opts);
+}
 
+/** The damped steps from `y`, taken in place until every row holds or none helps. */
+function iterate(
+  sys: System, y: Float64Array, { maxIterations = 100, tolerance = 1e-7 }: SolveConstraintsOptions,
+): { iterations: number; residuals: Float64Array } {
   let r = residualsOf(sys, y);
   let lambda = 1e-6;
   let iterations = 0;
