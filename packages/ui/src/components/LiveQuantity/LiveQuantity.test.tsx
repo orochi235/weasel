@@ -136,3 +136,13 @@ it('keeps its width in layout terms under a scaled ancestor', () => {
   const box = container.firstElementChild as HTMLElement;
   expect(box.style.getPropertyValue('--live-quantity-widest')).toBe('40px');
 });
+
+it('mounts on a hold its first reading carries, and runs on once the line catches up', () => {
+  const at = performance.now();
+  const { container } = render(<LiveQuantity reading={{ value: 9, at, rate: seconds, hold: 10 }} display={duration()} locale="en-US" />);
+  expect(text(container)).toBe('0:10');
+  advance(1450);
+  expect(text(container)).toBe('0:10');
+  advance(100);
+  expect(text(container)).toBe('0:11');
+});

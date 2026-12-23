@@ -60,7 +60,7 @@ export function LiveQuantity({ reading, display, unit, locale: localeProp, mute,
   const locale = useFieldLocale(localeProp);
   const box = useRef<HTMLSpanElement>(null);
   // Drawn as of the host's time, which a reading measured a while ago lags.
-  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: nextReading(undefined, reading, { maxHold }), now: Math.max(reading.at, performance.now()) }));
+  const [state, setState] = useState<Followed>(() => ({ from: reading, shown: reading, now: Math.max(reading.at, performance.now()) }));
   let current = state;
   if (state.from !== reading) {
     current = followed(state, reading, maxHold);
