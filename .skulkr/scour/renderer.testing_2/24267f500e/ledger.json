@@ -7,7 +7,9 @@
   "packages/renderer/src/testing/recorderCtx.ts",
   "packages/renderer/src/testing/standInKeys.ts",
   "packages/renderer/src/testing/stencilledEvenOdd.ts",
+  "packages/renderer/src/testing/stencilledOutline.ts",
   "packages/renderer/src/testing/trimClip.ts",
+  "packages/renderer/src/testing/trimRibbonEdges.ts",
   "packages/renderer/src/testing/vertexUploads.ts",
   "packages/renderer/src/testing/wgsl.ts"
  ],
@@ -142,6 +144,28 @@
    "costUsd": 0.32356660000000004,
    "minutes": 1.1921,
    "at": "2026-12-22T16:13:04.507Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.34030910000000003,
+   "minutes": 1.3486166666666668,
+   "at": "2026-12-22T20:48:25.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3977387,
+   "minutes": 1.6748,
+   "at": "2026-12-22T20:50:08.036Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
   }
@@ -689,17 +713,22 @@
    "sightings": [
     8,
     10,
-    11
+    11,
+    13,
+    14
    ],
    "sources": {
     "codex": [
      8,
      10,
-     11
+     11,
+     13,
+     14
     ]
    },
    "fix": [
-    "packages/renderer/src/testing/vertexUploads.test.ts"
+    "packages/renderer/src/testing/vertexUploads.test.ts",
+    "packages/renderer/src/testing/recorderCtx.ts"
    ]
   },
   {
@@ -877,6 +906,109 @@
      12
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Deleted vertex buffers can still supply a draw's recorded layout",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:40 (recordVertexState)",
+   "severity": "low",
+   "scenario": "Set an attribute pointer with a streaming buffer in the current VAO, upload its data, and delete the buffer before drawing with a replacement attribute. Deletion clears the ARRAY_BUFFER binding only. A draw can still list the deleted buffer through its old attribute slot, even though WebGL detaches the buffer from the current VAO on deletion.",
+   "size": "function",
+   "cause": "attribute bindings survive buffer deletion",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Trim reference edges use a fixed one-unit seam, which is wrong under scaled views",
+   "where": "packages/renderer/src/testing/trimClip.ts:84 (edgesOf)",
+   "severity": "low",
+   "scenario": "Pass a trimmed path with a numeric stroke width and a half-scale view, leaving the optional seam at its default. The renderer uses a two-world-unit seam to cover a screen pixel, while the helper uses one world unit. The returned triangle edges can excuse differences near a seam the renderer never drew and miss the edges it actually drew.",
+   "size": "function",
+   "cause": "default seam ignores the view transform",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A reference buffer shorter than expected can make offCuts pass missing pixels",
+   "where": "packages/renderer/src/testing/trimClip.ts:126 (offCuts)",
+   "severity": "low",
+   "scenario": "Compare a full render readback with a reference missing its last row, such as a readback sliced to a smaller height. In the missing row, subtraction from undefined yields NaN. The ordinary tolerance check never rejects that input, and if the shorter buffer is passed first the missing row is skipped entirely. The comparator should reject unequal lengths before checking pixel differences.",
+   "size": "line",
+   "cause": "frame lengths are unchecked",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An upload to a buffer whose VAO is no longer bound loses the stride already known for it",
+   "where": "packages/renderer/src/testing/recordedVertices.ts:68 (recordVertexState)",
+   "severity": "medium",
+   "scenario": "Configure an XY buffer in a VAO as in vertexUploads.test.ts, unbind the VAO, and update the same ARRAY_BUFFER before binding the VAO for the next draw. Reading the tracker immediately after the upload throws because the default layout has no pointer for that buffer. The VAO already supplies the only recorded stride, and binding it again without drawing still does not repair the upload.",
+   "fix": [
+    "packages/renderer/src/testing/vertexUploads.ts"
+   ],
+   "size": "function",
+   "cause": "stride lookup is limited to the VAO bound at upload time",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Whole-trim comparisons can pass without the clipped ribbon ever being exercised",
+   "where": "packages/renderer/src/testing/trimClip.ts:290 (wholeCases)",
+   "severity": "medium",
+   "scenario": "If trim-clip eligibility regresses so that untrimmed and full-span strokes both fall back to tessellation, every wholeCases comparison still passes when their pixels match. The cases discard the program observations and therefore never verify that either render reached the cached-ribbon path whose full-span transition they test.",
+   "size": "line",
+   "cause": "pixel equality is checked without asserting the rendering route",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -898,7 +1030,7 @@
   ],
   "lines": 1347
  },
- "reviewAt": "1038a8d3364fdf90f5d5a698f30fb9dc48466d72",
+ "reviewAt": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
  "fixMoves": [
   {
    "run": 765,
@@ -913,6 +1045,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "changed": true
+  },
+  {
+   "run": 904,
+   "after": 12,
+   "from": "1038a8d3364fdf90f5d5a698f30fb9dc48466d72",
+   "to": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "changed": true
   }
  ],
  "drifts": [
@@ -926,6 +1065,12 @@
    "after": 6,
    "from": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "to": "1038a8d3364fdf90f5d5a698f30fb9dc48466d72",
+   "kept": 1
+  },
+  {
+   "after": 12,
+   "from": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "to": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
    "kept": 1
   }
  ],
@@ -947,6 +1092,24 @@
    "after": 6,
    "from": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "to": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "to": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "17584aa777311461cb6acc782296a1c76dd5dadd",
+   "to": "17584aa777311461cb6acc782296a1c76dd5dadd",
    "changed": false
   }
  ]

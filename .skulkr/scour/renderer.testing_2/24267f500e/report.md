@@ -1,11 +1,11 @@
 # renderer.testing_2: saturation
 
-Repeated blind reviews of the area `renderer.testing_2` (8 files, 622 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.testing_2` (10 files, 622 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report renderer.testing_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D23 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report renderer.testing_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        5 |   1 |       29 |  14 |   7 |       41.6 |   12.6 |    21.4% | $0.30 |    $0.11 |     1.1 |
 |  11 | codex  |        5 |   0 |       29 |  12 |   8 |       37.2 |    8.2 |    16.5% | $0.30 |    $0.12 |     1.1 |
 |  12 | codex  |        5 |   1 |       30 |  12 |   8 |       38.3 |    8.3 |    15.5% | $0.32 |    $0.12 |     1.2 |
+|  13 | codex  |        4 |   3 |       33 |  15 |   8 |       46.0 |   13.0 |    18.9% | $0.34 |    $0.12 |     1.3 |
+|  14 | codex  |        5 |   2 |       35 |  15 |  10 |       45.4 |   10.4 |    17.4% | $0.40 |    $0.13 |     1.7 |
 
 ## Estimates
 
@@ -35,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       14 |       16.6 |    2.6 |    11.8% |       – |
-| all sources | Chao2     |        13 |       31 |       12.0 |    9.8 |    16.8% |       – |
+| codex       | Chao2     |         2 |        6 |        6.8 |    0.8 |    11.1% |       – |
+| all sources | Chao2     |        15 |       36 |       14.0 |   11.9 |    18.6% |       – |
 
 ## Defects
 
@@ -66,7 +68,7 @@ Each source's column counts the occasions that found the defect.
 | D20 | The recorder keeps a deleted bound vertex array active                                                                                                                                                      | packages/renderer/src/testing/recordedVertices.ts:41 (recordVertexState)  |     7 |     3 | low      |
 | D21 | The CPU-reference test always reports zero clipped-program binds                                                                                                                                            | packages/renderer/src/testing/trimClip.ts:38 (paint)                      |     7 |     5 | medium   |
 | D22 | The even-odd stencil comparison can pass with both fills missing                                                                                                                                            | packages/renderer/src/testing/trimClip.ts:324 (stencilCases)              |     7 |     1 | medium   |
-| D23 | A disabled vertex attribute can make an unrelated upload look like batch geometry                                                                                                                           | packages/renderer/src/testing/recordedVertices.ts:74 (recordVertexState)  |     8 |     3 | medium   |
+| D23 | A disabled vertex attribute can make an unrelated upload look like batch geometry                                                                                                                           | packages/renderer/src/testing/recordedVertices.ts:74 (recordVertexState)  |     8 |     5 | medium   |
 | D24 | An unrelated draw discards a pending batch upload                                                                                                                                                           | packages/renderer/src/testing/recorderCtx.ts:105 (stagedVertices)         |     8 |     2 | low      |
 | D25 | Upload tracker callers can overwrite the recorder's historical data                                                                                                                                         | packages/renderer/src/testing/vertexUploads.ts:27 (createUploadTracker)   |     8 |     2 | low      |
 | D26 | Direct recorder contexts always bypass the instanced text layer                                                                                                                                             | packages/renderer/src/testing/recorderCtx.ts:51 (createRecorderCtx)       |     8 |     1 | medium   |
@@ -75,3 +77,8 @@ Each source's column counts the occasions that found the defect.
 | D29 | The trim comparison excuses pixels next to triangles excluded by the window                                                                                                                                 | packages/renderer/src/testing/trimClip.ts:92 (edgesOf)                    |     9 |     2 | medium   |
 | D30 | Multisample comparisons can pass on a single-sample drawing buffer                                                                                                                                          | packages/renderer/src/testing/trimClip.ts:31 (paint)                      |    10 |     1 | low      |
 | D31 | A single recorded stride silently misdescribes packed attribute blocks                                                                                                                                      | packages/renderer/src/testing/recordedVertices.ts:74 (recordVertexState)  |    12 |     1 | low      |
+| D32 | Deleted vertex buffers can still supply a draw's recorded layout                                                                                                                                            | packages/renderer/src/testing/recordedVertices.ts:40 (recordVertexState)  |    13 |     2 | low      |
+| D33 | Trim reference edges use a fixed one-unit seam, which is wrong under scaled views                                                                                                                           | packages/renderer/src/testing/trimClip.ts:84 (edgesOf)                    |    13 |     2 | low      |
+| D34 | A reference buffer shorter than expected can make offCuts pass missing pixels                                                                                                                               | packages/renderer/src/testing/trimClip.ts:126 (offCuts)                   |    13 |     1 | low      |
+| D35 | An upload to a buffer whose VAO is no longer bound loses the stride already known for it                                                                                                                    | packages/renderer/src/testing/recordedVertices.ts:68 (recordVertexState)  |    14 |     1 | medium   |
+| D36 | Whole-trim comparisons can pass without the clipped ribbon ever being exercised                                                                                                                             | packages/renderer/src/testing/trimClip.ts:290 (wholeCases)                |    14 |     1 | medium   |

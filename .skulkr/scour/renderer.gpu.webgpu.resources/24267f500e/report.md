@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.gpu.webgpu.resources` (10 files, 11
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next defect would cost about $0.42, over the limit of $0.28 (4× the $0.07 going rate). The next defect should cost about $0.42. `skulkr scour report renderer.gpu.webgpu.resources` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: the next defect would cost about $0.29, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.29. `skulkr scour report renderer.gpu.webgpu.resources` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,6 +24,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |        4 |   1 |       21 |   7 |   9 |       23.3 |    2.3 |    10.7% | $0.38 |    $0.10 |     1.6 |
 |   8 | codex  |        2 |   0 |       21 |   7 |   7 |       24.1 |    3.1 |    11.3% | $0.43 |    $0.12 |     2.0 |
 |   9 | codex  |        4 |   1 |       22 |   8 |   6 |       26.7 |    4.7 |    13.0% | $0.44 |    $0.13 |     2.1 |
+|  10 | codex  |        2 |   2 |       24 |  10 |   6 |       31.5 |    7.5 |    16.3% | $0.42 |    $0.14 |     2.0 |
+|  11 | codex  |        1 |   1 |       25 |  11 |   6 |       34.2 |    9.2 |    18.0% | $0.54 |    $0.15 |     2.8 |
+|  12 | codex  |        3 |   3 |       28 |  14 |   6 |       43.0 |   15.0 |    22.4% | $0.42 |    $0.15 |     1.9 |
+|  13 | codex  |        1 |   0 |       28 |  13 |   7 |       39.1 |   11.1 |    20.2% | $0.36 |    $0.17 |     1.7 |
 
 ## Estimates
 
@@ -32,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        6 |        8.3 |    2.3 |    16.1% |       – |
-| all sources | Chao2     |        10 |       22 |        9.0 |    4.8 |    13.2% |       – |
+| codex       | Chao2     |         4 |        6 |        9.8 |    3.8 |    63.0% |       – |
+| all sources | Chao2     |        14 |       28 |       13.0 |   11.2 |    20.3% |       – |
 
 ## Defects
 
@@ -63,3 +67,9 @@ Each source's column counts the occasions that found the defect.
 | D20 | A fully clipped resolve allocates a full-size intermediate texture                                                                                    | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:226 (encodeResolve)                                                                                             |     6 |     1 | low      |
 | D21 | A semicolon inside a WGSL directive comment breaks shader assembly                                                                                    | packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:105 (assembleCustomWgsl), packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts:39 (assembleEffectWgsl) |     7 |     1 | low      |
 | D22 | A valid WGSL stage attribute written with spaces is not recognized as an entry point, so a complete custom module is sent through the snippet wrapper | packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:92 (declaresEntryPoints)                                                                                 |     9 |     1 | low      |
+| D23 | Decoded image uploads to an r8 texture fail WebGPU validation                                                                                         | packages/renderer/src/gpu/webgpu/wgpuResources.ts:195 (upload)                                                                                                  |    10 |     2 | medium   |
+| D24 | Id readback exposes the backing pixel of a zero-sized id attachment                                                                                   | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:268 (encodeReadIds)                                                                                             |    10 |     1 | low      |
+| D25 | An oversized registered texture is cached as a failed GPU resource                                                                                    | packages/renderer/src/gpu/webgpu/wgpuResources.ts:149 (gpuTexture)                                                                                              |    11 |     1 | medium   |
+| D26 | Replacing a texture with an oversized one discards the previous good texture and installs an invalid GPU handle                                       | packages/renderer/src/gpu/webgpu/wgpuResources.ts:246 (writeTexture)                                                                                            |    12 |     1 | medium   |
+| D27 | Resolving a single-sampled target into itself can invalidate the submission                                                                           | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:256 (encodeResolve)                                                                                             |    12 |     1 | low      |
+| D28 | A whole-module WGSL shader silently drops a separately supplied vertex stage                                                                          | packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:99 (wgslModuleOf)                                                                                        |    12 |     1 | low      |

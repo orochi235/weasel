@@ -1,11 +1,11 @@
 # renderer.gpu: saturation
 
-Repeated blind reviews of the area `renderer.gpu` (18 files, 1674 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.gpu` (10 files, 1674 lines) at the frozen commit
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.14. `skulkr scour report renderer.gpu` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report renderer.gpu` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,6 +30,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | codex  |       12 |   4 |       30 |  14 |  10 |       39.0 |    9.0 |    24.1% | $0.37 |    $0.40 |     1.6 |
 |  14 | codex  |       12 |   2 |       32 |  13 |  10 |       39.8 |    7.8 |    18.2% | $0.38 |    $0.39 |     1.9 |
 |  15 | codex  |       12 |   2 |       34 |  13 |   9 |       42.8 |    8.8 |    15.6% | $0.33 |    $0.38 |     1.4 |
+|  16 | codex  |        3 |   2 |       36 |  15 |   9 |       47.7 |   11.7 |    17.6% | $0.35 |    $0.36 |     1.5 |
+|  17 | codex  |        4 |   2 |       38 |  16 |  10 |       50.0 |   12.0 |    17.9% | $0.30 |    $0.35 |     1.4 |
+|  18 | codex  |        6 |   2 |       40 |  16 |  11 |       51.0 |   11.0 |    16.6% | $0.35 |    $0.34 |     1.5 |
+|  19 | codex  |        5 |   1 |       41 |  16 |  11 |       52.0 |   11.0 |    15.8% | $0.36 |    $0.34 |     1.6 |
+|  20 | codex  |        3 |   1 |       42 |  16 |  12 |       52.1 |   10.1 |    15.3% | $0.30 |    $0.34 |     1.3 |
 
 ## Estimates
 
@@ -38,9 +43,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       21 |       26.1 |    5.1 |    10.6% |       – |
-| all sources    | Chao2     |        15 |       34 |       15.0 |  115.0 |    77.2% |       – |
-| codex × claude | Chapman   |         – |       34 |      149.0 |  115.0 |        – |       1 |
+| codex          | Chao2     |         5 |       10 |       15.0 |    5.0 |    19.8% |       – |
+| all sources    | Chao2     |        20 |       42 |       20.0 |  155.0 |    78.7% |       – |
+| codex × claude | Chapman   |         – |       42 |      197.0 |  155.0 |        – |       1 |
 
 ## Defects
 
@@ -62,7 +67,7 @@ Each source's column counts the occasions that found the defect.
 | D12 | ready() throws ShaderCompileError once on a failed link, then reports the program as ready on later calls                                                                                        | packages/renderer/src/gpu/webgl/GlProgram.ts:104 (ready)                                                                     |     7 |     0 |      2 | medium   |
 | D13 | An ImageBitmap uploaded with premultiply: false loses its color channels where alpha is low, on WebGL only                                                                                       | packages/renderer/src/gpu/webgl/bitmapCanvas.ts:30 (withFlagHonoringSource)                                                  |     9 |     0 |      1 | medium   |
 | D14 | Canvas readback on a caller-supplied WebGL context created without preserveDrawingBuffer only warns and still reads the framebuffer, so it can return zeroed pixels instead of the visible frame | packages/renderer/src/gpu/webgl/WebGLDevice.ts:270                                                                           |    10 |     1 |      0 | –        |
-| D15 | Packed texture uploads reject byte views that the GPU API accepts                                                                                                                                | packages/renderer/src/gpu/webgl/glResources.ts:143 (upload)                                                                  |    11 |     5 |      0 | medium   |
+| D15 | Packed texture uploads reject byte views that the GPU API accepts                                                                                                                                | packages/renderer/src/gpu/webgl/glResources.ts:143 (upload)                                                                  |    11 |     9 |      0 | medium   |
 | D16 | Setting a declared sampler-array element can throw after link optimization                                                                                                                       | packages/renderer/src/gpu/webgl/GlProgram.ts:276 (setTexture)                                                                |    11 |     2 |      0 | medium   |
 | D17 | A sampler can be set without its name being looked up                                                                                                                                            | packages/renderer/src/gpu/webgl/GlProgram.ts:276 (setTexture)                                                                |    11 |     5 |      0 | medium   |
 | D18 | Pick attachment mipmaps survive a clear or draw of new ids, leaving stale mip levels                                                                                                             | packages/renderer/src/gpu/webgl/WebGLDevice.ts:176 (beginPass)                                                               |    11 |     5 |      0 | medium   |
@@ -74,7 +79,7 @@ Each source's column counts the occasions that found the defect.
 | D24 | Sampler array element names allocate duplicate texture units                                                                                                                                     | packages/renderer/src/gpu/webgl/GlProgram.ts:276 (setTexture)                                                                |    12 |     3 |      0 | medium   |
 | D25 | Disposing the last renderer leaves the device's context-restore listener installed                                                                                                               | packages/renderer/src/gpu/webgl/WebGLDevice.ts:30 (constructor)                                                              |    12 |     3 |      0 | low      |
 | D26 | Frame reset does not restore color output that other code on a shared context disabled, so the renderer's color output stays off across frames                                                   | packages/renderer/src/gpu/webgl/glCache.ts:36 (GlCache.reset)                                                                |    12 |     2 |      0 | medium   |
-| D27 | Explicit picking outputs are reported as absent                                                                                                                                                  | packages/renderer/src/gpu/webgl/GlProgram.ts:66 (constructor)                                                                |    13 |     1 |      0 | medium   |
+| D27 | Explicit picking outputs are reported as absent                                                                                                                                                  | packages/renderer/src/gpu/webgl/GlProgram.ts:66 (constructor)                                                                |    13 |     2 |      0 | medium   |
 | D28 | A failed packed whole-image write records the requested size                                                                                                                                     | packages/renderer/src/gpu/webgl/glResources.ts:221 (writeTexture)                                                            |    13 |     3 |      0 | medium   |
 | D29 | The intermediate MSAA blit still resolves a partial rectangle                                                                                                                                    | packages/renderer/src/gpu/webgl/glTargets.ts:117 (resolve)                                                                   |    13 |     2 |      0 | medium   |
 | D30 | Target creation reports success for incomplete framebuffers                                                                                                                                      | packages/renderer/src/gpu/webgl/glTargets.ts:48 (createTarget)                                                               |    13 |     1 |      0 | medium   |
@@ -82,3 +87,11 @@ Each source's column counts the occasions that found the defect.
 | D32 | Raw integer writes can disconnect a sampler from its assigned texture unit                                                                                                                       | packages/renderer/src/gpu/webgl/GlProgram.ts:237 (set1i)                                                                     |    14 |     1 |      0 | low      |
 | D33 | Deferred uniform lookup keeps the caller's list by reference, so later mutations to a scratch list change which uniforms are looked up                                                           | packages/renderer/src/gpu/webgl/GlProgram.ts:155 (lookupUniforms)                                                            |    15 |     1 |      0 | low      |
 | D34 | createTexture keeps the caller's sampling options object by reference, so mutating it makes a later explicit setSampling have no effect                                                          | packages/renderer/src/gpu/webgl/glResources.ts:193 (createTexture)                                                           |    15 |     1 |      0 | medium   |
+| D35 | WebGPU settle can return before a shader's compilation failure is known                                                                                                                          | packages/renderer/src/gpu/types.ts:204 (GpuProgram.settle)                                                                   |    16 |     5 |      0 | medium   |
+| D36 | Bitmap alpha metadata is accepted for texture sources that ignore it                                                                                                                             | packages/renderer/src/gpu/types.ts:265 (GpuTextureData)                                                                      |    16 |     1 |      0 | low      |
+| D37 | Decoded image uploads can select a WebGPU destination format that image copies do not support                                                                                                    | packages/renderer/src/gpu/types.ts:301 (GpuDevice.createTexture)                                                             |    17 |     3 |      0 | medium   |
+| D38 | Geometry descriptors accept vertex and index buffers in each other's roles                                                                                                                       | packages/renderer/src/gpu/types.ts:57 (GpuVertexBufferLayout), packages/renderer/src/gpu/types.ts:72 (GpuGeometryDesc)       |    17 |     2 |      0 | low      |
+| D39 | The resolve contract excludes the single-sampled scratch path                                                                                                                                    | packages/renderer/src/gpu/types.ts:329 (GpuDevice.resolve)                                                                   |    18 |     2 |      0 | low      |
+| D40 | A counted uniform write can update a partial vector only on WebGPU                                                                                                                               | packages/renderer/src/gpu/types.ts:198 (GpuProgram.set)                                                                      |    18 |     1 |      0 | medium   |
+| D41 | GpuTargetDesc.samples is documented as the actual sample count, though it is only a request the device may allocate differently                                                                  | packages/renderer/src/gpu/types.ts:89 (GpuTargetDesc.samples)                                                                |    19 |     1 |      0 | low      |
+| D42 | Texture upload types accept byte storage (the backing buffer of a view) that WebGL cannot read                                                                                                   | packages/renderer/src/gpu/types.ts:267 (GpuTextureData), packages/renderer/src/gpu/types.ts:306 (GpuDevice.writeSubTexture)  |    20 |     1 |      0 | medium   |

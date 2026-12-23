@@ -4,22 +4,14 @@
  "files": [
   "packages/renderer/src/gpu/blend.ts",
   "packages/renderer/src/gpu/bufferWrite.ts",
+  "packages/renderer/src/gpu/resolveTarget.ts",
   "packages/renderer/src/gpu/samplerIndex.ts",
   "packages/renderer/src/gpu/samplingMerge.ts",
   "packages/renderer/src/gpu/textureSize.ts",
   "packages/renderer/src/gpu/textureWrite.ts",
   "packages/renderer/src/gpu/types.ts",
   "packages/renderer/src/gpu/uniformTypes.ts",
-  "packages/renderer/src/gpu/vertexLayout.ts",
-  "packages/renderer/src/gpu/webgl/GlProgram.ts",
-  "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
-  "packages/renderer/src/gpu/webgl/bitmapCanvas.ts",
-  "packages/renderer/src/gpu/webgl/contextAttributes.ts",
-  "packages/renderer/src/gpu/webgl/glCache.ts",
-  "packages/renderer/src/gpu/webgl/glResources.ts",
-  "packages/renderer/src/gpu/webgl/glTargets.ts",
-  "packages/renderer/src/gpu/webgl/openWebGL.ts",
-  "packages/renderer/src/gpu/webgl/uniformUpload.ts"
+  "packages/renderer/src/gpu/vertexLayout.ts"
  ],
  "occasions": [
   {
@@ -185,6 +177,61 @@
    "at": "2026-12-22T16:04:45.099Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.34884970000000004,
+   "minutes": 1.4878500000000001,
+   "at": "2026-12-23T02:13:16.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.2994013,
+   "minutes": 1.37765,
+   "at": "2026-12-23T02:14:50.284Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3480351,
+   "minutes": 1.5291166666666667,
+   "at": "2026-12-23T02:16:44.861Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.36324999999999996,
+   "minutes": 1.6301666666666665,
+   "at": "2026-12-23T02:18:33.397Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3009648,
+   "minutes": 1.3494,
+   "at": "2026-12-23T02:19:59.438Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -581,7 +628,11 @@
     12,
     13,
     14,
-    15
+    15,
+    16,
+    17,
+    18,
+    19
    ],
    "sources": {
     "codex": [
@@ -589,13 +640,20 @@
      12,
      13,
      14,
-     15
+     15,
+     16,
+     17,
+     18,
+     19
     ]
    },
    "movedTo": {
     "area": "renderer.gpu.webgl",
     "id": "D14"
-   }
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ]
   },
   {
    "id": "D16",
@@ -916,18 +974,21 @@
    "severity": "medium",
    "scenario": "A custom GLSL program writes the pick color at location 1 and uses the documented ids:false option → writesIds is false because injection was skipped, so the renderer can omit its pick output.",
    "fix": [
-    "packages/renderer/src/gpu/types.ts"
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgl/GlProgram.ts"
    ],
    "size": "design",
    "cause": "output capability inferred from source rewriting",
    "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
-    13
+    13,
+    19
    ],
    "sources": {
     "codex": [
-     13
+     13,
+     19
     ]
    },
    "movedTo": {
@@ -1107,16 +1168,213 @@
     "area": "renderer.gpu.webgl",
     "id": "D32"
    }
+  },
+  {
+   "id": "D35",
+   "claim": "WebGPU settle can return before a shader's compilation failure is known",
+   "where": "packages/renderer/src/gpu/types.ts:204 (GpuProgram.settle)",
+   "severity": "medium",
+   "scenario": "Create a WGSL program with an invalid expression and immediately call settle to catch compilation errors before installing it. The WebGPU implementation only checks a failure field populated asynchronously, so this call returns successfully while compilation diagnostics are pending. The declared contract promises that settlement waits and throws on failure.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous settlement contract over asynchronous WebGPU diagnostics",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Bitmap alpha metadata is accepted for texture sources that ignore it",
+   "where": "packages/renderer/src/gpu/types.ts:265 (GpuTextureData)",
+   "severity": "low",
+   "scenario": "An uploader that handles both ImageData and ImageBitmap supplies bitmapAlpha: 'premultiplied' and premultiply: false to each source. The call typechecks for ImageData, but that source is interpreted as straight RGBA and the metadata cannot tell either backend to interpret its bytes as premultiplied. Restrict bitmapAlpha to the bitmap variant so the caller must handle the other source types explicitly.",
+   "fix": [
+    "packages/renderer/src/cache/GLTextureCache.ts"
+   ],
+   "size": "design",
+   "cause": "bitmap-only metadata lives on the shared image-source variant",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Decoded image uploads can select a WebGPU destination format that image copies do not support",
+   "where": "packages/renderer/src/gpu/types.ts:301 (GpuDevice.createTexture)",
+   "severity": "medium",
+   "scenario": "A caller creates an r8 mask texture using a decoded canvas source. The format and data arguments allow this combination, but WebGPU's upload sends the r8unorm destination directly to copyExternalImageToTexture, whose destination formats exclude r8unorm. The upload fails validation instead of filling the texture. The contract should support conversion or exclude the unsupported combination.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "design",
+   "cause": "external-image format constraints absent from the upload contract",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Geometry descriptors accept vertex and index buffers in each other's roles",
+   "where": "packages/renderer/src/gpu/types.ts:57 (GpuVertexBufferLayout), packages/renderer/src/gpu/types.ts:72 (GpuGeometryDesc)",
+   "severity": "low",
+   "scenario": "A caller assembles indexed geometry from two GPU buffers and accidentally passes its vertex buffer as indexBuffer. Both fields accept the same GpuBuffer type, so the descriptor typechecks. WebGPU allocates distinct vertex and index usages and rejects the binding at draw time. The handle already carries a kind and the descriptor can require the matching kind for each role.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "buffer kind erased from creation and geometry signatures",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The resolve contract excludes the single-sampled scratch path",
+   "where": "packages/renderer/src/gpu/types.ts:329 (GpuDevice.resolve)",
+   "severity": "low",
+   "scenario": "On a canvas without multisampling, TileTextures.scratchFor creates a single-sampled scratch and TileTextures.keep passes it directly to resolve. Both backends implement a color copy for that case. The shared contract describes only a multisampled source, leaving an in-repo caller outside the stated contract for a normal backend configuration.",
+   "size": "line",
+   "cause": "resolve documentation omits the single-sampled copy path",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A counted uniform write can update a partial vector only on WebGPU",
+   "where": "packages/renderer/src/gpu/types.ts:198 (GpuProgram.set)",
+   "severity": "medium",
+   "scenario": "For a declared and looked-up vec4 tint, call set with type vec4 and a count of 3 to update RGB while preserving alpha, following the documented count in numbers. WebGPU updates the first three components and preserves the fourth. WebGL passes the three-number range to uniform4fv, which rejects it and leaves all four components unchanged.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/uniformUpload.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "design",
+   "cause": "number-count contract lacks a common partial-element write rule",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "GpuTargetDesc.samples is documented as the actual sample count, though it is only a request the device may allocate differently",
+   "where": "packages/renderer/src/gpu/types.ts:89 (GpuTargetDesc.samples)",
+   "severity": "low",
+   "scenario": "Request a 2× offscreen target to cap MSAA attachment memory. WebGPU maps every request above one to 4×, so the target uses twice the requested per-pixel multisample memory. The descriptor only documents the single-sample aliases and does not state that the backend can choose a different count.",
+   "size": "line",
+   "cause": "missing sample-count negotiation contract",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Texture upload types accept byte storage (the backing buffer of a view) that WebGL cannot read",
+   "where": "packages/renderer/src/gpu/types.ts:267 (GpuTextureData), packages/renderer/src/gpu/types.ts:306 (GpuDevice.writeSubTexture)",
+   "severity": "medium",
+   "scenario": "Supply a four-byte Uint32Array containing one packed RGBA pixel to a 1×1 rgba8 upload, or use the same storage for a one-pixel patch. The declared ArrayBufferView and byte-length check accept it. WebGPU reinterprets the view as bytes and uploads the pixel, while WebGL supplies the original Uint32Array to an UNSIGNED_BYTE upload and rejects it. Both should upload the same four bytes under the packed-byte contract.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/glResources.ts"
+   ],
+   "size": "function",
+   "cause": "WebGL passes the typed view through without byte reinterpretation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 1674,
- "reviewAt": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+ "reviewAt": "bbcca40054790430ede43a2b534a74b5912ab8a8",
  "fixMoves": [
   {
    "run": 125,
    "after": 9,
    "from": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
    "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  },
+  {
+   "run": 1004,
+   "after": 15,
+   "from": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
+   "to": "881516960580715d6b72bfe9a382e557a2218ce3",
    "changed": true
   }
  ],
@@ -1127,6 +1385,12 @@
    "to": "9d726e510406f8d3927a9e3e57d952ebb4701c2c",
    "kept": 0.974,
    "gained": 1
+  },
+  {
+   "after": 15,
+   "from": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "to": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+   "kept": 0.996
   }
  ],
  "spotFixes": [
