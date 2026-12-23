@@ -215,14 +215,14 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   };
   const nowFrom = items.flatMap((it, i) => now[i].map(() => it.after.origin));
   const referenceFrom = wasAnchor.map((old) => (old === undefined ? undefined : wasFrom[old]));
-  // An anchor the edit kept still carries the rounding its path stored into it before.
-  const keptFrom = nowFrom.map((o, i) => (wasAnchor[i] === undefined ? o : referenceFrom[i]));
-  const held = nowAll.flatMap((p, i) => {
+  const movedOff = nowAll.map((p, i) => {
     const r = reference[i];
-    return !r || r.x !== p.x || r.y !== p.y ? [i] : [];
+    return !r || r.x !== p.x || r.y !== p.y;
   });
+  // An anchor the edit left alone still carries the rounding its path stored into it before; any other was stored afresh.
+  const storedFrom = nowFrom.map((o, i) => (movedOff[i] ? o : referenceFrom[i]));
   const solved = solveConstraints(nowAll, kept, {
-    held,
+    held: nowAll.flatMap((_, i) => (movedOff[i] ? [i] : [])),
     locked: new Set(nowAll.flatMap((_, i) => (items[itemOf(i, nowStart).item].locked ? [i] : []))),
     still: nowAll.flatMap((_, i) => (isStill(i) ? [i] : [])),
     heldHandles: handlesMoved(nowAll, reference, nowFrom, referenceFrom),
@@ -231,7 +231,8 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     axisAngles: from.map((old) => angles[old]),
     projections: remapped.map((r) => mapsOf(r.from, r.slots)),
     float32: true,
-    storedFrom: keptFrom,
+    storedFrom,
+    referenceFrom,
   });
   const failing = new Set(solved.unsatisfied);
 
