@@ -22,25 +22,33 @@ export function segmentBoxes(ends: Float64Array, n: number): Float64Array {
   return boxes;
 }
 
+/** `n` boxes, each grown on every side by its own `eps`. */
+export function grownBoxes(boxes: Float64Array, n: number, eps: ArrayLike<number>): Float64Array {
+  const grown = new Float64Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const k = i * 4;
+    grown[k] = boxes[k] - eps[i];
+    grown[k + 1] = boxes[k + 1] - eps[i];
+    grown[k + 2] = boxes[k + 2] + eps[i];
+    grown[k + 3] = boxes[k + 3] + eps[i];
+  }
+  return grown;
+}
+
 /**
  * Call `visit` once for every pair `a < b` of `n` boxes (`minX, minY, maxX, maxY`) that come
- * within `eps` of each other on both axes; `visit` returns `true` to stop. Each box is looked up
- * in a BVH, so the work grows with the pairs found rather than with every pair along one axis.
+ * within the larger of their two `eps` of each other on both axes, and some within the sum;
+ * `visit` returns `true` to stop. Each box is looked up in a BVH, so the work grows with the
+ * pairs found rather than with every pair along one axis.
  */
 export function forEachNearPair(
-  boxes: Float64Array, n: number, eps: number, visit: (a: number, b: number) => boolean,
+  boxes: Float64Array, n: number, eps: ArrayLike<number>, visit: (a: number, b: number) => boolean,
 ): void {
-  const grown = new Float64Array(n * 4);
-  for (let i = 0; i < n * 4; i += 4) {
-    grown[i] = boxes[i] - eps;
-    grown[i + 1] = boxes[i + 1] - eps;
-    grown[i + 2] = boxes[i + 2] + eps;
-    grown[i + 3] = boxes[i + 3] + eps;
-  }
+  const grown = grownBoxes(boxes, n, eps);
   const index = createBoxIndex(grown, n);
   let stopped = false;
   for (let a = 0; a < n && !stopped; a++) {
-    index.queryBox(boxes.subarray(a * 4, a * 4 + 4), (b) => {
+    index.queryBox(grown.subarray(a * 4, a * 4 + 4), (b) => {
       if (b <= a || !visit(a, b)) return;
       stopped = true;
       return false;

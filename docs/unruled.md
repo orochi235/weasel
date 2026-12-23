@@ -6710,3 +6710,15 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the ruling's direction): a surface whose only pinch binding names a `direction` keeps Safari's page zoom off
   for the whole gesture, in both directions, since a start is prevented before its direction is known. It claims the pinch
   only at a change its binding takes, so a surface around it may still run the other direction.
+## Audit scour fix 1136 (2026-12-23): fill tessellation
+
+- 2026-12-23 (the fixer's call): `tessellate` and `tessellateStroke` number a mesh's `anchorA` and `anchorB` by the
+  path as authored. A point a cut corner adds is on that corner's anchor. `extractPolylines` keeps numbering the path
+  with its corners cut, since curve positions count that outline's segments; its doc says so.
+- 2026-12-23 (the fixer's call): a `Polyline` carries the `origin` its points are measured from, as `Mesh` and
+  `LengthTable` do, and `points` stay offsets from it. Adding the origin into the points was the alternative; the
+  readers that pair them with the path's origin would then count it twice.
+- 2026-12-23 (the fixer's call): where a rebuilt fill boundary passes from one outline's edge to another's, each edge
+  keeps its own anchors' colors to the corner, which takes two mesh vertices at one position. A triangle on both
+  edges is split at a point inside it that carries a neighboring corner's color. One vertex a corner, colored by
+  the edge leaving it, was the alternative; the arriving edge then blended toward the other outline's color.

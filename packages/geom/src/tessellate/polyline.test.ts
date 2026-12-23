@@ -3,6 +3,7 @@ import { PATH_M, PATH_L, PATH_C, PATH_Q, PATH_Z } from '../commands';
 import type { PolygonPath, RectPath } from '../path';
 import { PathBuilder, polygonFromPoints, rectPath } from '../paths/builder';
 import { extractPolylines } from './polyline';
+import { cutPolyline } from './trim';
 
 describe('extractPolylines', () => {
   it('emits a closed 4-point polyline for a RectPath', () => {
@@ -70,6 +71,7 @@ describe('extractPolylines', () => {
     const out = extractPolylines(p);
     expect(out[0].points).toEqual([0, 0, 10, 0, 0, 10]);
     expect(out[0].closeAnchor).toBe(3);
+    expect(out[0].closeAnchors).toEqual([3, 4]);
   });
 
   it('keeps a repeated point that is not the closing one', () => {
@@ -205,5 +207,15 @@ describe('extractPolylines pen bookkeeping', () => {
     const out = extractPolylines(p);
     expect(out.map((l) => l.points)).toEqual([[0, 0, 0, 100], [0, 0, 100, 0]]);
     expect(out.map((l) => l.closed)).toEqual([true, false]);
+  });
+
+  it('carries the origin a far-out path is measured from, through a cut too', () => {
+    const path = new PathBuilder().moveTo(20_000, 0).lineTo(20_100, 0).build();
+    expect(path.origin).toBeDefined();
+    const [pl] = extractPolylines(path);
+    expect(pl.origin).toEqual(path.origin);
+    expect(pl.origin!.x + pl.points[0]).toBe(20_000);
+    expect(cutPolyline(pl, 10, 20)!.origin).toEqual(path.origin);
+    expect(extractPolylines(rectPath(20_000, 0, 10, 10))[0]).not.toHaveProperty('origin');
   });
 });

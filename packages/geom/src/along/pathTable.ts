@@ -10,9 +10,9 @@ import { createPart } from '@weasel-js/registry';
  * each curve measured by its arc length rather than by any flattening of it,
  * anchors in authored numbering. Its runs are `extractPolylines`' subpaths,
  * one point per anchor, with each curve's control points, so a curve position
- * on it names the same place on every flattening of the path. A closed run can
- * have more segments than its flattening, which drops every point at its end
- * that repeats the first; `polylineAtCurve` places those at the end. Its points are
+ * on it names the same place on every flattening of the path. A flattening drops
+ * every point at a closed run's end that repeats the first, and names each in
+ * `closeAnchors`, so it counts the same segments. Its points are
  * the path's coords, measured from the path's origin, which the table carries
  * as its own `origin`. Kept per path.
  */

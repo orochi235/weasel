@@ -8,7 +8,7 @@ import type { Polyline } from './polyline';
 export interface PolylinePlace {
   /** How far from the polyline's first point it sits, along the polyline: the polyline's own measure. */
   length: number;
-  /** The point itself, on the curve rather than on the chord beside it. */
+  /** The point itself, on the curve rather than on the chord beside it, measured from the polyline's origin. */
   x: number;
   y: number;
 }
@@ -16,10 +16,11 @@ export interface PolylinePlace {
 /**
  * Where curve position (`segment`, `t`) falls on `pl`, a flattening of `run`.
  * Segment `k` runs from `pl`'s `k`-th anchor-aligned point to the next, a
- * closed `pl`'s closing edge last, as `pathLengthTable` counts them, and one
- * past those, too small for the flattening to keep, is at `pl`'s end; `run`
- * gives each curve's control points, and without one every segment is
- * straight. The ends come from `pl`, so a run of the same shape carried
+ * closed `pl`'s closing edge last, as `pathLengthTable` counts them. One the
+ * flattening dropped as repeating its first point (`closeAnchors`) covers no
+ * length, at `pl`'s end; `run` gives each curve's control points, and without one every segment is
+ * straight. A `pl` with no anchor arrays has an anchor at every point, so one
+ * that subdivides a curve must carry them. The ends come from `pl`, so a run of the same shape carried
  * elsewhere (a rect shifted by alignment) places onto it too.
  */
 export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: LengthRun): PolylinePlace {
@@ -37,13 +38,13 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
   let x: number, y: number;
   if (seg) [x, y] = bezierPoint(seg, 2, f);
   else {
-    x = lerp(p[i0 * 2], p[(i1 % n) * 2], f);
-    y = lerp(p[i0 * 2 + 1], p[(i1 % n) * 2 + 1], f);
+    x = lerp(p[(i0 % n) * 2], p[(i1 % n) * 2], f);
+    y = lerp(p[(i0 % n) * 2 + 1], p[(i1 % n) * 2 + 1], f);
   }
-  const { chord, u } = !seg && i1 - i0 === 1 ? { chord: i0, u: f } : chordOf(pl, n, i0, i1, x, y, seg ? arcShare(seg, f) : f);
+  const { chord, u } = i1 === i0 ? { chord: i0, u: 0 } : !seg && i1 - i0 === 1 ? { chord: i0, u: f } : chordOf(pl, n, i0, i1, x, y, seg ? arcShare(seg, f) : f);
   let length = 0;
   for (let i = 0; i < chord; i++) length += chordLength(p, n, i);
-  return { length: length + u * chordLength(p, n, chord), x, y };
+  return { length: u > 0 ? length + u * chordLength(p, n, chord) : length, x, y };
 }
 
 /** Segment `k` of `run` as Bézier coordinates from `pl`'s point `i0` to its point `i1`, the
@@ -51,13 +52,14 @@ export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: 
 function placedSegment(
   p: readonly number[], n: number, i0: number, i1: number, run: LengthRun, k: number, ctl: ArrayLike<number>,
 ): number[] {
-  const dx = p[i0 * 2] - run.points[k * 2], dy = p[i0 * 2 + 1] - run.points[k * 2 + 1];
+  const x0 = p[(i0 % n) * 2], y0 = p[(i0 % n) * 2 + 1];
+  const dx = x0 - run.points[k * 2], dy = y0 - run.points[k * 2 + 1];
   const moved = Array.from(ctl, (v, i) => v + (i % 2 === 0 ? dx : dy));
-  return segmentCoords([p[i0 * 2], p[i0 * 2 + 1], p[(i1 % n) * 2], p[(i1 % n) * 2 + 1]], moved, 2, 0);
+  return segmentCoords([x0, y0, p[(i1 % n) * 2], p[(i1 % n) * 2 + 1]], moved, 2, 0);
 }
 
-/** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first,
- *  which a lone point takes only where `run` curves its closing edge. A corner split into two
+/** The indices of `pl`'s anchor-aligned points, then `n` for a closed one's return to its first, once for each
+ *  anchor dropped there, which a lone point takes only where `run` curves its closing edge. A corner split into two
  *  coincident points, as a nib splits it, counts once, at its first. */
 function anchorIndices(pl: Polyline, n: number, run: LengthRun | undefined): number[] {
   const { anchorA: A, anchorB: B, points: p } = pl;
@@ -68,9 +70,14 @@ function anchorIndices(pl: Polyline, n: number, run: LengthRun | undefined): num
     if (A && out.length > 0 && same(i, out[out.length - 1])) continue;
     out.push(i);
   }
+  const dropped = pl.closeAnchors ?? [];
+  const curves = run?.controls?.some((c) => (c?.length ?? 0) > 0) ?? false;
+  if (!pl.closed || !(n >= 2 || (n === 1 && curves))) return out;
+  // Widths or a nib may already leave a sample where the closing edge ends, as its first anchor or the first dropped.
   const last = out[out.length - 1];
-  const closes = n >= 2 || (n === 1 && (run?.controls?.[0]?.length ?? 0) > 0);
-  if (pl.closed && closes && !(A && last > 0 && same(last, 0))) out.push(n);
+  const onFirst = A !== undefined && last > 0 && p[last * 2] === p[0] && p[last * 2 + 1] === p[1];
+  const ended = onFirst && (A[last] === A[0] || A[last] === dropped[0]);
+  for (let i = ended ? 1 : 0; i < Math.max(dropped.length, 1); i++) out.push(n);
   return out;
 }
 

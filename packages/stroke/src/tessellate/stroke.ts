@@ -1,7 +1,7 @@
 import { remapPerAnchor, resolveCornersWithSources, type Path, type RectPath } from '@weasel-js/geom';
 import type { Stroke, VertexWidth } from '@weasel-js/paint';
 import { alignedStrokeRect, alignedStrokeRectHolds, DEFAULT_MITER_LIMIT, resolveScreenLength } from '@weasel-js/paint';
-import { type Mesh, extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
+import { type Mesh, extractPolylines, type Polyline, withAuthoredAnchors } from '@weasel-js/geom/tessellate';
 import { dashPolylines } from './dash';
 import { strokeFlattening } from './flattening';
 import { populateWidths, type WidthScale } from './vertexWidths';
@@ -208,9 +208,9 @@ function alignedRect(rect: RectPath, stroke: Stroke, width: number): RectPath | 
   return { kind: 'rect', ...alignedStrokeRect(rect, align, width) };
 }
 
-/** What `out` holds, as a mesh placed where `path`'s own vertices are. */
+/** What `out` holds, as a mesh placed where `path`'s own vertices are and numbered by its authored anchors. */
 export function ribbonMesh(out: RibbonOut, path: Path): Mesh {
-  return {
+  const mesh: Mesh = {
     vertices: new Float32Array(out.verts),
     indices: new Uint32Array(out.idx),
     anchorA: new Uint32Array(out.anchorA),
@@ -218,6 +218,7 @@ export function ribbonMesh(out: RibbonOut, path: Path): Mesh {
     anchorT: new Float32Array(out.anchorT),
     ...(path.kind === 'polygon' && path.origin ? { origin: path.origin } : {}),
   };
+  return path.kind === 'polygon' ? withAuthoredAnchors(mesh, resolveCornersWithSources(path).anchorSources) : mesh;
 }
 
 /** Default `Stroke.varyingWidthJoinThreshold`. */

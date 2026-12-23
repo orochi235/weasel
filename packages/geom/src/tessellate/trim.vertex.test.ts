@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trimPolyline } from './trim';
+import { cutPolyline, trimPolyline } from './trim';
 
 describe('trimPolyline at a vertex', () => {
   const bent = { points: [0, 0, 10, 0, 10, 10], closed: false };
@@ -29,5 +29,21 @@ describe('trimPolyline at a vertex', () => {
   it('keeps a cut a real distance from the vertex far from the origin', () => {
     const far = { points: [1e6, 0, 1e6 + 10, 0, 1e6 + 10, 10], closed: false };
     expect(trimPolyline(far, 9.75, 0)!.points).toEqual([1e6 + 9.75, 0, 1e6 + 10, 0, 1e6 + 10, 10]);
+  });
+});
+
+describe('cutPolyline on a run millions of units long', () => {
+  it('keeps a window a float32 of the whole run could not tell from empty', () => {
+    const line = { points: [0, 0, 3_000_000, 0], closed: false };
+    const { points } = cutPolyline(line, 1_500_000, 1_500_001)!;
+    expect(points).toHaveLength(4);
+    expect(points[2] - points[0]).toBeCloseTo(1, 6);
+  });
+
+  it('keeps a cut a fraction of a unit from a vertex, and lands one on it', () => {
+    const bent = { points: [0, 0, 1_500_000, 0, 1_500_000, 1_500_000], closed: false };
+    expect(cutPolyline(bent, 1_499_000, 1_500_000.25)!.points).toEqual([1_499_000, 0, 1_500_000, 0, 1_500_000, 0.25]);
+    expect(cutPolyline(bent, 1_499_000, 1_500_000)!.points).toEqual([1_499_000, 0, 1_500_000, 0]);
+    expect(cutPolyline(bent, 0, 3_000_000)).toBe(bent);
   });
 });

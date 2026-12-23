@@ -23,17 +23,27 @@ export function anchorSlot(id: number): number {
 export interface Polyline {
   /** Interleaved x,y vertices (length = 2 × point count). */
   points: number[];
+  /** The point `points` are measured from, as `PolygonPath.origin`, which a
+   *  polyline of such a path carries. Absent is `(0, 0)`. */
+  origin?: { readonly x: number; readonly y: number };
   /** Whether the contour was closed (ends with Z, or is a RectPath). */
   closed: boolean;
-  /** For each point, the previous anchor index. Anchor-aligned points set A === B. */
+  /** For each point, the previous anchor index. Anchor-aligned points set A === B.
+   *  Absent, every point is an anchor, so a polyline that subdivides a curve
+   *  has to carry all three arrays. */
   anchorA?: Uint32Array;
   /** For each point, the next anchor index. */
   anchorB?: Uint32Array;
   /** For each point, the arc-length fraction along (A, B). 0 at anchor A; for anchor-aligned, set to 0. */
   anchorT?: Float32Array;
   /** A closed contour's last anchor when it repeated the first point and was
-   *  dropped for that; the closing edge ends at it. */
+   *  dropped for that; the closing edge ends at it. The first of
+   *  `closeAnchors` where there are several. */
   closeAnchor?: number;
+  /** Every anchor dropped off a closed contour's end for repeating its first
+   *  point, in drawing order. Each one past the first ends a segment that
+   *  starts there too, such as a loop too small for the flattening to keep. */
+  closeAnchors?: readonly number[];
   /** Per-point stroke width, populated by the tessellator when the Stroke
    *  carries `vertexWidths`. Undefined means uniform `Stroke.width`. */
   widths?: Float32Array;
@@ -54,7 +64,9 @@ export interface ExtractOptions {
 }
 
 /** Flatten each contour of a path to a straight-segment polyline, carrying the
- *  anchor parameterization per point. A rect yields one closed contour. */
+ *  anchor parameterization per point. A rect yields one closed contour. Anchor
+ *  ids number the path with its corners cut, as `resolveCornersWithSources`
+ *  answers it; map them through its `anchorSources` for the authored ones. */
 export function extractPolylines(path: Path, opts: ExtractOptions = {}): Polyline[] {
   if (path.kind === 'rect') return [extractRect(path)];
   return extractPolygon(resolveCorners(path), opts);
@@ -92,22 +104,25 @@ interface ContourBuilder {
   finish(): Polyline[];
 }
 
-function createContourBuilder(): ContourBuilder {
+function createContourBuilder(origin: Polyline['origin']): ContourBuilder {
   const out: Polyline[] = [];
   let pts: number[] | null = null;
   let aA: number[] | null = null;
   let aB: number[] | null = null;
   let aT: number[] | null = null;
   let current: Polyline | null = null;
-  let dropped: number | undefined;
+  let dropped: number[] = [];
 
   const commit = (target: Polyline): void => {
     if (!pts || !aA || !aB || !aT) return;
     target.anchorA = new Uint32Array(aA);
     target.anchorB = new Uint32Array(aB);
     target.anchorT = new Float32Array(aT);
-    if (dropped !== undefined) target.closeAnchor = dropped;
-    dropped = undefined;
+    if (dropped.length > 0) {
+      target.closeAnchor = dropped[0];
+      target.closeAnchors = dropped;
+    }
+    dropped = [];
   };
 
   return {
@@ -117,7 +132,7 @@ function createContourBuilder(): ContourBuilder {
       aA = [];
       aB = [];
       aT = [];
-      current = { points: pts, closed: false };
+      current = { points: pts, closed: false, ...(origin ? { origin } : {}) };
       out.push(current);
     },
     points: () => pts!,
@@ -153,7 +168,7 @@ function createContourBuilder(): ContourBuilder {
 function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
   const tolerance = opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE;
   const { commands, coords } = p;
-  const b = createContourBuilder();
+  const b = createContourBuilder(p.origin);
   // Anchors are numbered globally (across all contours) in command-stream order.
   let anchorCounter = 0;
   let prevAnchor = -1;
@@ -227,17 +242,17 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
  * straight closing edge written out as a curve (`anchorsToPath`, where the
  * last anchor sits on the first) repeats it twice. Exact equality is the right
  * test: the duplicate is a re-emission of the same number, and a near-miss is
- * a genuine (if tiny) segment the author asked for. Answers the anchor of the
- * first point dropped, in drawing order, when it was one.
+ * a genuine (if tiny) segment the author asked for. Answers the anchors
+ * dropped, in drawing order.
  */
-function dropDuplicateClosingPoint(pts: number[], aA: number[], aB: number[], aT: number[]): number | undefined {
-  let anchor: number | undefined;
+function dropDuplicateClosingPoint(pts: number[], aA: number[], aB: number[], aT: number[]): number[] {
+  const anchors: number[] = [];
   for (let n = pts.length / 2; n >= 2 && pts[0] === pts[(n - 1) * 2] && pts[1] === pts[(n - 1) * 2 + 1]; n--) {
-    anchor = aA[n - 1] === aB[n - 1] ? aA[n - 1] : undefined;
+    if (aA[n - 1] === aB[n - 1]) anchors.push(aA[n - 1]);
     pts.length -= 2;
     aA.length -= 1;
     aB.length -= 1;
     aT.length -= 1;
   }
-  return anchor;
+  return anchors.reverse();
 }
