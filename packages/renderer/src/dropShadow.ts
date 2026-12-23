@@ -50,7 +50,8 @@ export function dropShadowLayers(
   colorAlpha = 1,
 ): DropShadowLayers {
   const spread = s.spread ?? 0;
-  const spreadR = spreadRadius(radius, spread);
+  // A corner past half a side draws as half of it, so it spreads as that too.
+  const spreadR = spreadRadius(Math.max(0, Math.min(radius, box.width / 2, box.height / 2)), spread);
   const rect = (e: number): Path | null => {
     const w = box.width + e * 2;
     const h = box.height + e * 2;

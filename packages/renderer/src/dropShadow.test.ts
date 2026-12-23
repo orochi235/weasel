@@ -30,6 +30,13 @@ describe('dropShadowLayers', () => {
     });
   });
 
+  it.each([20, 0, -4])('casts one shadow for every radius that draws the same pill, at spread %s', (spread) => {
+    const pill = { x: 0, y: 0, width: 100, height: 10 };
+    const at = (radius: number) => dropShadowLayers(pill, radius, { x: 0, y: 0, blur: 0, spread }).paths;
+    expect(at(5)).toHaveLength(1);
+    expect(at(999)).toEqual(at(5));
+  });
+
   it('covers the interior of a small box fully when its inner layers shrink away', () => {
     const { alphas } = dropShadowLayers({ x: 0, y: 0, width: 4, height: 4 }, 0, { x: 0, y: 0, blur: 8 });
     expect(alphas.length).toBeLessThan(7);
