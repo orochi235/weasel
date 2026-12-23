@@ -1,6 +1,6 @@
 import { useId, type RefObject } from 'react';
 import s from './NumberField.module.css';
-import { useStepRepeat } from './useStepRepeat';
+import { useStepRepeat, type StepKey } from './useStepRepeat';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { startsWithField, stepperLabelsFor, type StepperLabel } from './stepperLabels';
 
@@ -28,21 +28,22 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
     'aria-label': label({ fieldLabel: naming.fieldLabel ?? '' }).trim(),
     'aria-labelledby': naming.labelledBy && (startsWithField(label) ? `${naming.labelledBy} ${id}` : `${id} ${naming.labelledBy}`),
   });
-  const repeat = useStepRepeat(spin, spent);
-  const stepper = (key: 'ArrowUp' | 'ArrowDown', name: StepperName, glyph: string, atBound: boolean) => (
+  const off = { ArrowUp: disabled || atMax, ArrowDown: disabled || atMin };
+  const hold = useStepRepeat(spin, spent, off);
+  const stepper = (key: StepKey, name: StepperName, glyph: string) => (
     <Stepper
       name={name}
       glyph={glyph}
-      disabled={atBound || disabled}
-      onHold={(button) => repeat.start(key, button)}
-      onRelease={repeat.stop}
+      disabled={off[key]}
+      onHold={(down) => hold.start(key, down)}
+      onLeave={hold.leave}
       onTap={() => spin.current(key)}
     />
   );
   return (
     <div className={s.steppers}>
-      {stepper('ArrowUp', named(ids.up, labels.increase), '▲', atMax)}
-      {stepper('ArrowDown', named(ids.down, labels.decrease), '▼', atMin)}
+      {stepper('ArrowUp', named(ids.up, labels.increase), '▲')}
+      {stepper('ArrowDown', named(ids.down, labels.decrease), '▼')}
     </div>
   );
 }
@@ -57,12 +58,12 @@ interface StepperProps {
   name: StepperName;
   glyph: string;
   disabled: boolean;
-  onHold: (button: Element) => void;
-  onRelease: () => void;
+  onHold: (down: PointerEvent) => void;
+  onLeave: (pointerId: number) => void;
   onTap: () => void;
 }
 
-function Stepper({ name, glyph, disabled, onHold, onRelease, onTap }: StepperProps) {
+function Stepper({ name, glyph, disabled, onHold, onLeave, onTap }: StepperProps) {
   return (
     <button
       type="button"
@@ -75,11 +76,9 @@ function Stepper({ name, glyph, disabled, onHold, onRelease, onTap }: StepperPro
       onPointerDown={(e) => {
         if (!isPrimaryPress(e)) return;
         e.preventDefault();
-        onHold(e.currentTarget);
+        onHold(e.nativeEvent);
       }}
-      onPointerUp={onRelease}
-      onPointerLeave={onRelease}
-      onPointerCancel={onRelease}
+      onPointerLeave={(e) => onLeave(e.pointerId)}
       // A click with no pointer down before it — assistive tech, or a test.
       onClick={(e) => {
         if (e.detail === 0) onTap();
