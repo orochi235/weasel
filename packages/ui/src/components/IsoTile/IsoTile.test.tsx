@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { IsoTile } from './IsoTile';
+import { IsoTile, type IsoTileProps } from './IsoTile';
 import { outlineOf, sideFaceOf, topFaceOf } from './isoGeometry';
 
 const css = readFileSync(resolve(__dirname, 'IsoTile.module.css'), 'utf8');
 const BOX = { x: 10, y: 20, width: 28, height: 7, depth: 8 };
 
-const draw = (props: Partial<Parameters<typeof IsoTile>[0]> = {}) =>
-  render(<svg><IsoTile {...BOX} {...props} /></svg>).container.querySelector('svg > g')!;
+const draw = (props: Partial<IsoTileProps> = {}) =>
+  render(<svg><IsoTile {...{ ...BOX, ...props } as IsoTileProps} /></svg>).container.querySelector('svg > g')!;
 
 describe('isoGeometry', () => {
   it('recedes the top face up and to the right by the depth', () => {
@@ -76,12 +76,34 @@ describe('IsoTile', () => {
     expect(plain.hasAttribute('tabindex')).toBe(false);
   });
 
+  it('takes a click handler only with a name or a title to name the button', () => {
+    const click = (): void => {};
+    const maybe = click as (() => void) | undefined;
+    // @ts-expect-error a button needs a name
+    void <IsoTile {...BOX} onClick={click} />;
+    // @ts-expect-error a handler that may be there needs one too
+    void <IsoTile {...BOX} onClick={maybe} />;
+    void [<IsoTile {...BOX} />, <IsoTile {...BOX} onClick={click} title="d1" />, <IsoTile {...BOX} onClick={maybe} name="d1" />];
+    expect(draw({ name: 'd1', onClick: click }).getAttribute('aria-label')).toBe('d1');
+  });
+
   it('picks once for a held key, not on its auto-repeat', () => {
     const click = vi.fn();
     const g = draw({ title: 'd1', onClick: click });
     fireEvent.keyDown(g, { key: ' ' });
     fireEvent.keyDown(g, { key: ' ', repeat: true });
     fireEvent.keyDown(g, { key: 'Enter', repeat: true });
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a control among its children its own clicks and keys, and hears a click on a plain marker', () => {
+    const click = vi.fn();
+    const g = draw({ title: 'd1', onClick: click, children: <><a href="#there"><circle r={1} /></a><rect className="mark" /></> });
+    const link = g.querySelector('a')!;
+    expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(true);
+    fireEvent.click(link.firstElementChild!);
+    expect(click).not.toHaveBeenCalled();
+    fireEvent.click(g.querySelector('.mark')!);
     expect(click).toHaveBeenCalledTimes(1);
   });
 

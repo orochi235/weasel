@@ -1,23 +1,30 @@
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTileTrace, type TileTrace } from './tileTrace';
 
-/** A chart's trace: the key traced, and the setters a tile's hover and focus each call. */
-export interface Trace {
-  traced: string | null;
-  hover: (key: string | null) => void;
-  focus: (key: string | null) => void;
+/** The props both tile charts take for tracing. */
+export interface TileTraceProps {
+  /** A trace shared with other charts, from `useTileTrace`: hovering or focusing a tile in any of them traces its key
+   *  in all. Not given, the chart keeps its own. */
+  trace?: TileTrace;
+  /** A key to show traced whatever is hovered or focused, or `null` to show none. To share a trace between charts, pass
+   *  `trace` instead. */
+  traced?: string | null;
+  /** Hears each change of the chart's trace, in this chart or another sharing it: a tile's key as it is hovered or
+   *  focused, `null` once neither. */
+  onTrace?: (key: string | null) => void;
 }
 
-/** The traced key: `traced` when the caller controls it, the chart's own otherwise. A hovered tile traces over a
- *  focused one, and a hover ending falls back to the focused tile's key; `onTrace` hears every change either way. */
-export function useTrace(traced: string | null | undefined, onTrace: ((key: string | null) => void) | undefined): Trace {
-  const [own, setOwn] = useState<string | null>(null);
-  const held = useRef({ hover: null as string | null, focus: null as string | null });
-  const controlled = traced !== undefined;
-  const set = (by: 'hover' | 'focus', key: string | null): void => {
-    held.current[by] = key;
-    const next = held.current.hover ?? held.current.focus;
-    if (!controlled) setOwn(next);
-    onTrace?.(next);
-  };
-  return { traced: controlled ? traced : own, hover: (key) => set('hover', key), focus: (key) => set('focus', key) };
+/** The trace a chart's tiles claim keys on, and the key it shows: `traced` where given, the trace's own otherwise. */
+export function useTrace({ trace: shared, traced, onTrace }: TileTraceProps): { trace: TileTrace; traced: string | null } {
+  const own = useTileTrace();
+  const trace = shared ?? own;
+  const live = useSyncExternalStore(trace.subscribe, trace.current, trace.current);
+  const heard = useRef(onTrace);
+  useLayoutEffect(() => { heard.current = onTrace; });
+  const [tell] = useState(() => (key: string | null) => heard.current?.(key));
+  // Two holds of one listener: the layout one hears a parent's layout effect focus a tile, and the passive one outlasts
+  // it on unmount, when the chart's tiles release their claims in layout cleanup.
+  useLayoutEffect(() => trace.subscribe(tell), [trace, tell]);
+  useEffect(() => trace.subscribe(tell), [trace, tell]);
+  return { trace, traced: traced === undefined ? live : traced };
 }

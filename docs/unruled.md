@@ -7174,3 +7174,10 @@ Calls the lanes made without a ruling:
   cost `getGuides` its identity between changes (`guides.guides~b1` D26).
 - 2026-12-23 (the fixer's call): `createReplaceGuideOp` between two ids removes `from`'s guide and puts `to` where it
   stood, or over a guide already holding `to`'s id. Refusing two ids was the alternative (D17).
+## Audit scour fix 1218 (2026-12-23): isometric tile charts
+
+- 2026-12-23 (the fixer's call): tile charts share a trace through an object from `useTileTrace`, passed to each as
+  `trace`, which holds a claim per hovered or focused tile. `traced` overrides what one chart shows and `onTrace` hears
+  every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
+- 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
+  (D23). A generic fallback name was the alternative, and would have hidden the omission.

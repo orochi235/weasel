@@ -487,7 +487,7 @@ The headless menu model is [§11.5](05-menus.md), and opening one from a canvas
 | `Along`, `CurvedLabel` | Sets the run of the controls inside to a track shape; text laid along it. |
 | `RunScope`, `useRun` | The run a control sits in, which `Bar` and `Along` set. |
 | `Sequence` | A component repeated over a parameter's steps, every cell live. |
-| `IsoTile`, `TileStacks`, `TileShelf` | Isometric tiles in SVG, and charts made of them. |
+| `IsoTile`, `TileStacks`, `TileShelf`, `useTileTrace` | Isometric tiles in SVG, charts made of them, and a trace the charts share. |
 
 ## Rules
 

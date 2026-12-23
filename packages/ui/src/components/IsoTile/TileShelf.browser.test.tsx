@@ -1,0 +1,47 @@
+import '@weasel-js/theme/tokens.css';
+import '@weasel-js/theme/fonts.css';
+import { cleanup, render, waitFor } from '@testing-library/react';
+import { afterEach, expect, test } from 'vitest';
+import { TileShelf } from '@weasel-js/ui/components/IsoTile';
+
+afterEach(cleanup);
+
+const shelf = (labels: string[]) => (
+  <TileShelf aria-label="shelf" groups={labels.map((label, i) => ({ key: `${i}`, label, items: [{ key: `t${i}` }] }))} />
+);
+
+/** Each label's drawn left and right edges, in the shelf's units, and the shelf's width. */
+function drawn(root: HTMLElement) {
+  const labels = [...root.querySelectorAll('text')].map((el) => {
+    const box = el.getBBox();
+    return { left: box.x, right: box.x + box.width };
+  });
+  return { labels, width: root.querySelector('svg')!.viewBox.baseVal.width };
+}
+
+function expectApart(root: HTMLElement): void {
+  const { labels, width } = drawn(root);
+  for (const [i, { left, right }] of labels.entries()) {
+    expect(left).toBeGreaterThanOrEqual((labels[i - 1]?.right ?? -0.5) + (i ? 13.5 : 0));
+    expect(right).toBeLessThanOrEqual(width + 0.5);
+  }
+}
+
+test.each([
+  ['wide capitals', ['WWWWMMMMWWWW', 'MMMMWWWWMMMM', 'WMWMWMWMWMWM']],
+  ['CJK', ['完了した項目の一覧', '保留中の項目の一覧', '未着手の項目']],
+])('labels of %s over one-tile groups stay a group gap apart and inside the shelf', async (_, labels) => {
+  const { container, rerender } = render(shelf(['a', 'b', 'c']));
+  await document.fonts.ready;
+  rerender(shelf(labels));
+  expectApart(container);
+});
+
+test('labels make room again when their font grows', async () => {
+  const { container } = render(shelf(['pending', 'blocked', 'done']));
+  await document.fonts.ready;
+  const before = drawn(container).width;
+  container.style.setProperty('--wzl-font-size-2xs', '30px');
+  await waitFor(() => expect(drawn(container).width).toBeGreaterThan(before * 2));
+  expectApart(container);
+});
