@@ -998,8 +998,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   fails to load whole, since opentype.js throws a `TypeError` while naming its glyphs; text in it falls back to the
   SDF tier. Browsers' font sanitizer refuses such a face too. Whether the outline tier should instead drop the stray
   mappings and load the rest is a call about how forgiving the tier is.
-- Open (2026-11-11, font property tests): a family name holding U+0000 cannot be written as a CSS string, which reads
-  any NUL, escaped or not, as U+FFFD; `cssFamilyName` writes it raw, and CSS names another family.
+- 2026-12-23 (the fixer's call): `cssString`, and so `cssFamilyName`, writes U+0000 as U+FFFD, which is what CSS reads
+  any NUL as, escaped or not. Throwing was the alternative, which would fail a draw over a name CSS cannot match.
 - Open (2026-11-10, property tests): text set in italic, or in a weight, that has no outline face of its own
   while the upright face does lays out no glyphs at all on the outline tier, so neither the renderer nor the PDF
   writer draws it; the atlas tier fakes the style instead. Whether the outline tier should fall back to the

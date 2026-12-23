@@ -1,7 +1,7 @@
 /**
  * `cssFamilyName` over family names of any characters, backslashes, line breaks, controls, astral and unpaired
  * code points included: CSS's own tokenizer, modeled here from CSS Syntax 3 (4.3.5, a string token), reads the
- * quoted name back as the name, and a generic keyword stays a bare keyword.
+ * quoted name back as the name, with U+FFFD for any U+0000, and a generic keyword stays a bare keyword.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -21,7 +21,7 @@ function readCssString(css: string): string | null {
     const c = css[i]!;
     if (c === q) return i === css.length - 1 ? out : null;
     if (NEWLINE.test(c)) return null;
-    if (c !== '\\') { out += c; i++; continue; }
+    if (c !== '\\') { out += c === '\0' ? '\ufffd' : c; i++; continue; }
     const next = css[i + 1];
     if (next === undefined) return null;
     if (NEWLINE.test(next)) { i += next === '\r' && css[i + 2] === '\n' ? 3 : 2; continue; }
@@ -42,10 +42,10 @@ function readCssString(css: string): string | null {
 }
 
 const unit = fc.oneof(
-  fc.constantFrom('"', "'", '\\', '\n', '\r', '\f', '\t', ' ', '\x7f', '\x01', 'a', ' ', '0', 'f', '\ud800', '😀', 'é'),
+  fc.constantFrom('\0', '"', "'", '\\', '\n', '\r', '\f', '\t', ' ', '\x7f', '\x01', 'a', ' ', '0', 'f', '\ud800', '😀', 'é'),
   fc.string({ unit: 'binary', minLength: 1, maxLength: 1 }),
 );
-const name = fc.string({ unit, minLength: 1, maxLength: 10 }).filter((s) => !/[,\0]/.test(s) && !/^\s*["']/.test(s));
+const name = fc.string({ unit, minLength: 1, maxLength: 10 }).filter((s) => !s.includes(',') && !/^\s*["']/.test(s));
 
 describe('cssFamilyName, property', () => {
   it('quotes a named family so CSS reads back the name, and leaves a generic keyword bare', async () => {
@@ -56,10 +56,12 @@ describe('cssFamilyName, property', () => {
         expect(css).toBe(family.trim());
         return t.count('generic');
       }
-      expect(readCssString(css)).toBe(family);
+      expect(readCssString(css)).toBe(family.replaceAll('\0', '\ufffd'));
       if (/[\\\n\r\f"]/.test(family)) t.count('escaped');
+      if (family.includes('\0')) t.count('nul');
     }), runs(RUNS));
     t.atLeast('generic', 20);
     t.atLeast('escaped', 100);
+    t.atLeast('nul', 20);
   }, timeoutFor(RUNS, 1));
 });
