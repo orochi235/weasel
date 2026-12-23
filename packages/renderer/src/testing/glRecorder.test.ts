@@ -175,3 +175,32 @@ it('keeps the bytes an upload carried when the caller refills them', () => {
   expect((view as DataView).getUint8(0)).toBe(1);
   expect(Array.from(typed as Uint8Array)).toEqual(Array(8).fill(1));
 });
+
+it('answers isTexture from the first bind until the texture is deleted', () => {
+  const { gl } = createGLRecorder();
+  const texture = gl.createTexture();
+  expect(gl.isTexture(texture)).toBe(false);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(true);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  expect(gl.isTexture(texture)).toBe(true);
+  gl.deleteTexture(texture);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(false);
+  expect(gl.isTexture(null)).toBe(false);
+});
+
+it('forgets what the context held once it is lost', () => {
+  const { gl } = createGLRecorder();
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(false);
+  expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  const remade = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, remade);
+  expect(gl.isTexture(remade)).toBe(true);
+});

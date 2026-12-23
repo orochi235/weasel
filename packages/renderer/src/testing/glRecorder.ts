@@ -210,11 +210,25 @@ function recordFramebuffers() {
       if (read === framebuffer) read = null;
       if (draw === framebuffer) draw = null;
     },
+    lose() { read = draw = null; },
     parameter(name: unknown) {
       if (name === GL_CONSTANTS.READ_FRAMEBUFFER_BINDING) return read;
       if (name === GL_CONSTANTS.DRAW_FRAMEBUFFER_BINDING) return draw;
       return undefined;
     },
+  };
+}
+
+/** Which handles `isTexture` answers for: one becomes a texture at its first bind, and a lost context's handles
+ *  are forgotten, so binding one after the restore does not revive it. */
+function recordTextures() {
+  let handles = new WeakMap<object, 'created' | 'bound'>();
+  return {
+    create(texture: object) { handles.set(texture, 'created'); },
+    bind(texture: unknown) { if (handles.has(texture as object)) handles.set(texture as object, 'bound'); },
+    remove(texture: unknown) { handles.delete(texture as object); },
+    isTexture: (texture: unknown) => handles.get(texture as object) === 'bound',
+    lose() { handles = new WeakMap(); },
   };
 }
 
@@ -242,7 +256,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const vertices = recordVertexState();
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
-  const liveTextures = new WeakSet<object>();
+  const textures = recordTextures();
   const attributes = recordAttributes();
   const uniforms = new Map<unknown, Map<string, number>>();
   const {
@@ -252,6 +266,14 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
+  // Both events, since what a lost context hands out is as dead as what it held.
+  for (const event of ['webglcontextlost', 'webglcontextrestored']) {
+    canvas.addEventListener(event, () => {
+      textures.lose();
+      framebuffers.lose();
+      vertices.lose();
+    });
+  }
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -274,13 +296,16 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'createFramebuffer':
       case 'createRenderbuffer':
         result = syntheticHandle(name, minted++);
-        if (name === 'createTexture') liveTextures.add(result as object);
+        if (name === 'createTexture') textures.create(result as object);
+        break;
+      case 'bindTexture':
+        textures.bind(args[1]);
         break;
       case 'deleteTexture':
-        if (args[0]) liveTextures.delete(args[0] as object);
+        textures.remove(args[0]);
         break;
       case 'isTexture':
-        result = args[0] !== null && typeof args[0] === 'object' && liveTextures.has(args[0]);
+        result = textures.isTexture(args[0]);
         break;
       case 'deleteProgram':
         attributes.remove(args[0]);
