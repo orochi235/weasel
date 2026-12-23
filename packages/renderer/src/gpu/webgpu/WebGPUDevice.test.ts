@@ -496,6 +496,7 @@ describe('a WebGPU target with no area', () => {
     gpu.resolve(msaa, dest, 0, 0, 0, 0);
     expect(fake.textures).toHaveLength(before + 6);
     expect(() => gpu.resolve(msaa, msaa, 4, 4, 0, 0)).toThrow(/single-sampled/);
+    expect(() => gpu.resolve(dest, dest, 1, 1, 0, 0)).toThrow(/distinct source and destination/);
     const sizes = fake.textures.slice(before).map((t) => (t.desc as unknown as GPUTextureDescriptor).size as number[]);
     expect(sizes.filter((s) => s[0] < 1 || s[1] < 1)).toEqual([]);
   });
