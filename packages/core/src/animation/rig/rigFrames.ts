@@ -40,8 +40,24 @@ export function rigFrames<TPose>(scene: RigNodeSource<TPose>): RigFrames<TPose> 
 }
 
 /** How many containers `id` is under. */
-export function depthOf(scene: Pick<RigNodeSource<unknown>, 'get'>, id: NodeId): number {
+function depthOf(scene: Pick<RigNodeSource<unknown>, 'get'>, id: NodeId): number {
   let depth = 0;
   for (let at = scene.get(id)?.parent ?? null; at !== null; at = scene.get(at)?.parent ?? null) depth++;
   return depth;
+}
+
+/** What puts `members` in the order {@link RigFrames.stored} needs, a container ahead of the nodes in it, as the tree
+ *  now stands. Asked every frame, it sorts only once a member has moved to another depth. */
+export function containersFirst(scene: Pick<RigNodeSource<unknown>, 'get'>, members: { node: NodeId }[]): () => void {
+  const depths = new Map<NodeId, number>();
+  return () => {
+    let moved = false;
+    for (const { node } of members) {
+      const depth = depthOf(scene, node);
+      if (depths.get(node) === depth) continue;
+      depths.set(node, depth);
+      moved = true;
+    }
+    if (moved) members.sort((a, b) => depths.get(a.node)! - depths.get(b.node)!);
+  };
 }

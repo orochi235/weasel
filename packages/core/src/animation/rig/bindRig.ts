@@ -8,7 +8,7 @@ import type { SkeletonPose, Skeleton } from '@weasel-js/animator';
 import type { Skin } from '@weasel-js/animator';
 import { createRigSeat, seatedRig, type RigBinding, type RigSeat } from './rigSeat';
 import { carryBoxPath } from '../../core/scene/depFrame';
-import { depthOf, rigFrames } from './rigFrames';
+import { containersFirst, rigFrames } from './rigFrames';
 import {
   dataRestPath, skinMembers, storePathOf, type RestPath, type RigMember, type SkinScene, type StorePath,
 } from './skinBinding';
@@ -190,9 +190,7 @@ export function bindRigOn<TPose>(
   }
   const joints = new Set(members.flatMap((m) => m.joints));
   joints.forEach(requireRestInverse);
-  // A container the rig moves goes before the nodes in it, which are stored in its frame.
-  const depths = new Map(members.map((m) => [m.node, depthOf(scene, m.node)]));
-  members.sort((a, b) => depths.get(a.node)! - depths.get(b.node)!);
+  const order = containersFirst(scene, members);
 
   const placed = (pose: SkeletonPose): Map<string, GlMat3> => {
     const local = resolveSkeleton(skeleton, pose);
@@ -217,6 +215,7 @@ export function bindRigOn<TPose>(
     const local = placed(pose);
     const motions = new Map<string, GlMat3>();
     for (const joint of joints) motions.set(joint, mat3.multiply(local.get(joint)!, requireRestInverse(joint)));
+    order();
     frames.begin();
     // Every member is worked out before any is shown, so an `apply` that throws leaves the last frame whole.
     const next = members.map((m): PoseOverride<TPose> | null => {
