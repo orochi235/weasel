@@ -5,6 +5,7 @@ import { useRowRun } from '../Along/useRowRun';
 import type { RunAlign } from '../Along/alongContext';
 import { RunScope } from '../Run';
 import { useItemLengths, useRunGap } from '../Along/useItemLengths';
+import { layoutLength } from '../Along/layoutWidth';
 import { RUN_SLACK, RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
 import { sideAtRun } from './barSide';
@@ -140,7 +141,7 @@ function drawnKeys(items: readonly LineItem[], lead: boolean, menu: boolean): st
 
 /** The length a curved bar's items take laid end to end `gap` apart, read from what is drawn now. */
 function drawnLength(root: HTMLElement, gap: number): number {
-  const lengths = Array.from(root.children, (child) => (barKeyOf(child) !== null && child instanceof HTMLElement ? child.offsetWidth : null))
+  const lengths = Array.from(root.children, (child) => (barKeyOf(child) !== null && child instanceof HTMLElement ? layoutLength(child) : null))
     .filter((length) => length !== null);
   return lengths.reduce((sum, length) => sum + length, 0) + gap * Math.max(0, lengths.length - 1);
 }
