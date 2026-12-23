@@ -69,3 +69,16 @@ it('keeps a collinear anchor holding a corner shape picked before its radius', (
     expect(result[1]).toMatchObject({ x: 10, y: 0, corner: zero });
   }
 });
+
+it('folds a straight run through a repeated point into one segment', () => {
+  const sub: PenAnchor[] = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }];
+  expect(simplifySubpath(sub, false, 0.5)).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
+  expect(simplifySpan(sub, false, 0, 3, 0.5)).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
+});
+
+it("never gives a span's first anchor the corner of a repeated anchor inside the span", () => {
+  const sub: PenAnchor[] = [{ x: 0, y: -20 }, { x: 0, y: 0 }, { x: 0, y: 0, corner: ROUND }, { x: 10, y: 0 }, { x: 20, y: 0 }];
+  const out = simplifySpan(sub, false, 1, 4, 0.01);
+  expect(out[0]).toEqual({ x: 0, y: 0 });
+  expect(out.every((a) => !a.corner)).toBe(true);
+});
