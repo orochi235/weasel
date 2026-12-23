@@ -10,6 +10,10 @@ import type { TimelineSpan, SpanOverride } from './types';
 /** The clock of the story rendering below it; null where the story declares no timeline. */
 export const ClockContext = createContext<ClockHandle | null>(null);
 
+/** The clock a lens's copy of a story reads and never drives: the trial's own. Any other clock below, one the copy
+ *  makes or a `<HeldClock>` in it, is the copy's to move. */
+export const BorrowedClockContext = createContext<ClockHandle | null>(null);
+
 /** What `useTimeline` hands a story: where its playhead stands, and the moves the transport makes. Times in ms. */
 export interface StoryTimeline {
   /** The playhead, in ms, always inside `span`. */
@@ -97,10 +101,20 @@ function usePlayMoves(handle: ClockHandle): PlayMoves {
   };
 }
 
-/** The story's whole clock: playhead, span, play state, loop and rate, and the moves on them. Throws outside a story
- *  that declares a timeline. */
+const NO_MOVES: Pick<StoryTimeline, 'play' | 'pause' | 'seek' | 'setLoop' | 'setRate' | 'setSpan'> = {
+  play() {},
+  pause() {},
+  seek() {},
+  setLoop() {},
+  setRate() {},
+  setSpan() {},
+};
+
+/** The story's whole clock: playhead, span, play state, loop and rate, and the moves on them. In a lens's copy of the
+ *  story the moves do nothing, since the clock is the original's. Throws outside a story that declares a timeline. */
 export function useTimeline(): StoryTimeline {
   const handle = useClock('useTimeline');
+  const borrowed = useContext(BorrowedClockContext) === handle;
   const { clock } = handle;
   const moves = usePlayMoves(handle);
   const latest = useLatest({ moves });
@@ -115,7 +129,7 @@ export function useTimeline(): StoryTimeline {
   const rate = moves.speed();
   const { origin, duration } = clock;
 
-  const actions = useMemo(
+  const own = useMemo(
     () => ({
       play: () => latest.current.moves.play(),
       pause: () => latest.current.moves.pause(),
@@ -128,6 +142,7 @@ export function useTimeline(): StoryTimeline {
     }),
     [handle, latest],
   );
+  const actions = borrowed ? NO_MOVES : own;
   return useMemo(
     () => ({ time, playing, loop, rate, span: { start: origin, end: origin + duration }, ...actions }),
     [time, playing, loop, rate, origin, duration, actions],

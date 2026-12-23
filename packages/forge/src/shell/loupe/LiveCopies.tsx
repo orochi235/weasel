@@ -14,7 +14,7 @@ import { StoryRoleContext } from '../../csf/argsContext';
 import type { FrameSetup } from '../../frame/FrameController';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import type { ClockHandle } from '@weasel-js/clock';
-import { ClockContext } from '../../timeline/context';
+import { BorrowedClockContext, ClockContext } from '../../timeline/context';
 import { GLOBALS_KEY } from '../globals';
 import { StoryBody, type StoryBodyProps } from '../StoryBody';
 import { useTrialGlobals } from '../StoryGlobalsContext';
@@ -52,7 +52,9 @@ export function StoryCopy({ body, clock, globals, args }: StoryCopyProps) {
   return (
     <StoryRoleContext.Provider value="copy">
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
+        <BorrowedClockContext.Provider value={clock}>
+          <StoryBody {...body} config={config} setConfig={setConfig} globals={globals} />
+        </BorrowedClockContext.Provider>
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
