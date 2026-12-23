@@ -6486,3 +6486,7 @@ Calls the lanes made without a ruling:
 ## Effect reach in culling
 
 - 2026-12-22 (the fixer's call): `cullDrawCommands` accepts per-axis device scales so effect reach follows independently rounded buffer dimensions. A numeric scale still applies to both axes.
+
+## Aligned glyph strokes
+
+- 2026-12-22 (the fixer's call): inner and outer outline strokes clip against each glyph's fill, including when their paint uses per-anchor colors.

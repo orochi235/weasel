@@ -121,15 +121,18 @@ function drawAlignedGlyphStroke(
   ctx: DrawContext, group: LaidOutGroup, dx: number, dy: number, doubled: Stroke,
   paint: { paint: Paint; vertexColors: number[] }, align: 'inner' | 'outer',
 ): void {
-  const fill = outlineGroupMesh(group, dx, dy);
-  const ribbon = outlineGroupStrokeMesh(group, dx, dy, ctx.state.transform, doubled);
-  if (!fill || !ribbon) return;
   flushForOwnDraw(ctx);
   const cache = ctx.meshCache;
-  drawRibbonOnSide(
-    ctx, ribbon.anchorA ? paint : { paint: paint.paint }, align,
-    fill, cache.uploadTransient(fill), ribbon, cache.uploadTransient(ribbon),
-  );
+  for (const glyph of group.glyphs) {
+    const single = { ...group, glyphs: [glyph] };
+    const fill = outlineGroupMesh(single, dx, dy);
+    const ribbon = outlineGroupStrokeMesh(single, dx, dy, ctx.state.transform, doubled);
+    if (!fill || !ribbon) continue;
+    drawRibbonOnSide(
+      ctx, ribbon.anchorA ? paint : { paint: paint.paint }, align,
+      fill, cache.uploadTransient(fill), ribbon, cache.uploadTransient(ribbon),
+    );
+  }
 }
 
 /**
