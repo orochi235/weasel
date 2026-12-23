@@ -5,7 +5,7 @@
  */
 import type { Affine, Path } from '@weasel-js/geom';
 import type { Op, NodeId, PathPaint } from '@weasel-js/core';
-import { resolveFill } from '@weasel-js/paint';
+import { paintKey, resolveFill } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';
 import { booleanPieces, type ResultPiece } from './pieces';
@@ -173,7 +173,7 @@ function planBooleanOp(
   const fillKey = (i: number): unknown => {
     const { id, operand } = entries[i]!;
     const paint = operand.paint ?? adapter.getPaint?.(id);
-    return paint ? JSON.stringify(resolveFill(paint.fill)) : i;
+    return paint ? paintKey(resolveFill(paint.fill)?.paint) : i;
   };
   const pieces = booleanPieces(op, entries.map((e) => e.operand.path), fillKey);
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };
