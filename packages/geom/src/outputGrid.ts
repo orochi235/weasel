@@ -17,7 +17,9 @@ export function snapToPitch(value: number, pitch: number): number {
   return Math.max(1, Math.round(value / pitch)) * pitch;
 }
 
-type AlignedPose<P> = { [K in keyof P]: K extends 'x' | 'y' ? number : P[K] };
+/** A pose `alignToGrid` has moved: `P` with `x` and `y` widened to `number`,
+ *  since snapping can change a coordinate typed as a literal. */
+export type AlignedPose<P> = { [K in keyof P]: K extends 'x' | 'y' ? number : P[K] };
 
 /** `pose` moved so its corner sits on the nearest corner of `grid`, size
  *  untouched. A mark a whole number of dots wide then has every edge on a
