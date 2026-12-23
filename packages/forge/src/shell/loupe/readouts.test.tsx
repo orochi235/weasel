@@ -3,7 +3,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { LensCapture, LensIds, LensSettings, LensSource, LensSources } from '@weasel-js/labkit/loupe';
 import { LENS_DEFAULTS, LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cssRulesOf } from '../../frame/cssVarUse';
+import { varRefs } from '../../frame/cssVarUse';
 import type { ForgeComparison } from './conditions';
 import { colorAt } from './paintedColor';
 import { ContrastReadout, contrastAt, TokenReadout, UNDETERMINED } from './readouts';
@@ -14,10 +14,10 @@ vi.mock('@weasel-js/labkit/loupe', async (original) => ({
   ...(await original<typeof import('@weasel-js/labkit/loupe')>()),
   readBitmap: () => pixels.image,
 }));
-// Counts the Token readout's reads of the page's stylesheets.
+// Counts the declarations the Token readout reads.
 vi.mock('../../frame/cssVarUse', async (original) => {
   const actual = await original<typeof import('../../frame/cssVarUse')>();
-  return { ...actual, cssRulesOf: vi.fn(actual.cssRulesOf) };
+  return { ...actual, varRefs: vi.fn(actual.varRefs) };
 });
 
 function el(html: string): Element {
@@ -489,7 +489,7 @@ describe('ContrastReadout over Pixels, while a new capture is on its way', () =>
 });
 
 describe('TokenReadout', () => {
-  it('reads the stylesheets once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
+  it('follows the chain once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
     const sheet = document.createElement('style');
     sheet.textContent = '.other { color: red; }';
     document.head.append(sheet);
@@ -508,7 +508,7 @@ describe('TokenReadout', () => {
       describe: String,
       interior: null,
     };
-    const reads = vi.mocked(cssRulesOf);
+    const reads = vi.mocked(varRefs);
     try {
       const { rerender } = render(<TokenReadout {...props} />);
       expect(await screen.findByText('color ← rgb(1, 2, 3)')).toBeTruthy();
