@@ -400,7 +400,7 @@ describe('useClipboardOps — a run of pastes places the copy as it was taken', 
       setSelection: () => {},
       getSelection: () => [],
     };
-    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => ['a', 'b'] }));
+    const { result } = renderHook(() => useClipboardOps(adapter, { getSelection: () => [asNodeId('a'), asNodeId('b')] }));
     act(() => { result.current.copy(); });
     const paste = () => act(() => { result.current.paste(); });
     return { inserts, pool, flags, paste, xs: () => inserts.map((o) => o.x) };
