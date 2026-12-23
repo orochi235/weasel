@@ -982,11 +982,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   a `Display` kind that both formats and parses, and parse typed text through it. Closes when a test typing into a
   field whose `format` scales its value writes the unscaled value.
 
-- **(P2) [agent] WebGL keeps stale mipmaps where WebGPU now drops them: `WebGLDevice.beginPass` drops only
-  `target.color`'s mips, never the id texture's, and misses draws made after `generateMipmaps` (found beside scour
-  renderer.gpu.webgpu.device fix 775, which settled the rule on WebGPU).** Apply WebGPU's rule: a pass that clears or
-  draws drops every mip it touches. Closes when the WebGPU mip browser tests (`passMips`, `mipmaps`) run on WebGL too and
-  pass.
 - **(P3) [agent] A `WeaselRenderer` constructor that throws after `openWebGPU` returns leaves the canvas claimed until
   the page reloads (found beside scour fix 775).** Release the claim (`releaseCanvasContext`) on that path. Closes when a
   test that makes the constructor throw can open the same canvas again.

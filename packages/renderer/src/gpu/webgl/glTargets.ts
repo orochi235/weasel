@@ -34,6 +34,30 @@ function renderbuffer(gl: WebGL2RenderingContext, format: number, samples: numbe
   return rb;
 }
 
+function supportedSamples(gl: WebGL2RenderingContext, requested: number, stencil: boolean): number {
+  if (!requested) return 0;
+  const color: Int32Array | null | undefined = gl.getInternalformatParameter?.(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES);
+  const depth: Int32Array | null | undefined = stencil
+    ? gl.getInternalformatParameter?.(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, gl.SAMPLES)
+    : undefined;
+  if (!color || (stencil && !depth)) return requested;
+  let largest = 0;
+  let closest = Infinity;
+  for (const count of color) {
+    if (depth && !depth.includes(count)) continue;
+    largest = Math.max(largest, count);
+    if (count >= requested) closest = Math.min(closest, count);
+  }
+  return closest === Infinity ? largest : closest;
+}
+
+function allocatedSamples(gl: WebGL2RenderingContext, color: WebGLRenderbuffer, requested: number): number {
+  gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+  const count: unknown = gl.getRenderbufferParameter?.(gl.RENDERBUFFER, gl.RENDERBUFFER_SAMPLES);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  return typeof count === 'number' ? count : requested;
+}
+
 /** The bytes an RGBA8 texture's levels take. */
 function mipChainBytes(texture: GlTexture | null): number {
   return texture ? mipChainTexels(texture.width, texture.height, texture.mipLevels) * 4 : 0;
@@ -47,16 +71,20 @@ function mipChainBytes(texture: GlTexture | null): number {
  */
 export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: GpuTargetDesc): GlTarget {
   const { width, height } = desc;
-  const samples = (desc.samples ?? 0) > 1 ? desc.samples! : 0;
-  if (samples > 0 && desc.ids) throw new Error('weasel: a multisampled target cannot have ids: its two color attachments would differ in sample count');
-  const color = samples > 0 ? null : emptyTexture(gl, cache, width, height, desc.filter ?? 'nearest');
+  const storageWidth = width === 0 ? 1 : width;
+  const storageHeight = height === 0 ? 1 : height;
+  const requested = (desc.samples ?? 0) > 1 ? desc.samples! : 0;
+  if (requested > 0 && desc.ids) throw new Error('weasel: a multisampled target cannot have ids: its two color attachments would differ in sample count');
+  const chosen = supportedSamples(gl, requested, desc.stencil === true);
+  const color = chosen > 0 ? null : emptyTexture(gl, cache, storageWidth, storageHeight, desc.filter ?? 'nearest');
   // Ids are not samples to blend between.
-  const ids = desc.ids ? emptyTexture(gl, cache, width, height, 'nearest') : null;
+  const ids = desc.ids ? emptyTexture(gl, cache, storageWidth, storageHeight, 'nearest') : null;
   const renderbuffers: WebGLRenderbuffer[] = [];
-  const colorRb = samples > 0 ? renderbuffer(gl, gl.RGBA8, samples, width, height) : null;
+  const colorRb = chosen > 0 ? renderbuffer(gl, gl.RGBA8, chosen, storageWidth, storageHeight) : null;
   if (colorRb) renderbuffers.push(colorRb);
-  const stencil = desc.stencil ? renderbuffer(gl, gl.DEPTH24_STENCIL8, samples, width, height) : null;
+  const stencil = desc.stencil ? renderbuffer(gl, gl.DEPTH24_STENCIL8, chosen, storageWidth, storageHeight) : null;
   if (stencil) renderbuffers.push(stencil);
+  const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : 0;
 
   const fbo = gl.createFramebuffer()!;
   cache.bindFramebuffer(fbo);
@@ -68,13 +96,19 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     cache.madeDrawBuffers(fbo, 'both');
   }
+  const status: number | undefined = gl.checkFramebufferStatus?.(gl.FRAMEBUFFER);
   cache.bindFramebuffer(null);
   // The color and ids textures are counted with every mip level they hold.
   const perPixel = (samples > 0 ? samples * 4 : 0) + Math.max(1, samples) * (stencil ? 4 : 0);
-  return {
+  const target: GlTarget = {
     kind: 'target', width, height, samples, fbo, color, ids, renderbuffers, resolved: null,
-    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+    get bytes() { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
   };
+  if (typeof status === 'number' && status !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost?.()) {
+    deleteTarget(gl, cache, target);
+    throw new Error('weasel: incomplete framebuffer (0x' + status.toString(16) + ')');
+  }
+  return target;
 }
 
 export function deleteTarget(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget): void {
@@ -91,7 +125,7 @@ export function deleteTarget(gl: WebGL2RenderingContext, cache: GlCache, target:
 
 function ensureResolved(gl: WebGL2RenderingContext, target: GlTarget): WebGLFramebuffer {
   if (target.resolved) return target.resolved.fbo;
-  const color = renderbuffer(gl, gl.RGBA8, 0, target.width, target.height);
+  const color = renderbuffer(gl, gl.RGBA8, 0, Math.max(1, target.width), Math.max(1, target.height));
   const fbo = gl.createFramebuffer()!;
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo);
   gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
@@ -108,6 +142,7 @@ export function resolve(
   const scissor = cache.scissorRect();
   cache.setScissor(null);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
+  gl.readBuffer(gl.COLOR_ATTACHMENT0);
   // ANGLE's Metal backend resolves more of a multisampled buffer than the
   // rect asked for, over a neighboring tile: only a whole-buffer resolve
   // lands straight in the surface.
@@ -119,7 +154,7 @@ export function resolve(
   }
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dest.fbo);
   // A blit writes every enabled draw buffer, so an id target's ids too.
-  if (dest.ids) cache.setDrawBuffers(dest.fbo, 'color');
+  cache.setDrawBuffers(dest.fbo, dest.ids ? 'color' : 'single');
   gl.blitFramebuffer(0, 0, width, height, x, y, x + width, y + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
   // and again into textures drawn before, it leaves some of them transparent.
@@ -136,7 +171,7 @@ export function resolve(
 export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget, rect: GpuRect): Uint8Array {
   const bytes = new Uint8Array(rect.width * rect.height * 4);
   if (!target.ids) return bytes;
-  cache.bindFramebuffer(target.fbo);
+  cache.bindFramebuffer(target.fbo, true);
   gl.readBuffer(gl.COLOR_ATTACHMENT1);
   readRgba(gl, rect, bytes);
   gl.readBuffer(gl.COLOR_ATTACHMENT0);

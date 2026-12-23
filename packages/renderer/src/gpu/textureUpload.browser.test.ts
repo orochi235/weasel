@@ -117,3 +117,31 @@ describe('an image texture upload', () => {
     });
   }
 });
+
+it('converts ImageBitmap alpha when the bitmap was created in another window', async () => {
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
+  try {
+    const b = openGl();
+    open.push(b);
+    for (const [options, premultiply] of [
+      [undefined, false],
+      [{ premultiplyAlpha: 'none' }, true],
+    ] as const) {
+      const source = await iframe.contentWindow!.createImageBitmap(pixels(), options);
+      try {
+        expect(source).not.toBeInstanceOf(ImageBitmap);
+        const texture = b.device.createTexture('rgba8', SAMPLING, { source, premultiply });
+        try {
+          expectNear(await b.read(texture), premultiply ? PREMULTIPLIED : STRAIGHT, 'cross-window bitmap');
+        } finally {
+          b.device.deleteTexture(texture);
+        }
+      } finally {
+        source.close();
+      }
+    }
+  } finally {
+    iframe.remove();
+  }
+});
