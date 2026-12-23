@@ -4744,6 +4744,10 @@ Calls the lanes made without a ruling:
   the id to is held through the parent, with no copy of its own: it follows the parent's replacement (and stops
   holding the id, as a displaced registration does), and the child takes the id over only if the parent drops it.
   Taking an own copy at once, which then shadows the parent's later replacement, was the alternative.
+- 2026-12-23 (the fixer's call): a child that took over an id its parent dropped answers with the parent's value as soon
+  as the parent registers the id again in that tick, and gives its copy up then, before any later listener reads it.
+  Handing it back at the end of the tick, as before, was the alternative. A parent that is not `createExtensionRegistry`'s
+  own cannot say a value was replaced and then put back between two looks, so a hold through one survives that.
 ## Audit round eighty-five (2026-11-24): routing's interactions
 
 - 2026-11-24 (the fixer's call): a release the document never saw (a move reporting no button held) cancels a carry,
