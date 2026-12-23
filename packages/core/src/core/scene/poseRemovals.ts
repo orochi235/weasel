@@ -84,7 +84,7 @@ export function createRemovalLog<TPose, TNode>(
       pose = frame === null ? world : decompose(frame, world) ?? pose;
     }
     const childrenUnder = childFrame(view, { ...shown, pose }, frame);
-    return [{ ...shown, pose, children: g.children.flatMap((child) => asRemoved(child, view, childrenUnder)) }];
+    return [{ id: g.id, ...shown, pose, children: g.children.flatMap((child) => asRemoved(child, view, childrenUnder)) }];
   }
 
   function reportParent(r: Gone<TPose, TNode>, view: RemovalView<TPose, TNode>): NodeId | null {
@@ -177,7 +177,7 @@ export function createRemovalLog<TPose, TNode>(
             const parent = parents.get(r.id) ?? null;
             if (parent !== null && gone.has(parent)) continue;
             const [removed] = asRemoved(r, view, frameUnder(view, parent));
-            if (removed) out.push({ id: r.id, parent, ...removed, ...r.how });
+            if (removed) out.push({ parent, ...removed, ...r.how });
           }
           reports.set(view, out);
         }

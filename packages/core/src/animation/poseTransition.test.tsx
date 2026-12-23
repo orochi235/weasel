@@ -75,6 +75,17 @@ describe('a pose transition', () => {
     expect(scene.overrides.has(K)).toBe(false);
   });
 
+  it('ends the glides of what a removed group took along', () => {
+    const { animator, scene, transition, frame } = setup();
+    bindPoseTransition(scene, () => ({ transition }));
+    act(() => { transition.glide(K, at(100)); });
+    frame(0);
+    frame(50);
+    act(() => { scene.remove(G); });
+    expect(transition.poseOf(K)).toBeUndefined();
+    expect(animator.isActive()).toBe(false);
+  });
+
   it('drops its ghosts when its seat goes, so an undo shows its node alone', () => {
     const { scene, transition, frame } = setup();
     const { result, rerender } = renderHook(

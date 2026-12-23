@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { PoseRemoval, PoseWrite, ScenePoseReports } from '../core/scene/poseWrites';
+import type { PoseRemoval, PoseWrite, RemovedNode, ScenePoseReports } from '../core/scene/poseWrites';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
 import { createDepartures, type Departures } from './departures';
@@ -46,6 +46,12 @@ export interface PoseTransitionScene<TPose, TNode = unknown> extends Pick<SceneP
   readonly overrides: Pick<PoseOverrides<TPose>, 'read'>;
 }
 
+/** End the glide of a removed node, and of each one it took along. */
+function stopRemoved<TPose>(t: ReflowTransition<TPose>, r: RemovedNode<TPose>): void {
+  t.stop(r.id as string);
+  for (const child of r.children) stopRemoved(t, child);
+}
+
 /** Hand `scene`'s pose writes to the seat's transition, each gliding from the
  *  pose it was shown at. A node something else poses through an override — a
  *  drag's preview, another animation — is left to it. A write the seat does not
@@ -67,7 +73,7 @@ export function bindPoseTransition<TPose, TNode = unknown>(
     const glides = s.glides ?? glidesByDefault;
     const t = s.transition;
     for (const r of removed) {
-      t.stop(r.id as string);
+      stopRemoved(t, r);
       if (s.exit && departures && (s.exits ?? exitsByDefault)(r)) departures.leave(r, s.exit, t);
     }
     for (const w of writes) {
