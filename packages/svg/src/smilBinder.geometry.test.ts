@@ -66,6 +66,15 @@ describe('svgClipBinder on compact point lists', () => {
   });
 });
 
+describe('svgClipBinder on malformed points', () => {
+  it('starts from the points drawn before the error, as the static import does', () => {
+    const { at, shown } = play('<polygon id="p" points="0,0 10,0 10,10 0,,10"><animate attributeName="points" to="0,0 20,0 20,20" dur="1s"/></polygon>', 'p');
+    at(500);
+    const path = shown()?.path;
+    expect(path?.kind === 'polygon' && Array.from(path.coords)).toEqual([0, 0, 15, 0, 15, 15]);
+  });
+});
+
 describe('svgClipBinder on points of another count', () => {
   it('shows a polygon set to more points than it has, every point of them', () => {
     const { at, shown } = play(`<polygon id="p" points="0,0 10,0 10,10"><set attributeName="points" to="0,0 10,0 10,10 0,10" dur="1s"/></polygon>${LATER}`, 'p');

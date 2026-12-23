@@ -17,6 +17,15 @@ function drafts(body: string) {
 const RECT = '<rect x="0" y="0" width="10" height="10"/>';
 
 describe('importing a group’s paint', () => {
+  it('leaves a shape whose pathLength measures its dashes a stroke of its own, through a round trip', () => {
+    const body = '<g stroke="#ff0000" stroke-dasharray="2 2"><path d="M0 0H100" pathLength="10"/><path d="M0 0H100" pathLength="0"/><path d="M0 0H100" pathLength="100"/></g>';
+    const read = (xml: string) => (parseSvg(xml).nodes[0] as SvgGroupNode).children as SvgPathNode[];
+    const first = read(svg(body));
+    expect(first.map((n) => n.inherits?.stroke)).toEqual([undefined, undefined, true]);
+    const again = read(serializeSvg(parseSvg(svg(body)).nodes));
+    for (const leaves of [first, again]) expect(leaves.map((n) => n.stroke?.dash)).toEqual([[20, 20], undefined, [2, 2]]);
+  });
+
   it('gives the container the group’s fill and a child that sets none inherit', () => {
     const [g, leaf] = drafts(`<g fill="#ff0000">${RECT}</g>`);
     expect(g.kind).toBe('group');

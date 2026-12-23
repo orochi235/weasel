@@ -4,14 +4,14 @@
  * uneven scale its stroke or a radial gradient is drawn under, kept as its `frame`.
  */
 import { boundsOfPath, transformPath } from '@weasel-js/core';
-import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode } from './types';
+import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from './types';
 import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from './transform';
 import { fontSizeOf } from './fontSize';
 import { transformOf } from './cssGeometry';
 import { noteDropped } from './dropped';
 import { SMIL_TAGS } from './smilElement';
 import { ownOf } from './own';
-import { withStatedLength } from './statedLength';
+import { statedDashScale, withDashScale } from './statedLength';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import type { GradientTable } from './readGradients';
 import { deriveStyle, styleValue, type StyleContext } from './cascade';
@@ -21,7 +21,7 @@ import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
 import { parseImageElement } from './readImage';
 import { parseTextElement } from './readText';
 import { inheritsFrom, leafBakeOf, type GroupPaintFrom } from './groupPaint';
-import { isTransformAnimated, noteShape, noteTransform, unbakedOf } from './smilShapes';
+import { animatedFromOf, isAnimated, isTransformAnimated, noteDashScale, noteShape, noteTransform, unbakedOf } from './smilShapes';
 import { collectElementMeta } from './readMeta';
 import { needsFrame, stretchesPaint } from './framedPath';
 
@@ -83,7 +83,8 @@ function parseShape(
   noteTransform(el, ctm, localTransform, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
   const nonScaling = isNonScalingStroke(el, 'shape');
   const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)));
-  const ownStroke = readOne && withStatedLength(el, readOne, () => lowerLeaf(el, tag, IDENTITY_MATRIX, quiet, fontSizeOf(leafStyle)), onWarn);
+  const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
+  const ownStroke = readOne && withDashScale(readOne, dashScale);
   const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn);
   const unbaked = unbakedOf(el, (m) => lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle)), evenodd);
   // SVG strokes and paints the shape before the transforms, which stretch both with it: the frame keeps them.
@@ -127,7 +128,7 @@ function parseShape(
   const node: SvgPathNode = { kind: 'path', path, fill, ...(stroke ? { stroke } : {}), ...(unbaked ? { unbaked } : {}), ...(frame ? { frame } : {}) };
   if (opacity != null) node.opacity = opacity;
   if (rotation != null) node.rotation = rotation;
-  Object.assign(node, inheritsFrom(el, from, leafStyle, { ...leafBakeOf(baked === ctm ? IDENTITY_MATRIX : localTransform, fill, stroke), nonScaling }));
+  Object.assign(node, inheritsFrom(el, from, leafStyle, { ...leafBakeOf(baked === ctm ? IDENTITY_MATRIX : localTransform, fill, stroke), nonScaling, ownDashes: ownStroke !== readOne }));
   // Lines are stroke-only by SVG convention; force fill=none if neither the
   // line nor an ancestor group specifies a fill.
   if (tag === 'line' && (leafStyle['fill'] ?? null) == null) {
@@ -136,4 +137,16 @@ function parseShape(
   const meta = collectElementMeta(el, uriToPrefix, onWarn);
   if (meta) node.meta = meta;
   return node;
+}
+
+/** What `el`'s `pathLength` scales its dashes by, recorded for what animates them; warned of where the shape's own
+ *  animation changes the length it is measured against. */
+function dashScaleOf(el: Element, tag: string, fontSize: number, stroke: SvgStroke | undefined, onWarn: (m: string) => void): number {
+  const scale = statedDashScale(el, () => lowerLeaf(el, tag, IDENTITY_MATRIX, quiet, fontSize));
+  noteDashScale(el, scale);
+  if (scale !== 0 && el.hasAttribute('pathLength') && Object.keys(shapeGeometry(el, tag, quiet, fontSize)).some((name) => isAnimated(el, name))
+    && (stroke?.dash?.length || animatedFromOf(el)?.['stroke-dasharray'])) {
+    onWarn('pathLength is read at the length a shape has before its geometry animates; its dashes keep the size they have there');
+  }
+  return scale;
 }

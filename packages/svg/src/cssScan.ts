@@ -1,8 +1,9 @@
 /**
- * Lexical scanning shared by the stylesheet parser and the at-rule condition
- * evaluators: strings, comments, balanced blocks, top-level splitting, and
- * single declarations.
+ * What the stylesheet parser and the at-rule condition evaluators share above
+ * tokens: comments, top-level splitting, names, and single declarations.
  */
+import { cssUnescape } from '@weasel-js/registry';
+import { closeOf, closerOf, cssTokens, escapeEnd, tokenAt, type CssToken } from './cssTokens';
 
 /** One `prop: value [!important]` declaration. */
 export interface Declaration {
@@ -11,134 +12,79 @@ export interface Declaration {
   readonly important: boolean;
 }
 
-/**
- * Advance past a quoted string starting at `i` (which holds the quote).
- * Returns the index just after the closing quote, or the end of input.
- */
-export function skipString(s: string, i: number): number {
-  const q = s[i];
-  for (let j = i + 1; j < s.length; j++) {
-    if (s[j] === '\\') j++;
-    else if (s[j] === q) return j + 1;
-  }
-  return s.length;
-}
-
-/** The end of the CSS escape whose backslash is at `i`: up to six hex digits and one whitespace, or one character. */
-export function escapeEnd(s: string, i: number): number {
-  let j = i + 1;
-  while (j < s.length && j < i + 7 && /[0-9a-fA-F]/.test(s[j])) j++;
-  if (j === i + 1) return i + 2;
-  if (s[j] === '\r' && s[j + 1] === '\n') return j + 2;
-  return /[ \t\n\r\f]/.test(s[j] ?? '') ? j + 1 : j;
-}
-
-/** `s` with each CSS escape replaced by the character it stands for: `th\65 me` is `theme`. */
-export function unescaped(s: string): string {
-  if (!s.includes('\\')) return s;
+/** `s` with each token `drop` takes written as `by`. */
+function replacing(s: string, drop: CssToken['kind'], by: string): string {
   let out = '';
-  let i = 0;
-  while (i < s.length) {
-    if (s[i] !== '\\') {
-      out += s[i++];
+  for (let t = tokenAt(s, 0); t; t = tokenAt(s, t.end)) out += t.kind === drop ? by : s.slice(t.start, t.end);
+  return out;
+}
+
+/** `s` with a space for each `/* … *\/` comment, for a value or a condition, where whitespace only parts tokens. */
+export function stripComments(s: string): string {
+  return s.includes('/*') ? replacing(s, 'comment', ' ') : s;
+}
+
+/** `s` with a space for each XML marker a `<style>` can carry around its sheet, as CSS ignores them there. */
+export function stripMarkers(s: string): string {
+  return /<!|-->|]]>/.test(s) ? replacing(s, 'marker', ' ') : s;
+}
+
+/** Selector text without its comments, where whitespace would be a combinator: one stays, empty, only where the
+ *  tokens around it would read as one without it. */
+export function selectorText(s: string): string {
+  if (!s.includes('/*')) return s.trim();
+  let out = '';
+  let last = '';
+  let parted = false;
+  for (let t = tokenAt(s, 0); t; t = tokenAt(s, t.end)) {
+    if (t.kind === 'comment') {
+      parted = true;
       continue;
     }
-    const end = escapeEnd(s, i);
-    const hex = /^[0-9a-fA-F]+/.exec(s.slice(i + 1, end))?.[0];
-    out += hex === undefined ? s.slice(i + 1, end) : codePointOf(parseInt(hex, 16));
-    i = end;
+    const text = s.slice(t.start, t.end);
+    if (parted && last !== '' && tokenAt(last + text, 0)!.end !== last.length) out += '/**/';
+    out += text;
+    last = text;
+    parted = false;
   }
-  return out;
-}
-
-/** The character a hex escape names; U+FFFD for zero, a surrogate, or past the last code point, as CSS reads them. */
-function codePointOf(code: number): string {
-  return code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? '\ufffd' : String.fromCodePoint(code);
-}
-
-const MARKERS = ['<!--', '-->', '<![CDATA[', ']]>'];
-
-/**
- * Remove `/* … *\/` comments, leaving quoted strings and escaped characters intact. With `markers`, the XML markers
- * a `<style>` can carry around its sheet (`<!--`, `-->`, `<![CDATA[`, `]]>`) go too, each where it stands outside a
- * string, as CSS ignores them there.
- */
-export function stripComments(s: string, markers = false): string {
-  if (!s.includes('/*') && !(markers && MARKERS.some((m) => s.includes(m)))) return s;
-  let out = '';
-  let i = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    const marker = markers ? MARKERS.find((m) => s.startsWith(m, i)) : undefined;
-    if (ch === '\\') {
-      out += s.slice(i, i + 2);
-      i += 2;
-    } else if (ch === '"' || ch === "'") {
-      const end = skipString(s, i);
-      out += s.slice(i, end);
-      i = end;
-    } else if (ch === '/' && s[i + 1] === '*') {
-      const end = s.indexOf('*/', i + 2);
-      i = end < 0 ? s.length : end + 2;
-      out += ' ';
-    } else if (marker) {
-      out += ' ';
-      i += marker.length;
-    } else {
-      out += ch;
-      i++;
-    }
-  }
-  return out;
+  return out.trim();
 }
 
 /**
- * Split `s` on `sep` wherever it sits outside strings and (), [] nesting.
+ * Split `s` on `sep` wherever it sits outside strings, `url()`, comments, and (), [] nesting.
  * With `dropBlocks`, a `{…}` block at depth zero is discarded along with the
  * prelude before it, back to the previous separator.
  */
 export function splitTopLevel(s: string, sep: string, dropBlocks = false): string[] {
   const parts: string[] = [];
-  let depth = 0;
   let start = 0;
-  let i = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === '\\') { i += 2; continue; }
-    if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
-    if (ch === '(' || ch === '[') depth++;
-    else if ((ch === ')' || ch === ']') && depth > 0) depth--;
-    else if (depth === 0 && ch === sep) {
-      parts.push(s.slice(start, i));
-      start = i + 1;
-    } else if (depth === 0 && dropBlocks && ch === '{') {
-      i = skipBlock(s, i);
-      start = i;
-      continue;
+  let t = tokenAt(s, 0);
+  while (t) {
+    let end = t.end;
+    if (t.kind !== 'string' && t.kind !== 'url' && t.kind !== 'comment') {
+      for (let i = t.start; i < t.end; i = s[i] === '\\' ? escapeEnd(s, i) : i + 1) {
+        if (s[i] !== sep) continue;
+        parts.push(s.slice(start, i));
+        start = i + 1;
+      }
+      const closer = closerOf(t);
+      if (closer && (closer !== '}' || dropBlocks)) {
+        end = closeOf(s, t.start) ?? s.length;
+        if (closer === '}') start = end;
+      }
     }
-    i++;
+    t = tokenAt(s, end);
   }
   parts.push(s.slice(start));
   return parts;
 }
 
-/** Given `s[i] === '{'`, return the index just after its matching `}`, or the end of `s` when none closes it. */
-export function skipBlock(s: string, i: number): number {
-  return closeOfBlock(s, i) ?? s.length;
-}
-
-/** Given `s[i] === '{'`, the index just after its matching `}`, or `null` when the block runs to the end of `s`. */
-export function closeOfBlock(s: string, i: number): number | null {
-  let depth = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === '\\') { i += 2; continue; }
-    if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
-    if (ch === '{') depth++;
-    else if (ch === '}' && --depth === 0) return i + 1;
-    i++;
-  }
-  return null;
+/** The name `s` is, an identifier or a string, with its escapes resolved; null where it is not exactly one. */
+export function nameOf(s: string): { value: string; quoted: boolean } | null {
+  const tokens = [...cssTokens(s)].filter((t) => t.kind !== 'space');
+  const [only] = tokens;
+  if (tokens.length !== 1 || (only.kind !== 'ident' && only.kind !== 'string')) return null;
+  return { value: only.value, quoted: only.kind === 'string' };
 }
 
 const PROP_NAME = /^-?[a-z_][a-z0-9_-]*$/;
@@ -161,30 +107,11 @@ export function parseDeclarations(block: string): Declaration[] {
 export function parseDeclaration(text: string): Declaration | null {
   const colon = text.indexOf(':');
   if (colon < 0) return null;
-  const prop = text.slice(0, colon).trim().toLowerCase();
+  const prop = cssUnescape(text.slice(0, colon).trim()).toLowerCase();
   if (!PROP_NAME.test(prop)) return null;
   let value = text.slice(colon + 1).trim();
   const important = IMPORTANT.test(value);
   if (important) value = value.replace(IMPORTANT, '').trim();
   if (!value) return null;
   return { prop, value, important };
-}
-
-/** Given `s[i] === '('`, return the index just after its matching `)`, or the end of `s` when none closes it. */
-export function parenEnd(s: string, i: number): number {
-  return closeOfParen(s, i) ?? s.length;
-}
-
-/** Given `s[i] === '('`, the index just after its matching `)`, or `null` when the group runs to the end of `s`. */
-export function closeOfParen(s: string, i: number): number | null {
-  let depth = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (ch === '\\') { i += 2; continue; }
-    if (ch === '"' || ch === "'") { i = skipString(s, i); continue; }
-    if (ch === '(') depth++;
-    else if (ch === ')' && --depth === 0) return i + 1;
-    i++;
-  }
-  return null;
 }

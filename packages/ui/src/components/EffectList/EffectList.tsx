@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } 
 import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
-import { dropSide, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
+import { dropSide, imeKey, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList } from '../../useReorderDragList';
 import { useRemovedRowFocus } from '../../useRemovedRowFocus';
@@ -130,7 +130,7 @@ export function EffectList<T extends EffectListItem>({
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
     // A list nested in a card's body has already taken the keys for its own card, held or not.
-    if (e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
+    if (e.defaultPrevented || imeKey(e.nativeEvent) || !e.currentTarget.contains(e.target as Node)) return;
     const by = nudgeOf(e);
     if (by === null) return;
     e.preventDefault();

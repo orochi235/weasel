@@ -62,6 +62,15 @@ describe('ListEditor reorder', () => {
     expect(screen.getByRole('textbox', { name: 'Glob 1' })).toHaveFocus();
   });
 
+  it("leaves an input method's Alt+arrows to it", () => {
+    const onChange = vi.fn();
+    renderWithIcons(<Held initial={['a', 'b']} onChange={onChange} />);
+    for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+      expect(fireEvent.keyDown(screen.getByRole('textbox', { name: 'Glob 1' }), { key: 'ArrowDown', altKey: true, ...init })).toBe(true);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('does nothing past either end', () => {
     const onChange = vi.fn();
     renderWithIcons(<Held initial={['a', 'b']} onChange={onChange} />);

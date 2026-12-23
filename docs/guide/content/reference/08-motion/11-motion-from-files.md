@@ -132,7 +132,7 @@ an `SvgClipScene`; a `Scene` of the drafts' poses satisfies it.
 | `<id>.opacity` | Fades every leaf the element reaches, a group's included. |
 | `<id>.fill-opacity`, `<id>.stroke-opacity` | That shape's paint opacity. |
 | `<id>.fill`, `<id>.stroke` | A solid color on the element and every node taking that paint from it (`animatedFrom`). |
-| `<id>.stroke-width`, `<id>.stroke-dasharray`, `<id>.stroke-dashoffset` | That stroke length, on each node through its own scale. |
+| `<id>.stroke-width`, `<id>.stroke-dasharray`, `<id>.stroke-dashoffset` | That stroke length, on each node through its own scale, and a dash or its offset through the `pathLength` its shape states. |
 | `<id>.<geometry>` | A shape's geometry (`r`, `cx`, `width`, `points`, `d`, …), against its `animatedShapes` record. |
 | `<id>.transform.<type>`, `.<type>.<n>`, `.motion`, `.css:…` | The pose of every leaf the element's transform reaches, a text's and an image's included. |
 | `<id>.display` | Shows the element at 1; hides it and every leaf under it at 0. |

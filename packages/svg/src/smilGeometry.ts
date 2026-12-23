@@ -15,7 +15,7 @@ import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
 import { pathPartsOf, sameCommands, writePathData, type PathParts } from './smilPathData';
-import { numberList } from './smilValues';
+import { parsePoints } from './shapes';
 import { createPlacements, type Placements } from './smilPlacement';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
@@ -179,7 +179,7 @@ export function createGeometryTargets(
     shapes.set(id, state);
     placements.replacers.set(id, () => { if (state.shown.size > 0) reshow(nid, state, shape); });
     const start = getOwn(state.committed, attribute)!;
-    const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
+    const asValue = (v: number | string): Value => (attribute === 'points' ? parsePoints(String(v)).flatMap(({ x, y }) => [x, y]) : v);
     const target: Target<Value> = createTarget<Value>({
       get: () => asValue(getOwn(state.committed, attribute)!),
       set(value) {
