@@ -44,9 +44,9 @@ export interface World3d<TData, TLayer extends string> {
    *  upright on screen. Default `+y`. */
   up?: Vec3;
   /** What the surface's view last drew each node as, and within it each `<CanvasView>`'s: `createLodState()`, kept as
-   *  long as the world is. `drawnNodes3d` writes it; picks, marquees and snaps read it, so what is drawn is what is
-   *  hit: a node it left out takes no hit, and a container drawn as one item takes the hits on its box. Absent,
-   *  everything is drawn in full. */
+   *  long as the world is. `drawnNodes3d` writes it; picks, marquees, and snaps read it. A node it left out takes no
+   *  hit and offers no snap. A container drawn as one item takes the picks and marquees that meet its box, but a snap
+   *  is offered neither that box nor anything inside it. Absent, everything is drawn in full. */
   lod?: LodState;
 }
 
