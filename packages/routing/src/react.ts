@@ -17,7 +17,7 @@ export type {
   UseGestureDispatcherOptions, DispatcherChannels, HeldPointerFeed,
 } from './interactions/dispatcher/useGestureDispatcher';
 
-export { ActionsProvider, useActionsRegistry, useAction } from './interactions/actions/ActionsProvider';
+export { ActionsProvider, ActionsScope, useActionsRegistry, useAction } from './interactions/actions/ActionsProvider';
 export { useCommand } from './interactions/actions/useCommand';
 export { lastOperationOf, useLastOperation, useLastOperationStore } from './interactions/actions/useLastOperation';
 export { actionScopeOf } from './interactions/actions/actionScope';
@@ -30,7 +30,7 @@ export { useOngoingAction } from './interactions/actions/useOngoingAction';
 export { useOpenKeymap } from './keymaps/useOpenKeymap';
 export type { OngoingAction } from './interactions/actions/useOngoingAction';
 export {
-  DepRank, DepRegistryProvider, useDepRegistry, useOptionalDepRegistry, useDepSource,
+  DepRank, DepRegistryProvider, DepRegistryScope, useDepRegistry, useOptionalDepRegistry, useDepSource,
 } from './interactions/actions/depRegistry';
 export type { DepRegistry } from './interactions/actions/depRegistry';
 export type { MovableNode, ScopeNode, ScopeTree } from './interactions/actions/scopeNode';
@@ -38,7 +38,7 @@ export type { ActionsNode } from './interactions/actions/ActionsProvider';
 export type { DepNode } from './interactions/actions/depNode';
 export type { LastOperationHost, LastOperationKeeper } from './interactions/actions/lastOperation';
 export {
-  ActiveToolContextProvider, ActiveToolContextProviderIfRoot,
+  ActiveToolContextProvider, ActiveToolContextProviderIfRoot, ActiveToolScope,
   useActiveToolContext, useOptionalActiveToolContext,
 } from './interactions/actions/activeToolContext';
 export type {
@@ -47,11 +47,11 @@ export type {
 export type { ToolNode } from './interactions/actions/activeToolContext';
 
 export {
-  PointerContextProvider, createPointerStore, usePointerContext, usePointerPosition,
+  PointerContextProvider, PointerScope, createPointerStore, usePointerContext, usePointerPosition,
 } from './ambient/PointerContext';
 export type { PointerContextValue, PointerWorldPos } from './ambient/PointerContext';
 export {
-  SelectionContextProvider, SelectionContextProviderIfRoot, useSelectionContext, usePublishSelection,
+  SelectionContextProvider, SelectionContextProviderIfRoot, SelectionScope, useSelectionContext, usePublishSelection,
 } from './ambient/SelectionContext';
 export type { SelectionContextValue } from './ambient/SelectionContext';
 
