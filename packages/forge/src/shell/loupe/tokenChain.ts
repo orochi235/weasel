@@ -3,6 +3,7 @@ import { type LoupePoint, probeUnderLens } from '@weasel-js/labkit/loupe';
 import { compareSpecificity, type Specificity, specificity, splitTopLevel } from '@weasel-js/svg';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { cssRulesOf, sheetsOf, varRefs } from '../../frame/cssVarUse';
+import { PROBE_ATTR } from './trialAt';
 import './loupe.css';
 
 /** A color an element shows, and the property it shows it through. */
@@ -23,9 +24,6 @@ export interface ChainLink {
 
 /** The selector a link reports for a declaration in an element's `style` attribute. */
 export const INLINE = 'style attribute';
-
-/** Set on the element a color probe hit-tests inside, for as long as the hit test runs. */
-const PROBE_ATTR = 'data-fg-color-probe';
 
 /**
  * The topmost element under a client point inside `within`, `within` itself included. Inside a lens the layer takes

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type ForgeComparison, resolveComparison } from './conditions';
 import { createLiveLenses } from './liveLenses';
 import { createLiveSource } from './liveSource';
+import { contrastAt } from './readouts';
 
 // The readouts read the main story when a lens compares nothing, so that story is what the source must hear from.
 
@@ -84,6 +85,21 @@ it('tells its readers when the pointer or focus moves inside the story under an 
     p.dispatchEvent(new Event(type, { bubbles: true }));
   }
   expect(heard).toBe(5);
+});
+
+it('stays quiet when a readout reads a still story, and hears a change made beside the reading', async () => {
+  attach(100, null);
+  await settle();
+  heard = 0;
+  const read = () => contrastAt('live', { within: left, point: { x: 100, y: 10 } });
+  read();
+  await settle();
+  expect(heard).toBe(0);
+  read();
+  left.querySelector('p')!.className = 'open';
+  read();
+  await settle();
+  expect(heard).toBe(1);
 });
 
 it('follows the reticle to the story now under it', async () => {
