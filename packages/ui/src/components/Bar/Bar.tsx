@@ -54,7 +54,7 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    *  own narrows it to leave them that control's. */
   rovingItems?: string;
   /** Lets the cells run onto a second line rather than overflow, so `overflow="menu"` folds nothing. A bar along a
-   *  curve keeps to one line, and to its menu. */
+   *  curve and a status strip keep to one line, and to its menu. */
   wrap?: boolean;
   /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls. */
   fit?: boolean;
@@ -106,7 +106,7 @@ export function Bar(own: BarProps) {
   const { items: read, repeated } = lineItems(props.children, onReorder !== undefined);
   const items = props.divided ? dividedItems(read) : read;
   const curved = run.shape !== undefined && run.shape.kind !== 'line';
-  const wrap = !curved && own.wrap === true;
+  const wrap = !curved && own.wrap === true && own.framed !== 'status';
   const overflow = wrap ? 'scroll' : own.overflow;
   if (overflow === 'menu') {
     while (items.at(-1)?.spacer || items.at(-1)?.divider) items.pop();
