@@ -54,6 +54,21 @@ it('keeps the rail\'s filter field and the pane\'s rows clear of the right edge 
   expect(clear(pane, pane.querySelector('[data-pref-path]')!)).toBeGreaterThanOrEqual(16);
 });
 
+it('keeps the rail and the pane clear of the left edge a scrollbar lies along in a right-to-left form', () => {
+  const { container } = render(
+    <div dir="rtl" style={{ width: 820, height: 300, display: 'flex' }}>
+      <PrefsForm layout="rail" schema={SCHEMA} values={{}} onChange={() => {}} filterable />
+    </div>,
+  );
+  const clear = (box: Element, inner: Element) => inner.getBoundingClientRect().left - box.getBoundingClientRect().left;
+  const rail = container.querySelector('nav')!;
+  expect(clear(rail, rail.querySelector('input')!)).toBeGreaterThanOrEqual(16);
+  expect(getComputedStyle(rail).borderLeftWidth).toBe('1px');
+  expect(getComputedStyle(rail).borderRightWidth).toBe('0px');
+  const pane = container.querySelector('[data-pref-into]')!;
+  expect(clear(pane, pane.querySelector('[data-pref-path]')!)).toBeGreaterThanOrEqual(16);
+});
+
 it('clears a scrollbar that takes room of its own once, by its gutter and not by the far side\'s padding too', async () => {
   const many: PrefGroup = { name: 'Preferences', children: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`s${i}`, { name: `Section ${i}`, children: flags(`Row ${i}`) }])) };
   const clear = (box: Element, inner: Element) => box.getBoundingClientRect().left + box.clientWidth - inner.getBoundingClientRect().right;
