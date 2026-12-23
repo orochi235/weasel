@@ -4,7 +4,7 @@
  */
 import type { Path, PolygonPath, RectPath } from '../path';
 import { PathBuilder } from './builder';
-import { storedCorner, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
+import { cornerSpecAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
 import {
   decodeContours, flatIndexOf, paramAtLength, pointAt, segLength, subCubic, tangentAt,
@@ -41,6 +41,8 @@ interface AnchorCut {
   frame: Omit<CornerFrame, 'trim' | 'maxTrim'>;
   /** The frame's spec when it cuts, or null. */
   spec: CornerSpec | null;
+  /** The anchor the spec is stored on, as {@link Contour.sources} numbers them. */
+  source: number;
   want: number;
   trim: number;
 }
@@ -66,7 +68,9 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const halfAngle = (Math.PI - turn) / 2;
     // A spec stored on the anchor itself, a zero radius included, wins over its alias's.
     const alias = i === 0 && c.twin !== undefined && c.twin !== index ? c.twin : undefined;
-    const stored = storedCorner(path, index, alias);
+    const own = cornerSpecAt(path, index);
+    const stored = own ?? (alias === undefined ? null : cornerSpecAt(path, alias));
+    const byTwin = index === c.twin || (!own && stored !== null);
     const spec = stored && stored.radius > 0 ? stored : null;
     const want = spec ? spec.radius : 0;
     return {
@@ -75,6 +79,7 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
         x: a.x, y: a.y, bisector: { x: bx / bl, y: by / bl }, halfAngle,
       },
       spec,
+      source: byTwin ? c.twinSource! : c.sources[i],
       want,
       trim: want,
     };
@@ -203,8 +208,9 @@ class Emitter {
 function expand(path: PolygonPath): ResolvedCorners {
   const contours = decodeContours(path);
   const e = new Emitter();
-  // The contours are in the path's own space; the expansion is stored measured from its origin again.
-  if (path.origin) e.b.setOrigin(path.origin.x, path.origin.y);
+  // The contours are in the path's own space; the expansion is stored measured from its origin again, or from (0, 0)
+  // where it has none, as readers place the expansion by the path's own origin.
+  e.b.setOrigin(path.origin?.x ?? 0, path.origin?.y ?? 0);
   for (const c of contours) emitContour(e, c, contourCuts(path, c));
   const { commands, coords, origin } = e.b.build();
   return {
@@ -291,12 +297,13 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
   const n = c.anchors.length;
   const spans = c.segs.map((_s, k) => segSpan(c, cuts, k));
   const start = c.closed && c.segs.length > 0 ? pointAt(c.segs[0], spans[0][0]) : c.anchors[0];
-  b.src = cuts[0]?.trim ? c.cornerSources[0] : c.sources[0];
+  const opening = cuts[0]?.trim ? cuts[0].source : c.sources[0];
+  b.src = opening;
   b.moveTo(start.x, start.y);
   c.segs.forEach((seg, k) => {
     const [t0, t1] = spans[k];
     const next = (k + 1) % n;
-    const explicitClose = c.closed && next === 0 && seg.source !== undefined && seg.source !== c.cornerSources[0];
+    const explicitClose = c.closed && next === 0 && seg.source !== undefined && seg.source !== opening;
     b.src = seg.source ?? c.sources[next];
     const closing = c.closed && next === 0 && !cuts[0]?.trim;
     if (explicitClose && t1 <= t0) {
@@ -313,7 +320,7 @@ function emitContour(b: Emitter, c: Contour, cuts: readonly (AnchorCut | null)[]
     }
     const at = cutAfter(c, cuts, spans, k);
     if (!at) return;
-    b.src = c.cornerSources[next];
+    b.src = at.cut.source;
     const pieces = [...at.pieces];
     // A closing line that ends where the contour started is drawn by the close.
     if ((k + 1) % n === 0 && pieces.at(-1)?.kind === 'line') pieces.pop();

@@ -6,6 +6,7 @@
 
 import type { PolygonPath } from '../path';
 import { scaleDelta, type Scale2 } from '../pxExtent';
+import { copyOf } from './anchorCopies';
 import { pathToAnchors, type PenAnchor } from './anchors';
 
 /** An existing anchor found near a point. */
@@ -65,9 +66,9 @@ export function nearestPathAnchor(
 export function reverseAnchors<A extends PenAnchor>(anchors: readonly A[]): A[] {
   return anchors.map((a) => {
     const { inHandle, outHandle, ...rest } = a;
-    const r = { ...rest } as A;
-    if (outHandle) r.inHandle = { ...outHandle };
-    if (inHandle) r.outHandle = { ...inHandle };
+    const r = copyOf({ ...rest } as A, a);
+    if (outHandle) r.inHandle = copyOf({ ...outHandle }, outHandle);
+    if (inHandle) r.outHandle = copyOf({ ...inHandle }, inHandle);
     return r;
   }).reverse();
 }

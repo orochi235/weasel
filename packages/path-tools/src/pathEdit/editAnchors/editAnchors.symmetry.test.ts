@@ -19,6 +19,7 @@ function drag(
   from: { x: number; y: number },
   to: { x: number; y: number },
   transforms: readonly Affine[] | null,
+  via?: { x: number; y: number },
 ): PolygonPath | null {
   let committed: PolygonPath | null = null;
   const dep = makeEditAnchorsDep({
@@ -41,6 +42,7 @@ function drag(
   if (invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
   const handle: OngoingHandle = invoker.start(ctx, undefined);
   // Pump events carry an empty dep bag, as the dispatcher sends them.
+  if (via) handle.onMove!({ ...ctx, deps: {}, world: via });
   const pump = { ...ctx, deps: {}, world: to };
   handle.onMove!(pump);
   handle.onEnd!(pump, 'commit');
@@ -65,6 +67,13 @@ describe('editAnchorsAction with a pathSymmetry dep', () => {
     const lopsided = new PathBuilder().moveTo(50, 0).lineTo(80, 40).lineTo(50, 100).lineTo(25, 40).close().build();
     expect(coords(drag(lopsided, 'anchor:1', { x: 80, y: 40 }, { x: 90, y: 30 }, [ACROSS_50])))
       .toEqual([50, 0, 90, 30, 50, 100, 25, 40]);
+  });
+
+  it('puts a handle and its image back when the handle is dragged back to where it started', () => {
+    const lobe = pathFromD('M50 0 C70 0 80 20 80 40 L50 100 L20 40 C20 20 30 0 50 0 Z') as PolygonPath;
+    const start = { x: 80, y: 20 };
+    const out = drag(lobe, 'controlIn:1', start, start, [ACROSS_50], { x: 95, y: 5 });
+    expect(coords(out ?? lobe)).toEqual(coords(lobe));
   });
 
   it('moves one anchor alone without the dep', () => {
