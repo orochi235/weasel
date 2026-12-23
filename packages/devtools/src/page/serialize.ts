@@ -34,6 +34,8 @@ export type SerializedTag =
   | { $type: 'threw'; value: string }
   /** Nesting past the depth limit. */
   | { $type: 'depth' }
+  /** An array, map, set, or object met once the whole call had written as many values as it may. */
+  | { $type: 'cut' }
   /** The entries of an array, map, set or other collection past the item limit. `count` is absent when only reading
    *  them all would tell. */
   | { $type: 'more'; count?: number }
@@ -52,6 +54,9 @@ export interface SerializeLimits {
    *  class and function names, symbol descriptions, and a bigint's digits count as strings. Keys that read the same
    *  once cut are told apart by a number: `long…`, `long… (2)`. */
   chars?: number;
+  /** Values the whole call writes before each further array, map, set, or object is written as a `cut` tag, 10,000 by
+   *  default: what bounds an object the value refers to many times over, which is written out each time. */
+  values?: number;
 }
 
 /** A plain object's own key as {@link serialize} writes it: one more `$` in front of a key that starts with `$`. */
@@ -118,15 +123,19 @@ class Writer {
   private readonly depth: number;
   private readonly items: number;
   private readonly chars: number;
+  private readonly values: number;
+  private written = 0;
   private readonly open = new Set<object>();
 
   constructor(limits: SerializeLimits) {
     this.depth = limits.depth ?? 6;
     this.items = limits.items ?? 100;
     this.chars = limits.chars ?? 1000;
+    this.values = limits.values ?? 10_000;
   }
 
   walk(v: unknown, level: number): SerializedValue {
+    const spent = this.written++ >= this.values;
     switch (typeof v) {
       case 'string': return this.clip(v);
       case 'number':
@@ -149,6 +158,7 @@ class Writer {
     if (time !== undefined) {
       return tagged({ $type: 'Date', value: Number.isNaN(time) ? 'Invalid Date' : new Date(time).toISOString() });
     }
+    if (spent) return tagged({ $type: 'cut' });
     this.open.add(obj);
     try {
       if (Array.isArray(obj)) return this.array(obj, level);

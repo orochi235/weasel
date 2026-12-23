@@ -58,6 +58,7 @@ function taggedScalar(v: Obj, tag: string): ReactNode {
     case 'cycle': return <span className={s.muted}>[cycle]</span>;
     case 'threw': return <span className={s.muted}>[threw: {String(v.value)}]</span>;
     case 'depth': return <span className={s.muted}>…</span>;
+    case 'cut': return <span className={s.muted}>[cut for size]</span>;
     case 'more': return <span className={s.muted}>{v.count === undefined ? '… more' : `… ${String(v.count)} more`}</span>;
     case 'Date': return <span className={s.tag}>Date {String(v.value)}</span>;
     case 'Map':

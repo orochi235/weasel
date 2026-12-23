@@ -184,6 +184,16 @@ describe('serialize', () => {
     expect(serialize(node, { chars: 10 })).toEqual({ broken: { $type: 'threw', value: `Error: xxx…` } });
   });
 
+  it('caps how many values one call writes, however often an object is shared', () => {
+    const level = (of: unknown): unknown[] => Array.from({ length: 20 }, () => of);
+    const grid = level(level(level(level(level({ x: 1 })))));
+    const count = (v: unknown): number =>
+      (typeof v === 'object' && v !== null ? Object.values(v).reduce((n: number, x) => n + count(x), 1) : 1);
+    expect(count(serialize(grid))).toBeLessThan(25_000);
+    expect(JSON.stringify(serialize(grid))).toContain('{"$type":"cut"}');
+    expect(serialize([[1], [2], 3, 'x'], { values: 3 })).toEqual([[1], { $type: 'cut' }, 3, 'x']);
+  });
+
   it('caps every string an app supplies: descriptions, digits, names and keys', () => {
     const long = 'x'.repeat(50);
     const cut = `${'x'.repeat(20)}…`;

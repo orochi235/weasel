@@ -38,6 +38,11 @@ describe('ValueView', () => {
     expect(rowOf('list')).toContain('Array(5)');
   });
 
+  it('marks an object left out because the value grew too large', () => {
+    render(<ValueView value={serialize({ a: [1, 2], b: { c: 1 } }, { values: 4 })} label="Data" />);
+    expect(rowOf('b')).toContain('[cut for size]');
+  });
+
   it('marks a cut collection whose size is unknown', () => {
     const form = new FormData();
     for (const k of ['a', 'b', 'c']) form.append(k, '1');
