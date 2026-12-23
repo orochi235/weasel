@@ -130,6 +130,17 @@ describe("text: 'outline'", () => {
     expect((await warmed([note], 'outline')).svg).not.toContain('data-weasel-text-frame');
   });
 
+  it('outlines text with no fill in the default black, and text with a null fill in its stroke alone', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    const { fill: _, ...unfilled } = text('svg-inter');
+    const stroked = text('svg-inter', { fill: null, stroke: { paint: { kind: 'solid', color: '#00f' }, width: 1 } });
+    const runs = text('svg-inter', { fill: undefined, runs: [{ text: 'He' }, { text: 'llo', fill: INK }] });
+    const { svg } = await warmed([unfilled, stroked, runs], 'outline');
+    expect(svg.replace(/ d="[^"]+"/g, '')).toContain('<g><path fill="#000000" stroke="none"/></g>'
+      + '<g><path fill="none" stroke="#00f" stroke-width="1"/></g>'
+      + '<g><path fill="#000000" stroke="none"/><path fill="#c00" stroke="none"/></g>');
+  });
+
   it('keeps a node live, and says so, when its face has no outlines loaded', () => {
     registerFontOutlines('svg-inter', {}, interBytes());
     const warnings: string[] = [];

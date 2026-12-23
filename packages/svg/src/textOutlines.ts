@@ -4,6 +4,7 @@ import { textToPathsByPaint } from '@weasel-js/text';
 import { svgPaintFromKit, svgStrokeFromKit } from './kitPaint';
 import { paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { needsFrame } from './framedPath';
+import { INITIAL_TEXT_FILL } from './readPaint';
 import type { SvgGroupNode, SvgPathNode, SvgTextNode } from './types';
 
 /**
@@ -22,7 +23,9 @@ export function svgTextOutlines(node: SvgTextNode): SvgGroupNode {
   const box = { x: node.x, y: node.y, width: node.width, height: node.height };
   const pose = { ...box, rotation: node.rotation, transform: node.transform };
   const frame = poseFrameOf(pose);
-  const children: SvgPathNode[] = textToPathsByPaint(node, pose).map((part) => {
+  // Absent is black here and no fill to the text package; `null` is no fill to both.
+  const source = node.fill === undefined ? { ...node, fill: INITIAL_TEXT_FILL } : node;
+  const children: SvgPathNode[] = textToPathsByPaint(source, pose).map((part) => {
     const fill = svgPaintFromKit(part.fill?.paint ?? null, box);
     const stroke = svgStrokeFromKit(part.stroke, box);
     const path: SvgPathNode = { kind: 'path', path: part.path, fill: frame ? paintThroughMatrix(fill, frame) : fill };
