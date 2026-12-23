@@ -11,7 +11,7 @@ import type { DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { clipTest } from './stencil';
 import { forgetUniform, projFor } from './uniforms';
-import { getOwn, isDev } from '@weasel-js/registry';
+import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import { warnMissingProgram, warnOnce } from '../warnOnce';
 import { setKitColor } from '../shaders/kitColor';
 
@@ -146,7 +146,8 @@ function setUniformArray(
   program.set(name, type, padded);
 }
 
-const uniformDefaults = new WeakMap<ShaderProgram, Map<string, UniformValue | null>>();
+/** The caller-supplied uniforms a program holds now, each with the zero that resets it. */
+const uniformDefaults = createPart((_program: ShaderProgram) => new Map<string, UniformValue | null>());
 
 function zeroUniform(value: UniformValue): UniformValue | null {
   if (typeof value === 'number') return 0;
@@ -160,8 +161,7 @@ function zeroUniform(value: UniformValue): UniformValue | null {
 export function resetOmittedUniforms(
   ctx: DrawContext, program: ShaderProgram, uniforms?: Readonly<Record<string, UniformValue>>,
 ): void {
-  const previous = uniformDefaults.get(program);
-  if (!previous) return;
+  const previous = uniformDefaults(program);
   for (const [name, zero] of previous) {
     if (uniforms && getOwn(uniforms, name) !== undefined) continue;
     const array = program.array(name);
@@ -199,8 +199,7 @@ export function setUniforms(
       if (warn) warnOnceUniform(programId, name);
       continue;
     }
-    let defaults = uniformDefaults.get(program);
-    if (!defaults) uniformDefaults.set(program, defaults = new Map());
+    const defaults = uniformDefaults(program);
     if (!defaults.has(name)) defaults.set(name, zeroUniform(value));
     forgetUniform(ctx, program, name);
   }
