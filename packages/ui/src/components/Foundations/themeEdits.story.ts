@@ -13,8 +13,14 @@ export function useThemeEdits(): number {
     });
     watch.observe(document.head, { subtree: true, childList: true, characterData: true });
     // Providers above apply their themes in layout effects, after their children sampled and before this watch.
-    setEdits((n) => n + 1);
-    return () => watch.disconnect();
+    let live = true;
+    queueMicrotask(() => {
+      if (live) setEdits((n) => n + 1);
+    });
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
   }, []);
   return edits;
 }
