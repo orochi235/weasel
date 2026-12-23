@@ -56,7 +56,8 @@ export interface Diff {
   readonly first: readonly string[];
 }
 
-let device: { opening: Promise<GPUDevice>; request: Promise<GPUDevice | null> } | null = null;
+let device: { opening: Promise<GPUDevice>; request: Promise<GPUDevice | null>; listening: AbortController } | null = null;
+/** What the held device raised outside any scope, and its loss. A scope's own error rejects that scope. */
 const errors: string[] = [];
 
 /** The shared device, every uncaptured error it raises collected for `takeErrors`,
@@ -64,21 +65,31 @@ const errors: string[] = [];
 export function parityDevice(): Promise<GPUDevice> {
   if (device) return device.opening;
   const request = requestRendererDevice();
-  const forget = (): void => { if (device?.opening === opening) device = null; };
-  const opening = openDevice(request, forget).catch((err: unknown) => {
+  const listening = new AbortController();
+  const forget = (): void => {
+    listening.abort();
+    if (device?.opening === opening) device = null;
+  };
+  const opening = openDevice(request, listening.signal, forget).catch((err: unknown) => {
     forget();
     throw err;
   });
-  device = { opening, request };
+  device = { opening, request, listening };
   return opening;
 }
 
-/** `forget` drops this open's promise from the cache once its device is lost,
- *  and only that promise: a later open may hold the cache by then. */
-async function openDevice(request: Promise<GPUDevice | null>, forget: () => void): Promise<GPUDevice> {
+/** `forget` stops listening to this open's device once it is lost, and drops
+ *  its promise from the cache, only that promise: a later open may hold the
+ *  cache by then. */
+async function openDevice(request: Promise<GPUDevice | null>, listening: AbortSignal, forget: () => void): Promise<GPUDevice> {
   const gpu = await request;
   if (!gpu) throw new Error('no WebGPU device: the browser project launches Chromium with --enable-unsafe-webgpu');
-  gpu.addEventListener('uncapturederror', (e) => errors.push(`uncaptured: ${(e as GPUUncapturedErrorEvent).error.message}`));
+  gpu.addEventListener('uncapturederror', (e) => {
+    const { message } = (e as GPUUncapturedErrorEvent).error;
+    // The browser's own copy into the canvas, which headless Chromium without
+    // the GPU attempts into a texture it cannot make.
+    if (!message.includes('CopyTextureForBrowser')) errors.push(`uncaptured: ${message}`);
+  }, { signal: listening });
   void gpu.lost.then((info) => {
     if (info.reason !== 'destroyed') errors.push(`device lost: ${info.message}`);
     forget();
@@ -86,11 +97,15 @@ async function openDevice(request: Promise<GPUDevice | null>, forget: () => void
   return gpu;
 }
 
-/** The WebGPU errors raised since the last call. Not the browser's own
- *  copies into the canvas, which headless Chromium without the GPU attempts
- *  into a texture it cannot make. */
+/** The WebGPU errors no scope caught since the last call. */
 export function takeErrors(): string[] {
-  return errors.splice(0).filter((e) => !e.includes('CopyTextureForBrowser'));
+  return errors.splice(0);
+}
+
+/** `err`, with the GPU errors found beside it as its cause where it names none. */
+function withCause(err: unknown, gpuErrors: readonly string[]): unknown {
+  if (gpuErrors.length > 0 && err instanceof Error && err.cause === undefined) err.cause = new Error(gpuErrors.join(' | '));
+  return err;
 }
 
 /** What each backend draws on: the WebGL renderer string and the WebGPU adapter. */
@@ -110,7 +125,8 @@ export async function requireGpu(ctx: TestContext): Promise<void> {
   if (/swiftshader/i.test(gl) || /swiftshader/i.test(gpu)) ctx.skip(`parity needs a GPU under both backends; WebGL: ${gl}; WebGPU: ${gpu}`);
 }
 
-/** Scope the GPU calls issued synchronously by `fn`. */
+/** Scope the GPU calls issued synchronously by `fn`, and reject with the
+ *  validation error they raise. What `fn` throws comes first, that error its cause. */
 export async function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Promise<T>): Promise<T> {
   gpu.pushErrorScope('validation');
   let result: Promise<T>;
@@ -119,12 +135,11 @@ export async function scoped<T>(gpu: GPUDevice, label: string, fn: () => T | Pro
   } catch (err) {
     result = Promise.reject(err);
   }
-  const popped = gpu.popErrorScope().then((error) => {
-    if (error) errors.push(`${label}: ${error.message}`);
-  });
-  const [outcome, scope] = await Promise.allSettled([result, popped]);
-  if (outcome.status === 'rejected') throw outcome.reason;
+  const [outcome, scope] = await Promise.allSettled([result, gpu.popErrorScope()]);
+  const invalid = scope.status === 'fulfilled' && scope.value ? `${label}: ${scope.value.message}` : null;
+  if (outcome.status === 'rejected') throw withCause(outcome.reason, invalid ? [invalid] : []);
   if (scope.status === 'rejected') throw scope.reason;
+  if (invalid) throw new Error(invalid);
   return outcome.value;
 }
 
@@ -196,15 +211,18 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
     requireOpen(generation);
     return b;
   } catch (err) {
+    // The build's own error is the one to report, not what disposing the half-built pair threw.
     disposeBackend(built);
     throw err;
   }
 }
 
-/** Dispose all backend pairs, including those still awaiting validation, then throw what disposing them threw. */
+/** End a case: dispose all backend pairs, including those still awaiting validation, and drop the GPU errors
+ *  nothing took, then throw what disposing threw. */
 export function closeBackends(): void {
   teardownGeneration++;
   const thrown = [...opened].flatMap(disposeBackend);
+  errors.length = 0;
   if (thrown.length === 1) throw thrown[0];
   if (thrown.length > 1) throw new AggregateError(thrown, `parity: closing the backends threw ${thrown.length} errors`);
 }
@@ -214,6 +232,7 @@ export function releaseDevice(): void {
   const held = device;
   device = null;
   if (!held) return;
+  held.listening.abort();
   forgetRendererDevice(held.request);
   void held.opening.then((gpu) => gpu.destroy(), () => {});
 }
@@ -291,8 +310,22 @@ export async function renderEach(b: Backends, commands: DrawCommand[], view?: Gl
   return { gl, gpu };
 }
 
+/** Draw and read back one frame, failing it on any GPU error: a pipeline the
+ *  renderer had refused arrives uncaptured, past the frame's own scope. */
 async function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
   if (closed.has(b.canvas)) throw new Error('parity: cannot render on a closed pair of backends');
+  let frame: Awaited<ReturnType<typeof drawFrame>>;
+  try {
+    frame = await drawFrame(b, commands, view);
+  } catch (err) {
+    throw withCause(err, takeErrors());
+  }
+  const raised = takeErrors();
+  if (raised.length > 0) throw new Error(`parity: the frame raised WebGPU errors: ${[...new Set(raised)].join(' | ')}`);
+  return frame;
+}
+
+function drawFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
   return scoped(b.device, 'the frame', async () => {
     b.gl.render(commands, view);
     // Headless Chromium hands an off-screen canvas an invalid texture on every
