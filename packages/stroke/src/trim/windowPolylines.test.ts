@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type PolygonPath, curveSpan, lengthAtAnchor, lengthTable, pathLengthTable, polygonFromPoints, polylineFromPoints,
+  type PolygonPath, curveSpan, lengthAtAnchor, lengthTable, pathFromD, pathLengthTable, polygonFromPoints, polylineFromPoints,
   resolveCorners, resolveCornersWithSources,
 } from '@weasel-js/geom';
 import { type Polyline, extractPolylines } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import { resolveTrim } from './resolveTrim';
+import { trimmedPath } from './trimmedPath';
 import { trimSpan } from './trimSpan';
 import { windowPolylines as windowSpan } from './windowPolylines';
 
@@ -163,5 +164,29 @@ describe('windowPolylines', () => {
     const [{ polyline }] = windowPolylines([run], { start: 0.5 });
     expect(polyline.widths![0]).toBe(3);
     expect(polyline.widths![1]).toBe(4);
+  });
+});
+
+describe('a trim through a loop the flattening keeps none of', () => {
+  const LOOP = 'C0 .25 .25 .25 0 0';
+
+  it.each([1, 2])('draws the rest of the subpath whole, with %i of them after it', (count) => {
+    const path = pathFromD(`M0 0 L100 0 L0 0 ${`${LOOP} `.repeat(count)}Z`);
+    const { total } = pathLengthTable(path);
+    const { runs } = windowPath(path, { start: 0, end: (200 + (total - 200) / 2) / total });
+    expect(runs.map((r) => r.polyline.points)).toEqual([[0, 0, 100, 0]]);
+    expect(windowPath(path, { start: (200 + (total - 200) / 2) / total, end: 1 }).runs).toEqual([]);
+    const half = windowPath(path, { start: 0, end: 150 / total }).runs[0].polyline;
+    expect(last(half)[0]).toBeCloseTo(50, 9);
+  });
+
+  it('cuts the exact path inside the loop', () => {
+    const path = pathFromD(`M0 0 L100 0 L0 0 ${LOOP} Z`);
+    const { total } = pathLengthTable(path);
+    const cut = trimmedPath(path, { start: (200 + (total - 200) / 2) / total, end: 1 })!;
+    expect(pathLengthTable(cut.path).total).toBeCloseTo((total - 200) / 2, 6);
+    const lone = pathFromD(`M0 0 ${LOOP} Z`);
+    const half = trimmedPath(lone, { start: 0, end: 0.5 })!;
+    expect(pathLengthTable(half.path).total).toBeCloseTo((total - 200) / 2, 6);
   });
 });

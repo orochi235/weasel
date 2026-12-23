@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extractPolylines } from '../tessellate/polyline';
+import { segmentLength } from '../paths/segmentLength';
 import { polygonFromPoints, rectPath } from '../paths/builder';
 import { resolveCornersWithSources } from '../paths/corners';
 import { pathFromD } from '../paths/pathFromD';
@@ -7,6 +8,7 @@ import type { CornerSpec } from '../paths/cornerSpec';
 import {
   anchorAtLength, lengthAtAnchor, lengthAtSegmentFraction, lengthAtSubpath, lengthTable, type LengthRun,
 } from './lengthTable';
+import { curveSpan, runSegments } from './curvePosition';
 import { pointAtLength } from './positions';
 import { pathLengthTable } from './pathTable';
 
@@ -143,6 +145,25 @@ describe('lengthTable', () => {
     expect(table.total).toBeGreaterThan(0.01);
   });
 
+  describe('small loops after a return to the start', () => {
+    // Each loop is within flattening tolerance of its one endpoint, so the flattening keeps none of it.
+    const LOOP = 'C0 .25 .25 .25 0 0';
+    const loop = segmentLength([0, 0, 0, 0.25, 0.25, 0.25, 0, 0], 2);
+
+    it.each([[1, 'M0 0 L100 0 L0 0'], [2, 'M0 0 L100 0 L0 0'], [1, 'M0 0'], [2, 'M0 0']])('measures %i of them after %s', (count, before) => {
+      const drawn = before === 'M0 0' ? 0 : 2;
+      const t = pathLengthTable(pathFromD(`${before} ${`${LOOP} `.repeat(count)}Z`));
+      expect(t.total).toBeCloseTo(drawn * 100 + count * loop, 9);
+      expect(t.segments).toBe(drawn + count);
+      expect(runSegments(t, 0)).toBe(drawn + count);
+      expect(lengthAtAnchor(t, drawn + count)).toBe(t.total);
+      const half = curveSpan(t, { from: 0, to: t.total - loop / 2 })!.to;
+      expect(half.segment).toBe(drawn + count - 1);
+      const { point } = pointAtLength(t, t.total - loop / 2);
+      expect(Math.hypot(point[0], point[1])).toBeGreaterThan(0.1);
+    });
+  });
+
   it('a spread copy keeps authored numbering', () => {
     const run = anchored([0, 0, 2, 0, 3, 1, 3, 4], false, 0);
     const t = lengthTable([run], 2, Uint32Array.from([0, 1, 1, 2]));
@@ -158,9 +179,42 @@ describe('lengthTable', () => {
     expect(() => lengthAtAnchor(hand, 1)).toThrow(/lengthTable/);
   });
 
+  it('numbers a run that names no anchors on from the last one the run before it names', () => {
+    const line = [0, 0, 10, 0];
+    const t = lengthTable([anchored(line, false, 10), { points: line, closed: false }], 2);
+    expect(t.segments).toBe(2);
+    expect(lengthAtAnchor(t, 11)).toBe(10);
+    expect(lengthAtAnchor(t, 12.5)).toBe(15);
+    // A flattened curve has more points than anchors.
+    const flattened = { points: [0, 0, 5, 0, 10, 0], closed: false, anchorA: [0, 0, 1], anchorB: [0, 1, 1], anchorT: [0, 0.5, 0] };
+    expect(lengthAtAnchor(lengthTable([flattened, { points: line, closed: false }], 2), 2.5)).toBe(15);
+  });
+
+  it('puts the anchor dropped from a closed point at its length', () => {
+    const t = pathLengthTable(pathFromD('M0 0 L0 0 Z M0 0 L5 0'));
+    expect(lengthAtAnchor(t, 1)).toBe(0);
+    expect(lengthAtAnchor(t, 3)).toBe(5);
+  });
+
+  it("refuses an edit to a table's runs", () => {
+    const [run] = openL().runs;
+    // @ts-expect-error A table's lengths are measured from its runs once.
+    run.points = [0, 0, 20, 0];
+    // @ts-expect-error As above.
+    run.closed = true;
+    // @ts-expect-error As above.
+    run.controls = [];
+  });
+
   it('starts at the first drawn segment after a stationary subpath', () => {
     const table = pathLengthTable(pathFromD('M0 0 L0 0 M100 0 L110 0'));
     expect(pointAtLength(table, 0)).toEqual({ point: [100, 0, 0], tangent: [1, 0, 0] });
+  });
+
+  it('answers a path with no length at its first point, whether or not that subpath draws', () => {
+    for (const d of ['M10 20 M30 40', 'M10 20 L10 20 M30 40', 'M10 20 M30 40 L30 40']) {
+      expect(pointAtLength(pathLengthTable(pathFromD(d)), 0)).toEqual({ point: [10, 20, 0], tangent: [0, 0, 0] });
+    }
   });
 
   it('anchorAtLength answers the later anchor where a pen lift sits at length 0', () => {

@@ -6,25 +6,26 @@ import { lerp } from '../scalar';
 import { lengthOf3 } from '../points';
 import { lengthOf } from '../points2';
 
-/** One subpath of a path in pen order: points joined by straight segments, or by curves where `controls` gives them. */
+/** One subpath of a path in pen order: points joined by straight segments, or by curves where `controls` gives them.
+ *  Read-only, as a table's lengths are measured from its runs once: a changed run takes a new `lengthTable`. */
 export interface LengthRun {
   /** `dim` components per point. A closed run does not repeat its first point. */
-  points: ArrayLike<number>;
+  readonly points: ArrayLike<number>;
   /** Whether a closing edge runs from the last point back to the first. */
-  closed: boolean;
+  readonly closed: boolean;
   /** Per point, the anchor before it, the anchor after it, and the arc-length
    *  fraction between them, as `Polyline` carries them. Absent, every point is
    *  an anchor, numbered on from the previous run's. */
-  anchorA?: ArrayLike<number>;
-  anchorB?: ArrayLike<number>;
-  anchorT?: ArrayLike<number>;
+  readonly anchorA?: ArrayLike<number>;
+  readonly anchorB?: ArrayLike<number>;
+  readonly anchorT?: ArrayLike<number>;
   /** A closed run's last anchor when it sat on the first point and was dropped, as `Polyline` carries it. */
-  closeAnchor?: number;
+  readonly closeAnchor?: number;
   /** Per segment, from point `i` to the next (a closed run's closing edge last), the control
    *  points of the curve between them, `dim` components each: one for a quadratic, two for a
    *  cubic; empty, null or absent where the segment is straight. `lengthTable` throws on any
    *  other count. A curved segment is measured by its exact arc length. */
-  controls?: readonly (ArrayLike<number> | null | undefined)[];
+  readonly controls?: readonly (ArrayLike<number> | null | undefined)[];
 }
 
 /** A stretch of a path between two pen-order lengths, `from` before `to`. */
@@ -246,7 +247,7 @@ function anchorBreakpoints(
     const n = Math.floor(run.points.length / dim);
     const c = cum[r];
     const raw = expandedBreaks(run, n, c, next);
-    next += n;
+    next = anchorAfter(run, n, next);
     const folded = foldToAuthored(raw, sources, wraps(run, n));
     if (folded.ids.length === 0) return;
     // A subpath a drawing command opens after Z starts on the closed one's first anchor, and has no id of its own
@@ -273,6 +274,15 @@ function anchorBreakpoints(
   return { bpAnchor: Float64Array.from(ids), bpLength: Float64Array.from(lens), runAnchor, segments };
 }
 
+/** The first anchor a run after `run` numbers its points from when it names none, `next` being the one `run` had. */
+function anchorAfter(run: LengthRun, n: number, next: number): number {
+  const { anchorA: A, anchorB: B, closeAnchor = -1 } = run;
+  if (!A || !B) return Math.max(next + n, closeAnchor + 1);
+  let last = Math.max(next - 1, closeAnchor);
+  for (let i = 0; i < n; i++) if (B[i] !== IMPLICIT_ANCHOR) last = Math.max(last, B[i]);
+  return last + 1;
+}
+
 function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number): { ids: number[]; lens: number[] } {
   const ids: number[] = [];
   const lens: number[] = [];
@@ -287,7 +297,7 @@ function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number
   }
   // A last anchor dropped as a duplicate of the first point ends the closing edge's drawn part.
   const dropped = closingAnchorOf(run, n);
-  if (dropped !== undefined) { ids.push(dropped); lens.push(c[n]); }
+  if (dropped !== undefined) { ids.push(dropped); lens.push(c[c.length - 1]); }
   return { ids, lens };
 }
 

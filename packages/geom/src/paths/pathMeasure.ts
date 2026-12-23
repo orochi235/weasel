@@ -7,7 +7,7 @@
  */
 import { segmentArc, tableInternals, type LengthTable, type SegmentArc } from '../along/lengthTable';
 import { pathLengthTable } from '../along/pathTable';
-import { pointOnSegmentOnly } from '../along/positions';
+import { pointAtLength, pointOnSegmentOnly } from '../along/positions';
 import type { Path } from '../path';
 import { extractPolylines, type Polyline } from '../tessellate/polyline';
 import type { Point } from './cubicMath';
@@ -136,17 +136,23 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
     const point = pointOnSegmentOnly(table, seg.run, seg.seg, s, seg.curve, scratch);
     return { x: point[0] + ox, y: point[1] + oy };
   };
+  const tablePoint = (s: number): Point => {
+    const [x, y] = pointAtLength(table, s).point;
+    return { x: x + ox, y: y + oy };
+  };
   const breaks = breaksOf(segments, corners, closed ? total : null, pointAt);
   const lifts = new Set(breaks.filter((entry) => entry.lift).map(({ s }) => s));
   return {
     length: total,
     closed,
-    vertices: vertexStations(segments),
+    vertices: vertexStations(segments, total),
     breaks,
     at(s, smooth = false) {
       const target = Number.isNaN(s) ? 0 : Math.min(Math.max(s, 0), total);
       const seg = segments[segmentAt(segments, target)]!;
-      const point = pointAt(seg, target);
+      // A loop too small for the flattening to keep has no chord of its own; the table still measures it.
+      const chorded = target >= seg.start && target <= seg.start + seg.arc;
+      const point = chorded ? pointAt(seg, target) : tablePoint(target);
       if (!smooth) return { point, tangent: { x: seg.tx, y: seg.ty } };
       const u = seg.arc > 0 ? Math.min(Math.max((target - seg.start) / seg.arc, 0), 1) : 0;
       const x = lerp(seg.t0x, seg.t1x, u);
@@ -282,7 +288,7 @@ function pushChords(pl: Polyline, r: number, table: LengthTable, segments: Segme
     const tx = (bx - ax) / len;
     const ty = (by - ay) / len;
     const start = lenOf[i]!;
-    const arc = (j === 0 ? c[c.length - 1]! : lenOf[j]!) - start;
+    const arc = (j === 0 ? c[Math.min(k + 1, c.length - 1)]! : lenOf[j]!) - start;
     segments.push({
       ax, ay, bx, by, len, start, arc, run: r, seg: segOf[i]!, curve: undefined, tx, ty, t0x: tx, t0y: ty, t1x: tx, t1y: ty,
     });
@@ -339,11 +345,14 @@ function segmentAt(segments: readonly Segment[], s: number): number {
 }
 
 /** Each chord's start and the last one's end, ascending, without repeats. */
-function vertexStations(segments: readonly Segment[]): number[] {
+function vertexStations(segments: readonly Segment[], total: number): number[] {
   const out: number[] = [];
   for (const seg of segments) if (out[out.length - 1] !== seg.start) out.push(seg.start);
   const last = segments[segments.length - 1]!;
-  if (out[out.length - 1] !== last.start + last.arc) out.push(last.start + last.arc);
+  const end = last.start + last.arc;
+  // A loop past the last chord ends the path beyond it; otherwise the two are one station but for rounding.
+  if (total - end > 1e-9 * total) out.push(end);
+  if (out[out.length - 1] !== total) out.push(total);
   return out;
 }
 

@@ -347,3 +347,11 @@ describe('createBvh', () => {
     }
   });
 });
+
+it('queryHalfSpaces keeps a box on a plane whose terms cancel past rounding', () => {
+  const at = [1e8, -1e8, -1e-9];
+  const tree = createBvh<string>(3, [['on', [...at, ...at]]]);
+  const planesAt = (offset: number): string[] => collect((v) => tree.queryHalfSpaces([{ normal: [1, 1, 1], offset }], v));
+  expect(planesAt(1e-9)).toEqual(['on']);
+  expect(planesAt(-1e-3)).toEqual([]);
+});

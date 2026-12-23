@@ -303,6 +303,27 @@ describe('transformAabb', () => {
   });
 });
 
+describe('transformAabb of a box unbounded along an axis', () => {
+  const slab = { min: { x: -1, y: -Infinity, z: -1 }, max: { x: 1, y: Infinity, z: 1 } };
+
+  it('keeps the finite sides finite', () => {
+    const at = compose({ x: 5, y: 7, z: 0 }, [0, 0, 0, 1], { x: 2, y: 1, z: 1 });
+    expect(transformAabb(at, slab)).toEqual({ min: { x: 3, y: -Infinity, z: -1 }, max: { x: 7, y: Infinity, z: 1 } });
+  });
+
+  it('is unbounded along every axis the infinite side turns onto', () => {
+    const turned = compose({ x: 0, y: 0, z: 0 }, quatFromAxisAngle({ x: 0, y: 0, z: 1 }, Math.PI / 4), { x: 1, y: 1, z: 1 });
+    expect(transformAabb(turned, slab)).toEqual({ min: { x: -Infinity, y: -Infinity, z: -1 }, max: { x: Infinity, y: Infinity, z: 1 } });
+  });
+
+  it('ends at the vanishing point where a projection sees one side run off', () => {
+    const viewProj = multiply(perspective(Math.PI / 2, 1, 0.1, 100), lookAt({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }));
+    const box = transformAabb(viewProj, { min: { x: 1, y: 1, z: -Infinity }, max: { x: 2, y: 2, z: -2 } });
+    expect(box.min.x).toBeCloseTo(0, 9);
+    expect(box.max.x).toBeCloseTo(1, 9);
+  });
+});
+
 describe('closest points', () => {
   it('pairs a skew ray and line along their common perpendicular', () => {
     const ray = { origin: { x: 0, y: 0, z: 0 }, direction: { x: 2, y: 0, z: 0 } };
