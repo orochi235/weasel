@@ -379,6 +379,35 @@ describe('createSnap3dDep: a point gesture', () => {
   });
 });
 
+describe('createSnap3dDep: a required plane the gesture runs along', () => {
+  const ground = (required: boolean): SnapSource<Vec3> => ({
+    id: 'ground', roles: ['pointer'], reachPx: Infinity,
+    *collect(q) {
+      for (const p of q.probes) {
+        yield {
+          probe: p.id, required, locus: { at: { x: 0, y: 0, z: 0 }, dirs: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }] },
+          mark: { kind: 'point', at: p.at, glyph: 'center' },
+        };
+      }
+    },
+  });
+  const corner: SnapSource<Vec3> = {
+    id: 'corner', roles: ['pointer'],
+    *collect(q) {
+      const at = { x: 1, y: 0, z: 1 };
+      for (const p of q.probes) yield { probe: p.id, locus: { at, dirs: [] }, mark: { kind: 'point', at, glyph: 'corner' } };
+    },
+  };
+
+  it.each([[true, ['center', 'corner']], [false, ['corner']]])('is met, with its mark, only when required: %s', (required, glyphs) => {
+    const { world } = worldOf([]);
+    const press = projectPoint({ x: 1.01, y: 0, z: 1.01 }, world.viewport())!;
+    const out = createSnap3dDep(world, { sources: [ground(required), corner] }).begin({ gesture: 'point', press }).at(press, FREE);
+    expect(out.marks.map((m) => m.kind === 'point' && m.glyph)).toEqual(glyphs);
+    expect(cast(world.viewport(), out.point, 0).x).toBeCloseTo(1, 6);
+  });
+});
+
 describe('createSnap3dDep: a 3D insert', () => {
   it('mints a footprint whose corners are the ground grid points the drag snapped to', () => {
     const { world } = worldOf([]);

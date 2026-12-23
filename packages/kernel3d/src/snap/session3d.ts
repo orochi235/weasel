@@ -250,7 +250,7 @@ function candidatesOf<TData, TLayer extends string>(
     ...createSnapReach3d(lens, dirs, reachPx),
   }), { toVec: tuple, reachPx: inputs.reachPx, ...(origin ? { origin } : {}) });
   const probeAt = new Map(probes.map((q) => [q.id, q.at]));
-  return found.filter((c) => !parallel(c.locus, input)).map((c) => (c.required ? c : {
+  return found.filter((c) => c.required || !parallel(c.locus, input)).map((c) => (c.required ? c : {
     ...c,
     // `toScreen` still measures past the far plane, so a target the camera clips is let go here.
     holds: (delta) => c.holds?.(delta) !== false
