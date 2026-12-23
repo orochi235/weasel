@@ -19,7 +19,7 @@ describe('the avoid follower’s first frame of a drag', () => {
         dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
       }] as never,
     });
-    const { follower } = installAvoidRouting(scene);
+    const { follower } = installAvoidRouting(scene, { frameBudgetMs: Infinity });
     const frame = new Map([['b', { x: 400, y: 200, width: 100, height: 60 }]]);
     follower.begin?.();
     expect(follower.preview(frame, new Map()).map((p) => p.id)).toEqual(['ab']);
@@ -41,7 +41,7 @@ describe('the avoid follower’s first frame of a drag', () => {
         dependsOn: ['a', 'b'], derivePath: EDGE_DERIVE_PATH,
       }] as never,
     });
-    const { follower } = installAvoidRouting(scene);
+    const { follower } = installAvoidRouting(scene, { frameBudgetMs: Infinity });
     follower.begin?.();
     const first = follower.preview(new Map([['b', { x: 400, y: 200, width: 100, height: 60 }]]), new Map());
     const grown = follower.preview(new Map([['b', { x: 400, y: 200, width: 100, height: 400 }]]), new Map());
