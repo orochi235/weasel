@@ -188,7 +188,7 @@ describe('<HistoryView>', () => {
     const page = fakePage();
     page.push({
       ts: 1000, step: 'goto', entryCount: 3, opCount: 9,
-      entries: [{ id: '1', label: 'a', opCount: 7, ops: [{ kind: 'kit:set', targets: [], summary: null }] }],
+      entries: [{ id: '1', label: 'a', opCount: 7, ops: [{ kind: 'kit:set', targets: ['n1', 'n2'], targetCount: 5, summary: null }] }],
       position: { index: 0, total: 3 },
     });
     renderWithIcons(<HistoryView client={page.client} rootId="r" />);
@@ -197,5 +197,6 @@ describe('<HistoryView>', () => {
     fireEvent.click(screen.getByRole('cell', { name: 'goto' }));
     expect(await screen.findByText('… 6 more ops')).toBeTruthy();
     expect(screen.getByText('… 2 more entries')).toBeTruthy();
+    expect(screen.getByText('n1, n2, … 3 more')).toBeTruthy();
   });
 });

@@ -5,8 +5,9 @@ import type { DevtoolsHistoryOp, DevtoolsHistoryRecord, DevtoolsHistorySlice } f
 import type { DevtoolsRoot } from './root';
 import { serialize } from './serialize';
 
-/** How much of one step a record keeps: a jump can walk the whole stack, and a batch can hold any number of ops. */
-export const HISTORY_RECORD_LIMITS = { entries: 50, ops: 50 };
+/** How much of one step a record keeps: a jump can walk the whole stack, a batch can hold any number of ops, and
+ *  one op (a group's removal) can address any number of nodes. */
+export const HISTORY_RECORD_LIMITS = { entries: 50, ops: 50, targets: 50 };
 
 const SUMMARY = { depth: 4, items: 20, chars: 200 };
 
@@ -16,7 +17,13 @@ type StepEntry = HistoryStep['entries'][number];
 const APPLYING: ReadonlySet<HistoryStep['kind']> = new Set(['push', 'coalesce', 'undo', 'redo', 'goto']);
 
 function opOf(op: StepEntry['ops'][number]): DevtoolsHistoryOp {
-  return { kind: op.name ?? '?', targets: [...touchedIdsOf([op])], summary: serialize(op.args, SUMMARY) };
+  const targets = [...touchedIdsOf([op])];
+  return {
+    kind: op.name ?? '?',
+    targets: targets.slice(0, HISTORY_RECORD_LIMITS.targets),
+    targetCount: targets.length,
+    summary: serialize(op.args, SUMMARY),
+  };
 }
 
 function recordOf(step: HistoryStep, history: Pick<History, 'undoDepth' | 'redoDepth'>): DevtoolsHistoryRecord {

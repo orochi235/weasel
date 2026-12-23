@@ -79,6 +79,16 @@ describe('recordHistory', () => {
     expect(merged.opCount).toBe(1);
   });
 
+  it('keeps up to the target limit of one op, counting every node it addresses', () => {
+    const t = setup();
+    const many = HISTORY_RECORD_LIMITS.targets + 5;
+    const nodes = Array.from({ length: many }, (_, i) => ({ id: `n${i}` }));
+    t.scene.history.recordEntry([{ name: 'wipe', args: { nodes } } as never], 'wipe');
+    const op = t.ring.since(0).entries.at(-1)!.entries[0]!.ops[0]!;
+    expect(op.targets).toHaveLength(HISTORY_RECORD_LIMITS.targets);
+    expect(op.targetCount).toBe(many);
+  });
+
   it('keeps nothing in a production build until something watches the ring, and stops when released', () => {
     const t = setup(false);
     t.add('a');

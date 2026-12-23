@@ -185,8 +185,10 @@ export interface DevtoolsRegistry {
 export interface DevtoolsHistoryOp {
   /** The op's registered name, `'kit:setPose'` and the like; `'?'` for an op with none. */
   kind: string;
-  /** The node ids its args address. */
+  /** The node ids its args address, up to `HISTORY_RECORD_LIMITS.targets`. */
   targets: string[];
+  /** How many node ids its args address: `targets` may hold fewer. Absent from a page that never cut them. */
+  targetCount?: number;
   summary: SerializedValue;
 }
 
