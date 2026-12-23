@@ -47,6 +47,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   // How the last press ended, while the `change` a browser fires after a release, with no input between, may follow:
   // that drag's echo and not an edit of its own, whatever value the input holds by then.
   let echo: 'kept' | 'canceled' | null = null;
+  const inPlace = createInPlace(el, edits, now, () => edit === null);
   const swallowed = new WeakSet<Event>();
   const swallows = (type: string) => press?.kind === 'dead' || (type === 'change' && echo === 'canceled');
   const start = () => {
@@ -60,6 +61,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   };
   const onInput = (ev: Event): void => {
     echo = null;
+    inPlace.disarm();
     if (swallows(ev.type)) { swallowed.add(ev); return; }
     if (edit?.open === false && press === null) edit = null;
     edit ??= edits.begin(undefined, start());
@@ -85,6 +87,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     if (was === null) return;
     const live = was.kind === 'live';
     echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
+    if (kept && live && edit === null) inPlace.armClick();
     if (kept) commit();
     else edit?.cancel();
     edit = null;
@@ -109,6 +112,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   const onPress = (ev: PointerEvent): void => {
     // A second pointer leaves the first in charge, and a press that opens the context menu drags nothing.
     if (press !== null || !isPrimaryPress(ev) || isContextPress(ev)) return;
+    inPlace.disarm();
     const { held, reports } = now();
     track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
   };
@@ -118,9 +122,9 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   };
   const onKey = (ev: KeyboardEvent): void => {
     if (!VALUE_KEYS.has(ev.key)) return;
-    if (press === null) return;
+    if (press === null) inPlace.keyDown(ev);
     // A press whose button may be up, after a window blur, ends at the next value key, which steps as it would.
-    if (!press.known) { letGo(false); echo = null; }
+    else if (!press.known) { letGo(false); echo = null; }
     // The browser would step the value under the drag.
     else ev.preventDefault();
   };
@@ -128,7 +132,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   const onBlur = (): void => {
     if (press === null) commit();
   };
-  const listeners = { input: onInput, change: onChange, pointerdown: onPress, keydown: onKey, blur: onBlur } as const;
+  const listeners = { input: onInput, change: onChange, pointerdown: onPress, click: inPlace.onClick, keydown: onKey, keyup: inPlace.onKeyUp, blur: onBlur } as const;
   const listen = () => {
     const doc = el.ownerDocument;
     for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
@@ -142,6 +146,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     letGo(false);
     edit?.cancel();
     edit = null;
+    inPlace.disarm();
   };
   const hold = (): void => {
     if (press?.kind !== 'live') return;
@@ -153,3 +158,33 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   return { el, listen, end, hold, mutes };
 }
 
+/**
+ * The edits an unset range makes where the thumb already sits, which the browser sends no value event for: the `click`
+ * of a press released with none, and a value key that cannot move the thumb (Home at `min`), at its keyup. `idle`
+ * answers whether no edit is open.
+ */
+function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow, idle: () => boolean) {
+  let clickCommits = false;
+  let keyed: KeyboardEvent | null = null;
+  const commit = (): void => {
+    const { drawn, mixed, held } = now();
+    if (idle() && mixed && !held) edits.begin(undefined, { drawn, mixed })?.commit(Number(el.value));
+  };
+  return {
+    /** The press just released sent no value event, so its click commits. */
+    armClick: () => { clickCommits = true; },
+    /** A value event came, or a new press: nothing is pending. */
+    disarm: () => { clickCommits = false; keyed = null; },
+    keyDown: (ev: KeyboardEvent) => { keyed = ev; },
+    onClick: (): void => {
+      if (!clickCommits) return;
+      clickCommits = false;
+      commit();
+    },
+    onKeyUp: (): void => {
+      const was = keyed;
+      keyed = null;
+      if (was !== null && !was.defaultPrevented) commit();
+    },
+  };
+}

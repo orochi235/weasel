@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, useState } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { Disabled } from '../Disabled';
 import { pressedRangeIn } from './pressedRanges';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
@@ -461,6 +461,54 @@ describe('InlineRange edit protocol', () => {
       expect(Object.values(native).map((fn) => fn.mock.calls.length)).toEqual(before);
       fireEvent.input(range(), { target: { value: '7' } });
       expect(native.onInput).toHaveBeenCalledTimes(before[0] + 1);
+    });
+  });
+
+  describe('an unset range', () => {
+    const unset = (onChange: (n: number) => void, more: { unset?: boolean; value?: number } = {}) => render(
+      <InlineRange aria-label="Width" min={0} max={20} value={more.value ?? 10} unset={more.unset ?? true} onValueChange={onChange} />,
+    );
+
+    it('commits the drawn value at the click of a press that left the thumb where it was', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      press();
+      release();
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.click(range());
+      expect(onChange.mock.calls).toEqual([[10]]);
+    });
+
+    it('commits once for a tap whose input comes after its release', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      press();
+      release();
+      slide(12);
+      settle();
+      fireEvent.click(range());
+      expect(onChange.mock.calls).toEqual([[12]]);
+    });
+
+    it('commits nothing for a click with no press, or a range that is not unset', () => {
+      const onChange = vi.fn();
+      unset(onChange);
+      fireEvent.click(range());
+      expect(onChange).not.toHaveBeenCalled();
+      cleanup();
+      unset(onChange, { unset: false });
+      press();
+      release();
+      fireEvent.click(range());
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits the drawn value for a value key that cannot move the thumb', () => {
+      const onChange = vi.fn();
+      unset(onChange, { value: 0 });
+      fireEvent.keyDown(range(), { key: 'Home' });
+      fireEvent.keyUp(range(), { key: 'Home' });
+      expect(onChange.mock.calls).toEqual([[0]]);
     });
   });
 });

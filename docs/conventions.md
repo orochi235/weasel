@@ -455,7 +455,8 @@ before its `pointerup`, so the release ends the drag. A press only edits from th
 the context menu (Ctrl-click on a Mac) is none at all. A press that is held partway through, or canceled while the
 browser drags on, edits nothing until its release, whatever happens to the hold before then (2026-12-23).
 
-A mixed value sends `onCancel()` alone. An edit changes only its own part of the value, so a change the owner makes to
+A mixed value sends `onCancel()` alone, and an edit that ends where it began is still a change to it: a click that
+leaves the thumb where it is, or a value key that cannot move it, commits the drawn value (2026-12-23). An edit changes only its own part of the value, so a change the owner makes to
 the rest during a drag is in everything sent after it, the putback included.
 
 `createControlEdits` (`@weasel-js/ui-input`) keeps this table for whatever drives the edit, and `useControlEdits`
