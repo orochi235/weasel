@@ -1,12 +1,11 @@
 import { setOwn } from '@weasel-js/registry';
 
 /** A scale's base and exactly one of `step`, `ratio` or `factors`. */
-export interface ScaleParams {
-  readonly base: number;
-  readonly step?: number;
-  readonly ratio?: number;
-  readonly factors?: readonly number[];
-}
+export type ScaleParams = { readonly base: number } & (
+  | { readonly step: number; readonly ratio?: never; readonly factors?: never }
+  | { readonly ratio: number; readonly step?: never; readonly factors?: never }
+  | { readonly factors: readonly number[]; readonly step?: never; readonly ratio?: never }
+);
 
 /**
  * Step name → `<n>px`, rounded to whole pixels. Throws unless exactly one rule is given, or when `factors` has a
