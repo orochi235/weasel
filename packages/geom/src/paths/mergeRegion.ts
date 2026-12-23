@@ -9,7 +9,7 @@ import { PathBuilder } from './builder';
 import { lineSegment, pathToCubicContours, splitSegment, type CubicSegment } from './cubicContours';
 import { crossingsAmong } from './crossingsAmong';
 import { cubicChordControls } from './cubicMath';
-import { filledSide, flattenAll, SIDE_FLATTEN, windingOf } from './mergeRegionSides';
+import { filledSide, windingOf } from './mergeRegionSides';
 import { welder } from './pointWelder';
 import { overlapCuts, type Cut } from './straightOverlaps';
 import { closedSignedArea } from './winding';
@@ -17,9 +17,9 @@ import { closedSignedArea } from './winding';
 /** Options for {@link mergeRegion}. */
 export interface MergeRegionOptions {
   /** The path's precision, in its units: ends a thousandth of this apart
-   *  are joined, and which side of each piece is filled is read from curves
-   *  flattened to a sixty-fourth of it. Default 0.01. Anything but a
-   *  positive finite number throws a `RangeError`. */
+   *  are joined, and features no wider than that may merge; which side of
+   *  each piece is filled is read against the exact curves. Default 0.01.
+   *  Anything but a positive finite number throws a `RangeError`. */
   tolerance?: number;
 }
 
@@ -54,15 +54,15 @@ export function mergeRegion(path: Path, opts: MergeRegionOptions = {}): PolygonP
     cuts[x.b]!.push({ t: x.t, p });
   }
   overlapCuts(segs, cuts, snap);
-  const lines = new Map<CubicSegment, number[]>();
-  const winding = windingOf(flattenAll(all, tol / SIDE_FLATTEN, lines));
+  const winding = windingOf(all);
   const pieces: CubicSegment[] = [];
   let changed = segs.length < all.length || contours.some((c) => revisits(closeContour(c.segs, snap), snap));
   segs.forEach((seg, i) => {
     const parts = cutSegment(seg, cuts[i]!, snap);
     if (parts.length > 1) changed = true;
-    for (const part of parts) {
-      const side = filledSide(part, lines.get(seg)!, winding, tol);
+    for (const { part, t } of parts) {
+      // Probed on the source curve rather than the piece, whose ends were moved onto shared points.
+      const side = filledSide(seg, t, winding, tol);
       if (side === null) changed = true;
       else if (side === fillLeft) pieces.push(part);
       else {
@@ -194,22 +194,22 @@ function crossingPoint(a: CubicSegment, s: number, b: CubicSegment, t: number, s
 
 /** `seg` cut at every cut that leaves a piece longer than `snap` either side,
  *  each cut end moved onto its cut's point, a curve's adjacent handle moved
- *  with it. */
-function cutSegment(seg: CubicSegment, cuts: Cut[], snap: number): CubicSegment[] {
+ *  with it; each piece with the parameter on `seg` midway along it. */
+function cutSegment(seg: CubicSegment, cuts: Cut[], snap: number): { part: CubicSegment; t: number }[] {
   const inner = cuts.filter((c) => c.t > 0 && c.t < 1).sort((x, y) => x.t - y.t);
-  const out: CubicSegment[] = [];
+  const out: { part: CubicSegment; t: number }[] = [];
   let rest = seg,
     from = 0;
   let start: Pt = [seg.c[0], seg.c[1]];
   for (const cut of inner) {
     const [l, r] = splitSegment(rest, (cut.t - from) / (1 - from));
     if (spanOf(l.c) <= snap || spanOf(r.c) <= snap) continue;
-    out.push(moveEnds(l, start, cut.p));
+    out.push({ part: moveEnds(l, start, cut.p), t: (from + cut.t) / 2 });
     rest = r;
     from = cut.t;
     start = cut.p;
   }
-  out.push(moveEnds(rest, start, [seg.c[6], seg.c[7]]));
+  out.push({ part: moveEnds(rest, start, [seg.c[6], seg.c[7]]), t: (from + 1) / 2 });
   return out;
 }
 
