@@ -339,3 +339,13 @@ describe('closeBackends', () => {
     }
   });
 });
+
+it('refuses a frame on a closed pair without configuring its canvas again', async () => {
+  await parityDevice();
+  stubCanvases(requested[0]);
+  const b = await openBackends({ width: 4, height: 4, dpr: 1 });
+  await renderEach(b, []);
+  closeBackends();
+  await expect(renderEach(b, [])).rejects.toThrow(/closed pair/);
+  expect((requested[0].contextOf(b.canvas) as unknown as { configured: boolean }).configured).toBe(false);
+});

@@ -142,11 +142,14 @@ interface OpeningBackend {
 }
 
 const opened = new Set<OpeningBackend>();
+/** The WebGPU canvases of disposed pairs, each pair having one of its own. */
+const closed = new WeakSet<HTMLCanvasElement>();
 let teardownGeneration = 0;
 
 /** Let go of everything `b` holds, whatever part of it throws, and return what was thrown. */
 function disposeBackend(b: OpeningBackend): unknown[] {
   if (!opened.delete(b)) return [];
+  closed.add(b.canvas);
   const thrown: unknown[] = [];
   const steps = [
     () => b.gl?.dispose(),
@@ -288,7 +291,8 @@ export async function renderEach(b: Backends, commands: DrawCommand[], view?: Gl
   return { gl, gpu };
 }
 
-function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
+async function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
+  if (closed.has(b.canvas)) throw new Error('parity: cannot render on a closed pair of backends');
   return scoped(b.device, 'the frame', async () => {
     b.gl.render(commands, view);
     // Headless Chromium hands an off-screen canvas an invalid texture on every
