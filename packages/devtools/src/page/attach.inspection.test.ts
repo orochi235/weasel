@@ -161,6 +161,21 @@ describe('a root over a canvas whose inspection is published late, replaced, or 
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('follows a scene published before the inspection, neither announced', () => {
+    const t = canvas();
+    const heard: string[] = [];
+    const off = t.root.subscribe((area) => heard.push(area));
+    const scene = createScene({ systemLayers: [{ id: 'main' }] });
+    t.publish('scene', scene);
+    t.publish('inspection', t.inspection);
+    heard.length = 0;
+    const before = t.root.version('scene');
+    scene.add(mark);
+    expect(heard).toContain('scene');
+    expect(t.root.version('scene')).toBeGreaterThan(before);
+    off();
+  });
+
   it('announces the scene, the selection, the tools and the registry when the inspection is replaced', () => {
     const t = canvas({ inspection: true });
     const heard: string[] = [];
