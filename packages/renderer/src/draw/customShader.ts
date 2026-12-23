@@ -11,7 +11,7 @@ import type { DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { clipTest } from './stencil';
 import { forgetUniform, projFor } from './uniforms';
-import { isDev } from '@weasel-js/registry';
+import { getOwn, isDev } from '@weasel-js/registry';
 import { warnMissingProgram, warnOnce } from '../warnOnce';
 import { setKitColor } from '../shaders/kitColor';
 
@@ -146,6 +146,37 @@ function setUniformArray(
   program.set(name, type, padded);
 }
 
+const uniformDefaults = new WeakMap<ShaderProgram, Map<string, UniformValue | null>>();
+
+function zeroUniform(value: UniformValue): UniformValue | null {
+  if (typeof value === 'number') return 0;
+  if (value instanceof Int32Array) return new Int32Array(value.length);
+  if (value instanceof Uint32Array) return new Uint32Array(value.length);
+  if (value instanceof Float32Array || value instanceof Float64Array) return new Float32Array(value.length);
+  if (Array.isArray(value)) return value.map(() => 0);
+  return null;
+}
+
+export function resetOmittedUniforms(
+  ctx: DrawContext, program: ShaderProgram, uniforms?: Readonly<Record<string, UniformValue>>,
+): void {
+  const previous = uniformDefaults.get(program);
+  if (!previous) return;
+  for (const [name, zero] of previous) {
+    if (uniforms && getOwn(uniforms, name) !== undefined) continue;
+    const array = program.array(name);
+    if (array && zero !== null && isArrayValue(zero)) {
+      setUniformArray(program, '', name, array, [], false);
+    } else if (zero === null) {
+      program.setTexture(name, null);
+    } else {
+      setUniform(ctx, program, name, zero);
+    }
+    forgetUniform(ctx, program, name);
+    previous.delete(name);
+  }
+}
+
 /** Write every entry of a command's `uniforms` map. A key naming an array
  *  uniform with an array value fills the array; anything else goes to the
  *  uniform of that exact name. A name the program lacks is reported once
@@ -168,6 +199,9 @@ export function setUniforms(
       if (warn) warnOnceUniform(programId, name);
       continue;
     }
+    let defaults = uniformDefaults.get(program);
+    if (!defaults) uniformDefaults.set(program, defaults = new Map());
+    if (!defaults.has(name)) defaults.set(name, zeroUniform(value));
     forgetUniform(ctx, program, name);
   }
 }
@@ -191,6 +225,7 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
     return;
   }
 
+  resetOmittedUniforms(ctx, program, cmd.uniforms);
   if (program.has('u_proj')) {
     program.set('u_proj', 'mat3', mat3.toUniform(projFor(ctx)));
     forgetUniform(ctx, program, 'u_proj');

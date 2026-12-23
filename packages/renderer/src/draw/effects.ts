@@ -6,7 +6,7 @@ import type { DrawContext } from './drawContext';
 import { drawTriangles, type DrawOptions } from './drawTriangles';
 import { quadGeometry } from './quad';
 import { setColorMatrixUniforms } from './uniforms';
-import { setUniforms } from './customShader';
+import { resetOmittedUniforms, setUniforms } from './customShader';
 import { scaleXOf, scaleYOf, type DeviceScale } from '../deviceScale';
 import { setKitColor } from '../shaders/kitColor';
 import { IDENTITY_COLOR_MATRIX } from '../state/GroupState';
@@ -37,6 +37,7 @@ export function drawFullscreenQuad(
 ): void {
   const geometry = quadGeometry(ctx, program);
   if (!geometry) return;
+  resetOmittedUniforms(ctx, program, pass.uniforms);
   program.setTexture('u_source', texture);
   program.set2f('u_resolution', width, height);
   program.set2f('u_texel', 1 / width, 1 / height);

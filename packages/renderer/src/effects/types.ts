@@ -9,7 +9,8 @@ import { assembleEffectWgsl } from '../gpu/webgpu/wgsl/effectPrelude';
  * One full-screen pass over what a group has already drawn. A group's effects
  * run in order, each reading the previous one's output through `u_source`.
  *
- * `uniforms` are the effect's own; the renderer sets `EFFECT_KIT_UNIFORMS`
+ * Omitted effect uniforms read as zero, and omitted samplers are unset.
+ * The uniforms are the effect's own; the renderer sets `EFFECT_KIT_UNIFORMS`
  * (`u_source`, `u_resolution`, `u_texel`, and `u_windowOrigin`), which must not
  * be passed here.
  */

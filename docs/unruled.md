@@ -6490,3 +6490,7 @@ Calls the lanes made without a ruling:
 ## Aligned glyph strokes
 
 - 2026-12-22 (the fixer's call): inner and outer outline strokes clip against each glyph's fill, including when their paint uses per-anchor colors.
+
+## Omitted custom uniforms
+
+- 2026-12-22 (the fixer's call): shader commands, effect passes, and paint bindings read omitted custom uniforms as zero and omitted samplers as unset. Kit uniforms keep the values the renderer supplies.
