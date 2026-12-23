@@ -5,31 +5,16 @@ import { stableStringify } from '../../protocol/messages';
 import type { CapturePayload } from '../../vite/capture/payload';
 import type { ForgeComparison } from './conditions';
 import { NOTHING_UNDER } from './liveSource';
+import type { PixelsSides, Shot, Wanted } from './pixelsSides';
 import { createSizeWatcher, type TrialHit, trialAt } from './trialAt';
 
 type Request = LensSourceRequest<ForgeComparison>;
 export type PayloadFor = (hit: TrialHit, dpr: number, c: ForgeComparison | null) => CapturePayload | { unavailable: string };
 
-/** One lens side's last image: what it was captured from, and at which revision. */
-export interface Shot {
-  key: string;
-  revision: number;
-  bitmap: ImageBitmap;
-  payload: CapturePayload;
-}
-
-/** What every Pixels lens shares: where captures come from, and the last image of each lens side. */
+/** What every Pixels lens shares: what to capture, and the images and captures of each lens side. */
 export interface PixelsShared {
-  take(payload: CapturePayload): Promise<ImageBitmap | null>;
   payloadFor: PayloadFor;
-  revision(): number;
-  /** By `sideOf`. Read only: every write goes through `keep`, which closes what it lets go of. */
-  shots: Map<string, Shot>;
-  /** Numbers a capture request for `side` as its newest, for `keep` to check when it finishes. */
-  ask(side: string): number;
-  /** Makes `shot` the side's last image, closing the one it replaces and any it evicts, if request `asked` is still
-   *  the side's newest and nothing has let go of the side since. Otherwise leaves the side alone and returns false. */
-  keep(side: string, shot: Shot, asked: number): boolean;
+  sides: Pick<PixelsSides, 'held' | 'take' | 'detach'>;
 }
 
 /** One lens side: its lens, its DPR, and whether it shows the comparison or the story as it is. */
@@ -38,17 +23,13 @@ export const sideOf = (r: Request): string => `${r.lensId}:${r.dpr}${r.condition
 /** What a lens aims at: the payload it sends for the trial under its reticle, keyed by its content, or why none. */
 export type Aimed = { hit: TrialHit; payload: CapturePayload; key: string } | { reason: string };
 
-export function aim(shared: PixelsShared, request: Request, doc: Document): Aimed {
+export function aim(payloadFor: PayloadFor, request: Request, doc: Document): Aimed {
   const hit = trialAt(request.reticle, doc);
   if (!hit) return { reason: NOTHING_UNDER };
-  const payload = shared.payloadFor(hit, request.dpr, request.conditions);
+  const payload = payloadFor(hit, request.dpr, request.conditions);
   if ('unavailable' in payload) return { reason: unavailableText('pixels', payload.unavailable) };
   return { hit, payload, key: stableStringify(payload) };
 }
-
-/** Whether `shot` is a capture of `key` taken since the last story edit. */
-export const fresh = (shared: PixelsShared, shot: Shot | undefined, key: string): shot is Shot =>
-  shot?.key === key && shot.revision === shared.revision();
 
 /** Draws `shot` into `canvas`, `factor` times its CSS size about `at`, in host px, with every pixel kept square. */
 function paint(canvas: HTMLCanvasElement, shot: Shot, at: TrialHit['local'], request: Request) {
@@ -76,6 +57,8 @@ function blank(canvas: HTMLCanvasElement) {
 
 /** An attached Pixels lens side, which its source tells to look again and to drop what it shows. */
 export interface PixelsLens extends LensSourceHandle<ForgeComparison> {
+  /** Looks again at what lies under the reticle and what the side holds; a capture already waited for or on its way
+   *  stands. */
   measure(): void;
   revised(): void;
   /** The `sideOf` its request is now. */
@@ -87,7 +70,7 @@ export interface PixelsLens extends LensSourceHandle<ForgeComparison> {
  * one when what lies under the reticle changes — at once the first time, after labkit's `LENS_REST_MS` at rest after
  * that. The last image stays up until the new one arrives, and a capture that started before a story edit is dropped.
  */
-export function attachPixelsLens(slot: HTMLElement, first: Request, shared: PixelsShared, onDetach: () => void): PixelsLens {
+export function attachPixelsLens(slot: HTMLElement, first: Request, { payloadFor, sides }: PixelsShared): PixelsLens {
   const doc = slot.ownerDocument;
   const canvas = doc.createElement('canvas');
   canvas.className = 'fg-lens-pixels';
@@ -96,7 +79,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   empty.hidden = true;
   slot.append(canvas, empty);
   let request = first;
-  let wanted: { key: string; payload: CapturePayload } | null = null;
+  let wanted: Wanted | null = null;
   let pending: object | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let started = false;
@@ -114,23 +97,17 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     if (!target) return;
     const token = {};
     pending = token;
-    const at = shared.revision();
-    const side = sideOf(request);
-    const asked = shared.ask(side);
-    const current = () => !gone && pending === token && wanted?.key === target.key && shared.revision() === at;
     try {
-      const bitmap = await shared.take(target.payload);
-      if (bitmap === null) return;
-      // A capture nothing will show is let go of now rather than left to the collector.
-      if (!current()) return bitmap.close();
+      // A capture the side keeps is painted by the `measure` it calls, which ends this wait.
+      const got = await sides.take(sideOf(request), target);
+      if (pending !== token) return;
       pending = null;
-      // Kept or superseded by a newer request for the side, the lens looks again at what the side holds now.
-      shared.keep(side, { key: target.key, revision: at, bitmap, payload: target.payload }, asked);
-      measure();
+      // One a newer request superseded is asked for again; a refused one would only be refused again.
+      if (!gone && !('reason' in got)) measure();
     } catch (err) {
-      if (current()) say(`Capture failed: ${messageOf(err)}`);
-    } finally {
-      if (pending === token) pending = null;
+      if (pending !== token) return;
+      pending = null;
+      if (!gone) say(`Capture failed: ${messageOf(err)}`);
     }
   };
   const schedule = () => {
@@ -146,8 +123,8 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     }, LENS_REST_MS);
   };
   const watchSize = createSizeWatcher(() => measure());
-  const measure = () => {
-    const aimed = aim(shared, request, doc);
+  const look = (moved: boolean) => {
+    const aimed = aim(payloadFor, request, doc);
     watchSize('reason' in aimed ? null : aimed.hit.host);
     if ('reason' in aimed) {
       wanted = null;
@@ -158,9 +135,10 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
       return;
     }
     const { hit, payload, key } = aimed;
-    const shot = shared.shots.get(sideOf(request));
-    if (fresh(shared, shot, key)) {
+    const shot = sides.held(sideOf(request), key);
+    if (shot) {
       wanted = { key, payload };
+      pending = null;
       cancel();
       say(null);
       paint(canvas, shot, hit.local, request);
@@ -168,15 +146,16 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     }
     // The last image stays up, and nothing is said over it, until the new one arrives.
     say(null);
-    if (wanted?.key === key && pending !== null) return;
+    if (wanted?.key === key && (pending !== null || (timer !== undefined && !moved))) return;
     pending = null;
     wanted = { key, payload };
     schedule();
   };
+  const measure = () => look(false);
   measure();
   // A window moved to a display of another density keeps the lens's CSS size, so nothing else would repaint it.
   const unwatchDensity = watchDevicePixelRatio(() => measure());
-  return {
+  const lens: PixelsLens = {
     measure,
     revised() {
       pending = null;
@@ -187,7 +166,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     side: () => sideOf(request),
     update(next) {
       request = next;
-      measure();
+      look(true);
     },
     detach() {
       gone = true;
@@ -196,7 +175,8 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
       cancel();
       canvas.remove();
       empty.remove();
-      onDetach();
+      sides.detach(lens);
     },
   };
+  return lens;
 }
