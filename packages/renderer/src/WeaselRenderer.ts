@@ -153,8 +153,9 @@ export class WeaselRenderer {
     return canvasPassFor(this.deviceRect(), this.target, this.gpu);
   }
 
-  /** Confine this renderer to a rect of its drawing buffer, or pass null to
-   *  give it the whole buffer back. Takes effect from the next `render()`. */
+  /** Confine this renderer to a rect of its drawing buffer. `null` removes the offset and the scissor: it draws at its
+   *  own `width` and `height`, which only `resize()` changes, from the buffer's bottom left (the canvas's top left too
+   *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`. */
   setTarget(target: RenderTarget | null): void {
     this.target = target;
   }

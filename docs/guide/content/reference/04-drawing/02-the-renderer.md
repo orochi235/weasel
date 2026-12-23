@@ -79,7 +79,7 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
 | `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
 | `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits. |
-| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`; `null` gives the whole buffer back. |
+| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |
 | `setFlattenTolerance(t)`, `setRetainBudget(bytes)` | Change the option; `undefined` restores the default. |
 | `setImageMinification(mode)` | The same, and frees every image texture, each re-uploading when next drawn. |

@@ -159,7 +159,7 @@ describe('WeaselRenderer.setTarget', () => {
     expect(viewport.args).toEqual([420, 280, 200, 100]);
   });
 
-  it('setTarget(null) returns the whole buffer and drops the scissor', () => {
+  it('setTarget(null) drops the offset and the scissor, and keeps the configured size', () => {
     const recorder = createGLRecorder({ drawingBufferWidth: 820, drawingBufferHeight: 400 });
     const r = new WeaselRenderer({ gl: recorder.gl, width: 380, height: 360, dpr: 1 });
     r.setTarget({ origin: { x: 420, y: 20 } });
