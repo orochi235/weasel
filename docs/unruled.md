@@ -6623,3 +6623,15 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1166 (2026-12-23): ui's inline markdown
+
+- 2026-12-23 (the fixer's call): An `InlineMarkdown` star directly after `/` never closes a mark when anything but
+  punctuation follows it on the line, so `*Copy src/* to backup*` keeps the wildcard inside the emphasis; at the line's
+  end, or before only punctuation to it, it may still close, as in `*see src/*`. Closing on it whenever whitespace
+  followed, as other punctuation does, was the alternative.
+- 2026-12-23 (the fixer's call): `InlineMarkdown` pairs `*` and `~~` runs on a delimiter stack, CommonMark's way, with
+  its rule of 3 for star runs that could both open and close, so `**a*x*b**` holds emphasis inside strong text. An
+  opener that a pair uses only part of keeps the rest as text before the mark, so `~~~a~~` reads as `~` and struck
+  `a`; it used to read as struck `~a`. The glob rules above still decide which runs open and close.
+
