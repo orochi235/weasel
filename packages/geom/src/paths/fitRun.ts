@@ -4,6 +4,7 @@
  * and `warpPath` share.
  */
 import { nearestOnSegment } from '../nearest';
+import { lerp } from '../scalar';
 import type { PenAnchor } from './anchors';
 import type { Point } from './cubicMath';
 import { cubicWithin, packRun, searchHandles } from './fitHandles';
@@ -129,7 +130,7 @@ function nearChord(seg: Seg, a: Point, tol: number): Seg {
   const shorten = (from: Point, c: Point): Point => {
     const off = nearestOnSegment(c.x, c.y, a.x, a.y, e.x, e.y).distance;
     const k = off > 0 ? Math.min(1, (4 * tol) / (3 * off)) : 1;
-    return { x: from.x + (c.x - from.x) * k, y: from.y + (c.y - from.y) * k };
+    return { x: lerp(from.x, c.x, k), y: lerp(from.y, c.y, k) };
   };
   return { c1: shorten(a, c1), c2: shorten(e, c2), end: e };
 }
