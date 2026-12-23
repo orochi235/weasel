@@ -16,6 +16,7 @@ const SIZE = 16;
 const STOPS = [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }];
 
 const QUAD: PolygonPath = {
+  fillRule: 'nonzero',
   kind: 'polygon',
   commands: new Uint8Array([M, L, L, L, Z]),
   coords: new Float32Array([0, 0, SIZE, 0, SIZE, SIZE, 0, SIZE]),
