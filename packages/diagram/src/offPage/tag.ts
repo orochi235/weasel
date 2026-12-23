@@ -54,7 +54,7 @@ export function offPageFarText(pages: readonly PlacedPage[], split: OffPageSplit
 }
 
 /** The box a tag of `text` takes in `look`. */
-export function offPageTagSize(text: string, look: OffPageTagLook): { width: number; height: number } {
+export function offPageTagSize(text: string, look: Pick<OffPageTagLook, 'style' | 'padding' | 'measure'>): { width: number; height: number } {
   const pad = look.padding ?? OFF_PAGE_TAG_PADDING;
   const size = labelSize(text, look.style, look.measure);
   return { width: size.width + 2 * pad, height: size.height + 2 * pad };

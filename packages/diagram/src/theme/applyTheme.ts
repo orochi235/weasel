@@ -5,6 +5,7 @@
 import type { AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from '../body';
 import { relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
@@ -50,17 +51,22 @@ function faceChanged(a: Faced, b: Faced): boolean {
 }
 
 /** Writes each node's new data, then lays out again every body whose text changed face: its size,
- *  its family, or anything else it measures by. A locked node keeps its look, as it keeps its place
+ *  its family, or anything else it measures by; and sizes each label and off-page tag whose own did. A locked node keeps its look, as it keeps its place
  *  through a layout. */
 function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText): void {
   const bodies: string[] = [];
+  const refaced: string[] = [];
   for (const [id, data] of writes) {
     if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
-    if (faceChanged(node.data as Faced, data as Faced) && node.parent !== null) bodies.push(node.parent);
+    if (faceChanged(node.data as Faced, data as Faced)) {
+      refaced.push(id);
+      if (node.parent !== null) bodies.push(node.parent);
+    }
     scene.update(id as never, { data });
   }
   relayoutBodies(scene as unknown as RelayoutScene, bodies, measure);
+  fitConnectorText(scene, refaced, measure);
 }
 
 /** Options for {@link applyDiagramTheme}. */
@@ -71,7 +77,7 @@ export interface ApplyDiagramThemeOptions {
   /** The theme the scene is in now, whose font size text recording none moves from. Default the scene's own
    *  `diagram:theme`; a host that draws a scene naming none in another theme passes that. */
   from?: DiagramTheme;
-  /** Measures text, for laying out again a body whose text changed size. Default an estimate. */
+  /** Measures text, for laying out again a body, and sizing a label or off-page tag, whose text changed size. Default an estimate. */
   measure?: MeasureRowText;
 }
 

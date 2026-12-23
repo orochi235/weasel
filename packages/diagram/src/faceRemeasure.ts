@@ -8,8 +8,9 @@ import { faceGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import type { Scene, AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
 import { relayoutBodies, type RelayoutScene } from './bodyRelayout';
-import { labelFitOps } from './labels/fit';
+import { fitConnectorText } from './labels/fit';
 import { diagramLabelOf } from './labelTrait';
+import { offPageTagOf } from './offPage/trait';
 import { redrawSequences } from './sequence/commit';
 import { sequenceLocked } from './sequence/layer';
 import { sequenceRootOf } from './sequence/trait';
@@ -24,35 +25,32 @@ export interface RemeasureOptions {
   theme?: DiagramTheme;
 }
 
-const NONE: ReadonlySet<never> = new Set();
+/** Whether `node` is a connector's label or off-page tag, whose box is its text's. */
+const isConnectorText = (node: { data: unknown }): boolean => diagramLabelOf(node) !== null || offPageTagOf(node) !== null;
 
 /**
- * Measures every body, label and sequence in `scene` again with `opts.measure`
+ * Measures every body, label, off-page tag, and sequence in `scene` again with `opts.measure`
  * and lays each out to fit: a body grows to what its rows now need and never
- * shrinks, a label takes its text's size, and a sequence is built again from
+ * shrinks, a label or tag takes its text's size, and a sequence is built again from
  * its data. Untracked, since nothing was edited: undo never brings back a size
  * measured in a face that has since loaded. A locked node keeps its size.
  */
 export function remeasureText<TPose>(scene: Scene<unknown, string, TPose>, opts: RemeasureOptions): void {
   const sc = scene as unknown as AnyScene;
   const bodies: string[] = [];
-  const labels = new Set<string>();
+  const labels: string[] = [];
   for (const node of sc.renderOrderNodes()) {
     if (diagramNodeOf(node)?.body !== undefined) bodies.push(node.id);
-    else if (diagramLabelOf(node) !== null) labels.add(node.id);
+    else if (isConnectorText(node)) labels.push(node.id);
   }
-  const summary = { added: NONE, removed: NONE, posed: NONE, reparented: NONE, dataChanged: labels, docChanged: NONE };
   sc.untracked(() => {
     relayoutBodies(sc as unknown as RelayoutScene, bodies, opts.measure);
-    for (const [id, size] of labelFitOps(sc, summary as never, opts.measure).sizes) {
-      if (sc.isLocked(id as never)) continue;
-      sc.setPose(id as never, { ...(sc.get(id as never)!.pose as object), ...size } as never);
-    }
+    fitConnectorText(sc, labels, opts.measure);
     redrawSequences(sc, opts);
   });
 }
 
-/** The bodies, labels and sequences in `scene` that {@link remeasureText} leaves as they stand for a lock,
+/** The bodies, labels, off-page tags, and sequences in `scene` that {@link remeasureText} leaves as they stand for a lock,
  *  each with whether it is still held. */
 function lockedText(sc: AnyScene): Map<string, () => boolean> {
   const held = new Map<string, () => boolean>();
@@ -60,7 +58,7 @@ function lockedText(sc: AnyScene): Map<string, () => boolean> {
     const id = node.id as string;
     const locked = diagramNodeOf(node)?.body !== undefined
       ? () => [id, ...sc.childrenOf(id as never)].some((c) => sc.isLocked(c as never))
-      : diagramLabelOf(node) !== null
+      : isConnectorText(node)
         ? () => sc.isLocked(id as never)
         : sequenceRootOf(node) !== null ? () => sequenceLocked(sc, id) : null;
     if (locked?.() === true) held.set(id, locked);

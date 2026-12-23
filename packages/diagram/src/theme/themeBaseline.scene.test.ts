@@ -73,6 +73,27 @@ describe('text locked through a theme change', () => {
   });
 });
 
+describe('the box of a label or tag', () => {
+  it('fits a size set by hand, and undoes with it', () => {
+    const scene = sceneIn(night);
+    const id = `${AB}/label`;
+    const before = { data: scene.get(id as never)!.data, box: boxOf(scene, id) };
+    setDiagramFontSize(scene, [AB], 24);
+    expect(boxOf(scene, id)).toEqual(labelSize('yes', { fontSize: 24 }));
+    scene.undo();
+    expect({ data: scene.get(id as never)!.data, box: boxOf(scene, id) }).toEqual(before);
+  });
+
+  it('is the one it is built with in a theme of another label size', () => {
+    const scene = sceneIn(night);
+    const measure = (text: string, style: { fontSize?: number }) => ({ width: text.length * style.fontSize! * 2, height: 3 });
+    const next = labelSized(30);
+    applyDiagramTheme(scene, next, undefined, { measure });
+    expect(boxOf(scene, `${AB}/label`)).toEqual(labelSize('yes', { fontSize: 28 }, measure));
+    expect(boxOf(scene, TAG)).toEqual(offPageTagSize(TEXT, { ...offPageTagLook(next), measure }));
+  });
+});
+
 describe('a label font of 2 or less', () => {
   it.each([2, 1])('sets built and rethemed labels and tags at one size (%i), and comes back from it', (size) => {
     const small = labelSized(size);
