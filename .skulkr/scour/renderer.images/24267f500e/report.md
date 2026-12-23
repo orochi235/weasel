@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.images` (10 files, 994 lines) at th
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D8 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr scour report renderer.images` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report renderer.images` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        7 |   2 |       16 |  10 |   3 |       28.5 |   12.5 |    33.3% | $0.29 |    $0.07 |     1.3 |
 |   5 | codex  |        7 |   1 |       17 |  11 |   0 |       61.0 |   44.0 |    32.7% | $0.28 |    $0.08 |     1.3 |
 |   6 | codex  |        5 |   0 |       17 |  10 |   1 |       35.8 |   18.8 |    26.0% | $0.26 |    $0.10 |     0.8 |
+|   7 | codex  |        6 |   6 |       23 |  16 |   1 |       74.4 |   51.4 |    36.4% | $0.30 |    $0.09 |     1.0 |
+|   8 | codex  |        5 |   2 |       25 |  15 |   4 |       49.6 |   24.6 |    29.0% | $0.33 |    $0.09 |     1.3 |
+|   9 | codex  |        5 |   1 |       26 |  15 |   2 |       76.0 |   50.0 |    27.4% | $0.33 |    $0.10 |     1.4 |
+|  10 | codex  |        5 |   0 |       26 |  14 |   2 |       70.1 |   44.1 |    23.4% | $0.33 |    $0.11 |     1.3 |
+|  11 | codex  |        4 |   1 |       27 |  15 |   2 |       78.1 |   51.1 |    23.6% | $0.28 |    $0.12 |     1.1 |
 
 ## Estimates
 
@@ -29,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |         7 |       19 |        6.0 |   28.3 |    29.9% |       – |
+| codex       | Chao2     |         5 |       10 |       14.0 |    4.0 |    18.2% |       – |
+| all sources | Chao2     |        12 |       29 |       11.0 |   66.2 |    26.0% |       – |
 
 ## Defects
 
@@ -56,3 +62,13 @@ Each source's column counts the occasions that found the defect.
 | D17 | A shared SVG can keep a bitmap too wide for a newly opened renderer                                                                                                                | packages/renderer/src/images/imageCache.ts:223 (maybeReraster)           |     4 |     1 | medium   |
 | D18 | A single zoom reversal can permanently pin an oversized SVG raster                                                                                                                 | packages/renderer/src/images/imageCache.ts:221 (maybeReraster)           |     4 |     2 | medium   |
 | D19 | A mesh with only invalid colors returns a successful empty bake                                                                                                                    | packages/renderer/src/meshPaint/bake.ts:135 (bakeMesh)                   |     5 |     1 | low      |
+| D20 | Switching image loaders changes the rasterizer for SVGs already cached                                                                                                             | packages/renderer/src/images/imageCache.ts:173 (loadInitial)             |     7 |     5 | medium   |
+| D21 | A busy thumbnail view repeatedly shrinks an SVG still needed at full size                                                                                                          | packages/renderer/src/images/vectorRaster.ts:69 (rasterTarget)           |     7 |     5 | medium   |
+| D22 | Releasing image patterns leaves their source strings in the readiness index                                                                                                        | packages/renderer/src/images/imageCache.ts:350 (releaseImage)            |     7 |     1 | medium   |
+| D23 | An SVG already rasterized at its cap can be rasterized again at the same dimensions                                                                                                | packages/renderer/src/images/vectorRaster.ts:31 (createVectorRaster)     |     7 |     1 | low      |
+| D24 | Invalid mesh colors still reserve the skipped patch's area in the bake                                                                                                             | packages/renderer/src/meshPaint/bake.ts:85 (bakeMesh)                    |     7 |     1 | low      |
+| D25 | Coincident outlines punch holes in overlapping mesh patches                                                                                                                        | packages/renderer/src/meshPaint/bake.ts:166 (composite)                  |     7 |     5 | medium   |
+| D26 | SVG re-rasterization can exceed the per-bitmap pixel ceiling                                                                                                                       | packages/renderer/src/images/imageCache.ts:223 (maybeReraster)           |     8 |     3 | low      |
+| D27 | A worker can treat a capped SVG raster as larger than it is                                                                                                                        | packages/renderer/src/images/imageCache.ts:237 (maybeReraster)           |     8 |     1 | medium   |
+| D28 | Exported line-painted screen markers can distort rounded corners differently from the renderer                                                                                     | packages/renderer/src/markerCommands.ts:131 (placedDraw)                 |     9 |     2 | low      |
+| D29 | A transient SVG resize failure disables that raster size for the life of the cache entry                                                                                           | packages/renderer/src/images/imageCache.ts:246 (maybeReraster)           |    11 |     1 | medium   |

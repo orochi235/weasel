@@ -1,0 +1,300 @@
+{
+ "run": 1116,
+ "areas": [
+  {
+   "area": "renderer.images",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageLoader.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts",
+        "packages/renderer/src/images/imageLoader.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts",
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveImage.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/markerCommands.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/meshPaint/meshPaint.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/meshPaint/bake.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] switching loaders changes the rasterizer of a cached SVG (scour): fixed 7105071318",
+       "sha": "7105071318"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] rounding takes an SVG re-raster past the pixel ceiling (scour): fixed 97a33b1073",
+       "sha": "97a33b1073"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a smaller raster than asked is recorded as the size asked (scour): fixed 97a33b1073. This departs from the ruling: a raster answered at another size clears earlier failures, but not earlier sizes that were also answered short. Otherwise two such sizes would clear each other and ask again every frame.",
+       "sha": "97a33b1073"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] one failed SVG re-raster blocks that size for good (scour): fixed 97a33b1073",
+       "sha": "97a33b1073"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- [D23] a capped SVG is rasterized again at the same size (scour): fixed 97a33b1073",
+       "sha": "97a33b1073"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "- [D21] small reads in one frame shrink an SVG still drawn large (scour): fixed 584915feef. If no live renderer drew the bitmap in its latest frame, the count falls back to the most frames any live renderer has begun.",
+       "sha": "584915feef"
+      },
+      {
+       "id": "D22",
+       "verdict": "not a defect",
+       "line": "- [D22] a released image pattern's `src` stays in the readiness index (scour): not a defect (no longer applies). `releaseImage` already deletes the id from `trackedImagePatterns` (a45f57f72a), and `resolveImage.test.ts` pins it.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] exported marker heads distort rounded corners (scour): fixed 0d30125262, in `placedMarkerCommands` and in `markerHeads`, which the PDF export reaches through `strokeToPath`. The ruling says `markerHeads` is also wrong under a uniform scale. I found no error there: a uniform scale has no metric, so the head is only turned and moved. The new test covers both scales.",
+       "sha": "0d30125262"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] skipped mesh patches still widen the bake's box (scour): fixed e9fde1dd59",
+       "sha": "e9fde1dd59"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] coincident outlines punch holes in overlapping patches (scour): fixed e2c797c7af. Bake time is unchanged in a local throwaway script (median of 20):",
+       "sha": "e2c797c7af"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1116-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3517,
+       "total": 3517
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.428445733333334,
+     "minutes": 20.389811111111108
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.batching",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/clippedTrim.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/clippedTrim.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/trimmedRibbon.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/cornersResolved.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "- [D5] a registered kind ending in `-gradient` gets the trim attribute (scour): fixed 9536b6a651",
+       "sha": "9536b6a651"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "- [D3] a discarding registered paint leaves stencil bit 0 set (scour): fixed 9536b6a651",
+       "sha": "9536b6a651"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "- [D2] a trimmed stroke's crossing takes hidden segments' colors (scour): fixed fba064ab39",
+       "sha": "fba064ab39"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "- [D4] corner expansion turns empty per-anchor arrays into invalid data (scour): fixed fb01e4d283",
+       "sha": "fb01e4d283"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1116-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3517,
+       "total": 3517
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3713782933333336,
+     "minutes": 8.155924444444445
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glyphLayer.ts",
+        "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] a zoomed text layer loses precision far from its first line (scour): fixed c8f4014071, but **unbenchmarked and not yet checked on a GPU**. The ruling requires before and after runs of `tests/perf/text-wall.spec.ts` (`WEASEL_PERF_DRAWS=layer`), and this round allowed only the test job. An instance is still 20 floats. Whether a GPU compiler reorders the subtraction is also unchecked; the new browser tests are there to catch it.",
+       "sha": "c8f4014071"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1116-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3517,
+       "total": 3517
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3428445733333334,
+     "minutes": 2.038981111111111
+    }
+   ]
+  }
+ ],
+ "commit": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T04:25:15.619Z"
+}
