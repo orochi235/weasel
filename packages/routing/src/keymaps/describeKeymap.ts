@@ -28,20 +28,28 @@ export interface KeymapDescription {
 
 const ESCAPE: KeymapRow = { shortcut: { key: 'Escape', mod: false, alt: false, shift: false }, label: 'Close' };
 
-const GESTURE_WORDS: Partial<Record<GestureSpec['kind'], string>> = {
+/** Every kind but a key's, whose word is its key; `undefined` for one nobody performs on purpose. */
+const GESTURE_WORDS: Record<Exclude<GestureSpec['kind'], 'key' | 'keyHeld'>, string | undefined> = {
   click: 'click', doubleClick: 'double-click', drag: 'drag', longPress: 'long-press',
   contextMenu: 'right-click', wheel: 'scroll', pinch: 'pinch', pointerDown: 'press',
+  multiTouch: 'touch', multiTouchTap: 'tap', drop: 'drop', carry: 'drag in', paste: 'paste', hover: undefined,
 };
+
+const FINGER_WORDS = ['one', 'two', 'three', 'four', 'five'];
 
 const BUTTON_WORDS: Partial<Record<string, string>> = { middle: 'middle', secondary: 'right' };
 
-/** The gesture's word with what tells it apart from the same kind bound elsewhere: `middle-drag`, `scroll up`. */
-function kindWord(spec: GestureSpec): string | undefined {
+/** The gesture's word with what tells it apart from the same kind bound elsewhere: `middle-drag`, `scroll up`,
+ *  `two-finger tap`. */
+function kindWord(spec: Exclude<GestureSpec, { kind: 'key' | 'keyHeld' }>): string | undefined {
   const word = GESTURE_WORDS[spec.kind];
   if (!word) return undefined;
   if (spec.kind === 'drag') {
     const button = spec.button && BUTTON_WORDS[spec.button];
     return button ? `${button}-${word}` : word;
+  }
+  if (spec.kind === 'multiTouch' || spec.kind === 'multiTouchTap') {
+    return `${FINGER_WORDS[spec.fingers - 1] ?? spec.fingers}-finger ${word}`;
   }
   if ((spec.kind === 'wheel' || spec.kind === 'pinch') && spec.direction && spec.direction !== '*') return `${word} ${spec.direction}`;
   return word;

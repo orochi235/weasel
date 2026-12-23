@@ -214,8 +214,8 @@ overrides in force (`ResolvedBindingOverrides`, default none), so a rebound key 
 - **A row's label** is the bound variant's label where the binding picks a variant by its params (Flip
   Horizontal), else the action's label, else the bare `actionId` when `actions` lacks it.
 - **A binding with no words is left out**: one that is no chip and whose kind `describeGesture` has no word for.
-- **Gesture words** name a drag's non-primary button (`middle-drag`, `right-drag`) and a wheel's or pinch's
-  direction (`scroll up`). A `keyHeld` is `Hold` and its key. `DescribeKeymapOptions.platform` defaults to the
+- **Gesture words** name a drag's non-primary button (`middle-drag`, `right-drag`), a wheel's or pinch's
+  direction (`scroll up`), and a touch's fingers (`two-finger tap`). A `keyHeld` is `Hold` and its key. `DescribeKeymapOptions.platform` defaults to the
   detected platform.
 - **The leader path.** `keymapShortcuts` and `keymapActionShortcuts` set each chip's `leader` to
   `[{ label: def.label, shortcut }]`, the first leader binding a chip can draw, under the overrides. A keymap

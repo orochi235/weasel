@@ -6600,3 +6600,5 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): a `closeInnermost` queued in a raw input closes the level that was innermost when it
   was called. A level opened later in that input stays open, even above the closed one.
+- 2026-12-23 (the fixer's call): `describeGesture` words a multitouch `Two-finger touch` and `Two-finger tap`, and a
+  drop, carry, and paste `Drop`, `Drag in`, and `Paste`. Hover alone has no word.

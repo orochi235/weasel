@@ -59,6 +59,20 @@ describe('describeKeymap', () => {
       .toEqual([undefined, 'Drag', 'Middle-drag', 'Shift-right-drag', 'Scroll up', 'Scroll down', 'Scroll', 'Pinch out']);
   });
 
+  it('names touch gestures by their fingers, and content brought in', () => {
+    const touch: OpenKeymap = { ...level, bindings: [
+      { spec: { kind: 'multiTouchTap', fingers: 2 }, actionId: 'zoom' },
+      { spec: { kind: 'multiTouch', fingers: 3, mods: { shift: true } }, actionId: 'pin' },
+      { spec: { kind: 'multiTouchTap', fingers: 6 }, actionId: 'zoom' },
+      { spec: { kind: 'drop' }, actionId: 'pin' },
+      { spec: { kind: 'carry' }, actionId: 'pin' },
+      { spec: { kind: 'paste' }, actionId: 'pin' },
+      { spec: { kind: 'hover' }, actionId: 'peek' },
+    ] };
+    expect(describeKeymap(touch, actions, undefined, { platform: 'macos' }).rows.map((r) => r.gesture))
+      .toEqual([undefined, 'Two-finger tap', 'Shift-three-finger touch', '6-finger tap', 'Drop', 'Drag in', 'Paste']);
+  });
+
   it('gives a key bound with Ctrl or Meta a row in words, pressed or held', () => {
     const ctrl: OpenKeymap = { ...level, bindings: [
       { spec: { kind: 'key', key: '1', mods: { ctrl: true } }, actionId: 'zoom' },
