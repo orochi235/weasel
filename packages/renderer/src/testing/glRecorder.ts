@@ -347,7 +347,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         framebuffers.remove(args[0]);
         break;
       case 'getParameter':
-        result = framebuffers.parameter(args[0]);
+        result = args[0] === GL_CONSTANTS.CURRENT_PROGRAM ? vertices.currentProgram() : framebuffers.parameter(args[0]);
         break;
       case 'getContextAttributes':
         result = { ...contextAttributes };

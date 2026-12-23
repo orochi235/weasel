@@ -204,3 +204,18 @@ it('forgets what the context held once it is lost', () => {
   gl.bindTexture(gl.TEXTURE_2D, remade);
   expect(gl.isTexture(remade)).toBe(true);
 });
+
+it('reports the program in use as CURRENT_PROGRAM', () => {
+  const recorder = createGLRecorder();
+  const { gl } = recorder;
+  const current = () => gl.getParameter(gl.CURRENT_PROGRAM) as unknown;
+  const [a, b] = [gl.createProgram(), gl.createProgram()];
+  expect(current()).toBeNull();
+  gl.useProgram(a);
+  expect(current()).toBe(a);
+  gl.useProgram(b);
+  recorder.reset();
+  expect(current()).toBe(b);
+  gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  expect(current()).toBeNull();
+});

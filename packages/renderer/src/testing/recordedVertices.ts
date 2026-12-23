@@ -53,6 +53,8 @@ export function recordVertexState() {
   }
 
   return {
+    /** What `CURRENT_PROGRAM` reads: deleting the program leaves it current. */
+    currentProgram: () => program,
     clearLog() { pending = new WeakMap(); },
     lose() {
       buffer = program = vao = null;
@@ -74,7 +76,7 @@ export function recordVertexState() {
           pending.delete(args[0] as object);
           break;
         case 'useProgram':
-          program = args[0];
+          program = args[0] ?? null;
           break;
         case 'bindVertexArray':
           vao = args[0] as object | null;
