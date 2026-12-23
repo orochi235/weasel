@@ -145,6 +145,30 @@ describe('growRegion', () => {
     expect(inPath(growRegion(pathFromD(`M-20 -20 L20 -20 L20 20 L-20 20 Z ${hole}`), 2), 0, 0)).toBe(false);
   });
 
+  it('grows the outline alone, whatever contours the region is drawn with', () => {
+    const tip = growRegion(pathFromD('M0 0 H100 V100 H0 Z M50 1 L60 18.32 L40 18.32 Z'), 10);
+    expect(boundsOfPath(tip).y).toBeCloseTo(-10, 5);
+    // Two triangles sharing one whole edge.
+    const halves = growRegion(pathFromD('M0 0 L0 20 L-20 20 Z M0 0 L20 20 L0 20 Z'), 1);
+    expect(boundsOfPath(halves).y).toBeCloseTo(-Math.SQRT2, 5);
+    const twice = 'M0 0 C10 -10 20 -10 30 0 L15 20 Z';
+    expect(Array.from(growRegion(pathFromD(`${twice} ${twice}`), 1).commands))
+      .toEqual(Array.from(growRegion(pathFromD(twice), 1).commands));
+    const nested = growRegion(pathFromD('M0 0 H100 V100 H0 Z M120 0 V40 H160 V0 Z M130 10 V30 H150 V10 Z'), 2);
+    expect(inPath(nested, 140, 20)).toBe(true);
+  });
+
+  it('grows a line of no area beside a filled shape, merged or not, and none inside it', () => {
+    for (const shape of ['M0 0 H10 V10 H0 Z', 'M0 0 H10 V10 H0 Z M5 5 H15 V8 H5 Z']) {
+      for (const line of ['M50 0 L60 0', 'M50 0 L55 1.7 L60 3.4 Z']) {
+        const g = growRegion(pathFromD(`${shape} ${line}`), 1);
+        expect(inPath(g, 53, 0.5)).toBe(true);
+        expect(boundsOfPath(g).x + boundsOfPath(g).width).toBeGreaterThan(59.9);
+      }
+    }
+    expect(boundsOfPath(growRegion(pathFromD('M0 0 H10 V10 H0 Z M5 0.1 L5 9.9'), 1, { join: 'round' })).height).toBeCloseTo(12, 5);
+  });
+
   it('trims two straight edges meeting at an inside corner to where they cross', () => {
     const g = growRegion(pathFromD('M0 0 L10 0 L10 4 L4 4 L4 10 L0 10 Z'), 1);
     // Six edges and nothing else: mitered outside corners and the trimmed inside one add no anchor.
