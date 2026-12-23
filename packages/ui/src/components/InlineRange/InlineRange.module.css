@@ -89,7 +89,7 @@
   --wzl-range-end: left;
 }
 
-/* `marks` draws in the box's background, behind the track and the thumb; the
+/* `marks` draws in the box's background, where a mark stands past the thin track; the
    component sets one layer per mark, where each sits, and its size and origin. */
 .range.marks {
   background-image: var(--wzl-range-stop-marks);
@@ -97,6 +97,28 @@
   background-size: var(--wzl-range-stop-size);
   background-repeat: no-repeat;
   background-origin: var(--wzl-range-stop-origin);
+}
+
+/* An unfilled range's track pseudo-element paints over the box, so the marks are drawn on it as
+   well, above its paint and its full height. One rule per engine, as one list would drop both. */
+.range.marks:not(.filled)::-webkit-slider-runnable-track {
+  background: var(--wzl-range-stop-marks), var(
+    --wzl-range-track-bg,
+    color-mix(in srgb, var(--wzl-accent-fg) var(--wzl-slider-track-mix), transparent)
+  );
+  background-position: var(--wzl-range-stop-at), 0 0;
+  background-size: var(--wzl-range-track-stop-size), auto;
+  background-repeat: no-repeat;
+}
+
+.range.marks:not(.filled)::-moz-range-track {
+  background: var(--wzl-range-stop-marks), var(
+    --wzl-range-track-bg,
+    color-mix(in srgb, var(--wzl-accent-fg) var(--wzl-slider-track-mix), transparent)
+  );
+  background-position: var(--wzl-range-stop-at), 0 0;
+  background-size: var(--wzl-range-track-stop-size), auto;
+  background-repeat: no-repeat;
 }
 
 /* With `fill` the box's background is the track, so the marks go on top of it as further layers. */
@@ -113,8 +135,8 @@
   flex: 1;
   --wzl-range-bg: linear-gradient(
     to var(--wzl-range-end, right),
-    var(--wzl-accent) 0 var(--slider-fill-at, 0%),
-    var(--wzl-border-strong) var(--slider-fill-at, 0%) 100%
+    var(--wzl-range-fill, var(--wzl-accent)) 0 var(--slider-fill-at, 0%),
+    var(--wzl-range-rest, var(--wzl-border-strong)) var(--slider-fill-at, 0%) 100%
   );
   /* `--slider-fill-at` is measured over the content box, where the thumb travels. */
   background-origin: content-box;
@@ -122,4 +144,53 @@
   /* The gradient above IS the track, so the shared track paint must not land on top of it. */
   --wzl-range-track-bg: transparent;
   border-radius: var(--wzl-radius-pill);
+}
+
+/* Windows high contrast drops the gradients and the bevels and repaints author backgrounds as
+   Canvas, so the track, the fill, the marks and the thumb take system colors apart from the
+   page and from each other. A mark sits on the track: Canvas on a filled one, whose box is the
+   track, and Highlight on an unfilled one, where it stands on the page as well. */
+@media (forced-colors: active) {
+  .range {
+    forced-color-adjust: none;
+    --wzl-range-fill: Highlight;
+    --wzl-range-rest: CanvasText;
+    --wzl-range-mark: Highlight;
+  }
+
+  .range:where(:not(.filled)) {
+    --wzl-range-track-bg: CanvasText;
+  }
+
+  .range.filled {
+    --wzl-range-mark: Canvas;
+  }
+
+  .range:where(:disabled, [data-disabled]) {
+    --wzl-range-fill: GrayText;
+    --wzl-range-rest: GrayText;
+    --wzl-range-thumb-edge: GrayText;
+  }
+
+  .range:where(:disabled, [data-disabled]):where(:not(.filled)) {
+    --wzl-range-track-bg: GrayText;
+  }
+
+  .range::-webkit-slider-thumb {
+    box-sizing: border-box;
+    background: Canvas;
+    border: 2px solid var(--wzl-range-thumb-edge, CanvasText);
+    box-shadow: none;
+  }
+
+  .range::-moz-range-thumb {
+    box-sizing: border-box;
+    background: Canvas;
+    border: 2px solid var(--wzl-range-thumb-edge, CanvasText);
+    box-shadow: none;
+  }
+
+  .range:where(:focus-visible) {
+    outline-color: CanvasText;
+  }
 }

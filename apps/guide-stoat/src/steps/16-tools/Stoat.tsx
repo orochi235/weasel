@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
   fitViewToPage, key, nodeShapesOf, useAction, useDepSource, useScene, useYoke, type ActionsProp, type AddNodeSpec, type NodeId,
@@ -22,7 +23,7 @@ import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { ACTIONS } from './bindings';
 import { BoxInsert } from './BoxInsert';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { BoxColorSlider } from './BoxColorSlider';
 import { ROW_SLOTS, addBox, addedBoxesOf } from './edits';
@@ -38,8 +39,6 @@ import { STOAT_TOOLS, TOOLS } from './tools';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
@@ -54,8 +53,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 const OVERVIEW_FIT = fitViewToPage(PAGE, OVERVIEW, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
@@ -68,8 +65,19 @@ const FIRST_GRID = 20;
  *  duplicating, grouping, nudging, and aligning it, and offer the kit's `insert` action and dep to a tool that binds it. */
 const FEATURES = [outline, del, duplicate, group, nudge, align, insert];
 
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
+/** How wide the sidebar may be dragged, in CSS pixels: no narrower than the overview it holds, beside whatever its
+ *  border and scrollbar take, and no wider than leaves the canvas `stage` across and the seam its own width. */
+const SIDE = { max: 480, stage: 160, seam: 4 };
+
+/** The sidebar's width bounds in a body `bodyWidth` wide, given the width its border and scrollbar take, and whether
+ *  the body is too narrow for them beside the least canvas, so the panels go under it. A body not measured yet, at
+ *  0, gives the full range. */
+function sideBounds(bodyWidth: number, chrome: number) {
+  const min = OVERVIEW.width + chrome;
+  const room = bodyWidth - SIDE.stage - SIDE.seam;
+  const max = bodyWidth === 0 ? SIDE.max : Math.min(SIDE.max, Math.max(min, room));
+  return { min, max, stacked: bodyWidth > 0 && room < min };
+}
 
 /** Which move a drag runs: Stoat's own action, or the kit's move and resize presets. */
 type Mover = 'own' | 'kit';
@@ -173,8 +181,19 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
-  // The sidebar's width, which the seam beside it sets.
+  useOpeningFit(canvas);
+  // The sidebar's width, which the seam beside it sets, held between the overview it holds and the room the canvas
+  // leaves as the frame narrows.
   const [side, setSide] = useState(260);
+  const body = useRef<HTMLDivElement>(null);
+  const bodyWidth = useElementSize(body).width;
+  const [sideChrome, setSideChrome] = useState(0);
+  useLayoutEffect(() => {
+    const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
+    if (panels) setSideChrome(panels.offsetWidth - panels.clientWidth);
+  }, [bodyWidth]);
+  const bounds = sideBounds(bodyWidth, sideChrome);
+  const sideWidth = Math.min(Math.max(side, bounds.min), bounds.max);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -235,7 +254,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body} data-stacked={bounds.stacked || undefined}>
         <div className="stoat-main">
           {/* --8<-- [start:tool-palette] */}
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
@@ -247,15 +266,12 @@ function StoatEditor() {
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               features={mover === 'kit' ? KIT_FEATURES : FEATURES}
               insertNodeFactories={GROUP_FACTORIES}
               actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
               selectTool={DRAG_OPTIONS}
-              defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
                 grid: { layer: gridLayer },
@@ -278,8 +294,10 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle
+          className="stoat-seam" invert value={sideWidth} min={bounds.min} max={bounds.max} onInput={setSide} aria-label="Resize panels"
+        />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">

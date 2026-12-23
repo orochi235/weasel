@@ -218,7 +218,7 @@ export const ItemList = forwardRef(function ItemList(
             onFocus={interactive ? input.onFocus(row) : row.rowProps?.onFocus}
             data-drop={dropSide(dropIndex, i, rows.length)}
             data-dragging={row.dragging ? 'true' : undefined}
-            {...(interactive ? rowHold(hold, row.rowProps?.['aria-describedby']) : {})}
+            {...(interactive ? rowHold(hold, row.rowProps) : {})}
           >
             {mode === 'grid'
               ? <GridCells row={row} tabIndex={tabIndex} trailing={trailingColumn} cellRef={input.targetRef(row.id)} />
@@ -284,9 +284,13 @@ function ownTabIndex(row: ItemListRow, hold: ControlHold): number | undefined {
 }
 
 /** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too, the
- *  reason beside the description the row's own props give it. */
-function rowHold(hold: ControlHold, describes?: string) {
-  return { 'aria-disabled': hold.focus['aria-disabled'], 'aria-describedby': describedBy(describes, hold.focus['aria-describedby']) };
+ *  reason beside the description the row's own props give it. A row its own props disable stays disabled. */
+function rowHold(hold: ControlHold, own?: ItemListRow['rowProps']) {
+  const disabled = own?.['aria-disabled'];
+  return {
+    'aria-disabled': hold.focus['aria-disabled'] ?? (disabled === true || disabled === 'true' || undefined),
+    'aria-describedby': describedBy(own?.['aria-describedby'], hold.focus['aria-describedby']),
+  };
 }
 
 /** The dragged rows as the ghost draws them: leading and label, no controls. */

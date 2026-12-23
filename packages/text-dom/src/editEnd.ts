@@ -48,7 +48,7 @@ export function useEditEnd(host: EditEndHost): { commit: () => void; cancelEdit:
     const open = openEdit(overlayRef.current, draft, nodeStyleRef.current, carried);
     draftRef.current = null;
     if (id == null || !open) return void setEditingId(null);
-    const edit = open.draft.finished(open.overlay, open.held);
+    const edit = open.draft.finished(open.overlay, open.held, optsRef.current);
     if (edit) {
       holdNodeStyle(null);
       const previousWrite = writing.current;

@@ -1,6 +1,6 @@
 import { OVERLAY_FACE_STATUS } from '../editOverlay';
 
-/** Wait until the host's editable overlay has settled in its requested faces. */
+/** Wait until the host's editable overlay has settled in its requested faces, and answer the one it holds then. */
 export async function overlayReady(host: HTMLElement): Promise<HTMLElement> {
   const view = host.ownerDocument.defaultView!;
   const frame = () => new Promise((resolve) => view.requestAnimationFrame(resolve));
@@ -13,9 +13,8 @@ export async function overlayReady(host: HTMLElement): Promise<HTMLElement> {
       }
       await frame();
       await frame();
-      return overlay;
-    }
-    if (i < 60) await frame();
+      if (host.querySelector(selector) === overlay) return overlay;
+    } else if (i < 60) await frame();
   }
   throw new Error('the edit overlay never settled its face hold');
 }

@@ -1,7 +1,8 @@
 /** The node style an edit holds: the one it rewrote, if any, and the resolved style the overlay is dressed in. */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { resolveTextStyle, type InheritedStyle, type ResolvedTextStyle, type TextStyle } from '@weasel-js/text';
 import { applyOverlayStyle } from './overlayStyle';
+import { useSessionState, type PublishingSession } from './sessionState';
 import type { UseTextEditOptions } from './textEditTypes';
 
 /**
@@ -11,14 +12,15 @@ import type { UseTextEditOptions } from './textEditTypes';
  */
 export function useHeldNodeStyle(
   optsRef: { readonly current: Pick<UseTextEditOptions, 'getStyle' | 'getPaint'> },
+  publishing: PublishingSession,
 ) {
   const baseRef = useRef<ResolvedTextStyle>(resolveTextStyle(undefined));
-  const [nodeStyle, setNodeStyle] = useState<TextStyle | null>(null);
+  const [nodeStyle, setNodeStyle] = useSessionState<TextStyle | null>(publishing, null);
   const nodeStyleRef = useRef<TextStyle | null>(null);
   const holdNodeStyle = useCallback((style: TextStyle | null) => {
     nodeStyleRef.current = style;
-    setNodeStyle(style);
-  }, []);
+    setNodeStyle(() => style);
+  }, [setNodeStyle]);
   const styleOf = useCallback(
     (id: string): TextStyle | undefined => nodeStyleRef.current ?? optsRef.current.getStyle(id),
     [optsRef],

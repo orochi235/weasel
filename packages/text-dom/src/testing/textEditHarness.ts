@@ -1,10 +1,10 @@
 import { charOffsetToDomPosition } from '../domOffsets';
+import { selectOffsets } from '../overlaySelection';
 import { docOf, isText, selectionIn } from '../ownDocument';
 import { act } from '@testing-library/react';
 import type { UseTextEditOptions } from '../textEditTypes';
-import type { StyledRun } from '@weasel-js/text';
+import { runsToPlainText, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { resolveScreenLength } from '@weasel-js/paint';
-import type { TextStyle } from '@weasel-js/text';
 
 export function makeHarness(initial: Record<string, string>) {
   // No prototype, so an id such as `__proto__` or `constructor` is an entry like any other.
@@ -33,14 +33,17 @@ export function getOverlay(container: HTMLElement): HTMLDivElement | null {
 
 /** A keystroke at the end of the text, so the commit has something to write. */
 export function appendChar(overlay: HTMLElement, ch: string): void {
-  const end = charOffsetToDomPosition(overlay, Infinity)!;
-  const range = docOf(overlay).createRange();
-  range.setStart(end.node, end.offset);
-  range.collapse(true);
-  insertText(range, ch);
+  act(() => {
+    placeCaretAtChar(overlay, Infinity);
+    dispatchBeforeInput(overlay, ch);
+  });
 }
 
-export function makeRichHarness(initial: Record<string, { text: string; runs?: StyledRun[] }>) {
+export function makeRichHarness(
+  initial: Record<string, { text: string; runs?: StyledRun[] }>,
+  style: TextStyle = { fontSize: 16 },
+  screenFontSize = 16,
+) {
   // No prototype, so an id such as `__proto__` or `constructor` is an entry like any other.
   const data: Record<string, { text: string; runs?: StyledRun[] }> = Object.assign(Object.create(null), initial);
   const container = document.createElement('div');
@@ -51,8 +54,8 @@ export function makeRichHarness(initial: Record<string, { text: string; runs?: S
     opts: {
       container,
       getText: (id) => data[id]?.text ?? '',
-      getStyle: () => ({ fontSize: 16 }),
-      getScreenPose: (id) => (Object.hasOwn(data, id) ? { x: 0, y: 0, width: 200, height: 40, fontSize: 16 } : null),
+      getStyle: () => style,
+      getScreenPose: (id) => (Object.hasOwn(data, id) ? { x: 0, y: 0, width: 200, height: 40, fontSize: screenFontSize } : null),
       setText: (id, text) => { data[id] = { ...data[id], text }; textCommits.push({ id, text }); },
       getRuns: (id) => data[id]?.runs,
       setRuns: (id, runs) => { data[id] = { ...data[id], runs }; runCommits.push({ id, runs }); },
@@ -61,15 +64,9 @@ export function makeRichHarness(initial: Record<string, { text: string; runs?: S
   return { ...options, container, data, textCommits, runCommits };
 }
 
+/** Select from `start` to `end`, where the focus goes: a `start` past `end` selects backward. */
 export function selectChars(overlay: HTMLElement, start: number, end: number): void {
-  const range = docOf(overlay).createRange();
-  const a = charOffsetToDomPosition(overlay, start)!;
-  const b = charOffsetToDomPosition(overlay, end)!;
-  range.setStart(a.node, a.offset);
-  range.setEnd(b.node, b.offset);
-  const sel = selectionIn(overlay);
-  sel?.removeAllRanges();
-  sel?.addRange(range);
+  selectOffsets(overlay, start > end ? { start: end, end: start, backward: true } : { start, end });
 }
 
 export function pressKey(
@@ -128,28 +125,14 @@ function insertText(range: Range, data: string): { node: Text; offset: number } 
   return { node: text, offset: data.length };
 }
 
-/** Rich harness with a caller-supplied node style and screen font size, so
+/** Rich harness of one node, `a`, with a caller-supplied node style and screen font size, so
  *  the world→screen factor (`pose.fontSize / style.fontSize`) is testable. */
 export function makeTrackingHarness(
   runs: StyledRun[],
   style: TextStyle,
   screenFontSize = resolveScreenLength(style.fontSize ?? 16, 1),
 ) {
-  const container = document.createElement('div');
-  document.body.appendChild(container);
-  const runCommits: Array<{ id: string; runs: StyledRun[] }> = [];
-  const options: { opts: UseTextEditOptions } = {
-    opts: {
-      container,
-      getText: () => runs.map((r) => r.text).join(''),
-      getStyle: () => style,
-      getScreenPose: () => ({ x: 0, y: 0, width: 200, height: 40, fontSize: screenFontSize }),
-      setText: () => {},
-      getRuns: () => runs,
-      setRuns: (id, next) => { runCommits.push({ id, runs: next }); },
-    },
-  };
-  return { ...options, container, runCommits };
+  return makeRichHarness({ a: { text: runsToPlainText(runs), runs } }, style, screenFontSize);
 }
 
 /**

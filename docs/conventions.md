@@ -438,18 +438,25 @@ a caller with no `onInput`. Callbacks fire left to right (2026-12-15).
 | Release, value changed | – | `onInput(release point)` if it differs from the last, `onChange(final)` | `onChange(final)` |
 | Release where it began | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
 | Escape (the key goes no further) | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
-| `pointercancel`, lost capture, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
+| `pointercancel`, capture taken by another element, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
 | Release the document never saw | nothing | as a release, at the move that showed it | as a release |
 | Focus leaves, during a drag | – | nothing; the drag goes on | nothing |
 | Focus leaves, while typing | nothing | commits, as a release | commits |
 | Disabled or read-only | nothing | as Escape, after that render | as Escape |
+| Pressed while disabled or read-only, or with no edit callbacks | nothing; Escape goes on | – | – |
 | Owner changed | nothing | as Escape, to the old owner's callbacks | as Escape |
 | Target removed from the value | nothing | `onCancel()` alone | `onCancel()` |
 | Unmount, or the drag's row no longer drawn | nothing | as Escape | as Escape |
 | Second pointer | ignored | ignored | ignored |
 | Key edit during a drag | refused, default prevented | same | same |
 
-A mixed value sends `onCancel()` alone. An edit changes only its own part of the value, so a change the owner makes to
+Capture lost with no other element taking it is no ending of its own: Chrome lets a pointer's implicit capture go just
+before its `pointerup`, so the release ends the drag. A press only edits from the primary button, and a press that opens
+the context menu (Ctrl-click on a Mac) is none at all. A press that is held partway through, or canceled while the
+browser drags on, edits nothing until its release, whatever happens to the hold before then (2026-12-23).
+
+A mixed value sends `onCancel()` alone, and an edit that ends where it began is still a change to it: a click that
+leaves the thumb where it is, or a value key that cannot move it, commits the drawn value (2026-12-23). An edit changes only its own part of the value, so a change the owner makes to
 the rest during a drag is in everything sent after it, the putback included.
 
 `createControlEdits` (`@weasel-js/ui-input`) keeps this table for whatever drives the edit, and `useControlEdits`

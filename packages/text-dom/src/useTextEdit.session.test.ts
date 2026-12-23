@@ -4,8 +4,9 @@ import { DEFAULT_TEXT_STYLE } from '@weasel-js/text';
 import { useEditEnd } from './editEnd';
 import { useEditingId } from './editSession';
 import { seedDraft, type EditDraft } from './overlayDraft';
+import { readSelectionOffsets } from './overlaySelection';
 import { useTextEdit } from './useTextEdit';
-import { getOverlay, makeHarness } from './testing/textEditHarness';
+import { getOverlay, makeHarness, selectChars } from './testing/textEditHarness';
 
 function session(initial: Record<string, string>) {
   const h = makeHarness(initial);
@@ -65,6 +66,19 @@ describe('useTextEdit reports the edit opening and closing', () => {
     act(() => edit().startEdit('a'));
     act(() => edit().startEdit('a', { caret: 0 }));
     expect(events).toEqual(['start a']);
+  });
+
+  it('leaves the selection alone, and the opening caret, when the open edit is started again', () => {
+    const { h, edit } = session({ a: 'hello' });
+    act(() => {
+      edit().startEdit('a', { caret: 2 });
+      edit().startEdit('a', { caret: 'end' });
+    });
+    const overlay = getOverlay(h.container)!;
+    expect(readSelectionOffsets(overlay)).toEqual({ start: 2, end: 2 });
+    selectChars(overlay, 1, 3);
+    act(() => edit().startEdit('a', { caret: 'end' }));
+    expect(readSelectionOffsets(overlay)).toEqual({ start: 1, end: 3 });
   });
 });
 
@@ -143,17 +157,16 @@ it('keeps an edit retryable when a rejected write blurs the overlay', () => {
 });
 
 it('skips the start notification when an end callback closes the incoming edit', () => {
-  const h = makeHarness({ a: 'one', b: 'two', c: 'three' });
+  const h = makeHarness({ a: 'one', b: 'two' });
   const started: string[] = [];
   h.opts.onStart = (id) => started.push(id);
-  h.opts.onEnd = (id) => {
-    if (id === 'a') result.current.startEdit('c');
-    if (id === 'c') result.current.cancelEdit();
-  };
+  h.opts.onChange = () => result.current.startEdit('b');
+  h.opts.onEnd = (id) => { if (id === 'a') result.current.cancelEdit(); };
   const { result } = renderHook(() => useTextEdit(h.opts));
   act(() => result.current.startEdit('a'));
-  act(() => result.current.startEdit('b'));
-  expect(started).toEqual(['a', 'c']);
+  getOverlay(h.container)!.textContent = 'changed';
+  act(() => result.current.commitEdit());
+  expect(started).toEqual(['a']);
   expect(result.current.editingId).toBeNull();
 });
 

@@ -35,8 +35,13 @@ export interface TextEditScreenPose {
   /** Pre-scale — CSS pixels, or world units when `zoom` is set. */
   width: number;
   height: number;
-  /** Pre-scale font size: `style.fontSize * zoom` when `zoom` is omitted, the
-   *  world-unit `style.fontSize` when it is set. */
+  /**
+   * The style's `fontSize` as a number, pre-scale. With `zoom`, world units:
+   * `resolveScreenLength(style.fontSize, scale)` (`@weasel-js/paint`), `scale`
+   * being the view scale `pxScale` names, so `{ px: 16 }` at scale 2 is `8`.
+   * Without `zoom`, CSS pixels: a world size times the view scale, or the `px`
+   * of a `{ px }` size as it is.
+   */
   fontSize: number;
   /** Effective on-screen line height multiplier (defaults to style.lineHeight). */
   lineHeight?: number;
@@ -55,8 +60,8 @@ export interface TextEditScreenPose {
    * This is the only way run-level typography can be correct at a zoom other
    * than 1. Omit it (the default, `1`) and the pose is plain screen pixels —
    * the hook then infers the world→screen factor from
-   * `fontSize / style.fontSize` to scale node-level `letterSpacing`, and
-   * run-level overrides are left unscaled.
+   * `fontSize / style.fontSize` (a `{ px }` size counting as its pixels) to
+   * scale node-level `letterSpacing`, and run-level overrides are left unscaled.
    */
   zoom?: number;
   /**
@@ -100,7 +105,8 @@ export interface TextEditCommit {
   style?: TextStyle;
 }
 
-/** What the overlay holds mid-edit, as {@link UseTextEditOptions.onInput} reports it: what a commit would write now. */
+/** An open edit, as {@link UseTextEditOptions.onInput} reports it: what a commit would write now, so without the runs or
+ *  the style where no writer given saves them. */
 export type TextEditDraft = TextEditCommit;
 
 /** The options of `useTextEdit` other than its commit callbacks, which are {@link TextEditWriters}. */
@@ -126,8 +132,10 @@ export interface TextEditOptionsBase {
    * it on the runs outside the selection — which needs somewhere to put the new
    * node style, and `setRuns` for those runs unless the selection covers the
    * whole text. Without them or `onChange`, such a toggle is declined and
-   * nothing changes. Bold and italic need neither: a run
-   * says "regular" or "upright" itself. See `flagRange` in `@weasel-js/text`.
+   * nothing changes. Bold and italic need no `setStyle` and rewrite no node
+   * style, since a run says "regular" or "upright" itself; but like any styling
+   * over a range they are saved only through `setRuns` or `onChange`. See
+   * `flagRange` in `@weasel-js/text`.
    *
    * Called when the edit commits, never during it: the session holds the
    * rewritten style until then (see `UseTextEditReturn.nodeStyle`), so a
@@ -148,7 +156,9 @@ export interface TextEditOptionsBase {
   /**
    * Called on each edit to the overlay's text, and on each restyle of it, with
    * what a commit would write now: `runs` present when runs are in play (see
-   * `setRuns`), `style` when the edit rewrote the node's own. For a host
+   * `setRuns`), `style` when the edit rewrote the node's own, and each only
+   * where `onChange` or its own setter would save it. Not called for a change
+   * none of them saves, such as a word made bold with `setText` alone. For a host
    * whose canvas shows the text somewhere besides the overlay, such as a copy
    * laid along a path, to follow the typing. Not a commit: a cancel follows
    * as it would without it.
@@ -239,17 +249,21 @@ export const TEXT_EDIT_FONT_HOLD = 100;
 /** Options for `useTextEdit().startEdit`. */
 export interface StartEditOptions {
   /** Where to place the caret on edit start. Number = caret offset (0..text.length);
-   *  `'end'` places it after the last character; `'all'` selects the whole text (default). */
+   *  `'end'` places it after the last character; `'all'` selects the whole text (default).
+   *  Ignored when the id is the one already being edited. */
   caret?: number | 'all' | 'end';
 }
 
 /** Return shape of `useTextEdit`. */
 export interface UseTextEditReturn {
   editingId: string | null;
+  /** Open an edit of `id`, committing the one open on another id first. An edit that commit's callbacks open stays
+   *  open, and `id` does not. On the id already being edited it does nothing, its caret option included. */
   startEdit: (id: string, opts?: StartEditOptions) => void;
   cancelEdit: () => void;
   /** End the edit and write it. An edit that leaves the text, the runs, and
-   *  the node's style as it found them writes nothing. */
+   *  the node's style as it found them, or changes only what no writer given
+   *  saves, writes nothing. */
   commitEdit: () => void;
   isEditing: (id: string) => boolean;
   /**
@@ -271,8 +285,9 @@ export interface UseTextEditReturn {
    * synchronously. A DOM selection that leaves the overlay does **not** clear
    * it: that is what happens when the user clicks a styling control, and
    * reporting `null` there would read as "collapsed caret" and send the
-   * control's patch to the node instead of to the range. It is cleared on
-   * `startEdit` and when the edit ends.
+   * control's patch to the node instead of to the range. It stays while
+   * `container` is `null` mid-edit, and is cleared on `startEdit` and when the
+   * edit ends.
    */
   selection: TextEditSelection | null;
   /**
