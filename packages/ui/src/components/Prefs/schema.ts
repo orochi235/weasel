@@ -125,8 +125,13 @@ export function prefRailItems(root: PrefGroup): PrefRailItem[] {
   const items: PrefRailItem[] = [];
   // The root's own page holds its leaves and every top-level group that is not a page itself.
   const loose = Object.values(root.children).filter((c) => isPrefLeaf(c) || (!prefGroupIsPage(c) && (!isFragment(c) || prefPageHasOwn(c))));
-  const passing = (group: PrefGroup): { passes?: true } =>
-    Object.keys(group.children).length > 0 && !prefPageHasOwn(group) ? { passes: true } : {};
+  /** Lists a page's entry and then, through `inside`, those nested in it. */
+  const list = (item: PrefRailItem, own: boolean, inside: () => void): void => {
+    items.push(item);
+    const listed = items.length;
+    inside();
+    if (!own && items.length > listed) item.passes = true;
+  };
   const nest = (group: PrefGroup, path: string, depth: number): void => {
     for (const [key, sub] of Object.entries(group.children)) {
       if (isPrefLeaf(sub)) continue;
@@ -138,20 +143,21 @@ export function prefRailItems(root: PrefGroup): PrefRailItem[] {
       if (!prefGroupNests(sub)) continue;
       // A top-level page is no part of the root's own page.
       if (path === '' && prefGroupIsPage(sub)) continue;
-      const opens = prefGroupOpensPage(sub);
-      if (opens) items.push({ path: subPath, name: sub.name, depth, matches: countPrefLeaves(sub), ...passing(sub) });
-      nest(sub, subPath, opens ? depth + 1 : depth);
+      if (prefGroupOpensPage(sub)) page(sub, subPath, depth);
+      else nest(sub, subPath, depth);
     }
   };
+  const page = (group: PrefGroup, path: string, depth: number): void => list(
+    { path, name: group.name, depth, matches: countPrefLeaves(group) }, prefPageHasOwn(group), () => nest(group, path, depth + 1),
+  );
   if (loose.length > 0) {
     const matches = loose.reduce((n, c) => n + countPrefLeaves(c), 0);
-    items.push({ path: '', name: looseEntryName(root.name), depth: 0, matches });
-  }
-  nest(root, '', loose.length > 0 ? 1 : 0);
+    const own = prefPageHasOwn({ name: '', children: Object.fromEntries(loose.map((c, i) => [`${i}`, c])) });
+    list({ path: '', name: looseEntryName(root.name), depth: 0, matches }, own, () => nest(root, '', 1));
+  } else nest(root, '', 0);
   for (const [key, child] of Object.entries(root.children)) {
     if (isPrefLeaf(child) || !prefGroupIsPage(child)) continue;
-    items.push({ path: key, name: child.name, depth: 0, matches: countPrefLeaves(child), ...passing(child) });
-    nest(child, key, 1);
+    page(child, key, 0);
   }
   return items;
 }
