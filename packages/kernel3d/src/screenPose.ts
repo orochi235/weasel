@@ -12,6 +12,7 @@ import type { Axis } from './ground';
 import type { Pose3 } from './pose3';
 import type { ScreenRect } from './screen';
 import { castOntoPlane, rayAt, type Viewport3d } from './project';
+import type { Point } from '@weasel-js/geom';
 
 /**
  * The plane through `p` that faces the camera.
@@ -55,19 +56,24 @@ function castWithin(
   return ray && t !== null && t <= reach ? { at: pointOnRay(ray, t), t } : null;
 }
 
+/** A drag across a level plane, in world. */
+export interface LevelDrag {
+  from: Vec3;
+  /** Where the pointer casts, or the last place it did within {@link reach}. */
+  to: Vec3;
+  /** How far along a ray the drag may land: 1 is the far plane, and more where it began past that. */
+  reach: number;
+}
+
 /**
- * `pose` dragged `d` on screen from the middle of `box`, its screen box, across the plane through it normal to `up`.
- * Dragged past where the camera draws that plane, toward or over its horizon, it stops at the last place the
- * camera draws, rather than flying off or going back to where it started.
+ * The drag of `d` on screen from the screen point `from`, across the plane at `height` along `up`. Dragged past where
+ * the camera draws that plane, toward or over its horizon, it stops at the last place the camera draws, rather than
+ * flying off or going back to where it started. `null` when `from` does not cast onto the plane.
  */
-export function draggedOnLevel(
-  vp: Viewport3d, box: ScreenRect, pose: Pose3,
-  d: { x: number; y: number }, up: Vec3, upAxis: Axis,
-): Pose3 {
-  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const level = { normal: up, offset: dot(up, pose.position) };
+export function dragOnLevel(vp: Viewport3d, from: Point, d: Point, up: Vec3, height: number): LevelDrag | null {
+  const level = { normal: up, offset: height };
   const before = castWithin(vp, level, from, Infinity);
-  if (!before) return pose;
+  if (!before) return null;
   // A node already past the far plane may move as far as it is.
   const reach = Math.max(1, before.t);
   const at = (s: number) => castWithin(vp, level, { x: from.x + d.x * s, y: from.y + d.y * s }, reach);
@@ -81,7 +87,30 @@ export function draggedOnLevel(
     }
     after = (lo > 0 ? at(lo) : null) ?? before;
   }
-  return movedOnLevel(pose, sub(after.at, before.at), up, upAxis);
+  return { from: before.at, to: after.at, reach };
+}
+
+/** `delta` from the point a {@link LevelDrag} began at, itself when it ends within the drag's reach and cut short at
+ *  that reach when it does not. */
+export function heldInReach(vp: Viewport3d, drag: Pick<LevelDrag, 'from' | 'reach'>, delta: Vec3): Vec3 {
+  const { near, far } = vp.camera;
+  const { eye, forward } = cameraBasis(vp.camera, vp.up);
+  const limit = near + drag.reach * (far - near);
+  const start = dot(sub(drag.from, eye), forward);
+  const gain = dot(delta, forward);
+  if (!(start + gain > limit * (1 + 1e-9))) return delta;
+  return scaleBy(delta, Math.min(1, Math.max(0, (limit - start) / gain)));
+}
+
+/** `pose` dragged `d` on screen from the middle of `box`, its screen box, across the plane through it normal to `up`,
+ *  as far as {@link dragOnLevel} goes. */
+export function draggedOnLevel(
+  vp: Viewport3d, box: ScreenRect, pose: Pose3,
+  d: { x: number; y: number }, up: Vec3, upAxis: Axis,
+): Pose3 {
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const drag = dragOnLevel(vp, from, d, up, dot(up, pose.position));
+  return drag ? movedOnLevel(pose, sub(drag.to, drag.from), up, upAxis) : pose;
 }
 
 /**

@@ -6,6 +6,7 @@ import {
 import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { projectAabbToScreen } from '../screen';
+import { dragOnLevel, heldInReach, type LevelDrag } from '../screenPose';
 import { lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
@@ -44,6 +45,8 @@ interface Frame {
   /** The point the landing is measured from, given where the press cast. */
   from(anchorWorld: Vec3): Vec3;
   along?: Vec3;
+  /** The height a level move keeps, for a cast that stops where the camera's drawing does. */
+  level?: number;
   /** Where a move along a line lands before any cast has: where it began. */
   rest?: Landing3d;
 }
@@ -78,24 +81,22 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const vp = viewportOf(world, inputs.viewId);
       const plane = frame.plane(vp);
       const screen = plane && frame.anchor(vp);
-      const anchor = screen && castOntoPlane(vp, screen, plane.normal, plane.offset);
-      const hit = screen && castOntoPlane(vp, { x: screen.x + p.x - req.press.x, y: screen.y + p.y - req.press.y }, plane.normal, plane.offset);
-      if (!plane || !screen || !anchor || !hit) return unsnapped(p);
-      const cast = sub(hit, anchor);
+      const drag = screen && dragOf(vp, frame, plane, screen, { x: p.x - req.press.x, y: p.y - req.press.y });
+      if (!plane || !screen || !drag) return unsnapped(p);
+      const anchor = drag.from;
+      const cast = sub(drag.to, anchor);
+      const inReach = (d: Vec3) => heldInReach(vp, drag, d);
       const delta0 = frame.along ? scale(frame.along, dot(cast, frame.along)) : cast;
       const origin = req.origin ? castOntoPlane(vp, req.origin, plane.normal, plane.offset) : null;
       const input = frame.along
         ? { at: [0, 0, 0], dirs: [tuple(frame.along)] }
         : inputFlat3d(req.constrain, mods.constrain, basis, delta0, origin ? sub(origin, anchor) : ZERO);
       const probes = frame.probes(anchor);
-      let delta: Vec3;
+      let delta = inReach(vec3Of(nearestOnFlat(input, tuple(delta0))));
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
-      if (mods.suspend) {
-        delta = vec3Of(nearestOnFlat(input, tuple(delta0)));
-        store.set([]);
-        store.setHeld(false);
-      } else {
+      let marks: Parameters<typeof store.set>[0] = [];
+      if (!mods.suspend) {
         const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
         const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
         const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, delta0, lens, origin, input), (kept) => resolveSnap({
@@ -108,12 +109,17 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
             return s ? [s.x, s.y] : [NaN, NaN];
           },
         }), vec3Of);
-        delta = vec3Of(res.delta);
-        held = res.members.length > 0;
-        met = res.members;
-        store.set(resolvedSnapMarks(res.satisfied, delta));
-        store.setHeld(held);
+        const snapped = vec3Of(res.delta);
+        // A target past what the camera draws takes nothing there.
+        if (inReach(snapped) === snapped) {
+          delta = snapped;
+          held = res.members.length > 0;
+          met = res.members;
+          marks = resolvedSnapMarks(res.satisfied, delta);
+        }
       }
+      store.set(marks);
+      store.setHeld(held);
       const landed = projectPoint(add(anchor, delta), vp);
       if (!landed) return unsnapped(p);
       last = {
@@ -128,6 +134,15 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       store.setHeld(false);
     },
   };
+}
+
+/** The pointer's drag of `d` from the frame's anchor, in world: held to what the camera draws for a level move, as
+ *  `translate` holds it, and to nothing for the rest. */
+function dragOf(vp: Viewport3d, frame: Frame, plane: { normal: Vec3; offset: number }, screen: Point, d: Point): LevelDrag | null {
+  if (frame.level !== undefined) return dragOnLevel(vp, screen, d, plane.normal, frame.level);
+  const from = castOntoPlane(vp, screen, plane.normal, plane.offset);
+  const to = from && castOntoPlane(vp, { x: screen.x + d.x, y: screen.y + d.y }, plane.normal, plane.offset);
+  return from && to ? { from, to, reach: Infinity } : null;
 }
 
 function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TData, TLayer>, up: Vec3): Frame | null {
@@ -162,6 +177,7 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
     };
   }
   return {
+    level: subject.anchor.height,
     plane: () => ({ normal: up, offset: subject.anchor.height }),
     anchor(vp) {
       const box = projectAabbToScreen(subject.anchor.box, viewProjectionOf(vp), rectOf(vp));
