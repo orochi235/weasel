@@ -5,9 +5,10 @@
  */
 import { PATH_TOOL_COLORS } from '../chromeColors';
 import {
-  PATH_Z, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedPathConstraints, worldCoords, type PathConstraint,
+  PATH_Z, fillsOpenSubpaths, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedPathConstraints, worldCoords, type PathConstraint,
   type PolygonPath,
 } from '@weasel-js/geom';
+import { resolveFill } from '@weasel-js/core';
 import type {
   EditableShape, EditAnchorsDep, FinishedPathEdit, PathEditExtension, PathEditFinishCtx, PathEditTarget,
 } from '@weasel-js/core';
@@ -111,10 +112,11 @@ type ToScreen = (p: { x: number; y: number }) => { x: number; y: number };
 
 const screenPoints = (target: PathEditTarget, toScreen: ToScreen) => pathAnchorPoints(target.path).map(toScreen);
 
-/** Whether a screen point is inside `path`'s fill, `path` carried to the screen by `toScreen`; undefined for a path
- *  with no closed subpath, whose marks go by its anchors. */
-function screenFillOf(path: PolygonPath, toScreen: ToScreen): InsideTest | undefined {
-  if (!path.commands.includes(PATH_Z)) return undefined;
+/** Whether a screen point is inside the fill of `target`'s path, carried to the screen by `toScreen`; undefined where
+ *  no subpath is closed, by itself or by the fill the node paints, and marks go by the anchors. */
+function screenFillOf({ path, node }: Pick<PathEditTarget, 'path' | 'node'>, toScreen: ToScreen): InsideTest | undefined {
+  const fill = (node.data as { fill?: Parameters<typeof resolveFill>[0] } | null | undefined)?.fill;
+  if (!path.commands.includes(PATH_Z) && !(fillsOpenSubpaths(path) && resolveFill(fill))) return undefined;
   const world = worldCoords(path);
   const coords = new Float32Array(world.length);
   for (let k = 0; k < world.length; k += 2) {
@@ -122,7 +124,7 @@ function screenFillOf(path: PolygonPath, toScreen: ToScreen): InsideTest | undef
     coords[k] = s.x;
     coords[k + 1] = s.y;
   }
-  const shown: PolygonPath = { kind: 'polygon', commands: path.commands, coords, fillRule: path.fillRule };
+  const shown: PolygonPath = { kind: 'polygon', commands: path.commands, coords, fillRule: path.fillRule, openFill: path.openFill };
   return (p) => pathContainsPoint(shown, p.x, p.y);
 }
 
@@ -139,12 +141,12 @@ export function createConstraintsExtension(style: Partial<ConstraintGlyphStyle> 
       };
       const world = pathAnchorPoints(ctx.path);
       const conflicts = conflictsOf(ctx.path, constraints, constraintAxisOf(ctx.node));
-      return constraintGlyphs(world.map(ctx.toScreen), constraints, conflicts, colors, ctx.selected, screenFillOf(ctx.path, ctx.toScreen));
+      return constraintGlyphs(world.map(ctx.toScreen), constraints, conflicts, colors, ctx.selected, screenFillOf(ctx, ctx.toScreen));
     },
     markAt(target, toScreen, screen) {
       const constraints = constraintsOf(target.node.data);
       if (constraints.length === 0) return -1;
-      return constraintMarkAt(screenPoints(target, toScreen), constraints, screen, MARK_CLICK_PX, screenFillOf(target.path, toScreen));
+      return constraintMarkAt(screenPoints(target, toScreen), constraints, screen, MARK_CLICK_PX, screenFillOf(target, toScreen));
     },
     deleteMark(target, index, store, edit) {
       const current = constraintsOf(target.node.data);
