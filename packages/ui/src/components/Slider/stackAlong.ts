@@ -1,6 +1,9 @@
 import { sameList } from '@weasel-js/react';
 import { clears, dropped, type AlongBox } from './alongBox';
 
+/** The px two boxes that only touch can seem to overlap by, their offset sizes being whole px. */
+const ROUNDING = 1.5;
+
 /** How far down its normal each row starts: past every row above it, each as tall as its tallest box, and `gap`. Rows
  *  past the last in `heights` are taken to be `fill` tall. */
 function dropAt(heights: readonly number[], row: number, gap: number, fill: number): number {
@@ -11,7 +14,7 @@ function dropAt(heights: readonly number[], row: number, gap: number, fill: numb
 
 /** One pass of {@link stackAlong}, with each row at least as tall as `floors` has it: the row each box takes, and how
  *  tall the rows came out. */
-function place(boxes: readonly AlongBox[], gap: number, floors: readonly number[]): { rows: number[]; heights: number[] } {
+function place(boxes: readonly AlongBox[], gap: number, fixed: readonly AlongBox[], floors: readonly number[]): { rows: number[]; heights: number[] } {
   const rows: number[] = [];
   const heights = [...floors];
   boxes.forEach((box, i) => {
@@ -21,9 +24,9 @@ function place(boxes: readonly AlongBox[], gap: number, floors: readonly number[
     const fits = (row: number) => {
       const at = dropped(box, drop(row));
       const apart = rows.includes(row) ? gap : 0;
-      return rows.every((r, j) => clears(at, dropped(boxes[j]!, drop(r)), apart));
+      return fixed.every((f) => clears(at, f, -ROUNDING)) && rows.every((r, j) => clears(at, dropped(boxes[j]!, drop(r)), apart));
     };
-    // Each row down carries the box a row further along its own normal, so some row clears every placed box.
+    // Each row down carries the box a row further along its own normal, so some row clears every placed and fixed box.
     let row = 0;
     while (!fits(row)) row++;
     rows[i] = row;
@@ -38,14 +41,15 @@ function place(boxes: readonly AlongBox[], gap: number, floors: readonly number[
  * every box already placed (in a row of its own, by no overlap). Boxes are compared where they render, so two readouts
  * that meet across the seam of a ring, or across the gap of a nearly closed arc, step apart however far apart they lie
  * along the run. A row is as tall as its tallest box, so a readout of several lines pushes the rows below it down. A
- * new row is checked too, since converging normals can carry a box dropped one row straight onto another.
+ * new row is checked too, since converging normals can carry a box dropped one row straight onto another. No box is left over one of `fixed`, which
+ * stay where they are; it may touch one.
  */
-export function stackAlong(boxes: readonly AlongBox[], gap: number): number[] {
+export function stackAlong(boxes: readonly AlongBox[], gap: number, fixed: readonly AlongBox[] = []): number[] {
   // A row a later box made taller moves boxes already checked below it, so they are placed again at the heights it left,
   // until a pass grows none and every drop is the one that was checked.
   let floors: readonly number[] = [];
   for (;;) {
-    const { rows, heights } = place(boxes, gap, floors);
+    const { rows, heights } = place(boxes, gap, fixed, floors);
     if (sameList(heights, floors)) return rows.map((r) => dropAt(heights, r, gap, 0));
     floors = heights;
   }

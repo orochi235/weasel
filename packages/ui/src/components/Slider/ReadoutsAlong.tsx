@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from 'react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
 import { alongBoxOf } from './alongBox';
@@ -6,9 +6,15 @@ import { stackAlong } from './stackAlong';
 import { GAP } from './staggerRows';
 import { useResizeWatch } from './useResizeWatch';
 
-/** Each readout at its `g` along a curve, below the track and tipped to it, stepping down a row where two would overlap. */
-export function ReadoutsAlong({ readouts, place }: {
+/** The stop labels in `layer`, which fills the slider as the readouts' own does, so both read in the same px. */
+const labelsIn = (layer: HTMLElement | null | undefined) => [...(layer?.querySelectorAll<HTMLElement>(':scope > [data-slider-stop-label]') ?? [])];
+
+/** Each readout at its `g` along a curve, below the track and tipped to it, stepping down a row where it would overlap
+ *  another or a stop label. */
+export function ReadoutsAlong({ readouts, stopLabels, place }: {
   readouts: readonly { key: string; g: number; content: ReactNode }[];
+  /** The layer holding the stop labels, when there are any. */
+  stopLabels?: RefObject<HTMLElement | null>;
   place: (g: number) => CSSProperties;
 }): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -23,13 +29,14 @@ export function ReadoutsAlong({ readouts, place }: {
       const box = alongBoxOf(el);
       return box ? [{ el, box }] : [];
     });
-    stackAlong(placed.map((p) => p.box), GAP).forEach((drop, i) => {
+    const labels = labelsIn(stopLabels?.current).filter((el) => !el.hasAttribute('data-crowded')).flatMap((el) => alongBoxOf(el) ?? []);
+    stackAlong(placed.map((p) => p.box), GAP, labels).forEach((drop, i) => {
       placed[i]!.el.style.setProperty('--drop', `${drop}px`);
     });
   };
   useLayoutEffect(restack);
   // Among the children, the reach probe resizes with the track's metrics, which move every readout without resizing one.
-  useResizeWatch(() => [...(ref.current?.children ?? [])], restack);
+  useResizeWatch(() => [...(ref.current?.children ?? []), ...labelsIn(stopLabels?.current)], restack);
 
   return (
     <div ref={ref} className={s.readoutsAlong}>

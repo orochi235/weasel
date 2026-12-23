@@ -82,12 +82,13 @@ export function SliderBody<T extends Thumb = Thumb>(
   // The tallest stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
   // a label resizing on its own renders the readouts again and they restack where it moved them.
   const [stopLabelsH, reserveStopLabels] = useState<number | null>(null);
+  const stopLabelsRef = useRef<HTMLDivElement | null>(null);
 
   const marks = (
     <>
       {ticked && <SliderTicks stops={stops} valueToFraction={valueToFraction} geometry={geometry} />}
       {labeled.length > 0 && (
-        <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} reserve={reserveStopLabels} />
+        <SliderStopLabels labeled={labeled} selected={thumbs.map(t => t.value)} valueToFraction={valueToFraction} geometry={geometry} reserve={reserveStopLabels} layer={stopLabelsRef} />
       )}
       {/* One keyed list, so a region keeps its element, and its focus, as thumbs come and go after it. */}
       {[...thumbs.flatMap((thumb, i) => [
@@ -123,7 +124,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={thumbs.map((t, i) => ({ key: thumbKey(t, i), g: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
+          <ReadoutsAlong readouts={thumbs.map((t, i) => ({ key: thumbKey(t, i), g: valueToFraction(t.value), content: readoutOf(t, i) }))} stopLabels={stopLabelsRef} place={geometry.place} />
         )}
       </div>,
     );

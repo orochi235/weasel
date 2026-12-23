@@ -44,3 +44,8 @@ test('a tall readout placed last leaves the ones it moves down clear of the rest
   const [, , drop] = stackAlong(boxes, GAP);
   expect(Math.abs(drop! - 40)).toBeGreaterThanOrEqual(10);
 });
+
+test('a readout steps down past a fixed box it would overlap, and stays where it only touches one', () => {
+  expect(stackAlong([box(0, 100)], GAP, [box(10, 95)])).toEqual([12 + GAP]);
+  expect(stackAlong([box(0, 100)], GAP, [box(10, 88)])).toEqual([0]);
+});
