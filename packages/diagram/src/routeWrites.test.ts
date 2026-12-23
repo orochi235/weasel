@@ -108,3 +108,36 @@ describe('a locked connector', () => {
     expect(writes.size).toBe(0);
   });
 });
+
+it('uses the label chosen during planning even when another label comes first in the scene', () => {
+  const edge = { id: 'e', data: { diagram: { from: {}, to: {} } }, dependsOn: ['a', 'b'] };
+  const label = (id: string) => ({ id, data: { diagram: { label: { text: id, at: 'mid' } } }, dependsOn: ['e'] });
+  const first = label('first');
+  const planned = label('planned');
+  const pose = { x: 0, y: 0, width: 40, height: 20 };
+  const node = (id: string) => ({ id, data: { diagram: {} } });
+  const graph = buildGraph(() => [node('a'), node('b'), edge, planned, first].map((node) => ({ node, pose })));
+  const near = { x: 5, y: 40 };
+  const routes = routesOf(graph, { moves: new Map(), labels: new Map([['e', near]]) });
+  const scene = (nodes: (typeof edge | typeof first)[], locked = false) => ({
+    get: (id: string) => nodes.find((n) => n.id === id),
+    isLocked: (id: string) => locked && id === 'planned',
+    renderOrderNodes: () => nodes,
+  });
+  expect([...routeWrites(scene([edge, first, planned]), routes).keys()]).toEqual(['planned']);
+  expect(routeWrites(scene([edge, first]), routes).size).toBe(0);
+  expect(routeWrites(scene([edge, first, planned], true), routes).size).toBe(0);
+});
+
+it('leaves a connector to a region member routed to its actual endpoint', () => {
+  const connector = { from: 'a', to: 'b' };
+  const { edge, relayout } = load({
+    nodes: [{ id: 'a', lines: ['a'] }, { id: 'b', lines: ['b'] }],
+    edges: [connector],
+    containers: [{ id: 'box', role: 'container', label: 'Box', members: ['b'], box: { x: 0, y: 0, width: 300, height: 200 } }],
+  });
+  const id = edgeIdOf(connector);
+  const before = edge(id);
+  relayout();
+  expect(edge(id)).toEqual(before);
+});

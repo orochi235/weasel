@@ -6545,3 +6545,8 @@ Calls the lanes made without a ruling:
 ## Diagram router commands
 
 - 2026-12-22 (the fixer's call): Router commands reflect the effective router. An unavailable router key uses Straight and makes its command active when every selected connector uses that fallback.
+
+## Diagram layout route writes
+
+- 2026-12-22 (the fixer's call): Layout applies a planned label position only to the label whose room it measured. If that label is missing or locked, layout leaves the remaining labels where they are.
+- 2026-12-22 (the fixer's call): An edge ranked against a containing region gives up prior layout-owned ports, waypoints, and label placements. It draws from its actual endpoints, as in the data builder.

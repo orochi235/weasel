@@ -21,6 +21,8 @@ export interface LayoutRoutes {
   edges: ReadonlySet<string>;
   waypoints: ReadonlyMap<string, readonly Vec2[]>;
   labels?: ReadonlyMap<string, Vec2>;
+  /** Label ids chosen by the graph, keyed by edge id. */
+  labelIds?: ReadonlyMap<string, string>;
   /** The ports layout names. Each end layout owns gets its port from here,
    *  or loses the one a layout named before. */
   ports?: ReadonlyMap<string, LayoutPorts>;
@@ -33,11 +35,23 @@ const ROUTE_TOLERANCE = 1e-3;
 /** The routes `plan` laid out for `graph`'s edges. A layout that routes
  *  nothing routes every edge straight, taking back what `layered` wrote. */
 export function routesOf(graph: Graph, plan: LayoutPlan): LayoutRoutes {
+  const edges = new Set<string>();
+  const remapped = new Set<string>();
+  const labelIds = new Map<string, string>();
+  for (const edge of graph.edges) {
+    const id = edge.origin?.id ?? edge.id;
+    edges.add(id);
+    if (edge.regionEndpoint) remapped.add(id);
+    if (edge.labelId !== undefined) labelIds.set(id, edge.labelId);
+  }
+  const drawn = <T>(entries: ReadonlyMap<string, T>) =>
+    remapped.size === 0 ? entries : new Map([...entries].filter(([id]) => !remapped.has(id)));
   return {
-    edges: new Set(graph.edges.map((e) => e.origin?.id ?? e.id)),
-    waypoints: plan.waypoints ?? new Map(),
-    ...(plan.labels !== undefined ? { labels: plan.labels } : {}),
-    ...(plan.ports !== undefined ? { ports: plan.ports } : {}),
+    edges,
+    labelIds,
+    waypoints: drawn(plan.waypoints ?? new Map()),
+    ...(plan.labels !== undefined ? { labels: drawn(plan.labels) } : {}),
+    ...(plan.ports !== undefined ? { ports: drawn(plan.ports) } : {}),
   };
 }
 
@@ -69,13 +83,14 @@ export function routeWrites(scene: RoutedScene, routes: LayoutRoutes): Map<strin
     if (from !== edge.from || to !== edge.to) next = { ...next, from, to };
     if (next !== edge) out.set(id, withTrait(node.data, next));
   }
-  // The first label on an edge is the one `buildGraph` left room for.
+  // Callers supplying routes directly can omit label ids to use scene order.
   const stationed = new Set<string>();
   for (const node of scene.renderOrderNodes()) {
     const label = diagramLabelOf(node);
     const deps = node.dependsOn;
     if (label === null || !Array.isArray(deps) || deps.length !== 1 || !owned.has(deps[0]!)) continue;
     if (!labelFollowsLayout(label.at) || stationed.has(deps[0]!)) continue;
+    if (routes.labelIds !== undefined && routes.labelIds.get(deps[0]!) !== node.id) continue;
     stationed.add(deps[0]!);
     const near = routes.labels?.get(deps[0]!);
     const at: DiagramLabel['at'] = near === undefined ? 'mid' : { near, laidOut: true };

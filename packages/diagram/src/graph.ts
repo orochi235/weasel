@@ -87,6 +87,10 @@ export interface GraphEdge {
    *  from the wire (`DiagramLabel.offset`). `layered` sets the label beside
    *  its wire in a rank of its own. */
   label?: EdgeLabelRoom;
+  /** The scene label the room was measured for. */
+  labelId?: string;
+  /** At least one endpoint was ranked against a region containing it. */
+  regionEndpoint?: true;
   /** Where its route runs now, from `from` to `to`. `layered` starts each
    *  placeholder where the route already crosses that rank, so a re-run keeps
    *  the order the last one settled on. */
@@ -156,7 +160,7 @@ export function buildGraph<TPose>(
   const candidates: GraphEdge[] = [];
   const clusterNodes: { id: string; members: readonly string[]; inset: ClusterInset; minWidth?: number; reorders?: boolean }[] = [];
   const routed = new Set<string>();
-  const rooms = new Map<string, EdgeLabelRoom>();
+  const rooms = new Map<string, { id: string; room: EdgeLabelRoom }>();
   const items = [...source()];
   const outer = outermostRegions(items);
   const childrenOf = new Map<string, string[]>();
@@ -177,6 +181,7 @@ export function buildGraph<TPose>(
           id: node.id,
           from: from ?? deps[0]!,
           to: to ?? deps[1]!,
+          ...(from !== undefined || to !== undefined ? { regionEndpoint: true } : {}),
           ...(edge.from.port !== undefined && !layoutOwnsPort(edge.from) && from === undefined ? { fromPort: edge.from.port } : {}),
           ...(edge.to.port !== undefined && !layoutOwnsPort(edge.to) && to === undefined ? { toPort: edge.to.port } : {}),
           ...(edge.waypoints !== undefined && edge.waypoints.length > 0 ? { waypoints: edge.waypoints } : {}),
@@ -191,7 +196,7 @@ export function buildGraph<TPose>(
       const deps = node.dependsOn;
       if (Array.isArray(deps) && deps.length === 1 && labelFollowsLayout(label.at) && !rooms.has(deps[0]!)) {
         const { width, height } = frame.box(pose);
-        rooms.set(deps[0]!, { width, height, ...(label.offset ? { offset: label.offset } : {}) });
+        rooms.set(deps[0]!, { id: node.id, room: { width, height, ...(label.offset ? { offset: label.offset } : {}) } });
       }
       continue;
     }
@@ -246,7 +251,7 @@ export function buildGraph<TPose>(
   // wire goes, and the label goes with it.
   const roomed = candidates.map((e) => {
     const room = rooms.get(e.id);
-    return room !== undefined && routed.has(e.id) ? { ...e, label: room } : e;
+    return room !== undefined && routed.has(e.id) ? { ...e, label: room.room, labelId: room.id } : e;
   });
   return graphOf(nodes, expandClusterEdges(roomed.filter((e) => known(e.from) && known(e.to)), live), live);
 }
