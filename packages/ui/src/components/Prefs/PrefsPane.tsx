@@ -241,7 +241,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
       rootAttrs={{ ...selectionAttrs(path, ctx), 'data-pref-bar': '' }}
       label={group.name === '' ? undefined : group.name}
     >
-      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => selectionAttrs(at, ctx, leaf) })}
+      {barNodeChildren(nodes, { cells, attrs: (at, leaf) => selectionAttrs(at, ctx, leaf), disabledAt: (at) => ctx.heldOff?.has(at) === true })}
     </Bar>
   );
 }

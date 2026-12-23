@@ -74,6 +74,9 @@ export interface WalkCtx {
   droppable?: boolean;
   /** Paths of the leaves, fields, and groups a failed `enableIf` disables. */
   disabled?: ReadonlySet<string>;
+  /** Of `disabled`, what the schema's own conditions disable: a group here is held with everything under it, where one
+   *  the form's owner named (`disabledPaths`) only dims its name. */
+  heldOff?: ReadonlySet<string>;
   /** Paths of the actions whose `activeIf` holds. */
   active?: ReadonlySet<string>;
   /** Paths of the leaves, fields, and groups a failed `showIf` hides, in a form that draws them marked. */
