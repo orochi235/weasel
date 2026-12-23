@@ -41,8 +41,7 @@ async function restrictedIn(file: string): Promise<unknown[]> {
 describe('where a raw pointer end is allowed', () => {
   const selector = RAW_POINTER_END[0]!.selector;
   it.each([
-    'packages/gestures/src/ui/pointerEnd.ts',
-    'packages/gestures/src/ui/heldPointers.ts',
+    'packages/gestures/src/ui/releaseListeners.ts',
     'packages/routing/src/interactions/pointerSession/pointerSession.ts',
     'packages/ui/src/components/Segmented/segmentSweep.tsx',
     'packages/ui/src/components/Slider/Slider.test.tsx',

@@ -401,9 +401,10 @@ export default [
     },
   },
   {
-    /** What following a press is built from: each compares `pointerId` itself. */
+    /** What following a press is built from: each compares `pointerId` itself, or hands every release to a caller
+     *  that does (`releaseListeners`, for `onPointerEnd` and `heldPointers`). */
     files: [
-      'packages/gestures/src/ui/pointerEnd.ts', 'packages/gestures/src/ui/heldPointers.ts',
+      'packages/gestures/src/ui/releaseListeners.ts',
       'packages/routing/src/interactions/pointerSession/pointerSession.ts',
     ],
     rules: {
