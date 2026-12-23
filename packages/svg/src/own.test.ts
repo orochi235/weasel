@@ -100,7 +100,7 @@ const INHERITED_SAMPLES: Readonly<Record<keyof typeof UNREAD_INHERITED, KeySampl
   'paint-order': { changes: ['stroke', 'markers stroke fill'], same: ['normal', 'fill', 'fill stroke markers', 'fill markers stroke'], given: { fill: 'red', stroke: 'blue' } },
   'color-interpolation': word('linearRGB', 'sRGB', 'auto'), 'image-rendering': { changes: ['pixelated', 'optimizeSpeed'], same: ['auto', 'optimizeQuality'] },
   'word-spacing': { changes: ['3px'], same: ['normal', '0', '0px'] }, 'font-stretch': word('condensed', 'normal', '100%'), 'font-size-adjust': word('0.5', 'none'),
-  'font-kerning': word('none-at-all', 'auto', 'normal'), 'kerning': word('2', 'auto', '0'), 'font-feature-settings': word('\'liga\' 0', 'normal'),
+  'font-kerning': word('none-at-all', 'auto', 'normal'), 'kerning': { changes: ['2', '0'], same: ['auto'] }, 'font-feature-settings': word('\'liga\' 0', 'normal'),
   'font-variation-settings': word('\'wght\' 300', 'normal'), 'font-variant-ligatures': word('no-common-ligatures', 'normal'), 'font-variant-numeric': word('oldstyle-nums', 'normal'),
   'font-variant-east-asian': word('ruby', 'normal'), 'font-variant-alternates': word('historical-forms', 'normal'), 'font-variant-position': word('sub', 'normal'),
   'text-shadow': word('1px 1px red', 'none'), 'writing-mode': word('vertical-rl', 'horizontal-tb', 'lr-tb'), 'glyph-orientation-horizontal': word('90deg', '0deg', '0'),

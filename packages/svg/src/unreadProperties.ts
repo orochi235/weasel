@@ -51,7 +51,7 @@ export const UNREAD_INHERITED = {
   'font-stretch': { on: TEXT, lost: 'font-stretch is not read; text is set at its font\'s normal width', unless: oneOf('100%') },
   'font-size-adjust': { on: TEXT, lost: 'font-size-adjust is not read; text is set at its font-size' },
   'font-kerning': face('font-kerning'),
-  'kerning': { on: TEXT, lost: 'kerning is not read; letters are set at the font\'s own spacing', unless: isZero },
+  'kerning': { on: TEXT, lost: 'kerning is not read; letters are set at the font\'s own spacing' },
   'font-feature-settings': face('font-feature-settings'),
   'font-variation-settings': face('font-variation-settings'),
   'font-variant-ligatures': face('font-variant-ligatures'),
