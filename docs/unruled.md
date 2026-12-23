@@ -7056,3 +7056,9 @@ Calls the lanes made without a ruling:
   Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
 - 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
   Duplicate, now disabled with `Locked`, does not.
+
+## Audit scour fix 1205 (2026-12-23): path-tools' constraint links and marks
+
+- 2026-12-23 (the fixer's call): an edit that would renumber or drop a locked constraint link is refused, as a lock
+  refuses any other write to the node. Writing the renumbering past the lock was the alternative
+  (`path-tools.constraintLinks~b1` D25).

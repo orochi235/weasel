@@ -16,6 +16,7 @@
 import {
   constrainPathsEdit,
   constraintAnchors,
+  constraintFitsPaths,
   pathAnchorPoints,
   unsatisfiedPathConstraints,
   type ConstraintPoint,
@@ -156,7 +157,8 @@ export interface LinkedEdit {
  * other nodes and links that change with it. `own`, when given, stands in for
  * the edited node's constraints, and the other nodes give way to the edit as
  * they do to a whole-node transform. Undefined when no link reaches it; null
- * when the constraints cannot hold.
+ * when the constraints cannot hold, or when the edit would renumber or drop a
+ * locked link, which cannot be written.
  */
 export function finishLinkedEdit(
   ctx: PathEditFinishCtx,
@@ -192,14 +194,16 @@ export function finishLinkedEdit(
       others.push({ id: nodes[k], path: item.path, ...(changed ? { data: { constraints: item.constraints } } : {}) });
     }
   });
-  done.links.forEach((l, k) => {
+  for (const [k, { constraint }] of done.links.entries()) {
     const link = links[k];
-    if (ctx.locked?.(link.id)) return;
-    if (!l.constraint) others.push({ id: link.id, remove: true });
-    else if (!deepEqual(l.constraint, link.constraint)) {
-      others.push({ id: link.id, data: { constraintLink: l.constraint } });
+    if (constraint && deepEqual(constraint, link.constraint)) continue;
+    if (ctx.locked?.(link.id)) {
+      // One that named nothing its paths have loses nothing to the edit.
+      if (constraintFitsPaths(link.nodes.map((n) => ctx.path(n)!), link.constraint)) return null;
+      continue;
     }
-  });
+    others.push(constraint ? { id: link.id, data: { constraintLink: constraint } } : { id: link.id, remove: true });
+  }
   const had = own ?? constraintsOf(ctx.node(ctx.id)?.data);
   const [first] = done.items;
   return { path: first.path, constraints: deepEqual(had, first.constraints) ? had : first.constraints, others };
