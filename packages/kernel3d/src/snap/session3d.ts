@@ -1,5 +1,5 @@
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
-import { nearestOnFlat, resolveSnap, type Flat } from '@weasel-js/geom/nd';
+import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
   add, cross, dot, len, normalize, scale, sub, type Vec3,
 } from '@weasel-js/geom/3d';
@@ -88,26 +88,27 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
         ? { at: [0, 0, 0], dirs: [tuple(frame.along)] }
         : inputFlat3d(req.constrain, mods.constrain, basis, delta0, origin ? sub(origin, anchor) : ZERO);
       const probes = frame.probes(anchor);
-      let delta: Vec3;
+      const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
+      const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
+      const resolve = (kept: readonly GatheredCandidate<Vec3>[]) => resolveSnap({
+        probes: at,
+        input,
+        delta0: tuple(delta0),
+        candidates: kept,
+        toScreen: (w) => {
+          const s = projectThrough(vec3Of(w), lens.viewProjection, lens.rect);
+          return s ? [s.x, s.y] : [NaN, NaN];
+        },
+      });
+      // Where the input holds the move with nothing to snap to; the resolver measures reach from there.
+      let delta = vec3Of(resolve([]).delta);
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
       if (mods.suspend) {
-        delta = vec3Of(nearestOnFlat(input, tuple(delta0)));
         store.set([]);
         store.setHeld(false);
       } else {
-        const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
-        const lens = { viewProjection: viewProjectionOf(vp), rect: rectOf(vp) };
-        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, delta0, lens, origin, input), (kept) => resolveSnap({
-          probes: at,
-          input,
-          delta0: tuple(delta0),
-          candidates: kept,
-          toScreen: (w) => {
-            const s = projectThrough(vec3Of(w), lens.viewProjection, lens.rect);
-            return s ? [s.x, s.y] : [NaN, NaN];
-          },
-        }), vec3Of);
+        const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, delta, lens, origin, input), resolve, vec3Of);
         delta = vec3Of(res.delta);
         held = res.members.length > 0;
         met = res.members;
@@ -212,11 +213,9 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Sessio
 
 function candidatesOf<TData, TLayer extends string>(
   inputs: Session3dInputs<TData, TLayer>, offering: Offering, sources: readonly SnapSource<Vec3>[], probes: readonly SnapProbeAt<Vec3>[],
-  delta0: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat,
+  held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat,
 ): GatheredCandidate<Vec3>[] {
   const { req } = inputs;
-  // Gathered around where the input holds the move, as the resolver measures reach from there.
-  const held = vec3Of(nearestOnFlat(input, tuple(delta0)));
   const shifted = probes.map((q) => ({ ...q, at: add(q.at, held) }));
   const dirs = input.dirs.map(vec3Of);
   const found = gatherSnapCandidates(sources, shifted, (_source, offered, reachPx) => ({

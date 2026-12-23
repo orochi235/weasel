@@ -327,6 +327,18 @@ describe('createSnap3dDep: a move along a line its camera looks down', () => {
   });
 });
 
+describe('createSnap3dDep: a point gesture', () => {
+  it('lands a constrained point where it does with nothing to snap to while snapping is suspended', () => {
+    const { world } = worldOf([], viewport(createCamera({ distance: 12, pitch: 0.2, yaw: 0.7 })));
+    const press = { x: 400, y: 350 };
+    for (const constrain of ['axis', { step: 0.3 }] as const) {
+      const land = (suspend: boolean) => createSnap3dDep(world, { sources: [] })
+        .begin({ gesture: 'point', press, constrain }).at({ x: 520, y: 390 }, { suspend, constrain: true }).point;
+      expect(land(true)).toEqual(land(false));
+    }
+  });
+});
+
 describe('createSnap3dDep: a 3D insert', () => {
   it('mints a footprint whose corners are the ground grid points the drag snapped to', () => {
     const { world } = worldOf([]);
