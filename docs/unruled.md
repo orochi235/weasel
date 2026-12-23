@@ -6927,3 +6927,6 @@ Calls the lanes made without a ruling:
   5px, 8px, and 12px run from 3px to 18px; a step finer than it writes is still the low end. Where fewer than two amounts
   it writes fit on the track, the scale draws its fields alone. Raising the four-place cap was the alternative, and the
   fields would not have shown it.
+- 2026-12-23 (the fixer's call): `Slider` thumbs at one place on the track, to the pixel, share the topmost one's hit area
+  evenly in list order along the track, for a press and a right-click alike; one press used to reach only the last. Partly
+  overlapping thumbs keep the parts they show. The focused thumb now draws over the rest.
