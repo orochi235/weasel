@@ -42,15 +42,15 @@ A run is kept only when all of these hold; anything else runs as it would withou
 | A form for this run | A function form answers a `PrefGroup`, not `null`, for the params the run resolved. | Asked at the commit, with the params the gesture resolved. |
 | Something to replay | Nothing more: the keeper reruns it with new params. | The handle has `onEnd` and `replay`. |
 | A history | The scope's `history` dep is present. | The same, read at the press. |
-| One entry | The run pushed exactly one entry, later pushes coalescing into it, and changed the history no other way. Its result is not `'pass'`. | `onEnd` was called with `'commit'`, and what `start`, `onMove`, and `onEnd` pushed between them is one entry. |
+| One entry | The run pushed exactly one entry, later pushes coalescing into it, and changed the history no other way. Its result is not `'pass'`. | `onEnd` was called with `'commit'`, and what `start`, `onMove`, `onWheel`, and `onEnd` pushed between them is one entry. |
 | Not an adjustment | It is not running inside a rerun. | The same. |
 
 - **Sealed first.** Before a kept-eligible run, the keeper seals the stack it watches, so the run's entry stands
   alone rather than coalescing into the one before it.
 - **A journal.** While a journal is open on the history, the entry is counted on the journal, the stack edits land
   on then (`editStackOf`).
-- **Edits that are not the gesture's.** An edit made during a drag outside its own `start`, `onMove`, or `onEnd`,
-  such as a command run mid-drag, leaves the watch unclean, and the drag is not kept.
+- **Edits that are not the gesture's.** An edit made during a drag outside its own `start`, `onMove`, `onWheel`, or
+  `onEnd`, such as a command run mid-drag, leaves the watch unclean, and the drag is not kept.
 - **Gesture or control.** An ongoing run whose `InvocationCtx.params` is set at `start` was driven by a control
   through `ActionsRegistry.begin` (a slider), not by a gesture. Its params are the last update's, whole; a
   gesture's are its binding's `opts.params`. The difference also decides whether a tool switch ends it
@@ -68,9 +68,9 @@ A run is kept only when all of these hold; anything else runs as it would withou
 
 The params read are the run's resolved params: every tuning's, root first and those marked `under` first, with
 what the run was handed laid over them (an immediate run's `trigger` or binding params; a gesture's binding
-params; a control's last update). A gesture's are read at its release, before `onEnd` runs, so a commit that moves a
-setting on for the next run does not change them. For a gesture, what its handle's `params()` answers at the end is laid over
-those: params the commit took from what it edited rather than from its binding.
+params; a control's last update). A gesture's are read at its release, before `onEnd` runs, so a commit that moves
+a setting on for the next run does not change them. What its handle's `params()` answers once it has ended is laid
+over those: params the commit took from what it edited rather than from its binding.
 
 A tuning's `form` is merged into the action's own: the tuning's leaves first, then the action's, an action leaf
 replacing the tuning's under the same key, and the action's `name` winning where it names itself. A tuning form

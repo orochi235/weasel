@@ -106,4 +106,16 @@ describe('adjusting a gesture', () => {
     node.lastOperation.adjust({ by: 5 });
     expect(replayed).toEqual([{ by: 5, seed: 3 }]);
   });
+
+  it('holds one whose entry its own wheel hook pushed, which still claims the wheel', () => {
+    const { node, registry, grow, send } = setup();
+    const zoom = vi.fn();
+    registry.register({ id: 'zoom', label: 'Zoom', defaultBinding: { kind: 'wheel' }, invoker: { timing: 'immediate', run: zoom } });
+    registry.register(heldGrow(grow, {}, { onWheel: () => { grow(2); return true; }, onEnd: () => {} }));
+    send({ kind: 'keyHeld', phase: 'down', key: 'k' });
+    send({ kind: 'wheel', deltaX: 0, deltaY: 1 });
+    send({ kind: 'keyHeld', phase: 'up', key: 'k' });
+    expect(node.lastOperation.get()?.id).toBe('grow');
+    expect(zoom).not.toHaveBeenCalled();
+  });
 });

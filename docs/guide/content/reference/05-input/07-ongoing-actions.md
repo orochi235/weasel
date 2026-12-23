@@ -188,7 +188,7 @@ kit's transform actions follow this rule:
 
 **`replay` and the last operation.** A handle with `onEnd` and `replay`, run where there is history, becomes the
 last operation when its `onEnd('commit')` leaves exactly one history entry; only an edit made inside its own
-`start`, `onMove`, or `onEnd` counts. The keeper undoes that entry, restores the selection the gesture started on,
+`start`, `onMove`, `onWheel`, or `onEnd` counts. The keeper undoes that entry, restores the selection the gesture started on,
 and calls `replay(params)`, which may run any number of times. Recompute the commit from what the gesture
 recorded (its start state, the pointer as it ended or every move, the modifiers held), never the live pointer, and
 commit one entry as `onEnd` did. A gesture that cannot be recomputed faithfully leaves `replay` out, and its action

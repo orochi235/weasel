@@ -1,6 +1,6 @@
 import type { OngoingHandle } from './invoker';
 
-type Hooks = Partial<Pick<OngoingHandle, 'onMove' | 'onEnd'>>;
+type Hooks = Partial<Pick<OngoingHandle, 'onMove' | 'onEnd' | 'onWheel'>>;
 
 /** `handle` with the hooks in `over` replaced where it has them, every other member read live from it and each method
  *  called on `handle` itself: a copy would split the state of a handle that keeps it on `this`, and drop a class
