@@ -387,7 +387,7 @@ export function expandClusterEdges(
       ...(toCluster === undefined && e.toPort !== undefined ? { toPort: e.toPort } : {}),
       ...(e.label !== undefined ? { label: e.label } : {}),
       ...(e.labelId !== undefined ? { labelId: e.labelId } : {}),
-      ...(e.regionEndpoint ? { regionEndpoint: true } : {}),
+      ...(e.regionEndpoint ? { regionEndpoint: true as const } : {}),
       ...(e.waypoints !== undefined ? { waypoints: e.waypoints } : {}),
       ...(e.authored ? { authored: true } : {}),
     };

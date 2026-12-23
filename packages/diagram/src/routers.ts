@@ -38,7 +38,8 @@ export const straight = <P = Vec2>(req: RouteRequest<P>): readonly P[] => [req.f
 export const orthogonal: Router = (req) => {
   const stops = [req.from.point, ...req.waypoints, req.to.point];
   const first = stops.findIndex((p) => !samePoint(p, req.from.point));
-  const last = stops.findLastIndex((p) => !samePoint(p, req.to.point)) + 1;
+  let last = stops.length - 1;
+  while (last > 0 && samePoint(stops[last - 1]!, req.to.point)) last--;
   const out: Vec2[] = [stops[0]!];
   for (let i = 1; i < stops.length; i++) {
     const a = stops[i - 1]!, b = stops[i]!;
@@ -48,7 +49,9 @@ export const orthogonal: Router = (req) => {
     }
     const from = i === first ? facingAxis(req.from.normal) : null;
     const to = i === last ? facingAxis(req.to.normal) : null;
-    const prev = out.findLast((p) => !samePoint(p, a)) ?? null;
+    let j = out.length - 2;
+    while (j >= 0 && samePoint(out[j]!, a)) j--;
+    const prev = out[j] ?? null;
     const leaveHorizontal = i === first ? from?.axis !== 'y' : prev?.y === a.y;
     const arriveHorizontal = to === null ? !leaveHorizontal : to.axis === 'x';
     const leg = orthogonalLeg(a, b, leaveHorizontal, arriveHorizontal, prev);

@@ -97,7 +97,7 @@ describe('createReorderAction with the insertion bar', () => {
     ['slide', IDENTITY_POSE_COMPOSITION, false],
   ] as const)('moves a carried frame and its child once with the %s preview', (show, composition, framed) => {
     const nested = createScene<unknown, 'main', RectPose>({ composition, systemLayers: [{ id: 'main' }] });
-    const parent = { ...box(0, 0), rotation: Math.PI / 2 };
+    const parent: RectPose = { ...box(0, 0), rotation: Math.PI / 2 };
     const item = box(5, 10);
     const child = box(10, 15);
     nested.add({ id: 'parent' as never, kind: 'mark', layer: 'main', pose: parent, data: {} });
@@ -263,7 +263,7 @@ describe('createReorderAction sliding the others', () => {
 
   it('clears the slide preview when the commit updates the scene synchronously', () => {
     const commit = vi.fn(() => {
-      scene.update('b' as never, { pose: box(0, 1) });
+      scene.setPose('b' as never, box(0, 1));
     });
     const { scene, handle, at } = press('a', commit);
     handle.onMove!(at(45));
