@@ -35,7 +35,9 @@ import { createUiOngoing } from './uiOngoing';
 import { bindsInKeymap, explain, firesInKeymap, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
-import type { Ranking, Walked } from './ranking';
+import { ruleCtxOf, type Ranking, type Walked } from './ranking';
+import { createActionDeps } from '../actions/buildDeps';
+import type { PressScope } from '../actions/pressScope';
 import type { Refusal } from '../actions/refusal';
 
 import type { CancelAllOptions, Dispatcher, DispatcherContext } from './dispatcherApi';
@@ -49,6 +51,12 @@ export { createDispatchTrace, createTraceRing } from './dispatchTrace';
 export type { DispatchTrace, ModeSwitchLogEntry, TraceLogEntry, TraceRing } from './dispatchTrace';
 export { multiTouchGestureId, pointerGestureId } from './gestureIds';
 export { filterEligible, preferContextual } from './ranking';
+
+/** `ctx`'s view as an action it started asks it again later: `ctx` answers its deps and rules live. */
+const scopeOf = (ctx: DispatcherContext): PressScope => ({
+  depsOf: (action) => createActionDeps(action, ctx.depRegistry),
+  ruleCtx: () => ruleCtxOf(ctx),
+});
 
 /** One walk of an input's candidates: the whole input's, or one keymap pass's. */
 interface Pass {
@@ -103,30 +111,26 @@ export function createDispatcher(opts?: {
 
   const uiOngoing = createUiOngoing(inFlight, notify, opts?.getAction);
 
-  // The view the input being handled landed in. Set per `handleInput`, so a
-  // pump of an in-flight gesture reports the view it is pinned to.
-  let routedView: string | null | undefined;
-  let routedApple = false;
-  let routedToLocal: DispatcherContext['toLocal'];
+  // The context of the input being handled. Set per `handleInput`, so a pump
+  // of an in-flight gesture reports the view it is pinned to.
+  let routed: DispatcherContext | undefined;
 
   const run: GestureRun = {
-    inFlight, facts, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, opened: new Map(),
-    endings: 0,
+    inFlight, facts, viewId: () => routed?.viewId, apple: () => routed?.apple ?? false, toLocal: () => routed?.toLocal,
+    scope: () => (routed ? scopeOf(routed) : undefined), opened: new Map(), endings: 0,
   };
-  const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
-    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed);
+  const invoking = (event: InputEvent, under?: KeymapRouted): Attempt =>
+    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, under);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
   function handleInput(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
-    const outer = [routedView, routedApple, routedToLocal] as const;
-    routedView = ctx.viewId;
-    routedApple = ctx.apple;
-    routedToLocal = ctx.toLocal;
+    const outer = routed;
+    routed = ctx;
     try {
       return handleRouted(event, ctx);
     } finally {
-      [routedView, routedApple, routedToLocal] = outer;
+      routed = outer;
     }
   }
 

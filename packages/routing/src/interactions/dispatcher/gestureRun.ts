@@ -7,6 +7,7 @@ import type { ActionDeps, DragSample, InvocationCtx, OngoingHandle } from '../ac
 import { resolveParams } from '../actions/invoker';
 import { bindingOptionsOf } from '../actions/binding';
 import { platformRoleKeys, roleKeysOf } from '../actions/modifierRoles';
+import { withPressScope, type PressScope } from '../actions/pressScope';
 import type { DispatcherContext, KeyReach } from './dispatcherApi';
 import type { GestureFactsStore } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
@@ -27,6 +28,8 @@ export interface GestureRun {
   /** The view the input being handled landed in, so a pump of an in-flight
    *  gesture reports the view it is pinned to. */
   viewId(): string | null | undefined;
+  /** The deps and rule context of the view the input being handled was routed to, answered live. */
+  scope(): PressScope | undefined;
   /** Whether `'mod'` is Cmd, for the input being handled. */
   apple(): boolean;
   /** The host's client-to-surface mapping, for the input being handled. */
@@ -292,7 +295,7 @@ export function invokeAction(
     const roleKeys = roleKeysOf(action.modifierRoles, match.binding.opts?.roles);
     run.facts.begin(gestureId, event, roleKeys && platformRoleKeys(roleKeys, run.apple()));
     const { invoker } = action;
-    const pressCtx = ctxFor(run, event, deps, gestureId);
+    const pressCtx = withPressScope(ctxFor(run, event, deps, gestureId), run.scope());
     const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
     // A drag's alone: an action bound to the press itself starts there.
     const threshold = event.kind === 'pointerdown' && event.stage !== 'press'

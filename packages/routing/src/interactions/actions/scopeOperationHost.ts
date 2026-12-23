@@ -7,8 +7,8 @@ import type { Action } from './action';
 import { checkEnabled, checkEnabledCarrying } from './actionEnabled';
 import { createActionDeps } from './buildDeps';
 import type { DepName, DepRegistry } from './depRegistry';
-import type { ActionDeps, WorldPoint } from './invoker';
-import type { ImmediateParams } from '../dispatcher/inputFacts';
+import type { ActionDeps } from './invoker';
+import { pointOf, viewOf } from './runParams';
 import { eligibleNow } from '../dispatcher/ranking';
 import type { GestureWhere, LastOperationHost } from './lastOperation';
 import { bindKeeps, keepParams, tunedParams, type ActionTuning } from './tuning';
@@ -16,16 +16,6 @@ import { bindKeeps, keepParams, tunedParams, type ActionTuning } from './tuning'
 /** The deps an action is invoked with: its declared `requires`, as the dispatcher builds them. */
 export function depsFor(a: Action, r: DepRegistry | null): ActionDeps {
   return r ? createActionDeps(a, r) : {};
-}
-
-/** The world point a trigger's params carry, if any. */
-export function pointOf(params: Record<string, unknown> | undefined): WorldPoint | undefined {
-  return (params as ImmediateParams | undefined)?.world;
-}
-
-/** The view a trigger's params name, if any. */
-export function viewOf(params: Record<string, unknown> | undefined): string | null | undefined {
-  return (params as ImmediateParams | undefined)?.viewId;
 }
 
 /** Whether `a`'s `enabled` allows a run with `params`, at the point and in the view they carry, as the dispatcher asks it. */

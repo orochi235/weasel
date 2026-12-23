@@ -31,8 +31,9 @@ import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, t
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
-import { eligibleNow } from '../dispatcher/ranking';
-import { createScopeOperationHost, depsFor, enabledFor, pointOf, viewOf } from './scopeOperationHost';
+import { eligibleNow, inView } from '../dispatcher/ranking';
+import { createScopeOperationHost, depsFor, enabledFor } from './scopeOperationHost';
+import { pointOf, viewOf } from './runParams';
 
 /** @internal Provided by `<ActionsProvider>`, `<InputScope>` and `<Yoke>`. */
 export const ActionsContext = createContext<ActionsRegistry | null>(null);
@@ -94,7 +95,11 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     this.holding.add(a.id);
     try {
       const held = this.resolve(target);
-      return held ? this.tuned(holdingLive(a, held, () => this.resolve(target))) : undefined;
+      if (!held) return undefined;
+      return this.tuned(holdingLive(a, held, {
+        resolve: () => this.resolve(target),
+        scopeFor: (viewId) => ({ depsOf: (it) => depsFor(it, this.deps()), ruleCtx: () => inView(this.deps()?.get('ruleCtx')?.(), viewId) }),
+      }));
     } finally {
       this.holding.delete(a.id);
     }
