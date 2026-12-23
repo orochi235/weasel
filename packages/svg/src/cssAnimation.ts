@@ -16,6 +16,7 @@ import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransform
 import { transformOriginOf } from './cssTransformBox';
 import { dashesAlike, sameShape, smilKind, STACKS, type SmilValue } from './smilValues';
 import { attributeReader } from './attributeValue';
+import { dashSwitches } from './dashSwitch';
 
 type Warn = (message: string) => void;
 
@@ -101,7 +102,8 @@ function valuesMoved(el: Element, id: string, a: CssAnimation, prop: string, giv
   }
   const dashes = kind === 'dashes' ? dashesAlike(values, under) : { values, rest: under };
   const lerps = kind !== 'path' && sameShape(dashes.values);
-  return { target: `${id}.${prop}`, values: dashes.values, stops, rest: dashes.rest, lerps };
+  const switches = dashSwitches(kind === 'dashes' ? values : []);
+  return { target: `${id}.${prop}`, values: dashes.values, stops: stops.map((s, i) => (switches.has(i) ? { ...s, switches: true } : s)), rest: dashes.rest, lerps };
 }
 
 /** `transform`: every keyframe's list about the element's origin, as one target's numbers. */

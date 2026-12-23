@@ -13,6 +13,7 @@ import {
 } from './smilValues';
 import { underlyingValueOf } from './underlyingValue';
 import { attributeReader } from './attributeValue';
+import { dashSwitches, switchedHalfway } from './dashSwitch';
 import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
@@ -151,6 +152,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   // A turned motion holds its angle beside its point: a fixed one, or one a face writes.
   if (turn) values = values.map((v) => turned(v as number[], turn));
   // Of one length with the base too, so the rest the binder reads it as has the same shape.
+  const switches = dashSwitches(kind === 'dashes' ? values : []);
   if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
   const sums = adds.sum && !steps && kind !== 'path';
@@ -192,8 +194,9 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   }
   if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
   const held = values;
-  const keys = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
-  if (!keys) return null;
+  const paced = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
+  if (!paced) return null;
+  const keys = switchedHalfway(paced, switches);
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';

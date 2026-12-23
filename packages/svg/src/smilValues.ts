@@ -98,7 +98,8 @@ export const repeatedTo = (list: readonly number[], n: number): number[] => Arra
 /**
  * A dash track's values and rest as one shape, as CSS interpolates dashes: each pattern repeated out to the least
  * common multiple of their lengths, which draws the same dashes, and `none`, the empty list, as that many zeros, since
- * a pattern summing to 0 draws solid. Patterns whose multiple passes {@link DASH_LIMIT} keep their own lengths.
+ * a pattern summing to 0 draws solid. Nothing lies between `none` and a pattern, so a track turns from one to the
+ * other (`switchedHalfway`) rather than through what is between their numbers. Patterns whose multiple passes {@link DASH_LIMIT} keep their own lengths.
  */
 export function dashesAlike(values: SmilValue[], rest: SmilValue | null): { values: SmilValue[]; rest: SmilValue | null } {
   const lists = [...values, rest].filter((v): v is number[] => Array.isArray(v) && v.length > 0);

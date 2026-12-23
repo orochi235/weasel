@@ -15,7 +15,7 @@ describe('animated stroke values', () => {
       '<style>@keyframes k { from { stroke-dasharray: NONE } to { stroke-dasharray: 4 2 } } #p { animation: k 1s linear forwards }</style>'
       + '<path id="p" d="M0 0L9 0" stroke="#000"/>',
       'p.stroke-dasharray',
-    )).toEqual([[0, 0], [4, 2]]);
+    )).toEqual([[0, 0], [4, 2], [4, 2]]);
   });
 
   it('reads display none in any case as hidden', () => {
