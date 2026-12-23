@@ -1,27 +1,26 @@
 @import (reference) '../theme/seam.less';
 
-// The strip's own seam. windease positions and sizes it; this is only what it
-// looks like.
-.lk-split [data-affordance-kind='resize-x'] {
-  background: var(--wzl-border);
-}
+// The strip's own seam, a child of the strip: one in a windease container inside a pane is styled by its owner.
+// windease positions and sizes it; this is only what it looks like.
+.lk-split > .windease-affordance-hit {
+  > [data-affordance-kind='resize-x'] {
+    background: var(--wzl-border);
+    // Lit, the seam widens to 8px over the panes beside it (`seam-lit` in ../theme/seam.less).
+    .seam-lit(0 -2px);
+  }
 
-.lk-split .windease-affordance-hit:hover [data-affordance-kind='resize-x'],
-.lk-split .windease-affordance-hit:focus-visible [data-affordance-kind='resize-x'] {
-  background: var(--wzl-accent);
-}
+  &:hover > [data-affordance-kind='resize-x'],
+  &:focus-visible > [data-affordance-kind='resize-x'] {
+    background: var(--wzl-accent);
+  }
 
-// Lit, the seam widens to 8px over the panes beside it (`seam-lit` in ../theme/seam.less).
-.lk-split [data-affordance-kind='resize-x'] {
-  .seam-lit(0 -2px);
-}
+  &:hover > [data-affordance-kind='resize-x'] {
+    .seam-lit-on();
+  }
 
-.lk-split .windease-affordance-hit:hover [data-affordance-kind='resize-x'] {
-  .seam-lit-on();
-}
-
-.lk-split .windease-affordance-hit:focus-visible {
-  outline: none;
+  &:focus-visible {
+    .seam-focus();
+  }
 }
 
 // The strip sets the sidebar pane's width, so the pane can be asked how wide it
