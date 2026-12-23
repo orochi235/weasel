@@ -40,4 +40,17 @@ describe('createChangeBatch', () => {
     changes.changed();
     expect(announce).toHaveBeenCalledTimes(2);
   });
+
+  it('throws the batch\'s own error when announcing its partial change throws too', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const announceError = new Error('announce');
+    const changes = createChangeBatch(() => { throw announceError; });
+    expect(() => changes.batch(() => {
+      changes.changed();
+      throw new Error('stop');
+    })).toThrow('stop');
+    expect(logged).toHaveBeenCalledWith(expect.any(String), announceError);
+    logged.mockRestore();
+    expect(() => changes.batch(() => changes.changed())).toThrow('announce');
+  });
 });
