@@ -119,6 +119,8 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
    *  double click or long-press. Not `button`, which is
    *  the DOM's number, and events are often built by spreading a DOM one. */
   pointerButton?: PointerButton;
+  /** `PointerEvent.pointerType`. Absent on a synthesized press, whose pointer is unknown. */
+  pointerType?: string;
   /**
    * Which of the two dispatches this press produces. A physical pointerdown
    * is dispatched twice:

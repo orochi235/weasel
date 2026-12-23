@@ -38,7 +38,7 @@ handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and pas
 | `'keyHeld'` (`KeyHeldEvent`) | `keyHeld`, on `'down'` only | `key`, `code?`, `phase: 'down' | 'up'` |
 | `'wheel'` (`WheelEvent`) | `wheel` | `deltaX`, `deltaY`, `clientX`, `clientY`, `screen?`, `x?`, `y?`, `affordance?`, `bodyTarget?`, `bodyKind?` |
 | `'pinch'` (`PinchEvent`) | `pinch` | `scale`, `rotation`, then as `wheel` from `clientX` on |
-| `'pointerdown'` (`PointerDownEvent`) | `pointerDown` or `drag`, by `stage` | `pointerButton?`, `stage?`, `target?`, `x?`, `y?`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?`, `doubleClickBody?`, `pointerId?`, stylus fields |
+| `'pointerdown'` (`PointerDownEvent`) | `pointerDown` or `drag`, by `stage` | `pointerButton?`, `pointerType?`, `stage?`, `target?`, `x?`, `y?`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?`, `doubleClickBody?`, `pointerId?`, stylus fields |
 | `'click'` (`ClickEvent`) | `click` | `target?`, `x?`, `y?`, `clientX?`, `clientY?`, `pressX?`, `pressY?`, `affordance?`, `bodyTarget?`, `bodyKind?`, `doubleClickBody?` |
 | `'doubleclick'` (`DoubleClickEvent`) | `doubleClick` | As `click`, less `doubleClickBody` |
 | `'contextmenu'` (`ContextMenuEvent`) | `contextMenu` | `target?`, `x?`, `y?`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?` |

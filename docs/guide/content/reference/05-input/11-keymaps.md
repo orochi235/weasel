@@ -162,7 +162,7 @@ over every binding but the keymap's (`'none'`). The passes share one memo of var
 | A `key` whose `keyHeld` form the keymap would fire on | Left for that half, which takes it. |
 | A bare modifier, a Ctrl or Cmd chord, or Tab | Routes past the keymap and closes nothing: copy, paste, and focus keep working. |
 | Any other key the keymap does not bind | `'modal'`: swallowed, keymap stays open. `'cascade'`: tapped levels close and the key routes past the keymap. |
-| A press the keymap may yet take as a click, double click, long-press, or context menu | Held back, so no tool starts a drag on it. A secondary press counts only its context menu; a middle press, nothing. |
+| A press the keymap may yet take as a click, double click, long-press, or context menu | Held back, so no tool starts a drag on it. A mouse's primary press never counts a long-press, and counts a context menu only for a Ctrl-press on Apple. A secondary press counts only its context menu; a middle press, nothing. |
 | Any other pointer input | Routes past the keymap. A click, double click, long-press, context menu, multitouch, or a press something handled counts as input and closes tapped levels; a wheel does not. |
 
 Two exceptions keep a pointer stroke from counting: a click the keymap passes on that may be the first of a

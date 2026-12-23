@@ -154,6 +154,7 @@ export type {
 } from './recognizer/pointerRecognizer';
 export { pointerDownEvent } from './recognizer/samples';
 export type { PointerSample, PressSample } from './recognizer/samples';
+export { canLongPress } from './recognizer/longPressHold';
 export type { HeldPress, RecognizerClock } from './recognizer/longPressHold';
 export { createLongPressStore } from './longPress/pressState';
 export type { LongPressState, LongPressStore, PendingLongPress } from './longPress/pressState';
