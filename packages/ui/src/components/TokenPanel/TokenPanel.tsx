@@ -6,11 +6,12 @@ import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Unheld } from '../Disabled/Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
-import { itemsOf, rowRuns } from './items';
+import { type ItemKind, itemsOf, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
 import { Scale } from './Scale';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import { TokenControl } from './TokenControl';
+import { groupMark, useStillSections } from './useStillSections';
 import s from './TokenPanel.module.css';
 import {
   type OnTokenChange as OnChange,
@@ -74,6 +75,7 @@ const TokenRow = memo(
       <div
         className={s.row}
         role="group"
+        {...groupMark(token.group)}
         aria-label={token.name}
         data-overridden={token.overridden ? '' : undefined}
         data-unset={token.value === '' ? '' : undefined}
@@ -100,6 +102,7 @@ const TokenRow = memo(
     a.lead === b.lead &&
     a.leadHidden === b.leadHidden &&
     a.token.name === b.token.name &&
+    a.token.group === b.token.group &&
     a.token.type === b.token.type &&
     a.token.value === b.token.value &&
     a.token.overridden === b.token.overridden &&
@@ -127,7 +130,7 @@ function Family({
   const token = tokens[at] ?? null;
   const overridden = tokens.filter((t) => t.overridden);
   return (
-    <div className={s.family} role="group" aria-label={group}>
+    <div className={s.family} role="group" aria-label={group} {...groupMark(group)}>
       <span className={s.name} title={group}>
         {shortName(group, prefix)}
       </span>
@@ -177,6 +180,7 @@ function Section({
   tokens,
   familySize,
   scales,
+  kept,
   byGroup,
   prefix,
   onChange,
@@ -191,13 +195,15 @@ function Section({
   tokens: readonly TokenEntry[];
   familySize: number;
   scales?: Readonly<Record<string, TokenScale>>;
+  /** What the group being edited stays drawn in; see `itemsOf`. */
+  kept?: ReadonlyMap<string, ItemKind>;
   /** Every token in the panel, by group, for a scale whose steps other sections hold too. */
   byGroup: ReadonlyMap<string, readonly TokenEntry[]>;
   onChange: OnChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
   drag: ScaleDragCallbacks;
 }) {
-  const items = useMemo(() => itemsOf(tokens, familySize, scales), [tokens, familySize, scales]);
+  const items = useMemo(() => itemsOf(tokens, familySize, scales, kept), [tokens, familySize, scales, kept]);
   const runs = useMemo(() => rowRuns(items, prefix), [items, prefix]);
   const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map());
   const pick = useCallback((group: string, name: string | null) => {
@@ -289,16 +295,7 @@ function HeldTokenPanel({
 }: TokenPanelProps) {
   const [ownCollapsed, setOwnCollapsed] = useState<Partial<Record<TokenCategory, boolean>>>({});
   const closed = collapsed ?? ownCollapsed;
-  const byCategory = useMemo(() => {
-    const sections = new Map<TokenCategory, TokenEntry[]>();
-    for (const token of tokens) {
-      const category = categorize(token);
-      const section = sections.get(category);
-      if (section) section.push(token);
-      else sections.set(category, [token]);
-    }
-    return sections;
-  }, [tokens, categorize]);
+  const { sections, kinds, panel } = useStillSections({ tokens, categorize, familySize, scales });
   const byGroup = useMemo(() => {
     const groups = new Map<string, TokenEntry[]>();
     for (const token of tokens) {
@@ -315,9 +312,9 @@ function HeldTokenPanel({
   const drag = useMemo<ScaleDragCallbacks>(() => ({ onInput, onScaleInput, onCancel }), [onInput, onScaleInput, onCancel]);
 
   return (
-    <div className={[s.panel, className].filter(Boolean).join(' ')} data-held={held ? access.state : undefined}>
+    <div {...panel} className={[s.panel, className].filter(Boolean).join(' ')} data-held={held ? access.state : undefined}>
       {TOKEN_CATEGORIES.map(({ id, title }) => {
-        const inSection = byCategory.get(id);
+        const inSection = sections.get(id);
         if (!inSection) return null;
         const open = !closed[id];
         return (
@@ -333,6 +330,7 @@ function HeldTokenPanel({
             tokens={inSection}
             familySize={familySize}
             scales={scales}
+            kept={kinds}
             byGroup={byGroup}
             prefix={namePrefix}
             onChange={edits.onChange}

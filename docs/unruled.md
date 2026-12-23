@@ -6917,3 +6917,6 @@ Calls the lanes made without a ruling:
   long as its row is drawn, once the token has had it. A free-text weight field was the alternative.
 - 2026-12-23 (the fixer's call): retyping the text a `TokenPanel` number field shows commits the amount shown, so 1.23456,
   shown as 1.2346, becomes 1.2346. A field focused and left untouched still commits nothing.
+- 2026-12-23 (the fixer's call): while focus is in a `TokenPanel` group's rows, or its swatch family, each of the group's
+  tokens stays in the section and the arrangement it was drawn in, whatever its value or type now says, until focus leaves
+  them. A window that loses focus does not end this.

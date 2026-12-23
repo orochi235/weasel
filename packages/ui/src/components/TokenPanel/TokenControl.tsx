@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useMemo, useState } from 'react';
 import { useIsSSR } from 'react-aria';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { Input } from '../Input';
@@ -7,6 +7,7 @@ import { AmountField } from './AmountField';
 import { keepAlpha, toHex } from './color';
 import s from './TokenPanel.module.css';
 import { bezierPoints, splitUnit, type TokenEntry } from './tokenTypes';
+import { blurredWithWindow } from './useStillSections';
 
 const WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
 
@@ -42,18 +43,14 @@ function WeightSelect({ name, value, set }: { name: string; value: string; set: 
 /** The control a token's type edits it with. */
 export function TokenControl({ token, set }: { token: TokenEntry; set: (value: string) => void }) {
   const { name, type, value } = token;
-  const label = `${name} value`;
   const [textFocused, setTextFocused] = useState(false);
-  // Hydration has to draw what the server did, which has no canvas to convert with.
-  const parsedOnly = useIsSSR();
-  const hex = useMemo(() => (type === 'color' ? toHex(value, parsedOnly) : null), [type, value, parsedOnly]);
 
   if (type === 'dimension' || type === 'duration' || type === 'number') {
     const split = splitUnit(value);
     if (split && !textFocused) {
       return (
         <>
-          <AmountField label={label} value={split.amount} onChange={(amount) => set(`${amount}${split.unit}`)} />
+          <AmountField label={`${name} value`} value={split.amount} onChange={(amount) => set(`${amount}${split.unit}`)} />
           {split.unit ? <span className={s.unit}>{split.unit}</span> : null}
         </>
       );
@@ -62,18 +59,29 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
 
   if (type === 'fontWeight') return <WeightSelect key={name} name={name} value={value} set={set} />;
 
+  return <TextEditor token={token} set={set} onEditing={setTextFocused} />;
+}
+
+/** A token's value as text, with a curve or a swatch beside it, telling `onEditing` while focus is in it. */
+function TextEditor({ token, set, onEditing }: { token: TokenEntry; set: (value: string) => void; onEditing: (editing: boolean) => void }) {
+  const { name, type, value } = token;
+  // Hydration has to draw what the server did, which has no canvas to convert with.
+  const parsedOnly = useIsSSR();
+  const hex = useMemo(() => (type === 'color' ? toHex(value, parsedOnly) : null), [type, value, parsedOnly]);
   const points = type === 'cubicBezier' ? bezierPoints(value) : null;
+  // A focused input that is replaced sends no blur.
+  useLayoutEffect(() => () => onEditing(false), [onEditing]);
   return (
     <>
       {points ? <Curve points={points} label={`${name} curve`} /> : null}
       <Input
         className={s.field}
-        aria-label={label}
+        aria-label={`${name} value`}
         value={value}
         placeholder="unset"
         onChange={set}
-        onFocus={() => setTextFocused(true)}
-        onBlur={() => setTextFocused(false)}
+        onFocus={() => onEditing(true)}
+        onBlur={(event) => { if (!blurredWithWindow(event)) onEditing(false); }}
         leadingAdornment={
           type !== 'color' ? undefined : hex ? (
             <ColorInput name={name} hex={hex} set={(picked) => set(keepAlpha(picked, value))} />
