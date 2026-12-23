@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type PolygonPath, curveSpan, lengthAtAnchor, lengthTable, pathFromD, pathLengthTable, polygonFromPoints, polylineFromPoints,
-  resolveCorners, resolveCornersWithSources,
+  resolveCorners, resolveCornersWithSources, strokeHitTest,
 } from '@weasel-js/geom';
 import { type Polyline, extractPolylines } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
@@ -175,6 +175,36 @@ describe('windowPolylines', () => {
   });
 });
 
+describe('a trim inside a reversal the flattening keeps none of', () => {
+  const path = pathFromD('M0 0 Q11 0 10 0');
+  const { total, runs } = pathLengthTable(path);
+  const span = trimSpan(path, { start: 10.075 / total })!;
+
+  it('draws the straight piece between its two curve points', () => {
+    const [pl] = extractPolylines(path, { flattenTolerance: 1 });
+    expect(pl.points).toEqual([0, 0, 10, 0]);
+    const [{ polyline, dashPhase }] = windowSpan([{ ...pl, widths: Float32Array.of(2, 4) }], span, runs);
+    expect(polyline.points[0]).toBeCloseTo(10.075, 6);
+    expect(last(polyline)).toEqual([10, 0]);
+    expect(Array.from(polyline.widths!)).toEqual([4, 4]);
+    expect(dashPhase).toBe(10);
+  });
+
+  it('is hit where it draws', () => {
+    const hit = (x: number) => strokeHitTest(path, x, 0, 0.01, { flattenTolerance: 1, span });
+    expect([hit(10.04), hit(9.9)]).toEqual([true, false]);
+  });
+
+  it('draws the same piece where the window goes on into the next subpath', () => {
+    const two = pathFromD('M0 0 Q11 0 10 0 M20 0 L30 0');
+    const table = pathLengthTable(two);
+    const cut = trimSpan(two, { start: 10.075 / table.total })!;
+    const out = windowSpan(extractPolylines(two, { flattenTolerance: 1 }), cut, table.runs);
+    expect(out).toHaveLength(2);
+    expect(last(out[0].polyline)).toEqual([10, 0]);
+  });
+});
+
 describe('a trim through a loop the flattening keeps none of', () => {
   const LOOP = 'C0 .25 .25 .25 0 0';
 
@@ -183,7 +213,10 @@ describe('a trim through a loop the flattening keeps none of', () => {
     const { total } = pathLengthTable(path);
     const { runs } = windowPath(path, { start: 0, end: (200 + (total - 200) / 2) / total });
     expect(runs.map((r) => r.polyline.points)).toEqual([[0, 0, 100, 0]]);
-    expect(windowPath(path, { start: (200 + (total - 200) / 2) / total, end: 1 }).runs).toEqual([]);
+    const rest = windowPath(path, { start: (200 + (total - 200) / 2) / total, end: 1 }).runs;
+    expect(rest).toHaveLength(1);
+    expect(rest[0].polyline.points).toHaveLength(4);
+    expect(last(rest[0].polyline)).toEqual([0, 0]);
     const half = windowPath(path, { start: 0, end: 150 / total }).runs[0].polyline;
     expect(last(half)[0]).toBeCloseTo(50, 9);
   });

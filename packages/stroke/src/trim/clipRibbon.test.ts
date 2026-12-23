@@ -5,7 +5,7 @@
  * interpolated length passes the window too.
  */
 import { describe, expect, it } from 'vitest';
-import { PATH_L, PATH_M, pathFromD, pointAlongPath, type Path } from '@weasel-js/geom';
+import { PATH_L, PATH_M, pathFromD, pathLengthTable, pointAlongPath, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import { tessellateStroke } from '../tessellate/stroke';
@@ -53,15 +53,16 @@ function sampler(mesh: Mesh, keep?: Keep): (x: number, y: number) => boolean {
 
 /** The samples where the trimmed and the clipped ribbon disagree, its ends drawn as geometry
  *  for no length, a short one, and one longer than some windows. */
-function disagreements(path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets = { start: 0, end: 0 }): [number, number][] {
-  return [0, 1.5, 9].flatMap((seam) => disagreementsAt(path, stroke, trim, insets, seam));
+function disagreements(path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets = { start: 0, end: 0 }, flattenTolerance?: number): [number, number][] {
+  return [0, 1.5, 9].flatMap((seam) => disagreementsAt(path, stroke, trim, insets, seam, flattenTolerance));
 }
 
 function disagreementsAt(
-  path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets: { start: number; end: number }, seam: number,
+  path: Path, stroke: Stroke, trim: StrokeTrim | undefined, insets: { start: number; end: number }, seam: number, flattenTolerance?: number,
 ): [number, number][] {
-  const cpu = tessellateStroke(path, { ...stroke, trim }, { startInset: insets.start, endInset: insets.end });
-  const ribbon = clipRibbon(path, stroke, { startInset: insets.start, endInset: insets.end });
+  const opts = { startInset: insets.start, endInset: insets.end, flattenTolerance };
+  const cpu = tessellateStroke(path, { ...stroke, trim }, opts);
+  const ribbon = clipRibbon(path, stroke, opts);
   const win = clipWindow(ribbon, path, trim, seam);
   const a = ribbon.trim, ix = ribbon.mesh.indices;
   const keep: Keep = (t, w) => {
@@ -125,6 +126,24 @@ describe('a clipped ribbon draws what the trimmed one does', () => {
     for (const cap of ['butt', 'round'] as const) {
       for (const trim of [{}, { end: 0.4 }, { start: 0.1, end: 0.6 }, { start: 0.55 }]) {
         expect(disagreements(SQUARE, { ...BASE, cap }, trim), `${cap} ${JSON.stringify(trim)}`).toEqual([]);
+      }
+    }
+  });
+
+  it('inside a reversal the flattening keeps none of', () => {
+    const none = { start: 0, end: 0 };
+    for (const d of ['M 0 40 Q 44 40 40 40', 'M 0 40 Q 44 40 40 40 M 0 80 L 40 80', 'M 40 40 Q 36 40 80 40']) {
+      const path = pathFromD(d);
+      const { runs: [run], total } = pathLengthTable(path);
+      const start = run.points[0] === 0 ? 40.1 : 0.1;
+      const trim = { start: start / total, end: (start + 0.4) / total };
+      for (const cap of ['round', 'square'] as const) {
+        const stroke: Stroke = { ...BASE, cap };
+        expect(clipRibbon(path, stroke, { flattenTolerance: 5 }).subpaths[0].polyline.points, d).toHaveLength(4);
+        expect(tessellateStroke(path, { ...stroke, trim }, { flattenTolerance: 5 }).indices.length, d).toBeGreaterThan(0);
+        for (const t of [trim, { start: trim.start }, { end: trim.end }]) {
+          expect(disagreements(path, stroke, t, none, 5), `${d} ${cap} ${JSON.stringify(t)}`).toEqual([]);
+        }
       }
     }
   });

@@ -2,7 +2,7 @@
  * A path's outline walked as straight segments, in pen order: what
  * `strokeHitTest` tests each capsule of, whole or limited to a span.
  */
-import type { CurvePosition, CurveSpan } from './along/curvePosition';
+import { curveBefore, type CurvePosition, type CurveSpan } from './along/curvePosition';
 import { pathLengthTable } from './along/pathTable';
 import { DEFAULT_FLATTEN_TOLERANCE } from './flatten';
 import type { Path, PolygonPath, RectPath } from './path';
@@ -27,7 +27,7 @@ export function someSegment(
 ): boolean {
   if (path.kind === 'rect') return someRectEdge(path, span, visit);
   if (!span) return someFlatEdge(path, tolerance, visit);
-  if (span.from.run === span.to.run && !before(span.from, span.to)) return false;
+  if (span.from.run === span.to.run && !curveBefore(span.from, span.to)) return false;
   const o = originOf(path);
   const polylines = extractPolylines(path, { flattenTolerance: tolerance ?? DEFAULT_FLATTEN_TOLERANCE });
   const { runs } = pathLengthTable(path);
@@ -60,10 +60,6 @@ export function someSegment(
   }
   return false;
 }
-
-/** Whether `a` comes before `b` within one run. */
-const before = (a: CurvePosition, b: CurvePosition): boolean =>
-  a.segment < b.segment || (a.segment === b.segment && a.t < b.t);
 
 /** {@link someSegment} untrimmed, over the cached flattening, which skips the anchor bookkeeping a span needs. */
 function someFlatEdge(path: PolygonPath, tolerance: number | undefined, visit: SegmentVisit): boolean {
