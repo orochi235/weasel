@@ -1778,6 +1778,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
   each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
   take at most half the plot's room; past that, headings overlap rather than being cut.
+- 2026-12-23 (the fixer's call, scour fix 1155): a chart title wider than its box inside the padding is set smaller
+  until it fits, down to 1px, and is written whole on one line. It is not wrapped, cut, or ellipsized: in-place
+  editing starts from the drawn text, so a shortened one would be edited back into the spec.
+- 2026-12-23 (the fixer's call, scour fix 1155): an axis whose labels would overlap writes every second, third, …
+  label from the first, the least stride that parts them, and keeps every tick; no label is abbreviated. An xychart
+  insets its plot along x so the first and last written labels stay inside the chart's padding, as a gantt's timeline
+  already was; a gantt is now inset only as far as its end labels need, not as if they stood at the timeline's ends.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of

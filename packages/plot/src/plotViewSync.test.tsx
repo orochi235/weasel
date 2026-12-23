@@ -57,4 +57,14 @@ describe('usePlotPropsSync', () => {
     expect(barPose(scene)).toEqual(before);
     expect(scene.historyEntries().length).toBe(entries);
   });
+
+  it('keeps an edit when only the size changes, with the data prop left as it was', () => {
+    const { scene, hook } = mounted();
+    const edited = setXyValue(DATA, 0, 1, 9);
+    act(() => replacePlotData(scene, 'p', edited, { label: 'Edit value', measure }));
+    hook.rerender({ data: DATA, drawing: { width: 800, height: 300, measure } });
+    expect(plotRootOf(scene.get('p' as NodeId))!.data).toBe(edited);
+    const want = plotSpecs(edited, { id: 'p', box: { x: 0, y: 0, width: 800, height: 300 }, measure }).find((m) => m.id === 'p/bar:0:1')!;
+    expect(barPose(scene)).toEqual(want.pose);
+  });
 });
