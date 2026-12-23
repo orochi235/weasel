@@ -175,6 +175,31 @@ describe('multiPolygonToPath', () => {
   });
 });
 
+describe('multiPolygonToPath of polygons that overlap', () => {
+  const square = (x0: number, y0: number, x1: number, y1: number): Ring => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+  const turned = (ring: Ring): Ring => ring.slice().reverse();
+  const a = square(0, 0, 10, 10);
+  const b = turned(square(5, 0, 15, 10));
+
+  it.each([['one order', [[a], [b]]], ['the other', [[b], [a]]]] as [string, MultiPolygon][])('fills shells of opposite winding, in %s', (_name, mp) => {
+    const path = multiPolygonToPath(mp);
+    for (const x of [2, 7, 12]) expect(pathContainsPoint(path, x, 5)).toBe(true);
+    expect(pathContainsPoint(path, 17, 5)).toBe(false);
+  });
+
+  it("fills another polygon's hole where one covers it, and leaves the rest of it empty", () => {
+    const hole = square(2, 2, 8, 8);
+    for (const cover of [square(5, 4, 12, 6), turned(square(5, 4, 12, 6))]) {
+      for (const h of [hole, turned(hole)]) {
+        const path = multiPolygonToPath([[a, h], [cover]]);
+        expect(pathContainsPoint(path, 6, 5)).toBe(true);
+        expect(pathContainsPoint(path, 9, 5)).toBe(true);
+        expect(pathContainsPoint(path, 3, 5)).toBe(false);
+      }
+    }
+  });
+});
+
 describe('round-trip', () => {
   it('rect → MultiPolygon → PolygonPath preserves inside-ness', () => {
     const rect: RectPath = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 };

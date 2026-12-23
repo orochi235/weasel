@@ -4,7 +4,7 @@
  * does, into the region its ink covers.
  */
 import { clipper } from './clipper';
-import { multiPolygonToPath, type Pair } from './adapter';
+import { multiPolygonToPath, ringsAsDrawn, type Pair } from './adapter';
 import { bridge, type MeshEdge } from './meshOutline';
 import { coverageBoundary } from './coverageBoundary';
 import type { PolygonPath } from '../path';
@@ -19,7 +19,7 @@ export function ringsToPath(rings: readonly ArrayLike<number>[]): PolygonPath {
   const edges = ringEdges(rings);
   if (edges.length === 0) return multiPolygonToPath([]);
   const loops = coverageBoundary(edges);
-  if (loops !== null) return multiPolygonToPath(loops.map((loop) => [loop]));
+  if (loops !== null) return ringsAsDrawn(loops);
   const closed = rings.filter((ring) => ring.length >= 6).map(pairsOf);
   return multiPolygonToPath(closed.length === 0 ? [] : clipper.union([[bridge(closed)]]));
 }
