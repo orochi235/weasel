@@ -232,7 +232,7 @@ corner? }`: handles are points in the same space as the anchor, absent when the 
 | Function | Answers |
 |---|---|
 | `pathToAnchors(path)` | `{ anchors: PenAnchor[][]; closed: boolean[] }`, one list per subpath. A quadratic decodes to the cubic that traces the same curve. |
-| `anchorsToPath(anchors, closed, like?)` | The path back. A segment with neither handle is an `L`; with either, a `C`, a missing handle placed on its anchor. A closed subpath's last anchor sitting on its first is kept as its own: the straight closing edge after it is written as a `C` with its controls on its ends, which `pathToAnchors` reads as straight. Given `like`, the result keeps its fill rules and origin. |
+| `anchorsToPath(anchors, closed, like?)` | The path back. A segment with neither handle is an `L`; with either, a `C`, a missing handle placed on its anchor. A closed subpath's last anchor sitting on its first is kept as its own: the straight closing edge after it is written as a `C` with its controls on its ends, which `pathToAnchors` reads as straight where it has no length; any other closing `C` keeps its handles. Given `like`, the result keeps its fill rules and origin. |
 | `countPathAnchors(path)`, `isAnchorSmooth(a)` | How many anchors a path has (a rect has four), and whether an anchor's handles are collinear through it on opposite sides. |
 | `splitSubpaths(path)` | One path per subpath. `fillRule` carries over unchanged, so an even-odd hole becomes its own filled region. |
 | `splitByClosure(path)`, `hasOpenSubpath(path)` | `{ closed, open }`: the subpaths a `Z` closes and those left open, each `null` when empty; and whether any is open. |

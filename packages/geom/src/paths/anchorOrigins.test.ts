@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PATH_L } from '../commands';
 import type { PolygonPath } from '../path';
+import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
 import { deleteAnchorsAt, insertAnchorOnSegment, openSubpathAt, translateAnchorBy } from './anchorEdits';
 import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './anchorOrigins';
-import { anchorOriginsOf } from './anchorValues';
+import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
+import { pathFromD } from './pathFromD';
 import { reverseAnchors } from './nearestAnchor';
 
 /** Closed square, points 0..3 at its corners. */
@@ -154,5 +156,20 @@ describe('anchorOriginsOf', () => {
     const loop = new PathBuilder().moveTo(0, 0).curveTo(10, 0, 10, 10, 0, 10).curveTo(-5, 10, -5, 0, 0, 0).close().build();
     expect(origins(loop, (set) => translateAnchorBy(set, 1, 1, 0)))
       .toEqual([0, 1, 2].map((a) => ({ a, b: a, t: 0 })));
+  });
+});
+
+/** What each anchor of the edited path reads from a per-anchor array holding its own index. */
+function anchorsCarried(path: PolygonPath, edit: Parameters<typeof editAnchorSetTracked>[1]): number[] {
+  const tracked = editAnchorSetTracked(path, edit)!;
+  return remapAnchorValues(Array.from({ length: countPathAnchors(path) }, (_, i) => i), 1, path, tracked.path, tracked.origins);
+}
+
+describe('a closing curve drawn straight', () => {
+  it('keeps its endpoint and its value through an edit elsewhere', () => {
+    const drawn = pathFromD('M0 0 L20 0 L20 20 C20 20 0 0 0 0 Z');
+    const moved = editAnchorSetTracked(drawn, (set) => translateAnchorBy(set, 1, 5, 0))!.path;
+    expect([...moved.commands]).toEqual([...drawn.commands]);
+    expect(anchorsCarried(drawn, (set) => translateAnchorBy(set, 1, 5, 0))).toEqual([0, 1, 2, 3]);
   });
 });
