@@ -1,5 +1,6 @@
 import { mat3 } from '@weasel-js/geom';
 import { contentBox } from '../retain/contentBounds';
+import { retainStampFor } from '../retain/retainStamp';
 import { holdsRawFragShader } from '../paintedBounds';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { GpuDevice } from '../gpu/types';
@@ -133,19 +134,29 @@ describe('CustomPrograms re-registration', () => {
     expect(programs.epoch).toBe(epoch);
   });
 
-  it('invalidates retained output once a skipped program has a new source to compile', () => {
+  it('leaves a retained surface stale once a program it skipped has a new source to compile', () => {
     const programs = new CustomPrograms(countingDevice().gpu);
     registerProgram('fx', { glsl: { frag: 'BROKEN' } });
     expect(programs.ensure('fx')).toBeNull();
-    const epoch = programs.epoch;
-    registerProgram('other', { glsl: { frag: FRAG } });
     programs.refresh();
-    expect(programs.epoch).toBe(epoch);
+    const stamp = retainStampFor([programs.epoch]);
+    expect(retainStampFor([programs.epoch])).toEqual(stamp);
     registerProgram('fx', { glsl: { frag: FRAG } }, { replace: true });
     programs.refresh();
-    expect(programs.epoch).toBe(epoch + 1);
+    expect(retainStampFor([programs.epoch])).not.toEqual(stamp);
     expect(programs.ensure('fx')).not.toBeNull();
-    expect(programs.epoch).toBe(epoch + 1);
+  });
+
+  it('leaves a retained surface stale once a failed source compiles on an explicit retry', () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', { glsl: { frag: FRAG } });
+    state.lost = true;
+    expect(programs.ensure('fx')).toBeNull();
+    state.lost = false;
+    const stamp = retainStampFor([programs.epoch]);
+    programs.register('fx');
+    expect(retainStampFor([programs.epoch])).not.toEqual(stamp);
   });
 
   it('compiles nothing again for a program already built from its registered source', () => {
