@@ -21,27 +21,22 @@ session and just fucking do it that way", then "time how long it takes". The clo
   1160-b1, and the rest) or were dropped.
 - **Pushed** 2026-12-23 ~11:20 EST at 5cd25e20e7 (Mike: "tidy. push. keep landing fixes. pass the baton as necessary"). Tidied:
   every batch worktree and `batch/2026-12-23-*` branch removed; skulkr's `audit-scour-fix*` and `.spare-*` are its own, left alone.
-- **Batch 4** landed at ca16cc5870 (not pushed): 1171 diagram.offPage-b2, 1172 devtools.page.handlers-b2, 1173 editing.engine-b1.
-- **Batch 5** landed at 8d3b0fafbf (not pushed): 1174 ui.components.part4_3-b1, 1176 group-b1, 1177 text-dom.harness-b1.
-- **Batch 6** landed at 11e566a5e2 (not pushed): 1178 ui.components.TokenPanel.scale-b2, 1179 history-b1.
-- **Batch 7** landed at 57b14e84bc (not pushed): 1180 labkit.loupe.lens.chrome-b2-v, 1181 ui.components.Keycaps.legends-b1, 1182 forge.story-b1; recorded by `scour land --hand` at f33feed7de.
-- **Batch 8** landed at 45e34f77cb (not pushed): 1183 svg.part4_3-b2, 1185 ui.components.part5_1-b2; recorded at 8233d54806.
-- **Batch 9** landed at 333317b583 (not pushed): 1186 core.animation.pose-b2, 1187 core.animation.rig-b2, 1188 forge.vite.watch-b2, plus core's exports inventory listing 1187's new `StorePath`; recorded at c53f703c43.
-- **Batch 10** landed at cce575ad2d (not pushed): 1189 devtools.page.transport-b2, 1190 labkit.scene-b1, 1191 modes-b2, plus the inventory listing 1190's `SceneHistory`; recorded at bdaef99408. Batches 9 and 10 both went red on core's exports inventory, so 7d8a689ead runs `scripts/core-inventory.test.ts` in the fixers' verify.
-- **Batch 11** landed at ce5f98eba8 (not pushed): 1192 hud.menu.widget-b2, 1193 devtools.views.state-b1, 1195 theme.dtcg-b1; recorded at eac237264e. 1193 conflicted with `main` in `devtools/src/page/session.ts`. I kept `main`'s `refuse` with its `served()` guard and gave it 1193's optional `code`.
-- **Batch 12** landed at d03aa9cf87 (not pushed): 1194 labkit.controls.panelRows-b1, 1196 editing.actions.edit-b1, 1197 diagram.hops-b1; recorded at 4957e53cd5.
-- **Batch 13** landed at 8076185b19 (not pushed): 1198 ui.components.NumberField-b2, 1199 prefs-schema.scope-b1; recorded at 099bfb46cb.
+- **Batches 4–14** landed 11:35–15:55 EST (not pushed), 29 fixes, 1171 through 1202 less 1175 and 1184; the last is 466f1170ca,
+  recorded at 90bb510528. `git log --grep 'batch/2026-12-23-hand-'` lists them. Fixes made at the batch: core's exports inventory twice
+  (`StorePath` in 9, `SceneHistory` in 10), and 1193's merge with `main` in `devtools/src/page/session.ts` in 11 (`main`'s `refuse` and its
+  `served()` guard kept, given 1193's optional `code`). Since 7d8a689ead the fixers' verify runs `scripts/core-inventory.test.ts`.
 - **Left out of batch 8: 1184 ui.components.Bar-b2.** It conflicts with `main` in six Bar/Along files. Its `useBarReorder` drag rewrite (`unitAt`, `fold`, each unit's `center` and `turned`) overlaps changes `main` made meanwhile (`measure` answering null while a transform flattens the bar, `dir` as a thunk, `past` on run items, and `hold.focus` on the popover trigger). That's a redesign, not a merge fix, like 1175.
-- **Skulkr's records of hand landings** (e9eeb3714b): 45 fix runs whose branches `main` held read as open in skulkr, because a hand landing writes no record. Each run's state `record.json` now says `main merged <sha> by hand`, and their records, ledgers, and registry lines are committed, as skulkr's own landing would. After each batch lands, run `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` on `main` (skulkr 325baf8). It commits the records and fast-forwards `main` itself, and never pushes; `--dry` lists what it would record.
+- **Skulkr's records of hand landings** (e9eeb3714b): 45 fix runs whose branches `main` held read as open in skulkr, because a hand landing writes no record. Each run's state `record.json` now says `main merged <sha> by hand`, and their records, ledgers, and registry lines are committed, as skulkr's own landing would. After each batch lands, run `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` on `main` (skulkr 325baf8; c3c6f80 also sets `landedAt`). It commits the records and fast-forwards `main` itself, and never pushes; `--dry` lists what it would record.
 - **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
   against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
   That's a redesign, not a merge fix: one of the two designs has to be picked, or the fix redone on `main`.
-- **Next, the standing loop:** a fix is ready when its log says so: `grep -h '^ready: ' ~/.local/state/weasel-skulkr/scour/fix-*.log`
-  names the branch; keep those not yet on `main`. Every ~3 ready (or 30 min): worktree `batch/<date>-hand-N` off `main`, merge them,
-  `npm run test:fleet -- HEAD --since main`, then `npm run test:batch`, green → `git merge --ff-only` on `main`. Push only when Mike
-  says to. 1167/1168 died before committing anything; the drain re-queued labkit.lab.workspace, core.core.layers.groups,
-  core.affordances, and geom.paths.simplify (the last redundant once batch 3 lands). Dropped and waiting on Mike: 1081
-  ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
+- **Next, the standing loop:** `bash /private/tmp/claude-501/s/880979271931/scratchpad/ready.sh` lists ready branches not on `main`
+  (from the `ready:` lines in `~/.local/state/weasel-skulkr/scour/fix-*.log`); leave out 1175 and 1184. At 3 ready, or 30 min:
+  `bash /private/tmp/claude-501/s/880979271931/scratchpad/mkbatch.sh <N> <branch>…` makes `.worktrees/batch-hand-<N>` off `main` (next N is
+  15), run `scripts/core-inventory.test.ts` there, then `npm run test:fleet -- HEAD --since main` and `npm run test:batch`, each to its own log
+  and only with a clean tree. Green → `git merge --no-edit batch/…` on `main`, confirm with `git merge-base --is-ancestor` before removing
+  anything (another process often holds the index lock: retry), remove the worktree and branch, then `skulkr scour land --hand`. Push only
+  when Mike says to. Dropped and waiting on Mike: 1081 ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
 - **Landed today:** skulkr 5fb60dd (a landing train frees the fleet gate when it closes), and weasel 13b0a6a902 (skulkr's
   verify sets `WEASEL_RELATED_AS_SOURCE`, so a change to a config-loaded module runs its importers, not the whole suite).
 
