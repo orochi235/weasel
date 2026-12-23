@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
+import { useTextWidths } from '../../useTextWidths';
 import { TileOutlines } from './TileOutlines';
 import { shelfLayoutFor, type TileShelfGroup } from './tileShelfLayout';
 import { TracedTile } from './TracedTile';
@@ -6,7 +7,7 @@ import { useTrace, type TileTraceProps } from './useTrace';
 import s from './TileShelf.module.css';
 
 const LABEL = 13;
-/** An average glyph of the label's 10px font, so a group makes room for a label wider than its tiles. */
+/** An average glyph of the label's 10px font, for a label that cannot be measured: drawn on a server, or hidden. */
 const LABEL_CHAR = 6;
 /** Room above the tiles for a marked tile's dot. */
 const DOT = 6;
@@ -43,13 +44,16 @@ export function TileShelf({
   tileWidth = 7, tileHeight = 26, gap = 2, groupGap = 14, depth = 6,
 }: TileShelfProps): ReactElement {
   const { trace, traced } = useTrace({ trace: shared, traced: tracedGiven, onTrace });
-  const layout = shelfLayoutFor(groups, { tileWidth, gap, groupGap, depth, charWidth: LABEL_CHAR });
+  const root = useRef<SVGSVGElement>(null);
+  const measured = useTextWidths(root, groups.map((g) => ({ id: g.key, text: g.label })));
+  const labelWidths = groups.map((g, i) => measured[i] || g.label.length * LABEL_CHAR);
+  const layout = shelfLayoutFor(groups, labelWidths, { tileWidth, gap, groupGap, depth });
   const base = DOT + depth + tileHeight;
   const top = base - tileHeight;
   const tracedTiles = traced === null ? [] : layout.groups.flatMap((g) => g.tiles).filter((t) => t.item.key === traced);
   const classes = [s.shelf, tracedTiles.length ? s.tracing : '', className].filter(Boolean).join(' ');
   return (
-    <svg className={classes} viewBox={`0 0 ${layout.width} ${base + LABEL}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
+    <svg ref={root} className={classes} viewBox={`0 0 ${layout.width} ${base + LABEL}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
       <line className={s.board} x1={0} x2={layout.width} y1={base} y2={base} />
       {layout.groups.map(({ group, tiles, labelX }) => (
         <g key={group.key} className={s.group} data-traced={tiles.some((t) => t.item.key === traced) ? '' : undefined}>
