@@ -9,7 +9,7 @@
 export { DEVTOOLS_PROTOCOL } from './page/protocol';
 export { isPageMessage, isPanelMessage } from './page/messageShape';
 export type {
-  DevtoolsActionEntry, DevtoolsArea, DevtoolsBinding, DevtoolsDepEntry, DevtoolsHistoryOp, DevtoolsHistoryRecord,
+  DevtoolsActionEntry, DevtoolsActionVariant, DevtoolsArea, DevtoolsBinding, DevtoolsDepEntry, DevtoolsHistoryOp, DevtoolsHistoryRecord,
   DevtoolsHistorySlice, DevtoolsNodeDetail, DevtoolsNodeSummary, DevtoolsOverlays, DevtoolsRegistry, DevtoolsRequest,
   DevtoolsResult, DevtoolsRootInfo, DevtoolsRootState, DevtoolsToolEntry, DevtoolsTraceSlice, PageMessage,
   PanelMessage,

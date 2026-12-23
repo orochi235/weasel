@@ -70,7 +70,7 @@ describe('describeRegistry', () => {
     expect(out[0]).toEqual({
       id: 'flip', label: 'Flip', icon: 'core:flip', group: 'arrange', tags: ['mirror'], shortcut: '⇧H',
       scope: 'ambient', invoker: 'immediate', requires: ['selection'],
-      variants: [{ key: 'h', label: 'Horizontal', icon: null, params: { axis: 'x' } }],
+      variants: [{ key: 'h', label: 'Horizontal', icon: null, params: { axis: 'x' }, enabled: 'selection-required', active: false }],
       enabled: 'selection-required', active: false, hasPreview: false, eligible: null,
       bindings: [{ actionId: 'flip', spec: { kind: 'key', key: 'h', mods: { shift: true } }, routes: expect.any(Array), opts: { params: { axis: 'x' } } }],
     });
@@ -78,6 +78,24 @@ describe('describeRegistry', () => {
       id: 'undo', scope: 'hotkey', invoker: null, enabled: true, active: null, hasPreview: true,
       eligible: { capability: 'edits' }, bindings: [],
     });
+  });
+
+  it('asks each variant’s own state with its params, reading the action’s deps once', () => {
+    let reads = 0;
+    const deps = createDepRegistry();
+    deps.register('selection' as DepName, (() => { reads++; return ['in']; }) as never);
+    const zoom: Action = {
+      id: 'zoom', label: 'Zoom', requires: ['selection' as DepName],
+      variants: [{ key: 'in', label: 'In', params: { dir: 'in' } }, { key: 'out', label: 'Out', params: { dir: 'out' } }],
+      enabled: (_deps, _at, _carried, params) => (params?.dir === 'in' ? 'at-limit' as never : true),
+      active: (bag, params) => (bag as unknown as { selection: string[] }).selection.includes(params?.dir as string),
+    };
+    const [out] = describeRegistry({
+      tools: { registry: {}, ambient: [], shortcuts: {} }, contributions: [], actions: { list: () => [zoom] }, deps, routingKinds: [],
+    }).actions;
+    expect(out).toMatchObject({ enabled: true, active: false });
+    expect(out!.variants.map(({ key, enabled, active }) => [key, enabled, active])).toEqual([['in', 'at-limit', true], ['out', true, false]]);
+    expect(reads).toBe(1);
   });
 
   it('reads an action’s shortcut from its key bindings when it names none', () => {

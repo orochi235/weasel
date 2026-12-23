@@ -2,7 +2,7 @@
 import {
   actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, heldToolBindings, overriddenBindings,
   routesForSpec,
-  type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
+  type Action, type ActionDeps, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
 import { routedEntries } from '@weasel-js/routing/internal';
@@ -72,20 +72,27 @@ function toolOf(
   };
 }
 
-/** Whether `action` is enabled and active now. Reading its deps can throw, and must not cost the panel the registry;
- *  `checkEnabled` and `checkActive` catch a predicate's own throw. */
-function stateOf(action: Action, deps: DepRegistry | null): Pick<DevtoolsActionEntry, 'enabled' | 'active'> {
+type ActionState = Pick<DevtoolsActionEntry, 'enabled' | 'active'>;
+
+/** Tells whether `action` is enabled and active now for given params. Reading its deps can throw, and must not cost
+ *  the panel the registry; `checkEnabled` and `checkActive` catch a predicate's own throw. */
+function stateReader(action: Action, deps: DepRegistry | null): (params?: Readonly<Record<string, unknown>>) => ActionState {
+  let bag: ActionDeps | undefined;
   try {
-    const bag = deps ? createActionDeps(action, deps) : undefined;
-    const enabled = checkEnabled(action, bag);
-    return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag) ?? null };
+    bag = deps ? createActionDeps(action, deps) : undefined;
   } catch (err) {
-    return { enabled: `threw: ${describeThrown(err)}`, active: null };
+    const enabled = `threw: ${describeThrown(err)}`;
+    return () => ({ enabled, active: null });
   }
+  return (params) => {
+    const enabled = checkEnabled(action, bag, undefined, params);
+    return { enabled: enabled.enabled ? true : (enabled.reason ?? 'disabled'), active: checkActive(action, bag, params) ?? null };
+  };
 }
 
 function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry {
   const rule: unknown = action.eligible;
+  const stateOf = stateReader(action, deps);
   return {
     id: action.id,
     label: action.label ?? action.id,
@@ -97,9 +104,9 @@ function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry
     invoker: action.invoker?.timing ?? null,
     requires: [...(action.requires ?? [])],
     variants: (action.variants ?? []).map((v) => ({
-      key: v.key, label: v.label, icon: iconText(v.icon), params: serialize(v.params),
+      key: v.key, label: v.label, icon: iconText(v.icon), params: serialize(v.params), ...stateOf(v.params),
     })),
-    ...stateOf(action, deps),
+    ...stateOf(),
     hasPreview: action.preview !== undefined,
     // A fluent condition is callable and carries its rule tree on `.rule`.
     eligible: serialize(typeof rule === 'function' ? (rule as { rule?: unknown }).rule : (rule ?? null)),

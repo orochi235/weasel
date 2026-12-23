@@ -139,7 +139,7 @@ contributions or `routing` change.
 | Field | Each item |
 |---|---|
 | `tools` | every entry the dispatcher assembles bindings from: `slot` is `tool` (switchable), `ambient` (always on) or `contribution` (brought by a `features` preset); label, icon name, group, shortcut, hotkey, hidden, cursor, eligibility, `bindings`, the ids of the actions it brings, the names of the deps it registers, whether it draws an overlay. An id held in several slots is listed once, as the entry that routes: the ambient one, else the preset's, else the tool |
-| `actions` | id, label, icon name, group, tags, shortcut, `scope` (`hotkey` or `ambient`), invoker timing, `requires`, variants, `enabled` (`true` or the reason), `active` (null for no pressed state), whether it has a preview, its eligibility rule, and the bindings its `defaultBinding` declares |
+| `actions` | id, label, icon name, group, tags, shortcut, `scope` (`hotkey` or `ambient`), invoker timing, `requires`, `variants` (each with its params, and its own `enabled` and `active` for them), `enabled` (`true` or the reason) and `active` (null for no pressed state) as asked with no params, whether it has a preview, its eligibility rule, and the bindings its `defaultBinding` declares |
 | `deps` | each name the canvas's dep registry answers, how many scopes above the canvas's own its live source sits (`depth`), and how many sources are stacked under it there |
 | `routingKinds` | the node kinds a binding's `kind:` target can name, in classify order |
 
