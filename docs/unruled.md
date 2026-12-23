@@ -6541,3 +6541,18 @@ Calls the lanes made without a ruling:
 ## Registered paint fragment coordinates
 
 - 2026-12-22 (maintainer ruling): Registered paints can subtract the renderer's fragment origin to keep their screen position across offscreen passes. Paints that read raw fragment coordinates bypass retained tiles and use the destination's pixel coordinates when painted through atlas text.
+## Effect reach in culling
+
+- 2026-12-22 (the fixer's call): `cullDrawCommands` accepts per-axis device scales so effect reach follows independently rounded buffer dimensions. A numeric scale still applies to both axes.
+
+## Aligned glyph strokes
+
+- 2026-12-22 (the fixer's call): inner and outer outline strokes clip against each glyph's fill, including when their paint uses per-anchor colors.
+
+## Omitted custom uniforms
+
+- 2026-12-22 (the fixer's call): shader commands, effect passes, and paint bindings read omitted custom uniforms as zero and omitted samplers as unset. Kit uniforms keep the values the renderer supplies.
+
+## Effect program handles
+
+- 2026-12-22 (the fixer's call): effects require a handle from `registerEffect`, which retains its effect discriminant through structured cloning and still works with shader precompilation.

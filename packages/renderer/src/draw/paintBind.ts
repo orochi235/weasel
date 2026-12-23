@@ -1,7 +1,7 @@
 import type { Paint, TexturePaint } from '@weasel-js/paint';
 import { getPaintDrawKind, isPaintKindKnown, type PaintBindContext, type PaintDrawKind, type PaintResources } from '../paintKinds';
 import type { GpuDevice } from '../gpu/types';
-import { setUniforms } from './customShader';
+import { resetOmittedUniforms, setUniforms } from './customShader';
 import { createPaintResources } from '../paintResources';
 import { getTexture, isOwnedTextureId } from '../textures/registerTexture';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
@@ -65,6 +65,7 @@ export function bindPaintKind(
   if (!binding) return null;
   const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
   if (!prog) return null;
+  resetOmittedUniforms(ctx, prog, binding.uniforms);
   setProjAndModel(ctx, prog, model, proj);
   setFragmentOrigin(ctx, prog, origin);
   // The kind maps its own colors: the wrap its program has as a shader command stays at identity.

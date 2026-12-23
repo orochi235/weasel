@@ -179,3 +179,7 @@ function unionOf(texts: readonly TextDrawCommand[], m: GlMat3): ScreenBox | null
   }
   return out;
 }
+
+export function hasPendingTextFaces(cmds: readonly DrawCommand[]): boolean {
+  return textsOf(cmds).some(facesPending);
+}

@@ -20,6 +20,7 @@ export type PaintUniform = ShaderUniform | PaintTexture;
 export interface PaintBinding {
   /** A `registerProgram` id, typically one the kind's `programs` declares. */
   readonly program: string;
+  /** Omitted custom uniforms read as zero, and omitted samplers are unset. */
   readonly uniforms?: Readonly<Record<string, PaintUniform>>;
 }
 

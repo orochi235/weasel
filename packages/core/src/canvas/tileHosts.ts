@@ -1,5 +1,5 @@
 /** The tile host a renderer's tiled layers bake into: one per renderer, since its tiles are that renderer's textures. */
-import type { WeaselRenderer } from '@weasel-js/renderer';
+import { bitmapNameGeneration, type WeaselRenderer } from '@weasel-js/renderer';
 import { createTileHost, type TileHost } from 'core/layers/tileHost';
 import type { TileBudgetOptions } from 'core/layers/tiles';
 import { lateContentGeneration } from './lateContent';
@@ -19,7 +19,7 @@ export function frameTileHost(
   renderer: WeaselRenderer, layers: readonly { tiles?: unknown; tilesWithin?: boolean }[], budget: TileBudgetOptions = NO_BUDGET,
 ): TileHost | undefined {
   let host = hosts.get(renderer);
-  if (host === undefined && layers.some((l) => l.tiles !== undefined || l.tilesWithin)) hosts.set(renderer, host = createTileHost(renderer.tiles, budget, undefined, lateContentGeneration));
+  if (host === undefined && layers.some((l) => l.tiles !== undefined || l.tilesWithin)) hosts.set(renderer, host = createTileHost(renderer.tiles, budget, undefined, () => lateContentGeneration() + bitmapNameGeneration()));
   host?.setBudget(budget);
   return host;
 }
