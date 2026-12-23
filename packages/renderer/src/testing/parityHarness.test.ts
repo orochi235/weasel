@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeGpuDevice, type FakeGpuDevice } from './fakeGpuDevice';
 import { createGLRecorder } from './glRecorder';
 import { WeaselRenderer } from '../WeaselRenderer';
+import type { DrawCommand } from '../DrawCommand';
+import { registerPaintDrawKind } from '../paintKinds';
 
 const requested: FakeGpuDevice[] = [];
 beforeEach(() => {
@@ -18,6 +20,27 @@ beforeEach(() => {
     },
   });
 });
+
+/** Canvases that open recorded contexts, and the `unconfigure` calls made on each WebGPU one. */
+function stubCanvases(fake: FakeGpuDevice) {
+  const unconfigured = new Map<HTMLCanvasElement, number>();
+  const contexts: ReturnType<typeof createGLRecorder>[] = [];
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((function (this: HTMLCanvasElement, kind: string) {
+    if (kind === 'webgl2') {
+      const recorder = createGLRecorder({ drawingBufferWidth: this.width, drawingBufferHeight: this.height });
+      contexts.push(recorder);
+      return recorder.gl;
+    }
+    const context = fake.contextOf(this);
+    if (!unconfigured.has(this)) {
+      unconfigured.set(this, 0);
+      const unconfigure = context.unconfigure.bind(context);
+      context.unconfigure = () => { unconfigured.set(this, unconfigured.get(this)! + 1); unconfigure(); };
+    }
+    return context;
+  }) as typeof HTMLCanvasElement.prototype.getContext);
+  return { unconfigured, contexts };
+}
 
 const { closeBackends, diff, openBackends, parityDevice, releaseDevice, renderEach, report, scoped, takeErrors } = await import('./parityHarness');
 
@@ -287,4 +310,32 @@ it('resizes both parity drawing buffers with their renderers', async () => {
   const frame = await renderEach(backends, []);
   expect(frame.gl).toHaveLength(8 * 6 * 4);
   expect(frame.gpu).toHaveLength(frame.gl.length);
+});
+
+describe('closeBackends', () => {
+  const FRAME = [{
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { kind: 'leaky' } },
+  }] as unknown as DrawCommand[];
+
+  it('lets go of every pair when a paint throws on release, then throws what it threw', async () => {
+    await parityDevice();
+    const { unconfigured, contexts } = stubCanvases(requested[0]);
+    const unregister = registerPaintDrawKind({
+      id: 'leaky',
+      bind: (ctx) => { ctx.resources.onRelease(() => { throw new Error('release failed'); }); return null; },
+    });
+    try {
+      const pairs = [await openBackends({ width: 4, height: 4, dpr: 1 }), await openBackends({ width: 4, height: 4, dpr: 1 })];
+      for (const pair of pairs) pair.gl.render(FRAME);
+      expect(() => closeBackends()).toThrow(AggregateError);
+      expect([...unconfigured.values()]).toEqual([1, 1]);
+      for (const { calls } of contexts) {
+        expect(calls.some((c) => c.name === 'getExtension' && c.args[0] === 'WEBGL_lose_context')).toBe(true);
+      }
+      (await openBackends({ width: 4, height: 4, dpr: 1 })).gl.render(FRAME);
+      expect(() => closeBackends()).toThrow('release failed');
+    } finally {
+      unregister();
+    }
+  });
 });

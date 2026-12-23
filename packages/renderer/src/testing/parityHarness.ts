@@ -144,12 +144,23 @@ interface OpeningBackend {
 const opened = new Set<OpeningBackend>();
 let teardownGeneration = 0;
 
-function disposeBackend(b: OpeningBackend): void {
-  if (!opened.delete(b)) return;
-  b.gl?.dispose();
-  b.gpu?.dispose();
-  b.glContext.getExtension('WEBGL_lose_context')?.loseContext();
-  if (b.gpu) (b.canvas.getContext('webgpu') as GPUCanvasContext).unconfigure();
+/** Let go of everything `b` holds, whatever part of it throws, and return what was thrown. */
+function disposeBackend(b: OpeningBackend): unknown[] {
+  if (!opened.delete(b)) return [];
+  const thrown: unknown[] = [];
+  const steps = [
+    () => b.gl?.dispose(),
+    () => b.gpu?.dispose(),
+    () => b.glContext.getExtension('WEBGL_lose_context')?.loseContext(),
+  ];
+  for (const step of steps) {
+    try {
+      step();
+    } catch (err) {
+      thrown.push(err);
+    }
+  }
+  return thrown;
 }
 
 function requireOpen(generation: number): void {
@@ -187,10 +198,12 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
   }
 }
 
-/** Dispose all backend pairs, including those still awaiting validation. */
+/** Dispose all backend pairs, including those still awaiting validation, then throw what disposing them threw. */
 export function closeBackends(): void {
   teardownGeneration++;
-  for (const b of opened) disposeBackend(b);
+  const thrown = [...opened].flatMap(disposeBackend);
+  if (thrown.length === 1) throw thrown[0];
+  if (thrown.length > 1) throw new AggregateError(thrown, `parity: closing the backends threw ${thrown.length} errors`);
 }
 
 /** Destroy the shared device, once a file is done with it. */
