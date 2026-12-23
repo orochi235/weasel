@@ -149,8 +149,9 @@ export function createAxisMove<TData, TLayer extends string>(
 
 /**
  * A snap dep whose move sessions run along `dir`. A session of `host` that
- * reports no 3D landing, as one that is not `createSnap3dDep`'s does not, is passed
- * over for `unsourced`'s, which snaps to nothing but still lands on the axis.
+ * reports no 3D landing is not `createSnap3dDep`'s, which always does along a
+ * line: it is ended there, taking its guides down, and `unsourced`'s, which
+ * snaps to nothing but still lands on the axis, runs the rest of the gesture.
  * Both cast through `viewId`'s camera, the one the handles are drawn with.
  */
 function alongAxis(
@@ -160,16 +161,19 @@ function alongAxis(
   return {
     begin(req) {
       const own = unsourced.begin({ ...req, along, viewId });
-      const theirs = host?.begin({ ...req, along, viewId });
+      let theirs = host?.begin({ ...req, along, viewId });
       if (!theirs) return own;
       const session: SnapSession = {
         at(p, mods) {
-          const out = theirs.at(p, mods);
-          return landing3dOf(out.landing) ? out : own.at(p, mods);
+          const out = theirs?.at(p, mods);
+          if (out && landing3dOf(out.landing)) return out;
+          theirs?.end();
+          theirs = undefined;
+          return own.at(p, mods);
         },
-        angle: (theta, mods) => theirs.angle(theta, mods),
+        angle: (theta, mods) => (theirs ?? own).angle(theta, mods),
         end() {
-          theirs.end();
+          theirs?.end();
           own.end();
         },
       };

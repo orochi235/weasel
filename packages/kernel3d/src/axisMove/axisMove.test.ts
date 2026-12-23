@@ -3,7 +3,7 @@ import {
   IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
 import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
-import { createOperandList, type SnapDep } from '@weasel-js/core/engine';
+import { createOperandList, createSnapOutcomeStore, type SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
@@ -225,15 +225,32 @@ describe('the axis move', () => {
 
   it('passes over a host snap whose landing is not a 3D one', () => {
     const r = rig([pose3({ x: 0.25, y: 0.5, z: 0.25 })]);
+    const store = createSnapOutcomeStore();
+    const shownAfterFrame: boolean[] = [];
+    let ends = 0;
     const flat: SnapDep = {
       begin: () => ({
-        at: (p) => ({ point: p, held: true, marks: [], landing: { x: 4, y: 5 } }),
+        at: (p) => {
+          const marks = [{ kind: 'point' as const, at: p, glyph: 'corner' }];
+          store.set(marks);
+          store.setHeld(true);
+          return { point: p, held: true, marks, landing: { x: 4, y: 5 } };
+        },
         angle: (theta) => ({ theta, marks: [] }),
-        end() {},
+        end() {
+          ends++;
+          store.set([]);
+          store.setHeld(false);
+        },
       }),
     };
+    r.world.scene.overrides.subscribe(() => shownAfterFrame.push(store.held() || store.get().length > 0));
     dragAlong(r, 'y', 1.3, { snap: flat });
     expect(positionOf(r)).toEqual({ x: 0.25, y: expect.closeTo(1.8, 6), z: 0.25 });
+    // Its guides are down by the time the move previews, and it is ended once.
+    expect(shownAfterFrame.length).toBeGreaterThan(0);
+    expect(shownAfterFrame).not.toContain(true);
+    expect(ends).toBe(1);
   });
 
   it('runs a host snap through the camera of the view its handles are drawn in', () => {
