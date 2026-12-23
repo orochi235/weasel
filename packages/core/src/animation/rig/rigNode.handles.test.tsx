@@ -1,10 +1,11 @@
 /** A `Rig` kept from before a rebind or a change of joints, and a bake under a running animation. */
 import { describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
+import type { SkeletonPose } from '@weasel-js/animator';
 import { linear, mat3 } from '@weasel-js/geom';
 import { mounted } from './mountedRig.fixture';
 
-const TURNED = { lower: { rotation: 1 } };
+const TURNED: SkeletonPose = { lower: { rotation: 1 } };
 
 describe.each([['a rebind', 'reweigh'], ['a change of joints', 'rejoint']] as const)('a rig kept across %s', (_what, change) => {
   it('poses, answers, bakes, and releases the rig as it is now', () => {
