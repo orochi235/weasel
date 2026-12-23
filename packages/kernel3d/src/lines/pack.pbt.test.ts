@@ -177,6 +177,7 @@ describe('headFor and layoutLine, property', () => {
       expect(out.cutPx).toBe(out.headLen * (1 - HEAD_OVERDRAW));
       if (!head || head.maxShare <= 1) expect(out.cutPx).toBeLessThanOrEqual(runPx);
       if (out.headLen > 0) seen.count('headed');
+      else expect(out.shaftHalf).toBe(half);
     }), runs(RUNS));
     seen.atLeast('headed', 4);
   }, T);
