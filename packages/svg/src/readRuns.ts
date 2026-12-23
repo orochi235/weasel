@@ -22,6 +22,7 @@ import { fadeRun } from './fadePaint';
 import { isCharacterData, shownText, tspanStretches } from './nestedTspans';
 import { drawsRun, undisplayed } from './hiddenElement';
 import { tagOf } from './svgTag';
+import { nested } from './nestingLimit';
 
 /** Whether text read under `style` paints nothing: hidden there, unless `flat`, an element read as text, draws a run. */
 const hiddenFlat = (style: StyleContext, flat: Element | undefined): boolean =>
@@ -81,7 +82,7 @@ export function readRuns(
       for (let n: Element | null = e; n && n !== el; n = n.parentElement) chain.unshift(n);
       return fontSizeOf(styled.style(chain));
     };
-    const pieces = Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
+    const pieces = (nested(onWarn, () => Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && undisplayed(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
         return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text, flat }) => {
@@ -92,10 +93,10 @@ export function readRuns(
       }
       if (child.nodeType === 1) onWarn(`<text> child <${(child as Element).tagName}> not supported; flattening text content`);
       else if (!isCharacterData(child)) return [];
-      const t = shownText(child);
+      const t = shownText(child, onWarn);
       const flat = child.nodeType === 1 ? (child as Element) : undefined;
       return t ? [{ tspan: null, run: spaced(flat ?? el, { text: t, ...inheritedShift }), hidden: hiddenFlat(leafStyle, flat) }] : [];
-    }).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
+    })) ?? []).map(({ tspan, run, hidden }) => ({ tspan, run: hidden ? unpainted(run) : run }));
     const shifts = new TextShifts(el, onWarn, pieces, textStyle, lineOpenings(el, pieces, fontSize));
     for (const { tspan: sp, run } of pieces) {
       if (!sp) {
