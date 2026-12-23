@@ -35,11 +35,11 @@ describe('a number leaf whose unit sets its places', () => {
   it('leaves what is typed alone while typing, through an idle settle', () => {
     vi.useFakeTimers();
     const { input, setValue, rerender } = field(length(), 2);
+    setValue.mockImplementation(rerender);
     input.focus();
     fireEvent.change(input, { target: { value: '1.5' } });
     act(() => vi.advanceTimersByTime(5000));
     expect(setValue).toHaveBeenLastCalledWith(1.5);
-    rerender(1.5);
     expect(input).toHaveValue('1.5');
   });
 

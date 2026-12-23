@@ -1,8 +1,8 @@
-import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { imeKey, type Edit } from '@weasel-js/ui-input';
-import { useControlEdits } from '../../useControlEdits';
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { imeKey } from '@weasel-js/ui-input';
 import { useIdleSettle } from '../../useIdleSettle';
 import { idleValue, offsetIn, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
+import { useTypedDraft } from './useTypedDraft';
 
 /** What a field's text commits through. */
 export interface TypingCallbacks {
@@ -12,14 +12,6 @@ export interface TypingCallbacks {
   onCancel?: () => void;
   onClear?: () => void;
 }
-
-/** The value typing began from, or that a pause last committed, and the edit a readable keystroke opened. */
-interface Typing {
-  at: number;
-  edit: Edit<number> | null;
-}
-
-const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b));
 
 /**
  * The text a person is typing into a number field, from first keystroke to commit: the draft, what each
@@ -36,35 +28,17 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   callbacks: TypingCallbacks;
 }) {
   const { onChange, onInput, onCancel, onOffset, onClear } = callbacks;
-  const [draft, drawDraft] = useState<string | null>(null);
-  // The draft as the last event left it, which everything but drawing reads: a second notch, or a blur on the heels of
-  // `settle`, comes before the render that would show it ended.
-  const live = useRef<string | null>(null);
-  const setDraft = (next: string | null) => {
-    live.current = next;
-    drawDraft(next);
-  };
   // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it. Above
   // the hook, whose own cleanup cancels the edit.
   const settleNow = useRef<() => void>(() => {});
   useLayoutEffect(() => () => settleNow.current(), []);
-  const { edits } = useControlEdits<number>(value, { onInput, onChange, onCancel }, { refuses: disabled });
-  /** An edit of the value: any result is a change to a field that showed none, which has none to put back either. */
-  const begin = (ahead = false): Edit<number> | null => edits.begin(undefined, { mixed: ahead || Number.isNaN(value), same: sameNumber });
-  // A field that comes to refuse input drops the text being typed, as its edit is canceled.
-  if (disabled && draft !== null) drawDraft(null);
-  useLayoutEffect(() => {
-    if (disabled) live.current = null;
-  }, [disabled]);
+  const { draft, typing, take, commit, type, pause } = useTypedDraft({
+    value, disabled, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
+  });
   const canceled = useRef(false);
-  const typing = useRef<Typing | null>(null);
   const idle = useIdleSettle(() => {
-    const n = disabled ? null : idleValue(live.current, read, bounds);
-    if (n === null) return;
-    const { edit, at } = typing.current ?? { edit: null, at: value };
-    typing.current = { at: n, edit: null };
-    if (edit?.open) edit.commit(n);
-    else if (n !== at) begin()?.commit(n);
+    const n = disabled ? null : idleValue(typing.current?.text ?? null, read, bounds);
+    if (n !== null) pause(n);
   }, settleWhenIdle);
 
   // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
@@ -77,65 +51,44 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   const step = (key: string, text: string | null, at: number): FieldStep | null =>
     disabled ? null : stepFor(key, text === null ? Number.NaN : read(text), at, bounds, mixed && onOffset !== undefined);
   const next = (key: string, carry: boolean): FieldStep | null =>
-    step(key, live.current, (carry ? stepped.current : null) ?? value);
+    step(key, typing.current?.text ?? null, (carry ? stepped.current : null) ?? value);
   /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
   const spin = (key: string, carry = false): boolean => {
-    const take = next(key, carry);
-    if (take === null) return false;
+    const to = next(key, carry);
+    if (to === null) return false;
     const ahead = carry ? stepped.current : null;
-    const { edit, at } = typing.current ?? { edit: null, at: ahead ?? value };
     idle.stop();
-    setDraft(null);
-    typing.current = null;
-    if ('by' in take) {
-      edit?.cancel();
-      onOffset?.(take.by);
-      return true;
+    const typed = take(ahead ?? value);
+    if ('by' in to) {
+      typed.edit?.cancel();
+      onOffset?.(to.by);
+    } else {
+      stepped.current = to.to;
+      // A step from one not yet rendered is a change though it comes back to the value the caller still shows.
+      commit(typed, to.to, ahead !== null);
     }
-    stepped.current = take.to;
-    if (edit?.open) edit.commit(take.to);
-    // A step from one not yet rendered is a change though it comes back to the value the caller still shows.
-    else if (take.to !== at) begin(ahead !== null)?.commit(take.to);
     return true;
   };
-  /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
-  const spent = (key: string, carry = false): boolean => next(key, carry) === null;
 
-  const type = (typed: string) => {
-    setDraft(typed);
-    idle.typed();
-    // Typing that outlives its edit, as a hold ended it, starts over.
-    if (typing.current === null || typing.current.edit?.open === false) typing.current = { at: value, edit: null };
-    const n = settled(read(typed), bounds);
-    if (typed.trim() === '' || Number.isNaN(n)) return;
-    typing.current.edit ??= begin();
-    typing.current.edit?.input(n);
-  };
-  const focus = () => {
-    canceled.current = false;
-  };
   const leave = () => {
     idle.stop();
+    const typed = take();
+    const { edit, at } = typed;
     // A field that came to refuse input while holding a draft drops it, as Escape does.
-    const typedText = canceled.current || disabled ? null : live.current;
-    const by = typedText === null ? null : offsetIn(typedText, read);
-    const { edit, at } = typing.current ?? { edit: null, at: value };
-    if (typedText?.trim() === '' && !Number.isNaN(at) && onClear) {
+    const text = canceled.current || disabled ? null : typed.text;
+    const by = text === null ? null : offsetIn(text, read);
+    if (text?.trim() === '' && !Number.isNaN(at) && onClear) {
       edit?.cancel();
       onClear();
     } else if (by !== null && Number.isFinite(by) && onOffset) {
       edit?.cancel();
       onOffset(by);
     } else {
-      const next = typedText === null ? Number.NaN : settled(by !== null ? at + by : read(typedText), bounds);
-      if (Number.isNaN(next)) edit?.cancel();
-      else if (edit?.open) edit.commit(next);
-      else if (next !== at) begin()?.commit(next);
+      const n = text === null ? Number.NaN : settled(by !== null ? at + by : read(text), bounds);
+      if (Number.isNaN(n)) edit?.cancel();
+      else commit(typed, n);
     }
-    typing.current = null;
-    setDraft(null);
   };
-  const key = (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin);
   /** Settle typing still held as blur would; nothing once it has settled. */
   const settle = () => {
     if (typing.current !== null) leave();
@@ -144,9 +97,19 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     settleNow.current = settle;
   });
   return {
-    draft, spin, spent, type, focus, leave, settle, key,
+    draft, spin, leave, settle,
+    /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
+    spent: (key: string, carry = false): boolean => next(key, carry) === null,
     atMax: step('ArrowUp', draft, value) === null,
     atMin: step('ArrowDown', draft, value) === null,
+    type: (text: string) => {
+      type(text);
+      idle.typed();
+    },
+    focus: () => {
+      canceled.current = false;
+    },
+    key: (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, canceled, spin),
   };
 }
 
