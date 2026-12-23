@@ -42,9 +42,9 @@ const EDITS: Record<string, (list: Track[], i: number, k: number) => Track[]> = 
 };
 
 describe('a held key across its owner\'s edits', () => {
-  it('is where a drag of it writes, and nowhere its track has left', () => {
+  it('is where a drag of it writes, and nowhere its track has left', async () => {
     const seen = tally();
-    fc.assert(fc.property(
+    await fc.assert(fc.property(
       lists, fc.nat(), fc.nat(), fc.array(fc.tuple(fc.constantFrom(...Object.keys(EDITS)), fc.nat(5), fc.nat(5)), { minLength: 1, maxLength: 3 }),
       (tracks, i, k, edits) => {
         const track = tracks[i % tracks.length]!;
