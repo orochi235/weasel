@@ -8,12 +8,10 @@ import type { Action, ActionVariant } from './action';
 
 const NO_TAGS: readonly string[] = Object.freeze([]);
 
-const ESCAPES: Readonly<Record<string, string>> = { '~': '~0', ':': '~1' };
-
 /** The key of the entry `variant` of the action `id` contributes: `id:variant`, a `:` in the variant's part written `~1`
  *  and a `~` written `~0`, so the last colon always parts the two. */
 export function variantItemKey(id: string, variant: string): string {
-  return `${id}:${variant.replace(/[~:]/g, (c) => ESCAPES[c]!)}`;
+  return `${id}:${variant.replace(/[~:]/g, (c) => (c === ':' ? '~1' : '~0'))}`;
 }
 
 /** The action id in `key` when it is a {@link variantItemKey}, or `undefined` for one with no variant part. */
