@@ -50,6 +50,8 @@ export interface PanelRowsSource<TC extends Record<string, unknown>> {
   /** `config` with every auto path resolved. */
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
+  /** The writer an action's run is told. */
+  actionConfig: (path: string, value: unknown) => void;
   draftConfig: ((path: string, value: unknown) => void) | undefined;
   /** Puts back what an edit's drafts at a path wrote over, run when the edit ends in a cancel. */
   cancelDraft?: (path: string) => void;

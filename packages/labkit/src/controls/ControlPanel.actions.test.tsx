@@ -41,6 +41,31 @@ describe('<ControlPanel> action rows', () => {
     expect(setConfig).toHaveBeenCalledWith('count', 3);
   });
 
+  it("hands an action's run the very setConfig of an owner that tracks the auto set, in a row and in a bar", () => {
+    const run = vi.fn();
+    const setConfig = vi.fn();
+    const schema = resolveConfigSchema(
+      f.schema({
+        bump: f.action(run).label('bump'),
+        tools: f.group({ on: f.boolean(false), go: f.action(run).label('go') }).as('bar'),
+      }),
+      [],
+    );
+    render(
+      <ControlPanel
+        schema={schema}
+        config={{ tools: { on: true } }}
+        setConfig={setConfig}
+        draftConfig={vi.fn()}
+        auto={new Set()}
+      />,
+    );
+    const names = ['bump', 'go'];
+    for (const name of names) fireEvent.click(screen.getByRole('button', { name }));
+    expect(run).toHaveBeenCalledTimes(names.length);
+    for (const [ctx] of run.mock.calls) expect(ctx.setConfig).toBe(setConfig);
+  });
+
   it("hands the run of an action in a bar the panel's config too", () => {
     const run = vi.fn();
     const schema = resolveConfigSchema(

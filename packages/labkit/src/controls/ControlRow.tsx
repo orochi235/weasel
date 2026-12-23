@@ -51,6 +51,8 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
   /** `config` with every auto path resolved -- what the instrument reads. */
   shown: TC;
   setConfig: (path: string, value: unknown) => void;
+  /** The writer an action's run is told. Default: `setConfig`. */
+  actionConfig?: (path: string, value: unknown) => void;
   /** Where the values an edit passes through go, a typed number's keystrokes or a slider's drag, while
    *  `setConfig` hears the one it settles on. Without it a typed field writes only that settled value. */
   draftConfig?: (path: string, value: unknown) => void;
@@ -124,7 +126,7 @@ function TargetRow<TC extends Record<string, unknown>>(
   }
   if (prefDrawsActionRow(leaf) && !custom) {
     // An action's button reads its own label, so it takes the row's whole width with none beside it.
-    const action = boundAction(leaf, props.config, props.setConfig);
+    const action = boundAction(leaf, props.config, props.actionConfig ?? props.setConfig);
     return (
       <PropertySpan className="lk-control-actions">
         {leaf.kind === 'actions' ? (
@@ -185,7 +187,7 @@ function ActionRow({
   resolved,
   config,
   shown,
-  setConfig,
+  actionConfig,
   layout,
   disabled,
   error,
@@ -195,8 +197,9 @@ function ActionRow({
   description,
 }: Pick<
   ControlRowProps<Record<string, unknown>>,
-  'path' | 'leaf' | 'resolved' | 'config' | 'shown' | 'setConfig' | 'layout' | 'error' | 'over'
+  'path' | 'leaf' | 'resolved' | 'config' | 'shown' | 'layout' | 'error' | 'over'
 > & {
+  actionConfig: (path: string, value: unknown) => void;
   disabled: boolean;
   label: string;
   description: string | undefined;
@@ -213,7 +216,7 @@ function ActionRow({
         disabledReason={leaf.disabledReason}
       >
         <ActionLeaf
-          leaf={boundAction(leaf, config, setConfig) as PrefAction}
+          leaf={boundAction(leaf, config, actionConfig) as PrefAction}
           path={path}
           form="row"
           disabled={disabled}
@@ -231,6 +234,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   config,
   shown,
   setConfig,
+  actionConfig = setConfig,
   draftConfig,
   cancelDraft,
   error,
@@ -258,7 +262,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
     const offered = autoProps.onAutoChange !== undefined;
-    const bound = boundAction(leaf, config, setConfig);
+    const bound = boundAction(leaf, config, actionConfig);
     return spanned(
       custom(
         labRowContext(
@@ -280,7 +284,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (leaf.kind === 'action')
     return (
       <ActionRow
-        {...{ path, leaf, resolved, config, shown, setConfig, layout, disabled, error, over }}
+        {...{ path, leaf, resolved, config, shown, actionConfig, layout, disabled, error, over }}
         inside={inside}
         label={label}
         description={description}

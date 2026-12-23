@@ -58,6 +58,7 @@ function leafRow<TC extends Record<string, unknown>>(
       config={s.config}
       shown={s.shown}
       setConfig={s.setConfig}
+      actionConfig={s.actionConfig}
       draftConfig={s.draftConfig}
       cancelDraft={s.cancelDraft}
       error={s.errors && getOwn(s.errors, path)}
@@ -97,7 +98,7 @@ function barRow<TC extends Record<string, unknown>>(
       }}
       read={(p) => configValueAt(s.shown, p)}
       write={s.setConfig}
-      bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.setConfig)}
+      bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.actionConfig)}
       draft={s.draftConfig}
       cancel={s.cancelDraft}
       keepsRow={(p, leaf) => keepsOwnRow(s.resolved, s.renderers, p, leaf)}

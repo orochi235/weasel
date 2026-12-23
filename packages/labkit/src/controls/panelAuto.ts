@@ -138,5 +138,7 @@ export function usePanelWrites(
     // path writes back.
     if (!next) writes.setConfig(path, value);
   };
-  return { setRowAuto, setConfig, draftConfig, cancelDraft };
+  // An owner tracking the set may know its panel by the writer an action is told, so it is told the owner's own.
+  const actionConfig = given ? writes.setConfig : setConfig;
+  return { setRowAuto, setConfig, actionConfig, draftConfig, cancelDraft };
 }
