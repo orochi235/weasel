@@ -178,6 +178,7 @@ function placeScrolled(
   type: Type,
   scroll: OverlayScroll,
 ): void {
+  scroll.takeUp();
   const zoom = pose.zoom ?? 1;
   const width = inset.left + pose.width + inset.right;
   const height = inset.top + pose.height + inset.bottom;

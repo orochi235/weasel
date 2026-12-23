@@ -193,6 +193,9 @@ export interface TextEditOptionsBase {
    * dodge it by `preventDefault()`-ing their own mousedown, but a field the
    * user has to type into cannot.
    *
+   * It is asked about the element itself, then about the host of each shadow
+   * root around it.
+   *
    * Chrome focus does not disturb the reported `selection` either — see
    * `UseTextEditReturn.selection`.
    */

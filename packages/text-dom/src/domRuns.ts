@@ -76,12 +76,21 @@ export function runsToDom(
   parent: HTMLElement,
   base: OverlayRunBase = DEFAULT_TEXT_STYLE,
 ): void {
+  // Runs read back from an open edit's overlay can end in its caret holder.
+  writeRuns(authored, parent, base, endsInHolder(parent, authored.map((r) => r.text).join('')));
+}
+
+/** `runsToDom`, for a writer that knows whether the runs end in a caret holder. One that read them through the
+ *  overlay's `CaretHolder` has none in them, and adds it back with `wrote`. */
+export function writeRuns(
+  authored: readonly StyledRun[], parent: HTMLElement, base: OverlayRunBase, held = false,
+): void {
   const runs = rejoinSplitPairs(authored);
   parent.replaceChildren();
   let before = '';
   const all = runs.map((r) => r.text).join('');
   // The caret holder follows no CR as the LF of a CRLF: it is written apart, and the text before it ends there.
-  const source = endsInHolder(parent, all) ? all.slice(0, -1) : all;
+  const source = held ? all.slice(0, -1) : all;
   for (const run of runs) {
     const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');

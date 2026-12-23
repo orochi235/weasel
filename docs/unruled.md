@@ -7156,3 +7156,11 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): the text editing overlay is cut by its containers' clips while typing, as the canvas
   cuts the glyphs, so a caret can sit in text that does not show. Uncut while editing was the alternative, and showed
   text the canvas hides. Text edited for a path effect that hides it is not cut (`text-tools~b1` D25).
+## Text editing (2026-12-23)
+
+- 2026-12-23 (the fixer's call): a line break typed at a caret between two styled runs takes the run before it, as a
+  typed character does. Leaving the browser to put it in the run after was the alternative (`text-dom.typing~b1` D52).
+- 2026-12-23 (the fixer's call): a browser undo or redo that cannot be canceled runs, and then the edit's own step
+  replaces what it left. With no step to take, what the browser did stands as a step of its own (D49).
+- 2026-12-23 (the fixer's call): `isEditorChrome` is asked about a pressed or focused element and then about the host of
+  each shadow root around it, so a toolbar built as a component counts by its own element (D39).

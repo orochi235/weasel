@@ -72,7 +72,7 @@ export function openEditOverlay(
     : null;
   if (!hold) overlay.setAttribute(OVERLAY_FACE_STATUS, holdFor > 0 ? 'loaded' : 'unverified');
   if (hold) overlay.style.opacity = '0';
-  const styleEl = installSelectionStyle(container.ownerDocument, overlayClass, style);
+  const styleEl = installSelectionStyle(container, overlayClass, style);
   const boxes = mountOverlayBoxes(container, overlay);
 
   const place = () => {

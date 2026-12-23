@@ -11,6 +11,7 @@ function mount(pending: RunStylePatch = {}, armedAt = -1) {
   const host: TypingHost = {
     pending: (at) => (at === armedAt ? pending : {}),
     base: () => DEFAULT_TEXT_STYLE,
+    holder: { trim: (runs) => runs, expect: vi.fn(), edited: vi.fn() },
     lastRange: () => null,
     onWritten: vi.fn(),
     onEdited: vi.fn(),
@@ -63,4 +64,22 @@ it('writes a line break over a selection that takes in a break stand-in through 
   onBeforeInput(ev);
   expect(ev.defaultPrevented).toBe(true);
   expect(domToRuns(overlay)).toEqual([{ text: 'a\nd' }]);
+});
+
+it('gives a line break typed over a selection the style of its first character', () => {
+  const { overlay, onBeforeInput } = mount();
+  runsToDom([{ text: 'ab', bold: true }, { text: 'cd' }], overlay);
+  window.getSelection()!.setBaseAndExtent(overlay.children[0].firstChild!, 1, overlay.children[1].firstChild!, 1);
+  const ev = lineBreak();
+  onBeforeInput(ev);
+  expect(ev.defaultPrevented).toBe(true);
+  expect(domToRuns(overlay)).toEqual([{ text: 'a\n', bold: true }, { text: 'd' }]);
+});
+
+it('gives a line break typed between two runs the run before it, as a typed character gets', () => {
+  const { overlay, onBeforeInput } = mount();
+  runsToDom([{ text: 'a', bold: true }, { text: 'b' }], overlay);
+  window.getSelection()!.collapse(overlay.children[1].firstChild!, 0);
+  onBeforeInput(lineBreak());
+  expect(domToRuns(overlay)).toEqual([{ text: 'a\n', bold: true }, { text: 'b' }]);
 });

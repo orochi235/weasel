@@ -35,14 +35,13 @@ export function createOverlayEdits(
 ): { history: OverlayHistory; typing: ReturnType<typeof typingHandlers> } {
   const { holder } = host;
   const written = (range: TextEditSelection) => {
-    holder.wrote(overlay, range.end);
+    holder.wrote(overlay, range.start === range.end ? range.end : null);
     host.dropPending();
     host.publishRange(overlay, range);
   };
   // Typing can change the line count; re-placing on `input` rather than on the
   // next frame keeps a center/bottom-aligned overlay from jumping a frame late.
   const edited = () => {
-    holder.edited(overlay);
     host.follow();
     host.sendDraft(overlay);
     history.after();
@@ -55,8 +54,7 @@ export function createOverlayEdits(
     },
     write: ({ runs, selection: at, style: held }) => {
       const base = host.restyle(held);
-      // Before the write, which reads whether the runs end in a holder: they come without one.
-      holder.reseed(runs);
+      holder.reseed();
       writeRunsPreservingSelection(overlay, runs, at, base);
       written(at);
       edited();
@@ -65,6 +63,7 @@ export function createOverlayEdits(
   const typing = typingHandlers(overlay, {
     pending: host.pending,
     base: host.base,
+    holder,
     lastRange: host.lastRange,
     onWritten: written,
     onEdited: edited,
