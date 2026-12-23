@@ -230,7 +230,7 @@ become the selection, as one undo entry labeled `'Clone'`.
 `resizeAction` is `createResizeAction()`. `createResizeAction({ commit? })` builds the same action with
 `ResizeActionOptions.commit(poses, deps)` run in place of the scene commit, handed each resized node's pose at
 release, for a host that keeps geometry as data. With it the scene is left as it was, no undo entry is made, the
-constraints' `onEnd` is not asked, and transform again forgets.
+constraints' `onEnd` runs with `answered: true` and its answer is ignored, and transform again forgets.
 
 | Field | Value |
 |---|---|

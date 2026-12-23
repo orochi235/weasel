@@ -150,6 +150,16 @@ export function reduceBehaviorEnd<TCtx, TEnd extends BehaviorEnd = BehaviorEnd>(
   return answer;
 }
 
+/** Runs every behavior's `onEnd` for a gesture whose commit something other than a behavior has claimed: each is
+ *  told it is already `answered`, so it only cleans up, and what it returns is ignored. One that throws does not
+ *  stop the rest; its error is rethrown after, so nothing commits. */
+export function runBehaviorEnd<TCtx>(
+  behaviors: readonly { onEnd?(ctx: TCtx, end: BehaviorEnd): unknown }[],
+  ctx: TCtx,
+): void {
+  runEvery(behaviors, (b) => { b.onEnd?.(ctx, { answered: true }); });
+}
+
 /** Runs `step` for every item, a throwing one included, then rethrows the
  *  first error. For steps that each release something of their own. */
 function runEvery<T>(items: readonly T[], step: (item: T) => void): void {

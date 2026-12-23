@@ -1077,7 +1077,7 @@ Written up: [Behaviors](reference/05-input/08-behaviors.md).
     - The move action appends its own after the binding's: swap, layout drop, page drop, and
       reparent-on-drop (`swapOnDrop: 'dwell'`, `reparentOnDrop` params).
 - **Running them.** `RunLifecycleOptions` and the helpers an action runs its behaviors with:
-  `runBehaviorStart`, `reduceBehaviorEnd`, `runBehaviorCancel`, `runBehaviorSettled`, `readRunLifecycle`,
+  `runBehaviorStart`, `reduceBehaviorEnd`, `runBehaviorEnd`, `runBehaviorCancel`, `runBehaviorSettled`, `readRunLifecycle`,
   `commitRunOps`, `closeRun`, `runLifecycleParams`.
 - **Transient commits.** `defaultTransient`: move, resize, and rotate honor it for the whole commit, insert
   only for a commit a behavior's ops make; the lasso is always transient and a clone never.
