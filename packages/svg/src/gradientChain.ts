@@ -3,8 +3,7 @@
 import type { GradStop } from '@weasel-js/core';
 import { readStops } from './gradientStops';
 import type { ElementTable } from './elements';
-
-const XLINK_NS = 'http://www.w3.org/1999/xlink';
+import { atHref } from './fragment';
 
 /**
  * The gradient a `href` / `xlink:href` attribute points at, or null. SVG lets
@@ -13,9 +12,7 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
  * gradient with no stops, which paints nothing.
  */
 function hrefTarget(el: Element, elements: ElementTable): Element | null {
-  const raw = (el.getAttribute('href') ?? el.getAttributeNS(XLINK_NS, 'href') ?? el.getAttribute('xlink:href'))?.trim();
-  if (!raw || !raw.startsWith('#')) return null;
-  return elements.get(raw.slice(1)) ?? null;
+  return atHref(el, (id) => elements.get(id)) ?? null;
 }
 
 /** The first of `el` and the gradients it inherits from, in turn, that `found` holds for; a loop of references ends

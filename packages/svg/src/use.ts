@@ -4,6 +4,7 @@ import type { Matrix, SvgNode } from './types';
 import { multiply } from './transform';
 import { transformOf } from './cssGeometry';
 import { noteDropped } from './dropped';
+import { hrefElement } from './fragment';
 import { ownOf } from './own';
 import { clipFor, type ClipTable } from './readClips';
 import { readLength } from './lengths';
@@ -58,7 +59,7 @@ export function parseUse(
   el: Element, ctm: Matrix, style: StyleContext, at: UseContext, draw: Draw, onWarn: (m: string) => void,
 ): SvgNode | SvgNode[] | null {
   const href = imageHref(el)?.trim();
-  const target = href?.startsWith('#') ? el.ownerDocument.getElementById(href.slice(1)) : null;
+  const target = hrefElement(el);
   if (!target) {
     onWarn(`<use> references ${href ?? 'nothing'}, which the document does not define`);
     return null;

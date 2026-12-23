@@ -6,6 +6,7 @@
 type Warn = (message: string) => void;
 import type { ClipKey } from '@weasel-js/animator';
 import { forEachSegment, lengthAtAnchor, lengthTable, lerp, pathFromD, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, type LengthRun } from '@weasel-js/geom';
+import { hrefElement } from './fragment';
 import { nameOf } from './smilElement';
 import { keyPointKeys, type MeasuredPath, type Stop } from './smilKeyPoints';
 import { tagOf } from './svgTag';
@@ -14,8 +15,7 @@ import { tagOf } from './svgTag';
 export function motionPathOf(el: Element): string | null {
   for (const child of Array.from(el.children)) {
     if (tagOf(child) !== 'mpath') continue;
-    const href = child.getAttribute('href') ?? child.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-    const ref = href?.startsWith('#') ? el.ownerDocument.getElementById(href.slice(1)) : null;
+    const ref = hrefElement(child);
     return ref && tagOf(ref) === 'path' ? ref.getAttribute('d') : null;
   }
   return el.getAttribute('path');

@@ -1,5 +1,6 @@
 /** Reading an element's fill and stroke off the cascade. */
 
+import { atFragment } from './fragment';
 import type { SvgPaint, SvgStroke } from './types';
 import type { Fill, Paint, Stroke } from '@weasel-js/core';
 import type { Coverage } from '@weasel-js/registry';
@@ -36,7 +37,7 @@ export function readPaint(
   // Outside a marker there is no context element, and SVG paints `none`.
   if (parsed.kind === 'none' || parsed.kind === 'context') return { kind: 'none' };
   if (parsed.kind === 'ref') {
-    const paint = gradients.get(parsed.id);
+    const paint = atFragment(parsed.id, (id) => gradients.get(id));
     if (!paint) {
       // A fallback color beside the reference is the author saying what to
       // paint when it cannot be resolved, so taking it is the documented
