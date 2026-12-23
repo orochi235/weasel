@@ -55,6 +55,9 @@ export const blameStep = (text, step) => {
 const VITEST = '$(command -v onto >/dev/null && echo onto adapt vitest -- node_modules/.bin/vitest || echo npx vitest)';
 
 /** ci.yml's checks as vitest tests, three at once (the `gate` project's `maxConcurrency`). */
+// Tests that read core's exports through the compiler rather than importing them, so `related` never reaches them
+// from a change that adds an export; each is quick. Batches 9 and 10 of 2026-12-23 went red on the inventory.
+const READS_EXPORTS = ['scripts/core-inventory.test.ts'];
 const CHECKS = `${VITEST} run --project=gate scripts/ci-checks.gate.ts`;
 
 /** The changed files `{files}` lists matching `re`, one a line, with `strip` cut from each. */
@@ -141,7 +144,7 @@ const config = {
     verify: {
       // The checks are skipped where the fixer's own `checks:gate`, the same checks, passed at this commit (2026-11-24).
       // `check:size` is advisory and no longer fails the verify (Mike, 2026-12-03).
-      command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || { echo "skulkr: failed step: check:unnameable"; s=1; }; exit $s`,
+      command: `WEASEL_RELATED_AS_SOURCE=1 ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files} ${READS_EXPORTS.join(' ')}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || { echo "skulkr: failed step: check:unnameable"; s=1; }; exit $s`,
       // A repair of a failing verify: what failed and the tests its own changes reach, and of ci.yml's checks only those
       // that failed, by name. The landing's gate runs every check (Mike, 2026-12-22).
       repair: {
