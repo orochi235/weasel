@@ -10,7 +10,7 @@ import { sampleTrack, type ClipTrack, type ClipValue, type SampledTrack } from '
 import type { SvgNode } from '@weasel-js/svg';
 import { setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
-import { axisOf, easesApart, mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
+import { axisOf, easesApart, heldFromStart, mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
 import type { RawProp, RawTransform } from './json';
 import { checkKeys, TRANSFORM_KEYS } from './vocabulary';
 
@@ -143,11 +143,12 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     // A faced position opens turned the way it sets out.
     const opens = track?.face ? sampleTrack({ kind: 'sampled', keys: track.keys, pace: track.pace, face: track.face } as SampledTrack<number[]>, track.keys[0].t) : undefined;
     let own = MATRIX[part.type](opens ?? part.prop.rest);
-    if (!invertible(own)) own = MATRIX[part.type](NEUTRAL[part.type]);
+    const neutral = !invertible(own);
+    if (neutral) own = MATRIX[part.type](NEUTRAL[part.type]);
     groups.push({ id, transform: own });
     setOwn(ctx.transforms, id, { above: ctm, own, ...(part.type === 'motion' ? { moved: true } : {}) });
     ctm = multiply(ctm, own);
-    if (track) tracks.push(track);
+    if (track) tracks.push(neutral ? heldFromStart(track, ctx) : track);
   }
   flush();
   return {

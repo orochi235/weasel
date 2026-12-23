@@ -315,6 +315,19 @@ describe('readLottie', () => {
     expect(leaves(readLottie(anim([shapeLayer({ shapes: [{ ty: 'sh', ks: still(none[0]) }, shapeLayer({}).shapes[1]] })])).nodes)).toEqual([]);
   });
 
+  it('holds a scale from 0 at 0 before its first key, where a precomposition\'s clock runs before 0', () => {
+    const grows = { a: 1, k: [{ t: 0, s: [0, 0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [100, 100] }] };
+    const inner = shapeLayer({ ip: -20, ks: { ...shapeLayer({}).ks, s: grows } });
+    const played = playLottie(anim([{ ty: 0, nm: 'pre', refId: 'inner', ip: 0, op: 60, st: 15 }], { op: 60, assets: [{ id: 'inner', layers: [inner] }] }));
+    const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+    const scaleAt = (f: number) => {
+      played.at((f / 30) * 1000);
+      return worldPoseOf(played.scene, id)!.transform?.[0] ?? 1;
+    };
+    expect([0, 5, 25, 40].map(scaleAt)).toEqual([0, 0, expect.closeTo(0.5, 3), 1]);
+    played.dispose();
+  });
+
   it('records no moving transform for a group that draws nothing', () => {
     const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
     const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };
