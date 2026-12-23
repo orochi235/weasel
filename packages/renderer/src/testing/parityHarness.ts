@@ -25,6 +25,7 @@ import { forgetRendererDevice, requestRendererDevice } from '../gpu/webgpu/reque
 import { BufferUsage, MapMode } from '../gpu/webgpu/flags';
 import { readRgba } from '../gpu/webgl/glTargets';
 import { configureCanvas } from '../gpu/webgpu/openWebGPU';
+import { sameGpu, type Rasterizers } from './sameGpu';
 
 /** How far one channel may differ between the backends. */
 export const TOLERANCE = 2;
@@ -108,21 +109,28 @@ function withCause(err: unknown, gpuErrors: readonly string[]): unknown {
   return err;
 }
 
-/** What each backend draws on: the WebGL renderer string and the WebGPU adapter. */
-export async function rasterizers(): Promise<{ gl: string; gpu: string }> {
+/** What each backend draws on. */
+export async function rasterizers(): Promise<Rasterizers> {
   const gpuDevice = await parityDevice();
   const gl = openGlContext(document.createElement('canvas'));
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   const a = gpuDevice.adapterInfo;
-  return { gl: name, gpu: [a.vendor, a.architecture, a.description].filter(Boolean).join(' ') };
+  return {
+    gl: { name, unmasked: info !== null },
+    gpu: { name: [a.vendor, a.architecture, a.description].filter(Boolean).join(' '), vendor: a.vendor },
+  };
 }
 
-/** Skip the test, naming both, unless WebGL and WebGPU draw on a GPU rather than SwiftShader. */
+/** Skip the test, naming both, unless WebGL and WebGPU are known to draw on
+ *  one GPU: a pair the names leave in doubt is skipped rather than compared.
+ *  Two GPUs of one vendor pass, since the names cannot tell them apart. */
 export async function requireGpu(ctx: TestContext): Promise<void> {
-  const { gl, gpu } = await rasterizers();
-  if (/swiftshader/i.test(gl) || /swiftshader/i.test(gpu)) ctx.skip(`parity needs a GPU under both backends; WebGL: ${gl}; WebGPU: ${gpu}`);
+  const drawing = await rasterizers();
+  if (sameGpu(drawing)) return;
+  const { gl, gpu } = drawing;
+  ctx.skip(`parity needs one GPU known to be under both backends; WebGL: ${gl.name || 'unnamed'}${gl.unmasked ? '' : ' (masked)'}; WebGPU: ${gpu.name || 'unnamed'}`);
 }
 
 /** Scope the GPU calls issued synchronously by `fn`, and reject with the
