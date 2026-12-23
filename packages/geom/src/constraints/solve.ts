@@ -18,7 +18,7 @@ import { constraintApplies, pack, unpack, type ConstraintPoint, type HandleRef }
 import { residualRows } from './residuals';
 import { constraintGroups } from './groups';
 import { buildSystem, coordinatesOf, settle, type Tiers } from './system';
-import { turnedCollapsed } from './unfold';
+import { turnedStart } from './unfold';
 import { constraintAnchors, type PathConstraint } from './types';
 
 /** How freely a held anchor moves, against 1 for any other: it gives way only when nothing else can. */
@@ -127,12 +127,21 @@ export function solveConstraints(
 interface Solved {
   result: SolveConstraintsResult;
   settled: boolean;
+  /** Each constraint's miss where its solve ended, by index. */
+  worst: ReadonlyMap<number, number>;
 }
 
+/** How far `group` is from holding: how many of its constraints fail, then its worst miss. */
+type Miss = readonly [failing: number, worst: number];
+
+const missOf = (group: readonly number[], failing: ReadonlySet<number>, worst: ReadonlyMap<number, number>): Miss =>
+  [group.filter((i) => failing.has(i)).length, Math.max(...group.map((i) => worst.get(i) ?? 0))];
+
+const closer = (a: Miss, b: Miss) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+
 /**
- * Solve, and where that holds a constraint only by collapsing a segment, solve once more from a start
- * with each such segment turned a little and its length held: a first-order step at an exactly
- * parallel or axis-aligned edge can only shrink it, though turning it would satisfy the constraint.
+ * Solve, then solve each group left failing once more from a start with the segments it could not turn
+ * turned a little (see {@link turnedStart}), and keep whichever answer comes closer for that group.
  */
 function solveWith(
   points: readonly ConstraintPoint[],
@@ -140,18 +149,42 @@ function solveWith(
   opts: SolveConstraintsOptions,
   tiers: Tiers,
 ): Solved {
-  const first = solveFrom(points, constraints, opts, tiers);
+  let solved = solveFrom(points, constraints, opts, tiers);
   const skip = new Set(opts.skip ?? []);
-  const collapsed = collapsedBy(points, first.result.points, constraints, skip, opts.projections);
-  const turn = collapsed.length > 0 && turnedCollapsed(points, constraints, collapsed, first.result.points, opts, tiers);
-  if (!turn) return first;
-  const again = solveFrom(points, [...constraints, ...turn.lengths], opts, tiers, turn.moved);
-  const unsatisfied = again.result.unsatisfied.filter((i) => i < constraints.length);
-  if (!again.settled || unsatisfied.length < again.result.unsatisfied.length || !unsatisfied.every((i) => skip.has(i))) return first;
-  return {
-    result: { ...again.result, converged: true, iterations: first.result.iterations + again.result.iterations, unsatisfied },
-    settled: true,
-  };
+  const active = constraints.flatMap((c, i) => (!skip.has(i) && constraintApplies(c, points) ? [i] : []));
+  const failing = new Set(solved.result.unsatisfied);
+  if (!active.some((i) => failing.has(i))) return solved;
+  for (const group of constraintGroups(constraints, active)) {
+    if (!group.some((i) => failing.has(i))) continue;
+    const again = solveTurned(points, constraints, group, solved.result.points, opts, tiers);
+    if (!again) continue;
+    if (!closer(missOf(group, new Set(again.result.unsatisfied), again.worst), missOf(group, failing, solved.worst))) continue;
+    const own = new Set(group.flatMap((i) => constraintAnchors(constraints[i])));
+    const worst = new Map([...solved.worst, ...group.flatMap((i) => (again.worst.has(i) ? [[i, again.worst.get(i)!] as const] : []))]);
+    const out = solved.result.points.map((p, i) => (own.has(i) ? again.result.points[i] : p));
+    solved = solvedAt(points, out, constraints, opts, worst, solved.result.iterations + again.result.iterations);
+  }
+  return solved;
+}
+
+/** Solve `group` alone from its {@link turnedStart}: once with the turned segments' lengths held, so they turn
+ *  rather than shrink, then from there with only its own constraints. Null when nothing turns. */
+function solveTurned(
+  points: readonly ConstraintPoint[],
+  constraints: readonly PathConstraint[],
+  group: readonly number[],
+  out: readonly ConstraintPoint[],
+  opts: SolveConstraintsOptions,
+  tiers: Tiers,
+): Solved | null {
+  const turn = turnedStart(points, constraints, group, out, opts, tiers);
+  if (!turn) return null;
+  const mine = new Set(group);
+  const alone = { ...opts, skip: constraints.flatMap((_, i) => (mine.has(i) ? [] : [i])) };
+  const projections = [...constraints.map((_, i) => opts.projections?.[i]), ...turn.projections];
+  const turned = solveFrom(points, [...constraints, ...turn.lengths], { ...alone, projections }, tiers, turn.moved);
+  const again = solveFrom(points, constraints, alone, tiers, new Map(turned.result.points.entries()));
+  return { ...again, result: { ...again.result, iterations: turned.result.iterations + again.result.iterations } };
 }
 
 /** Solve from `points`, or from `moved`'s positions for the anchors it names. */
@@ -163,7 +196,6 @@ function solveFrom(
   moved?: ReadonlyMap<number, { x: number; y: number }>,
 ): Solved {
   const { tolerance = 1e-7 } = opts;
-  const judgedAt = Math.max(tolerance, CONSTRAINT_TOLERANCE);
   const skip = new Set(opts.skip ?? []);
   const activeIndices = constraints.flatMap((c, i) => (!skip.has(i) && constraintApplies(c, points) ? [i] : []));
   const pinned = new Set(activeIndices.flatMap((i) => {
@@ -183,42 +215,50 @@ function solveFrom(
   const whole = run(activeIndices, start);
   const x = whole.y.slice(0, start.length);
   let { iterations } = whole;
-  let out = unpack(x, points);
-  let unsatisfied = judge(points, out, constraints, opts, judgedAt);
+  const unsatisfied = judge(points, unpack(x, points), constraints, opts);
   // One damping shared by every group can stall them all for one's sake, so a group left failing
   // solves again on its own, from where it started: the whole then holds when each group would.
   const failing = new Set(unsatisfied);
   const fails = (group: readonly number[]) => group.some((i) => failing.has(i) || !((worst.get(i) ?? 0) <= tolerance));
   const groups = fails(activeIndices) ? constraintGroups(constraints, activeIndices) : [];
-  // How far a group is from holding in `at`: how many of its constraints fail there, then its worst miss.
-  const missOf = (group: readonly number[], at: Float64Array) => {
-    const fail = new Set(at === x ? failing : judge(points, unpack(at, points), constraints, opts, judgedAt));
-    return [group.filter((i) => fail.has(i)).length, Math.max(...group.map((i) => worst.get(i) ?? 0))] as const;
-  };
   for (const group of groups.length > 1 ? groups.filter(fails) : []) {
     const own = [...new Set(group.flatMap((i) => coordinatesOf(constraints[i], points.length, -1)))].filter((v) => v >= 0);
     const from = x.slice();
     for (const v of own) from[v] = start[v];
     const joint = new Map(group.map((i) => [i, worst.get(i) ?? 0]));
-    const was = missOf(group, x);
+    const was = missOf(group, failing, worst);
     const again = run(group, from);
     iterations += again.iterations;
     const candidate = x.slice();
     for (const v of own) candidate[v] = again.y[v];
     // A rerun that ends no closer than the joint solve did keeps the joint answer.
-    const now = missOf(group, candidate);
-    if (now[0] < was[0] || (now[0] === was[0] && now[1] < was[1])) x.set(candidate);
+    const now = missOf(group, new Set(judge(points, unpack(candidate, points), constraints, opts)), worst);
+    if (closer(now, was)) x.set(candidate);
     else for (const [i, v] of joint) worst.set(i, v);
   }
-  if (groups.length > 1) {
-    out = unpack(x, points);
-    unsatisfied = judge(points, out, constraints, opts, judgedAt);
-  }
+  return solvedAt(points, unpack(x, points), constraints, opts, worst, iterations);
+}
+
+/** The largest miss a constraint may keep and still hold. */
+const judgedAt = ({ tolerance = 1e-7 }: SolveConstraintsOptions) => Math.max(tolerance, CONSTRAINT_TOLERANCE);
+
+/** What a solve that took `points` to `out`, each constraint's miss there in `worst`, comes to. */
+function solvedAt(
+  points: readonly ConstraintPoint[],
+  out: ConstraintPoint[],
+  constraints: readonly PathConstraint[],
+  opts: SolveConstraintsOptions,
+  worst: ReadonlyMap<number, number>,
+  iterations: number,
+): Solved {
+  const skip = new Set(opts.skip ?? []);
+  const unsatisfied = judge(points, out, constraints, opts);
   // A residual float32 storage explains, which no move of the coordinates can remove, still settles.
-  const settled = [...worst].every(([i, v]) => v <= judgedAt || (!!opts.float32 && !unsatisfied.includes(i)));
+  const settled = [...worst].every(([i, v]) => v <= judgedAt(opts) || (!!opts.float32 && !unsatisfied.includes(i)));
   return {
     result: { points: out, converged: settled && unsatisfied.every((i) => skip.has(i)), iterations, unsatisfied },
     settled,
+    worst,
   };
 }
 
@@ -228,12 +268,11 @@ function judge(
   out: readonly ConstraintPoint[],
   constraints: readonly PathConstraint[],
   opts: SolveConstraintsOptions,
-  tolerance: number,
 ): number[] {
   const { axisAngle, axisAngles, projections, float32, storedFrom, referenceFrom } = opts;
   // A `fixed` anchor with no reference was kept where it is now, skipped or not.
   const reference = points.map((p, i) => opts.reference?.[i] ?? p);
-  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance, float32, storedFrom, referenceFrom };
+  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance: judgedAt(opts), float32, storedFrom, referenceFrom };
   return [...new Set([
     ...unsatisfiedConstraints(out, constraints, judging),
     ...collapsedBy(points, out, constraints, new Set(opts.skip ?? []), projections),
