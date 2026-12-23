@@ -11,6 +11,7 @@ import {
 import type {
   EditableShape, EditAnchorsDep, FinishedPathEdit, PathEditExtension, PathEditFinishCtx, PathEditTarget,
 } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 import { finishLinkedEdit, finishLinkedTransform, registerConstraintLinkShape } from './constraintLinks';
 import { constraintGlyphs, constraintMarkAt, type ConstraintGlyphStyle } from './constraintGlyphs';
 import type { InsideTest } from './constraintMarkLayout';
@@ -26,6 +27,11 @@ const MARK_CLICK_PX = 8;
 export function editedPath(dep: EditAnchorsDep): PolygonPath | null {
   const p = dep.getEditablePath(dep.editingId) as PolygonPath | undefined;
   return p?.kind === 'polygon' ? p : null;
+}
+
+/** Whether an edit through `dep` keeps constraints: the constraints extension is among those finishing it. */
+export function keepsConstraints(dep: EditAnchorsDep): boolean {
+  return dep.extensions?.some((ext) => ext.id === CONSTRAINTS_EXTENSION_ID) ?? false;
 }
 
 /** A list being committed in place of a node's constraints, by node id, for the extension's `finishEdit` to solve. */
@@ -65,15 +71,18 @@ function finishedList(node: EditableShape, path: PolygonPath, constraints: reado
  * the list is stored all the same, the conflict left for the marks to show.
  * Clears the selected mark, since the list is renumbered. Answers the
  * indices in conflict, as `constraintConflictsOf` names them — empty when
- * every one holds — or null when the dep cannot store.
+ * every one holds — or null when the list was not stored, and the path and
+ * the mark left as they were: the dep's extensions lack the constraints one,
+ * or another refused the edit.
  */
 export function setConstraints(dep: EditAnchorsDep, constraints: readonly PathConstraint[], label: string): number[] | null {
   // The edit path, which the selected anchors number: a representation's control path, not its drawn curve.
   const path = editedPath(dep);
   const node = dep.getNodeShape(dep.editingId);
-  if (!path || !node || !dep.store) return null;
-  dep.setSelectedMark?.(null);
+  if (!path || !node || !keepsConstraints(dep)) return null;
   committingList(dep.editingId, constraints, () => dep.applyEdit(dep.editingId, path, label));
+  if (!deepEqual(constraintsOf(dep.getNodeShape(dep.editingId)?.data), constraints)) return null;
+  dep.setSelectedMark?.(null);
   const after = editedPath(dep) ?? path;
   return conflictsIn(after, constraints, constraintAxisOf(node));
 }

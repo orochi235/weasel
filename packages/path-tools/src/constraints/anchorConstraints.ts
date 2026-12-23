@@ -21,9 +21,9 @@ import {
 } from '@weasel-js/geom';
 import { type EditAnchorsDep, pathOperationTags } from '@weasel-js/core';
 import { openPathEditOf } from '../pathEdit/anchorEditing';
-import { deleteSelectedMark } from '../pathEdit/pathEditMarks';
+import { canDeleteSelectedMark, deleteSelectedMark } from '../pathEdit/pathEditMarks';
 import { constraintsOf } from './pathConstraints';
-import { editedPath, selectedConstraintOf, setConstraints } from './constraintsExtension';
+import { editedPath, keepsConstraints, selectedConstraintOf, setConstraints } from './constraintsExtension';
 import { icon } from '../icons.gen';
 import type { IconRef } from '@weasel-js/icons';
 
@@ -154,7 +154,7 @@ function constraintCommand<const Id extends 'constrainAnchors' | 'unconstrainAnc
 ) {
   const ready = (deps: ActionDeps | undefined) => {
     const dep = openPathEditOf(deps);
-    return dep?.store && dep.selectedAnchors.size > 0 ? dep : null;
+    return dep && keepsConstraints(dep) && dep.selectedAnchors.size > 0 ? dep : null;
   };
   return defineAction<Id, ActionParamsOf<Id>>({
     id,
@@ -203,7 +203,7 @@ export const deleteConstraintAction: Action & { requires: string[] } = {
   } as ImmediateInvoker,
   enabled: (deps) => {
     const dep = openPathEditOf(deps);
-    return dep?.store && selectedConstraintOf(dep) !== null ? true : ActionDisabledReason.SelectionRequired;
+    return dep && selectedConstraintOf(dep) !== null && canDeleteSelectedMark(dep) ? true : ActionDisabledReason.SelectionRequired;
   },
 };
 

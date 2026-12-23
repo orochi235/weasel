@@ -40,7 +40,7 @@ const SQUARE = polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y:
 function setup(
   constraints: PathConstraint[] = PARALLELOGRAM,
   pose: PolygonPath = SQUARE,
-  more: { extensions?: PathEditExtension[]; data?: object } = {},
+  more: { extensions?: PathEditExtension[]; data?: object; unconstrained?: boolean } = {},
 ) {
   const scene = createScene<Data, 'main', PolygonPath>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'main' }] });
   const id = scene.add({
@@ -50,7 +50,7 @@ function setup(
   });
   let selected: ReadonlySet<number> = new Set();
   let selectedMark: PathEditMark | null = null;
-  const extensions = [createConstraintsExtension(), ...(more.extensions ?? [])];
+  const extensions = [...(more.unconstrained ? [] : [createConstraintsExtension()]), ...(more.extensions ?? [])];
   const state: EditAnchorsStateRef = {
     getEditingId: () => id,
     getStoredId: () => id,
@@ -271,6 +271,23 @@ describe('constrainAnchors and unconstrainAnchors', () => {
     expect(setConstraints(stuck.dep(), long, 'Constrain')).toEqual([0]);
     expect(stuck.points()).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }]);
     expect(stuck.constraints()).toEqual(long);
+  });
+
+  it('answers null and changes nothing when the list is not stored', () => {
+    const list: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }];
+    const bare = setup([], SQUARE, { unconstrained: true });
+    const was = bare.scene.getVersion();
+    expect(setConstraints(bare.dep(), list, 'Constrain')).toBeNull();
+    bare.select(0, 1);
+    expect(constrainAnchorsAction.enabled!(bare.deps(), undefined, undefined, { kind: 'horizontal' })).not.toBe(true);
+    expect(bare.scene.getVersion()).toBe(was);
+
+    const held: PathConstraint[] = [{ kind: 'vertical', segment: [1, 2] }];
+    const refusing = setup(held, SQUARE, { extensions: [{ id: 'refuses', finishEdit: () => null }] });
+    refusing.dep().setSelectedMark!({ owner: 'constraints', index: 0 });
+    expect(setConstraints(refusing.dep(), [...held, ...list], 'Constrain')).toBeNull();
+    expect(refusing.constraints()).toEqual(held);
+    expect(selectedConstraintOf(refusing.dep())).toBe(0);
   });
 
   it('keeps a conflicting constraint unsolved and reports it, leaving the path as it was', () => {

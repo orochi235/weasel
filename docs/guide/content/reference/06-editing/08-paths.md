@@ -402,11 +402,12 @@ is drawn in, so `horizontal` on a rotated `data.path` node turns with it (`const
 
 `CONSTRAINT_KIND_LABELS` holds the labels. The constraints extension draws each constraint's mark in
 the theme's `canvas-constraint` color, or `canvas-constraint-conflict` for one that cannot hold, lets a click within 8 screen px select
-one, and finishes every edit so the list holds; `setConstraints(dep, list, label)` stores a list through the dep's
-`store` and answers the indices in conflict. A **constraint link** is a node of its own: its `dependsOn` names the
+one, and finishes every edit so the list holds; `setConstraints(dep, list, label)` commits a list as an edit
+of the open path and answers the indices in conflict, or `null` when it was not stored: the canvas has no constraints
+extension, or another refused the edit. A **constraint link** is a node of its own: its `dependsOn` names the
 nodes it ties, and `data.constraintLink` holds one constraint numbered over their anchors one after another. It is
 saved and undone with the scene, is deleted with a node it ties, draws nothing, and takes no clicks. An edit of a
-linked node solves every node the links reach; a move, resize, rotate, flip, or nudge carries the linked nodes along.
+linked node solves every node the links reach, and is refused where it would renumber or drop a locked link; a move, resize, rotate, flip, or nudge carries the linked nodes along.
 `createConstraintLinkMarks` marks broken links wherever they are.
 
 ## Fillets
