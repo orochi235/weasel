@@ -13,8 +13,8 @@ export {
   STAGE_VIEW_ID,
   useCameraView,
 } from './CameraInput';
-export type { CameraWheelSlot } from './CameraWheelContext';
-export { CameraWheelContext } from './CameraWheelContext';
+export type { CameraWheels } from './CameraWheelContext';
+export { CameraWheelContext, createCameraWheels } from './CameraWheelContext';
 export type { CanvasStackProps } from './CanvasStack';
 export { CanvasStack } from './CanvasStack';
 export type { CanvasStackContextValue, CanvasStackSurface } from './CanvasStackContext';

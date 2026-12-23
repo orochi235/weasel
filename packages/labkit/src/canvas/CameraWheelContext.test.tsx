@@ -1,90 +1,105 @@
-/**
- * The trial's wheel slot: a wheel handed to the camera from outside reaches it once, and a camera stays to take it
- * while one is mounted.
- */
+/** A wheel that lands outside a trial's cameras reaches the one it would have over its target, once. */
 
-import { act, render } from '@testing-library/react';
-import { type ActionsRegistry, WeaselProvider } from '@weasel-js/core';
-import { useRef, useState } from 'react';
-import { describe, expect, it } from 'vitest';
-import type { ViewTransform2D } from '../instrument/types';
-import { CameraWheelContext, type CameraWheelSlot } from './CameraWheelContext';
-import { HostActions } from './HostActions';
+import { act, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CameraWheelContext, createCameraWheels } from './CameraWheelContext';
 import { Stage } from './Stage';
 
-const NO_ACTIONS: never[] = [];
+const wheel = (at: { x?: number; y?: number } = {}) =>
+  new WheelEvent('wheel', { cancelable: true, deltaY: -100, clientX: at.x, clientY: at.y });
 
-describe('the camera wheel slot', () => {
-  it('hands the camera a copy that does not bubble past it', () => {
-    const slot: CameraWheelSlot = { current: null };
-    const { container } = render(
-      <CameraWheelContext.Provider value={slot}>
-        <div className="lk-test-wrapper">
+function stages(wheels: ReturnType<typeof createCameraWheels>, seen: string[], ids: string[]) {
+  return (
+    <CameraWheelContext.Provider value={wheels}>
+      {ids.map((id) => (
+        <div key={id} data-testid={id}>
           <Stage
             size={{ width: 100, height: 100 }}
             view={{ zoom: 1, pan: { x: 0, y: 0 } }}
-            onViewChange={() => {}}
-            gestures={{ wheel: false }}
-          />
-          <div className="lk-test-box" />
+            onViewChange={() => seen.push(id)}
+          >
+            <p>{`mark ${id}`}</p>
+          </Stage>
         </div>
-      </CameraWheelContext.Provider>,
+      ))}
+    </CameraWheelContext.Provider>
+  );
+}
+
+describe("a trial's cameras", () => {
+  it('zoom by the one under the target, whichever was used last', () => {
+    const wheels = createCameraWheels();
+    const seen: string[] = [];
+    const { getByText, getByTestId, rerender } = render(stages(wheels, seen, ['a', 'b']));
+    const other = getByTestId('b').querySelector('.lk-stage') as HTMLElement;
+    fireEvent.wheel(other, { deltaY: -100 });
+    expect(seen).toEqual(['b']);
+
+    const over = wheel();
+    act(() => wheels.forward(over, getByText('mark a')));
+    expect(seen).toEqual(['b', 'a']);
+    expect(over.defaultPrevented).toBe(true);
+
+    const mark = getByText('mark a');
+    rerender(stages(wheels, seen, ['b']));
+    const gone = wheel();
+    act(() => wheels.forward(gone, mark));
+    expect(seen).toEqual(['b', 'a']);
+    expect(gone.defaultPrevented).toBe(false);
+  });
+});
+
+describe('createCameraWheels', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  /** Elements by id, each hearing the wheels its camera is handed. */
+  function cameras(html: string, hosts: string[]) {
+    document.body.innerHTML = html;
+    const wheels = createCameraWheels();
+    const heard: string[] = [];
+    const el = (id: string) => document.getElementById(id) as HTMLElement;
+    for (const id of hosts) {
+      wheels.add({ current: el(id) });
+      el(id).addEventListener('wheel', () => heard.push(id));
+    }
+    const box = (id: string, left: number, right: number) =>
+      vi
+        .spyOn(el(id), 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(left, 0, right - left, 100));
+    return { wheels, heard, el, box };
+  }
+
+  it('picks the innermost camera around the target, which may be its own element', () => {
+    const { wheels, heard, el } = cameras(
+      '<div id="outer"><div id="inner"><p id="mark"></p></div></div>',
+      ['inner', 'outer'],
     );
-    const wrapper = container.querySelector('.lk-test-wrapper') as HTMLElement;
-    const box = container.querySelector('.lk-test-box') as HTMLElement;
-    box.addEventListener('wheel', (e) => slot.current?.(e));
-    let heard = 0;
-    wrapper.addEventListener('wheel', () => heard++);
-    act(() => {
-      box.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -100 }));
-    });
-    expect(heard).toBe(1);
+    wheels.forward(wheel(), el('mark'));
+    wheels.forward(wheel(), el('inner'));
+    // The copy does not bubble: the outer camera hears neither.
+    expect(heard).toEqual(['inner', 'inner']);
+    wheels.forward(wheel(), el('outer'));
+    expect(heard).toEqual(['inner', 'inner', 'outer']);
   });
 
-  it('falls back to a camera still mounted when the one holding it unmounts', () => {
-    const slot: CameraWheelSlot = { current: null };
-    const seen: string[] = [];
-    let drop: () => void = () => {};
-    let elsewhere: () => void = () => {};
-    function Host() {
-      const [a, setA] = useState(true);
-      const [other, setOther] = useState(false);
-      drop = () => setA(false);
-      elsewhere = () => setOther(true);
-      const pane = useRef<HTMLDivElement | null>(null);
-      const camera = (id: string) => (
-        <Stage
-          size={{ width: 100, height: 100 }}
-          view={{ zoom: 1, pan: { x: 0, y: 0 } }}
-          onViewChange={(_v: ViewTransform2D) => seen.push(id)}
-        />
-      );
-      return (
-        <CameraWheelContext.Provider value={slot}>
-          {camera('b')}
-          {a ? camera('a') : null}
-          <div ref={pane} />
-          {other ? (
-            <HostActions
-              hostRef={pane}
-              actions={NO_ACTIONS}
-              onRegistry={(registry: ActionsRegistry) => {
-                registry.activate();
-                return undefined;
-              }}
-            />
-          ) : null}
-        </CameraWheelContext.Provider>
-      );
-    }
-    render(
-      <WeaselProvider isolate>
-        <Host />
-      </WeaselProvider>,
+  it('picks the camera under the pointer when the target wraps cameras', () => {
+    const { wheels, heard, el, box } = cameras(
+      '<div id="target"><div id="left"></div><div id="right"></div></div>',
+      ['left', 'right'],
     );
-    act(() => elsewhere());
-    act(() => drop());
-    act(() => slot.current?.(new WheelEvent('wheel', { cancelable: true, deltaY: -100 })));
-    expect(seen).toEqual(['b']);
+    box('left', 0, 100);
+    box('right', 100, 200);
+    wheels.forward(wheel({ x: 150, y: 50 }), el('target'));
+    wheels.forward(wheel({ x: 50, y: 50 }), el('target'));
+    expect(heard).toEqual(['right', 'left']);
+    const between = wheel({ x: 250, y: 50 });
+    wheels.forward(between, el('target'));
+    expect(heard).toHaveLength(2);
+  });
+
+  it('hands a target beside every camera to none', () => {
+    const { wheels, heard, el } = cameras('<div id="host"></div><p id="aside"></p>', ['host']);
+    wheels.forward(wheel(), el('aside'));
+    expect(heard).toEqual([]);
   });
 });

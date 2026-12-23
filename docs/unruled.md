@@ -7209,3 +7209,8 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a registered layer that `layerOrder` puts under a view no longer takes the view's
   presses. A view nested in one the canvas hides is still painted, and so still takes input
   (`core.canvas.viewHooks~b2` D52).
+## Audit scour fix 1262 (2026-12-23): labkit's trials
+
+- 2026-12-23 (the fixer's call): a wheel over an annotation goes to the camera inside its target under the pointer, else
+  to the innermost one whose element is or contains the target. A target related to no camera no longer drives one,
+  where it drove whichever camera of the trial was used last (`labkit.trial.chrome` D5).

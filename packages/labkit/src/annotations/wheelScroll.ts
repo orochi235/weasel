@@ -59,23 +59,24 @@ export function scrollUnder(e: WheelEvent, box: Element, target: Element): boole
 
 /**
  * Hands a wheel over a target's input box on. The box is portalled out of whatever the picture sits in, so a wheel
- * over it reaches neither the trial's camera nor a scroller in the target by itself: it goes to the camera first
+ * over it reaches neither the camera around or under it nor a scroller in the target by itself: it goes to that camera first
  * and scrolls what is under the box if the camera leaves it unclaimed.
  */
 export function useWheelHandOff(
   input: HTMLElement | null,
   target: RefObject<HTMLElement | null>,
 ): void {
-  const wheelSlot = useContext(CameraWheelContext);
+  const cameras = useContext(CameraWheelContext);
   useEffect(() => {
     if (!input) return;
     const wheel = (e: WheelEvent): void => {
-      wheelSlot?.current?.(e);
-      if (e.defaultPrevented) return;
       const el = target.current;
-      if (el && scrollUnder(e, input, el)) e.preventDefault();
+      if (!el) return;
+      cameras?.forward(e, el);
+      if (e.defaultPrevented) return;
+      if (scrollUnder(e, input, el)) e.preventDefault();
     };
     input.addEventListener('wheel', wheel, { passive: false });
     return () => input.removeEventListener('wheel', wheel);
-  }, [input, wheelSlot, target]);
+  }, [input, cameras, target]);
 }

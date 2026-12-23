@@ -31,7 +31,7 @@ import {
 import { LabContextMenusContext } from '../lab/labContextMenus';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { CameraScope } from './CameraInput';
-import { useCameraWheelSlot } from './CameraWheelContext';
+import { useCameraWheel } from './CameraWheelContext';
 import { useCameraContributions } from './cameraContributions';
 import { type CameraGestures, resolveGestures, touchMode } from './cameraGestures';
 import { useCameraPointerDemand } from './cameraPointerDemand';
@@ -310,6 +310,6 @@ function OrbitDispatch({
     claimAt: affordanceAt && ((cx, cy) => affordanceAt(IDENTITY(cx, cy)) !== null),
   });
   usePublishCamera(zoomView);
-  useCameraWheelSlot(hostRef, registry);
+  useCameraWheel(hostRef);
   return null;
 }

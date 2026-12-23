@@ -1,23 +1,24 @@
-import type { ActionsRegistry } from '@weasel-js/core';
-import { createPart } from '@weasel-js/registry';
 import { createContext, type RefObject, useContext, useEffect } from 'react';
 
-/** Where a trial's camera takes a wheel event from outside its own element. */
-export type CameraWheelSlot = { current: ((e: WheelEvent) => void) | null };
+/** A trial's mounted cameras, for wheel events that land outside their elements. */
+export interface CameraWheels {
+  /** Mounts the camera dispatching on `host`, whose element is read as each event arrives. Returns its unmount. */
+  add: (host: RefObject<HTMLElement | null>) => () => void;
+  /**
+   * Hands `e`, a wheel over something drawn in place of `target`, to the camera it would have reached over `target`
+   * itself: one inside `target` under the pointer, else the innermost whose element is or contains `target`. With
+   * neither, no camera hears it. The camera that takes it cancels `e`.
+   */
+  forward: (e: WheelEvent, target: Element) => void;
+}
 
 /**
- * The trial's camera, for input that lands outside it. An annotation target's
+ * The trial's cameras, for input that lands outside them. An annotation target's
  * input box is portalled into the surface container, so a wheel over a mark
  * never bubbles through the stage or canvas stack it sits on; the box hands
  * the event here instead.
  */
-export const CameraWheelContext = createContext<CameraWheelSlot | null>(null);
-
-type Forward = (e: WheelEvent) => void;
-
-/** The cameras mounted on each slot, the one that claimed it last at the end: whoever takes it over when its holder
- *  unmounts. */
-const camerasOn = createPart((_slot: CameraWheelSlot): Forward[] => []);
+export const CameraWheelContext = createContext<CameraWheels | null>(null);
 
 /** `e` again, for the camera's element alone: a copy that bubbled would reach the element's ancestors a second time
  *  once the original bubbles up from where it landed. */
@@ -45,39 +46,65 @@ function copyForCamera(e: WheelEvent): WheelEvent {
   });
 }
 
-/** Claims the trial's wheel slot for the camera dispatching on `hostRef` whenever its scope, `registry`, is the
- *  active one. While any camera is mounted the slot holds one: when its holder unmounts, the camera that claimed it
- *  before takes it back, or failing that one mounted beside it. */
-export function useCameraWheelSlot(
-  hostRef: RefObject<HTMLElement | null>,
-  registry: ActionsRegistry,
-): void {
-  const wheelSlotRef = useContext(CameraWheelContext);
-  useEffect(() => {
-    if (!wheelSlotRef) return;
-    const forward: Forward = (e) => {
+/** The host that is or contains `el`, the innermost where they nest. */
+function innermostAround(el: Element, hosts: readonly HTMLElement[]): HTMLElement | undefined {
+  return hosts
+    .filter((host) => host.contains(el))
+    .reduce<HTMLElement | undefined>(
+      (best, host) => (!best || best.contains(host) ? host : best),
+      undefined,
+    );
+}
+
+/** The host inside `target` the point is over: the topmost by hit testing, else by its box alone, since hit testing
+ *  skips one with `pointer-events: none`. */
+function hostUnder(
+  e: WheelEvent,
+  target: Element,
+  hosts: readonly HTMLElement[],
+): HTMLElement | undefined {
+  const inside = hosts.filter((host) => host !== target && target.contains(host));
+  if (inside.length === 0) return undefined;
+  const doc = target.ownerDocument;
+  if (typeof doc.elementsFromPoint === 'function') {
+    for (const el of doc.elementsFromPoint(e.clientX, e.clientY)) {
+      const host = innermostAround(el, inside);
+      if (host) return host;
+    }
+  }
+  const boxed = inside.filter((host) => {
+    const r = host.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+  });
+  // Document order: a nested host follows the one around it, and a later sibling paints on top.
+  return boxed.reduce<HTMLElement | undefined>(
+    (top, host) =>
+      !top || top.compareDocumentPosition(host) & Node.DOCUMENT_POSITION_FOLLOWING ? host : top,
+    undefined,
+  );
+}
+
+/** An empty set of cameras, for one trial. */
+export function createCameraWheels(): CameraWheels {
+  const cameras = new Set<RefObject<HTMLElement | null>>();
+  return {
+    add: (host) => {
+      cameras.add(host);
+      return () => {
+        cameras.delete(host);
+      };
+    },
+    forward: (e, target) => {
+      const hosts = [...cameras].flatMap((host) => host.current ?? []);
+      const host = hostUnder(e, target, hosts) ?? innermostAround(target, hosts);
       // The dispatcher cancels the copy it takes; the page acts on the original.
-      const taken = hostRef.current?.dispatchEvent(copyForCamera(e)) === false;
-      if (taken) e.preventDefault();
-    };
-    const cameras = camerasOn(wheelSlotRef);
-    cameras.unshift(forward);
-    const sync = (): void => {
-      wheelSlotRef.current = cameras.at(-1) ?? null;
-    };
-    const claim = (): void => {
-      if (registry.isActive()) {
-        cameras.splice(cameras.indexOf(forward), 1);
-        cameras.push(forward);
-      }
-      sync();
-    };
-    claim();
-    const off = registry.subscribe(claim);
-    return () => {
-      off();
-      cameras.splice(cameras.indexOf(forward), 1);
-      sync();
-    };
-  }, [wheelSlotRef, hostRef, registry]);
+      if (host?.dispatchEvent(copyForCamera(e)) === false) e.preventDefault();
+    },
+  };
+}
+
+/** Mounts the camera dispatching on `hostRef` among the trial's, to take a wheel over what covers it. */
+export function useCameraWheel(hostRef: RefObject<HTMLElement | null>): void {
+  const cameras = useContext(CameraWheelContext);
+  useEffect(() => cameras?.add(hostRef), [cameras, hostRef]);
 }
