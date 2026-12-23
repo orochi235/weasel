@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
-import type { TrackShape } from '@weasel-js/geom';
+import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
 import type { RunAlign } from '../Along/alongContext';
@@ -8,7 +8,7 @@ import { useItemLengths, useRunGap } from '../Along/useItemLengths';
 import { RUN_SLACK, RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
 import { sideAtRun } from './barSide';
-import { barLead, drawBarItem, inBarMenu, splitBarItems, type LineItem } from './barItems';
+import { barKey, barLead, drawBarItem, inBarMenu, splitBarItems, type LineItem } from './barItems';
 import { barRoot, type BarLineProps } from './BarLine';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { BarOverflow } from './BarOverflow';
@@ -29,9 +29,12 @@ export interface BarAlongProps extends BarLineProps {
   align: RunAlign;
 }
 
+const LEAD_KEY = barKey('lead');
+const MORE_KEY = barKey('more');
+
 /** The key a child of a curved bar lies on its run under: its item key, else `BAR_MORE` or `BAR_LEAD`. */
 const barKeyOf = (child: Element): string | null =>
-  child.getAttribute(BAR_ITEM) ?? (child.hasAttribute(BAR_MORE) ? BAR_MORE : child.hasAttribute(BAR_LEAD) ? BAR_LEAD : null);
+  child.getAttribute(BAR_ITEM) ?? (child.hasAttribute(BAR_MORE) ? MORE_KEY : child.hasAttribute(BAR_LEAD) ? LEAD_KEY : null);
 
 /**
  * A bar whose items lie along a curved track shape, each centered on its spot and tipped to it, from the shape's own
@@ -49,9 +52,9 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const lengths = useItemLengths(rootRef, drawnKeys(items, leading != null, menu), barKeyOf);
   const gap = useRunGap(rootRef);
 
-  const leadLength = leading != null ? (lengths.get(BAR_LEAD) ?? 0) : 0;
+  const leadLength = leading != null ? (lengths.get(LEAD_KEY) ?? 0) : 0;
   const room = { size: run.length + RUN_SLACK - (leadLength ? leadLength + gap : 0), gap };
-  const kept = menu ? Math.min(items.length, fitting(items.map((item) => item.key), lengths, lengths.get(BAR_MORE) ?? 0, room)) : items.length;
+  const kept = menu ? Math.min(items.length, fitting(items.map((item) => item.key), lengths, lengths.get(MORE_KEY) ?? 0, room)) : items.length;
   const { line, rest } = splitBarItems(items, kept);
   // Measuring an item it has never seen draws every item; a bar that had folded some keeps its More button meanwhile,
   // so a menu open from it stays open.
@@ -63,8 +66,12 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   }, [unknown, rest.length]);
   const more = rest.length > 0 || (unknown && folded);
 
-  const order = [...(leading != null ? [BAR_LEAD] : []), ...line.map((item) => item.key), ...(more ? [BAR_MORE] : [])];
-  const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: order.map((key) => lengths.get(key) ?? 0), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined,
+  const order = [...(leading != null ? [LEAD_KEY] : []), ...line.map((item) => item.key), ...(more ? [MORE_KEY] : [])];
+  const spacerKeys = new Set(line.filter((item) => item.spacer).map((item) => item.key));
+  const measured = order.map((key) => spacerKeys.has(key) ? 0 : (lengths.get(key) ?? 0));
+  const space = spacerKeys.size === 0 ? 0
+    : Math.max(0, run.length - runLength(measured, gap) - (run.closed ? gap : 0)) / spacerKeys.size;
+  const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: measured.map((length, i) => spacerKeys.has(order[i]!) ? space : length), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined,
     // A press on a dock's handle moves the bar, so it does not also scroll the run.
     ownsPress: (target) => leading?.handle === true && target.closest(`[${BAR_LEAD}]`) !== null });
   const place = (i: number) => {
@@ -83,8 +90,8 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     if (dropped) console.warn(`weasel: a Bar along a curve draws no strip and runs on one line, so its ${dropped} does nothing there.`);
   }, [dropped]);
   // Its items lie along the run, not in its box, so the run is what they overflow.
-  const runLength = run.length;
-  const overflows = useCallback((el: HTMLElement) => drawnLength(el, gap) > runLength + RUN_SLACK, [gap, runLength]);
+  const trackLength = run.length;
+  const overflows = useCallback((el: HTMLElement) => drawnLength(el, gap) > trackLength + RUN_SLACK, [gap, trackLength]);
   const fit = useFitScope(rootRef, { overflows });
 
   const runItems = (
@@ -128,7 +135,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
 
 /** The keys of what the bar holds, so its lengths are watched again when that set changes: its More button among them. */
 function drawnKeys(items: readonly LineItem[], lead: boolean, menu: boolean): string[] {
-  return [...(lead ? [BAR_LEAD] : []), ...items.map((item) => item.key), ...(menu ? [BAR_MORE] : [])];
+  return [...(lead ? [LEAD_KEY] : []), ...items.map((item) => item.key), ...(menu ? [MORE_KEY] : [])];
 }
 
 /** The length a curved bar's items take laid end to end `gap` apart, read from what is drawn now. */

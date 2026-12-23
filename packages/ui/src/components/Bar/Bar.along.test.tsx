@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, onTestFinished, test, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { arcShape, lineShape, runPlaces, runPlaceAt, trackRun, type TrackShape } from '@weasel-js/geom';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
@@ -7,6 +8,7 @@ import { isApplePlatform } from '@weasel-js/gestures';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { Bar } from './Bar';
 import { FitLabel } from '../FitLabel/FitLabel';
+import { rowRun } from '../Along/rowRun';
 import alongStyles from '../Along/Along.module.css';
 
 // jsdom lays nothing out: an Along is 200 by 200 untransformed and every other element 40 wide; every box is 200 by
@@ -373,4 +375,37 @@ describe('a fitted bar along a curve', () => {
     expect(container.querySelector('footer')).not.toBeNull();
     expect(warn.mock.calls.map(([m]) => String(m)).join('\n')).toMatch(/framed.*wrap|wrap.*framed/s);
   });
+});
+
+test('a trailing curved spacer does not fold the last control', () => {
+  const shape = arcShape({ center: { x: 100, y: 100 }, radius: 52, start: 315, end: 45 });
+  render(<Along shape={shape}><Bar label="Tools" overflow="menu"><button>Undo</button><button>Save</button><Bar.Spacer /></Bar></Along>);
+  expect(items()).toHaveLength(2);
+  expect(more()).toBeNull();
+});
+
+test.each([false, true])('pushes an end group to the far end of a curved bar with rtl=%s', (rtl) => {
+  const shape = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
+  render(
+    <div dir={rtl ? 'rtl' : 'ltr'}>
+      <Along shape={shape}><Bar label="Tools"><button>Undo</button><Bar.Group end><button>Save</button></Bar.Group></Bar></Along>
+    </div>,
+  );
+  const run = trackRun(shape);
+  const directed = rowRun(shape, rtl ? 'rtl' : 'ltr');
+  expect(placed(items()[0]!).x).toBeCloseTo(directed.at(20 / run.length).point.x);
+  expect(placed(items().at(-1)!).x).toBeCloseTo(directed.at(1 - 20 / run.length).point.x);
+});
+
+test('disabling a curved bar closes More and disables its button', async () => {
+  const shape = arcShape({ center: { x: 100, y: 100 }, radius: 10, start: 315, end: 45 });
+  const bar = (disabled: boolean) => <Along shape={shape}><Bar label="Tools" overflow="menu" disabled={disabled}><button>Undo</button><button>Save</button></Bar></Along>;
+  const { rerender } = render(bar(false));
+  await userEvent.click(screen.getByRole('button', { name: 'More' }));
+  expect(await screen.findByRole('dialog', { name: 'More' })).toBeInTheDocument();
+  rerender(bar(true));
+  expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'More' })).toBeDisabled();
+  rerender(bar(false));
+  expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
 });

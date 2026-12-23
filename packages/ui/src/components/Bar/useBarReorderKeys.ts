@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import type { PrefOrder } from '@weasel-js/prefs';
-import { isEditableTarget, ownClosest, ownMatches } from '@weasel-js/gestures';
+import { isEditableTarget, ownMatches } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { BAR_IN, BAR_ROOT, BAR_UNIT } from './barOrder';
 import { BAR_LEAD } from './useBarOverflow';
 import { containerUnits, grabbedUnit, movedInto, ownUnitAt, ownUnits } from './useBarReorder';
-import { activeNear } from '../../focusNear';
+import { activeNear, focusIsNowhere, rootOf } from '../../focusNear';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
 import { nudgeOf } from '@weasel-js/ui-input';
 
@@ -34,20 +34,26 @@ export interface BarReorderKeys {
 
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
 
-/** The control a unit's keys act on: the unit itself where it takes focus, else the first control inside it that a bar
- *  nested there does not reorder. */
-function focusableOf(unit: HTMLElement): HTMLElement {
-  if (unit.matches(FOCUSABLE)) return unit;
-  const nested = `[${BAR_ROOT}]`;
-  const first = unit.querySelector<HTMLElement>(FOCUSABLE);
-  if (first === null || ownClosest(unit, first, FOCUSABLE, nested) === first) return first ?? unit;
-  return ownMatches(unit, FOCUSABLE, nested)[0] ?? unit;
+function controlsOf(unit: Element): HTMLElement[] {
+  const controls = ownMatches(unit, FOCUSABLE, `[${BAR_ROOT}]`);
+  if (unit.matches(FOCUSABLE)) controls.unshift(unit as HTMLElement);
+  return controls;
 }
 
-/** What a unit is called: its control's `aria-label`, else its text. */
+function controlName(control: HTMLElement): string | undefined {
+  const root = rootOf(control);
+  const refs = control.getAttribute('aria-labelledby')?.trim().split(/\s+/) ?? [];
+  const referenced = refs.map((id) => root.getElementById(id)?.textContent?.trim()).filter(Boolean).join(' ');
+  const labels = (control as HTMLInputElement).labels;
+  const associated = labels && Array.from(labels, (label) => label.textContent?.trim()).filter(Boolean).join(' ');
+  return referenced || control.getAttribute('aria-label')?.trim() || associated || control.textContent?.trim()
+    || (control.matches('img') ? control : control.querySelector('img'))?.getAttribute('alt')?.trim()
+    || control.title.trim() || undefined;
+}
+
 function nameOf(unit: HTMLElement): string {
-  const control = focusableOf(unit);
-  return control.getAttribute('aria-label') ?? control.textContent?.trim() ?? '';
+  const group = unit.matches('[role="group"]') ? unit : unit.querySelector<HTMLElement>('[role="group"]');
+  return group?.getAttribute('aria-label')?.trim() || controlName(controlsOf(unit)[0] ?? unit) || 'Item';
 }
 
 /**
@@ -60,14 +66,26 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
   const latest = useLatest({ order, onReorder, keysOf });
   const [announcement, setAnnouncement] = useState('');
   // Each move renders, so a refocus a host's refusal leaves unanswered is dropped then, not on some later render.
-  const [, setMoves] = useState(0);
-  const refocus = useRef<{ container: string; key: string } | null>(null);
+  const [moves, setMoves] = useState(0);
+  const pending = useRef<{ container: string; key: string; from: number; name: string } | null>(null);
+  const refocus = useRef<{ container: string; key: string; index: number } | null>(null);
   // Units stop being marked when `onReorder` goes, so the controls named last time are cleared by reference, each back
   // to the shortcuts it named itself.
-  const named = useRef(new Map<HTMLElement, string | null>());
+  const named = useRef(new Map<HTMLElement, { own: string | null; written: string }>());
   const enabled = onReorder !== undefined;
 
-  // The moved control may have been re-created under its new place, so it is found again by its marks.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (el === null) return;
+    const move = pending.current;
+    pending.current = null;
+    if (move !== null) {
+      const drawn = containerUnits(el, move.container, () => 0);
+      const at = drawn.findIndex((unit) => unit.key === move.key);
+      if (at >= 0 && at !== move.from) setAnnouncement(`${move.name}, ${at + 1} of ${drawn.length}`);
+    }
+  }, [root, moves]);
+
   useLayoutEffect(() => {
     const el = root.current;
     if (el === null) return;
@@ -75,21 +93,28 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     refocus.current = null;
     if (want !== null) {
       const found = ownUnits(el).find((unit) => unit.getAttribute(BAR_UNIT) === want.key && (unit.getAttribute(BAR_IN) ?? '') === want.container);
-      if (found && !found.contains(activeNear(found))) focusableOf(found).focus();
-    }
-    const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
-    const now = new Map<HTMLElement, string | null>();
-    if (keys !== null) {
-      for (const unit of ownUnits(el)) {
-        const control = focusableOf(unit);
-        if (isEditableTarget(control)) continue;
-        const own = named.current.has(control) ? named.current.get(control)! : control.getAttribute('aria-keyshortcuts');
-        control.setAttribute('aria-keyshortcuts', own ? `${own} ${keys}` : keys);
-        now.set(control, own);
+      if (found && focusIsNowhere(found)) {
+        const controls = controlsOf(found).filter((control) => !control.matches(':disabled'));
+        controls[Math.min(want.index, controls.length - 1)]?.focus();
       }
     }
-    for (const [control, own] of named.current) {
-      if (now.has(control)) continue;
+    const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
+    const now = new Map<HTMLElement, { own: string | null; written: string }>();
+    if (keys !== null) {
+      for (const unit of ownUnits(el)) {
+        for (const control of controlsOf(unit)) {
+          if (now.has(control) || isEditableTarget(control) || ownUnitAt(el, control) !== unit) continue;
+          const current = control.getAttribute('aria-keyshortcuts');
+          const previous = named.current.get(control);
+          const own = previous && current === previous.written ? previous.own : current;
+          const written = own ? `${own} ${keys}` : keys;
+          if (current !== written) control.setAttribute('aria-keyshortcuts', written);
+          now.set(control, { own, written });
+        }
+      }
+    }
+    for (const [control, { own, written }] of named.current) {
+      if (now.has(control) || control.getAttribute('aria-keyshortcuts') !== written) continue;
       if (own === null) control.removeAttribute('aria-keyshortcuts');
       else control.setAttribute('aria-keyshortcuts', own);
     }
@@ -121,8 +146,9 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     if (neighbor === undefined) return;
     const next = movedInto(was, container, listOf?.(container), units, from, { unit: neighbor, after: !back });
     if (next === was) return;
-    refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)! };
-    setAnnouncement(`${nameOf(units[from]!.els[0]!)}, ${to + 1} of ${units.length}`);
+    const index = controlsOf(grabbed).indexOf(activeNear(grabbed) as HTMLElement);
+    if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, index };
+    pending.current = { container, key, from, name: nameOf(units[from]!.els[0]!) };
     setMoves((n) => n + 1);
     done(next);
   };

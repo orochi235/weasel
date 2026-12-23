@@ -101,6 +101,9 @@ export function Bar(own: BarProps) {
   const sm = useControlSize(props.size) === 'sm';
   const { items: read, repeated } = lineItems(props.children, props.onReorder !== undefined);
   const items = props.divided ? dividedItems(read) : read;
+  if (props.overflow === 'menu') {
+    while (items.at(-1)?.spacer || items.at(-1)?.divider) items.pop();
+  }
   const twice = repeated.map((key) => `"${key}"`).join(', ');
   useEffect(() => {
     if (twice) console.warn(`weasel: more than one of a Bar's children has the key ${twice}, so each later one is keyed by its place and is not a unit a reorder moves. Give each child of a bar a key of its own.`);

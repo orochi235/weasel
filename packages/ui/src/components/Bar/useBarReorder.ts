@@ -78,32 +78,39 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
       const along = (p: BarPoint): number => now().measure(el, p);
       // Read from the press on, so each reading of a closed run unwraps about the one before.
       let pointer = along({ clientX: at.x, clientY: at.y });
-      // Measured once, as the press becomes a drag.
-      let units: Unit[] | null = null;
-      let from = -1;
-      let to = -1;
+      let lastPoint: { x: number; y: number } | undefined;
+      let marked: HTMLElement[] = [];
+      const clearDragging = () => {
+        for (const mark of marked) mark.removeAttribute(BAR_DRAGGING);
+        marked = [];
+      };
+      const read = () => {
+        const units = containerUnits(el, container, along);
+        const from = units.findIndex((unit) => unit.key === key);
+        const to = gapByMidpoint(units.map((unit) => unit.at), pointer);
+        return { units, from, to };
+      };
+      let dropMark: HTMLElement | undefined;
       const follow = (p: { x: number; y: number }): void => {
-        if (units === null) {
-          units = containerUnits(el, container, along);
-          from = units.findIndex((unit) => unit.key === key);
-          for (const mark of units[from]?.els ?? []) mark.setAttribute(BAR_DRAGGING, '');
-        }
-        if (from < 0) return;
+        lastPoint = p;
         pointer = now().measure(el, { clientX: p.x, clientY: p.y }, pointer);
-        to = gapByMidpoint(units.map((unit) => unit.at), pointer);
-        markDrop(el, units, from, to);
+        const { units, from, to } = read();
+        clearDragging();
+        marked = units[from]?.els ?? [];
+        for (const mark of marked) mark.setAttribute(BAR_DRAGGING, '');
+        dropMark?.removeAttribute(BAR_DROP);
+        dropMark = markDrop(units, from, to);
       };
       return {
         move: follow,
         end(_, release, why) {
           dragging = false;
-          // A release the page never saw says nothing of where it was let go, so the unit lands where it was marked.
-          if (release?.moved && why === 'release') follow(release.at);
-          for (const mark of ownMatches(el, `[${BAR_DRAGGING}], [${BAR_DROP}]`, ROOT)) {
-            mark.removeAttribute(BAR_DRAGGING);
-            mark.removeAttribute(BAR_DROP);
-          }
-          if (!release || units === null) return;
+          const p = why === 'release' && release?.moved ? release.at : lastPoint;
+          if (p !== undefined) pointer = now().measure(el, { clientX: p.x, clientY: p.y }, pointer);
+          clearDragging();
+          dropMark?.removeAttribute(BAR_DROP);
+          if (!release || p === undefined) return;
+          const { units, from, to } = read();
           swallowNextClick(el);
           const { order: was = {}, onReorder: done, keysOf: listOf } = now();
           const target = dropTarget(units, from, to);
@@ -177,12 +184,12 @@ function dropTarget(units: readonly Unit[], from: number, to: number): { unit: U
 }
 
 /** Marks the sibling the unit at `from` lands beside in gap `to`, or none where it lands where it is. */
-function markDrop(root: HTMLElement, units: readonly Unit[], from: number, to: number): void {
-  for (const mark of ownMatches(root, `[${BAR_DROP}]`, ROOT)) mark.removeAttribute(BAR_DROP);
+function markDrop(units: readonly Unit[], from: number, to: number): HTMLElement | undefined {
   const target = dropTarget(units, from, to);
   if (target === undefined) return;
   const el = target.after ? target.unit.els.at(-1) : target.unit.els[0];
   el?.setAttribute(BAR_DROP, target.after ? 'after' : 'before');
+  return el;
 }
 
 /**

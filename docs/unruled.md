@@ -6533,3 +6533,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
 - 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.
+
+## Audit round 1081 (2026-12-22): bars
+
+- 2026-12-22 (the fixer's call): curved bars honor flexible spacers, including the spacer from `Bar.Group end`.
+  Drawn spacers share unused run length equally, leaving one gap at the seam of a closed run. Treating the spacers
+  as zero length for placement was the alternative and contradicted their push-to-end contract.

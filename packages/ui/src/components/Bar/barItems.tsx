@@ -1,3 +1,4 @@
+import { compositeKey } from '@weasel-js/registry';
 import { Fragment, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { resolveIcon } from '../Icon/resolveIcon';
 import { offTitle } from '../Prefs/offTitle';
@@ -25,22 +26,39 @@ export interface LineItem {
   attrs?: Record<string, string | undefined>;
 }
 
+const KEY_PREFIX = '$bar:';
+
+export function barKey(kind: 'caller' | 'slot' | 'divider' | 'end' | 'lead' | 'more', ...parts: string[]): string {
+  const first = parts[0];
+  if (kind === 'caller' && first !== undefined && !first.startsWith(KEY_PREFIX)) return first;
+  return KEY_PREFIX + compositeKey([kind, ...parts]);
+}
+
 type Pending = Omit<LineItem, 'key'> & { key?: string };
 
-/** A bar's child and its slot's path, as React keys it: empty slots counted, scoped by array and fragment. */
+/** A bar's child and its slot's path, with empty slots counted and nested collections scoped. */
 interface Slotted {
   child: ReactNode;
   path: string;
 }
 
-/** The direct children of a bar, fragments and arrays opened, each with its slot's path. */
+function childIterable(child: ReactNode): child is Iterable<ReactNode> {
+  return typeof child === 'object' && child !== null && typeof (child as Partial<Iterable<ReactNode>>)[Symbol.iterator] === 'function';
+}
+
+/** The direct children of a bar, fragments and iterables opened, each with its slot's path. */
 export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = []): Slotted[] {
-  const list: readonly ReactNode[] = Array.isArray(children) ? children : [children];
+  const list: readonly ReactNode[] = childIterable(children) ? Array.from(children) : [children];
+  const fragments = new Map<string, number>();
   list.forEach((child, i) => {
-    const path = `${prefix}${isValidElement(child) && child.key !== null ? `$${child.key}` : i}`;
-    if (Array.isArray(child)) flatChildren(child as ReactNode[], `${path}:`, out);
-    else if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) flatChildren(child.props.children, `${path}:`, out);
-    else if (child != null && typeof child !== 'boolean') out.push({ child, path: `.${path}` });
+    const path = prefix + compositeKey([i]);
+    if (childIterable(child)) flatChildren(child, path, out);
+    else if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+      const key = child.key;
+      const occurrence = key === null ? 0 : (fragments.get(key) ?? 0);
+      if (key !== null) fragments.set(key, occurrence + 1);
+      flatChildren(child.props.children, key === null ? path : prefix + compositeKey([key, occurrence]), out);
+    } else if (child != null && typeof child !== 'boolean') out.push({ child, path: barKey('slot', path) });
   });
   return out;
 }
@@ -59,14 +77,14 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
     if (key === null) return path;
     if (!taken.has(key)) {
       taken.add(key);
-      return key;
+      return barKey('caller', key);
     }
     repeated.push(key);
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
   const unit = (key: string, wanted: string | null, container: string | undefined, path = false) =>
-    (mark && container !== undefined && key === wanted ? { in: container, unit: path ? barUnitKey(key) : key } : {});
+    (mark && container !== undefined && wanted !== null && key === barKey('caller', wanted) ? { in: container, unit: path ? barUnitKey(wanted) : wanted } : {});
   flatChildren(children).forEach(({ child, path }) => {
     if (!isValidElement(child)) {
       items.push({ key: path, content: child });
@@ -80,7 +98,7 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
       items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in, true) });
     } else if (child.type === BarGroup) {
       const key = own(child.key, path);
-      if ((child.props as { end?: boolean }).end) items.push({ key: `${key}:end`, spacer: true });
+      if ((child.props as { end?: boolean }).end) items.push({ key: barKey('end', key), spacer: true });
       items.push({ divider: true }, { key, content: child, ...unit(key, child.key, '') }, { divider: true });
     } else {
       const key = own(child.key, path);
@@ -97,7 +115,7 @@ function tidyDividers(items: readonly Pending[]): LineItem[] {
   const shown: LineItem[] = [];
   items.forEach((item, i) => {
     if (item.divider && (gap(shown.at(-1)) || gap(items[i + 1]))) return;
-    shown.push({ ...item, key: item.divider ? `divider:${shown.at(-1)!.key}:${items[i + 1]!.key!}` : item.key! });
+    shown.push({ ...item, key: item.divider ? barKey('divider', shown.at(-1)!.key, items[i + 1]!.key!) : item.key! });
   });
   while (shown.at(-1)?.divider) shown.pop();
   return shown;
@@ -115,8 +133,7 @@ export const inBarMenu = (item: LineItem): LineItem => (item.in === undefined ? 
 export function splitBarItems(items: readonly LineItem[], kept: number): { line: LineItem[]; rest: LineItem[] } {
   const line = items.slice(0, kept);
   while (line.at(-1)?.divider) line.pop();
-  const rest = items.slice(kept);
-  while (rest[0]?.divider) rest.shift();
+  const rest = tidyDividers(items.slice(kept).filter((item) => !item.spacer));
   return { line, rest };
 }
 

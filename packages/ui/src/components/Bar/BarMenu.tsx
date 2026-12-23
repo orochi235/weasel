@@ -70,15 +70,11 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
     if (off && open) close();
   }, [off, open, close]);
 
-  // An action registered after this mounts can be what makes the menu non-empty, so a shut default retries on each change.
-  useEffect(() => {
-    if (!pending.current || off) return;
-    const attempt = () => {
-      if (pending.current && showQuiet.current()) pending.current = false;
-    };
-    attempt();
-    return registry?.subscribe(attempt);
-  }, [registry, showQuiet, off]);
+  const retry = useLatest(() => {
+    if (!off && pending.current && showQuiet.current()) pending.current = false;
+  });
+  useEffect(() => retry.current());
+  useEffect(() => registry?.subscribe(() => retry.current()), [registry, retry]);
 
   return (
     <DockBarContext.Provider value={null}>

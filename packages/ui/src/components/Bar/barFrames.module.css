@@ -8,14 +8,48 @@
   border-bottom: 1px solid var(--wzl-border);
   box-shadow: var(--wzl-bevel-raised, none);
   color: var(--wzl-fg);
-  overflow-x: auto;
-  overflow-y: hidden;
+}
+
+.band[data-orientation='vertical'] {
+  min-inline-size: var(--wzl-tb-height);
+  min-block-size: 0;
+  padding: var(--wzl-space-4) 0;
+  border-bottom: 0;
+  border-inline-end: 1px solid var(--wzl-border);
+}
+
+.scrollStrip[data-orientation] {
+  box-sizing: border-box;
+  flex-shrink: 1;
   scrollbar-width: thin;
 }
 
+.scrollStrip[data-orientation='horizontal'] {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.scrollStrip[data-orientation='vertical'] {
+  min-block-size: 0;
+  max-block-size: 100%;
+  overflow-y: auto;
+}
+
+.band.scrollStrip[data-orientation='horizontal'] {
+  overflow-y: hidden;
+}
+
+.band.scrollStrip[data-orientation='vertical'] {
+  overflow-x: hidden;
+}
+
 /* A classic scrollbar is ~16px tall and renders inside the box, off-centering the row; pin it thin. */
-.band::-webkit-scrollbar {
+.band[data-orientation='horizontal']::-webkit-scrollbar {
   height: 4px;
+}
+
+.band[data-orientation='vertical']::-webkit-scrollbar {
+  width: 4px;
 }
 
 .band::-webkit-scrollbar-thumb {

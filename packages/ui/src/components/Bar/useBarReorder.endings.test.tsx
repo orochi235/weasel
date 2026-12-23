@@ -117,6 +117,15 @@ describe('a Cmd-drag of a bar\'s unit', () => {
     expect(onReorder.mock.calls).toEqual(MOVED);
   });
 
+  it.each(['a', 'b'])('uses the rendered units when %s disappears before release', (removed) => {
+    const { onReorder, draw } = setup();
+    fireEvent.pointerDown(el('a'), at(20));
+    move(110);
+    draw(['a', 'b', 'c'].filter((key) => key !== removed));
+    release(110);
+    expect(onReorder.mock.calls).toEqual(removed === 'a' ? [] : [[{ '': ['c', 'a'] }]]);
+  });
+
   it('outlives the element it began on', () => {
     const { onReorder, draw } = setup();
     fireEvent.pointerDown(el('a'), at(20));

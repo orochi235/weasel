@@ -70,7 +70,7 @@ export function BarLine(props: BarLineProps) {
       }}
       onKeyDownCapture={keys.onKeyDownCapture}
       onKeyDown={props.roving ? rove.onKeyDown : undefined}
-      className={[s.bar, frameClass(framed), props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
+      className={[s.bar, frameClass(framed), (framed === true || framed === 'band') && !menu && f.scrollStrip, props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
       {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-orientation={orientation}
       data-overflow={menu ? 'menu' : undefined}
