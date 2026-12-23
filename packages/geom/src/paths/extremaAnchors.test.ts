@@ -54,6 +54,15 @@ describe('addExtremaAnchors', () => {
     expect(addExtremaAnchors(set)).toEqual([]);
   });
 
+  it('adds every turn in one pass where two nearly meet', () => {
+    // Turns in x at 0.5 and in y just past it, further apart than the threshold and then nearer.
+    for (const [y, count] of [[0.06, 2], [0.03, 1]] as const) {
+      const set = decode(`M 0 0 C 100 100 100 100 0 ${y}`);
+      expect(addExtremaAnchors(set)).toHaveLength(count);
+      expect(addExtremaAnchors(set)).toEqual([]);
+    }
+  });
+
   it('splits only the segments `include` names', () => {
     const set = decode(BLOB);
     const added = addExtremaAnchors(set, (_sub, segIdx) => segIdx === 0);

@@ -9,7 +9,8 @@ import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
 import { insertAnchorOnSegment, type AnchorSet } from './anchorEdits';
 
 /** How close to an end, in curve parameter, an extreme may sit and still get
- *  an anchor of its own. Nearer, it is the end's. */
+ *  an anchor of its own. Nearer, it is the end's. Measured on the piece the
+ *  other splits leave it in, as a second pass over them would. */
 const END_SLOP = 1e-4;
 
 /** Which turns count as extremes: in x (furthest left and right), in y (furthest up and down), or both. */
@@ -33,8 +34,19 @@ export function segmentExtremaTs(a: PenAnchor, b: PenAnchor, axes: ExtremaAxes =
   const ts = [
     ...(axes === 'y' ? [] : axisTurns(a.x, c1.x, c2.x, b.x)),
     ...(axes === 'x' ? [] : axisTurns(a.y, c1.y, c2.y, b.y)),
-  ].filter((t) => t > END_SLOP && t < 1 - END_SLOP).sort((p, q) => p - q);
-  return ts.filter((t, i) => i === 0 || t - ts[i - 1] > END_SLOP);
+  ].sort((p, q) => p - q);
+  const ends = [0, 1];
+  for (let i = 0; i < ts.length;) {
+    const t = ts[i];
+    const at = ends.findIndex((e) => e > t);
+    const share = (t - ends[at - 1]) / (ends[at] - ends[at - 1]);
+    if (share > END_SLOP && share < 1 - END_SLOP) {
+      ends.splice(at, 0, t);
+      // A split shortens the pieces either side, where an extreme passed over before may now stand apart.
+      i = 0;
+    } else i++;
+  }
+  return ends.slice(1, -1);
 }
 
 /**
