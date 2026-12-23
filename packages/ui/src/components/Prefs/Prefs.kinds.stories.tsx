@@ -167,11 +167,19 @@ const SEVERAL: PrefGroup = {
 const DIFFER: ReadonlySet<string> = new Set(['stroke.width', 'dash', 'tags', 'end']);
 
 function MixedStory(args: Partial<PrefsFormProps>) {
+  const [values, setValues] = useState<Record<string, unknown>>({ stroke: { width: 1, color: '#1d4ed8' } });
+  const [mixed, setMixed] = useState(DIFFER);
   const [last, setLast] = useState('');
+  // One write makes every value agree at its path, a field's (`stroke.width`) included.
+  const write = (path: string, value: unknown) => {
+    const [key, field] = path.split('.') as [string, string?];
+    setValues((prev) => ({ ...prev, [key]: field === undefined ? value : { ...(prev[key] as object), [field]: value } }));
+    setMixed((prev) => new Set([...prev].filter((at) => at !== path)));
+    setLast(`${path} = ${JSON.stringify(value)}`);
+  };
   return (
     <>
-      <PrefsForm layout="list" {...args} schema={SEVERAL} mixed={DIFFER} values={{ stroke: { width: 1, color: '#1d4ed8' } }}
-        onChange={(path, value) => setLast(`${path} = ${JSON.stringify(value)}`)} />
+      <PrefsForm layout="list" {...args} schema={SEVERAL} mixed={mixed} values={values} onChange={write} />
       <output>{last}</output>
     </>
   );
@@ -180,7 +188,7 @@ function MixedStory(args: Partial<PrefsFormProps>) {
 /**
  * A form standing for several values that disagree. `mixed` names a field inside an object leaf, and while it does
  * each of that object's fields is written at its own path. A list or a map draws the word `Mixed`, and a union
- * draws its choice as mixed with no variant's fields.
+ * draws its choice as mixed with no variant's fields. An edit writes every value, which ends that row's mixed state.
  */
 export const Mixed: Story = {
   render: (args) => <MixedStory {...args} />,
@@ -188,5 +196,9 @@ export const Mixed: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText('Mixed').length).toBeGreaterThanOrEqual(2);
     await expect(canvas.queryByRole('button', { name: 'Add' })).toBeNull();
+    const mixed = canvas.getAllByText('Mixed').length;
+    await userEvent.click(canvas.getAllByRole('button', { name: /Replace all/ })[0]!);
+    await expect(canvas.getAllByText('Mixed')).toHaveLength(mixed - 1);
+    await expect(canvas.queryByRole('button', { name: 'Add' })).not.toBeNull();
   },
 };
