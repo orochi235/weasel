@@ -70,3 +70,8 @@ it('erases backtracking from the knife spine', () => {
     expect(split.spine.slice(-2)).toEqual([P(5, 0), P(5, 5)]);
   }
 });
+
+it('keeps an interior loop when the remainder of the knife grazes the boundary', () => {
+  const cut = [P(2, 8), P(4, 8), P(3, 6), P(2, 8), P(5, 0), P(6, 2), P(7, 3), P(8, 2), P(9, 3)];
+  expect(splitPathByPolyline(square(0, 0, 10, 10).build(), cut)).toHaveLength(2);
+});

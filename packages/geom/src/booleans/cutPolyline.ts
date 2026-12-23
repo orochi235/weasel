@@ -3,7 +3,7 @@
 import { polygonContainsPoint } from '../polyline';
 import { nearlyParallel, lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
-import { type Contour, evalSeg, reverseContour, sampleContour, signedArea } from './contourSegments';
+import { type Contour, evalSeg, nearestOnSeg, reverseContour, sampleContour, signedArea } from './contourSegments';
 import { type Crossing, findCrossings } from './cutCrossings';
 import { windingAt, negligibleArea } from './contours';
 
@@ -154,11 +154,11 @@ export function interiorLoops(cut: Point[], boundaries: Contour[]): Point[][] {
   for (let i = 0; i + 1 < stops.length; i++) {
     const a = stops[i], b = stops[i + 1];
     if (b.s - a.s <= 1e-9) continue;
-    if (windingAt(pointAt(cut, (a.s + b.s) / 2), boundaries) === 0) continue;
     const run = [a.pt];
     for (let v = Math.floor(a.s) + 1; v < b.s; v++) run.push(cut[v]);
     run.push(b.pt);
     for (const loop of splitLoops(distinctPoints(run)).loops) {
+      if (!loopInside(loop, boundaries)) continue;
       const ring = [...loop, loop[0]];
       if (chords.some((c) => polylinesCross(ring, c)) || rings.some((r) => polylinesCross(ring, r))) continue;
       rings.push(ring);
@@ -166,6 +166,18 @@ export function interiorLoops(cut: Point[], boundaries: Contour[]): Point[][] {
     }
   }
   return loops;
+}
+
+function loopInside(loop: Point[], boundaries: Contour[]): boolean {
+  let inside = false;
+  const edges = boundaries.flat();
+  for (let i = 0; i < loop.length; i++) {
+    const p = evalSeg([loop[i], loop[(i + 1) % loop.length]], 0.5);
+    if (edges.some((edge) => nearestOnSeg(edge, p).distance === 0)) continue;
+    if (windingAt(p, boundaries) === 0) return false;
+    inside = true;
+  }
+  return inside;
 }
 
 /**
