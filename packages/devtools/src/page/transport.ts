@@ -8,7 +8,8 @@ import type { PageMessage, PanelMessage } from './protocol';
 /** One end of a connection: it sends `Out` and hears `In`. */
 export interface DevtoolsTransport<Out, In> {
   send(message: Out): void;
-  /** Hear the other side. Returns the unsubscribe. */
+  /** Hear the other side. Returns this subscription's unsubscribe. A listener subscribed twice is called once per
+   *  message until both subscriptions end, and one that throws stops no other. */
   onMessage(listener: (message: In) => void): () => void;
 }
 
@@ -59,17 +60,23 @@ export function createInPageTransports(): { page: PageTransport; panel: PanelTra
 function windowTransport<Out extends PageMessage | PanelMessage, In>(
   side: 'page' | 'panel',
 ): DevtoolsTransport<Out, In> {
+  const heard = createEmitter<[m: In]>();
+  const onEvent = (e: MessageEvent): void => {
+    if (fromThisWindow(e) && isDevtoolsEnvelope(e.data) && e.data.side !== side) heard.emit(e.data.message as In);
+  };
   return {
     send(message) {
       const envelope: DevtoolsEnvelope = { source: DEVTOOLS_ENVELOPE, side, message };
       window.postMessage(envelope, '*');
     },
     onMessage(listener) {
-      const onEvent = (e: MessageEvent): void => {
-        if (fromThisWindow(e) && isDevtoolsEnvelope(e.data) && e.data.side !== side) listener(e.data.message as In);
-      };
+      const off = heard.subscribe(listener);
+      // Adding a listener already added does nothing.
       window.addEventListener('message', onEvent);
-      return () => window.removeEventListener('message', onEvent);
+      return () => {
+        off();
+        if (heard.size === 0) window.removeEventListener('message', onEvent);
+      };
     },
   };
 }
