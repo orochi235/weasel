@@ -1,7 +1,7 @@
 import { type ReactNode, useId, useLayoutEffect, useMemo, useState } from 'react';
 import { FieldScope } from '../Field/fieldSemantics';
 import { type PropertyMetricProps, propertyMetricClass } from './metrics';
-import { PropertyHelp } from './PropertyHelp';
+import { RowPropertyHelp } from './PropertyHelp';
 import { drawn } from '../MotifFrame/root';
 import { buttonKeys, ResetControl } from './ResetControl';
 import { ROW_READOUT_ATTR } from './rowHelp';
@@ -133,6 +133,7 @@ export function PropertyRow(props: PropertyRowProps) {
   const multiline = useMultiline(rowEl, labelEl, resolved === 'inline');
   const labelId = useId();
   const errorId = useId();
+  const helpId = useId();
   const named = <span id={labelId}>{label}</span>;
   const own = onAutoChange ? (
     <AutoToggle auto={auto ?? false} label={label} onChange={onAutoChange} disabled={disabled}>{named}</AutoToggle>
@@ -153,9 +154,9 @@ export function PropertyRow(props: PropertyRowProps) {
   const head = (
     <span className={s.rowLabel} ref={labelRef}>
       {description || why || drawn(autoValue) ? (
-        <PropertyHelp label={label} description={description} autoValue={autoValue} disabledReason={why} within={`[${ROW_ATTR}]`}>
+        <RowPropertyHelp textId={helpId} label={label} description={description} autoValue={autoValue} disabledReason={why} within={`[${ROW_ATTR}]`}>
           {name}
-        </PropertyHelp>
+        </RowPropertyHelp>
       ) : (
         name
       )}
@@ -166,18 +167,14 @@ export function PropertyRow(props: PropertyRowProps) {
   const scope = useMemo(() => ({ ...state, label }), [state, label]);
   const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{readout}</em> : null;
   const invalid = error != null && error !== false && error !== '';
-  const message = invalid ? (
-    <span id={errorId} className={s.rowError} role="alert">
-      {error}
-    </span>
-  ) : null;
+  const message = invalid ? <RowError id={errorId}>{error}</RowError> : null;
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
   const field = useMemo(
     () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy: invalid ? errorId : undefined, invalid }),
     [group, htmlFor, labelId, label, errorId, invalid],
   );
   // The readout in the head is the row's too: a slider's names itself after the label as its track does.
-  const control = <InsideRow scope={scope}><ReasonTold reason={why}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>;
+  const control = <InsideRow scope={scope}><ReasonTold reason={why} by={helpId}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>;
   const body = (
     <FieldScope value={field}>
       {head}
@@ -199,6 +196,11 @@ export function PropertyRow(props: PropertyRowProps) {
       {body}
     </label>
   );
+}
+
+/** What is wrong with the row's value, which describes its control by `id`. */
+function RowError({ id, children }: { id: string; children: ReactNode }) {
+  return <span id={id} className={s.rowError} role="alert">{children}</span>;
 }
 
 /**

@@ -3,7 +3,7 @@ import type { MenuController, MenuEntry } from '@weasel-js/menu';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { imeKey } from '@weasel-js/ui-input';
 import { useLatest } from '@weasel-js/react';
-import { MenuRow, rowTipText } from './MenuRow';
+import { MenuRow, rowTip } from './MenuRow';
 import { RowTip } from '../Tree/RowTip';
 import { menuFieldId } from './MenuValue';
 import { editsColor } from './MenuColorValue';
@@ -123,7 +123,7 @@ export function MenuPanel(props: {
       ))}
       <RowTip
         rowId={highlight == null ? '' : `${idBase}-${level}-${highlight}`}
-        why={highlight == null ? undefined : rowTipText(entries[highlight])}
+        why={highlight == null ? undefined : rowTip(entries[highlight])}
       />
     </div>
   );

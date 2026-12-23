@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ButtonTooltip, tooltipContent } from './buttonTooltip';
 
 describe('tooltipContent', () => {
@@ -23,6 +23,17 @@ describe('tooltipContent', () => {
 });
 
 describe('ButtonTooltip', () => {
+  it('reads its name as markdown and its reason as written', () => {
+    render(
+      <ButtonTooltip tip={{ label: 'Save', description: 'Save *all*' }} disabled disabledReason="Expected * in the `file` name*">
+        <button type="button">Save</button>
+      </ButtonTooltip>,
+    );
+    act(() => { screen.getByRole('button').focus(); });
+    expect(screen.getByRole('tooltip').textContent).toBe('Save all: Expected * in the `file` name*');
+    expect(screen.getByRole('button')).toHaveAttribute('aria-description', 'Expected * in the `file` name*');
+  });
+
   it('keeps a focused button, and its focus, when a reason first gives it a tooltip', () => {
     const at = (disabled: boolean) => (
       <ButtonTooltip tip={{ label: 'Save' }} disabled={disabled} disabledReason="Saving…">

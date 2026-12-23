@@ -10,7 +10,7 @@ afterEach(() => {
 
 function Row() {
   const cue = useRef<HTMLSpanElement>(null);
-  const help = useRowHelp(cue, '.row');
+  const help = useRowHelp(cue, '.row', 'help');
   return (
     <div className="row">
       <span><span ref={cue} /></span>

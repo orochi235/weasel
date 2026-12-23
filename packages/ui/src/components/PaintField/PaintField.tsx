@@ -83,15 +83,16 @@ export function PaintField(props: PaintFieldProps): ReactElement {
   const preview = mixed ? undefined : paintSwatchStyle(shown);
   const label = usePaintKind(ownPaint(value)?.kind)?.label;
 
-  return hold.wrap(
+  return (
     <DialogTrigger {...(held ? { isOpen: false } : {})}>
       {anchor}
-      <RACButton
+      {hold.wrap(<RACButton
         className={[s.trigger, className].filter(Boolean).join(' ')}
         aria-label={ariaLabel}
         isDisabled={hold.rac.isDisabled}
         aria-describedby={hold.rac['aria-describedby']}
-        {...(hold.access.state === 'disabled' && hold.access.reachable ? { 'data-held': 'disabled', 'aria-disabled': true } : {})}
+        {...(hold.access.state === 'disabled' && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
+        {...hold.focus}
         {...(unset ? { 'data-unset': '' } : {})}
         {...(mixed ? { 'data-mixed': '' } : {})}
       >
@@ -101,7 +102,7 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           {...(preview ? { style: preview } : { 'data-empty': '' })}
         />
         <span className={s.label}>{kindLabel(value, mixed, label)}</span>
-      </RACButton>
+      </RACButton>)}
       {ready && provide(
         <PaintEditorPopover
           subject={props.subject}
@@ -117,6 +118,6 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           aria-label={ariaLabel}
         />,
       )}
-    </DialogTrigger>,
+    </DialogTrigger>
   );
 }

@@ -1,6 +1,7 @@
-import { forwardRef, useState, type Ref } from 'react';
+import { forwardRef, useContext, useState, type Ref } from 'react';
 import {
   NumberField as RACNumberField,
+  NumberFieldStateContext,
   Label,
   Input as RACInput,
   Group,
@@ -75,6 +76,7 @@ export const NumberField = forwardRef(function NumberField(
     required,
     defaultValue,
     onChange,
+    name,
     ...rest
   } = hold.rest;
   // Mixed shows NaN through `value`, which would make an uncontrolled field controlled until it clears, so an
@@ -100,7 +102,7 @@ export const NumberField = forwardRef(function NumberField(
         className={[f.frame, s.frame, ghost && s.ghost].filter(Boolean).join(' ')}
         data-stepper-side={stepperSide}
       >
-        <RACInput ref={ref} placeholder={mixed ? MIXED_HINT : placeholder} />
+        <RACInput ref={ref} {...hold.focus} placeholder={mixed ? MIXED_HINT : placeholder} />
         {!hideSteppers && (
           <div className={s.steppers}>
             <RACButton slot="increment" className={s.stepper} data-wzl-subordinate="">▲</RACButton>
@@ -109,6 +111,14 @@ export const NumberField = forwardRef(function NumberField(
         )}
       </Group>
       <FieldFoot description={description} errorMessage={errorMessage} />
+      {name && <FormValue name={name} form={rest.form} disabled={hold.rac.isDisabled} />}
     </RACNumberField>,
   );
 });
+
+/** The number a form submits. React Aria draws its own beside the field, where the hold reason's tooltip would take it
+ *  for the control. */
+function FormValue({ name, form, disabled }: { name: string; form: string | undefined; disabled: boolean | undefined }) {
+  const value = useContext(NumberFieldStateContext)?.numberValue ?? Number.NaN;
+  return <input type="hidden" name={name} form={form} value={Number.isNaN(value) ? '' : value} disabled={disabled} />;
+}

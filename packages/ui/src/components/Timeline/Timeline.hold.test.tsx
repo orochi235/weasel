@@ -185,11 +185,12 @@ describe('Timeline held, in graph mode', () => {
     expect(calls.onChange).not.toHaveBeenCalled();
   });
 
-  it('held for a reason, the graph stays reachable, is marked, and leaves the reason to the timeline', () => {
+  it('held for a reason, the graph stays reachable, is marked, and is described by the reason the timeline tells', () => {
     const calls = renderTimeline((n) => <ReadOnly reason="Shared">{n}</ReadOnly>, { mode: 'graph' });
     expect(graph().parentElement).not.toHaveAttribute('inert');
     expect(graph()).toHaveAttribute('data-held', 'readOnly');
-    expect(graph()).not.toHaveAttribute('aria-describedby');
+    expect(graph()).toHaveAccessibleDescription('Shared');
+    expect(screen.getAllByText('Shared')).toHaveLength(1);
     fireEvent.keyDown(graphKey(), { key: 'ArrowUp' });
     expect(calls.onChange).not.toHaveBeenCalled();
   });

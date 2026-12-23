@@ -99,7 +99,7 @@ export function BandStrip<T, F extends Quantity>(props: BandStripProps<T, F>): R
   const box = { '--be-from': pct(toUnit(lo)), '--be-to': pct(toUnit(hi)) } as CSSProperties;
   return (
     <div className={s.stripBox} style={box} data-band-strip="">
-      {/* The editor tells the reason, for every part of it, so the seams only take its hold. */}
+      {/* The editor tells the reason once, for every part of it: the seams take its hold and point at its description. */}
       {hold.scope(
         <Slider
           className={s.strip}

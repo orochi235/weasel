@@ -37,16 +37,17 @@ export function BarPopover(props: BarPopoverProps) {
   // Held open state, so a popover shut by its cell turning off stays shut when the cell turns back on.
   const [open, setOpen] = useState(false);
   if (off && open) setOpen(false);
-  return hold.wrap(
+  return (
     <DialogTrigger isOpen={open && !off} onOpenChange={setOpen}>
       {anchor}
-      <RACButton
+      {hold.wrap(<RACButton
         isDisabled={hold.rac.isDisabled}
         aria-describedby={hold.rac['aria-describedby']}
         {...(off && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
+        {...hold.focus}
         className={[f.frame, s.popTrigger, className].filter(Boolean).join(' ')} {...popIconAttr(icon)}>
         <PopFace icon={icon} label={label} />
-      </RACButton>
+      </RACButton>)}
       {/* `data-weasel-overlay`: see Select — the popover renders in a portal,
           outside the subtree the trigger sits in. */}
       {ready && holdScope(props, provide(
@@ -57,6 +58,6 @@ export function BarPopover(props: BarPopoverProps) {
           </PopoverDialog>
         </Popover>,
       ))}
-    </DialogTrigger>,
+    </DialogTrigger>
   );
 }

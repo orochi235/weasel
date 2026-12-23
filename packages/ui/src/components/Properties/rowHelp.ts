@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { heldPointers } from '@weasel-js/gestures';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
@@ -16,8 +16,6 @@ export const HELP_ICON = false;
 
 /** What {@link useRowHelp} hands the help it serves. */
 export interface RowHelp {
-  /** The id of the element holding the help's text, which the row's control is described by. */
-  id: string;
   open: boolean;
   setOpen: (open: boolean) => void;
   /** Opens or closes the help as the pointer comes and goes, leaving a focus that waits to open it waiting. */
@@ -28,12 +26,11 @@ export interface RowHelp {
  * A row's help with no tab stop of its own. The row is the ancestor of `cue` that `within` selects, and what
  * shares the cue's parent (the label, an auto toggle) is the row's own, but for a readout marked
  * {@link ROW_READOUT_ATTR}. The first control outside that, the first one in the tab order where there is one, is
- * described by the help's text, so a screen reader reads it with the control, and the help opens when the
+ * described by the help's text, the element `id` names, so a screen reader reads it with the control, and the help opens when the
  * keyboard brings focus to a control in the row, so a reader with no pointer sees it. With no `within` it does
  * nothing.
  */
-export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | undefined): RowHelp {
-  const id = useId();
+export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | undefined, id: string): RowHelp {
   const [open, setShown] = useState(false);
   // The focus that is waiting out the delay to open the help; closing it by any way stops the wait too.
   const pending = useRef((): void => {});
@@ -50,12 +47,18 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     const ids = (el: Element): string[] =>
       (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x !== '' && x !== id);
     let described: Element | undefined;
+    // Whether the id on `described` is this hook's: a control told the row's reason may name the help itself.
+    let added = false;
+    const write = (el: Element, value: string[]): void => {
+      if (value.length > 0) el.setAttribute('aria-describedby', value.join(' '));
+      else el.removeAttribute('aria-describedby');
+      // This write's own record, so every one the observer hands on is someone else's.
+      watch.takeRecords();
+    };
     const release = (): void => {
-      if (!described) return;
-      const rest = ids(described);
-      if (rest.length > 0) described.setAttribute('aria-describedby', rest.join(' '));
-      else described.removeAttribute('aria-describedby');
+      if (described && added) write(described, ids(described));
       described = undefined;
+      added = false;
     };
     const own = (node: Node): boolean => {
       const el = node instanceof Element ? node : node.parentElement;
@@ -70,14 +73,21 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
       if (first !== described) release();
       described = first;
       if (first && !first.getAttribute('aria-describedby')?.split(/\s+/).includes(id)) {
-        first.setAttribute('aria-describedby', [...ids(first), id].join(' '));
+        write(first, [...ids(first), id]);
+        added = true;
       }
     };
-    describe();
+    const heard = (records: MutationRecord[]): void => {
+      if (records.some((r) => r.type === 'attributes' && r.target === described)) added = false;
+    };
     // The control is the row's children: it may arrive, leave or be replaced, and one that sets its own
     // description on a later render writes over this one.
-    const watch = new MutationObserver(describe);
+    const watch = new MutationObserver((records) => {
+      heard(records);
+      describe();
+    });
     watch.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] });
+    describe();
     // A press in the row is what brought the focus that follows it. `:focus-visible` cannot say so: a text field
     // matches it however it was focused.
     const pressed = heldPointers(row);
@@ -93,8 +103,9 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     row.addEventListener('focusin', onFocus);
     row.addEventListener('focusout', onBlur);
     return () => {
-      watch.disconnect();
+      heard(watch.takeRecords());
       release();
+      watch.disconnect();
       pending.current();
       row.removeEventListener('focusin', onFocus);
       row.removeEventListener('focusout', onBlur);
@@ -102,5 +113,5 @@ export function useRowHelp(cue: RefObject<HTMLElement | null>, within: string | 
     };
   }, [cue, within, id, delay, setOpen]);
 
-  return { id, open, setOpen, hover: setShown };
+  return { open, setOpen, hover: setShown };
 }

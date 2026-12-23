@@ -1,4 +1,4 @@
-import { createContext, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
+import { createContext, useMemo, useRef, type CSSProperties, type ReactElement, type RefObject } from 'react';
 import { Label, RadioGroup as RACRadioGroup } from 'react-aria-components';
 import { runPlaceAt, type RunAlign, type TrackRun, type TrackShape } from '@weasel-js/geom';
 import { useRowRun } from '../Along/useRowRun';
@@ -27,14 +27,19 @@ const LEAD = 'lead';
 export const radioSlotKey = (value: string): string => `radio:${value}`;
 
 /** Props for {@link RadioGroupAlong}: a radio group's, with the shape it lies along settled. */
-export type RadioGroupAlongProps = Omit<RadioGroupProps, keyof HoldProps | keyof FieldStateProps> & RacHoldProps & RacFieldProps & { shape: TrackShape; align: RunAlign };
+export type RadioGroupAlongProps = Omit<RadioGroupProps, keyof HoldProps | keyof FieldStateProps> & RacHoldProps & RacFieldProps & {
+  shape: TrackShape;
+  align: RunAlign;
+  /** The element with the group's role. */
+  groupRef: RefObject<HTMLDivElement | null>;
+};
 
 /**
  * A radio group whose label and radios lie along a curved track shape from its own start, the label first and not
  * pressable, as a curved bar's lead. Its description and error sit at the middle of the run one row further in, toward
  * the inside of the bend. A row too long for the run scrolls along it.
  */
-export function RadioGroupAlong({ label, description, errorMessage, children, className, shape, align, ...rest }: RadioGroupAlongProps): ReactElement {
+export function RadioGroupAlong({ label, description, errorMessage, children, className, shape, align, groupRef, ...rest }: RadioGroupAlongProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const run = useRowRun(root, shape);
   const slots = useMemo(() => createRunSlots(), []);
@@ -45,7 +50,7 @@ export function RadioGroupAlong({ label, description, errorMessage, children, cl
   return (
     <div ref={root} {...{ [RUN_HOST]: '' }} {...host.rootProps} className={s.along} data-shape={shape.kind}>
       <RunBand row={host} run={run} />
-      <RACRadioGroup {...rest} className={[s.group, s.alongGroup, className].filter(Boolean).join(' ')}>
+      <RACRadioGroup {...rest} ref={groupRef} className={[s.group, s.alongGroup, className].filter(Boolean).join(' ')}>
         <RadioSlotsContext.Provider value={slots}>
           <RunScope fresh>
             {shows(label) && <Label {...leadAt} className={slotClass(lead, `${s.legend} ${s.lead}`)}>{label}</Label>}

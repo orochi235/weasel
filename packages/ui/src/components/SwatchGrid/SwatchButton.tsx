@@ -153,7 +153,7 @@ export function SwatchButton(
   } as CSSProperties;
   return reason.wrap(
     <button
-      title={reason.describedBy ? undefined : name}
+      title={reason.tells ? undefined : name}
       {...native}
       type="button"
       className={className ? `${s.swatch} ${className}` : s.swatch}

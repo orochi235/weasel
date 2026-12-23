@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
 import { asNodeId, createScene, IDENTITY_POSE_COMPOSITION, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefAction, PrefGroup, PrefLeaf } from '@weasel-js/prefs';
@@ -79,13 +79,13 @@ describe('disabledReason', () => {
     expect(button).toHaveAttribute('aria-description', 'Arm it first');
   });
 
-  it("says why a row is disabled, in its help, and only while it is", () => {
+  it("says why a row is disabled, in its help, and only while it is", async () => {
     const size = { kind: 'number', name: 'Size', description: 'How big.', default: 0, enableIf: { path: 'armed' }, disabledReason: 'Arm it first' } as PrefLeaf;
     const s: PrefGroup = { name: '', children: { armed: flag('Armed'), size } };
     const { rerender } = renderWithIcons(<PrefsForm schema={s} values={{ armed: false }} onChange={noop} />);
     expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveAccessibleDescription('How big. Arm it first');
     rerender(<PrefsForm schema={s} values={{ armed: true }} onChange={noop} />);
-    expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveAccessibleDescription('How big.');
+    await waitFor(() => { expect(screen.getByRole('spinbutton', { name: 'Size' })).toHaveAccessibleDescription('How big.'); });
   });
 
   it('says why an enum option is disabled, and gives an option its description as a tooltip', () => {
