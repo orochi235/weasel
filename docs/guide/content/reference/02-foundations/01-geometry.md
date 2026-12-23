@@ -400,8 +400,9 @@ the inputs the piece came from.
 | Function | Answers |
 |---|---|
 | `tessellate(path, { flattenTolerance? })` | The fill as a triangle `Mesh`: curves flattened, then triangulated by `earcut`. |
-| `extractPolylines(path, { flattenTolerance?, offset? })` | Each contour as a `Polyline`: interleaved `points`, `closed`, and per-point anchor parameters. `offset` is how far out a stroke's edge sits, so that edge stays within tolerance too. |
+| `extractPolylines(path, { flattenTolerance?, offset? })` | Each contour as a `Polyline`: interleaved `points`, `closed`, per-point anchor parameters, and the `origin` the points are measured from, when the path has one. `offset` is how far out a stroke's edge sits, so that edge stays within tolerance too. |
 | `trimPolyline(pl, startInset, endInset)` | An open polyline shortened from either end. `pl` itself when there is nothing to do or it is closed; `null` when the insets consume the whole run. |
+| `cutPolyline(pl, from, to)` | The part of an open polyline between two distances along it, at double precision. `pl` itself when neither end is cut; `null` when nothing lies between. |
 | `polylineAtCurve(pl, segment, t, run?)` | Where a curve position falls on one flattening: `{ length, x, y }`. |
 
 | `Mesh` field | What it is |

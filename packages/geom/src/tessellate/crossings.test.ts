@@ -180,7 +180,10 @@ describe('copies of one outline', () => {
 describe('an outline among a thousand others', () => {
   it('resolves as it does alone', () => {
     let seed = 5;
-    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const random = () => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
     const apart = Array.from({ length: 300 }, (_v, i) => [2000 + i * 20, 0, 2010 + i * 20, 0, 2010 + i * 20, 10, 2000 + i * 20, 10]);
     for (let k = 0; k < 20; k++) {
       const outline = [0, 1].map(() => Array.from({ length: 16 }, () => Math.floor(random() * 1000)));

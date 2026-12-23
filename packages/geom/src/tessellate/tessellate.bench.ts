@@ -69,6 +69,6 @@ for (const { item, path, per, batches } of ITEMS) {
     us.push(((performance.now() - t0) * 1000) / per);
   }
   const median = [...us].sort((a, b) => a - b)[us.length >> 1];
-  console.log(`${item}: ${median.toFixed(1)} us`);
+  process.stdout.write(`${item}: ${median.toFixed(1)} us\n`);
   if (out) appendFileSync(out, `${JSON.stringify({ date: new Date().toISOString(), label, item, per, us, machine: machine() })}\n`);
 }

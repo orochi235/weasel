@@ -160,17 +160,19 @@ function sharpestLeft(into: Piece, options: Piece[]): Piece | undefined {
 
 export function loopsToContours(loops: Piece[][]): FlattenedContours {
   const out: FlattenedContours = { coords: [], contourStarts: [], anchorA: [], anchorB: [], anchorT: [] };
+  const arriving = new Map<number, AnchorSample>();
   for (const loop of loops) {
     out.contourStarts.push(out.coords.length / 2);
     loop.forEach(({ from: n }, i) => {
       const end = loop[(i || loop.length) - 1].to;
-      if (!sameSample(end, n)) (out.arriving ??= new Map()).set(out.coords.length / 2, { a: end.a, b: end.b, t: end.t });
+      if (!sameSample(end, n)) arriving.set(out.coords.length / 2, { a: end.a, b: end.b, t: end.t });
       out.coords.push(n.x, n.y);
       out.anchorA.push(n.a);
       out.anchorB.push(n.b);
       out.anchorT.push(n.t);
     });
   }
+  if (arriving.size > 0) out.arriving = arriving;
   return out;
 }
 
