@@ -86,7 +86,7 @@ const union = (a: Box, b: Box): Box => ({
  *  at one document unit per pixel, the scale the root draws at without a `width`. */
 function inked(path: Path, b: Box, stroke: SvgStroke | undefined): Box {
   if (!stroke) return b;
-  // SVG draws markers under `stroke="none"` too; a stroke with no paint boxes only them.
+  // SVG draws markers under `stroke="none"` too; a stroke with no paint boxes only the heads with their own.
   const ink = strokedBounds(path, kitStroke(stroke), 1);
   if (!ink) return b;
   return {

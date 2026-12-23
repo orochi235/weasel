@@ -31,11 +31,18 @@ describe('svgBoundsOf boxes the ink', () => {
     expect(b.y + b.height).toBeGreaterThan(1);
   });
 
-  it('leaves out an unpainted line but keeps its marker heads', () => {
+  it('leaves out an unpainted line but keeps a marker head with a paint of its own', () => {
     expect(svgBoundsOf([pathNode(RECT, { paint: { kind: 'none' }, width: 4 })]))
       .toEqual({ x: 0, y: 0, width: 10, height: 10 });
-    const b = svgBoundsOf([pathNode(LINE, { paint: { kind: 'none' }, width: 1, markerEnd: { key: 'arrow', size: 4 } })]);
+    const markerEnd = { key: 'test-red-arrow', size: 4, drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: { color: '#f00' } } };
+    const b = svgBoundsOf([pathNode(LINE, { paint: { kind: 'none' }, width: 1, markerEnd })]);
     expect(b.y).toBeLessThan(-1);
+    expect(b.y + b.height).toBeGreaterThan(1);
+  });
+
+  it('leaves out a marker head written in the paint its line lacks', () => {
+    expect(svgBoundsOf([pathNode(LINE, { paint: { kind: 'none' }, width: 1, markerEnd: { key: 'arrow', size: 4 } })]))
+      .toEqual({ x: 0, y: 0, width: 100, height: 0 });
   });
 
   it('rotates the ink about the geometry center', () => {
