@@ -1,6 +1,6 @@
 /** The Scene tab against a page the test plays, whose tree the test rearranges between reads. */
 import { afterEach, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { DevtoolsArea, DevtoolsNodeSummary } from '../protocol';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import type { DevtoolsClient } from '../client';
@@ -89,4 +89,21 @@ it('shows completed reads while folding repeated scene notices into one follow-u
   expect(replies).toHaveLength(2);
   expect(row('New')).toBeTruthy();
   expect(screen.queryByRole('treeitem', { name: /^Old\b/ })).toBeNull();
+});
+
+it("highlights a node from anywhere in its own row, and nothing from the space beside its open branch's rows", async () => {
+  const page = fakePage({ '': [group('G')], G: [group('X', 0)] });
+  const lit: string[][] = [];
+  const request = page.client.request.bind(page.client);
+  page.client.request = ((root: string, m: { type: string; ids?: string[] }) => {
+    if (m.type === 'highlight') lit.push(m.ids!);
+    return request(root, m as never);
+  }) as typeof page.client.request;
+  renderWithIcons(<SceneView client={page.client} rootId="r" />);
+  fireEvent.keyDown(await waitFor(() => row('G')), { key: 'ArrowRight' });
+  await waitFor(() => row('X'));
+  fireEvent.pointerOver(row('X').querySelector('[data-node-id]')!);
+  fireEvent.pointerOver(row('G').querySelector('[role="group"]')!);
+  fireEvent.pointerOver(within(row('G').firstElementChild as HTMLElement).getByText('main'));
+  expect(lit).toEqual([['X'], [], ['G']]);
 });

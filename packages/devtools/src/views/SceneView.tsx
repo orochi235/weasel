@@ -63,8 +63,11 @@ export function SceneView({ client, rootId }: DevtoolsViewProps): ReactElement {
       .some((label) => label.getAttribute('data-node-id') === id)) highlight(null);
   }, [tree.levels, tree.expanded, highlight]);
   const onPointerOver = (e: PointerEvent<HTMLDivElement>): void => {
-    const row = (e.target as Element).closest('[role="treeitem"]');
-    highlight(row?.querySelector('[data-node-id]')?.getAttribute('data-node-id') ?? null);
+    const target = e.target as Element;
+    // An item wraps its open branch's rows too, so only its own row box, its first child, counts as the node.
+    const box = target.closest('[role="treeitem"]')?.firstElementChild;
+    const label = box?.contains(target) ? box.querySelector('[data-node-id]') : null;
+    highlight(label?.getAttribute('data-node-id') ?? null);
   };
 
   return (
