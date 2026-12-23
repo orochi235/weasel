@@ -95,8 +95,9 @@ function transformPolygon(path: PolygonPath, m: Affine, opts: TransformPathOptio
     const mapped = transformCoords(m, source.coords);
     // A path that draws before its first `M` starts at its origin, (0, 0) here: measure
     // the result from where that start lands, or the start would stay behind.
-    const start = drawsBeforeMove(source.commands) && (m[4] !== 0 || m[5] !== 0) ? { x: m[4], y: m[5] } : undefined;
-    const picked = start ?? (opts.autoOrigin !== false ? originFor(mapped) : undefined);
+    const picked = drawsBeforeMove(source.commands)
+      ? (m[4] !== 0 || m[5] !== 0 ? { x: m[4], y: m[5] } : undefined)
+      : (opts.autoOrigin !== false ? originFor(mapped) : undefined);
     return picked
       ? { ...scaled, coords: coordsFrom(picked, mapped), origin: picked }
       : { ...scaled, coords: Float32Array.from(mapped) };
