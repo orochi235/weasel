@@ -29,7 +29,8 @@ animated SVG writers are [§8.11](../08-motion/11-motion-from-files.md); the nod
 function readLottie(json: unknown, opts?: ReadLottieOptions): LottieImport
 ```
 
-`json` is a Lottie animation as an object, or its JSON text. Text that is not JSON throws, as `JSON.parse` does.
+`json` is a Lottie animation as an object, or its JSON text. Text that is not JSON throws, as `JSON.parse` does,
+and JSON that is not an object, such as `null`, throws a `TypeError`.
 Every field of the file is optional and checked where it is read. What the import cannot carry
 is said through `opts.onWarn`, once per distinct message, and the same strings are in `warnings`.
 
@@ -61,14 +62,15 @@ A layer exists from its in point to its out point (`ip`, `op`). In the root comp
 the root's whole `[ip, op]` adds its tracks as they are. Any other layer, and every layer of a precomposition, puts
 its tracks in a nested timeline track ([§8.4](../08-motion/04-timelines-and-clips.md#nested-timelines)) with
 `window: [ip, op]` in ms, `label` set to the layer's `nm`, and `shown: '<id>.display'`, which hides the layer's
-group outside the window.
+group outside the window. A missing `ip` is the composition's start (the root's `ip`, 0 in a precomposition), and a
+missing `op` an out of `null`, which never closes.
 
 A precomposition layer plays its layers on a clock of their own:
 
 | Layer field | Read as |
 |---|---|
 | `st`, start time | A nested timeline track at `st` frames in ms. Left out where `st` is 0 and `sr` is 1. |
-| `sr`, stretch | That track's `rate`, `1 / sr`. A missing or non-positive `sr` is 1. |
+| `sr`, stretch | Two nested timeline tracks in place of that one, so the clock reads `(t − st) / sr` at every frame `t` the layer is shown, before `st` too. The outer starts at the first of those frames, at a `rate` of `1 / sr` and with a `duration` covering them; the inner's `at` lines its clock up. Below 0 it plays backward. A missing or 0 `sr` is 1. |
 | `tm`, time remap | Replaces both: a nested timeline track with a `remap`. `tm` is in seconds of the precomposition. |
 
 How a time remap becomes a `ClipRemap`:
@@ -76,11 +78,11 @@ How a time remap becomes a `ClipRemap`:
 | `tm` | `remap` |
 |---|---|
 | Not keyed | Frozen at its value: `window: [v, v + 1]`, `curve: { linear: [0, 0] }`, `length: 1`. |
-| Keyed, but every key holds one value, or every key is at one time | Frozen at the first key's value. |
+| Keyed, but every key holds one value | Frozen at that value. |
 | Two keys | `window` from the first key's value to the last's, `length` the time between them, `curve` the second key's easing. |
-| More keys | `window` from the least value to the greatest, `curve: { linear: points }` through every key, straight between them. An easing on any key after the first is warned of. |
+| More keys | `window` from the least value to the greatest, `curve: { linear: points }` through every key, a hold two points at one time. A span with an easing has a point at every whole frame, straight between frames, warned. |
 
-A keyed remap's track starts at its first key's time.
+A keyed remap's track starts at its first key's time, or a frame before where it jumps there.
 
 ### Keyframes and easing
 
@@ -104,7 +106,7 @@ last value read. A key whose `t` is not a number, or whose value cannot be read,
 |---|---|---|
 | 4 | Shape | A group holding its shape items ([Shapes](#shapes)). |
 | 1 | Solid | A group holding a path, `<id>/solid`: a rect at 0, 0 of `sw` × `sh`, filled `sc` (default `#000000`). |
-| 0 | Precomposition | A group holding the layers of the asset `refId` names, read as a composition of their own, ids prefixed `<id>/`. With a `w` and an `h` and no mask, they sit in a group clipped to a rect of that size, as lottie-web clips one. |
+| 0 | Precomposition | A group holding the layers of the asset `refId` names, read as a composition of their own, ids prefixed `<id>/`. With a `w` and an `h`, they sit in a group clipped to a rect of that size, as lottie-web clips one. |
 | 3 | Null | Not drawn. Its transform reaches the layers parented to it. |
 | 2, 5, 6, 13, 15 | Image, text, audio, camera, data | Skipped, with a warning naming the type. Any other type likewise. |
 
@@ -118,7 +120,7 @@ first, its transform groups taking ids from `<id>^<ancestor id>`. A loop of pare
 `<id>.opacity`.
 
 **Warned and drawn without:** masks (`hasMask`), a track matte (`tt`), and effects (`ef`). A 3D layer (`ddd: 1`) is
-drawn flat, a blend mode (`bm`) as normal, and auto-orient (`ao: 1`) is not carried.
+drawn flat, and a blend mode (`bm`) as normal. Auto-orient (`ao: 1`) is not carried where the position's x and y move apart.
 
 **Precompositions** that nest deeper than 32, or that name an asset the file does not hold, are skipped with a
 warning.
@@ -139,7 +141,8 @@ one SVG transform type, an id minted from `<owner>~<part>`, an `animatedTransfor
 | `a`, anchor | `~a`, `translate` | `[−x, −y]`. |
 | `o`, opacity | none | The group's own `opacity` and `<id>.opacity`, as for a layer. |
 
-A position or anchor moving along a curve between keys (nonzero `to` or `ti`) moves in a straight line, warned. A
+A position or anchor moving along a curve between keys (nonzero `to` or `ti`) keeps it as its clip keys' `handles`,
+traveled by distance (`pace: 'stop'`). A layer with `ao: 1` turns along its path on `~p`, `motion`. A
 moving part whose first value cannot be inverted (a scale from 0) is laid down at its type's neutral value, and the
 track moves it from there on its first frame. A still part that cannot be inverted (a scale of 0 that never moves)
 leaves the layer or group out entirely.
@@ -171,10 +174,13 @@ bottom first. A paint's first leaf takes the paint's id; a leaf in a later group
 A fill with `r: 2` is even-odd.
 
 **Moving outlines.** A path whose bezier is keyed, or a built shape whose parameters are, becomes a track
-`<leaf id>.d` with `interpolate: 'svg-path'`, recorded in `animatedShapes`. Shapes joined into one leaf, or
-parameters of one built shape, keyed at different times are keyed wherever any of them is, straight between, with
-a warning. Keys with different vertex counts cannot morph and jump halfway, warned. A built shape keyed on anything
-but its position and size is keyed as whole outlines, whose vertices move straight between keys, warned.
+`<leaf id>.d` with `interpolate: 'svg-path'`, recorded in `animatedShapes`. One whose first key draws nothing is
+laid down as the first key that draws, and its track shows nothing until then. Shapes joined into one leaf, or
+parameters of one built shape, that move apart are keyed wherever any of them is. A span keeps one easing where that
+says exactly what each does: they share it, and the outline runs straight between its ends, as it does for a
+position, an ellipse's or a rectangle's size, and a corner radius its size does not cap. Any other span is keyed at
+every whole frame, straight between frames, with a warning. A hold, or two keys at one time, stays a jump. A key cannot morph from
+one with another vertex count, or from an open path to a closed one, and jumps halfway, warned unless it is held.
 
 ### Paints
 
@@ -197,7 +203,8 @@ reaches every leaf.
 
 A trim item's `s` and `e` (percent, defaults 0 and 100) and `o` (degrees, default 0) become a stroke's trim edges,
 as fractions: `edge / 100 + o / 360`. The lesser edge is the start at every time, as lottie-web draws from one to the
-other; edges that cross as they move are keyed at each key and each crossing, straight between, warned. Moving edges
+other; edges that cross as they move are keyed at each key and each crossing, and at every whole frame of a span where they
+ease apart, warned. Moving edges
 are tracks `<leaf id>.trim.start` and `<leaf id>.trim.end`; a trim other than 0..1 sets `stroke.trim`. Bind them with
 `svgClipBinder`'s `trims` option ([§8.11](../08-motion/11-motion-from-files.md#playing-what-was-read)).
 

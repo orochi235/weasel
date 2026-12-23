@@ -2,7 +2,7 @@
  * A Lottie property's value at rest and its keyframes, in ms, each eased in the way the Lottie key
  * before it says: its out and in tangents as a cubic bezier, or a hold as one end step.
  */
-import { sampleTrack, type ClipKey, type ClipSampledTrack, type ClipValue, type SampledTrack } from '@weasel-js/animator';
+import type { ClipKey, ClipSampledTrack, ClipValue } from '@weasel-js/animator';
 import { deepEqual } from '@weasel-js/registry';
 import { msOf, type ReadCtx } from './context';
 import type { RawKeyframe, RawProp } from './json';
@@ -27,7 +27,8 @@ export interface Prop<T> {
   spatial?: boolean;
 }
 
-const HOLD: Ease = { steps: 1 };
+/** The easing into a key the one before it holds until. Every hold read is this one value. */
+export const HOLD: Ease = { steps: 1 };
 
 const pick = (v: number | number[] | undefined, d: number): number | undefined =>
   (Array.isArray(v) ? v[Math.min(d, v.length - 1)] : v);
@@ -142,30 +143,9 @@ export function trackOf<T extends ClipValue>(target: string, prop: Prop<T>, ctx:
   return { kind: 'sampled', target, keys, ...(prop.spatial ? { pace: 'stop' } : {}), ...(interpolate ? { interpolate } : {}) };
 }
 
-/** One time on `keyRowsOf`'s timeline, with each list's key there, null for a list with none. */
-export interface KeyRow<K> {
-  t: number;
-  at: (K | null)[];
-}
-
-/**
- * The keys of `lists` on one timeline, in order: each time as often as the list with most keys there
- * holds it, so a jump (two keys at one time) stays two rows, each with the key of every list in its place.
- */
-export function keyRowsOf<K extends { t: number }>(lists: readonly (readonly K[])[]): KeyRow<K>[] {
-  const times = [...new Set(lists.flatMap((l) => l.map((k) => k.t)))].sort((a, b) => a - b);
-  return times.flatMap((t) => {
-    const here = lists.map((l) => l.filter((k) => k.t === t));
-    const depth = Math.max(...here.map((h) => h.length));
-    return Array.from({ length: depth }, (_, j) => ({ t, at: here.map((h) => (h.length ? h[Math.min(j, h.length - 1)] : null)) }));
-  });
-}
-
-/** `prop`'s value at `t` ms, eased as its keys say. */
-export function valueAt(prop: Prop<number[]>, t: number): number[] {
-  if (!prop.keys) return prop.rest;
-  const track: SampledTrack<number[]> = {
-    kind: 'sampled', keys: prop.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease[0] !== undefined ? { easing: k.ease[0] } : {}) })),
-  };
-  return sampleTrack(track, t) as number[];
+/** `track` with its first value held from the start of its composition's clock, for a node laid down as it does not open:
+ *  before a track's first key, its node shows as it was laid down. */
+export function heldFromStart(track: ClipSampledTrack, ctx: ReadCtx): ClipSampledTrack {
+  const [first] = track.keys;
+  return first.t <= ctx.start ? track : { ...track, keys: [{ t: ctx.start, value: first.value }, ...track.keys] };
 }

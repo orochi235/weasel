@@ -5,14 +5,14 @@
  * those shapes' path data joined into one path, drawn beneath that group's own paints.
  */
 import type { ClipTrack } from '@weasel-js/animator';
-import { sampleTrack, type SampledTrack } from '@weasel-js/animator';
-import type { Affine } from '@weasel-js/geom';
+import { lerp, type Affine } from '@weasel-js/geom';
 import type { SvgNode, SvgPathNode } from '@weasel-js/svg';
-import { lerpPathData, shapePath } from '@weasel-js/svg/internal';
-import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { lerpPathData, pathPartsOf, sameCommands, shapePath } from '@weasel-js/svg/internal';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
-import { keyRowsOf, mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
+import { flattened, laneOf } from './flatten';
+import { heldFromStart, mapProp, readScalar, trackOf, type Prop } from './keys';
 import type { RawGroup, RawGroupTransform, RawShape, RawTrim } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
@@ -48,53 +48,39 @@ function readTrim(item: RawTrim, ctx: ReadCtx, what: string): Trim {
   };
 }
 
-/** Outlines `reached` joined into one path's data, keyed where any of them moves. */
+/** Outlines `reached` joined into one path's data, keyed as `flattened` keys them. */
 function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outline {
   const rest = reached.map((r) => r.outline.rest).join(' ');
-  const moving = reached.filter((r) => r.outline.keys);
-  if (moving.length === 0) return { rest };
-  const timing = (o: Outline) => o.keys!.map((k) => [k.t, k.ease]);
-  const together = moving.every((r) => deepEqual(timing(r.outline), timing(moving[0].outline)));
-  if (!together) ctx.warn(`${what} joins shapes that move on keys of their own; its outline is keyed wherever any of them is, straight between`);
-  const at = (o: Outline, t: number): string => {
-    if (!o.keys) return o.rest;
-    const track: SampledTrack<string> = { kind: 'sampled', keys: o.keys.map((k) => ({ t: k.t, value: k.value, ...(k.ease !== undefined ? { easing: k.ease } : {}) })), interpolate: lerpPathData };
-    return sampleTrack(track, t) as string;
-  };
-  return {
-    rest,
-    keys: keyRowsOf(reached.map((r) => r.outline.keys ?? [])).map(({ t, at: here }) => ({
-      t, value: reached.map((r, k) => here[k]?.value ?? at(r.outline, t)).join(' '), ease: together ? here.find((k) => k !== null)!.ease : undefined,
-    })),
-  };
+  if (reached.every((r) => !r.outline.keys)) return { rest };
+  const lanes = reached.map(({ outline }) => laneOf<string>({ rest: outline.rest, keys: outline.keys?.map((k) => ({ ...k, ease: [k.ease] })) }, lerpPathData));
+  // One that morphs and one that jumps halfway do not move as one path.
+  const alike = (from: string[], to: string[]) => new Set(from.flatMap((d, k) => (d === to[k] ? [] : [sameCommands(pathPartsOf(d), pathPartsOf(to[k]))]))).size <= 1;
+  const { rows, sampled } = flattened(lanes, ctx.fr, alike);
+  if (sampled) ctx.warn(`${what} joins shapes that move as no one easing does; it is keyed at every frame there, straight between frames`);
+  return { rest, keys: rows.map(({ t, values, ease }) => ({ t, value: values.join(' '), ease })) };
 }
 
 /**
  * Trim edges `s` and `e` as the lesser and the greater at every time, as lottie-web draws from one to
- * the other. Edges that cross are keyed at each key and crossing, straight between, with a warning.
+ * the other. Edges that cross are keyed as `flattened` keys them and at each crossing, with a warning.
  */
 function ordered(s: Prop<number>, e: Prop<number>, ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] {
   if (!s.keys && !e.keys) return s.rest <= e.rest ? [s, e] : [e, s];
-  const at = (p: Prop<number>, t: number): number => valueAt(mapProp(p, (v) => [v]), t)[0];
-  const gap = (t: number): number => Math.sign(at(e, t) - at(s, t));
-  const times = [...new Set([...(s.keys ?? []), ...(e.keys ?? [])].map((k) => k.t))].sort((a, b) => a - b);
-  if (times.every((t) => gap(t) >= 0)) return [s, e];
-  if (times.every((t) => gap(t) <= 0)) return [e, s];
-  ctx.warn(`${what}'s trim edges cross as they move; the import keys them at each key and crossing, straight between`);
-  const all = [...times];
-  for (let n = 1; n < times.length; n++) {
-    let [a, b] = [times[n - 1], times[n]];
-    if (gap(a) * gap(b) >= 0) continue;
-    for (let k = 0; k < 40; k++) {
-      const m = (a + b) / 2;
-      if (gap(m) === gap(a)) a = m;
-      else b = m;
-    }
-    all.push((a + b) / 2);
-  }
-  all.sort((a, b) => a - b);
+  const gap = ([a, b]: number[]): number => b - a;
+  // Edges on one curve cross where the curve says, so only a straight span has its crossing keyed.
+  const { rows } = flattened([laneOf(s), laneOf(e)], ctx.fr, (from, to, ease) => ease === undefined || gap(from) * gap(to) >= 0);
+  if (rows.every((r) => gap(r.values) >= 0)) return [s, e];
+  if (rows.every((r) => gap(r.values) <= 0)) return [e, s];
+  ctx.warn(`${what}'s trim edges cross as they move; the import keys them at each key and crossing, and at every frame where they ease apart`);
+  const all = rows.flatMap((row, n) => {
+    const before = rows[n - 1] as (typeof rows)[number] | undefined;
+    if (!before || row.ease !== undefined || gap(before.values) * gap(row.values) >= 0) return [row];
+    const u = gap(before.values) / (gap(before.values) - gap(row.values));
+    const met = lerp(before.values[0], row.values[0], u);
+    return [{ t: lerp(before.t, row.t, u), values: [met, met], ease: undefined }, row];
+  });
   const edge = (pick: (x: number, y: number) => number): Prop<number> => {
-    const keys = all.map((t) => ({ t, value: pick(at(s, t), at(e, t)), ease: [] }));
+    const keys = all.map(({ t, values: [a, b], ease }) => ({ t, value: pick(a, b), ease: [ease] }));
     return { rest: keys[0].value, keys };
   };
   return [edge(Math.min), edge(Math.max)];
@@ -126,8 +112,11 @@ function trimFor(trims: readonly Trim[], id: string, count: number, walk: Walk, 
 function leafOf(style: Style, reached: readonly Reached[], gid: string, ctm: Affine, walk: Walk, what: string): SvgPathNode | null {
   const { ctx, tracks } = walk;
   const outline = joined(reached, ctx, what);
-  let path = shapePath('path', { d: outline.rest }, IDENTITY, () => {});
-  if (!path) return null;
+  // One that starts with nothing to draw is laid down as it is first drawn, and its track's first key shows the nothing.
+  const lowered = (d: string) => shapePath('path', { d }, IDENTITY, () => {});
+  const drawn = [outline.rest, ...(outline.keys ?? []).map((k) => k.value)].find((d) => lowered(d) !== null);
+  if (drawn === undefined) return null;
+  let path = lowered(drawn)!;
   if (style.evenOdd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
   const first = !walk.placed.has(style);
   walk.placed.add(style);
@@ -135,9 +124,10 @@ function leafOf(style: Style, reached: readonly Reached[], gid: string, ctm: Aff
   if (!first && style.widthMoves) ctx.warn(`${what}'s width moves on the first group it strokes only`);
   if (outline.keys) {
     const keyed: Prop<string> = { rest: outline.rest, keys: outline.keys.map((k) => ({ t: k.t, value: k.value, ease: [k.ease] })) };
-    tracks.push(trackOf(`${id}.d`, keyed, ctx, what, 'svg-path')!);
+    const track = trackOf(`${id}.d`, keyed, ctx, what, 'svg-path')!;
+    tracks.push(drawn === outline.rest ? track : heldFromStart(track, ctx));
   }
-  if (outline.keys || (first && style.widthMoves)) setOwn(ctx.shapes, id, { tag: 'path', geometry: outline.keys ? { d: outline.rest } : {}, matrix: ctm });
+  if (outline.keys || (first && style.widthMoves)) setOwn(ctx.shapes, id, { tag: 'path', geometry: outline.keys ? { d: drawn } : {}, matrix: ctm });
   const trims = reached[0].trims;
   const sameTrims = reached.every((r) => r.trims.length === trims.length && r.trims.every((t, k) => t === trims[k]));
   if (!sameTrims) ctx.warn(`${what} paints shapes cut by different trims; each is cut as the first is`);

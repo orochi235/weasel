@@ -23,16 +23,20 @@ export interface RawProp {
   a?: number;
   k?: unknown;
   x?: string;
-  /** Set on a position split into `x` and `y` properties. */
-  s?: boolean;
-  /** A split position's axes. */
+  s?: false;
+}
+
+/** A position split by axis, each a property of its own. */
+export interface RawSplitPosition {
+  s: true;
+  x?: RawProp;
   y?: RawProp;
 }
 
 /** A transform: a layer's `ks` or a group's `tr`. */
 export interface RawTransform {
   a?: RawProp;
-  p?: RawProp & { x?: RawProp | string };
+  p?: RawProp | RawSplitPosition;
   s?: RawProp;
   r?: RawProp;
   rz?: RawProp;

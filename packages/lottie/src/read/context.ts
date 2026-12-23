@@ -6,6 +6,8 @@ import { Warnings } from '@weasel-js/registry';
 export interface ReadCtx {
   /** Frames a second. */
   readonly fr: number;
+  /** The earliest time, in ms, the clock of the composition being read can show: 0, or before it. */
+  readonly start: number;
   readonly warn: Warn;
   /** The fields no vocabulary names, gathered for one warning at the end of the read. */
   readonly unread: Warnings;
@@ -18,7 +20,7 @@ export interface ReadCtx {
 }
 
 export function createReadCtx(fr: number, warn: Warn): ReadCtx {
-  return { fr, warn, unread: new Warnings(), shapes: {}, transforms: {}, taken: new Set() };
+  return { fr, start: 0, warn, unread: new Warnings(), shapes: {}, transforms: {}, taken: new Set() };
 }
 
 /** `frames` at `fr` frames a second, in ms. */
