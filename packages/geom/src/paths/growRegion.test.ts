@@ -169,6 +169,15 @@ describe('growRegion', () => {
     expect(boundsOfPath(growRegion(pathFromD('M0 0 H10 V10 H0 Z M5 0.1 L5 9.9'), 1, { join: 'round' })).height).toBeCloseTo(12, 5);
   });
 
+  it('fills a hole smaller than the tolerance, however far it is grown past', () => {
+    const r = 0.02, k = 0.5522847498 * r;
+    const hole = `M${r} 0 C${r} ${-k} ${k} ${-r} 0 ${-r} C${-k} ${-r} ${-r} ${-k} ${-r} 0 C${-r} ${k} ${-k} ${r} 0 ${r} C${k} ${r} ${r} ${k} ${r} 0 Z`;
+    const grown = (d: number) => growRegion(pathFromD(`M-20 -20 L20 -20 L20 20 L-20 20 Z ${hole}`), d);
+    expect(inPath(grown(0.08), 0, 0)).toBe(true);
+    expect(inPath(grown(10), 0, 0)).toBe(true);
+    expect(inPath(grown(0.005), 0, 0)).toBe(false);
+  });
+
   it('trims two straight edges meeting at an inside corner to where they cross', () => {
     const g = growRegion(pathFromD('M0 0 L10 0 L10 4 L4 4 L4 10 L0 10 Z'), 1);
     // Six edges and nothing else: mitered outside corners and the trimmed inside one add no anchor.

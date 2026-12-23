@@ -7,10 +7,12 @@ import { cubicEvalAt } from '../curve';
 import { nearestOnPath } from '../nearest';
 import type { Path, PolygonPath } from '../path';
 import { PathBuilder } from './builder';
+import { windingOf } from './contourSides';
 import { lineSegment, splitSegment, type CubicSegment } from './cubicContours';
 import { arc, endTangent, normal, offsetSeg, startTangent, type Ctx } from './growOffset';
 import { emitContour, outlineOf } from './growOutline';
 import { worldCoords } from './pathOrigin';
+import { closedSignedArea } from './winding';
 
 /** Options for {@link growRegion}. */
 export interface GrowRegionOptions {
@@ -35,8 +37,8 @@ type Seg = CubicSegment;
  * is first merged (`mergeRegion`), so each edge has fill on one side; any other
  * pays only the search for them. Each contour is then replaced by its offset,
  * so where grown parts meet the contours overlap rather than merge, and a hole
- * grown shut fills: its offset is dropped once no point of it lies the distance
- * from the hole. At an inside corner the two offset edges are cut back to where they
+ * grown shut fills: its offset is dropped once no point of it lies inside the
+ * hole the distance from its edge. At an inside corner the two offset edges are cut back to where they
  * cross; where they do not, the gap is passed through the corner's original
  * point, which closes it with a loop inside the fill. `mergeRegion`
  * redraws the result as its outline alone, for a stroke.
@@ -58,7 +60,7 @@ export function growRegion(path: Path, distance: number, opts: GrowRegionOptions
   // by that side, so grown shapes that meet add up.
   for (const { segs, side } of contours) {
     const grown = growContour(segs, side === null ? ctx : { ...ctx, sigma: side });
-    if (collapsed(segs, grown, ctx)) continue;
+    if (side !== null && collapsed(segs, side, grown, ctx)) continue;
     emitContour(b, side !== null && side !== sigma ? reversedPieces(grown) : grown.flatMap((g) => [...g.pieces, ...g.join]));
   }
   return b.build();
@@ -232,19 +234,19 @@ function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): [number, number] | null {
 const startOf = (s: Seg): Pt => [s.c[0], s.c[1]];
 const endOf = (s: Seg): Pt => [s.c[6], s.c[7]];
 
-/** Whether no point of `grown` lies as far from its source contour as the
- *  distance, short of the tolerance: a hole grown past its own center, whose
- *  offset folds back inside it and would reopen it. */
-function collapsed(source: readonly Seg[], grown: readonly Grown[], ctx: Ctx): boolean {
-  const reach = ctx.d - ctx.tol;
-  if (!(reach > 0)) return false;
+/** Whether `source`, whose outside lies on `side`, is a hole grown shut: no point of `grown` lies both inside it and
+ *  the distance from its edge, short of the tolerance. Such an offset has passed through the hole and would reopen it. */
+function collapsed(source: readonly Seg[], side: 1 | -1, grown: readonly Grown[], ctx: Ctx): boolean {
   const src = new PathBuilder();
   emitContour(src, source);
   const built = src.build();
+  if (closedSignedArea(built) * side >= 0) return false;
+  const reach = ctx.d - Math.min(ctx.tol, ctx.d / 2);
   const { commands } = built, coords = worldCoords(built);
   for (const g of grown) for (const s of [...g.pieces, ...g.join]) {
     for (const t of [0, 0.5]) {
       const [x, y] = cubicEvalAt(...s.c, t);
+      if (windingOf([source], x, y) === 0) continue;
       if ((nearestOnPath(commands, coords, x, y, { x: 0, y: 0 })?.distance ?? Infinity) > reach) return false;
     }
   }
