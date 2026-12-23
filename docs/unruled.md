@@ -6814,3 +6814,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): an off-page tag takes its connector's layer and its `hidden` flag, the connector's own
   or an ancestor's; a hidden layer is not copied, since the tag shares the layer. A locked tag is left as it is, as a
   locked connector is.
+- 2026-12-23 (the fixer's call): a port cast onto a custom outline closes an open run of three points or more exactly
+  when the path's own `openFill` says a fill closes it (`fillsOpenSubpaths`), and otherwise meets only the drawn line.
+  It never reads the node's paint, since layout and port labels resolve ports with no node data. An open outline that
+  draws no fill sets `openFill: 'none'`.
