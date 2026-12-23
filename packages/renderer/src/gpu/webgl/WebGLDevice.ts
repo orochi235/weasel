@@ -283,7 +283,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   };
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
-    checkResolveTarget(dest);
+    checkResolveTarget(source, dest);
     resolve(this.gl, this.cache, source as GlTarget, dest as GlTarget, width, height, x, y);
   }
 

@@ -251,7 +251,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
-    checkResolveTarget(dest);
+    checkResolveTarget(source, dest);
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
     this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
