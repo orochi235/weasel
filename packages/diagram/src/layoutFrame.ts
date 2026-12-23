@@ -122,6 +122,6 @@ export function boxCenter<TPose>(frame: LayoutFrame<TPose>, pose: TPose): Vec2 {
   return centerOfBounds(frame.box(pose));
 }
 
-export function centerOfBounds(b: Rect): Vec2 {
+export function centerOfBounds(b: Bounds): Vec2 {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
