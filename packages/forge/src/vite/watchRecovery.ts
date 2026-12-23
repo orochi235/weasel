@@ -110,15 +110,17 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     );
   };
 
-  for (const event of ['add', 'change', 'unlink'] as const) {
-    server.watcher.on(event, (path: string) => {
+  const heard = (['add', 'change', 'unlink'] as const).map((event) => {
+    const listener = (path: string) => {
       if (replaying) return;
       lastEvent = Date.now();
       const file = normalizePath(path);
       if (event === 'unlink') served.forget(file);
       else served.restamp(file);
-    });
-  }
+    };
+    server.watcher.on(event, listener);
+    return [event, listener] as const;
+  });
   const { base } = server.config;
   server.middlewares.use(function weaselWatchRecovery(req, res, next) {
     let url = withoutQuery(req.url ?? '');
@@ -148,6 +150,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     served,
     skipped,
     stop() {
+      for (const [event, listener] of heard) server.watcher.off(event, listener);
       clearInterval(timer);
       clearTimeout(recheck);
       read.clear();

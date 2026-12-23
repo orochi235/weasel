@@ -319,8 +319,9 @@ describe('watchRecovery stamps', () => {
       moduleGraph: { getModuleById: (id: string) => ({ file, url: url(id) }), getModulesByFile: () => undefined, onFileChange() {} },
     });
     const environments = { client: environment('client'), ssr: environment('ssr') };
+    const listeners = new Set<unknown>();
     hook(plugin.configureServer).call(undefined, {
-      watcher: { on() {}, emit() {} },
+      watcher: { on: (_event: string, fn: unknown) => listeners.add(fn), off: (_event: string, fn: unknown) => listeners.delete(fn), emit() {} },
       middlewares: {
         use: (fn: Hook) => {
           middleware = fn;
@@ -337,6 +338,7 @@ describe('watchRecovery stamps', () => {
       request: () => middleware({ url: '/part.ts', method: 'GET' }, { once() {} }, () => {}),
       close: () => hook(plugin.buildEnd).call(on()),
       warnings,
+      listeners,
     };
   }
 
@@ -379,10 +381,12 @@ describe('watchRecovery stamps', () => {
   it('stops checking, and lets go of what it served, once its server closes', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     cleanups.push(async () => void vi.useRealTimers());
-    const { file, load, transform, close, request, warnings } = drive(1000);
+    const { file, load, transform, close, request, warnings, listeners } = drive(1000);
     load(file);
     transform(file);
+    expect(listeners.size).toBe(3);
     close();
+    expect(listeners.size).toBe(0);
     edit(file, 'export const part = 1;\n');
     request();
     vi.advanceTimersByTime(5000);
