@@ -6955,3 +6955,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): when its owner changes a `ListEditor`'s list so that there are more or fewer entries
   alike than before, nothing says which came or went, so a draft open on one of them is dropped. Keeping it on the entry
   at the same place was the alternative, and could write it over a different one.
+- 2026-12-23 (the fixer's call): Enter in a `ListEditor` text entry opens the add menu when there are several kinds, and
+  the kind chosen goes in after that entry; it used to add the first kind. A declared default kind was the alternative.

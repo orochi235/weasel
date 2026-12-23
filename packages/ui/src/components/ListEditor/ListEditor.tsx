@@ -1,5 +1,4 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
-import { useLatest } from '@weasel-js/react';
 import { dropSide, imeKey } from '@weasel-js/ui-input';
 import type { ReorderDragState } from '../../useReorderDragList';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
@@ -7,8 +6,9 @@ import { ReorderHandle } from '../ReorderHandle/ReorderHandle';
 import f from '../Field/Field.module.css';
 import { AddEntry, type ListEntryKind } from './AddEntry';
 import { useEntryDraft } from './entryDraft';
-import { useEntryIds, type EntryId } from './entryIds';
+import { useEntryIds } from './entryIds';
 import { useEntryMoves, useListFocus } from './listEntries';
+import { useListEdits } from './listEdits';
 import s from './ListEditor.module.css';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
@@ -25,7 +25,8 @@ export interface ListEditorProps<T = string> extends HoldProps {
   /** Draws one entry's control, named `name` for assistive tech. Without it
    *  the entries are strings, each a text field. */
   renderEntry?: (entry: T, set: (next: T) => void, name: string, index: number) => ReactNode;
-  /** What an added entry starts as. Several kinds make the add button a menu of them, each by its label. */
+  /** What an added entry starts as. Several kinds make the add button a menu of them, each by its
+   *  label, which Enter in a text entry opens too. */
   newEntry?: (() => T) | readonly ListEntryKind<T>[];
   /** Entries can be moved: each has a handle to drag, and Alt+Up / Alt+Down anywhere in an entry moves it. */
   reorder?: boolean;
@@ -73,8 +74,9 @@ function dropAttrs(i: number, count: number, { targetIndex, draggedIds }: Reorde
  * An editable list: one control per entry, a remove button beside each, and
  * an add button under them. Entries are strings in text fields unless
  * `renderEntry` draws them. A text field holds what is typed until blur,
- * Enter or a rest, like any typed field; Enter adds an entry after it and
- * Backspace in an empty one removes it. With `reorder`, entries move by
+ * Enter or a rest, like any typed field; Enter adds an entry after it, chosen
+ * from the add menu where there are several kinds, and Backspace in an empty
+ * one removes it. With `reorder`, entries move by
  * their handles or Alt+Up / Alt+Down.
  */
 export function ListEditor(props: ListEditorProps): ReactNode;
@@ -106,32 +108,21 @@ export function ListEditor<T>({
   const entries = useEntryDraft(held, write, settleWhenIdle, disabled);
   const list = entries.typed;
 
-  const insert = (at: number, make: () => T): void => {
-    if (disabled || list.length >= maxItems) return entries.settle();
-    entries.write([...list.slice(0, at), make(), ...list.slice(at)], [...ids.slice(0, at), null, ...ids.slice(at)], focus.ask({ at, to: 'added' }));
-  };
-  const remove = (at: number): void => {
-    if (disabled || list.length <= minItems) return;
-    entries.write(list.filter((_, i) => i !== at), ids.filter((_, i) => i !== at), focus.ask({ at: Math.max(0, at - 1), to: 'removed' }));
-  };
+  const { insert, remove, set, menu } = useListEdits({ entries: held, write, draft: entries, focus, canAdd: !disabled && value.length < maxItems, canRemove: !disabled && value.length > minItems });
   const { drag, move } = useEntryMoves(list, ids, entries.write, focus, reorder && !disabled);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>, at: number): void => {
     if (imeKey(e.nativeEvent)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (kinds[0]) insert(at + 1, kinds[0].make); else entries.settle();
+      if (kinds.length > 1) menu.openAfter(at);
+      else if (kinds[0]) insert(at + 1, kinds[0].make);
+      else entries.settle();
     } else if (e.key === 'Backspace' && entries.shown(at) === '') {
       e.preventDefault();
       remove(at);
     } else entries.keyDown(e);
   };
   const name = (i: number): string => `${ariaLabel ?? 'Entry'} ${i + 1}`;
-  // A drawn control may call its setter long after the render that gave it, on a list that has changed since.
-  const latest = useLatest({ held, write });
-  const set = (id: EntryId, next: T): void => {
-    const { held: { value: now, ids: nowIds }, write: report } = latest.current;
-    if (nowIds.includes(id)) report(now.map((v, j) => (nowIds[j] === id ? next : v)), nowIds);
-  };
 
   return holdScope(hold, (
     <div className={[s.editor, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>
@@ -198,7 +189,8 @@ export function ListEditor<T>({
           label={addLabel}
           disabled={disabled || value.length >= maxItems}
           disabledReason={access.reason}
-          onAdd={(make) => insert(value.length, make)}
+          onAdd={menu.add}
+          onMenuClose={menu.closed}
           addRef={focus.add}
         />
       </div>
