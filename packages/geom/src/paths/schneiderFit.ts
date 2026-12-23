@@ -9,8 +9,10 @@ import { distance } from '../points2';
  * segments approximate the samples within `errorTolerance` world units.
  *
  * Output shape: an initial `M` to the first sample, followed by N
- * `C` cubic segments. For colinear / two-point inputs, returns a single
- * degenerate cubic. For empty input, returns an empty polygon path. Far
+ * `C` cubic segments. Two samples give a single straight cubic; longer
+ * input, collinear or not, is fitted like any other, so a straight trace
+ * that doubles back can take several. For empty input, returns an empty
+ * polygon path. Far
  * from 0 the result is measured from an origin, as `PathBuilder`
  * picks one.
  */
