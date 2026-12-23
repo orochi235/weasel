@@ -97,7 +97,7 @@ export interface Plot2DProps {
   'aria-describedby'?: string;
   /** Forwarded to the svg, for the stylesheet. */
   'data-held'?: string;
-  /** Forwarded to the svg: out of reach, its marks included. */
+  /** Set on the element wrapping the svg: the plot is out of reach, its marks included. */
   inert?: boolean;
   className?: string;
   style?: CSSProperties;
