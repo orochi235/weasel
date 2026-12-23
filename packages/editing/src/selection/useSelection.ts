@@ -115,9 +115,9 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   // way and a write is visible before the re-render it causes.
   const [local] = useState(() => createSelectionStore<NodeId>(initial.map(asNodeId)));
   const store = scene ?? local;
-  const initialRef = useRef(initial);
 
   useSyncExternalStore(store.subscribe, () => store.getSelection());
+  const live = useLatest(opts);
 
   // A store that already holds a selection wins: the hook is joining it, not
   // resetting it. In an effect, not during render — the store has other
@@ -127,11 +127,10 @@ export function useSelection(opts: UseSelectionOptions = {}): SelectionApi {
   useLayoutEffect(() => {
     if (!scene || seeded.current.has(scene)) return;
     seeded.current.add(scene);
-    if (initialRef.current.length > 0 && scene.getSelection().length === 0) {
-      scene.setSelection(initialRef.current.map(asNodeId));
-    }
-  }, [scene]);
+    // The `initial` handed with this scene, not the one the hook mounted with.
+    const seed = live.current.initial ?? [];
+    if (seed.length > 0 && scene.getSelection().length === 0) scene.setSelection(seed.map(asNodeId));
+  }, [scene, live]);
 
-  const live = useLatest(opts);
   return useMemo(() => createSelection(store, () => live.current), [store, live]);
 }

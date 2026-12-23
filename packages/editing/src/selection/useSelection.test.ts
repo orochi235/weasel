@@ -31,6 +31,16 @@ describe('useSelection', () => {
     expect(second.getSelection()).toEqual([a]);
   });
 
+  it('seeds a newly handed scene from the `initial` handed with it', () => {
+    const first = sceneWithNodes();
+    const second = sceneWithNodes();
+    const { rerender } = renderHook(({ scene, initial }) => useSelection({ scene, initial }), {
+      initialProps: { scene: first, initial: [a] },
+    });
+    rerender({ scene: second, initial: [b] });
+    expect(second.getSelection()).toEqual([b]);
+  });
+
   it('leaves a scene it seeded cleared when handed it again', () => {
     const first = sceneWithNodes();
     const second = sceneWithNodes();
