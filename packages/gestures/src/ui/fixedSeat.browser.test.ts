@@ -19,7 +19,7 @@ function landing(from: Element, x: number, y: number): { x: number; y: number } 
   const box = document.createElement('div');
   // Important, so a test's stylesheet moving the host's children leaves this box where it is put.
   box.style.cssText = ['all: initial', 'position: fixed', 'margin: 0', 'width: 0', 'height: 0',
-    `left: ${(x - seat.left) / seat.scale.x}px`, `top: ${(y - seat.top) / seat.scale.y}px`].map((d) => `${d} !important`).join('; ');
+    `left: ${seat.toLocal(x, y).x}px`, `top: ${seat.toLocal(x, y).y}px`].map((d) => `${d} !important`).join('; ');
   seat.host.appendChild(box);
   const r = box.getBoundingClientRect();
   box.remove();
@@ -81,6 +81,18 @@ describe('fixedSeat, in a browser', () => {
     expect(seat.scale.x).toBeCloseTo(2, 6);
     expectLands(from);
   });
+});
+
+describe('fixedSeat, under a rotated or skewed host', () => {
+  it.each(['rotate(90deg)', 'rotate(30deg) scale(1.5)', 'skewX(20deg)', 'rotate(45deg) scaleX(-1)'])(
+    'lands a fixed box at the client point under %s',
+    (transform) => {
+      expectLands(mount(
+        `<div data-wzl-theme="x" class="box" style="position: absolute; left: 150px; top: 80px; transform: ${transform}">`
+          + '<i id="from"></i></div>',
+      ));
+    },
+  );
 });
 
 describe('fixedSeat, against the page\'s stylesheets', () => {

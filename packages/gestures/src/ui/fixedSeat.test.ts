@@ -67,21 +67,24 @@ describe('subscribePortalHosts, from inside a shadow root', () => {
   });
 });
 
+type Vec = { x: number; y: number };
+const diagonal = (scale: Vec): { x: Vec; y: Vec } => ({ x: { x: scale.x, y: 0 }, y: { x: 0, y: scale.y } });
+
 /**
- * Draws every `position: fixed` box at client `origin` plus its `left`/`top` times `scale`, as a containing block with
- * that corner and scale would; jsdom lays nothing out. Returns the boxes it drew, by the element they were drawn in.
+ * Draws every `position: fixed` box at client `origin` plus its `left`/`top` mapped by `axes` (where a CSS px along
+ * each lands), as a containing block with that corner and transform would; jsdom lays nothing out. Returns the boxes
+ * it drew, by the element they were drawn in.
  */
-function drawFixed(
-  origin: { x: number; y: number }, scale: { x: number; y: number }, proto: Element = Element.prototype,
-): Element[] {
+function drawFixed(origin: Vec, axes: { x: Vec; y: Vec }, proto: Element = Element.prototype): Element[] {
   const parents: Element[] = [];
   const real = proto.getBoundingClientRect;
   vi.spyOn(proto, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const style = (this as HTMLElement).style;
     if (style?.position !== 'fixed') return real.call(this);
     parents.push(this.parentElement!);
-    const x = origin.x + parseFloat(style.left) * scale.x;
-    const y = origin.y + parseFloat(style.top) * scale.y;
+    const [left, top] = [parseFloat(style.left), parseFloat(style.top)];
+    const x = origin.x + left * axes.x.x + top * axes.y.x;
+    const y = origin.y + left * axes.x.y + top * axes.y.y;
     return DOMRect.fromRect({ x, y, width: 0, height: 0 });
   });
   return parents;
@@ -89,28 +92,43 @@ function drawFixed(
 
 describe('fixedSeat', () => {
   it('seats on the body at the viewport origin when nothing above is a host', () => {
-    expect(fixedSeat(mount('<i id="from"></i>'))).toEqual({ host: document.body, left: 0, top: 0, scale: { x: 1, y: 1 } });
+    expect(fixedSeat(mount('<i id="from"></i>'))).toMatchObject({ host: document.body, left: 0, top: 0, scale: { x: 1, y: 1 } });
   });
 
   it('measures in the nearest host, and leaves nothing behind there', () => {
     const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
     const host = document.getElementById('h')!;
-    const drawnIn = drawFixed({ x: 40, y: 25 }, { x: 2, y: 2 });
-    expect(fixedSeat(from)).toEqual({ host, left: 40, top: 25, scale: { x: 2, y: 2 } });
+    const drawnIn = drawFixed({ x: 40, y: 25 }, diagonal({ x: 2, y: 2 }));
+    expect(fixedSeat(from)).toMatchObject({ host, left: 40, top: 25, scale: { x: 2, y: 2 } });
     expect(new Set(drawnIn)).toEqual(new Set([host]));
     expect(host.children).toHaveLength(1);
   });
 
   it('answers a negative scale on an axis a reflection runs backward', () => {
     const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
-    drawFixed({ x: 300, y: 10 }, { x: -1, y: 1 });
+    drawFixed({ x: 300, y: 10 }, diagonal({ x: -1, y: 1 }));
     expect(fixedSeat(from)).toMatchObject({ left: 300, top: 10, scale: { x: -1, y: 1 } });
   });
 
   it('reads an axis it cannot measure as unscaled', () => {
     const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
-    drawFixed({ x: 12, y: 7 }, { x: 0, y: 3 });
+    drawFixed({ x: 12, y: 7 }, diagonal({ x: 0, y: 3 }));
     expect(fixedSeat(from)).toMatchObject({ left: 12, top: 7, scale: { x: 1, y: 3 } });
+  });
+
+  it.each([
+    ['a rotation', { x: { x: 0, y: 2 }, y: { x: -2, y: 0 } }],
+    ['a skew', { x: { x: 1, y: 0 }, y: { x: 0.5, y: 1 } }],
+    ['a rotation and a reflection', { x: { x: 0, y: -1 }, y: { x: -1, y: 0 } }],
+  ])('places a client point through the whole map under %s', (_, axes) => {
+    const from = mount('<div data-wzl-theme="x" id="h"><i id="from"></i></div>');
+    const origin = { x: 200, y: 50 };
+    drawFixed(origin, axes);
+    const seat = fixedSeat(from);
+    expect(seat.axes).toEqual(axes);
+    const local = seat.toLocal(260, 20);
+    expect(origin.x + local.x * axes.x.x + local.y * axes.y.x).toBeCloseTo(260, 9);
+    expect(origin.y + local.x * axes.x.y + local.y * axes.y.y).toBeCloseTo(20, 9);
   });
 
   it("seats in the element's own document", () => {
@@ -118,7 +136,7 @@ describe('fixedSeat', () => {
     document.body.appendChild(frame);
     const doc = frame.contentDocument!;
     doc.body.innerHTML = '<i id="from"></i>';
-    drawFixed({ x: 5, y: -30 }, { x: 1, y: 1 }, (frame.contentWindow as unknown as typeof globalThis).Element.prototype);
-    expect(fixedSeat(doc.getElementById('from'))).toEqual({ host: doc.body, left: 5, top: -30, scale: { x: 1, y: 1 } });
+    drawFixed({ x: 5, y: -30 }, diagonal({ x: 1, y: 1 }), (frame.contentWindow as unknown as typeof globalThis).Element.prototype);
+    expect(fixedSeat(doc.getElementById('from'))).toMatchObject({ host: doc.body, left: 5, top: -30, scale: { x: 1, y: 1 } });
   });
 });

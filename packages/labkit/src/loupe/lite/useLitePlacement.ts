@@ -69,7 +69,7 @@ function placementOf(
     };
   }
   const seat = liteSeatOf(host);
-  const aim = { x: (client.x - seat.left) / seat.scale.x, y: (client.y - seat.top) / seat.scale.y };
+  const aim = seat.toLocal(client.x, client.y);
   const scale = ratioOf(hostScale, seat.scale);
   return { into: seat.host, fixed: true, aim, reticle, dpr, scale, theme: seat.theme };
 }
