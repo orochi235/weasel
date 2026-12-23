@@ -43,4 +43,16 @@ describe('a resizable rail', () => {
     expect(width()).toBe('500px');
     expect(onRailWidthChange).not.toHaveBeenCalled();
   });
+
+  it('grows toward the pane in a right-to-left form, by the pointer and by the arrows', () => {
+    const onRailWidthChange = vi.fn();
+    render(<div dir="rtl"><PrefsForm schema={SCHEMA} layout="rail" resizableRail railWidth={200} onRailWidthChange={onRailWidthChange} onChange={() => {}} /></div>);
+    const handle = screen.getByRole('separator', { name: 'Resize sections' });
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(width()).toBe('201px');
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 600 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 550 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 550 });
+    expect(onRailWidthChange).toHaveBeenLastCalledWith(251);
+  });
 });

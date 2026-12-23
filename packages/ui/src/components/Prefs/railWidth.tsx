@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { watchResize } from '@weasel-js/react';
+import { useInlineDirection } from '../Along/useRowRun';
 import { ResizeHandle } from '../ResizeHandle';
 import s from './Prefs.module.css';
 
@@ -46,6 +47,7 @@ export function useRailWidth(kept: number | undefined, onChange: ((width: number
 export function RailResizer({ width }: { width: RailWidth }) {
   const [cap, setCap] = useState(Infinity);
   const probe = useRef<HTMLDivElement | null>(null);
+  const rtl = useInlineDirection(probe) === 'rtl';
   useLayoutEffect(() => {
     const el = probe.current;
     if (el === null) return undefined;
@@ -66,6 +68,7 @@ export function RailResizer({ width }: { width: RailWidth }) {
         value={Math.max(min, Math.min(max, width.value ?? RAIL_WIDTH))}
         min={min}
         max={max}
+        invert={rtl}
         onInput={width.onInput}
         onChange={width.onChange}
         onCancel={width.onCancel}
