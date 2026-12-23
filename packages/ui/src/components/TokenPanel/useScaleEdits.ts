@@ -106,6 +106,30 @@ function isGenerated(rule: TokenScale, tokens: readonly TokenEntry[], unit: stri
   });
 }
 
+/** The step as a thumb at `at` puts it. */
+function placed(was: Gesture, at: number, unit: string, base: number): StepPart {
+  const start = stepPart(was.name).read(was.start)!;
+  const amount = was.grid.round(2 ** at);
+  if (at === was.thumb || amount === was.amount) return start;
+  // A factor reaches the dragged amount only from a positive base, and only when it does not round away to nothing.
+  const factor = was.byFactor && base > 0 && start.factor !== undefined ? roundFit(amount / base) : 0;
+  return factor > 0 ? { ...start, factor } : { ...start, override: `${amount}${unit}` };
+}
+
+/** Where `steps` arrow keys take a thumb at `at`: by the least amount the step's edit can tell apart, a factor's places
+ *  where the edit is of the factor on `base`, and nowhere when that would round the step the wrong way or to nothing. */
+function steppedBy(at: number, steps: number, grid: AmountGrid, base: number | null): number {
+  const now = 2 ** at;
+  const written = (n: number) => (base === null ? n : roundFit(n / base));
+  const by = base === null ? grid.finest : Math.max(grid.finest, base * FACTOR_PLACE);
+  for (let k = 1; k <= 3; k++) {
+    const amount = grid.round(now + steps * k * by);
+    if (Math.sign(amount - now) !== Math.sign(steps)) break;
+    if (written(amount) !== written(now)) return Math.log2(amount);
+  }
+  return at;
+}
+
 /**
  * A scale slider's edits, each of the one step its thumb moves: an override of that token, or its factor while the rule
  * generates every step. `amounts` is what to draw and `range` the track's ends, held still through an edit, since a
@@ -146,6 +170,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
   };
   const { shown, edits } = useControlEdits<ScaleState>(value, { onInput: preview, onChange: commit, onCancel: a.onCancel });
 
+  const base = generator?.base ?? 0;
   /** Whether an edit goes to the rule's factors rather than to one step. */
   const byFactors = (): boolean => onScaleChange !== undefined && generator !== undefined && isGenerated(generator, panelTokens, unit);
 
@@ -181,15 +206,6 @@ export function useScaleEdits(a: ScaleEditArgs) {
   const [least, greatest] = running ? [minOf([running.ends[0], ...amounts]), maxOf([running.ends[1], ...amounts])] : grid.ends;
   const range = [Math.log2(least), Math.log2(greatest)] as const;
 
-  /** The step as a thumb at `at` puts it. */
-  const placed = (was: Gesture, at: number): StepPart => {
-    const start = stepPart(was.name).read(was.start)!;
-    const amount = was.grid.round(2 ** at);
-    if (at === was.thumb || amount === was.amount) return start;
-    // A factor reaches the dragged amount only from a positive base, and only when it does not round away to nothing.
-    const factor = was.byFactor && generator && generator.base > 0 && start.factor !== undefined ? roundFit(amount / generator.base) : 0;
-    return factor > 0 ? { ...start, factor } : { ...start, override: `${amount}${unit}` };
-  };
   /** The step the slider's list moves, as its edit has it. */
   const moved = (next: readonly StepThumb[]): StepPart | null => {
     if (gesture.current === null) {
@@ -203,30 +219,14 @@ export function useScaleEdits(a: ScaleEditArgs) {
       setHeld(gesture.current);
     }
     const thumb = next.find((t) => t.id === gesture.current!.name);
-    return thumb ? placed(gesture.current, thumb.value) : null;
-  };
-
-  /** Where an arrow key takes a thumb: by the least amount the step's edit can tell apart, a factor's places on a
-   *  factor edit, and nowhere when that would round the step the wrong way or to nothing. */
-  const keyStep = (thumb: StepThumb, steps: number): number => {
-    const now = 2 ** thumb.value;
-    const base = generator?.base ?? 0;
-    const factor = factorAt(value, thumb.id);
-    const byFactor = base > 0 && factor !== undefined && byFactors();
-    const written = (n: number) => (byFactor ? roundFit(n / base) : n);
-    const by = byFactor ? Math.max(grid.finest, base * FACTOR_PLACE) : grid.finest;
-    for (let k = 1; k <= 3; k++) {
-      const amount = grid.round(now + steps * k * by);
-      if (Math.sign(amount - now) !== Math.sign(steps)) break;
-      if (written(amount) !== written(now)) return Math.log2(amount);
-    }
-    return thumb.value;
+    return thumb ? placed(gesture.current, thumb.value, unit, base) : null;
   };
 
   return {
     amounts: drawn,
     range,
-    keyStep,
+    keyStep: (thumb: StepThumb, steps: number): number =>
+      steppedBy(thumb.value, steps, grid, base > 0 && factorAt(value, thumb.id) !== undefined && byFactors() ? base : null),
     onInput: (next: StepThumb[]): void => {
       const step = moved(next);
       const was = gesture.current;

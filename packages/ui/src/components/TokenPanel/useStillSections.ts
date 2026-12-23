@@ -52,7 +52,8 @@ export function useStillSections({ tokens, categorize, familySize, scales }: {
   const [kept, setKept] = useState<Kept | null>(null);
   const sections = useMemo(() => sectionsOf(tokens, categorize, kept), [tokens, categorize, kept]);
   const ref = useRef<HTMLDivElement>(null);
-  // A focused element that is removed sends no blur.
+  // A focused element that is removed sends no blur, and any render can remove it, so this looks after each.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const panel = ref.current;
     if (kept && !(panel && groupAt(panel, activeIn(panel)) === kept.group)) setKept(null);
