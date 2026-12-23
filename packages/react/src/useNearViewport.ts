@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { rootsOf } from './elementRoots';
 import { useElementTracking } from './useElementTracking';
 import { recheckSlowly } from './slowRecheck';
 
@@ -26,16 +27,18 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
   // While nothing of it intersects, a clip can hide every move from the observer, so ask again on each scroll, and
   // look once a second for a move layout made. What a late answer holds back or keeps is clipped away meanwhile.
   let stopSlow: (() => void) | undefined;
+  // A scroll inside a shadow tree is heard only there.
+  const roots = new Set([doc, ...rootsOf(el)]);
   const watch = (on: boolean) => {
     if (on === (stopSlow !== undefined)) return;
     if (on) {
       stopSlow = recheckSlowly(doc, recheckMoved);
-      doc.addEventListener('scroll', recheck, { capture: true, passive: true });
+      for (const root of roots) root.addEventListener('scroll', recheck, { capture: true, passive: true });
       win?.addEventListener('resize', recheck);
     } else {
       stopSlow?.();
       stopSlow = undefined;
-      doc.removeEventListener('scroll', recheck, { capture: true });
+      for (const root of roots) root.removeEventListener('scroll', recheck, { capture: true });
       win?.removeEventListener('resize', recheck);
     }
   };

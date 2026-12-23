@@ -277,3 +277,24 @@ test('asks again about a clipped element once a document scrollbar narrows the r
     vi.useRealTimers();
   }
 });
+
+test('hears a scroll inside the shadow tree a clipped element is in', () => {
+  const observe = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  const host = document.body.appendChild(document.createElement('div'));
+  const container = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+  const view = render(<Probe />, { container });
+  act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(2000, 2080) }]));
+  observe.mockClear();
+  container.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  view.unmount();
+  container.dispatchEvent(new Event('scroll'));
+  expect(observe).toHaveBeenCalledOnce();
+  host.remove();
+});
