@@ -250,3 +250,30 @@ test('takes an intersecting report as near without measuring a box, and a boxles
   act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(0, 0) }]));
   expect(near()).toBe('false');
 });
+
+test('asks again about a clipped element once a document scrollbar narrows the root', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  let width = 800;
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => width);
+  const observe = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb: (entries: Entry[]) => void) { report = cb; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  try {
+    const { container } = render(<Probe />);
+    container.firstElementChild!.getBoundingClientRect = () => rect(10, 90) as DOMRect;
+    act(() => report([{ isIntersecting: false, rootBounds: ROOT, boundingClientRect: rect(10, 90) }]));
+    observe.mockClear();
+    vi.advanceTimersByTime(1000);
+    expect(observe).not.toHaveBeenCalled();
+    width = 785;
+    vi.advanceTimersByTime(1000);
+    expect(observe).toHaveBeenCalledOnce();
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
+});

@@ -14,10 +14,14 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
     observer.unobserve(el);
     observer.observe(el);
   };
-  let last: { root: DOMRectReadOnly; near: boolean } | undefined;
+  let last: { root: DOMRectReadOnly; width: number; height: number; near: boolean } | undefined;
   const hasBox = () => el.getClientRects().length > 0;
+  const page = doc.documentElement;
   const recheckMoved = () => {
-    if (last && (hasBox() && meets(el.getBoundingClientRect(), last.root)) !== last.near) recheck();
+    if (!last) return;
+    // A document scrollbar coming or going resizes the root with no window resize.
+    const resized = page.clientWidth !== last.width || page.clientHeight !== last.height;
+    if (resized || (hasBox() && meets(el.getBoundingClientRect(), last.root)) !== last.near) recheck();
   };
   // While nothing of it intersects, a clip can hide every move from the observer, so ask again on each scroll, and
   // look once a second for a move layout made. What a late answer holds back or keeps is clipped away meanwhile.
@@ -45,7 +49,7 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
       const root = entry.rootBounds;
       // An intersecting entry already has a box; only a rect read against the root can be a boxless element's zeros.
       const near = entry.isIntersecting || (root ? hasBox() && meets(entry.boundingClientRect, root) : false);
-      last = root ? { root, near } : undefined;
+      last = root ? { root, width: page.clientWidth, height: page.clientHeight, near } : undefined;
       setNear(near);
       watch(Boolean(root) && !entry.isIntersecting);
     },
