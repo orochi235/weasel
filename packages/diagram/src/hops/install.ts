@@ -11,7 +11,7 @@ import { DIAGRAM_PASS_ORDER } from '../passOrder';
 import { samePoints } from '../edgeTrait';
 import { edgeHops } from './crossings';
 import { hopFollower } from './follower';
-import { edgePolylines, hopDataOps, reroutedBy, sceneEdges, type AnyScene, type SceneEdge } from './sceneEdges';
+import { edgePolylines, hopDataOps, placedByChildren, reroutedBy, sceneEdges, type AnyScene, type SceneEdge } from './sceneEdges';
 import { HOPS_DOC_KEY, type EdgeHop, type HopsDocValue } from './types';
 
 /** Options for {@link installHops} and `useHops`: how a connector routes, as
@@ -71,10 +71,13 @@ function allPolylines(edges: readonly SceneEdge[], polylineOf: (e: SceneEdge) =>
 }
 
 /** The connectors an edit may have rerouted: new, or rerouted by what it
- *  changed (`reroutedBy`). */
+ *  changed (`reroutedBy`). The summary names a child that left or changed
+ *  order but not the container it was in, so such an edit takes in every
+ *  connector whose ends a container's children place. */
 function candidates(sc: AnyScene, edges: readonly SceneEdge[], held: Held, s: SceneEditSummary): SceneEdge[] {
   const changed = changedDiagramIds(s);
-  return edges.filter((e) => !held.polylines.has(e.node.id) || reroutedBy(sc, e, changed));
+  const childrenChanged = s.removed.size > 0 || s.reparented.size > 0 || s.reordered.size > 0;
+  return edges.filter((e) => !held.polylines.has(e.node.id) || reroutedBy(sc, e, changed) || (childrenChanged && placedByChildren(sc, e)));
 }
 
 function computeAll(edges: readonly SceneEdge[], polylineOf: (e: SceneEdge) => Vec2[] | null, r: number): Held {

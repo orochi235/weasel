@@ -280,6 +280,45 @@ describe('line jumps in a scene', () => {
     expect(preview.map((p) => p.id)).toEqual(['kd']);
   });
 
+  describe('follows a container placed by its children when they change', () => {
+    /** `kd` runs down from `k`, which sits where its first child does, across `ab`, and `xy` across it lower down. */
+    const contained = () => {
+      const scene: HopScene = createScene<unknown, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }],
+        registry: withDiagramRegistry(),
+        initial: [
+          box('a', 0, 0), box('b', 800, 0), box('d', 200, 400), box('x', 0, 200), box('y', 800, 200),
+          {
+            ...box('k', 200, -200),
+            kind: 'group' as const,
+            dependsOn: 'children' as const,
+            derivePose: (_n: unknown, deps: readonly ({ pose: RectPose } | undefined)[]) => deps[0]?.pose ?? null,
+          },
+          { ...box('first', 200, -200), parent: 'k' as never }, { ...box('second', 600, -200), parent: 'k' as never },
+          connector('ab', 'a', 'b'), connector('kd', 'k', 'd'), connector('xy', 'x', 'y'),
+        ] as never,
+      });
+      installHops(scene);
+      scene.doc.set(HOPS_DOC_KEY, { size: 5 });
+      expect(hopsOf(scene, 'kd')).toEqual([{ at: { x: 250, y: 30 }, over: ['ab'], r: 5 }]);
+      expect(hopsOf(scene, 'xy')).toEqual([{ at: { x: 250, y: 230 }, over: ['kd'], r: 5 }]);
+      return scene;
+    };
+
+    it.each([
+      ['removed', (scene: HopScene) => scene.remove('first' as never)],
+      ['moved out', (scene: HopScene) => scene.move('first' as never, null)],
+      ['reordered', (scene: HopScene) => scene.reorder('first' as never, 1)],
+    ])('a first child %s', (_name, edit) => {
+      const scene = contained();
+      const depth = scene.historyEntries().length;
+      edit(scene);
+      expect(hopsOf(scene, 'kd')?.[0]?.at.x).toBeGreaterThan(300);
+      expect(hopsOf(scene, 'xy')?.[0]?.at.x).toBeGreaterThan(300);
+      expect(scene.historyEntries().length).toBe(depth + 1);
+    });
+  });
+
   it('writes no hops on a connector unlocked after its route went while it was locked', () => {
     const { scene } = load(false);
     scene.doc.set(HOPS_DOC_KEY, { size: 5 });
