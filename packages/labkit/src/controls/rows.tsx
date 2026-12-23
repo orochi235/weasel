@@ -9,6 +9,7 @@ import {
 } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { configValueAt } from '../config/path';
+import type { BareState } from './bareState';
 import { BareControl } from './fields';
 
 /** A leaf this panel has no control for is named rather than dropped: a silent
@@ -48,16 +49,9 @@ function pairError(
 }
 
 /** One cell of a paired row, with its path and the leaf it draws. */
-export interface PairCellSpec {
+export interface PairCellSpec extends BareState {
   path: string;
   leaf: PrefLeaf;
-  disabled: boolean;
-  /** What the cell's control is handed, and the object an `encoding` reads and writes against, as the leaf's
-   *  own row would hand them. */
-  value: unknown;
-  siblings: Record<string, unknown> | undefined;
-  /** The cell's reset, where its setting differs from what a reset makes it. */
-  reset?: ReactNode;
 }
 
 /**

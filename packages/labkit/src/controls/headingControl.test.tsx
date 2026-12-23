@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';
@@ -44,7 +45,7 @@ describe('<ControlPanel> heading controls', () => {
 
   it('draws a first row repeating the panel title in the title row, and warns once', () => {
     const schema = pump();
-    const { rerender } = render(
+    const { rerender } = renderWithIcons(
       <ControlPanel
         schema={schema}
         title="Pumping"
