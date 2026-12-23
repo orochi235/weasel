@@ -105,7 +105,7 @@ for older panels.
 | panel → page | `bye` | optional `session`: drops this panel's overlays and highlight, and stops tracing for it |
 | page → panel | `root-added` / `root-removed` | the root / its id |
 | page → panel | `changed` | `areas`: each of `scene`, `selection`, `view`, `tool`, `trace`, `registry`, `history` that moved, with its version; at most one per root per animation frame |
-| panel → page | `get-children` | `nodeId`, or none for the top level → each child's id, kind, layer, child count, hidden / locked / pickable |
+| panel → page | `get-children` | `nodeId`, or none for the top level → each child's id, kind, layer, child count, hidden / locked (in effect, through an ancestor or the layer too) / pickable (its own flag) |
 | panel → page | `get-node` | `nodeId` → the same, plus parent, pose and data |
 | panel → page | `get-state` | → selection, view, active tool, registered tools, overlay flags in effect, probe values |
 | panel → page | `get-trace` | `cursor`, optional `coordCursor` → dispatch and mode-switch records after the cursor, the next cursor, `live` (what a press at the pointer would do), and coord records when asked |

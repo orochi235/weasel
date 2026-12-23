@@ -69,8 +69,10 @@ export interface DevtoolsNodeSummary {
   kind: 'mark' | 'group';
   layer: string;
   childCount: number;
+  /** Whether the canvas hides or locks the node, through its own flag, an ancestor's, or its layer's. */
   hidden: boolean;
   locked: boolean;
+  /** The node's own flag: pickability does not pass down a subtree. */
   pickable: boolean;
 }
 
