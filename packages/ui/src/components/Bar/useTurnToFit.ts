@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { watchResize } from '@weasel-js/react';
-import { layoutWidth } from '../Along/layoutWidth';
+import { capPx, layoutWidth } from '../Along/layoutWidth';
 
 /**
  * Whether a field down a side bar is too wide for it, and so turns to read
@@ -18,7 +18,7 @@ export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLEle
     const bar = el.closest<HTMLElement>(`.${barClass}`);
     if (!bar) return undefined;
     const measure = () => {
-      const cap = parseFloat(getComputedStyle(bar).maxInlineSize);
+      const cap = capPx(bar);
       // Every turned rule keys on the attribute, so dropping it for one synchronous read gives the upright width,
       // which is what decides; a turned field can be shorter than the cap and still too wide upright.
       const had = el.hasAttribute('data-turned');
@@ -30,7 +30,7 @@ export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLEle
         // size, and one taken from the upright reading makes the settled bar look resized, a ResizeObserver loop.
         void el.offsetWidth;
       }
-      setWide(Number.isFinite(cap) && width > cap + 0.5);
+      setWide(width > cap + 0.5);
     };
     measure();
     return watchResize([el, bar], measure);

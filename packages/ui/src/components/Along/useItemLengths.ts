@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { layoutWidth } from './layoutWidth';
+import { gapPx, layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
-import { cssPx, useLatest, watchResize } from '@weasel-js/react';
+import { useLatest, watchResize } from '@weasel-js/react';
 
 const same = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean =>
   a.size === b.size && [...a].every(([key, length]) => b.get(key) === length);
@@ -120,13 +120,4 @@ export function useRunGap(root: RefObject<HTMLElement | null>): number {
     };
   }, [root, latest]);
   return gap;
-}
-
-/** The px `el`'s `column-gap` comes to: a percentage is of its content box's width, as a straight row resolves it. */
-function gapPx(el: HTMLElement): number {
-  const style = getComputedStyle(el);
-  const gap = style.columnGap;
-  if (!gap.trim().endsWith('%')) return cssPx(gap);
-  const content = el.clientWidth - cssPx(style.paddingLeft) - cssPx(style.paddingRight);
-  return (cssPx(gap) / 100) * Math.max(0, content);
 }

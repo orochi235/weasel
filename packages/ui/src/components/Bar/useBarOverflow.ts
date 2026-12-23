@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
+import { contentLength, gapPx } from '../Along/layoutWidth';
 
 /** Marks a bar's child as one of its items, by key, for {@link useBarOverflow} to measure. */
 export const BAR_ITEM = 'data-bar-item';
@@ -124,12 +125,7 @@ export interface BarRoom {
   gap: number;
 }
 
-function roomOf(el: HTMLElement, vertical: boolean): BarRoom {
-  const style = getComputedStyle(el);
-  return vertical
-    ? { size: el.clientHeight - cssPx(style.paddingTop) - cssPx(style.paddingBottom), gap: cssPx(style.rowGap) }
-    : { size: el.clientWidth - cssPx(style.paddingLeft) - cssPx(style.paddingRight), gap: cssPx(style.columnGap) };
-}
+const roomOf = (el: HTMLElement, vertical: boolean): BarRoom => ({ size: contentLength(el, vertical), gap: gapPx(el, vertical) });
 
 /** The count of `keys` that fit in `room`: infinite for all of them, and while one has never been measured. */
 export function fitting(keys: readonly string[], sizes: ReadonlyMap<string, number>, more: number, room: BarRoom): number {
