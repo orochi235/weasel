@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/core';
-import { createGuidesLayer } from './layer';
+import { createGuidesLayer, type GuidesLayerOptions } from './layer';
 import type { Guide, SpacingGap } from './types';
 
 describe('createGuidesLayer', () => {
@@ -141,5 +141,29 @@ describe('createGuidesLayer subscriptions', () => {
     expect(repaints).toBe(2);
     off();
     expect(listeners.gaps.size + listeners.guides.size).toBe(0);
+  });
+
+  it('calls each subscription on its options object', () => {
+    class Options implements GuidesLayerOptions {
+      heard: string[] = [];
+      constructor(readonly subscribeGaps?: GuidesLayerOptions['subscribeGaps']) {}
+      getGuides() { return []; }
+      subscribe(_listener: () => void) { this.heard.push('guides'); return () => { this.heard.push('off'); }; }
+    }
+    for (const opts of [new Options(), new Options(() => () => {})]) {
+      createGuidesLayer(opts).subscribe!(() => {})();
+      expect(opts.heard).toEqual(['guides', 'off']);
+    }
+  });
+
+  it('lets go of the guides when the gaps cannot be subscribed to', () => {
+    const held = new Set<() => void>();
+    const layer = createGuidesLayer({
+      getGuides: () => [],
+      subscribe: (l) => { held.add(l); return () => { held.delete(l); }; },
+      subscribeGaps: () => { throw new Error('closed'); },
+    });
+    expect(() => layer.subscribe!(() => {})).toThrow('closed');
+    expect(held.size).toBe(0);
   });
 });

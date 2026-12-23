@@ -53,18 +53,24 @@ export interface GuidesLayerOptions {
   label?: string;
 }
 
-/** The layer's `subscribe`: one hearing both the guides and the gaps. */
-function subscriptionOf(opts: GuidesLayerOptions): { subscribe?: (listener: () => void) => () => void } {
-  const sources = [opts.subscribe, opts.subscribeGaps].filter((s) => s !== undefined);
-  if (sources.length === 0) return {};
-  if (sources.length === 1) return { subscribe: sources[0]! };
+/** The layer's `subscribe`: one hearing both the guides and the gaps, or none when `opts` names neither. */
+function subscriptionOf(opts: GuidesLayerOptions): Pick<RenderLayer<unknown>, 'subscribe'> {
+  if (!opts.subscribe && !opts.subscribeGaps) return {};
   return {
     subscribe: (listener) => {
-      const offs = sources.map((s) => s(listener));
-      return () => { for (const off of offs) off(); };
+      const offGuides = opts.subscribe?.(listener);
+      let offGaps: (() => void) | undefined;
+      try {
+        offGaps = opts.subscribeGaps?.(listener);
+      } catch (error) {
+        offGuides?.();
+        throw error;
+      }
+      return () => { offGuides?.(); offGaps?.(); };
     },
   };
 }
+
 /** Build a `RenderLayer` that draws guide lines and spacing gaps in screen
  *  space, projected from world coordinates via the active view. */
 export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown> {
