@@ -265,7 +265,8 @@ describe('a view that reorders the layers picks what it paints on top', () => {
       return { surface, inPanel };
     };
     expect(await clicked({ panel: REVERSED })).toEqual({ surface: ['b'], inPanel: ['a'] });
-    expect(await clicked({ order: REVERSED })).toEqual({ surface: ['a'], inPanel: ['b'] });
+    // The surface paints only what its order names, the panel included.
+    expect(await clicked({ order: [...REVERSED, 'panel'] })).toEqual({ surface: ['a'], inPanel: ['b'] });
   });
 });
 
