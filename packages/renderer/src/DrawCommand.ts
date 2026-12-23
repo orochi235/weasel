@@ -299,7 +299,8 @@ export interface SpritesDrawCommand {
  * Custom shader draw command. The renderer generates a quad over `bounds`
  * and runs the consumer's fragment shader. A program can supply its own vertex shader.
  *
- * `uniforms` keys must match active uniforms in either shader stage.
+ * `uniforms` keys must match active uniforms in either shader stage. Omitted
+ * custom uniforms read as zero, and omitted samplers are unset.
  * The kit automatically sets `u_bounds`, `u_view`, `u_proj`,
  * `u_screenToLocal`, `u_worldOrigin` and, where the shader declares it,
  * `u_fragOrigin` (see `registerProgram`) — do not declare those in `uniforms`.
