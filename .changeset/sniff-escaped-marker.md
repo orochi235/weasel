@@ -2,6 +2,6 @@
 '@weasel-js/editing': patch
 ---
 
-A weasel clipboard payload pastes as nodes when its serializer escaped characters of the `weaselClipboard` key, as plain text or embedded in an SVG.
+A weasel clipboard payload whose serializer escaped characters of its marker key pastes as nodes, as text or inside an SVG.
 
 <!-- entry: fix -->
