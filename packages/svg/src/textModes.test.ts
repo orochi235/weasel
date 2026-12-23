@@ -211,6 +211,17 @@ describe("text: 'embed'", () => {
     expect(warnings).toEqual(['the face "svg-locked" 400 normal forbids embedding; text set in it is written as outlines']);
   });
 
+  it('keeps text live when only an empty run names a face with no font file', async () => {
+    registerFontOutlines('svg-inter', {}, interBytes());
+    registerFontOutlines('svg-bare', {}, interBytes(), { parser: async () => SQUARES });
+    const node = text('svg-inter', { runs: [{ text: 'Hello' }, { text: '', fontFamily: 'svg-bare' }] });
+    const { svg, warnings } = await warmed([node], 'embed');
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('<text');
+    expect(svg.match(/@font-face/g)).toHaveLength(1);
+    expect(svg).toContain('@font-face{font-family:"svg-inter"');
+  });
+
   it('writes text set in a face with no font file behind it as outlines, naming the face', async () => {
     registerFontOutlines('svg-bare', {}, interBytes(), { parser: async () => SQUARES });
     const { svg, warnings } = await warmed([text('svg-bare', { text: 'AB' })], 'embed');

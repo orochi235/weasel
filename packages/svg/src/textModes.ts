@@ -24,11 +24,15 @@ export interface EmbeddedFace extends TextFace {
 
 const faceKey = (f: TextFace): string => `${f.family}|${f.weight}|${f.style}`;
 
-/** The face each of `node`'s runs is set in, as requested, deduplicated. */
-export function requestedFaces(node: SvgTextNode): TextFace[] {
+/**
+ * The face each of `node`'s runs is set in, as requested, deduplicated: only runs holding text, which draw in it,
+ * unless `withEmpty`, for a reader that also measures the line an empty run sits on.
+ */
+export function requestedFaces(node: SvgTextNode, withEmpty = false): TextFace[] {
   const style = resolveTextStyle(node.style);
   const out = new Map<string, TextFace>();
   for (const run of toRuns(node.runs && node.runs.length > 0 ? node.runs : node.text)) {
+    if (!withEmpty && run.text === '') continue;
     const f = resolveRunFace(run, style);
     const face = { family: f.fontFamily, weight: f.fontWeight, style: f.fontStyle };
     out.set(faceKey(face), face);
