@@ -3,6 +3,7 @@ import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader } from
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core';
 import { canvasRoot } from './attach';
+import { historySlice } from './history';
 
 type Listeners<T extends unknown[] = []> = Set<(...args: T) => void>;
 const add = <T extends unknown[]>(set: Listeners<T>) => (l: (...args: T) => void) => { set.add(l); return () => { set.delete(l); }; };
@@ -60,6 +61,21 @@ describe('a root over a canvas that publishes its inspection after it attaches',
     t.emit('tool');
     expect(heard).toContain('tool');
     off();
+  });
+
+  it('says which scene the history steps belong to, and moves on when a swap goes unannounced', () => {
+    const t = canvas({ inspection: true });
+    const first = createScene({ systemLayers: [{ id: 'main' }] });
+    t.publish('scene', first);
+    t.emit('scene');
+    first.add(mark);
+    const before = historySlice(t.root, 0, false);
+    expect(before.entries).toHaveLength(1);
+    t.publish('scene', createScene({ systemLayers: [{ id: 'main' }] }));
+    const after = historySlice(t.root, before.cursor, false);
+    expect(after.scene).not.toBe(before.scene);
+    expect(after.entries).toEqual([]);
+    t.stop();
   });
 
   it('follows a scene swap and a republished trace', () => {

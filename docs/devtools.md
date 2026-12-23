@@ -169,6 +169,11 @@ only while a panel is connected. Each record is `{ ts, step, entries, position }
 `historyEntries: true`, every entry on the stacks as `{ id, label }`, oldest applied first. Edits made
 inside a mode's journal reach the scene's history only when the journal commits, as one push.
 
+Each scene the canvas shows gets a buffer of its own, and the slice's `scene` says which: a count the page
+moves on each scene swap. A panel holding steps read under another `scene` drops them, so a swapped-in
+scene's steps never sit beside the old one's, even when the new scene has none yet. A page that omits
+`scene` is read as one scene throughout.
+
 ## Mounting the panel
 
 `DevtoolsPanel` from `@weasel-js/devtools` takes the panel's end of any transport and fills its

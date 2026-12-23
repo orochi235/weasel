@@ -215,6 +215,9 @@ export interface DevtoolsHistorySlice {
   position: { index: number; total: number; canUndo: boolean; canRedo: boolean };
   /** Every entry on the stacks, oldest applied first, then the redoable ones. */
   historyEntries?: { id: string; label: string }[];
+  /** Which scene the steps belong to: a count the page moves on each scene swap. A reader holding steps read under
+   *  another value drops them, since they belong to a scene the canvas no longer shows. */
+  scene?: number;
 }
 
 /** The body of a `result` reply; which one depends on the request it answers. */

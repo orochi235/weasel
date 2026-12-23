@@ -55,6 +55,8 @@ export function historySlice(root: DevtoolsRoot, cursor: number, historyEntries:
   const ring = root.source.history;
   const scene = root.source.scene();
   if (!ring || !scene) throw new Error('no history to read');
+  // Read first: it moves `ring` onto the scene's own steps if the scene was swapped unannounced.
+  const sceneCount = root.source.historyScene?.();
   const slice = ring.since(cursor);
   const index = scene.history.undoDepth();
   const redo = scene.history.redoDepth();
@@ -63,6 +65,7 @@ export function historySlice(root: DevtoolsRoot, cursor: number, historyEntries:
     cursor: slice.cursor,
     position: { index, total: index + redo, canUndo: index > 0, canRedo: redo > 0 },
   };
+  if (sceneCount !== undefined) out.scene = sceneCount;
   if (historyEntries) out.historyEntries = scene.historyEntries().map((e) => ({ id: e.id, label: e.label }));
   return out;
 }

@@ -81,9 +81,11 @@ function sceneHistory(scene: () => Scene<unknown, string, unknown> | null) {
   const history = followRing<DevtoolsHistoryRecord>(() => historyRing);
   let recorded: Scene<unknown, string, unknown> | null = null;
   let stopRecording: (() => void) | null = null;
+  let count = 0;
   const follow = (): void => {
     const s = scene();
     if (s === recorded) return;
+    count++;
     stopRecording?.();
     if (recorded) {
       historyRing = createTraceRing<DevtoolsHistoryRecord>();
@@ -93,7 +95,15 @@ function sceneHistory(scene: () => Scene<unknown, string, unknown> | null) {
     stopRecording = s ? recordHistory(s.history, historyRing) : null;
   };
   follow();
-  return { history, follow, stop: () => stopRecording?.() };
+  return {
+    history,
+    follow,
+    scene: (): number => {
+      follow();
+      return count;
+    },
+    stop: () => stopRecording?.(),
+  };
 }
 
 /** The root over one canvas, read through its api and deps. Its history ring follows the canvas's scene. */
@@ -101,7 +111,7 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
   const handoff = createInspectionHandoff(deps);
   const inspection = (): CanvasInspection | undefined => deps.get('inspection');
   const scene = (): Scene<unknown, string, unknown> | null => deps.get('scene') ?? null;
-  const { history, follow: followHistory, stop: stopHistory } = sceneHistory(scene);
+  const { history, follow: followHistory, scene: historyScene, stop: stopHistory } = sceneHistory(scene);
   const trace = followTrace(() => deps.get('dispatchTrace') ?? NO_TRACE);
   const coords = followRing<CoordTraceEntry>(() => inspection()?.coords() ?? NO_COORDS);
   const override = holdOverride(handoff);
@@ -134,6 +144,7 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
     subscribe: (listener) => subscribeCanvas(api, handoff, listener),
     subscribeInfo: (listener) => subscribeCanvasInfo(api, handoff, deps, { scene, dimension }, listener),
     history,
+    historyScene,
     get probes() { return inspection()?.probes ?? NO_PROBES; },
   };
   const root = createDevtoolsRoot(source);

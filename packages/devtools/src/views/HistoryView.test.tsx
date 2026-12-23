@@ -30,14 +30,31 @@ function fakePage() {
       position: { index: ring.length, total: ring.length, canUndo: ring.length > 0, canRedo: false },
     }),
   } as unknown as DevtoolsClient;
+  const announce = () => { for (const l of listeners) l('r', ['history']); };
   const push = (record: DevtoolsHistoryRecord) => {
     ring.push(record);
-    for (const l of listeners) l('r', ['history']);
+    announce();
   };
-  return { client, push };
+  return { client, push, announce };
 }
 
 describe('<HistoryView>', () => {
+  it('drops the steps of a scene the canvas swapped away, even for one with no steps yet', async () => {
+    const page = fakePage();
+    let scene = 1;
+    const request = page.client.request.bind(page.client);
+    vi.spyOn(page.client, 'request').mockImplementation(async (...args: Parameters<DevtoolsClient['request']>) =>
+      ({ ...(await request(...args)) as DevtoolsHistorySlice, scene }) as never);
+    renderWithIcons(<HistoryView client={page.client} rootId="r" />);
+    act(() => page.push(step('kit:first')));
+    expect(await screen.findByRole('cell', { name: 'push' })).toBeTruthy();
+    scene = 2;
+    act(() => page.announce());
+    await waitFor(() => expect(screen.queryByRole('cell', { name: 'push' })).toBeNull());
+    act(() => page.push(step('kit:second')));
+    await waitFor(() => expect(screen.getAllByRole('cell', { name: 'push' })).toHaveLength(1));
+  });
+
   it('opens no step of a new client because a step of the old one with its seq was open', async () => {
     const first = fakePage();
     const view = renderWithIcons(<HistoryView client={first.client} rootId="r" />);
