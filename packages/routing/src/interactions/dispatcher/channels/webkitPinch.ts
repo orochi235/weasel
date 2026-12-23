@@ -1,6 +1,6 @@
 /**
  * The WebKit trackpad pinch channel: `gesturestart` / `gesturechange` / `gestureend` as `pinch` steps.
- * A gesture event a surface nested inside has taken is left to it, as a right-click is.
+ * A gesture event a surface nested inside has taken, or a widget has prevented, is left to it, as a wheel is.
  */
 import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { containsComposed } from '../../elementAt';
@@ -32,6 +32,9 @@ export function copiesWebkitPinch(page: Document, e: WheelEvent): boolean {
   const landed = pressedElementOf(e);
   return isElement(landed) && containsComposed(owner.surface, landed);
 }
+
+/** Whether a surface nested inside took `e`, or a widget handling the pinch itself prevented it. */
+const takenElsewhere = (e: Event): boolean => eventTaken(e) || e.defaultPrevented;
 
 interface PinchSample { scale: number; rotation: number }
 
@@ -151,7 +154,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
     },
     onGestureStart(e) {
       last = { scale: 1, rotation: 0 };
-      if (eventTaken(e)) return;
+      if (takenElsewhere(e)) return;
       // Claimed up front, with a probe at unit scale: Safari starts its own
       // page zoom from an unprevented start, before any change arrives.
       // `direction`-filtered bindings cannot match a unit step, so they are
@@ -166,7 +169,7 @@ export function webkitPinchInput(core: DispatchCore): WebkitPinchInput {
       const from = last;
       last = sampleOf(e, from);
       if (own) own.heardAt = performance.now();
-      if (eventTaken(e)) return;
+      if (takenElsewhere(e)) return;
       if (halted) {
         if (own) take(e);
         return;

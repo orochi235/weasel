@@ -185,3 +185,17 @@ describe('a ctrl-wheel during a WebKit pinch', () => {
     expect([onA.mock.calls.length, onB.mock.calls.length]).toEqual([0, 1]);
   });
 });
+
+describe('a WebKit pinch a widget inside the surface handles itself', () => {
+  it('neither steps the surface nor is claimed by it', () => {
+    const [onStep, onWheel] = [vi.fn(), vi.fn()];
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} onWheel={onWheel}><p data-testid="widget" /></Surface>);
+    const widget = getByTestId('widget');
+    for (const type of ['gesturestart', 'gesturechange']) widget.addEventListener(type, (e) => { e.preventDefault(); });
+    gesture(widget, 'gesturestart');
+    gesture(widget, 'gesturechange', 1.5);
+    ctrlWheel(widget);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+});
