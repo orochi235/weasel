@@ -58,8 +58,6 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   private readonly dispatchers = createClaims<Dispatcher>();
   private cache: { version: number; leaf: ActionsNode; list: readonly Action[] } | null = null;
   private host: MenuHost | null = null;
-  /** Called on `activate`, so a scope's dep and tool nodes move with it. */
-  readonly onActivate: (() => void)[] = [];
   /** The tree's last operation, kept at its root. */
   readonly lastOperation: LastOperationKeeper;
   private opHost: LastOperationHost | null = null;
@@ -239,8 +237,6 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
 
   override activate(opts?: { keys?: boolean }): void {
     if (opts?.keys !== false) takeKeys(this);
-    // Deps and tools move first, so an actions subscriber reading them sees the canvas whose actions it was told of.
-    for (const f of this.onActivate) f();
     super.activate();
   }
 
