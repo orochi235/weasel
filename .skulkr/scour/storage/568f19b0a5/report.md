@@ -4,8 +4,8 @@ Repeated blind reviews of the area `storage` (19 files, 1704 lines) at the froze
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: D49 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report storage` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D74 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr scour report storage` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -34,6 +34,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  17 | codex  |        9 |   3 |       68 |  36 |  21 |       97.0 |   29.0 |    27.1% | $0.36 |    $0.16 |     1.5 |
 |  18 | codex  |        7 |   1 |       69 |  35 |  22 |       95.3 |   26.3 |    24.9% | $0.37 |    $0.16 |     1.5 |
 |  19 | codex  |        9 |   2 |       71 |  34 |  24 |       93.8 |   22.8 |    22.5% | $0.35 |    $0.16 |     1.4 |
+|  20 | codex  |        8 |   8 |       79 |  42 |  24 |      113.9 |   34.9 |    26.8% | $0.38 |    $0.15 |     1.6 |
+|  21 | codex  |        8 |   6 |       85 |  46 |  26 |      123.8 |   38.8 |    27.9% | $0.38 |    $0.14 |     1.5 |
+|  22 | codex  |       11 |   6 |       91 |  49 |  27 |      133.4 |   42.4 |    27.9% | $0.39 |    $0.14 |     1.5 |
+|  23 | codex  |        5 |   2 |       93 |  50 |  27 |      137.3 |   44.3 |    27.7% | $0.37 |    $0.14 |     1.5 |
+|  24 | codex  |        9 |   5 |       98 |  55 |  26 |      153.7 |   55.7 |    29.2% | $0.41 |    $0.14 |     1.9 |
 
 ## Estimates
 
@@ -42,9 +47,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       23 |       29.9 |    6.9 |    18.1% |       – |
-| all sources    | Chao2     |        19 |       71 |       19.0 |  208.0 |    74.6% |       – |
-| codex × claude | Chapman   |         – |       71 |      279.0 |  208.0 |        – |       3 |
+| codex          | Chao2     |         5 |       27 |      115.2 |   88.2 |    48.9% |       – |
+| all sources    | Chao2     |        24 |       98 |       24.0 |  316.0 |    76.3% |       – |
+| codex × claude | Chapman   |         – |       98 |      414.0 |  316.0 |        – |       3 |
 
 ## Defects
 
@@ -123,3 +128,30 @@ Each source's column counts the occasions that found the defect.
 | D69 | The property-test comparator treats records whose observable key order differs as equal, so key-order changes are missed                                      | packages/storage/src/pbt.fixture.ts:96 (same)                                                                         |    18 |     1 |      0 | low      |
 | D70 | The JSON loss check misses shared object identity, so a record whose shared references JSON would split is treated as safe                                    | packages/storage/src/json.ts:68 (isJsonSafe)                                                                          |    19 |     1 |      0 | low      |
 | D71 | A URL-hash write outside the browser reports success without persisting anything                                                                              | packages/storage/src/urlHashAdapter.ts:52 (writeHashMap)                                                              |    19 |     1 |      0 | medium   |
+| D72 | A queued hashchange can resurrect a record deleted from an anchor                                                                                             | packages/storage/src/urlHashAdapter.ts:97 (subscribe handler)                                                         |    20 |     4 |      0 | medium   |
+| D73 | A peer notification can report the adapter's own subsequent Web Storage write                                                                                 | packages/storage/src/webStorage.ts:85 (webStorage subscription handler)                                               |    20 |     3 |      0 | medium   |
+| D74 | JSON loss warnings stay keyed after another writer clears the store                                                                                           | packages/storage/src/webStorage.ts:76 (webStorage subscription handler)                                               |    20 |     5 |      0 | low      |
+| D75 | First-read recovery can apply a stale notice after reading a newer value                                                                                      | packages/storage/src/firstRead.ts:105 (attempt)                                                                       |    20 |     1 |      0 | medium   |
+| D76 | Repeated debounce expirations retain flush chains behind a stuck write                                                                                        | packages/storage/src/writeQueue.ts:71 (flush)                                                                         |    20 |     1 |      0 | medium   |
+| D77 | A synchronous adapter callback can enqueue writes after close starts                                                                                          | packages/storage/src/records.ts:215 (buildCache close)                                                                |    20 |     1 |      0 | medium   |
+| D78 | Filename sanitization leaves Windows device names intact                                                                                                      | packages/storage/src/fileIO.ts:10 (downloadBlob)                                                                      |    20 |     1 |      0 | low      |
+| D79 | A Web Storage subscriber can throw when browser storage becomes inaccessible                                                                                  | packages/storage/src/webStorage.ts:74 (webStorage subscription handler)                                               |    20 |     1 |      0 | low      |
+| D80 | Flush can report success while an earlier write remains queued after failure                                                                                  | packages/storage/src/writeQueue.ts:75 (flush)                                                                         |    21 |     4 |      0 | medium   |
+| D81 | A failed close keeps unsent record payloads in the write queue                                                                                                | packages/storage/src/writeQueue.ts:133 (close)                                                                        |    21 |     1 |      0 | low      |
+| D82 | Opening an IndexedDB cache can miss the only notice of a committed edit                                                                                       | packages/storage/src/firstRead.ts:103 (attempt)                                                                       |    21 |     2 |      0 | medium   |
+| D83 | Clone equality can suppress a change that replaces an enumerable field                                                                                        | packages/storage/src/cloneEqual.ts:89 (keysEqual)                                                                     |    21 |     1 |      0 | low      |
+| D84 | Failed remote reconciliation can retain one contested entry per record indefinitely                                                                           | packages/storage/src/remote.ts:144 (retry)                                                                            |    21 |     1 |      0 | low      |
+| D85 | IndexedDB lists foreign non-string keys as records that cannot be retrieved                                                                                   | packages/storage/src/indexedDb.ts:199 (list)                                                                          |    21 |     2 |      0 | low      |
+| D86 | Structured-clone equality rejects an unchanged DOMException                                                                                                   | packages/storage/src/cloneEqual.ts:53 (walk)                                                                          |    22 |     1 |      0 | low      |
+| D87 | Two file picks in one click can leave a promise pending                                                                                                       | packages/storage/src/fileIO.ts:39 (pickFile)                                                                          |    22 |     1 |      0 | low      |
+| D88 | IndexedDB can report a committed write as failed                                                                                                              | packages/storage/src/indexedDb.ts:214 (createIndexedDbAdapter)                                                        |    22 |     1 |      0 | low      |
+| D89 | An early URL hash subscriber can make a later subscriber miss a foreign key                                                                                   | packages/storage/src/urlHashAdapter.ts:65 (writeHashMap)                                                              |    22 |     1 |      0 | medium   |
+| D90 | A flush waiter can fail after a superseding write lands                                                                                                       | packages/storage/src/writeQueue.ts:236 (add)                                                                          |    22 |     1 |      0 | medium   |
+| D91 | A remote batch can notify listeners of a stale value after a newer local edit                                                                                 | packages/storage/src/remote.ts:95 (apply)                                                                             |    22 |     1 |      0 | medium   |
+| D92 | A throwing drain callback creates an unhandled rejection                                                                                                      | packages/storage/src/writeQueue.ts:89 (track)                                                                         |    23 |     1 |      0 | low      |
+| D93 | A write over an anchor can drop the records from the preceding fragment                                                                                       | packages/storage/src/urlHashAdapter.ts:35 (readHashMap)                                                               |    23 |     1 |      0 | medium   |
+| D94 | Closing an unread cache can still let its first read land                                                                                                     | packages/storage/src/records.ts:137 (buildCache)                                                                      |    24 |     1 |      0 | medium   |
+| D95 | The same IndexedDB adapter can deliver its own value as a foreign change                                                                                      | packages/storage/src/indexedDb.ts:254 (createSubscribe)                                                               |    24 |     1 |      0 | medium   |
+| D96 | Structured-clone equality discards record property order, so a change in key order compares as equal                                                          | packages/storage/src/cloneEqual.ts:89 (keysEqual)                                                                     |    24 |     1 |      0 | medium   |
+| D97 | Synchronous and asynchronous opening disagree when subscription setup fails                                                                                   | packages/storage/src/records.ts:178 (buildCache)                                                                      |    24 |     1 |      0 | low      |
+| D98 | A second flush can finish before the retry it covered in a closing batch                                                                                      | packages/storage/src/writeQueue.ts:79 (flush)                                                                         |    24 |     1 |      0 | medium   |
