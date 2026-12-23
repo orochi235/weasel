@@ -106,8 +106,7 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       // A container in a singular frame could not hold the stencil where it was drawn.
       if (bounds === null) return null;
       const composition = scene.composition as PoseComposition<RectPose>;
-      const themeFontSize = (theme ?? diagramThemeOf(scene)).font.size;
-      const common = { layer: layer(), newId: () => scene.mintId() as string, parent, composition, themeFontSize };
+      const common = { layer: layer(), newId: () => scene.mintId() as string, parent, composition };
       if ('role' in stencil) {
         const boxStyle = containerStyle ?? style;
         return containerBuild(stencil, bounds, {
@@ -116,7 +115,8 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       }
       const shapeStyle = stencil.themeRole !== undefined && theme !== undefined ? roleStyle(theme, stencil.themeRole) : style;
       return stencilInsertOps(stencil, bounds, {
-        ...common, ...(shapeStyle ? { style: shapeStyle } : {}), ...(measure ? { measure } : {}), ...(font ? { font } : {}),
+        ...common, themeFontSize: (theme ?? diagramThemeOf(scene)).font.size,
+        ...(shapeStyle ? { style: shapeStyle } : {}), ...(measure ? { measure } : {}), ...(font ? { font } : {}),
       });
     };
     const build: NonNullable<InsertDep['build']> = (bounds, extras, ends) => {

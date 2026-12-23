@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { commitOps, createScene, type ActionDeps, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
+import { forkTheme, setThemeValue } from '../theme/themeEdit';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { diagramScene } from '../fromData';
 import { DIAGRAM_THEME_KEY, type DiagramTheme } from '../theme/types';
@@ -108,6 +109,34 @@ describe('containers in a theme', () => {
     const before = new Map(scene.renderOrderNodes().map((n) => [n.id, n.data]));
     applyDiagramTheme(scene, paper);
     expect(new Map(scene.renderOrderNodes().map((n) => [n.id, n.data]))).toEqual(before);
+  });
+
+  it('keeps region titles at 13px in a theme of another size, and moves a cluster title', () => {
+    const at12 = DIAGRAM_THEMES.paper!;
+    const at16 = setThemeValue(forkTheme(at12), ['font', 'size'], 16);
+    const build = (theme: DiagramTheme) => {
+      const scene = createScene<unknown, 'main', RectPose>({
+        systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(),
+        initial: diagramScene({
+          nodes: [{ id: 'n' }, { id: 'm' }, { id: 'k' }], edges: [],
+          clusters: [{ id: 'g', members: ['k'], label: 'Cluster' }],
+          containers: [
+            { id: 'c', role: 'container', label: 'Container', members: ['m'] },
+            { id: 'p', role: 'pool', label: 'Pool', lanes: [{ id: 'l1', label: 'One', members: ['n'] }] },
+          ],
+        }, { theme }) as never,
+      });
+      scene.doc.set(DIAGRAM_THEME_KEY, theme);
+      return scene;
+    };
+    const titles = (scene: ReturnType<typeof build>) => Object.fromEntries(scene.renderOrderNodes()
+      .map((n) => n.data as { text?: string; style?: { fontSize: number } })
+      .filter((d) => ['Container', 'Pool', 'One', 'Cluster'].includes(d.text ?? '')).map((d) => [d.text, d.style!.fontSize]));
+    const scene = build(at12);
+    const cluster = titles(scene).Cluster!;
+    applyDiagramTheme(scene, at16);
+    expect(titles(scene)).toEqual({ Container: 13, Pool: 13, One: 13, Cluster: cluster + 4 });
+    expect(titles(scene)).toEqual(titles(build(at16)));
   });
 
   it('drops the fill an earlier theme change gave a lane', () => {

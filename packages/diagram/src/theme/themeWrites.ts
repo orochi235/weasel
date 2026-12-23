@@ -249,7 +249,7 @@ const ownerOf = (node: ThemedNode): string | null =>
  * `ids`, only those boxes and connectors, and the text that belongs to them, less
  * their off-page tags, which take nothing from a role.
  * Given `from`, the theme the scene was in, text moves by the step to `theme`'s
- * size from the one it records it was set against, else from `from`'s, except where its owner's author set the size, and a
+ * size from the one it records it was set against, else from `from`'s, except where its owner's author set the size or it titles a container, pool, or lane, and a
  * connector's end markers and trim move to the theme's where its author set none and they are
  * still `from`'s. A node already as the theme draws it is left out.
  */
@@ -300,7 +300,9 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const owner = ownerOf(node);
     const ownerLook = owner === null ? null : lookOf(owner);
     if (ownerLook === null || typeof data.text !== 'string' || (ids !== undefined && !ids.has(owner!))) continue;
-    write(node.id, paintText(data, rowColor(data, scene.get(owner as never)!, ownerLook), theme.font.family, size, ownerLook.ownSize));
+    // A region's header has a fixed depth, so its title is built at one size in every theme.
+    const sized = ownerLook.kind === 'region' || ownerLook.kind === 'lane' ? undefined : size;
+    write(node.id, paintText(data, rowColor(data, scene.get(owner as never)!, ownerLook), theme.font.family, sized, ownerLook.ownSize));
   }
   return out;
 }

@@ -7067,7 +7067,7 @@ Calls the lanes made without a ruling:
   for each was the alternative, and left a shipped theme open to change under every document naming it by id (D21).
 - 2026-12-23 (the fixer's call): `diagramThemeFromTokens` takes a new option, `rootFontSize`, for a `--wzl-font-size` in
   `rem`, and `paper`'s size where a `rem` comes without it. Assuming a 16px root was the alternative (D17).
-- 2026-12-23 (the fixer's call): each diagram text records the theme size its own was last set against, as
+- 2026-12-23 (the fixer's call): each diagram text but a container's, pool's, or lane's title records the theme size its own was last set against, as
   `data.themeFontSize`, and a theme change moves it from there. Text built in a `font` or `style` of a host's own, with
   no theme named, records none and moves from the scene's theme until a theme is applied (D9, D11).
 - 2026-12-23 (the fixer's call): while a lock on a body or any of its rows keeps it from being laid out again, a theme

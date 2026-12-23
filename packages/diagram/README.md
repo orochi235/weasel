@@ -585,7 +585,7 @@ A theme writes literal colors into the scene, so whatever draws or exports the s
 theme. A shape or connector names its role in its trait's `style`, and lists the colors its
 author set by hand in `ownStyle`; a theme leaves those. A theme whose font size differs from the
 one the scene was in moves every text by the step between them, keeping a title or label's offset
-from the body size, except text whose owner lists `'size'` in `ownFont`. Each text records the theme size it was
+from the body size, except text whose owner lists `'size'` in `ownFont`, and the title of a container, pool, or lane, which is 13px in every theme. Each text records the theme size it was
 last set against as `themeFontSize`, so text that was locked through a theme change catches up at the next one. A lock on any
 row of a body holds the font of all its rows, since the body cannot be laid out around it. A body whose text changes
 size is laid out again in the same undo entry: it grows to what its rows need, never shrinks, and a

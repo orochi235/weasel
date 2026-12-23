@@ -269,7 +269,8 @@ export interface DiagramSceneData {
   text?: string;
   style?: DiagramTextStyle;
   /** The theme's own size when `style.fontSize` was last set against it: its label size on a connector's label or
-   *  an off-page tag, its font size on any other text. A theme change moves the text by the step from it. */
+   *  an off-page tag, its font size on any other text. A theme change moves the text by the step from it. A container's,
+   *  pool's, or lane's title has one size in every theme, and records none. */
   themeFontSize?: number;
   verticalAlign?: 'top' | 'center' | 'bottom';
   /** What a slot is filled with: an image the kit's image painter draws. */
