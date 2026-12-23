@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -44,5 +44,30 @@ describe('a tab with no row to draw, in PrefsPane', () => {
   it('stays in a form that keeps empty groups to drop into', () => {
     render(<PrefsForm schema={{ name: 'Root', children: { page: PAGE } }} values={{}} onChange={() => {}} layout="list" showEmpty />);
     expect(tabs()).toEqual(['One', 'Empty', 'Veiled', 'Two']);
+  });
+});
+
+describe('a run of tabs whose first has nothing to draw, in PrefsPane', () => {
+  const page = (veiled: boolean): PrefGroup => ({
+    name: 'Page',
+    children: {
+      one: { name: 'One', as: 'tab', children: { a: flag('Alpha', { hidden: veiled }) } },
+      two: { name: 'Two', as: 'tab', children: { b: flag('Beta') } },
+      three: { name: 'Three', as: 'tab', children: { c: flag('Gamma') } },
+    },
+  });
+
+  it('keeps its pick when the first tab empties', () => {
+    const onChange = () => {};
+    const draw = (veiled: boolean) => {
+      const group = page(veiled);
+      const ctx: WalkCtx = { source: createValuesSource(group, () => ({}), onChange), values: {}, onChange };
+      return <PrefsPane ctx={ctx} group={group} path="" scrollRef={createRef()} />;
+    };
+    const { rerender } = render(draw(false));
+    fireEvent.click(screen.getByRole('tab', { name: 'Three' }));
+    rerender(draw(true));
+    expect(tabs()).toEqual(['Two', 'Three']);
+    expect(screen.getByRole('tab', { name: 'Three' })).toHaveAttribute('aria-selected', 'true');
   });
 });

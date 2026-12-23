@@ -53,39 +53,42 @@ export interface ObjectLeafParts<Cell> {
   frame(key: string, section: PrefSection, inner: ReactNode[], at: ObjectSectionAt): ReactNode[];
 }
 
-/** One child of an object leaf with something to draw, before it is placed among its neighbors. */
+/** One child of an object leaf, before it is placed among its neighbors: `none` is a section with nothing to draw. */
+type Placed<Cell> = Drawn<Cell> | { kind: 'none'; key: string; tab: boolean };
+
 type Drawn<Cell> =
-  | { kind: 'cell'; cell: Cell }
+  | { kind: 'cell'; key: string; cell: Cell }
   | { kind: 'bar'; key: string; section: PrefSection; nodes: BarNode[]; off: boolean }
-  | { kind: 'tab'; tab: ObjectTab }
+  | { kind: 'tab'; key: string; tab: ObjectTab }
   | { kind: 'frame'; key: string; section: PrefSection; inner: ReactNode[]; labeled: boolean; path: string; control?: ReactNode };
 
-/** The children in order, each as it is drawn, and a section with nothing to draw as `undefined`. `within` is the
+/** The children in order, each as it is drawn. `within` is the
  *  path a section among them is named under. */
-function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeafParts<Cell>, within: string): Array<Drawn<Cell> | undefined> {
-  const out: Array<Drawn<Cell> | undefined> = [];
+function drawnChildren<Cell>(children: PrefObject['children'], parts: ObjectLeafParts<Cell>, within: string): Array<Placed<Cell>> {
+  const out: Array<Placed<Cell>> = [];
   for (const [key, child] of Object.entries(children)) {
     if (isPrefLeaf(child)) {
-      out.push({ kind: 'cell', cell: parts.cell(key, child, 'row') });
+      out.push({ kind: 'cell', key, cell: parts.cell(key, child, 'row') });
       continue;
     }
     const path = prefSectionPath(within, key);
+    const none = { kind: 'none', key, tab: child.as === 'tab' } as const;
     const off = parts.off?.(path) === true;
     if (child.as === 'bar') {
       const nodes = barNodes(child.members, parts, path);
-      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off } : undefined);
+      out.push(nodes.length > 0 ? { kind: 'bar', key, section: child, nodes, off } : none);
       continue;
     }
     const labeled = child.name !== '' && child.as !== 'fragment';
     if (child.as === 'tab') {
       const inner = objectRows(child.members, parts, false, path);
       const content = [...(parts.lead?.(key, child) ?? []), ...inner];
-      out.push(inner.length === 0 ? undefined : { kind: 'tab', tab: { id: key, name: child.name, section: child, content, disabled: off } });
+      out.push(inner.length === 0 ? none : { kind: 'tab', key, tab: { id: key, name: child.name, section: child, content, disabled: off } });
       continue;
     }
     const { members, control } = lifted(child, labeled, parts);
     const inner = objectRows(members, parts, labeled, path);
-    out.push(inner.length === 0 && control == null ? undefined : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
+    out.push(inner.length === 0 && control == null ? none : { kind: 'frame', key, section: child, inner, labeled, path, ...(control == null ? {} : { control }) });
   }
   return out;
 }
@@ -113,11 +116,12 @@ export function objectRows<Cell>(children: PrefObject['children'], parts: Object
     if (pending.length > 0) out.push(...parts.rows(pending));
     pending = [];
   };
-  const draws = (drawn: Drawn<Cell> | undefined): drawn is Drawn<Cell> => drawn !== undefined;
-  for (const step of prefTabRuns(drawnChildren(children, parts, within), (drawn) => drawn.kind === 'tab', draws)) {
+  const draws = (child: Placed<Cell>): child is Drawn<Cell> => child.kind !== 'none';
+  const isTab = (child: Placed<Cell>): boolean => child.kind === 'tab' || (child.kind === 'none' && child.tab);
+  for (const step of prefTabRuns(drawnChildren(children, parts, within), isTab, draws)) {
     if (step.tabs) {
       const tabs = step.tabs.map((drawn) => (drawn as Extract<Drawn<Cell>, { kind: 'tab' }>).tab);
-      const key = `tabs:${tabs[0]!.id}`;
+      const key = `tabs:${step.first.key}`;
       flush();
       out.push(parts.tabs ? <Fragment key={key}>{parts.tabs(tabs)}</Fragment> : <GroupTabs key={key} tabs={tabs} />);
       continue;

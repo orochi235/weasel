@@ -133,7 +133,7 @@ export function paneChildren(
   for (const step of prefTabRuns(entries, ([, c]) => !isPrefLeaf(c) && c.as === 'tab', ([, c]) => isPrefLeaf(c) || paneDraws(ctx, c))) {
     if (step.tabs) {
       const tabs = step.tabs.map(([k, c]): [string, PrefGroup] => [join(path, k), c as PrefGroup]);
-      out.push(<PaneTabs key={step.tabs[0]![0]} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
+      out.push(<PaneTabs key={step.first[0]} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
       continue;
     }
     const [key, child] = step.item;
