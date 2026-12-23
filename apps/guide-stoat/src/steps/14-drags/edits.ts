@@ -24,7 +24,8 @@ const freeSlot = (scene: StoatScene) => slots.find((n) => scene.get(slotId(n)) =
 
 export function canAddBox(scene: StoatScene): true | string {
   const layer = scene.layers.find(({ id }) => id === 'boxes');
-  if (layer?.locked) return 'The Boxes layer is locked';
+  if (!layer) return 'There is no Boxes layer';
+  if (layer.locked) return 'The Boxes layer is locked';
   return freeSlot(scene) !== undefined || 'The row is full';
 }
 
