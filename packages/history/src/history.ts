@@ -82,8 +82,7 @@ function retentionActions(
     branches: forks.branches,
     dropRedo() {
       if (redoStack.length === 0) return;
-      const dropped = [...redoStack].reverse();
-      forks.retireRedo(forks.forkPoint());
+      const dropped = forks.retireRedo(forks.forkPoint());
       const notify = forks.takeEvictions();
       clock.bump(stepOf('drop', dropped));
       notify();

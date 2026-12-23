@@ -39,7 +39,7 @@ const NONE: readonly Op[] = [];
 export function stepOf(
   kind: HistoryStep['kind'], entries: readonly Entry[] = [], applied?: readonly (readonly Op[])[],
 ): HistoryStep {
-  return { kind, entries: entries.map((e, i) => ({ id: e.id, label: e.label, ops: e.forwardOps, applied: applied?.[i] ?? NONE })) };
+  return { kind, entries: entries.map((e, i) => ({ id: e.id, label: e.label, ops: e.forwardOps, baseOps: e.baseOps, applied: applied?.[i] ?? NONE })) };
 }
 
 /** Fold `ops`, recorded under the key `top` carries, into `top`: they run after its own, so its

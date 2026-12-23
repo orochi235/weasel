@@ -28,7 +28,12 @@ export interface RecorderEnv {
 }
 
 function coalesceStep(top: Entry, applied: readonly Op[]): HistoryStep {
-  return { kind: 'coalesce', entries: [{ id: top.id, label: top.label, ops: top.forwardOps, applied }] };
+  return { kind: 'coalesce', entries: [{ id: top.id, label: top.label, ops: top.forwardOps, baseOps: top.baseOps, applied }] };
+}
+
+function pushStep(entry: Entry, retired: readonly Entry[]): HistoryStep {
+  const step = stepOf('push', [entry], [entry.forwardOps]);
+  return retired.length > 0 ? { ...step, retired: stepOf('push', retired).entries } : step;
 }
 
 export function createRecorder(env: RecorderEnv) {
@@ -49,10 +54,10 @@ export function createRecorder(env: RecorderEnv) {
   function push(entry: Entry, anchor: boolean): void {
     const at = forks.forkPoint();
     undoStack.push(entry);
-    forks.retireRedo(at);
+    const retired = forks.retireRedo(at);
     forks.evictPast(historyLimit);
     const notify = forks.takeEvictions();
-    clock.bump(clock.observed() ? stepOf('push', [entry], [entry.forwardOps]) : undefined, anchor);
+    clock.bump(clock.observed() ? pushStep(entry, retired) : undefined, anchor);
     notify();
   }
 
