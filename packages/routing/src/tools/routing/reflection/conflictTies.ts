@@ -1,9 +1,9 @@
 import type { Contribution } from '../../../contributions/types';
 import type { ParsedModifiers, PhaseAtom } from '../routeGrammar';
 import type { ActiveMode } from '@weasel-js/modes';
-import { ALWAYS, type Rule } from '../../../eligibility';
+import { ALWAYS, ruleCanHoldIn, rulesExclusive, type Rule } from '../../../eligibility';
 import { buildRouteRegistry, phaseAtomsOf, type RegistryEntry, type GestureName } from './registry';
-import { phasesTie, PLATFORMS, rulesCanHoldTogether, sameOutcome, targetKey, typesMeet, viewsTie, type Platform } from './conflictKeys';
+import { phasesTie, PLATFORMS, sameOutcome, targetKey, typesMeet, type Platform } from './conflictKeys';
 import { pressesOf, UNNAMED_KEY, type Press } from './presses';
 import { matchKey, specificity } from '@weasel-js/gestures';
 import { compositeKey, identityKeyOf } from '@weasel-js/registry';
@@ -80,8 +80,9 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   };
   // A binding of a gated action outranks every ungated one of its tier while its rule holds (`preferContextual`).
   const gated = (e: RegistryEntry): boolean => actionRules?.has(e.actionId) === true;
-  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => viewsTie(e.views, f.views) && phasesTie(e, f) && typesMeet(e, f)
-    && gated(e) === gated(f) && rulesCanHoldTogether(ruleOf(e), ruleOf(f), modes) && ownersLive(e, f);
+  // The view and the mode are compared as one context for the whole set (`contextsOf`), not pair by pair.
+  const tie = (e: RegistryEntry, f: RegistryEntry): boolean => phasesTie(e, f) && typesMeet(e, f)
+    && gated(e) === gated(f) && !rulesExclusive(ruleOf(e), ruleOf(f)) && ownersLive(e, f);
   // Members are in declaration order, and a pair led by a binding that yields is ordered on purpose, unless the
   // dispatcher can walk the two owners either way round: then only a pair that both yield is.
   const swappable = (e: RegistryEntry, f: RegistryEntry): boolean => {
@@ -92,10 +93,14 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   const excused = (e: RegistryEntry, f: RegistryEntry): boolean => e.yields === true && (f.yields === true || !swappable(e, f));
   const conflicts: Conflicts = new Map();
   for (const { platform, arg, members } of groups.values()) {
+    if (members.length < 2) continue;
     const ties = (i: number, j: number): boolean =>
       i !== j && !excused(members[Math.min(i, j)]!, members[Math.max(i, j)]!) && tie(members[i]!, members[j]!);
-    for (const component of tieCliques(members.length, ties)) {
-      addConflict(conflicts, foldPlatformCopies(component.map((i) => members[i]!), platform), platform, arg, (e) => rowIds.get(e)!);
+    for (const context of contextsOf(members, ruleOf, modes)) {
+      for (const component of tieCliques(context.length, (i, j) => ties(context[i]!, context[j]!))) {
+        const bucket = foldPlatformCopies(component.map((i) => members[context[i]!]!), platform);
+        addConflict(conflicts, bucket, platform, arg, (e) => rowIds.get(e)!);
+      }
     }
   }
   return [...conflicts]
@@ -103,6 +108,30 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     // action binds a key that `mod` covers there and not on the other.
     .filter(([, c]) => c.platforms.size === PLATFORMS.length || !sameOutcome(c.bucket))
     .map(([, { ids, conflict }]) => ({ ids, conflict }));
+}
+
+/**
+ * The sets of `members`, by index, that one input can find live together: those naming one view, or the unscoped ones
+ * (a binding naming the routed view outranks one naming none, `preferViewScoped`), each narrowed to those whose rules
+ * can hold in one mode. Ties need not share a context with a third binding, so each set is compared on its own.
+ */
+function contextsOf(members: readonly RegistryEntry[], ruleOf: (e: RegistryEntry) => Rule, modes: readonly ActiveMode[]): number[][] {
+  const byView = new Map<string | null | undefined, number[]>();
+  members.forEach((e, i) => {
+    for (const view of e.views ?? [undefined]) {
+      const set = byView.get(view);
+      if (set) set.push(i); else byView.set(view, [i]);
+    }
+  });
+  const out = new Map<string, number[]>();
+  for (const inView of byView.values()) {
+    if (inView.length < 2) continue;
+    for (const mode of modes) {
+      const live = inView.filter((i) => ruleCanHoldIn(ruleOf(members[i]!), mode));
+      if (live.length > 1) out.set(live.join(), live);
+    }
+  }
+  return [...out.values()];
 }
 
 /** The rule a binding is live under: its owner's, the `eligible` rule of the action it fires, as dispatch filters

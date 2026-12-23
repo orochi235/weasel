@@ -57,7 +57,35 @@ export type { Conflict } from './conflictTies';
  *  `findScopedConflicts`.
  */
 export function findConflicts(entries: readonly Contribution<unknown>[]): Conflict[] {
-  return findConflictsKeyed(entries, { modes: KIT_MODES }).map((k) => k.conflict);
+  const reported = new Reported();
+  reported.add(findConflictsKeyed(entries, { modes: KIT_MODES }));
+  return reported.conflicts();
+}
+
+/** Conflicts found so far, by their bindings' ids. One found again, or naming bindings another names with more
+ *  beside them (a pair tying in one view, among three in another), is reported once with the rest. */
+class Reported {
+  private list: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
+
+  add(keyed: readonly Keyed[]): void {
+    const within = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((id) => b.has(id));
+    for (const { ids: found, conflict } of keyed) {
+      const ids = new Set(found);
+      if (this.list.some((r) => within(ids, r.ids))) continue;
+      const at = this.list.findIndex((r) => within(r.ids, ids));
+      if (at === -1) { this.list.push({ ids, conflict }); continue; }
+      this.list = this.list.flatMap((r, i) => (i === at ? [{ ids, conflict }] : within(r.ids, ids) ? [] : [r]));
+    }
+  }
+
+  /** Whether some conflict names both bindings. */
+  names(a: string, b: string): boolean {
+    return this.list.some(({ ids }) => ids.has(a) && ids.has(b));
+  }
+
+  conflicts(): Conflict[] {
+    return this.list.map((r) => r.conflict);
+  }
 }
 
 /** The tool scopes as the dispatcher sees them. */
@@ -244,17 +272,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   const { registry, ambient, keymaps, held, gatedActions, gatedHotkey, hotkeyActions, rules, actionRules, modes, capabilities } = scopeGroups(scopes);
 
   // A pass that finds bindings another pass reported, with more beside them, reports them once with the rest.
-  let reported: { ids: ReadonlySet<string>; conflict: Conflict }[] = [];
-  const within = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => [...a].every((id) => b.has(id));
-  const add = (keyed: readonly Keyed[]): void => {
-    for (const { ids: list, conflict } of keyed) {
-      const ids = new Set(list);
-      if (reported.some((r) => within(ids, r.ids))) continue;
-      const at = reported.findIndex((r) => within(r.ids, ids));
-      if (at === -1) { reported.push({ ids, conflict }); continue; }
-      reported = reported.flatMap((r, i) => (i === at ? [{ ids, conflict }] : within(r.ids, ids) ? [] : [r]));
-    }
-  };
+  const reported = new Reported();
+  const add = (keyed: readonly Keyed[]): void => reported.add(keyed);
 
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
@@ -280,7 +299,7 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
   if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, bindingRule, modes, reorderable: new Set(held.keys()), held }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
   // already reported as a tie, a held tool's, is not reported again.
-  const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));
+  const tied = (a: string, b: string): boolean => reported.names(a, b);
   const ruleOf = (e: Contribution<unknown>): Rule => rules.get(e) ?? ALWAYS;
   const shadows: Conflict[] = [];
   for (const action of [...hotkeyActions, ...gatedHotkey]) {
@@ -295,7 +314,7 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     }
   }
 
-  return [...reported.map((r) => r.conflict), ...shadows];
+  return [...reported.conflicts(), ...shadows];
 }
 
 /**

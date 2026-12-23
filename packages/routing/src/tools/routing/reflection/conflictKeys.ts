@@ -39,18 +39,6 @@ export function modifierStates(mods: ParsedModifiers, platform: Platform): strin
     [...required, ...optional.filter((_, i) => (bits & (1 << i)) !== 0)].sort());
 }
 
-/** Whether two bindings' `views` let them tie in some view. A binding is live
- *  only in the views it names, and there it outranks one that names none
- *  (`preferViewScoped`), so a scoped and an unscoped binding never tie; two
- *  scoped ones tie where their views overlap. */
-export function viewsTie(
-  a: readonly (string | null)[] | undefined,
-  b: readonly (string | null)[] | undefined,
-): boolean {
-  if (a === undefined || b === undefined) return a === b;
-  return a.some((v) => b.includes(v));
-}
-
 /** Every arg value a binding of a gesture other than a key buckets under, lowercased. A MIME list is one arg, and
  *  `typesMeet` decides whether two meet. Key bindings take presses by keystroke instead (`pressesOf`). */
 export function argKeysOf(entry: RegistryEntry): readonly string[] {
