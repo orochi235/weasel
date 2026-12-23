@@ -2,7 +2,7 @@ import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { DrawCommand } from './DrawCommand';
 import { isOwnComposite } from './effects/compositeOp';
 import { commandBox, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
-import { settledTextBox, textLayerBox } from './textBounds';
+import { hasPendingTextFaces, settledTextBox, textLayerBox } from './textBounds';
 
 /** Screen pixels added to every bound: antialiasing, and the 1/8 px a `{ px }`
  *  stroke's width may drift through quantization. */
@@ -64,7 +64,7 @@ function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number): DrawComman
     case 'group': {
       if (isOwnComposite(cmd.composite)) return cmd;
       if ((cmd.effects && cmd.effects.length > 0) || cmd.retain !== undefined) {
-        return boxMisses(commandBox(cmd, m, dpr), box) ? null : cmd;
+        return boxMisses(commandBox(cmd, m, dpr), box) && !hasPendingTextFaces(cmd.children) ? null : cmd;
       }
       const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
       const children = cullList(cmd.children, inner, box, dpr);
@@ -80,7 +80,7 @@ function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number): DrawComman
       // Placed in view, it is kept without being measured.
       return holdsPoint(box, m, cmd.x, cmd.y) || !boxMisses(settledTextBox(cmd, m), box) ? cmd : null;
     case 'text-layer':
-      return boxMisses(textLayerBox(cmd, m), box) ? null : cmd;
+      return boxMisses(textLayerBox(cmd, m), box) && !hasPendingTextFaces(cmd.texts) ? null : cmd;
     default:
       return cmd;
   }
