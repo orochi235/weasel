@@ -29,6 +29,8 @@ export function usePlotPropsSync(
   // The spec last reported or drawn from props, which a redraw from props must not report back.
   const last = useRef(plotRootOf(scene.get(rootId as NodeId))?.data);
   const redrawing = useRef(false);
+  // The `data` prop last seen: only a new one replaces the spec; a new size, theme, or measure redraws the spec in view.
+  const given = useRef(data);
   const drawnWith = useRef({ theme, measure });
   // The root traits drawn under the current size, theme, and measure, and every one drawn under any.
   const fresh = useRef(new WeakSet<object>());
@@ -54,8 +56,8 @@ export function usePlotPropsSync(
     return { traitOf, redraw };
   }, [scene, rootId]);
 
-  // A spec from outside redraws without an undo entry; one the view reported back is already drawn. So do a new
-  // theme or measure, and a theme taken away redraws in the default one.
+  // A spec from outside redraws without an undo entry; one the view reported back is already drawn. A new size,
+  // theme, or measure redraws the spec in view, edits and all, and a theme taken away redraws in the default one.
   useEffect(() => {
     const root = scene.get(rootId as NodeId);
     const pose = root?.pose;
@@ -63,7 +65,9 @@ export function usePlotPropsSync(
     const sized = pose !== undefined && pose.width === width && pose.height === height;
     const drawn = drawnWith.current;
     if (trait === null) return;
-    if (trait.data === data && sized && drawn.theme === theme && drawn.measure === measure) {
+    const spec = data === given.current ? trait.data : data;
+    given.current = data;
+    if (trait.data === spec && sized && drawn.theme === theme && drawn.measure === measure) {
       if (!seen.current.has(trait)) {
         fresh.current.add(trait);
         seen.current.add(trait);
@@ -71,7 +75,7 @@ export function usePlotPropsSync(
       return;
     }
     drawnWith.current = { theme, measure };
-    redraw(data, { width, height, theme, measure }, sized);
+    redraw(spec, { width, height, theme, measure }, sized);
   }, [scene, rootId, data, width, height, theme, measure, redraw]);
 
   useEffect(() => scene.subscribe(() => {
