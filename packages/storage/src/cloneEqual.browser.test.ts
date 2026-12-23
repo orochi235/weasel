@@ -1,0 +1,25 @@
+import { expect, it } from 'vitest';
+import { cloneEqual } from './cloneEqual';
+
+const files = (...bytes: string[]): FileList => {
+  const transfer = new DataTransfer();
+  for (const b of bytes) transfer.items.add(new File([b], 'a.txt', { lastModified: 5 }));
+  return transfer.files;
+};
+const quad = (x: number): DOMQuad => new DOMQuad({ x }, { x: 1 }, { x: 2 }, { x: 3 });
+
+it.each<[string, object, object]>([
+  ['DOMException', new DOMException('stopped', 'AbortError'), new DOMException('stopped', 'DataError')],
+  ['ImageData', new ImageData(new Uint8ClampedArray([1, 2, 3, 4]), 1), new ImageData(new Uint8ClampedArray([1, 2, 3, 5]), 1)],
+  ['DOMPoint', new DOMPoint(1, 2, 3, 4), new DOMPoint(1, 2, 3, 5)],
+  ['DOMPointReadOnly', new DOMPointReadOnly(1, 2), new DOMPointReadOnly(2, 1)],
+  ['DOMRect', new DOMRect(1, 2, 3, 4), new DOMRect(1, 2, 3, 5)],
+  ['DOMRectReadOnly', new DOMRectReadOnly(1, 2, 3, 4), new DOMRectReadOnly(0, 2, 3, 4)],
+  ['DOMQuad', quad(0), quad(9)],
+  ['DOMMatrix', new DOMMatrix([1, 0, 0, 1, 5, 6]), new DOMMatrix([1, 0, 0, 1, 5, 7])],
+  ['DOMMatrixReadOnly', new DOMMatrixReadOnly([1, 0, 0, 1, 5, 6]), new DOMMatrixReadOnly([1, 0, 0, 1, 4, 6])],
+  ['FileList', files('ab', 'c'), files('ab', 'd')],
+])('matches a structured clone of a %s, and not one of another', async (_, held, other) => {
+  expect(await cloneEqual({ held }, structuredClone({ held }))).toBe(true);
+  expect(await cloneEqual(held, structuredClone(other))).toBe(false);
+});

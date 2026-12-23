@@ -37,6 +37,37 @@ describe('cloneEqual', () => {
     expect(await cloneEqual(new Number(1), new Number(2))).toBe(false);
   });
 
+  it('equals a copy of a DOMException by its name and message', async () => {
+    const held = new DOMException('stopped', 'AbortError');
+    expect(await cloneEqual({ held }, { held: new DOMException('stopped', 'AbortError') })).toBe(true);
+    expect(await cloneEqual(held, new DOMException('stopped', 'DataError'))).toBe(false);
+    expect(await cloneEqual(held, new DOMException('failed', 'AbortError'))).toBe(false);
+  });
+
+  // jsdom has none of these, so each is a stand-in carrying the platform's tag; cloneEqual.browser.test.ts has the real ones.
+  const tagged = (tag: string, state: object): object =>
+    Object.defineProperty({ ...state }, Symbol.toStringTag, { value: tag });
+
+  it('compares the files of a FileList, reading their bytes', async () => {
+    const list = (...bytes: string[]): object =>
+      tagged('FileList', {
+        ...bytes.map((b) => new File([b], 'a.txt', { lastModified: 5 })),
+        length: bytes.length,
+      });
+    expect(await cloneEqual(list('ab', 'c'), list('ab', 'c'))).toBe(true);
+    expect(await cloneEqual(list('ab', 'c'), list('ab', 'd'))).toBe(false);
+    expect(await cloneEqual(list('ab', 'c'), list('ab'))).toBe(false);
+  });
+
+  it('compares an ImageData by its pixels, wherever they sit in their buffer', async () => {
+    const image = (data: Uint8ClampedArray, colorSpace = 'srgb'): object =>
+      tagged('ImageData', { width: 1, height: 1, colorSpace, data });
+    const inside = new Uint8ClampedArray(new Uint8ClampedArray([9, 9, 9, 9, 1, 2, 3, 4]).buffer, 4, 4);
+    expect(await cloneEqual(image(inside), image(new Uint8ClampedArray([1, 2, 3, 4])))).toBe(true);
+    expect(await cloneEqual(image(inside), image(new Uint8ClampedArray([1, 2, 3, 5])))).toBe(false);
+    expect(await cloneEqual(image(inside), image(inside, 'display-p3'))).toBe(false);
+  });
+
   it('equals the plain object a clone of a class instance reads back as', async () => {
     class Point {
       constructor(
@@ -61,6 +92,18 @@ describe('cloneEqual', () => {
     expect(await cloneEqual(labeled('a'), structuredClone(labeled('a')))).toBe(true);
     expect(await cloneEqual(labeled('a'), labeled('b'))).toBe(false);
     expect(await cloneEqual(labeled('a'), [1, 2])).toBe(false);
+  });
+
+  it('counts the order of an object\'s keys, and of an array\'s named ones, as a clone keeps it', async () => {
+    expect(await cloneEqual({ red: 1, blue: 2 }, { blue: 2, red: 1 })).toBe(false);
+    expect(await cloneEqual(Object.assign([0], { a: 1, b: 2 }), Object.assign([0], { b: 2, a: 1 }))).toBe(false);
+  });
+
+  it('compares only the enumerable keys a clone keeps, whichever side holds another', async () => {
+    const hidden = Object.defineProperty({ y: 2 }, 'x', { value: 1, enumerable: false });
+    expect(await cloneEqual({ x: 1 }, hidden)).toBe(false);
+    expect(await cloneEqual(hidden, { x: 1 })).toBe(false);
+    expect(await cloneEqual(hidden, { y: 2 })).toBe(true);
   });
 
   it('tells apart views at different places in one buffer, as a clone keeps the buffer and offset', async () => {
