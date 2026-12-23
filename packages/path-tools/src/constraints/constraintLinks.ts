@@ -75,7 +75,7 @@ export function registerConstraintLinkShape(): void {
 }
 
 /** Options for {@link constraintLinkNode}. */
-export interface ConstraintLinkNodeOptions<TPose> {
+export type ConstraintLinkNodeOptions<TPose> = {
   layer: string;
   /** The nodes it ties, in the order its anchors number them. */
   nodes: readonly string[];
@@ -83,9 +83,15 @@ export interface ConstraintLinkNodeOptions<TPose> {
   /** Optional reference frame for links between independently rendered planes. */
   projections?: readonly (ConstraintProjection | null)[];
   id?: string;
-  /** Default: an empty box at the origin. */
-  pose?: TPose;
-}
+} & (RectPose extends TPose
+  ? {
+    /** Default: an empty box at the origin. */
+    pose?: TPose;
+  }
+  : {
+    /** Required in a scene whose poses an empty box is not one of. */
+    pose: TPose;
+  });
 
 /** A link node, ready for `scene.add`. Registers the painter that keeps link nodes from drawing. */
 export function constraintLinkNode<TPose = RectPose>(
@@ -95,6 +101,7 @@ export function constraintLinkNode<TPose = RectPose>(
   return {
     kind: 'mark',
     layer: opts.layer,
+    // The options leave `pose` out only where an empty box is a `TPose`.
     pose: opts.pose ?? ({ x: 0, y: 0, width: 0, height: 0 } as TPose),
     data: { constraintLink: opts.constraint, ...(opts.projections ? { constraintLinkFrame: opts.projections } : {}) },
     dependsOn: opts.nodes as NodeId[],
