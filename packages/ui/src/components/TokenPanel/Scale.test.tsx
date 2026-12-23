@@ -334,6 +334,70 @@ describe('Scale slider with onInput', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  describe.each([['onInput alone', true, false], ['onScaleInput alone', false, true]] as const)('given %s', (_, tokensToo, rulesToo) => {
+    /** A scale whose factors round to nothing below 5px, so a drag there overrides its step instead. */
+    const coarse: TokenScale = { tokens: ['--c-0', '--c-1', '--c-2'], base: 100000, rule: { kind: 'factors', factors: [0.00004, 0.0002, 0.0004] } };
+    function mount(scale: TokenScale, prefix: string, overridden = false) {
+      const [onInput, onScaleInput, onChange, onScaleChange, onCancel] = [vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+      function Host() {
+        const [rule, setRule] = useState(scale);
+        const [over, setOver] = useState<Overrides>({});
+        const factors = rule.rule.kind === 'factors' ? rule.rule.factors : [];
+        const tokens = px(prefix, factors.map((f) => Math.round(f * rule.base * 10) / 10)).map((t, i) => ({
+          ...t, value: over[t.name] ?? (overridden && i === 0 ? '9px' : t.value), overridden: over[t.name] != null || (overridden && i === 0),
+        }));
+        return (
+          <TokenPanel
+            tokens={tokens} scales={{ [prefix]: rule }} onChange={onChange} onScaleChange={onScaleChange} onCancel={onCancel}
+            onInput={tokensToo ? (changes) => { onInput(changes); setOver((was) => ({ ...was, ...byName(changes) })); } : undefined}
+            onScaleInput={rulesToo ? (group, next) => { onScaleInput(group, next); setRule(next); } : undefined}
+          />
+        );
+      }
+      renderWithIcons(<Host />);
+      return { onInput, onScaleInput, onChange, onScaleChange, onCancel };
+    }
+
+    it.each([['a rule', false], ['a step', true]] as const)('follows a drag of %s, puts it back on Escape, and commits it', (__, overridden) => {
+      const calls = mount(stock, 'f', overridden);
+      const [told, untold] = overridden ? [calls.onInput, calls.onScaleInput] : [calls.onScaleInput, calls.onInput];
+      const thumb = () => slider('f', '--f-1');
+      const at = rail(thumb(), 6, 27);
+      const pull = () => {
+        fireEvent.pointerDown(thumb(), { ...at(12), button: 0 });
+        fireEvent.pointerMove(document, at(14));
+        expect(thumb()).toHaveAttribute('aria-valuetext', '14px');
+      };
+      pull();
+      fireEvent.keyDown(thumb(), { key: 'Escape' });
+      fireEvent.pointerUp(document, at(14));
+      expect(thumb()).toHaveAttribute('aria-valuetext', '12px');
+      expect(calls.onCancel).toHaveBeenCalledTimes(1);
+      pull();
+      fireEvent.pointerUp(document, at(14));
+      expect(overridden ? calls.onChange : calls.onScaleChange).toHaveBeenCalledTimes(1);
+      expect(overridden ? calls.onScaleChange : calls.onChange).not.toHaveBeenCalled();
+      expect(told.mock.calls.length > 0).toBe(overridden ? tokensToo : rulesToo);
+      expect(untold).not.toHaveBeenCalled();
+    });
+
+    it('follows a drag that goes from the rule to the step and back', () => {
+      const calls = mount(coarse, 'c');
+      const thumb = () => slider('c', '--c-1');
+      const at = rail(thumb(), 2, 60);
+      fireEvent.pointerDown(thumb(), { ...at(20), button: 0 });
+      const drag = (to: number, shown: number) => {
+        fireEvent.pointerMove(document, at(to));
+        expect(thumb()).toHaveAttribute('aria-valuetext', `${shown}px`);
+      };
+      for (const [to, shown] of [[11, 10], [3, 3], [11, 10], [4, 4]] as const) drag(to, shown);
+      fireEvent.keyDown(thumb(), { key: 'Escape' });
+      expect(thumb()).toHaveAttribute('aria-valuetext', '20px');
+      expect(calls.onChange).not.toHaveBeenCalled();
+      expect(calls.onScaleChange).not.toHaveBeenCalled();
+    });
+  });
+
   it('previews a factor drag’s rule and commits it once, at its release', () => {
     const [onScaleInput, onScaleChange, onChange] = [vi.fn(), vi.fn(), vi.fn()];
     const tokens = stock.tokens.map((name, i) => ({ name, type: 'dimension', group: 'f', value: `${10 * [1, 1.2, 1.8][i]!}px` }));

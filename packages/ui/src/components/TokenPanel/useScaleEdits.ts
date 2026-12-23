@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { Edit, EditPart } from '@weasel-js/ui-input';
@@ -66,6 +66,9 @@ interface Gesture {
   told: ScaleState;
   byFactor: boolean;
   grid: AmountGrid;
+  /** Whether the last input told the host anything, and what it left this to draw, until the host answers. */
+  echoes: boolean;
+  draft: StepPart | null;
 }
 
 const factorsOf = (scale: TokenScale | undefined): readonly number[] | null => (scale?.rule.kind === 'factors' ? scale.rule.factors : null);
@@ -112,22 +115,27 @@ export function useScaleEdits(a: ScaleEditArgs) {
   const { group, tokens, panelTokens, amounts, unit, grid, generator, onChange, onScaleChange } = a;
   const gesture = useRef<Gesture | null>(null);
   const value: ScaleState = { overrides: Object.fromEntries(panelTokens.map((t) => [t.name, t.overridden ? t.value : null])), rule: generator };
+  /** Tells the host of the parts of `next` it has a preview callback for. */
   const preview = (next: ScaleState): void => {
     const was = gesture.current!;
     const { start, told, name } = was;
     was.told = next;
     const factor = factorAt(next, name);
-    if (factor !== factorAt(told, name)) {
-      a.onScaleInput?.(group, next.rule!);
+    const override = overrideOf(next, name);
+    if (a.onScaleInput && factor !== factorAt(told, name)) {
+      was.echoes = true;
+      a.onScaleInput(group, next.rule!);
       if (factor === factorAt(start, name)) {
         // A host regenerates a refit scale's steps as overrides, so the rule put back puts back their own state too.
         const steps = next.rule!.tokens.filter((step) => Object.hasOwn(start.overrides, step));
-        if (steps.length > 0) a.onInput?.(steps.map((step) => ({ name: step, value: overrideOf(start, step) })));
+        a.onInput?.(steps.map((step) => ({ name: step, value: step === name ? override : overrideOf(start, step) })));
         return;
       }
     }
-    const override = overrideOf(next, name);
-    if (override !== overrideOf(told, name)) a.onInput?.([{ name, value: override }]);
+    if (a.onInput && override !== overrideOf(told, name)) {
+      was.echoes = true;
+      a.onInput([{ name, value: override }]);
+    }
   };
   const commit = (next: ScaleState): void => {
     const { start, name } = gesture.current!;
@@ -136,17 +144,29 @@ export function useScaleEdits(a: ScaleEditArgs) {
     const override = overrideOf(next, name);
     if (override !== overrideOf(start, name)) onChange([{ name, value: override }]);
   };
-  const { shown, edits } = useControlEdits<ScaleState>(value, { onInput: a.onInput && preview, onChange: commit, onCancel: a.onCancel });
+  const { shown, edits } = useControlEdits<ScaleState>(value, { onInput: preview, onChange: commit, onCancel: a.onCancel });
 
   /** Whether an edit goes to the rule's factors rather than to one step. */
   const byFactors = (): boolean => onScaleChange !== undefined && generator !== undefined && isGenerated(generator, panelTokens, unit);
 
   const [held, setHeld] = useState<Gesture | null>(null);
-  const slider = edits.nested('slider', () => {
-    const edit = edits.begin(stepPart(gesture.current!.name));
-    gesture.current!.edit = edit;
-    setHeld(gesture.current);
-    return edit;
+  /** Previews `step`, drawing it here where it changes a part the host has no preview callback for. */
+  const input = (was: Gesture, step: StepPart): void => {
+    const start = stepPart(was.name).read(was.start)!;
+    was.draft = null;
+    was.echoes = false;
+    was.edit?.input(step);
+    if ((step.factor === start.factor || a.onScaleInput) && (step.override === start.override || a.onInput)) return;
+    was.edit?.draft(step);
+    if (was.echoes) was.draft = step;
+  };
+  // The host's answer to the part it was told of would otherwise take the draft of the other down.
+  useLayoutEffect(() => {
+    const was = gesture.current;
+    if (!was?.draft || !was.edit?.open || deepEqual(was.edit.now(), was.draft)) return;
+    const { draft } = was;
+    was.draft = null;
+    was.edit.draft(draft);
   });
 
   // Held through an edit: its previews come back as steps that could be written more coarsely.
@@ -177,8 +197,10 @@ export function useScaleEdits(a: ScaleEditArgs) {
       if (i < 0) return null;
       gesture.current = {
         edit: null, name: tokens[i]!.name, amount: amounts[i]!, thumb: Math.log2(amounts[i]!), start: value, told: value,
-        byFactor: byFactors(), grid,
+        byFactor: byFactors(), grid, echoes: false, draft: null,
       };
+      gesture.current.edit = edits.begin(stepPart(gesture.current.name));
+      setHeld(gesture.current);
     }
     const thumb = next.find((t) => t.id === gesture.current!.name);
     return thumb ? placed(gesture.current, thumb.value) : null;
@@ -207,17 +229,17 @@ export function useScaleEdits(a: ScaleEditArgs) {
     keyStep,
     onInput: (next: StepThumb[]): void => {
       const step = moved(next);
-      const open = gesture.current?.edit;
-      if (step && !(open?.open && deepEqual(step, open.now()))) slider.onInput(step);
+      const was = gesture.current;
+      if (step && was && !(was.edit?.open && deepEqual(step, was.edit.now()))) input(was, step);
     },
     onChange: (next: StepThumb[]): void => {
       const step = moved(next);
-      if (step) slider.onChange(step);
-      else slider.onCancel();
+      if (step) gesture.current?.edit?.commit(step);
+      else gesture.current?.edit?.cancel();
       gesture.current = null;
     },
     onCancel: (): void => {
-      slider.onCancel();
+      gesture.current?.edit?.cancel();
       gesture.current = null;
     },
   };

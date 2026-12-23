@@ -38,10 +38,11 @@ export interface TokenPanelProps extends HoldProps {
   /**
    * A step's value to preview while a scale's slider is dragged or stepped by a key. That edit commits once at its end,
    * through `onScaleChange` or `onChange`; an abandoned one previews its start again and calls `onCancel`. Without
-   * `onInput` the slider draws the drag itself. See "Edit callbacks" in `docs/conventions.md`.
+   * `onInput` the slider draws a step's drag itself. See "Edit callbacks" in `docs/conventions.md`.
    */
   onInput?: OnChange;
-  /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. */
+  /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. Each is told of its own part of a
+   *  drag, and without this one the slider draws a rule's drag itself. */
   onScaleInput?: (group: string, scale: TokenScale) => void;
   /** A scale slider's edit ended with nothing to keep, after its previews are put back. */
   onCancel?: () => void;
