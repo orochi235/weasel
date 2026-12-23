@@ -35,12 +35,16 @@ export interface RunRowArgs {
   ownsPress?: (target: Element) => boolean;
 }
 
-/** Where one item of a run row goes: the class and style that put it there, and its center as a share of the run. */
+/** Where one item of a run row goes: the class and style that put it there, and its center as a share of the run.
+ *  `center` is that center in px, unwrapped: an item scrolled off an end keeps the place past it that it would have,
+ *  though it is drawn held at the end. `turned` says it took the half turn that stands it upright. */
 export interface RunItemPlace {
   className: string;
   style: CSSProperties;
   clipped: RunPlace['clipped'] | undefined;
   at: number;
+  center: number;
+  turned: boolean;
 }
 
 /** A row of items laid along a run, as {@link useRunRow} places them. */
@@ -81,7 +85,7 @@ export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, over
     const spot = spots[i]!;
     const style: CSSProperties = placeStyle(flat ? run.at(0.5) : spot);
     if (scrolling) Object.assign(style, { '--along-shown': shownOf(spot.center, lengths[i] ?? 0, run.length) });
-    return { className: s.item!, style, clipped: scrolling ? spot.clipped : undefined, at: flat ? 0.5 : spot.center / run.length };
+    return { className: s.item!, style, clipped: scrolling ? spot.clipped : undefined, at: flat ? 0.5 : spot.center / run.length, center: spot.center, turned: spot.turned };
   };
   const scrolls = total > run.length;
   return {

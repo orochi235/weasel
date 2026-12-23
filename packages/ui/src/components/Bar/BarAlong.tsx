@@ -80,7 +80,15 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     return { ...spot, className: s.item!, side: sideAtRun(run, spot.at) };
   };
   const first = leading != null ? 1 : 0;
-  useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p, about) => positionAt(along.band.current ?? el, run, p, about) });
+  useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p, about) => positionAt(along.band.current ?? el, run, p, about),
+    unitAt: (unit) => {
+      const item = itemOf(rootRef.current, unit);
+      const i = item === null ? -1 : order.indexOf(barKeyOf(item)!);
+      if (item === null || i < 0) return undefined;
+      const { center, turned } = along.place(i);
+      // An item's own left to right runs along the run, unless the run reads right to left or stood the item upright.
+      return center + (turned === (run.direction === 'rtl') ? 1 : -1) * middleWithin(item, unit);
+    } });
   const keys = useBarReorderKeys({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical: false, dir: screenDirection(run) });
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal', itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
@@ -132,6 +140,21 @@ export function BarAlong(props: BarAlongProps): ReactElement {
       <RunEnds row={along} run={run} />
     </Root>
   );
+}
+
+/** The item of the bar at `root` that `unit` is or lies in. */
+function itemOf(root: HTMLElement | null, unit: HTMLElement): HTMLElement | null {
+  let at: HTMLElement | null = unit;
+  while (at !== null && at.parentElement !== root) at = at.parentElement;
+  return at !== null && barKeyOf(at) !== null ? at : null;
+}
+
+/** How far right of `item`'s middle `part`'s lies, before any transform. */
+function middleWithin(item: HTMLElement, part: HTMLElement): number {
+  if (part === item) return 0;
+  let left = 0;
+  for (let at: Element | null = part; at instanceof HTMLElement && at !== item; at = at.offsetParent) left += at.offsetLeft;
+  return left + (layoutLength(part) - layoutLength(item)) / 2;
 }
 
 /** The keys of what the bar holds, so its lengths are watched again when that set changes: its More button among them. */

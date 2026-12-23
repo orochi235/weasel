@@ -409,3 +409,39 @@ test('disabling a curved bar closes More and disables its button', async () => {
   rerender(bar(false));
   expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
 });
+
+describe('a Cmd-drag on a scrolled curved bar', () => {
+  const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const mod = isApplePlatform() ? { metaKey: true } : { ctrlKey: true };
+  /** Seven 40 px cells on `shape`, scrolled 100 px, so `a` to `g` are centered 40 px apart from -80 px. */
+  const drag = (shape: TrackShape, key: string, path: number[]) => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    onTestFinished(() => { vi.useRealTimers(); });
+    const onReorder = vi.fn();
+    render(<Along shape={shape}><Bar label="Tools" onReorder={onReorder}>{seven.map((k) => <button key={k} type="button">{k}</button>)}</Bar></Along>);
+    fireEvent.wheel(screen.getByRole('toolbar'), { deltaY: 100 });
+    act(() => { vi.advanceTimersByTime(1000); });
+    const at = (px: number) => {
+      const { point } = runPlaceAt(rowRun(shape), px, 0, shape.closed ? 'follow' : 'extend');
+      return { pointerId: 1, button: 0, pointerType: 'mouse', clientX: point.x, clientY: point.y, ...mod };
+    };
+    fireEvent.pointerDown(screen.getByRole('button', { name: key }), { ...at(path[0]!), buttons: 1 });
+    for (const px of path.slice(1)) fireEvent.pointerMove(document, { ...at(px), buttons: 1 });
+    fireEvent.pointerUp(document, { ...at(path.at(-1)!), buttons: 0 });
+    return (onReorder.mock.calls[0]?.[0] as Record<string, string[]> | undefined)?.['']?.join('');
+  };
+
+  test('lands beside the visible cell it is let go by, not among those scrolled past the start', () => {
+    const open = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
+    expect(drag(open, 'e', [80, 40, 10, -10])).toBe('abecdfg');
+  });
+
+  test.each<[string, string, number[], string]>([
+    ['forward', 'f', [120, 140, 155, 170, 175], 'abcdegf'],
+    ['backward', 'd', [40, 20, 5, -10], 'abdcefg'],
+  ])('crosses the seam of a closed run %s, landing beside the cell under it', (_, key, path, order) => {
+    const closed = arcShape({ center: { x: 100, y: 100 }, radius: 160 / (2 * Math.PI), start: 0, end: 360 });
+    expect([closed.closed, closed.length]).toEqual([true, expect.closeTo(160)]);
+    expect(drag(closed, key, path)).toBe(order);
+  });
+});

@@ -45,6 +45,9 @@ export interface BarReorderArgs {
    *  along the run for a curved one. A pointer is read with `about`, where the drag's last reading put it, so a closed
    *  run unwraps about it; a unit's middle is read without. */
   measure: (el: HTMLElement, at: BarPoint, about?: number) => number;
+  /** How far along the line the middle of a unit's element lies, in `measure`'s px, where the bar placed it and so
+   *  knows better than its box. Default, and where it answers undefined: `measure` of the box's middle. */
+  unitAt?: (unit: HTMLElement) => number | undefined;
   /** Every child key of the container at a path, in its drawn order, hidden and overflowed children included; undefined
    *  for a container it cannot list, whose drawn units are then the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
@@ -77,8 +80,9 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
       dragging = true;
       const { container, key } = grabbedUnit(grabbed, event.shiftKey);
       const along = (p: BarPoint): number => now().measure(el, p);
-      // Read from the press on, so each reading of a closed run unwraps about the one before.
-      let pointer = along({ clientX: at.x, clientY: at.y });
+      const placed = (unit: HTMLElement) => now().unitAt?.(unit);
+      // Each reading of a closed run unwraps about the one before, the press about the unit it grabbed.
+      let pointer = now().measure(el, { clientX: at.x, clientY: at.y }, placed(grabbed as HTMLElement));
       let lastPoint: { x: number; y: number } | undefined;
       let marked: HTMLElement[] = [];
       const clearDragging = () => {
@@ -86,7 +90,7 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
         marked = [];
       };
       const read = () => {
-        const units = containerUnits(el, container, along);
+        const units = containerUnits(el, container, along, placed);
         const from = units.findIndex((unit) => unit.key === key);
         const to = gapByMidpoint(units.map((unit) => unit.at), pointer);
         return { units, from, to };
@@ -146,8 +150,9 @@ export function grabbedUnit(grabbed: Element, group: boolean): { container: stri
   return { container: at, key: grabbed.getAttribute(BAR_UNIT)! };
 }
 
-/** `container`'s units as drawn under `root`, in document order: each key's outermost elements and its middle. */
-export function containerUnits(root: HTMLElement, container: string, along: (p: BarPoint) => number): Unit[] {
+/** `container`'s units as drawn under `root`, in document order: each key's outermost elements and its middle, where
+ *  `placed` says it is or else `along` reads its box's. */
+export function containerUnits(root: HTMLElement, container: string, along: (p: BarPoint) => number, placed?: (unit: HTMLElement) => number | undefined): Unit[] {
   const found = new Map<string, HTMLElement[]>();
   for (const el of ownUnits(root)) {
     const key = keyIn(container, el.getAttribute(BAR_IN) ?? '', el.getAttribute(BAR_UNIT)!);
@@ -159,6 +164,8 @@ export function containerUnits(root: HTMLElement, container: string, along: (p: 
   }
   return Array.from(found, ([key, els]) => {
     const ats = els.map((el) => {
+      const at = placed?.(el);
+      if (at !== undefined) return at;
       const box = el.getBoundingClientRect();
       return along({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
     });

@@ -89,6 +89,14 @@ test('a Cmd-drag along a curved bar reorders it', async () => {
   expect(presses).toEqual([]);
 });
 
+test.each([['the top', 290, 70], ['the bottom, each button turned upright,', 110, 250]])('a Cmd-drag inside an actions run on %s of a curve moves a button past the next', async (_, start, end) => {
+  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start, end });
+  render(host(<div className={s.box}><Along shape={shape}><PrefsBar schema={ARRANGE} label="Tools" onReorder={(order) => orders.push(order)} /></Along></div>));
+  const [a, b] = [mid(button('front')), mid(button('back'))];
+  await modDrag(line(a, { x: b.x + (b.x - a.x) * 0.15, y: b.y + (b.y - a.y) * 0.15 }));
+  expect(orders).toEqual([{ arrange: ['back', 'front'] }]);
+});
+
 test('a marked actions button lays out where an unmarked one does', async () => {
   const boxOf = () => button('front').getBoundingClientRect().toJSON() as DOMRect;
   render(host(<div className={s.line}><PrefsBar schema={ARRANGE} label="Tools" /></div>));
