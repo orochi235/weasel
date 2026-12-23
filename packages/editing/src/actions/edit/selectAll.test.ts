@@ -73,12 +73,6 @@ describe('selectAllAction (behavior)', () => {
     expect(run(scene)).toEqual(['hidden']);
   });
 
-  it('selects nothing when every layer is hidden', () => {
-    const scene = sceneWithHiddenLayer();
-    scene.setLayerVisible('base', false);
-    scene.setLayerVisible('fx', false);
-    expect(run(scene)).toEqual([]);
-  });
 });
 
 describe('selectAllAction — groups', () => {
@@ -135,5 +129,40 @@ describe('selectAllAction — the asking view', () => {
 
   it('declares the view dep, so a routed dispatch can hand it one', () => {
     expect(selectAllAction.requires).toContain('view');
+  });
+});
+
+describe('selectAllAction — nothing to select', () => {
+  const setup = () => {
+    const scene = createScene<object, 'base' | 'fx', { x: number }>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'base' as const }] });
+    scene.addLayer({ id: 'fx', name: 'Effects' });
+    scene.add({ kind: 'mark', id: asNodeId('a'), layer: 'fx', data: {}, pose: { x: 0 } });
+    scene.add({ kind: 'group', id: asNodeId('empty'), layer: 'fx', data: {}, pose: { x: 0 } });
+    return scene;
+  };
+  const picksWith = (deps: object): string[][] => {
+    const picked: string[][] = [];
+    (selectAllAction.invoker as { run(deps: never, params: never): void }).run(
+      { selection: { set: (ids: string[]) => picked.push(ids) }, ...deps } as never, undefined as never,
+    );
+    return picked;
+  };
+
+  it('clears the selection when every layer is hidden', () => {
+    const scene = setup();
+    scene.setLayerVisible('fx', false);
+    expect(picksWith({ scene })).toEqual([[]]);
+  });
+
+  it('clears a selection the asking view does not paint', () => {
+    expect(picksWith({ scene: setup(), view: { layerIsPainted: (l: string) => l !== 'fx' } })).toEqual([[]]);
+  });
+
+  it('clears it in an entered group that holds nothing', () => {
+    expect(picksWith({ scene: setup(), enteredGroup: { get: () => 'empty' } })).toEqual([[]]);
+  });
+
+  it('leaves it alone with no scene', () => {
+    expect(picksWith({})).toEqual([]);
   });
 });

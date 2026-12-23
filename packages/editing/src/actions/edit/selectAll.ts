@@ -10,7 +10,8 @@ import { asNodeId, nodeGates, pressTarget, reachableInGroup } from '@weasel-js/c
  * (`nodeGates`), and nodes on a layer the asking view does not paint, are left
  * out, so Cmd+A then Delete cannot take content that is off screen or locked.
  * Inside an entered group it selects only what the group holds. A group is
- * selected alone, as a press would take it, never beside its own members.
+ * selected alone, as a press would take it, never beside its own members. With
+ * nothing to select, the selection is cleared.
  */
 export const selectAllAction: Action & { requires: string[] } = {
   id: 'selectAll',
@@ -38,7 +39,6 @@ export const selectAllAction: Action & { requires: string[] } = {
           && !gates.locked(n.id)
           && !gates.structure(n))
         .map((n) => n.id);
-      if (all.length === 0) return;
       deps.selection?.set(all);
     },
   },
