@@ -158,6 +158,16 @@ describe('lengthTable', () => {
     expect(() => lengthAtAnchor(hand, 1)).toThrow(/lengthTable/);
   });
 
+  it("refuses an edit to a table's runs", () => {
+    const [run] = openL().runs;
+    // @ts-expect-error A table's lengths are measured from its runs once.
+    run.points = [0, 0, 20, 0];
+    // @ts-expect-error As above.
+    run.closed = true;
+    // @ts-expect-error As above.
+    run.controls = [];
+  });
+
   it('starts at the first drawn segment after a stationary subpath', () => {
     const table = pathLengthTable(pathFromD('M0 0 L0 0 M100 0 L110 0'));
     expect(pointAtLength(table, 0)).toEqual({ point: [100, 0, 0], tangent: [1, 0, 0] });

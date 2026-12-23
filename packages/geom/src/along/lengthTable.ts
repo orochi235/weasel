@@ -6,25 +6,26 @@ import { lerp } from '../scalar';
 import { lengthOf3 } from '../points';
 import { lengthOf } from '../points2';
 
-/** One subpath of a path in pen order: points joined by straight segments, or by curves where `controls` gives them. */
+/** One subpath of a path in pen order: points joined by straight segments, or by curves where `controls` gives them.
+ *  Read-only, as a table's lengths are measured from its runs once: a changed run takes a new `lengthTable`. */
 export interface LengthRun {
   /** `dim` components per point. A closed run does not repeat its first point. */
-  points: ArrayLike<number>;
+  readonly points: ArrayLike<number>;
   /** Whether a closing edge runs from the last point back to the first. */
-  closed: boolean;
+  readonly closed: boolean;
   /** Per point, the anchor before it, the anchor after it, and the arc-length
    *  fraction between them, as `Polyline` carries them. Absent, every point is
    *  an anchor, numbered on from the previous run's. */
-  anchorA?: ArrayLike<number>;
-  anchorB?: ArrayLike<number>;
-  anchorT?: ArrayLike<number>;
+  readonly anchorA?: ArrayLike<number>;
+  readonly anchorB?: ArrayLike<number>;
+  readonly anchorT?: ArrayLike<number>;
   /** A closed run's last anchor when it sat on the first point and was dropped, as `Polyline` carries it. */
-  closeAnchor?: number;
+  readonly closeAnchor?: number;
   /** Per segment, from point `i` to the next (a closed run's closing edge last), the control
    *  points of the curve between them, `dim` components each: one for a quadratic, two for a
    *  cubic; empty, null or absent where the segment is straight. `lengthTable` throws on any
    *  other count. A curved segment is measured by its exact arc length. */
-  controls?: readonly (ArrayLike<number> | null | undefined)[];
+  readonly controls?: readonly (ArrayLike<number> | null | undefined)[];
 }
 
 /** A stretch of a path between two pen-order lengths, `from` before `to`. */
