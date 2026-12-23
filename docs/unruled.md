@@ -6910,3 +6910,8 @@ Calls the lanes made without a ruling:
   typed `readonly NodeId[]`, and every selection getter and setter in core's adapter contracts reads and takes
   `readonly` arrays, rather than `get()` handing out a copy per read: stores keep their array's identity on purpose for
   readers that compare by it, as `applyClick`'s range anchor now does. A caller that sorts or pushes copies first.
+
+## Audit scour fix 1178 (2026-12-23): TokenPanel's scale and value fields
+
+- 2026-12-23 (the fixer's call): a `TokenPanel` font weight outside the nine stays among the options, after them, for as
+  long as its row is drawn, once the token has had it. A free-text weight field was the alternative.

@@ -22,6 +22,23 @@ function Curve({ points, label }: { points: readonly [number, number, number, nu
   );
 }
 
+/** The nine weights, and each other weight the token has had while this is drawn, so a pick can be taken back. */
+function WeightSelect({ name, value, set }: { name: string; value: string; set: (value: string) => void }) {
+  const [custom, setCustom] = useState<readonly string[]>([]);
+  const isNew = value !== '' && !WEIGHTS.includes(value) && !custom.includes(value);
+  if (isNew) setCustom([...custom, value]);
+  return (
+    <Select
+      aria-label={name}
+      width="fit"
+      placeholder="unset"
+      selectedKey={value || null}
+      options={[...WEIGHTS, ...custom, ...(isNew ? [value] : [])].map((weight) => ({ value: weight, label: weight }))}
+      onSelectionChange={set}
+    />
+  );
+}
+
 /** The control a token's type edits it with. */
 export function TokenControl({ token, set }: { token: TokenEntry; set: (value: string) => void }) {
   const { name, type, value } = token;
@@ -52,22 +69,7 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
     }
   }
 
-  if (type === 'fontWeight') {
-    const options = (WEIGHTS.includes(value) || !value ? WEIGHTS : [...WEIGHTS, value]).map((weight) => ({
-      value: weight,
-      label: weight,
-    }));
-    return (
-      <Select
-        aria-label={name}
-        width="fit"
-        placeholder="unset"
-        selectedKey={value || null}
-        options={options}
-        onSelectionChange={set}
-      />
-    );
-  }
+  if (type === 'fontWeight') return <WeightSelect key={name} name={name} value={value} set={set} />;
 
   const points = type === 'cubicBezier' ? bezierPoints(value) : null;
   return (
