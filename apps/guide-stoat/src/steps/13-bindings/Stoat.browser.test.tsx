@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Stoat } from './Stoat';
 
@@ -104,4 +105,37 @@ it('declines Delete with nothing selected, and deletes the selection once there 
   press('Delete');
   await expect.poll(() => latest('key Delete')?.line).toBe('key Delete ran delete: handled');
   await expect.poll(rows).not.toContain('Start');
+});
+
+it('keeps the widest sidebar beside the canvas, inside the frame', async () => {
+  await page.viewport(900, 700);
+  const view = render(<div style={{ width: 900, height: 700 }}><Stoat /></div>);
+  const app = view.container.querySelector<HTMLElement>('.stoat')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  // The seam at its left end asks for the widest sidebar.
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'End' });
+  await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
+  expect(app.scrollWidth).toBe(app.clientWidth);
+});
+
+it('keeps the canvas column, the seam, and the panels one height in a short, narrow frame', async () => {
+  await page.viewport(700, 260);
+  const view = render(<div style={{ width: 700, height: 260 }}><Stoat /></div>);
+  for (let i = 0; i < 4; i++) fireEvent.click(view.getByRole('button', { name: 'Add box' }));
+  const canvas = view.container.querySelector('canvas')!;
+  for (let i = 0; i < 20; i++) {
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientX: canvas.getBoundingClientRect().left + 300, clientY: canvas.getBoundingClientRect().top + 250 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, isPrimary: true, button: 0, buttons: 0, clientX: canvas.getBoundingClientRect().left + 300, clientY: canvas.getBoundingClientRect().top + 250 }));
+  }
+  const log = view.getByRole('list', { name: 'Dispatches' });
+  await expect.poll(() => log.querySelectorAll('li').length).toBeGreaterThan(5);
+  const main = view.container.querySelector<HTMLElement>('.stoat-main')!;
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const heights = [main, seam, panels].map((el) => el.getBoundingClientRect().height);
+  expect(heights[0]).toBeGreaterThanOrEqual(320);
+  expect(heights).toEqual([heights[0], heights[0], heights[0]]);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+  expect(panels.scrollHeight).toBeGreaterThan(panels.clientHeight);
 });
