@@ -14,7 +14,7 @@ import { anchorOffset, lineStarts, svgDirection } from './textAnchor';
 import { boxTransformAttr } from './placeBox';
 import { coreStrokeAttrs, opacityAttr, type Warn } from './strokeAttrs';
 import { LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
-import { LAID_ATTR, laidLinesXml, layoutMeasured } from './laidLines';
+import { LAID_ATTR, laidLinesXml, usableLayout } from './laidLines';
 
 const NO_FAMILIES: ReadonlyMap<string, string> = new Map();
 
@@ -36,7 +36,7 @@ export function textXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
   given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES,
 ): string {
-  const layout = given && layoutMeasured(given, node.text) ? given : null;
+  const layout = usableLayout(given, node.text);
   const resolved = resolveTextStyle(node.style);
   const x = node.x + anchorOffset(node.style, node.width, node.text);
   const leading = layout ? undefined : halfLeadingFor(
