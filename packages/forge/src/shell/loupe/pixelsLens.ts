@@ -78,15 +78,16 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   let request = first;
   /** The capture it is waiting on; null once what it aims at is another. */
   let waiting: (Target & { side: string }) | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The rest before its next capture, and what it is for. */
+  let resting: { timer: ReturnType<typeof setTimeout>; side: string; key: string; revision: number; x: number; y: number } | null = null;
   let started = false;
   const say = (text: string | null) => {
     empty.hidden = text === null;
     empty.textContent = text ?? '';
   };
   const cancel = () => {
-    clearTimeout(timer);
-    timer = undefined;
+    clearTimeout(resting?.timer);
+    resting = null;
   };
   const run = async (target: Target) => {
     const token = { side: sideOf(request), key: target.key, payload: target.payload };
@@ -104,16 +105,24 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     }
   };
   const schedule = (target: Target) => {
-    cancel();
     if (!started || shared.shots.awaiting(request, target)) {
+      cancel();
       started = true;
       void run(target);
       return;
     }
-    timer = setTimeout(() => {
-      timer = undefined;
+    const side = sideOf(request);
+    const revision = shared.shots.revision();
+    const { x, y } = request.reticle;
+    const { key } = target;
+    // Measures come from any trial's change, scroll or resize: only a new target or a moved reticle starts the rest over.
+    if (resting?.side === side && resting.key === key && resting.revision === revision && resting.x === x && resting.y === y) return;
+    cancel();
+    const timer = setTimeout(() => {
+      resting = null;
       void run(target);
     }, LENS_REST_MS);
+    resting = { timer, side, key, revision, x, y };
   };
   const watchSize = createSizeWatcher(() => measure());
   const measure = () => {

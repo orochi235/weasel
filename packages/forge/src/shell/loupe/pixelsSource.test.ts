@@ -90,6 +90,28 @@ describe('createPixelsSource', () => {
     expect(await got).toMatchObject({ dpr: 2, box: { width: 321, height: 101 } });
   });
 
+  it('captures a changed target once it has rested, however often it is measured meanwhile', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    let state = 1;
+    const source = createPixelsSource({ base: '/', payloadFor: () => ({ ...payload('s'), state }), fetch, ...revisions() });
+    const handle = source.attach(document.createElement('div'), request(50));
+    await vi.advanceTimersByTimeAsync(0);
+    posts[0]!.answer();
+    await settle();
+    state = 2;
+    source.remeasure();
+    for (let waited = 0; waited < LENS_REST_MS; waited += 50) {
+      expect(posts).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(50);
+      source.remeasure();
+      handle.update(request(50));
+    }
+    expect(posts.map((p) => p.body.state)).toEqual([1, 2]);
+    handle.detach();
+  });
+
   it('drops its last image on a revision bump', async () => {
     vi.useFakeTimers();
     hosts();
