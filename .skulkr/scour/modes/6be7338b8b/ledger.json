@@ -5,12 +5,21 @@
   "packages/modes/src/capabilities.ts",
   "packages/modes/src/decorations.ts",
   "packages/modes/src/eligibility.ts",
+  "packages/modes/src/enterModeOn.ts",
+  "packages/modes/src/frozen.ts",
+  "packages/modes/src/historySession.ts",
   "packages/modes/src/index.ts",
+  "packages/modes/src/machine.ts",
   "packages/modes/src/modeDefinition.ts",
+  "packages/modes/src/nouns.ts",
   "packages/modes/src/pbt.fixture.ts",
   "packages/modes/src/presets/default.ts",
+  "packages/modes/src/react.ts",
   "packages/modes/src/registry.ts",
-  "packages/modes/src/scopingLayer.ts"
+  "packages/modes/src/scopingLayer.ts",
+  "packages/modes/src/sessionEntries.ts",
+  "packages/modes/src/useModeId.ts",
+  "packages/modes/src/useModeMachine.ts"
  ],
  "occasions": [
   {
@@ -139,6 +148,73 @@
    "at": "2026-12-04T14:32:48.907Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.1487882,
+   "minutes": 0.21785,
+   "at": "2026-12-23T00:45:58.432Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3637997,
+   "minutes": 2.0835833333333333,
+   "at": "2026-12-23T00:48:20.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3171411,
+   "minutes": 1.5590333333333333,
+   "at": "2026-12-23T00:50:08.298Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.37470559999999997,
+   "minutes": 1.8007666666666666,
+   "at": "2026-12-23T00:52:05.165Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.33451980000000003,
+   "minutes": 1.4502166666666667,
+   "at": "2026-12-23T00:53:38.039Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.30183340000000003,
+   "minutes": 1.224,
+   "at": "2026-12-23T00:54:58.844Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -294,8 +370,14 @@
    "size": "function",
    "cause": "only the redo stack's top entry is checked for mode-made entries",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   },
    "carried": {
     "area": "apps.draw.src.document",
     "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
@@ -310,7 +392,11 @@
       2
      ]
     }
-   }
+   },
+   "firstOccasion": 14,
+   "fix": [
+    "packages/history/src/history.ts"
+   ]
   },
   {
    "id": "D8",
@@ -402,10 +488,540 @@
      ]
     }
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Discarding a non-journaled soft mode loses redo entries from before the mode opened, because only the opening undo stack is captured and a new edit in the mode replaces the redo path",
+   "where": "packages/modes/src/historySession.ts:17",
+   "severity": "medium",
+   "scenario": "With redo entries available, open a non-journaled soft mode, make a new edit (which replaces the linear redo path), then discard: the edit is removed and the document restored, but the earlier redo steps are gone",
+   "cause": "opening redo stack is not captured",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/history/src/historyTypes.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "Switching to an unknown mode closes the current soft mode before throwing",
+   "where": "packages/modes/src/enterModeOn.ts:19 (enterModeOn)",
+   "severity": "medium",
+   "scenario": "Enter path-edit with pending journal edits and then pass a stale mode id to enterModeOn. It exits path-edit and commits the edits before the lookup throws. A rejected destination should leave the current mode, target and journal intact.",
+   "size": "function",
+   "cause": "destination validated after exit",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/modes/src/enterModeOn.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A shallow-frozen mode definition can still have its nested contents mutated, making the cached and live capability gates disagree",
+   "where": "packages/modes/src/frozen.ts:4 (frozen)",
+   "severity": "medium",
+   "scenario": "Register a custom mode using Object.freeze({ except: excluded }) as its allows value, keeping a mutable CapabilityPattern[] alias for excluded. Read the active mode once and then add a pattern to excluded. The direct eligibility check compiles the new rules while the active reader keeps the old matcher. Registration promises to freeze the nested array as well.",
+   "size": "function",
+   "cause": "shallow freeze mistaken for deep freeze",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/modes/src/frozen.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Discard rebuilds the pre-mode entry the mode coalesced into with the wrong undo baseline",
+   "where": "packages/modes/src/historySession.ts:121 (reapplyTopAtEntry)",
+   "severity": "medium",
+   "scenario": "A keyed pose edit moves a node from x=0 to x=1 before the mode. In an unjournaled mode a matching edit moves it to x=2 within the coalesce window. Discard returns it to x=1, but the next undo of the rebuilt entry also leaves x=1. The original entry would undo to x=0. The rebuilt batch consists of the last forward operation and its inverse, losing the base operation.",
+   "fix": [
+    "packages/history/src/history.ts",
+    "packages/modes/src/historySession.ts",
+    "packages/history/src/historyTypes.ts"
+   ],
+   "size": "design",
+   "cause": "reconstruction lacks the original history halves",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Discard leaves part of a coalesced mode edit applied once history has evicted it",
+   "where": "packages/modes/src/sessionEntries.ts:33 (trackSessionEntries)",
+   "severity": "medium",
+   "scenario": "With a history limit of one, an unjournaled mode moves a node from x=0 to x=1 and then to x=2 in one coalesced entry. Make an unrelated edit that evicts the move and discard the mode. Undo takes back the unrelated edit, but inverting the saved forward move only returns the node to x=1. The discarded mode should return it to x=0.",
+   "fix": [
+    "packages/modes/src/historySession.ts",
+    "packages/history/src/history.ts",
+    "packages/modes/src/sessionEntries.ts",
+    "packages/history/src/historyTypes.ts"
+   ],
+   "size": "design",
+   "cause": "eviction saves the redo half as the undo baseline",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Discard cannot take back edits the mode coalesced into a pre-mode entry that has since been evicted",
+   "where": "packages/modes/src/historySession.ts:112 (restoreTopAtEntry)",
+   "severity": "medium",
+   "scenario": "With a history limit of one, insert text before entering an unjournaled text mode, coalesce typing into that insert, then record a separate edit that evicts the insert. Discard undoes the separate edit and leaves the typed text in place. The coalesced edit was tracked but restoration requires its entry on top, and the eviction tracker excludes that pre-mode id.",
+   "fix": [
+    "packages/modes/src/sessionEntries.ts",
+    "packages/modes/src/historySession.ts"
+   ],
+   "size": "design",
+   "cause": "pre-mode coalescing is tracked separately from eviction",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Clearing history while a mode is open makes it forget its applied edits, so discard cannot revert them",
+   "where": "packages/modes/src/sessionEntries.ts:50 (trackSessionEntries)",
+   "severity": "medium",
+   "scenario": "Make an edit in an unjournaled mode and call history.clear(), which clears entries while leaving the document intact. Discard finds an empty undo stack and no saved evictions, so the mode's edit remains applied.",
+   "fix": [
+    "packages/modes/src/historySession.ts"
+   ],
+   "size": "function",
+   "cause": "clear drops the only record of applied session edits",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Setting the machine's public registry directly can strand its open journal",
+   "where": "packages/modes/src/machine.ts:34 (ModeMachine)",
+   "severity": "medium",
+   "scenario": "Enter path-edit, then switch to normal through the exposed registry.setMode. Readers report normal while the target and journal remain active. The next enterModeOn sees normal and attempts entry without closing, then enterMode throws because active is still true.",
+   "fix": [
+    "packages/modes/src/registry.ts",
+    "packages/modes/src/enterModeOn.ts",
+    "packages/modes/src/machine.ts"
+   ],
+   "size": "design",
+   "cause": "public mode setter bypasses machine lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A replacement mode machine opens with the hook's first render options instead of the current ones",
+   "where": "packages/modes/src/useModeMachine.ts:28 (useModeMachine)",
+   "severity": "medium",
+   "scenario": "Start on one document with initial path-edit on its selected path, then switch to a new host history and supply initial normal or a new path id. The hook constructs a new machine but passes the first document's initial mode and target. If the replacement modes omit the first mode the render throws.",
+   "size": "function",
+   "cause": "construction options captured for the entire hook lifetime",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/modes/src/useModeMachine.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "A failed attachment prevents a later attachment from starting recording",
+   "where": "packages/modes/src/machine.ts:141 (attach)",
+   "severity": "medium",
+   "scenario": "A detached machine starts in crop while another journal is open on the same history. Attach throws when history refuses a second journal. After closing the first journal, retry attach. It silently returns because attached was already set, and the crop mode now has no journal to cancel.",
+   "size": "line",
+   "cause": "attachment flag set before fallible journal creation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The tool eligibility helper accepts assembled tools and ignores their restrictions",
+   "where": "packages/modes/src/eligibility.ts:17 (isToolEligible)",
+   "severity": "medium",
+   "scenario": "Pass an assembled shape tool produced by defineTool to isToolEligible during path-edit. Its id satisfies ToolLike and its tags live under eligibility.capabilities, so the helper returns true while the canvas refuses the tool. The call typechecks even though the function documents that this input needs the contribution gate.",
+   "size": "design",
+   "cause": "optional capability field makes the two input shapes structurally compatible",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/modes/src/eligibility.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A redo made in a mode stays applied after discard once history has evicted the redone entry",
+   "where": "packages/modes/src/sessionEntries.ts:16 (trackSessionEntries)",
+   "severity": "medium",
+   "scenario": "In a history capped at one, undo a nudge before entering an unjournaled mode. Redo it inside the mode, then push a separate edit that evicts the nudge. Discard reverses the separate edit but leaves the nudge applied. The nudge was unapplied at entry and its old id excludes it from eviction tracking.",
+   "fix": [
+    "packages/modes/src/historySession.ts"
+   ],
+   "size": "design",
+   "cause": "session membership inferred solely from entry creation id",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "useModeMachine accepts a detached option it cannot honor",
+   "where": "packages/modes/src/useModeMachine.ts:13 (UseModeMachineOptions)",
+   "severity": "low",
+   "scenario": "A caller provides detached: true to open a mode while withholding recording until an explicit attach. The hook accepts the option and attaches automatically after mount, recording edits immediately. The hook needs either to honor the option or exclude it from its public type.",
+   "fix": [
+    "packages/modes/src/useModeMachine.ts"
+   ],
+   "size": "design",
+   "cause": "hook options inherit an overridden machine option",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "canEnterModeOn reports that a switch from normal to normal would make a change when it does not",
+   "where": "packages/modes/src/enterModeOn.ts:9 (canEnterModeOn)",
+   "severity": "low",
+   "scenario": "A caller builds a mode menu from the registry and checks canEnterModeOn(machine, 'normal', selectedId) while normal is active. The predicate enables a command whose execution does nothing because enterMode ignores normal.",
+   "fix": [
+    "packages/modes/src/enterModeOn.ts"
+   ],
+   "size": "line",
+   "cause": "normal source accepted before checking the destination",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Discarded mode edits remain reachable on alternate history branches after discard",
+   "where": "packages/modes/src/historySession.ts:66 (discard)",
+   "severity": "medium",
+   "scenario": "With branching history enabled, make edit A in an unjournaled mode, undo A, then make edit B. A becomes an alternate branch. Discard removes B from redo, but the user can still switch to A's branch and redo the discarded edit.",
+   "fix": [
+    "packages/modes/src/sessionEntries.ts"
+   ],
+   "size": "design",
+   "cause": "discard only scans the current redo path",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A failed detach prevents cleanup from being retried after a nested journal closes",
+   "where": "packages/modes/src/machine.ts:146 (detach)",
+   "severity": "medium",
+   "scenario": "Open crop, start a nested journal through getActiveJournal, and call detach. The parent commit throws while the child is open. Close the child and retry detach. The retry returns immediately and leaves the parent journal open on history, where it blocks ordinary undo and redo.",
+   "size": "line",
+   "cause": "attachment flag cleared before settlement succeeds",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Mode entry accepts targets that cannot produce a binding",
+   "where": "packages/modes/src/modeDefinition.ts:34 (ModeEntry)",
+   "severity": "low",
+   "scenario": "Declare a group-edit mode with entry { shortcut: 'Enter', targets: ['group'] } and mount createModeTriggersContribution. The definition type accepts the targets, but the trigger builder ignores them without trigger: 'double-click-target'. The type can require the trigger whenever targets are supplied.",
+   "size": "design",
+   "cause": "dependent entry fields typed as independent options",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The default-tool comment promises a fallback for leaving keys that lack one",
+   "where": "packages/modes/src/modeDefinition.ts:70 (ModeDefinitionFields)",
+   "severity": "low",
+   "scenario": "In path edit with Sand active and Anchors mounted as the default, press the configured discard chord. The documentation says the leaving key returns to Anchors first, but createModeShortcutsContribution only does that for exit and cancel, so discard runs immediately. The same mismatch applies to a strict mode's commit chord with a custom default tool.",
+   "size": "line",
+   "cause": "shortcut documentation omits role-specific behavior",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A commit observer sees the closed journal as still active while the machine settles",
+   "where": "packages/modes/src/machine.ts:74 (settle)",
+   "severity": "medium",
+   "scenario": "Subscribe to the parent history to apply a follow-up scene edit when a crop commits. The journal closes before the parent emits its push, but the machine accessor still returns that closed journal throughout the callback. When the host routes the edit through that accessor, the journal rejects it instead of the edit reaching history.",
+   "size": "function",
+   "cause": "active journal cleared after synchronous commit notification",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Pattern-shaped capability tags typecheck but can never pass eligibility",
+   "where": "packages/modes/src/capabilities.ts:18 (CapabilityTag)",
+   "severity": "low",
+   "scenario": "An app author puts '*.edit' in a tool's capabilities expecting any edit capability. It typechecks as a tag, but checkCapabilities rejects it and even a mode allowing '*.*' cannot admit it. Wildcards belong to mode patterns and the tool declaration should reject them at its typed boundary.",
+   "size": "design",
+   "cause": "tag type also admits mode patterns",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Discard skips reapplying an undone pre-session edit when an earlier history entry was evicted",
+   "where": "packages/modes/src/historySession.ts:78 (discard)",
+   "severity": "medium",
+   "scenario": "With historyLimit 2, record A and B, enter an unjournaled soft mode, undo B, then push C and D. D evicts A. Discard undoes C and D, leaving A applied and no undo entries. Restoration starts at A, finds no saved undo for A, and breaks before restoring B, leaving B's pre-session effect missing.",
+   "size": "function",
+   "cause": "restoration assumes an empty undo stack means all original entries were undone",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "lines": 589,
- "reviewAt": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+ "reviewAt": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
  "fixMoves": [
   {
    "run": 764,
@@ -413,6 +1029,59 @@
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
    "changed": true
+  },
+  {
+   "run": 885,
+   "after": 12,
+   "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "to": "fa029a271b16b8752f1720add360aae5baf941d7",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "fa029a271b16b8752f1720add360aae5baf941d7",
+   "to": "6de25ff59892378e62d8e809b889a0eb1180454b",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "6de25ff59892378e62d8e809b889a0eb1180454b",
+   "to": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "changed": true
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "to": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "to": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "to": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "changed": false
   }
  ]
 }

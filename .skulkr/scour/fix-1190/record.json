@@ -1,0 +1,233 @@
+{
+ "run": 1190,
+ "areas": [
+  {
+   "area": "labkit.scene",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "97257d209a0579f12111d78341aabeaa3da59daa",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/lab/LabZoom.tsx",
+        "packages/labkit/src/canvas/cameraZoom.ts",
+        "packages/labkit/src/scene/useSceneCamera.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/useSceneCamera.ts",
+        "packages/labkit/src/canvas/cameraZoom.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/useSceneCamera.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/rulers/trialGuides.ts",
+        "packages/labkit/src/trial/trialHistory.ts",
+        "packages/labkit/src/scene/sceneTrialHistory.ts",
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/useRestoredHistory.ts",
+        "packages/labkit/src/scene/sceneTrialHistory.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/useSceneRulers.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/useSceneRulers.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/useSceneToolSlot.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/useSceneToolSlot.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/undo/historyStamps.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/scene/TrialSceneCanvas.stories.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneJournals.ts",
+        "packages/core/src/core/scene/historyFacade.ts",
+        "packages/labkit/src/scene/useTrialScene.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] lab zoom changes the axis the canvas holds fixed (scour): fixed d9c8609fb6",
+       "sha": "d9c8609fb6"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] lab zoom loses its center on one axis of an anisotropic view (scour): fixed d9c8609fb6",
+       "sha": "d9c8609fb6"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] absolute zoom keeps the old axis ratio (scour): fixed d9c8609fb6",
+       "sha": "d9c8609fb6"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] undo fails to restore a guide edited inside a trial batch (scour): fixed 9f696c8ac7",
+       "sha": "9f696c8ac7"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] a deferred scene load erases the undo that came with it (scour): fixed 21660e331b",
+       "sha": "21660e331b"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] TrialSceneCanvas drops a callback ref's cleanup (scour): fixed a90d7059d9",
+       "sha": "a90d7059d9"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] lab zoom still zooms a canvas with `viewport.zoom: false` (scour): fixed d9c8609fb6",
+       "sha": "d9c8609fb6"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] trial rulers overwrite a caller's `lk-guides` layer (scour): fixed 82dcbf2bb4",
+       "sha": "82dcbf2bb4"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] trial guide snapping collides with a caller's `guides` source (scour): fixed 82dcbf2bb4",
+       "sha": "82dcbf2bb4"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] a superseded tool request suppresses canvas picks (scour): fixed 7ad1beda8a",
+       "sha": "7ad1beda8a"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] removing a requested tool freezes canvas-to-palette sync (scour): fixed 7ad1beda8a",
+       "sha": "7ad1beda8a"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] undo availability and ordering read different stacks while a journal is open (scour): fixed 1a989aac45",
+       "sha": "1a989aac45"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] the scene canvas story offers undo with no way to edit (scour): fixed d66424c106 (typechecked; not opened in a browser)",
+       "sha": "d66424c106"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] an incoming scene load throws while a journal is suspended (scour): fixed 21660e331b",
+       "sha": "21660e331b"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1190-labkit.scene-b1",
+     "verify": {
+      "ok": true,
+      "files": 48,
+      "testFiles": {
+       "failed": 0,
+       "passed": 642,
+       "total": 642
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.511654800000001,
+     "minutes": 31.609716666666667
+    }
+   ]
+  }
+ ],
+ "commit": "97257d209a0579f12111d78341aabeaa3da59daa",
+ "on": "main",
+ "started": "2026-12-23T18:41:02.064Z",
+ "ready": "scour1190-labkit.scene-b1",
+ "finished": "2026-12-23T19:29:29.745Z",
+ "landing": "main merged 698a2979cf by hand"
+}

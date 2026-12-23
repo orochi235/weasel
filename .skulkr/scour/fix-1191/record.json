@@ -1,0 +1,348 @@
+{
+ "run": 1191,
+ "areas": [
+  {
+   "area": "modes",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "97257d209a0579f12111d78341aabeaa3da59daa",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/history/src/historyTypes.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/sessionEntries.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/modes/src/sessionEntries.ts",
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/modes/src/historySession.ts",
+        "packages/history/src/historyTypes.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts",
+        "packages/history/src/history.ts",
+        "packages/modes/src/sessionEntries.ts",
+        "packages/history/src/historyTypes.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/enterModeOn.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/modes/src/enterModeOn.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/modes/src/registry.ts",
+        "packages/modes/src/enterModeOn.ts",
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/modeDefinition.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/modeDefinition.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "- [D11] Discard loses redo entries from before the mode (scour): fixed ff39f9eb83, on the history step data added in 5adabe6706. Restored entries come back under new ids. They are not restored when a `Discard` entry was needed or the host called `dropRedo` itself. Recorded in `docs/unruled.md`.",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] Discarded edits stay reachable on alternate branches (scour): fixed ff39f9eb83. `History.dropBranch` now also cuts a kept branch partway along it (5adabe6706, recorded in `docs/unruled.md`).",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] Discard skips reapplying an undone earlier entry after an eviction (scour): fixed ff39f9eb83",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "- [D16] Edits coalesced into a pre-mode entry since evicted stay applied (scour): fixed ff39f9eb83",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "- [D14] The rebuilt pre-mode entry undoes to the wrong baseline (scour): fixed ff39f9eb83",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- [D22] A redo made in the mode stays applied after eviction (scour): fixed ff39f9eb83",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "- [D15] An evicted coalesced entry is only partly taken back (scour): fixed ff39f9eb83",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "- [D17] Clearing history makes discard forget applied edits (scour): fixed ff39f9eb83",
+       "sha": "ff39f9eb83"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] `canEnterModeOn` answers true from normal to normal (scour): fixed 1435c2e7f9",
+       "sha": "1435c2e7f9"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "- [D12] Switching to an unknown mode closes the open mode before throwing (scour): fixed 1435c2e7f9",
+       "sha": "1435c2e7f9"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "- [D18] Setting the machine's registry directly strands its journal (scour): fixed 618247b1c0. This is a breaking type change: `machine.registry` is a new `ReadonlyModeRegistry` with no `setMode`, in the type or at runtime. Recorded in `docs/unruled.md`.",
+       "sha": "618247b1c0"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] A commit observer sees the closed journal as active (scour): fixed 63602485d0",
+       "sha": "63602485d0"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "- [D20] A failed attach prevents a later attach from recording (scour): fixed 63602485d0",
+       "sha": "63602485d0"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] A failed detach cannot be retried (scour): fixed 63602485d0",
+       "sha": "63602485d0"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] Mode entry accepts targets that bind nothing (scour): fixed 1dc0d3109a. This is a breaking type change: `ModeEntry` is now a union.",
+       "sha": "1dc0d3109a"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] The default-tool comment promises a fallback for every leaving key (scour): fixed 21c852f4d9, comment only",
+       "sha": "21c852f4d9"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1191-modes-b1",
+     "verify": {
+      "ok": true,
+      "files": 72,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4398,
+       "total": 4398
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.744475200000001,
+     "minutes": 20.66265
+    },
+    {
+     "n": 2,
+     "on": "adf1bc927214320ca2055bac8bed57c55e5e92b6",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/useModeMachine.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/useModeMachine.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/capabilities.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/eligibility.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/modes/src/frozen.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] `useModeMachine` accepts a `detached` option it ignores (scour): fixed 57be692760",
+       "sha": "57be692760"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] a remade mode machine opens with the first render's `initial` and target (scour): fixed 6fa1b72fca",
+       "sha": "6fa1b72fca"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] `*.create` typechecks as a capability tag but every mode refuses it (scour): fixed 56722c776e. `useContributions` now throws and names the contribution. `useGestureDispatcher` does too, because `<SceneCanvas contributions>` and labkit hand entries straight to it.",
+       "sha": "56722c776e"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] `isToolEligible` ignores an assembled tool's tags, and `isContributionEligible` ignores a `ToolDef`'s (scour): fixed 330e59c5cf",
+       "sha": "330e59c5cf"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] a mode definition frozen only at the top keeps mutable contents (scour, recurs): fixed ff2017b604. The earlier fix (D1) skipped anything already frozen. That shortcut is gone, so every object in a definition is walked and frozen.",
+       "sha": "ff2017b604"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1191-modes-b2",
+     "verify": {
+      "ok": true,
+      "files": 72,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4398,
+       "total": 4398
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.7583978000000002,
+     "minutes": 10.440883333333334
+    }
+   ]
+  }
+ ],
+ "commit": "97257d209a0579f12111d78341aabeaa3da59daa",
+ "on": "main",
+ "started": "2026-12-23T18:50:20.096Z",
+ "ready": "scour1191-modes-b2",
+ "finished": "2026-12-23T19:29:37.252Z",
+ "landing": "main merged d03471af46 by hand"
+}
