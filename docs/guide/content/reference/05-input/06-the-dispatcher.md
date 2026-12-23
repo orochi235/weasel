@@ -107,7 +107,8 @@ Each ranked candidate gets one `WalkStep`:
 | `'would-fire'` | Predicted records only: it would run. An ongoing action here may still decline at `start()` for real. |
 | `'declined'` | `enabled()` returned a reason, carried as `reason`. |
 | `'empty-handle'` | An ongoing `start()` returned an empty handle, or an immediate `run()` returned `'pass'`. The walk goes on ([§5.7](07-ongoing-actions.md)). |
-| `'misbound'` | Predicted records only: an ongoing action bound to a hover, which has no press to own. Logged once per action when a real hover reaches it; the walk goes on. |
+| `'wrong-stage'` | A carry stage the action's timing does not run at ("Carries", below). The walk goes on. |
+| `'misbound'` | An ongoing action bound to a hover, which has no press to own. Logged once per action when a real hover reaches it; the walk goes on. |
 | `'duplicate'` | A variant already judged higher up ("Variants", below). |
 | `'no-such-action'` | The binding names an id no action registers. Warned once per id; the walk goes on. |
 | `'not-asked'` | Below the winner and never asked. |
@@ -220,7 +221,8 @@ with no invoker run, no in-flight change, and no trace entry. A press of a key a
 | `'would-fire'` | Eligible, `enabled()` passed, nothing above it fired. At most one per call. |
 | `'ineligible'` | Its `eligible` rule is false; `reason` is the rule as text. |
 | `'disabled'` | `enabled()` returned `reason`. |
-| `'shadowed'` | Below the winner, unasked; or a repeat binding of the winner. A repeat of an ineligible or disabled variant inherits that verdict instead. |
+| `'cannot-run'` | Its gate passed, but its invoker does not run on this input; `reason` is `'wrong-stage'` or `'misbound'`, as in the walk. |
+| `'shadowed'` | Below the winner, unasked; or a repeat binding of the winner. A repeat of a variant with one of the three verdicts above inherits that verdict instead. |
 
 A `ResolvedCandidate` also carries `actionId`, `action`, `binding`, `scope`, `ownerId`, and the `specificity`
 tuple. A `ResolveOnlyResult` is the winner's `actionId`, `action`, `binding`, `scope`, `ownerId`, and resolved

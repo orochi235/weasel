@@ -12,9 +12,7 @@ import type { GestureFactsStore } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import { isEmptyOngoingHandle, type InFlightGestures } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
-import { invokerFit } from './invokerFit';
 import { deferredStart } from './deferredStart';
-import { createFirstSeen } from './firstSeen';
 import { buildInvocationCtx, endingCtx, uiInvocationCtx } from './invocationCtx';
 import type { InputEvent, MatchResult } from './matcher';
 import type { KeymapRouted } from './keymapRoute';
@@ -245,18 +243,7 @@ function pumpCarry(run: GestureRun, event: InputEvent & { kind: 'carry' }): Outc
   return endGesture(run, gestureId, event, event.stage === 'drop' ? 'commit' : 'cancel') ? 'handled' : 'unhandled';
 }
 
-const firstMisbound = createFirstSeen();
-
-/** Once per action: a hover binding reaches this on every pointer move. */
-function reportMisbound(actionId: string): void {
-  if (!firstMisbound(actionId)) return;
-  console.error(
-    `weasel dispatcher: action "${actionId}" has an ongoing invoker but is bound to a hover spec, which has no `
-    + 'press to own. Bind it to a drag or pointerDown spec, or give the action an immediate invoker.',
-  );
-}
-
-/** Run the candidate the walk chose, for `event` routed under `routed`, an immediate one with the `params` its gate passed. */
+/** Run the candidate the walk chose, one whose invoker fits the input, for `event` routed under `routed`, an immediate one with the `params` its gate passed. */
 export function invokeAction(
   run: GestureRun,
   event: InputEvent,
@@ -266,9 +253,6 @@ export function invokeAction(
   params: Record<string, unknown> | undefined,
   routed: KeymapRouted = { keymapPass: undefined, keymap: null },
 ): AttemptResult {
-  const fit = invokerFit(event, action);
-  if (fit === 'wrong-stage') return 'empty-handle';
-
   if (action.invoker?.timing === 'immediate') {
     try {
       const runParams = immediateRunParams(event, params, {
@@ -282,10 +266,6 @@ export function invokeAction(
   }
 
   if (action.invoker?.timing === 'ongoing') {
-    if (fit === 'misbound') {
-      reportMisbound(action.id);
-      return 'empty-handle';
-    }
     const gestureId = gestureIdFor(event);
     // A gesture no later input continues (a key, a click, a wheel) is ended by nothing else.
     endGesture(run, gestureId, event, 'commit');

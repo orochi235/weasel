@@ -139,13 +139,16 @@ export interface ResolveOnlyResult {
  *  - `ineligible`  — the action's `eligible` rule evaluated false against the
  *    live `RuleCtx`. `reason` is the rule, serialized.
  *  - `disabled`    — `enabled()` returned a disabled reason, carried verbatim.
+ *  - `cannot-run`  — `enabled()` passed, but the action's invoker does not run
+ *    on this input: `wrong-stage` for a carry stage its timing does not run at,
+ *    `misbound` for an ongoing action on a hover, which has no press to own.
  *  - `shadowed`    — outranked, for one of two reasons: something above it
  *    already fired, which by default is reported over its own `eligible`
  *    rule and leaves `enabled()` unasked, or it is a repeat binding of the
  *    action that itself won higher in the list (several bindings may point
  *    at one action, and the dispatcher tries each variant, an action with
  *    its params, at most once). A repeat of an action that was
- *    already judged `ineligible` or `disabled` is NOT shadowed — it inherits
+ *    already judged `ineligible`, `disabled`, or `cannot-run` is NOT shadowed — it inherits
  *    that action's verdict, since that is the reason it doesn't fire.
  */
 export interface ResolvedCandidate {
@@ -161,6 +164,7 @@ export interface ResolvedCandidate {
     | { kind: 'would-fire' }
     | { kind: 'ineligible'; reason: string }
     | { kind: 'disabled'; reason: string }
+    | { kind: 'cannot-run'; reason: 'wrong-stage' | 'misbound' }
     | { kind: 'shadowed' };
 }
 

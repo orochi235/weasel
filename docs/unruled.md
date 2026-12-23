@@ -6600,3 +6600,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): `pointAtLength` on a path that covers no distance answers the first subpath's point,
   even when that subpath is a lone `M` and a later one of no length has a segment. The later one used to answer.
+
+## Audit scour fix 1138 (2026-12-23): dispatch prediction and press ownership
+
+- 2026-12-23 (the fixer's call): `resolveAll` gives an action whose invoker does not run on the input a verdict of its
+  own, `cannot-run` with `reason` `'wrong-stage'` or `'misbound'`, and a dispatch record's walk names a carry stage an
+  action does not run at `wrong-stage`. Both used to read as outranked or as an empty handle.

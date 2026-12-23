@@ -9,7 +9,8 @@ import type { DispatchRecord } from './dispatchRecord';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
-import { createWalkMemo, rank, verdictsOf, walk } from './walk';
+import { verdictsOf } from './verdicts';
+import { createWalkMemo, rank, walk } from './walk';
 
 /** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
  *  registered and eligible. */

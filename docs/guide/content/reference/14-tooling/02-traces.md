@@ -186,7 +186,8 @@ before it, in the order the steps are compared:
 | `'would-fire'` | Predicted records only: it would run. Nothing was started, so an ongoing action may still decline at `start()`. |
 | `'declined'` | `enabled()` returned `reason`. |
 | `'empty-handle'` | An ongoing action's `start()` returned an empty handle, or an immediate one's `run()` returned `'pass'`. |
-| `'misbound'` | Predicted records only: an ongoing action bound to a hover; passed over. |
+| `'wrong-stage'` | The action does not run at this stage of a carry; passed over. |
+| `'misbound'` | An ongoing action bound to a hover; passed over. |
 | `'duplicate'` | Its action was already tried higher up with the same params. |
 | `'no-such-action'` | Its action id resolves to nothing. |
 | `'not-asked'` | Below the winner; never asked. |

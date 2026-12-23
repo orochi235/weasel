@@ -84,6 +84,7 @@
 .walk[data-walk='would-fire'] { color: var(--wzl-success); font-weight: var(--wzl-font-weight-bold); }
 .walk[data-walk='declined'],
 .walk[data-walk='empty-handle'],
+.walk[data-walk='wrong-stage'],
 .walk[data-walk='misbound'],
 .walk[data-walk='no-such-action'] { color: var(--wzl-fg); }
 

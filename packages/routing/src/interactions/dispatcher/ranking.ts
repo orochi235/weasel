@@ -188,9 +188,17 @@ export interface Ranking {
   eligible(m: MatchResult): boolean;
 }
 
+/** One candidate a walk came to and what it did with it. */
+export interface WalkedStep {
+  match: MatchResult;
+  step: WalkStep;
+  /** For a `'duplicate'`, the step it repeats: this walk's, or an earlier pass's. */
+  of?: WalkedStep;
+}
+
 export interface Walked {
   /** Survivors of both filters, best first, each with what the walk did. */
-  steps: Array<{ match: MatchResult; step: WalkStep }>;
+  steps: WalkedStep[];
   /** Why the walk ended: a candidate fired (or would), or every candidate was exhausted. */
   stop: 'fired' | 'exhausted';
   /** The candidate that fired, or would. */

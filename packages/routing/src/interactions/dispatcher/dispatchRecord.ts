@@ -94,7 +94,9 @@ export type WalkStep =
   /** An ongoing action's `start()` returned an empty handle, or an
    *  immediate one's `run()` returned `'pass'`. */
   | { kind: 'empty-handle' }
-  /** Predicted records only: an ongoing action bound to a hover, which has no press to own. A hover walks on past it. */
+  /** An action on a carry stage its timing does not run at: an ongoing one's drop, an immediate one's enter or move. */
+  | { kind: 'wrong-stage' }
+  /** An ongoing action bound to a hover, which has no press to own. A hover walks on past it. */
   | { kind: 'misbound' }
   /** Its action was already tried higher up with the same params; each variant is tried at most once. */
   | { kind: 'duplicate' }
