@@ -83,13 +83,21 @@ describe('a bar nested in a bar of the same keys', () => {
     expect(button('outer a')).toHaveFocus();
   });
 
-  it('names the shortcuts of each unit once, and none of the outer bar’s on the inner bar’s controls', () => {
-    const { rerender } = render(<Nested outer={() => {}} inner={() => {}} />);
+  it('names the shortcuts of the bar each control moves a unit of, once, as the inner bar stops and starts reordering', () => {
     const keys = 'Alt+ArrowLeft Alt+ArrowRight';
-    expect(button('outer a')).toHaveAttribute('aria-keyshortcuts', keys);
-    expect(button('inner a')).toHaveAttribute('aria-keyshortcuts', keys);
+    const named = () => ['outer a', 'inner a', 'inner b', 'inner c', 'outer c'].map((name) => button(name).getAttribute('aria-keyshortcuts'));
+    const all = [keys, keys, keys, keys, keys];
+    const { rerender } = render(<Nested outer={() => {}} inner={() => {}} />);
+    expect(named()).toEqual(all);
+    // Any control of an inner bar that reorders nothing moves the outer unit holding it.
     rerender(<Nested outer={() => {}} />);
-    expect(button('inner b')).not.toHaveAttribute('aria-keyshortcuts');
+    expect(named()).toEqual(all);
+    rerender(<Nested outer={() => {}} inner={() => {}} />);
+    expect(named()).toEqual(all);
+    rerender(<Nested inner={() => {}} />);
+    expect(named()).toEqual([null, keys, keys, keys, null]);
+    rerender(<Nested />);
+    expect(named()).toEqual([null, null, null, null, null]);
   });
 
   it('moves the outer unit holding an inner bar that reorders nothing', () => {

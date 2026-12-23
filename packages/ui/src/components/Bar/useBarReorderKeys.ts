@@ -32,6 +32,11 @@ export interface BarReorderKeys {
   announcement: string;
 }
 
+/** What a control's `aria-keyshortcuts` holds of a bar's: the control's own value, the value written over it, and the
+ *  root of the bar that wrote it. Shared by every bar, since a control passes between an outer bar and the one nested
+ *  in it as the nested one stops and starts reordering. */
+const shortcuts = new WeakMap<HTMLElement, { own: string | null; written: string; by: HTMLElement }>();
+
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
 
 function controlsOf(unit: Element): HTMLElement[] {
@@ -71,7 +76,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
   const refocus = useRef<{ container: string; key: string; index: number } | null>(null);
   // Units stop being marked when `onReorder` goes, so the controls named last time are cleared by reference, each back
   // to the shortcuts it named itself.
-  const named = useRef(new Map<HTMLElement, { own: string | null; written: string }>());
+  const named = useRef(new Set<HTMLElement>());
   const enabled = onReorder !== undefined;
 
   useLayoutEffect(() => {
@@ -99,24 +104,28 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
       }
     }
     const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
-    const now = new Map<HTMLElement, { own: string | null; written: string }>();
+    const now = new Set<HTMLElement>();
     if (keys !== null) {
       for (const unit of ownUnits(el)) {
         for (const control of controlsOf(unit)) {
           if (now.has(control) || isEditableTarget(control) || ownUnitAt(el, control) !== unit) continue;
           const current = control.getAttribute('aria-keyshortcuts');
-          const previous = named.current.get(control);
+          const previous = shortcuts.get(control);
           const own = previous && current === previous.written ? previous.own : current;
           const written = own ? `${own} ${keys}` : keys;
           if (current !== written) control.setAttribute('aria-keyshortcuts', written);
-          now.set(control, { own, written });
+          shortcuts.set(control, { own, written, by: el });
+          now.add(control);
         }
       }
     }
-    for (const [control, { own, written }] of named.current) {
-      if (now.has(control) || control.getAttribute('aria-keyshortcuts') !== written) continue;
-      if (own === null) control.removeAttribute('aria-keyshortcuts');
-      else control.setAttribute('aria-keyshortcuts', own);
+    for (const control of named.current) {
+      const last = shortcuts.get(control);
+      if (now.has(control) || last?.by !== el) continue;
+      shortcuts.delete(control);
+      if (control.getAttribute('aria-keyshortcuts') !== last.written) continue;
+      if (last.own === null) control.removeAttribute('aria-keyshortcuts');
+      else control.setAttribute('aria-keyshortcuts', last.own);
     }
     named.current = now;
   });
