@@ -35,7 +35,7 @@ import { foldColor, foldColorInto } from './foldColor';
 import { batchPaint } from './gradient';
 import { bindPattern, bindGradient } from './paintBind';
 import { drawPathFillByKind, drawRibbonOnSide, drawStrokeRibbon } from './pathPaint';
-import { renderPaintToScratch, bindScratchPaint } from './scratchPass';
+import { drawScratchPaint, bindScratchPaint } from './scratchPass';
 import type { ScreenBox } from '../paintedBounds';
 
 /**
@@ -307,19 +307,31 @@ function drawPaintedGlyphs(
   const fill = group.fill!.paint!;
   const m = ctx.state.transform;
   const growth = paintedGrowth.begin(group.quadData, m, devicePxPerCss(ctx), tanItalic, fieldScale);
+  const draw = (bound: ShaderProgram): void => {
+    bound.setTexture('u_atlas', ctx.textureCache.texture(atlasId));
+    bound.set1f('u_synthBold', bold);
+    bound.set2f('u_fieldScale', fieldScale[0], fieldScale[1]);
+    drawPaintedGlyphQuads(ctx, bound, group, dx, dy, mode, tanItalic, growth);
+  };
+  if (kind === 'texture') {
+    drawScratchPaint(ctx, fill, glyphScreenBounds(group, dx, dy, tanItalic, m, growth),
+      (painted) => draw(bindScratchPaint(ctx, prog, painted)));
+    return;
+  }
   let bound: ShaderProgram | null;
   if (kind === 'pattern') {
     bound = bindPattern(ctx, prog, fill as TexturePaint, BATCH_MODEL);
-  } else if (kind === 'gradient') {
-    bound = bindGradient(ctx, prog, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>, BATCH_MODEL);
   } else {
-    const painted = renderPaintToScratch(ctx, fill, glyphScreenBounds(group, dx, dy, tanItalic, m, growth));
-    bound = painted && bindScratchPaint(ctx, prog, painted);
+    bound = bindGradient(ctx, prog, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>, BATCH_MODEL);
   }
-  if (!bound) return;
-  bound.setTexture('u_atlas', ctx.textureCache.texture(atlasId));
-  bound.set1f('u_synthBold', bold);
-  bound.set2f('u_fieldScale', fieldScale[0], fieldScale[1]);
+  if (bound) draw(bound);
+}
+
+function drawPaintedGlyphQuads(
+  ctx: DrawContext, bound: ShaderProgram, group: LaidOutGroup, dx: number, dy: number,
+  mode: number, tanItalic: number, growth: ReturnType<typeof paintedGrowth.begin>,
+): void {
+  const m = ctx.state.transform;
   const stencil = clipTest(ctx.clipDepth);
 
   const batch = ctx.drawBatch;

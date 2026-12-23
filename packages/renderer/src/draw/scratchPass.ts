@@ -1,6 +1,6 @@
 import type { Paint } from '@weasel-js/paint';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
-import type { GpuTexture } from '../gpu/types';
+import type { GpuPassDesc, GpuRect, GpuTexture } from '../gpu/types';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { ScreenBox } from '../paintedBounds';
 import { deviceScaleOf, type DrawContext } from './drawContext';
@@ -36,13 +36,13 @@ interface ScratchPaint {
  * scratch buffer instead of the target. No clip and no scissor apply inside:
  * the glyphs that sample the result are drawn under both.
  *
- * `null` when there is no scratch buffer, the region is empty, or the kind
- * declines the paint — and the glyphs then draw nothing, as the outline tier
- * does for a paint no kind binds.
+ * A region larger than one texture is drawn in disjoint, scissored tiles.
  */
-export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: ScreenBox): ScratchPaint | null {
+export function drawScratchPaint(
+  ctx: DrawContext, fill: Paint, rect: ScreenBox, draw: (paint: ScratchPaint) => void,
+): void {
   const scratch = ctx.paintScratch;
-  if (!scratch || !paintDrawKind(fill.kind)?.bind) return null;
+  if (!scratch || !paintDrawKind(fill.kind)?.bind) return;
   const { x: rx, y: ry } = deviceScaleOf(ctx);
   const deviceW = ctx.deviceWidth ?? Math.round(ctx.widthCss);
   const deviceH = ctx.deviceHeight ?? Math.round(ctx.heightCss);
@@ -51,11 +51,45 @@ export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: Screen
   const win = ctx.renderTarget?.window ?? { x: 0, y: 0, width: deviceW, height: deviceH };
   const px0 = Math.max(win.x, Math.floor(rect.minX * rx));
   const py0 = Math.max(win.y, Math.floor(rect.minY * ry));
+  const px1 = Math.min(win.x + win.width, Math.ceil(rect.maxX * rx));
+  const py1 = Math.min(win.y + win.height, Math.ceil(rect.maxY * ry));
+  if (!(px1 > px0 && py1 > py0)) return;
   const maxSide = ctx.imageCache.maxTextureSide;
-  const pw = Math.min(maxSide, Math.min(win.x + win.width, Math.ceil(rect.maxX * rx)) - px0);
-  const ph = Math.min(maxSide, Math.min(win.y + win.height, Math.ceil(rect.maxY * ry)) - py0);
-  if (!(pw > 0 && ph > 0)) return null;
+  const pass = ctx.renderTarget?.pass ?? ctx.canvasPass;
+  const tiled = px1 - px0 > maxSide || py1 - py0 > maxSide;
+  try {
+    for (let y = py0; y < py1; y += maxSide) {
+      for (let x = px0; x < px1; x += maxSide) {
+        const tile = { x, y, width: Math.min(maxSide, px1 - x), height: Math.min(maxSide, py1 - y) };
+        const drawPass = tiled && pass ? passForTile(pass, win, tile, !!ctx.renderTarget) : pass;
+        if (drawPass === null) continue;
+        const painted = renderPaintTile(ctx, fill, tile, rx, ry, drawPass);
+        if (painted) draw(painted);
+      }
+    }
+  } finally {
+    if (tiled) returnToRenderTarget(ctx);
+  }
+}
 
+function passForTile(pass: GpuPassDesc, win: GpuRect, tile: GpuRect, offscreen: boolean): GpuPassDesc | null {
+  const originX = offscreen ? 0 : pass.viewport.x;
+  const originY = offscreen ? 0 : pass.viewport.y;
+  const x = originX + tile.x - win.x;
+  const y = originY + win.y + win.height - tile.y - tile.height;
+  const scissor = pass.scissor;
+  const left = Math.max(x, scissor?.x ?? x);
+  const bottom = Math.max(y, scissor?.y ?? y);
+  const right = Math.min(x + tile.width, scissor ? scissor.x + scissor.width : Infinity);
+  const top = Math.min(y + tile.height, scissor ? scissor.y + scissor.height : Infinity);
+  if (right <= left || top <= bottom) return null;
+  return { ...pass, clear: undefined, scissor: { x: left, y: bottom, width: right - left, height: top - bottom } };
+}
+
+function renderPaintTile(
+  ctx: DrawContext, fill: Paint, tile: GpuRect, rx: number, ry: number, pass: GpuPassDesc | undefined,
+): ScratchPaint | null {
+  const { x: px0, y: py0, width: pw, height: ph } = tile;
   // The region in screen px, and the two matrices a kind's vertex stage
   // multiplies: the unit quad onto it, and it onto the whole of clip space.
   const x0 = px0 / rx, y0 = py0 / ry, w = pw / rx, h = ph / ry;
@@ -63,7 +97,7 @@ export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: Screen
   const proj = new Float32Array([2 / w, 0, 0, 0, 2 / h, 0, -1 - (2 * x0) / w, -1 - (2 * y0) / h, 1]);
 
   const gpu = ctx.gpu;
-  const target = scratch.acquire(pw, ph);
+  const target = ctx.paintScratch!.acquire(pw, ph);
   gpu.endPass();
   gpu.beginPass({ target: target.target, viewport: { x: 0, y: 0, width: pw, height: ph }, clear: { color: true } });
 
@@ -73,7 +107,8 @@ export function renderPaintToScratch(ctx: DrawContext, fill: Paint, rect: Screen
     drawTriangles(ctx, prog, quad.geometry, UNIT_QUAD.indices.length, UNBLENDED);
   }
 
-  returnToRenderTarget(ctx);
+  gpu.endPass();
+  if (pass) gpu.beginPass(pass);
   if (!prog) return null;
   return {
     texture: target.target.color!,
