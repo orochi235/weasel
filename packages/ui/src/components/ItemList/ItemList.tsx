@@ -286,8 +286,9 @@ function ownTabIndex(row: ItemListRow, hold: ControlHold): number | undefined {
 /** What each row carries of the list's hold: `aria-disabled` and the reason, which a row takes and an option too, the
  *  reason beside the description the row's own props give it. A row its own props disable stays disabled. */
 function rowHold(hold: ControlHold, own?: ItemListRow['rowProps']) {
+  const disabled = own?.['aria-disabled'];
   return {
-    'aria-disabled': hold.focus['aria-disabled'] ?? own?.['aria-disabled'],
+    'aria-disabled': hold.focus['aria-disabled'] ?? (disabled === true || disabled === 'true' || undefined),
     'aria-describedby': describedBy(own?.['aria-describedby'], hold.focus['aria-describedby']),
   };
 }
