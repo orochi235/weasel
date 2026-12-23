@@ -6,6 +6,9 @@ import { registerOutline } from './outline';
 import { createPortAffordance, portScratchOf } from './portAffordance';
 import type { DiagramNodeLike } from './trait';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 interface Rect { x: number; y: number; width: number; height: number; rotation?: number }
 
 const node = (data: unknown, id: string): DiagramNodeLike => ({ id, kind: 'mark', data });
@@ -27,7 +30,7 @@ describe('createPortAffordance', () => {
     const affordance = createPortAffordance<Rect>(() => [
       { node: node({ diagram: {} }, 'a'), pose: box },
     ]);
-    expect(affordance.regions(state).map((r) => r.id)).toEqual(['a:n', 'a:e', 'a:s', 'a:w']);
+    expect(affordance.regions(state, AT_ONE).map((r) => r.id)).toEqual(['a:n', 'a:e', 'a:s', 'a:w']);
   });
 
   it('leaves out the ports showsPort turns away', () => {
@@ -35,7 +38,7 @@ describe('createPortAffordance', () => {
     const regions = createPortAffordance<Rect>(
       () => [{ node: node(trait, 'a'), pose: box }],
       { showsPort: (p) => p.type !== undefined },
-    ).regions(state);
+    ).regions(state, AT_ONE);
     expect(regions.map((r) => r.id)).toEqual(['a:in']);
   });
 
@@ -46,7 +49,7 @@ describe('createPortAffordance', () => {
     const trait = { diagram: { outline: 'parallelogram', ports: [{ id: 'w', at: { u: 0, v: 0.5 } }] } };
     const [region] = createPortAffordance<Rect>(() => [
       { node: node(trait, 'p'), pose: box },
-    ]).regions(state);
+    ]).regions(state, AT_ONE);
     // Lean is a fifth of the width, so the left edge runs (20,0)→(0,40) and
     // crosses the anchor's own row at x = 10.
     expect(region!.shape).toMatchObject({ kind: 'point', x: 10, y: 20 });
@@ -60,7 +63,7 @@ describe('createPortAffordance', () => {
     // The port's x as painting answers it, and the ports a hit test finds at the old place and at the new. The
     // first read after a change answers every port while the index settles, so each check reads twice.
     const once = () => [
-      affordance.regions(state).map((r) => (r.shape as { x: number }).x),
+      affordance.regions(state, AT_ONE).map((r) => (r.shape as { x: number }).x),
       ...[10, 0].map((x) => affordance.regionsAt!(state, x, 20, view).map((r) => r.id)),
     ];
     const at = () => (once(), once());
@@ -80,7 +83,7 @@ describe('createPortAffordance', () => {
     const rotated: Rect = { ...box, rotation: Math.PI / 2 };
     const regions = createPortAffordance<Rect>(() => [
       { node: node({ diagram: {} }, 'a'), pose: rotated },
-    ]).regions(state);
+    ]).regions(state, AT_ONE);
     expect(regions.every((r) => r.targetId === null)).toBe(true);
     const east = regions.find((r) => r.id === 'a:e')!.shape as { x: number; y: number };
     // East midpoint (100, 20) about the center (50, 20) through a quarter turn.
@@ -89,13 +92,13 @@ describe('createPortAffordance', () => {
 
   it('gives an edge no ports', () => {
     const edge = node({ diagram: { from: {}, to: {}, router: 'straight' } }, 'e1');
-    expect(createPortAffordance<Rect>(() => [{ node: edge, pose: box }]).regions(state)).toEqual([]);
+    expect(createPortAffordance<Rect>(() => [{ node: edge, pose: box }]).regions(state, AT_ONE)).toEqual([]);
   });
 
   it('claims a pointer press so a port drag is never a node move', () => {
     const [region] = createPortAffordance<Rect>(() => [
       { node: node({ diagram: {} }, 'a'), pose: box },
-    ]).regions(state);
+    ]).regions(state, AT_ONE);
     expect(region!.strength).toBe('exclusive');
     expect(region!.claimedKinds).toEqual(['pointer']);
   });
@@ -103,7 +106,7 @@ describe('createPortAffordance', () => {
   it('hands the drag the port it started on', () => {
     const [region] = createPortAffordance<Rect>(() => [
       { node: node({ diagram: {} }, 'a'), pose: box },
-    ]).regions(state);
+    ]).regions(state, AT_ONE);
     expect(portScratchOf({ payload: region!.bind().initialScratch })).toMatchObject({
       targetId: 'a', nodeId: 'a', portId: 'n',
     });
@@ -116,7 +119,7 @@ describe('createPortAffordance', () => {
         { node: node({ diagram: {} }, 'b'), pose: box },
       ],
       { shows: (n) => n.id === 'b' },
-    ).regions(state);
+    ).regions(state, AT_ONE);
     expect([...new Set(regions.map((r) => r.id.split(':')[0]))]).toEqual(['b']);
   });
 });
@@ -132,7 +135,7 @@ describe('port paint', () => {
 
   it('paints a port given no fill or stroke in the default look, so it is visible', () => {
     const [square, circle] = [undefined, 'circle' as const].map((shape) =>
-      createPortAffordance<Rect>(paintParticipants, shape === undefined ? {} : { shape }).regions(state)[0]!.paint!);
+      createPortAffordance<Rect>(paintParticipants, shape === undefined ? {} : { shape }).regions(state, AT_ONE)[0]!.paint!);
     expect(square).toMatchObject({ kind: 'square', ...portLookIn(state) });
     if (circle!.kind !== 'custom') throw new Error('expected a custom paint');
     const [cmd] = circle!.draw({ world: { x: 0, y: 20 }, local: { kind: 'point', x: 0, y: 20 }, view: { x: 0, y: 0, scale: { x: 1, y: 1 } } } as never) as { fill?: unknown }[];
@@ -141,13 +144,13 @@ describe('port paint', () => {
 
   it('paints only the stroke it is given when it is given no fill', () => {
     const stroke = { paint: { color: '#f00' }, width: 2 };
-    const [region] = createPortAffordance<Rect>(paintParticipants, { stroke }).regions(state);
+    const [region] = createPortAffordance<Rect>(paintParticipants, { stroke }).regions(state, AT_ONE);
     expect(region!.paint).toEqual({ kind: 'square', sizePx: 7, stroke });
   });
 
   it('asks the fill function once per port and paints what it answers', () => {
     const fill = (port: { type?: string }) => ({ paint: { color: port.type === 'image' ? '#00f' : '#fa0' } });
-    const regions = createPortAffordance<Rect>(paintParticipants, { fill }).regions(state);
+    const regions = createPortAffordance<Rect>(paintParticipants, { fill }).regions(state, AT_ONE);
     expect(regions.map((r) => r.paint)).toEqual([
       { kind: 'square', sizePx: 7, fill: { paint: { color: '#00f' } } },
       { kind: 'square', sizePx: 7, fill: { paint: { color: '#fa0' } } },
@@ -159,15 +162,15 @@ describe('port paint', () => {
     const participants = Object.assign(() => paintParticipants(), { generation: () => [1] });
     const fill = () => ({ paint: { color: mode === 'light' ? '#000' : '#fff' } });
     const affordance = createPortAffordance<Rect>(participants, { fill });
-    expect(affordance.regions(state)[0]!.paint).toMatchObject({ fill: { paint: { color: '#000' } } });
+    expect(affordance.regions(state, AT_ONE)[0]!.paint).toMatchObject({ fill: { paint: { color: '#000' } } });
     mode = 'dark';
-    expect(affordance.regions(state)[0]!.paint).toMatchObject({ fill: { paint: { color: '#fff' } } });
+    expect(affordance.regions(state, AT_ONE)[0]!.paint).toMatchObject({ fill: { paint: { color: '#fff' } } });
     const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     expect(affordance.regionsAt!(state, 0, 20, view)[0]!.paint).toMatchObject({ fill: { paint: { color: '#fff' } } });
   });
 
   it('paints a circle as one path centered on the port in screen pixels', () => {
-    const [region] = createPortAffordance<Rect>(paintParticipants, { shape: 'circle', sizePx: 8 }).regions(state);
+    const [region] = createPortAffordance<Rect>(paintParticipants, { shape: 'circle', sizePx: 8 }).regions(state, AT_ONE);
     const paint = region!.paint!;
     expect(paint.kind).toBe('custom');
     if (paint.kind !== 'custom') return;

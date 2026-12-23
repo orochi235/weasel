@@ -10,6 +10,9 @@ import { commitLaneResizeToScene, createAddLaneAction, createLaneResizeAction, c
 import { diagramCanDropInto } from './canDropInto';
 import { createLaneAffordance, LANE_AFFORDANCE_KIND, LANE_LAYER_ID, laneScratchOf, type LaneScratch } from './laneBoundaryLayer';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 function pool(opts: { composition?: PoseComposition<RectPose>; at?: Vec2 } = {}) {
   const scene = createScene<Record<string, unknown>, 'main', RectPose>({
     systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), ...(opts.composition ? { composition: opts.composition } : {}),
@@ -41,7 +44,7 @@ describe('laneScratchOf', () => {
 describe('lane affordances', () => {
   it('offer a boundary after each lane and an add-lane button per pool', () => {
     const { scene, poolId, first, second } = pool();
-    const regions = createLaneAffordance(scene as never).regions({} as never);
+    const regions = createLaneAffordance(scene as never).regions({} as never, AT_ONE);
     expect(regions.map((r) => r.id)).toEqual([`${first}:boundary`, `${second}:boundary`, `${poolId}:add-lane`]);
   });
 });
@@ -50,7 +53,7 @@ describe('lane affordances on a turned pool', () => {
   it('draw the boundary and the add-lane button where the turned pool draws them', () => {
     const { scene, poolId, first } = pool();
     scene.setPose(poolId as NodeId, { ...(pose(scene, poolId) as RectPose), rotation: Math.PI / 2 });
-    const regions = createLaneAffordance(scene as never).regions({} as never);
+    const regions = createLaneAffordance(scene as never).regions({} as never, AT_ONE);
     const boundary = regions.find((r) => r.id === `${first}:boundary`)!.shape as unknown as { path: never };
     const b = boundsOfPath(boundary.path);
     // The first lane's far edge, y 120 from x 32 to 480, turned a quarter about the pool's center (240, 120).
@@ -120,7 +123,7 @@ describe('the lane resize action', () => {
       const h = pool();
       const id = { first: h.first, second: h.second, firstTitle: `${h.first}/title`, poolTitle: `${h.poolId}/title` }[lock];
       h.scene.setLocked(id as NodeId, true);
-      const regions = createLaneAffordance(h.scene as never).regions({} as never).map((r) => r.id);
+      const regions = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id);
       expect(regions).not.toContain(`${h.first}:boundary`);
       const entries = h.scene.historyIndex();
       expect(resize(h, { x: 200, y: 150 })).toEqual({});
@@ -131,14 +134,14 @@ describe('the lane resize action', () => {
   it('offers no boundary, and hands the drag on, where the resize would move a locked member of a later lane', () => {
     const h = pool();
     h.scene.setLocked('m' as NodeId, true);
-    expect(createLaneAffordance(h.scene as never).regions({} as never).map((r) => r.id)).not.toContain(`${h.first}:boundary`);
+    expect(createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id)).not.toContain(`${h.first}:boundary`);
     expect(resize(h, { x: 200, y: 150 })).toEqual({});
   });
 
   it('offers no boundary after a hidden lane, and takes no drag on one', () => {
     const h = pool();
     h.scene.setHidden(h.first as NodeId, true);
-    const regions = createLaneAffordance(h.scene as never).regions({} as never).map((r) => r.id);
+    const regions = createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id);
     expect(regions).not.toContain(`${h.first}:boundary`);
     expect(regions).toContain(`${h.second}:boundary`);
     expect(resize(h, { x: 200, y: 150 })).toEqual({});
@@ -321,7 +324,7 @@ describe('the add-lane action', () => {
   it('offers no button, and passes the press on, where the lane would grow a locked title', () => {
     const h = pool();
     h.scene.setLocked(`${h.poolId}/title` as NodeId, true);
-    expect(createLaneAffordance(h.scene as never).regions({} as never).map((r) => r.id)).not.toContain(`${h.poolId}:add-lane`);
+    expect(createLaneAffordance(h.scene as never).regions({} as never, AT_ONE).map((r) => r.id)).not.toContain(`${h.poolId}:add-lane`);
     const action = createAddLaneAction({ scene: h.scene as never });
     const affordance = { payload: { targetId: h.poolId, poolId: h.poolId } satisfies LaneScratch };
     const run = () => (action.invoker as ImmediateInvoker).run({ scene: h.scene } as never, { world: { x: 0, y: 0 }, affordance } as never);

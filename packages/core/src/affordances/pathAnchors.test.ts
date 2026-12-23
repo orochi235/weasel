@@ -5,10 +5,13 @@ import { pathFromD } from '@weasel-js/geom';
 import type { ChromeState } from 'core/selection/chromeState';
 import { createPathAnchorAffordances, type AnchorState } from './pathAnchors';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 const LINE = pathFromD('M0 0 L100 0');
 const regionIds = (editingId: string | null, selection: string[]) => {
   const [, , anchors] = createPathAnchorAffordances(() => ({ editingId, getPose: (id) => (id === 'p' ? LINE : null) }));
-  return anchors!.regions({ selection } as unknown as ChromeState).map((r) => r.id);
+  return anchors!.regions({ selection } as unknown as ChromeState, AT_ONE).map((r) => r.id);
 };
 
 describe('createPathAnchorAffordances', () => {
@@ -33,8 +36,8 @@ describe('extension parts', () => {
     // @ts-expect-error: extensions need getNode to answer their parts' target.
     const state: AnchorState = { editingId: 'p', getPose: () => LINE, extensions: [ext] };
     const [, parts] = createPathAnchorAffordances(() => state);
-    parts!.regions({ selection: [] } as unknown as ChromeState);
-    parts!.regions({ selection: [] } as unknown as ChromeState);
+    parts!.regions({ selection: [] } as unknown as ChromeState, AT_ONE);
+    parts!.regions({ selection: [] } as unknown as ChromeState, AT_ONE);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]![0])).toContain('getNode');
     warn.mockRestore();
@@ -44,6 +47,6 @@ describe('extension parts', () => {
     const [, parts] = createPathAnchorAffordances(() => ({
       editingId: 'p', getPose: () => LINE, getNode: () => ({ pose: LINE, data: {} }), extensions: [ext],
     }));
-    expect(parts!.regions({ selection: [] } as unknown as ChromeState).map((r) => r.id)).toEqual(['p:probe:0']);
+    expect(parts!.regions({ selection: [] } as unknown as ChromeState, AT_ONE).map((r) => r.id)).toEqual(['p:probe:0']);
   });
 });

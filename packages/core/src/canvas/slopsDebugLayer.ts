@@ -12,7 +12,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import type { Affordance } from 'affordances/types';
-import { pointRegionLive, pointRegionScreenQuad, transformOf } from 'affordances/hitAffordanceRegions';
+import { pointRegionLive, pointRegionScreenQuad, regionShown, transformOf } from 'affordances/hitAffordanceRegions';
 import { PATH_L, PATH_M, PATH_Z, viewWorldToScreen } from '@weasel-js/geom';
 import { chromeStateFrom, isVisibleFrom } from './drawEnvelope';
 
@@ -47,7 +47,8 @@ export function createSlopsDebugLayer(
       const out: DrawCommand[] = [];
       for (const a of opts.getAffordances()) {
         if (isVisible && !isVisible(a.id)) continue;
-        for (const region of a.regions(chrome)) {
+        for (const region of a.regions(chrome, view)) {
+          if (!regionShown(region, isVisible)) continue;
           if (region.shape.kind !== 'point') continue;
           const xf = transformOf(chrome, region.targetId);
           if (!pointRegionLive(region.shape, xf, view)) continue;

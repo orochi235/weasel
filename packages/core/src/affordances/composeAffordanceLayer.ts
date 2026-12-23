@@ -65,7 +65,7 @@ export function composeAffordanceLayer(
       const t = viewToTransform(view);
       for (const a of affordances) {
         if (isVisible && !isVisible(a.id)) continue;
-        for (const region of a.regions(state)) {
+        for (const region of a.regions(state, view)) {
           if (!regionShown(region, isVisible)) continue;
           const xf = transformOf(state, region.targetId);
           if (region.shape.kind === 'point' && !pointRegionLive(region.shape, xf, view)) continue;

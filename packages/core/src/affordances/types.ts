@@ -17,8 +17,9 @@ export interface Affordance {
   id: string;
 
   /** This affordance's interactive regions. Each lives in some target id's local frame (or
-   *  the world frame when `targetId` is `null`). `[]` means no chrome for this state. */
-  regions(state: ChromeState): readonly AffordanceRegion[];
+   *  the world frame when `targetId` is `null`). `[]` means no chrome for this state. `view` is
+   *  the one being painted or pressed, for regions left out by their distance on screen. */
+  regions(state: ChromeState, view: View): readonly AffordanceRegion[];
 
   /** The regions a press at world `(wx, wy)` can hit, in the order `regions` lists them: a hit
    *  test reads these in place of `regions`, so one that leaves out a region the point is in

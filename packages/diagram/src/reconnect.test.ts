@@ -7,6 +7,9 @@ import { routeStateOf } from './waypointLayer';
 import type { GraphNodeLike } from './graph';
 import type { LayoutFrame } from './layoutFrame';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 interface Rect { x: number; y: number; width: number; height: number }
 
 const shape = (id: string, x: number, y: number) => ({
@@ -324,7 +327,7 @@ describe('the edge-end affordance', () => {
   };
 
   it('puts a handle on each end of a selected edge, carrying the edge and the end', () => {
-    const regions = createEdgeEndAffordance(PARTICIPANTS, () => ['ab']).regions(state as never);
+    const regions = createEdgeEndAffordance(PARTICIPANTS, () => ['ab']).regions(state as never, AT_ONE);
     expect(regions.map((r) => r.shape)).toMatchObject([
       { kind: 'point', x: 100, y: 20 },
       { kind: 'point', x: 300, y: 20 },
@@ -336,7 +339,7 @@ describe('the edge-end affordance', () => {
   });
 
   it('puts no handles on an edge that is not selected', () => {
-    expect(createEdgeEndAffordance(PARTICIPANTS, () => []).regions(state as never)).toEqual([]);
+    expect(createEdgeEndAffordance(PARTICIPANTS, () => []).regions(state as never, AT_ONE)).toEqual([]);
   });
 
   it('comes with a contribution that binds the drag to the reconnect action', () => {

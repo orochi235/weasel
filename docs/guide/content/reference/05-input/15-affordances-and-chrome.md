@@ -40,7 +40,7 @@ selection as state, [§3.16](../03-the-scene/16-selection.md). The resize and ro
 | Field | Shape | Role |
 |---|---|---|
 | `id` | `string` | Required. Its chrome id: chrome-caps gates every region it returns by it. |
-| `regions` | `(state: ChromeState) => readonly AffordanceRegion[]` | Required. Its regions for this state; `[]` draws nothing. |
+| `regions` | `(state: ChromeState, view: View) => readonly AffordanceRegion[]` | Required. Its regions for this state; `[]` draws nothing. `view` is the one being painted or pressed, for regions left out by their distance on screen. |
 | `regionsAt` | `(state, wx, wy, view) => readonly AffordanceRegion[]` | Optional. The regions a press at world `(wx, wy)` can hit, in `regions`' order; a hit test reads these in place of `regions`. For an affordance with many regions, narrowed by an index. |
 | `decorate` | `(state, view) => DrawCommand[]` | Optional. Paint only, run after the affordance's regions; for a decoration outside any one target's frame. |
 

@@ -6,6 +6,9 @@ import type { XyChartData } from '../xychart/types';
 import { createPlotDragAction } from './dragAction';
 import { createPlotHandleAffordance, createPlotHandleLayer, plotHandles, plotHandleScratchOf, plotOrigin } from './handleLayer';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const DATA: XyChartData = {
   kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, y: { min: 0, max: 10 }, series: [{ kind: 'bar', values: [4, 6] }],
@@ -107,7 +110,7 @@ describe('the handle layer\'s regions', () => {
     const at = affordance.regionsAt!({} as never, handle.at.x, handle.at.y + 2, view as never);
     expect(at.map((r) => r.id)).toEqual(['p/bar:0:1']);
     expect(affordance.regionsAt!({} as never, -500, -500, view as never)).toEqual([]);
-    expect(affordance.regions({} as never).length).toBe(handles.length);
+    expect(affordance.regions({} as never, AT_ONE).length).toBe(handles.length);
   });
 });
 
@@ -172,5 +175,5 @@ it.each(['first child', 'pressed mark', 'mark layer'])('offers handles according
   const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const visible = hidden === 'first child';
   expect(regionsAt!(state, handle.at.x, handle.at.y, view).some((r) => r.id === handle.markId)).toBe(visible);
-  expect(regions(state).some((r) => r.id === handle.markId)).toBe(visible);
+  expect(regions(state, AT_ONE).some((r) => r.id === handle.markId)).toBe(visible);
 });

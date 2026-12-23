@@ -6,6 +6,9 @@ import type { ChromeState } from '@weasel-js/core';
 import { asNodeId } from '@weasel-js/core/engine';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
 
+/** A view at scale 1, for an affordance asked directly. */
+const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+
 const NO_MOD = { alt: false, shift: false, meta: false, ctrl: false };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 400, height: 400 };
@@ -30,12 +33,12 @@ describe('createRotationAffordance', () => {
     const state: ChromeState = {
       selection: [], multiActive: false, boundsOf: () => null, unionBounds: null, modifiers: NO_MOD,
     };
-    expect(aff.regions(state)).toEqual([]);
+    expect(aff.regions(state, AT_ONE)).toEqual([]);
   });
 
   it('emits one annulus region for a single selection', () => {
     const aff = createRotationAffordance();
-    const regions = aff.regions(stateWithSingle());
+    const regions = aff.regions(stateWithSingle(), AT_ONE);
     expect(regions).toHaveLength(1);
     expect(regions[0]!.shape.kind).toBe('annulus');
     expect(regions[0]!.targetId).toBe('a');
@@ -54,7 +57,7 @@ describe('createRotationAffordance', () => {
       unionBounds: null,
       modifiers: NO_MOD,
     };
-    const r = aff.regions(state)[0]!;
+    const r = aff.regions(state, AT_ONE)[0]!;
     const s = r.shape as Extract<typeof r.shape, { kind: 'annulus' }>;
     expect(s.rx).toBeCloseTo(200 * Math.SQRT2, 4);
     expect(s.ry).toBeCloseTo(200 * Math.SQRT2, 4);
@@ -74,7 +77,7 @@ describe('createRotationAffordance', () => {
       unionBounds: null,
       modifiers: NO_MOD,
     };
-    const r = aff.regions(state)[0]!;
+    const r = aff.regions(state, AT_ONE)[0]!;
     const s = r.shape as Extract<typeof r.shape, { kind: 'annulus' }>;
     expect(s.rx).toBeCloseTo(10 * Math.SQRT2, 4);
     expect(s.minBandPx).toBe(24);
@@ -93,7 +96,7 @@ describe('createRotationAffordance', () => {
       unionBounds: null,
       modifiers: NO_MOD,
     };
-    const s = aff.regions(state)[0]!.shape as Extract<
+    const s = aff.regions(state, AT_ONE)[0]!.shape as Extract<
       ReturnType<typeof aff.regions>[number]['shape'], { kind: 'annulus' }
     >;
     const zoomed = { ...VIEW, scale: { x: 2, y: 2 } };
@@ -135,7 +138,7 @@ describe('createRotationAffordance', () => {
       unionBounds: { x: 10, y: 20, width: 80, height: 60 },
       modifiers: NO_MOD,
     };
-    const regions = aff.regions(state);
+    const regions = aff.regions(state, AT_ONE);
     expect(regions).toHaveLength(1);
     expect(regions[0]!.targetId).toBe(MULTI_RESIZE_TARGET_ID);
     const s = regions[0]!.shape as Extract<typeof regions[0]['shape'], { kind: 'annulus' }>;
@@ -157,7 +160,7 @@ describe('createRotationAffordance', () => {
       modifiers: NO_MOD,
       canRotate: () => false,
     };
-    expect(aff.regions(state)).toEqual([]);
+    expect(aff.regions(state, AT_ONE)).toEqual([]);
   });
 
   it('emits no region when any multi-selection member cannot rotate', () => {
@@ -170,7 +173,7 @@ describe('createRotationAffordance', () => {
       modifiers: NO_MOD,
       canRotate: (id) => id !== 'b',
     };
-    expect(aff.regions(state)).toEqual([]);
+    expect(aff.regions(state, AT_ONE)).toEqual([]);
   });
 
   it('hitTest applies bounds rotation', () => {
@@ -187,7 +190,7 @@ describe('createRotationAffordance', () => {
 
 describe('rotation-handle cursor', () => {
   const regionOf = (state: ChromeState, opts = {}) =>
-    createRotationAffordance(opts).regions(state)[0];
+    createRotationAffordance(opts).regions(state, AT_ONE)[0];
   /** The cursor over world point (x, y), with the AABB (0,0,100,100) centered on (50, 50). */
   const cursorAt = (state: ChromeState, x: number, y: number, view = VIEW) => {
     const cursor = regionOf(state).cursor;
