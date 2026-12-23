@@ -188,7 +188,10 @@ function resolves(core: PointerDispatchCore, press: PressSample, button: Pointer
 
 /** The recognizer a pointer channel feeds: dispatching through `core` in `touch`'s view, timed by `clock`, its thresholds
  *  read from the kit settings at each use. */
-function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, clock: RecognizerClock, touch: ReturnType<typeof touchView>) {
+function createRecognizer(
+  core: PointerDispatchCore, opts: PointerInputOptions, clock: RecognizerClock, touch: ReturnType<typeof touchView>,
+  doubleClickObserved: () => void,
+) {
   return createPointerRecognizer({
     sink: { dispatch: touch.dispatch, multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) },
     clock,
@@ -202,7 +205,12 @@ function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, 
     clicks: opts.clicks,
     observer: {
       click: (world) => { opts.onClick()?.(world); },
-      doubleClick: (world) => { opts.onDoubleClick()?.(world); },
+      doubleClick: (world) => {
+        const observer = opts.onDoubleClick();
+        if (!observer) return;
+        doubleClickObserved();
+        observer(world);
+      },
       holdChanged: holdPublisher(core, opts.longPress),
       longPress: () => {
         if (opts.longPress()?.haptics === false) return;
@@ -298,12 +306,12 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const lastSample = new Map<number, PointerSample>();
   const claims = pressClaims(canvas, () => opts.kitSettings().get('gestures.dragPx'), opts.firm);
   const drop = (id: number): void => { sessions.delete(id); lastSample.delete(id); claims.drop(id); };
-  const doubles = nativeDoubleClicks(() => opts.onDoubleClick() !== undefined);
+  const doubles = nativeDoubleClicks();
   const hold = holdClock(core);
   const menus = nativeMenus();
 
   const touch = touchView(core);
-  const recognizer = createRecognizer(core, opts, hold.clock, touch);
+  const recognizer = createRecognizer(core, opts, hold.clock, touch, doubles.observed);
 
   const onMove = (e: PointerEvent): void => {
     const session = sessions.get(e.pointerId);
