@@ -7187,3 +7187,6 @@ Calls the lanes made without a ruling:
   does, and holds only those still due once the function settles. Documenting that a function must not await a frame was
   the alternative (`react.hooks~b1` D57). When a held frame throws after `act` itself failed, the frame's error is logged
   and `act`'s is the one thrown (D64).
+- 2026-12-23 (the ruling's direction, built by the fixer): a value handed to a `stubMatchMedia` setter from inside a
+  `change` listener takes effect once every list has heard the running change, as a browser reports it in a later update
+  (D58, D65).

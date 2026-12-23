@@ -142,7 +142,7 @@ consumer copies what it needs.
 | `abandonRender` | `renderThenAbandon(a, b, view)`, `Hang` | Commit `view(a)`, then start a transition to `view(b)` that suspends for good, so React renders `b` and throws it away. Whatever `b` left behind is the bug. |
 | `leakProbe` | `installLeakProbe()`, `grownSince(before, after)`, `LEAK_KINDS` | Count what a tree registers with something that outlives it: listeners, timeouts, intervals, frames, observers, and media-query listeners. `LeakProbe` is `{ live(), flush(rounds?), restore() }`. |
 | `domResidue` | `domResidue()` | What an unmount can leave on the document, as a value to compare before and after. |
-| `stubMatchMedia` | `stubMatchMedia(initial, matches)`, `stubColorScheme(scheme)`, `stubReducedMotion(reduce)` | Stub the global `matchMedia` through `vi.stubGlobal`; the answer is a setter that fires `change` on every list handed out. Undo with `vi.unstubAllGlobals()`. |
+| `stubMatchMedia` | `stubMatchMedia(initial, matches)`, `stubColorScheme(scheme)`, `stubReducedMotion(reduce)` | Stub the global `matchMedia` through `vi.stubGlobal`; the answer is a setter that fires `change` on every list whose answer changed; a value set from inside a listener takes effect after that change is delivered. Undo with `vi.unstubAllGlobals()`. |
 | `baselineOf` | `baselineOf(el)` | Where an element's first text sits. Only a real browser lays text out. |
 
 Every import is `@weasel-js/react/testing/<name>`.
