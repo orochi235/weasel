@@ -339,13 +339,16 @@ is up to seven nested rounded rects whose overlap builds the falloff.
 ## Culling
 
 ```ts
-cullDrawCommands(cmds: DrawCommand[], transform: GlMat3, rect: Rect, dpr: number): DrawCommand[]
+cullDrawCommands(cmds: DrawCommand[], transform: GlMat3, rect: Rect, dpr: number, lookup?: ProgramLookup): DrawCommand[]
 ```
 
 Returns `cmds` without the commands that cannot put a pixel inside `rect`. `transform` maps the commands'
 space to screen space (`viewToMat3(view)` for a world-space list) and `dpr` is device pixels per screen pixel.
 It returns `cmds` itself when nothing was dropped.
 
+- **Without `lookup` a custom shader reaches anywhere.** Only a renderer knows which source it draws a program
+  from while a replacement compiles or after one failed, so a group with `effects` or `retain` holding a shader
+  is kept unless its own clip is off `rect`.
 - **It is conservative.** A command goes only when a bound enclosing everything it can paint misses `rect`,
   grown by 1 screen pixel for antialiasing. A path is bounded by its control hull plus the farthest its stroke
   reaches, miter spikes, square caps, and marker heads included; an image, tile, or sprite run by its quads; a
