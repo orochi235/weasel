@@ -107,7 +107,7 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
 | `transform` | `GlMat3` | identity | Maps the children into the parent's space. |
 | `alpha` | `number` | 1 | Multiplies every child's alpha. |
 | `colorMatrix` | `number[]` | identity | A 4×5 matrix, row-major, 20 numbers: `out = M₄ₓ₄ · in + bias`, on straight RGBA in 0..1. |
-| `clip` | `Path` | none | The children paint only inside it. |
+| `clip` | `Path` | none | The children paint only inside it. On a group with `effects`, `isolate`, or its own `composite`, it cuts the finished surface instead. |
 | `effects` | `readonly Effect[]` | none | Full-screen passes over this group's own pixels, in order, before it is composited. |
 | `isolate` | `boolean` | `false` | Draw the children into a buffer of their own and composite it once. |
 | `composite` | `CompositeOp | BlendFactors` | `'source-over'` | How the group's finished surface joins what is already drawn. |
@@ -118,7 +118,9 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
   and the renderer throws past the seventh level.
 - **`effects` make a render-target boundary.** The children draw into a buffer of their own, each effect
   reads the previous one's output, and the result is composited back under the group's `transform`,
-  `alpha`, `colorMatrix`, and the clip around it. A blur there blurs this group and nothing around it. An
+  `alpha`, `colorMatrix`, its own `clip`, and the clip around it. A blur there blurs this group and nothing
+  around it, and reads what the children painted outside the group's `clip`, as a CSS filter runs before
+  `clip-path`; to hide that from it, put the clip on a child group. An
   empty or absent list allocates nothing. An effect is a `program` handle, optional `uniforms`, and a
   `reach` in device pixels; registering one is §4.2.
 - **`isolate` changes what `alpha` and `colorMatrix` mean.** They apply to the finished surface, so

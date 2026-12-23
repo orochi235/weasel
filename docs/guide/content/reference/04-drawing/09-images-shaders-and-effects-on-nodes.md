@@ -220,7 +220,8 @@ A group's `effects` run full-screen passes over the group's own pixels before it
 
 **How a group runs them.** The children draw into a pooled offscreen buffer, each pass reads the previous
 one's output, and the last is composited back under the group's `transform`, `alpha`, `colorMatrix`, and
-`composite`, inside the clip that encloses it.
+`composite`, inside the group's own `clip` and the clip that encloses it. An effect so reads what the children
+painted outside the group's `clip`; a clip on a child group hides it.
 
 - **The buffer covers what the group paints grown by `effectsReach`,** within the target it joins grown by as
   much. Content past the edge of the drawing buffer inside that reach is drawn, so a blur near the edge reads
