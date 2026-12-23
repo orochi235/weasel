@@ -7033,3 +7033,9 @@ Calls the lanes made without a ruling:
   alternative (`modes~b1` D11).
 - 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
   entry is, where it had done nothing unless the branch started there (`modes~b1` D25).
+## Audit scour fix 1198 (2026-12-23): `UnitField`
+
+- 2026-12-23 (the fixer's call): a `UnitField` step is available when it lands on another value than it starts from, and
+  a field showing nothing starts from no value, so any landing is a step: with `minValue={0}`, ArrowDown, the wheel, and
+  Decrease all commit 0 there. A step with nowhere to go is refused by all three, and text typed stays for blur or
+  Escape. Refusing 0 from an empty field, as the wheel and the button did, was the alternative.

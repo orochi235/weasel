@@ -246,8 +246,8 @@ function UnitFieldBody({
           spin={latestSpin}
           spent={latestSpent}
           disabled={disabled}
-          atMax={typing.spent('ArrowUp')}
-          atMin={typing.spent('ArrowDown')}
+          atMax={typing.atMax}
+          atMin={typing.atMin}
           naming={{
             locale: locale.locale,
             fieldLabel: field['aria-label'] ?? '',

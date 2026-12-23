@@ -1,10 +1,8 @@
 import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { imeKey, type Edit } from '@weasel-js/ui-input';
-import { canSpin, clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
 import { useControlEdits } from '../../useControlEdits';
 import { useIdleSettle } from '../../useIdleSettle';
-
-export type Bounds = Parameters<typeof clampToBounds>[1];
+import { idleValue, offsetIn, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
 
 /** What a field's text commits through. */
 export interface TypingCallbacks {
@@ -22,20 +20,6 @@ interface Typing {
 }
 
 const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b));
-
-/** Whether the field can hold `n`: a finite number, or an infinity an endless end stands for. */
-const holds = (n: number, endless: Endless | undefined): boolean => Number.isFinite(n) || endlessAllows(endless, n);
-
-/** A typed `n` held to `bounds`, or NaN where even that is no value the field can hold: an infinity no bound clamps. */
-function settled(n: number, bounds: Bounds): number {
-  const next = clampToBounds(n, bounds);
-  return holds(next, bounds.endless) ? next : Number.NaN;
-}
-
-/** What a step starts from: the text as typed where it reads as a value the field can hold, else the value. */
-function stepStart(typed: number, value: number, endless: Endless | undefined): number {
-  return holds(typed, endless) ? typed : holds(value, endless) ? value : 0;
-}
 
 /**
  * The text a person is typing into a number field, from first keystroke to commit: the draft, what each
@@ -89,42 +73,33 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   useEffect(() => {
     stepped.current = null;
   });
-  const from = (carry = false): number => {
-    const typed = live.current;
-    const at = (carry ? stepped.current : null) ?? value;
-    return stepStart(typed === null ? at : read(typed), at, bounds.endless);
-  };
-  /** What `key` moves each of a mixed field's values by, while no typed value stands for them all: none for Home
-   *  and End, which go to a bound, or for a field with no `onOffset` to send it to. */
-  const offsetStep = (key: string): number | null =>
-    mixed && onOffset && (live.current === null || !holds(read(live.current), bounds.endless)) ? spinKey(key, 0, { step: bounds.step }) : null;
+  /** The step `key` takes from `text` in the field, or from `at` with none that reads: null where there is none. */
+  const step = (key: string, text: string | null, at: number): FieldStep | null =>
+    disabled ? null : stepFor(key, text === null ? Number.NaN : read(text), at, bounds, mixed && onOffset !== undefined);
+  const next = (key: string, carry: boolean): FieldStep | null =>
+    step(key, live.current, (carry ? stepped.current : null) ?? value);
   /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
   const spin = (key: string, carry = false): boolean => {
-    const by = disabled ? null : offsetStep(key);
-    if (by !== null && onOffset) {
-      idle.stop();
-      setDraft(null);
-      typing.current?.edit?.cancel();
-      typing.current = null;
-      onOffset(by);
-      return true;
-    }
-    const next = disabled ? null : spinKey(key, from(carry), bounds);
-    if (next === null) return false;
+    const take = next(key, carry);
+    if (take === null) return false;
     const ahead = carry ? stepped.current : null;
     const { edit, at } = typing.current ?? { edit: null, at: ahead ?? value };
-    stepped.current = next;
     idle.stop();
     setDraft(null);
     typing.current = null;
-    if (edit?.open) edit.commit(next);
+    if ('by' in take) {
+      edit?.cancel();
+      onOffset?.(take.by);
+      return true;
+    }
+    stepped.current = take.to;
+    if (edit?.open) edit.commit(take.to);
     // A step from one not yet rendered is a change though it comes back to the value the caller still shows.
-    else if (next !== at) begin(ahead !== null)?.commit(next);
+    else if (take.to !== at) begin(ahead !== null)?.commit(take.to);
     return true;
   };
   /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
-  const spent = (key: string, carry = false): boolean =>
-    disabled || (offsetStep(key) === null && !canSpin(key, from(carry), bounds));
+  const spent = (key: string, carry = false): boolean => next(key, carry) === null;
 
   const type = (typed: string) => {
     setDraft(typed);
@@ -168,7 +143,11 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   useLayoutEffect(() => {
     settleNow.current = settle;
   });
-  return { draft, spin, spent, type, focus, leave, settle, key };
+  return {
+    draft, spin, spent, type, focus, leave, settle, key,
+    atMax: step('ArrowUp', draft, value) === null,
+    atMin: step('ArrowDown', draft, value) === null,
+  };
 }
 
 /** Enter commits, Escape cancels, and an unmodified arrow steps; an input method's keys, and a step key
@@ -183,21 +162,4 @@ function fieldKey(e: KeyboardEvent<HTMLInputElement>, canceled: RefObject<boolea
   } else if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) && spin(e.key)) {
     e.preventDefault();
   }
-}
-
-/** What a pause in typing commits: a value `typed` reads as inside `bounds`, and never an offset, so a pause
- *  neither applies one twice nor clamps or reformats the text under the caret. */
-function idleValue(typed: string | null, read: (text: string) => number, bounds: Bounds): number | null {
-  if (typed === null || typed.trim() === '' || offsetIn(typed, read) !== null) return null;
-  const n = read(typed);
-  return Number.isNaN(n) || settled(n, bounds) !== n ? null : n;
-}
-
-/** What `typed` offsets by when it reads as `+=` or `-=` and a number: NaN
- *  when the number does not read, and null for text that is no offset. */
-function offsetIn(typed: string, read: (text: string) => number): number | null {
-  const m = /^\s*([+-])=\s*(.*)$/.exec(typed);
-  if (!m) return null;
-  const n = read(m[2]);
-  return m[1] === '-' ? -n : n;
 }
