@@ -2,9 +2,11 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'rea
 import { maxOf } from '@weasel-js/geom';
 import s from './Slider.module.css';
 import { GAP, staggerRows } from './staggerRows';
-import { watchResize } from '@weasel-js/react';
+import { useResizeWatch } from './useResizeWatch';
 
 export interface Readout {
+  /** Its thumb's key, so its content keeps its state while its thumb is there. */
+  key: string;
   /** Where along the track its thumb sits, 0–1. */
   fraction: number;
   content: ReactNode;
@@ -43,22 +45,23 @@ export function ReadoutsBelow({ readouts, place }: { readouts: readonly Readout[
 
   // The row, for its width, and each readout, which can resize alone: a font loading, a custom readout's content.
   // Restaggered a frame later: the row's new height, written inside the observer, would be a ResizeObserver loop.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a readout added or removed is a child to watch or drop
-  useLayoutEffect(() => {
+  const cancelDue = useRef<(() => void) | null>(null);
+  useResizeWatch(() => (ref.current ? [ref.current, ...ref.current.children] : []), () => {
     const row = ref.current;
     const view = row?.ownerDocument.defaultView;
-    if (!row || !view) return;
-    let due = 0;
-    const stop = watchResize([row, ...row.children], () => {
-      if (!due) due = view.requestAnimationFrame(() => { due = 0; stagger(row); });
-    });
-    return () => { stop(); view.cancelAnimationFrame(due); };
-  }, [readouts.length]);
+    if (!row || !view || cancelDue.current) return;
+    const due = view.requestAnimationFrame(() => { cancelDue.current = null; stagger(row); });
+    cancelDue.current = () => view.cancelAnimationFrame(due);
+  });
+  useLayoutEffect(() => () => {
+    cancelDue.current?.();
+    cancelDue.current = null;
+  }, []);
 
   return (
     <div ref={ref} className={s.readoutsBelow}>
-      {readouts.map((r, i) => (
-        <span key={i} data-readout="below" className={s.readoutBelow} style={place(r.fraction)}>
+      {readouts.map((r) => (
+        <span key={r.key} data-readout="below" className={s.readoutBelow} style={place(r.fraction)}>
           {r.content}
         </span>
       ))}

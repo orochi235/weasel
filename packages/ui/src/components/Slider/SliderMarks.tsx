@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import { maxOf } from '@weasel-js/geom';
-import { useLatest, watchResize } from '@weasel-js/react';
+import { useLatest } from '@weasel-js/react';
 import on from '../Along/onRun.module.css';
 import s from './Slider.module.css';
 import { GAP } from './staggerRows';
+import { useResizeWatch } from './useResizeWatch';
 import type { SliderGeometry } from './sliderGeometry';
 import type { SliderProps, SliderStop } from './types';
 
@@ -70,20 +71,16 @@ export function SliderStopLabels({ labeled, selected, valueToFraction, geometry,
 }): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);
   const latestReserve = useLatest(reserve);
-  const measure = useLatest(() => {
+  const measure = () => {
     const labels = [...(ref.current?.children ?? [])] as HTMLElement[];
     const tallest = maxOf(labels, (el) => el.offsetHeight);
     latestReserve.current(tallest > 0 ? tallest : null);
     const crowded = geometry.curved ? [] : crowdedSpans(labels.map((el) => el.getBoundingClientRect()), GAP);
     labels.forEach((el, i) => el.toggleAttribute('data-crowded', crowded[i] === true));
-  });
-  useLayoutEffect(() => measure.current());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a label added or removed is a child to watch or drop
-  useLayoutEffect(() => {
-    const box = ref.current;
-    // The track's width moves every label without resizing one.
-    return watchResize(box && [box, ...box.children], () => measure.current());
-  }, [labeled.length, measure]);
+  };
+  useLayoutEffect(measure);
+  // The track's width moves every label without resizing one.
+  useResizeWatch(() => (ref.current ? [ref.current, ...ref.current.children] : []), measure);
   useLayoutEffect(() => () => latestReserve.current(null), [latestReserve]);
   return (
     <div ref={ref} className={s.stopLabels} data-slider-stop-labels aria-hidden="true">

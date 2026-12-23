@@ -12,6 +12,7 @@ import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
 import { READOUT } from './stops';
 import { reachOf } from './thumbDragValues';
+import { thumbKey } from './thumbKey';
 import type { SliderProps, Thumb } from './types';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
@@ -92,7 +93,7 @@ export function SliderBody<T extends Thumb = Thumb>(
       {[...thumbs.flatMap((thumb, i) => [
         regions.at(i),
         <SliderThumb<T>
-          key={thumb.id === undefined ? `thumb-${i}` : `thumb:${thumb.id}`}
+          key={thumbKey(thumb, i)}
           thumb={thumb} first={i === 0}
           shape={thumb.shape ?? props.thumbShape}
           fraction={valueToFraction(thumb.value)}
@@ -122,7 +123,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={thumbs.map((t, i) => ({ g: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
+          <ReadoutsAlong readouts={thumbs.map((t, i) => ({ key: thumbKey(t, i), g: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
         )}
       </div>,
     );
@@ -141,13 +142,13 @@ export function SliderBody<T extends Thumb = Thumb>(
       {placement === 'inline-after' && (
         <span data-readout="inline" className={s.readoutInline}>
           {thumbs.map((t, i) => (
-            <span key={i}>{i > 0 ? ' / ' : ''}{readoutOf(t, i)}</span>
+            <span key={thumbKey(t, i)}>{i > 0 ? ' / ' : ''}{readoutOf(t, i)}</span>
           ))}
         </span>
       )}
       </div>
       {placement === 'below-thumb' && (
-        <ReadoutsBelow readouts={thumbs.map((t, i) => ({ fraction: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
+        <ReadoutsBelow readouts={thumbs.map((t, i) => ({ key: thumbKey(t, i), fraction: valueToFraction(t.value), content: readoutOf(t, i) }))} place={geometry.place} />
       )}
     </div>,
   );

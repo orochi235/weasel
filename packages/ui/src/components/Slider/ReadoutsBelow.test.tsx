@@ -24,7 +24,7 @@ it('restacks the frame after a readout alone changes size, as a font load or a c
   // Laid out at its `left`, read as px.
   vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return Number.parseFloat(this.style.left) || 0; });
   const { container } = render(
-    <ReadoutsBelow readouts={[{ fraction: 0.4, content: 'a' }, { fraction: 0.6, content: 'b' }]} place={(f) => ({ left: `${f * 100}px` })} />,
+    <ReadoutsBelow readouts={[{ key: 'a', fraction: 0.4, content: 'a' }, { key: 'b', fraction: 0.6, content: 'b' }]} place={(f) => ({ left: `${f * 100}px` })} />,
   );
   const items = [...container.querySelectorAll<HTMLElement>('[data-readout]')];
   expect(items.map((el) => el.style.top)).toEqual(['0px', '0px']);
@@ -39,6 +39,6 @@ it('restacks the frame after a readout alone changes size, as a font load or a c
 
 it('takes no room when every readout is empty', () => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.readout ? 0 : 200; });
-  const { container } = render(<ReadoutsBelow readouts={[{ fraction: 0.4, content: null }]} place={(f) => ({ left: `${f * 100}px` })} />);
+  const { container } = render(<ReadoutsBelow readouts={[{ key: 'a', fraction: 0.4, content: null }]} place={(f) => ({ left: `${f * 100}px` })} />);
   expect((container.firstElementChild as HTMLElement).dataset.empty).toBe('');
 });
