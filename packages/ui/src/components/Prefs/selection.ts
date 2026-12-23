@@ -101,11 +101,13 @@ export function useHeldTab(
   const [picked, setPicked] = useState(holder ?? ids[0]!);
   // The holder as well as the lead: a selection whose tab is drawn only later opens it when it is.
   const [seen, setSeen] = useState({ holder, lead });
-  if (seen.lead !== lead || seen.holder !== holder) {
-    setSeen({ holder, lead });
-    if (holder !== undefined && holder !== picked) setPicked(holder);
-  }
-  return [ids.find((id) => id === picked) ?? ids[0]!, setPicked];
+  const arrived = seen.lead !== lead || seen.holder !== holder;
+  if (arrived) setSeen({ holder, lead });
+  const asked = arrived && holder !== undefined ? holder : picked;
+  const open = ids.find((id) => id === asked) ?? ids[0]!;
+  // A fallback for a tab that is gone becomes the pick, so the tab coming back does not take the reader off it.
+  if (open !== picked) setPicked(open);
+  return [open, setPicked];
 }
 
 /** The paths `root` draws from `anchor` to `path`, in that order: the two, and each leaf's row between them. Null

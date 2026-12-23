@@ -36,4 +36,12 @@ describe('GroupTabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Tab b' }));
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
+
+  it('stays on the tab it fell back to when the picked one comes back', () => {
+    const { rerender } = render(<GroupTabs tabs={[tab('a'), tab('b')]} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Tab b' }));
+    rerender(<GroupTabs tabs={[tab('a')]} />);
+    rerender(<GroupTabs tabs={[tab('a'), tab('b')]} />);
+    expect(screen.getByRole('tab', { name: 'Tab a' })).toHaveAttribute('aria-selected', 'true');
+  });
 });
