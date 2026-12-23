@@ -21,6 +21,7 @@ import { RetainedSurfaces } from './retain/RetainedSurfaces';
 import { TileTextures } from './retain/TileTextures';
 import { BakedTiles, type RendererTiles } from './retain/bakeTile';
 import { ContextResources, startFrame } from './contextResources';
+import { deviceScaleFor, finestScale } from './deviceScale';
 import { watchContextLoss, type ContextLossWatch } from './contextLoss';
 import { canvasPassFor, deviceRectFor, sizeCanvas } from './targetRect';
 import { retainStampFor } from './retain/retainStamp';
@@ -342,7 +343,8 @@ export class WeaselRenderer {
       heightCss: this.heightCss,
       clipDepth: 0,
       clipStack: [],
-      flattenTolerance: inCssPixels(this.flattenTolerance, this.dpr),
+      flattenTolerance: inCssPixels(this.flattenTolerance,
+        finestScale(deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss), this.dpr)),
       textOutlineMinScreenSize: this.textOutlineMinScreenSize,
       viewMatrix, screenMatrix,
       effectTargets: this.effectTargets,

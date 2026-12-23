@@ -11,3 +11,9 @@ export const scaleYOf = (s: DeviceScale): number => (typeof s === 'number' ? s :
 export function deviceScaleFor(width: number, height: number, widthCss: number, heightCss: number): DeviceScale {
   return { x: width / widthCss, y: height / heightCss };
 }
+
+/** The larger of `s`'s axes, or `nominal` where a side of no length leaves it no finite size. */
+export function finestScale(s: DeviceScale, nominal: number): number {
+  const scale = Math.max(scaleXOf(s), scaleYOf(s));
+  return scale > 0 && Number.isFinite(scale) ? scale : nominal;
+}
