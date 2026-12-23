@@ -215,6 +215,24 @@ describe('kitSvgHandler — text/plain SVG fallback', () => {
   });
 });
 
+describe('kitSvgHandler — strings typed as SVG', () => {
+  it.each(['image/svg+xml', 'web image/svg+xml'])('ingests markup a clipboard typed %s', async (mime) => {
+    registerContentHandler(kitSvgHandler);
+    const items: IngestItem[] = [{ kind: 'string', mime, text: SVG_TEXT }];
+    const c = ctx({ point: { x: 0, y: 0 }, items });
+    await runIngest(items, c);
+    expect(c.insert.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('lands one copy when the markup rides typed and as text/plain', async () => {
+    registerContentHandler(kitSvgHandler);
+    const items: IngestItem[] = [svgTextItem(), { kind: 'string', mime: 'image/svg+xml', text: SVG_TEXT }];
+    const c = ctx({ point: { x: 0, y: 0 }, items });
+    await runIngest(items, c);
+    expect(c.insert.commit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('one arrival across kit handlers', () => {
   it('cascades an SVG and a raster dropped together, as their ghost did', async () => {
     __setImageMeasureForTests(async () => ({ width: 400, height: 300 }));
