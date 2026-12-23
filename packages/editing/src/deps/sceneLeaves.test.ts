@@ -134,9 +134,9 @@ describe('createSceneBooleansAdapter over an outlined leaf', () => {
       outline: () => ({ path: () => rectPath(0, 0, 10, 10), fill: true }),
     } as never);
     scene.add({ id: asNodeId('t'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { label: 'outlined' } });
-    expect(adapter.getOutline('t')).toBeDefined();
+    expect(adapter.getOutline(asNodeId('t'))).toBeDefined();
     scene.setLocked(asNodeId('t'), true);
-    expect(adapter.getOutline('t')).toBeUndefined();
+    expect(adapter.getOutline(asNodeId('t'))).toBeUndefined();
   });
 });
 
