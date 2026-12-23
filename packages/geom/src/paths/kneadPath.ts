@@ -6,6 +6,9 @@ import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { PolygonPath } from '../path';
 import { editAnchorSet, insertAnchorOnSegment, translateAnchorBy, type AnchorSet } from './anchorEdits';
 import { isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
+import { carryCorners } from './cornerCarry';
+import { CORNER_RESTORE_TOLERANCE, cornerTraces, onTrace, restoreCorners } from './cornerRestore';
+import { cornerCuts, cornerFrames, resolveCornersWithSources } from './corners';
 import type { Point } from './cubicMath';
 
 /** Options for {@link kneadPath}. */
@@ -37,8 +40,10 @@ const MAX_ADDED = 512;
  * handles move with it, so a smooth anchor stays smooth; with `radiusY`, `(d/radius)²` is
  * `(dx/radius)² + (dy/radiusY)²`. First, every segment that
  * passes under the brush and is longer than `detail` is split at its middle until it
- * is not, so a long straight edge bends where the brush meets it. Returns `path`
- * itself when nothing is under the brush.
+ * is not, so a long straight edge bends where the brush meets it. The brush meets the
+ * outline as drawn, its corners cut: a corner it pushes, or whose edge it bends right up to
+ * the cut, becomes plain curves and loses its live radius, and every other corner keeps its
+ * spec. Returns `path` itself when no drawn outline is under the brush.
  */
 export function kneadPath(path: PolygonPath, opts: KneadPathOptions): PolygonPath {
   const { center, delta } = opts;
@@ -46,22 +51,45 @@ export function kneadPath(path: PolygonPath, opts: KneadPathOptions): PolygonPat
   const strength = opts.strength ?? 1;
   if (!(radius.x > 0) || !(radius.y > 0) || strength === 0 || (delta.x === 0 && delta.y === 0)) return path;
   const detail = opts.detail ?? Math.min(radius.x, radius.y) / 3;
-  return editAnchorSet(path, (set) => {
+  const disturbed: Point[] = [];
+  const pushed = editAnchorSet(drawnOutline(path), (set) => {
     refine(set, center, radius, detail);
-    let touched = false;
-    let flat = 0;
-    for (const sub of set.anchors) {
-      for (const a of sub) {
-        const w = weight(a, center, radius) * strength;
-        if (w !== 0) {
-          touched = true;
-          translateAnchorBy(set, flat, delta.x * w, delta.y * w);
-        }
-        flat++;
-      }
-    }
-    return touched;
-  }) ?? path;
+    const weights = set.anchors.map((sub) => sub.map((a) => weight(a, center, radius) * strength));
+    set.anchors.forEach((sub, s) => disturbed.push(...dropDisturbedSpecs(sub, set.closed[s], weights[s])));
+    weights.flat().forEach((w, flat) => {
+      if (w !== 0) translateAnchorBy(set, flat, delta.x * w, delta.y * w);
+    });
+    return disturbed.length > 0;
+  });
+  if (!pushed) return path;
+  const whole = cornerTraces(path).filter((t) => !disturbed.some((p) => onTrace(p, t, CORNER_RESTORE_TOLERANCE)));
+  return restoreCorners(pushed, whole);
+}
+
+/** `path` with its corners cut as it draws them. A spec that cuts nothing, as on a smooth anchor, stays on its anchor. */
+function drawnOutline(path: PolygonPath): PolygonPath {
+  const { path: drawn, anchorSources } = resolveCornersWithSources(path);
+  if (!path.corners || !anchorSources) return drawn;
+  const uncut = [...path.corners];
+  for (const { index, alias, trim } of cornerFrames(path)) {
+    if (trim <= 0) continue;
+    uncut[index] = null;
+    if (alias !== undefined) uncut[alias] = null;
+  }
+  const carried = carryCorners({ ...path, corners: uncut }, drawn, anchorSources);
+  // A neighbor's cut that takes the whole edge can leave a turn at the anchor, where the spec would start cutting.
+  return cornerCuts(carried).length === 0 ? carried : drawn;
+}
+
+/** Take the corner spec off each anchor of `sub` that moves or has a segment to one that does, answering where
+ *  those anchors are. */
+function dropDisturbedSpecs(sub: readonly PenAnchor[], closed: boolean, weights: readonly number[]): Point[] {
+  const n = sub.length;
+  const moves = (i: number) => (closed ? weights[(i + n) % n] : weights[i] ?? 0) !== 0;
+  return sub.filter((_a, i) => moves(i - 1) || moves(i) || moves(i + 1)).map((a) => {
+    delete a.corner;
+    return { x: a.x, y: a.y };
+  });
 }
 
 /** `p` in brush units: measured from `c`, the rim at distance 1. */

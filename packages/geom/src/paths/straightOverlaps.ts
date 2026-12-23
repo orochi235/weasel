@@ -40,7 +40,7 @@ export function overlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: 
 
 const length2 = (s: CubicSegment): number => (s.c[6] - s.c[0]) ** 2 + (s.c[7] - s.c[1]) ** 2;
 
-/** Where `b`'s ends fall inside straight edge `a`, when both lie on `ref`'s line within `snap` and overlap. */
+/** Where `b`'s ends fall inside straight edge `a`, when both lie on `ref`'s line within `snap` and overlap by more. */
 function endsAlong(a: CubicSegment, b: CubicSegment, ref: CubicSegment, snap: number): Cut[] | null {
   const [rx, ry] = [ref.c[0], ref.c[1]];
   const rdx = ref.c[6] - rx,
@@ -57,6 +57,6 @@ function endsAlong(a: CubicSegment, b: CubicSegment, ref: CubicSegment, snap: nu
     if (Math.abs((x - rx) * rdy - (y - ry) * rdx) / rlen > snap) return null;
   }
   for (const [x, y] of ends) t.push(((x - ax) * dx + (y - ay) * dy) / len2);
-  if (Math.min(t[0]!, t[1]!) >= 1 || Math.max(t[0]!, t[1]!) <= 0) return null;
+  if ((Math.min(1, Math.max(t[0]!, t[1]!)) - Math.max(0, Math.min(t[0]!, t[1]!))) * Math.sqrt(len2) <= snap) return null;
   return ends.map((p, k) => ({ t: t[k]!, p }));
 }
