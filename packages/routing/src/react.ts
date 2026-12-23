@@ -33,7 +33,7 @@ export {
   DepRank, DepRegistryProvider, useDepRegistry, useOptionalDepRegistry, useDepSource,
 } from './interactions/actions/depRegistry';
 export type { DepRegistry } from './interactions/actions/depRegistry';
-export type { ScopeNode, ScopeTree } from './interactions/actions/scopeNode';
+export type { MovableNode, ScopeNode, ScopeTree } from './interactions/actions/scopeNode';
 export type { ActionsNode } from './interactions/actions/ActionsProvider';
 export type { DepNode } from './interactions/actions/depNode';
 export type { LastOperationHost, LastOperationKeeper } from './interactions/actions/lastOperation';
