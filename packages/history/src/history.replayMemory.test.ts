@@ -116,3 +116,20 @@ describe('replayMemory', () => {
     expect(history.serialize().undoStack[0]!.forwardOps).toEqual([{ name: 'write', args: { key: 'a', from: 0, to: 1 } }]);
   });
 });
+
+it.each(['undo', 'redo', 'goto'] as const)('reports the move when replay memory throws during %s', (kind) => {
+  const { history, board, write } = rig();
+  const first = write({ key: 'x', from: 0, to: 1 });
+  const last = write({ key: 'x', from: 1, to: 2 });
+  history.applyOps([first], 'write');
+  history.applyOps([last], 'write');
+  if (kind === 'redo') history.undo();
+  const source = kind === 'redo' ? last : first;
+  source.replayMemory!.pass = () => { throw new Error('handoff'); };
+  const steps: string[] = [];
+  history.observe((step) => steps.push(step.kind));
+  expect(() => kind === 'goto' ? history.goto(0) : history[kind]()).toThrow('handoff');
+  expect(board.x).toBe(kind === 'redo' ? 2 : 0);
+  expect(history.undoDepth()).toBe(kind === 'redo' ? 1 : 0);
+  expect(steps).toEqual([kind]);
+});

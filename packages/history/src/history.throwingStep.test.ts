@@ -165,3 +165,30 @@ describe('History — a step that throws', () => {
     expect(history.entries().undo[0]!.selectionAfter).toEqual(['after']);
   });
 });
+
+it('reports a failed goto when its return replay skips the edit', () => {
+  const { cells, history } = open();
+  let returning = false;
+  const before = setOp('a', 0, 1);
+  const forward: Op = {
+    ...setOp('b', 0, 1),
+    apply() {
+      if (returning) return 'noop';
+      cells.b = 1;
+      return undefined;
+    },
+    invert: () => ({
+      ...setOp('b', 1, 0),
+      apply() { cells.b = 0; returning = true; },
+    }),
+  };
+  history.apply(before);
+  history.apply(forward);
+  const steps: { id: number; applied: number }[][] = [];
+  history.observe((step) => steps.push(step.entries.map(({ id, applied }) => ({ id, applied: applied.length }))));
+  broken.add('a');
+  expect(() => history.goto(0)).toThrow('cannot write a');
+  expect(history.undoDepth()).toBe(2);
+  expect(cells.b).toBe(0);
+  expect(steps).toEqual([[{ id: 2, applied: 1 }, { id: 2, applied: 0 }]]);
+});

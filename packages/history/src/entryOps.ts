@@ -4,8 +4,8 @@
  */
 import type { Op } from './op';
 import { textOf } from './textOf';
-import { rollBack } from './rollback';
-import { touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
+import { rollbackSkipCount, rollBack } from './rollback';
+import { entryTouchedIds, touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
 import type { HistoryEntry, HistoryStep } from './historyTypes';
 
 export /** Whether both lists are non-empty, every op is keyed, and the keys match as multisets. */
@@ -50,16 +50,30 @@ export type Settle =
   | { twins: readonly Op[]; inverted: boolean }
   | { from: readonly Op[]; other: readonly Op[]; inverted: boolean };
 
+export interface ApplyTrace {
+  applied: Op[];
+  recovered: boolean;
+}
+
 /** Build the all-or-nothing apply a history runs every step through, against `adapter`. */
 export function createApplier(adapter: unknown, logger: HistoryLogger) {
+  function apply(op: Op, trace?: ApplyTrace): boolean {
+    const skips = rollbackSkipCount();
+    const result = op.apply(adapter);
+    if (result === false || result === 'noop' || rollbackSkipCount() !== skips) return false;
+    trace?.applied.push(op);
+    return true;
+  }
+
   /** Apply `ops`, or their inverses, best-effort while unwinding a failed step: the throw
    *  being unwound is the one the caller sees, so a second one, an `invert` included, is only logged. */
-  function applyUnwinding(ops: readonly Op[], inverted: boolean): void {
+  function applyUnwinding(ops: readonly Op[], inverted: boolean, trace?: ApplyTrace): void {
     rollBack(() => {
       for (const op of ops) {
         try {
-          (inverted ? op.invert() : op).apply(adapter);
+          if (!apply(inverted ? op.invert() : op, trace) && trace) trace.recovered = false;
         } catch (err) {
+          if (trace) trace.recovered = false;
           logger.warn(`unwinding a failed step: op "${op.name ?? '?'}" threw: ${textOf(err)}`);
         }
       }
@@ -69,14 +83,13 @@ export function createApplier(adapter: unknown, logger: HistoryLogger) {
   /** Unwind the `done` ops of a step whose halves do not pair. Inverting what ran is exact until it reaches an op
    *  the far half lacks; then only those are inverted and the far half replays, an op both halves hold only when
    *  the step reached it, so each lands once and in the far half's order. */
-  function settleApart(ops: readonly Op[], done: number, { from, other, inverted }: Extract<Settle, { from: readonly Op[] }>): void {
+  function settleApart(ops: readonly Op[], mutated: readonly number[], { from, other, inverted }: Extract<Settle, { from: readonly Op[] }>, trace?: ApplyTrace): void {
     const shared = new Set(other);
-    const own = (i: number) => !shared.has(from[i]!);
-    const ran = ops.slice(0, done);
-    if (!ran.some((_, i) => own(i))) return applyUnwinding(ran.reverse(), true);
-    applyUnwinding(ran.filter((_, i) => own(i)).reverse(), true);
-    const half = new Set(from), reached = new Set(from.slice(0, done));
-    applyUnwinding(other.filter((op) => !half.has(op) || reached.has(op)), inverted);
+    const own = mutated.filter((i) => !shared.has(from[i]!));
+    if (own.length === 0) return applyUnwinding(mutated.map((i) => ops[i]!).reverse(), true, trace);
+    applyUnwinding(own.map((i) => ops[i]!).reverse(), true, trace);
+    const half = new Set(from), reached = new Set(mutated.map((i) => from[i]!));
+    applyUnwinding(other.filter((op) => !half.has(op) || reached.has(op)), inverted, trace);
   }
 
   /** Apply every op or none: when one throws, the ops that ran before it are
@@ -88,24 +101,23 @@ export function createApplier(adapter: unknown, logger: HistoryLogger) {
    *
    *  `settle` is for a coalesced entry, whose two halves are not each
    *  other's inverse: inverting what ran lands on the other half's far side. */
-  function applyAllOrNothing(ops: Op[], settle?: Settle, idle?: Op[]): boolean {
-    let anyMutated = false;
+  function applyAllOrNothing(ops: Op[], settle?: Settle, idle?: Set<number>, trace?: ApplyTrace): boolean {
+    const mutated: number[] = [];
     let done = 0;
     try {
       for (; done < ops.length; done++) {
-        const r = ops[done]!.apply(adapter);
-        if (r !== false && r !== 'noop') anyMutated = true;
-        else idle?.push(ops[done]!);
+        if (apply(ops[done]!, trace)) mutated.push(done);
+        else idle?.add(done);
       }
     } catch (err) {
-      if (done > 0) {
-        if (settle && 'twins' in settle) applyUnwinding(settle.twins.slice(0, done).reverse(), settle.inverted);
-        else if (settle) settleApart(ops, done, settle);
-        else applyUnwinding(ops.slice(0, done).reverse(), true);
+      if (mutated.length > 0) {
+        if (settle && 'twins' in settle) applyUnwinding(mutated.map((i) => settle.twins[i]!).reverse(), settle.inverted, trace);
+        else if (settle) settleApart(ops, mutated, settle, trace);
+        else applyUnwinding(mutated.map((i) => ops[i]!).reverse(), true, trace);
       }
       throw err;
     }
-    return anyMutated;
+    return mutated.length > 0;
   }
   return applyAllOrNothing;
 }
@@ -126,24 +138,20 @@ export function foldEntry(top: Entry, ops: Op[], at: number): void {
 /** The ops a push records out of the `applied` batch: the elidable ones that
  *  reported idle dropped, and each op that names what it caused replaced by
  *  those. A copy unless the caller `owned` the batch. */
-export function recordedOps(applied: Op[], idle: readonly Op[], owned: boolean): Op[] {
-  const kept = idle.length === 0 ? applied : applied.filter((op) => !(op.elideNoop && idle.includes(op)));
+export function recordedOps(applied: Op[], idle: ReadonlySet<number> | undefined, owned: boolean): Op[] {
+  const kept = !idle?.size ? applied : applied.filter((op, i) => !(op.elideNoop && idle.has(i)));
   return anyCaused(kept) ? kept.flatMap((op) => op.caused?.() ?? [op]) : owned || kept !== applied ? kept : kept.slice();
 }
 
-/** Coalesce a batch of `ops` touching `incoming` into `top`, replacing its
+/** Coalesce a batch of `ops` into `top`, replacing its
  *  forward half. baseOps, label and id are kept: undo returns to the
  *  pre-edit state, the original label sticks, and lists keyed on id don't
  *  flicker. */
-export function coalesceEntry(top: Entry, ops: Op[], incoming: ReadonlySet<string>, at: number): void {
+export function coalesceEntry(top: Entry, ops: Op[], at: number): void {
   top.forwardOps = ops;
   top.timestamp = at;
   top.pushes++;
-  if (incoming.size > 0) {
-    const merged = new Set(top.touchedIds);
-    for (const id of incoming) merged.add(id);
-    top.touchedIds = merged;
-  }
+  top.touchedIds = entryTouchedIds(top.forwardOps, top.baseOps);
 }
 
 /** Whether any op in `ops` records the ops it caused in its place: a loop

@@ -6,20 +6,21 @@ import type { Op } from './op';
 import { textOf } from './textOf';
 import type { Entry, HistoryLogger } from './serialized';
 import type { HistorySelection, HistoryStep } from './historyTypes';
-import { stepOf, type Settle } from './entryOps';
+import { stepOf, type ApplyTrace, type createApplier } from './entryOps';
 import { rollBack } from './rollback';
 
 /** The entries a walk moved, in the order moved, and what it applied for each. */
 export interface Walked {
   walked: Entry[];
   applied: Op[][];
+  recovered: boolean;
 }
 
 export interface WalkEnv {
   undoStack: Entry[];
   redoStack: Entry[];
   selection: HistorySelection | undefined;
-  applyAllOrNothing(ops: Op[], settle?: Settle): boolean;
+  applyAllOrNothing: ReturnType<typeof createApplier>;
   logger: HistoryLogger;
   /** Tells the history's listeners of a step. */
   report(step: HistoryStep): void;
@@ -69,84 +70,117 @@ function passMemory(ran: readonly Op[], next: readonly Op[], paired: boolean): v
   }
 }
 
+function invertEntry(entry: Entry): Op[] {
+  return [...entry.baseOps].reverse().map((op) => op.invert());
+}
+
+/** Whether the halves pair op for op, so each op of one undoes a failed step over its partner in the other.
+ *  A coalesced batch may list its keys in another order than the first, so position alone does not pair them,
+ *  and a key two ops share names neither, so matching keys pair them only when no key repeats. */
+function aligned(entry: Entry): boolean {
+  const { forwardOps, baseOps } = entry;
+  if (forwardOps.length !== baseOps.length) return false;
+  if (baseOps.length === 1) return forwardOps[0]!.coalesceKey === baseOps[0]!.coalesceKey;
+  const keys = new Set<string | undefined>();
+  for (let i = 0; i < baseOps.length; i++) {
+    const key = baseOps[i]!.coalesceKey;
+    if (forwardOps[i]!.coalesceKey !== key || keys.has(key)) return false;
+    keys.add(key);
+  }
+  return true;
+}
+
+function restoreAfterRecovery(
+  selection: HistorySelection | undefined, ids: readonly string[] | undefined, into: Walked, logger: HistoryLogger,
+): void {
+  if (!selection || !ids || into.walked.length === 0) return;
+  try {
+    selection.set(ids);
+  } catch (err) {
+    into.recovered = false;
+    logger.warn(`goto: restoring selection threw: ${textOf(err)}`);
+  }
+}
+
 export function createWalk(env: WalkEnv) {
   const { undoStack, redoStack, selection, applyAllOrNothing } = env;
-
-  function invertEntry(entry: Entry): Op[] {
-    return [...entry.baseOps].reverse().map((op) => op.invert());
-  }
 
   /** Copy on read: the caller's array is theirs to mutate. */
   function readSelection(): readonly string[] | undefined {
     return selection ? [...selection.get()] : undefined;
   }
 
-  /** Whether the halves pair op for op, so each op of one undoes a failed step over its partner in the other.
-   *  A coalesced batch may list its keys in another order than the first, so position alone does not pair them,
-   *  and a key two ops share names neither, so matching keys pair them only when no key repeats. */
-  function aligned(entry: Entry): boolean {
-    const { forwardOps, baseOps } = entry;
-    if (forwardOps.length !== baseOps.length) return false;
-    if (baseOps.length === 1) return forwardOps[0]!.coalesceKey === baseOps[0]!.coalesceKey;
-    const keys = new Set<string | undefined>();
-    for (let i = 0; i < baseOps.length; i++) {
-      const key = baseOps[i]!.coalesceKey;
-      if (forwardOps[i]!.coalesceKey !== key || keys.has(key)) return false;
-      keys.add(key);
-    }
-    return true;
-  }
-
   /** Apply what walking `entry` backwards takes, noting the selection it leaves. */
-  function stepBack(entry: Entry): Op[] {
-    const leaving = readSelection();
+  function stepBack(entry: Entry, trace: ApplyTrace): boolean {
     const coalesced = entry.forwardOps !== entry.baseOps;
     const inverses = invertEntry(entry);
     const paired = coalesced && aligned(entry);
-    applyAllOrNothing(inverses, !coalesced ? undefined : paired
+    const mutated = applyAllOrNothing(inverses, !coalesced ? undefined : paired
       ? { twins: [...entry.forwardOps].reverse(), inverted: false }
-      : { from: [...entry.baseOps].reverse(), other: entry.forwardOps, inverted: false });
-    if (coalesced) passMemory(entry.baseOps, entry.forwardOps, paired);
-    if (leaving) entry.selectionAfter = leaving;
-    return inverses;
+      : { from: [...entry.baseOps].reverse(), other: entry.forwardOps, inverted: false }, undefined, trace);
+    return mutated && trace.applied.length === inverses.length;
   }
 
   /** Mirror of `stepBack`. */
-  function stepForward(entry: Entry): void {
-    const leaving = readSelection();
+  function stepForward(entry: Entry, trace: ApplyTrace): boolean {
     const coalesced = entry.forwardOps !== entry.baseOps;
     const paired = coalesced && aligned(entry);
-    applyAllOrNothing(entry.forwardOps, !coalesced ? undefined : paired
+    const mutated = applyAllOrNothing(entry.forwardOps, !coalesced ? undefined : paired
       ? { twins: entry.baseOps, inverted: true }
-      : { from: entry.forwardOps, other: [...entry.baseOps].reverse(), inverted: true });
-    if (coalesced) passMemory(entry.forwardOps, entry.baseOps, paired);
-    if (leaving) entry.selectionBefore = leaving;
+      : { from: entry.forwardOps, other: [...entry.baseOps].reverse(), inverted: true }, undefined, trace);
+    return mutated && trace.applied.length === entry.forwardOps.length;
+  }
+
+  function applyMove(entry: Entry, into: Walked, back: boolean, recovering: boolean): void {
+    const trace: ApplyTrace = { applied: [], recovered: true };
+    try {
+      const complete = back ? stepBack(entry, trace) : stepForward(entry, trace);
+      if (recovering && !complete) into.recovered = false;
+    } catch (err) {
+      if (!trace.recovered) into.recovered = false;
+      if (trace.applied.length > 0) {
+        into.walked.push(entry);
+        into.applied.push(trace.applied);
+      }
+      throw err;
+    }
+    into.walked.push(entry);
+    into.applied.push(trace.applied);
   }
 
   /** Step until `n` entries are on the undo stack, recording each move in `into`. An entry changes
-   *  stacks once its ops have applied and before its selection is restored, so a throw from either
+   *  stacks once its ops have applied and before handing off memory or restoring selection, so a throw from a hook
    *  leaves both stacks describing the state as it is, and `into` what moved. The selection is
    *  restored after the ops, so an entry that also carries a `setSelection`-style op can't overwrite it. */
-  function walkTo(n: number, into: Walked = { walked: [], applied: [] }): Walked {
-    while (undoStack.length > n) {
-      const entry = undoStack[undoStack.length - 1]!;
-      const inverses = stepBack(entry);
-      undoStack.pop();
-      redoStack.push(entry);
-      into.walked.push(entry);
-      into.applied.push(inverses);
-      if (selection && entry.selectionBefore) selection.set(entry.selectionBefore);
+  function walkTo(
+    n: number, into: Walked, restore: ((ids: readonly string[]) => void) | null = selection ? (ids) => selection.set(ids) : null,
+    recovering = false, postMoveFailed?: () => void,
+  ): void {
+    while (undoStack.length !== n) {
+      const back = undoStack.length > n;
+      const [source, destination] = back ? [undoStack, redoStack] : [redoStack, undoStack];
+      const entry = source[source.length - 1];
+      if (!entry) break;
+      const leaving = restore ? readSelection() : undefined;
+      applyMove(entry, into, back, recovering);
+      source.pop();
+      destination.push(entry);
+      if (leaving) {
+        if (back) entry.selectionAfter = leaving;
+        else entry.selectionBefore = leaving;
+      }
+      try {
+        if (entry.baseOps !== entry.forwardOps) {
+          const [ran, next] = back ? [entry.baseOps, entry.forwardOps] : [entry.forwardOps, entry.baseOps];
+          passMemory(ran, next, aligned(entry));
+        }
+        const target = back ? entry.selectionBefore : entry.selectionAfter;
+        if (target) restore?.(target);
+      } catch (err) {
+        postMoveFailed?.();
+        throw err;
+      }
     }
-    while (undoStack.length < n && redoStack.length > 0) {
-      const entry = redoStack[redoStack.length - 1]!;
-      stepForward(entry);
-      redoStack.pop();
-      undoStack.push(entry);
-      into.walked.push(entry);
-      into.applied.push(entry.forwardOps);
-      if (selection && entry.selectionAfter) selection.set(entry.selectionAfter);
-    }
-    return into;
   }
 
   /** Walk to `n`, or, when that throws, back to where the walk began rather
@@ -157,14 +191,20 @@ export function createWalk(env: WalkEnv) {
   function walkOrReturn(n: number, into: Walked): void {
     const start = undoStack.length;
     const putBack = selection ? selectionsOnWay(undoStack, redoStack, n) : undefined;
+    const initialSelection = readSelection();
+    let postMoveFailed = false;
     try {
-      walkTo(n, into);
+      walkTo(n, into, selection ? (ids) => selection.set(ids) : null, false, () => { postMoveFailed = true; });
     } catch (err) {
+      if (postMoveFailed) throw err;
       try {
-        rollBack(() => walkTo(start, into));
-        putBack?.();
+        rollBack(() => walkTo(start, into, null, true));
       } catch (back) {
+        into.recovered = false;
         env.logger.warn(`goto: returning to depth ${start} threw: ${textOf(back)}`);
+      } finally {
+        putBack?.();
+        restoreAfterRecovery(selection, initialSelection, into, env.logger);
       }
       throw err;
     }
@@ -174,11 +214,11 @@ export function createWalk(env: WalkEnv) {
    *  partway through included. */
   function reported(kind: 'undo' | 'redo' | 'goto', walk: (into: Walked) => void): void {
     const start = undoStack.length;
-    const into: Walked = { walked: [], applied: [] };
+    const into: Walked = { walked: [], applied: [], recovered: true };
     try {
       walk(into);
     } finally {
-      if (undoStack.length !== start) env.report(stepOf(kind, into.walked, into.applied));
+      if (undoStack.length !== start || !into.recovered) env.report(stepOf(kind, into.walked, into.applied));
     }
   }
 

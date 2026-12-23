@@ -62,3 +62,15 @@ describe('createSwapOp', () => {
     expect(applied).toEqual([['test.swap', { before: 'b', after: 'a' }]]);
   });
 });
+
+it('records boolean assignments through a void emitter in both directions', () => {
+  let enabled = true;
+  const history = createHistory(null);
+  const emit = (value: boolean) => (enabled = value);
+  history.applyOps([createSwapOp({ name: 'toggle', label: 'Toggle', before: true, after: false, emit })], 'Toggle');
+  expect(enabled).toBe(false);
+  history.undo();
+  expect(enabled).toBe(true);
+  history.redo();
+  expect(enabled).toBe(false);
+});

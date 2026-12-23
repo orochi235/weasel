@@ -1,4 +1,5 @@
 /** The shape `restore` needs of a serialized history before it reads one, which arrives from storage or the wire. */
+import { reachableBranches } from './branchReachability';
 import { isPlainObject } from '@weasel-js/registry';
 import { textOf } from './textOf';
 
@@ -69,18 +70,11 @@ export function snapshotFault(snapshot: unknown): string | null {
 
 /** What is wrong when a branch forks from an entry no walk from the floor, the stacks, or another branch reaches. */
 function unreachedBranch(floor: number, stacks: { id: number }[][], branches: { at: number; entries: { id: number }[] }[]): string | null {
-  const reached = new Set<number>([floor]);
-  for (const list of stacks) for (const { id } of list) reached.add(id);
-  const pending = new Set(branches.keys());
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const i of pending) {
-      if (!reached.has(branches[i]!.at)) continue;
-      for (const { id } of branches[i]!.entries) reached.add(id);
-      pending.delete(i);
-      grew = true;
-    }
+  const roots = [floor];
+  for (const list of stacks) for (const { id } of list) roots.push(id);
+  const reached = reachableBranches(roots, branches);
+  for (const [i, branch] of branches.entries()) {
+    if (!reached.has(branch)) return `branch ${i} forks from entry ${branch.at}, which no walk from the stacks reaches`;
   }
-  for (const i of pending) return `branch ${i} forks from entry ${branches[i]!.at}, which no walk from the stacks reaches`;
   return null;
 }
