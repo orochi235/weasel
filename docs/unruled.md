@@ -6600,3 +6600,10 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): `pointAtLength` on a path that covers no distance answers the first subpath's point,
   even when that subpath is a lone `M` and a later one of no length has a segment. The later one used to answer.
+
+## Audit scour fix 1123 (2026-12-22): forge's loupe captures
+
+- 2026-12-22 (the fixer's call): a Pixels lens gives up on a capture after 208 s, `no answer within 208 s`. That is the
+  longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
+  (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
+  1 s to close. A shorter limit would fail captures that are only waiting their turn.

@@ -3,7 +3,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { ForgeComparison, ResolveContext, ResolvedConditions } from './conditions';
 import type { LiveLenses, LiveRequest } from './liveLenses';
-import { createSizeWatcher, trialAt } from './trialAt';
+import { createSizeWatcher, PROBE_ATTR, trialAt } from './trialAt';
 
 export const NOTHING_UNDER = 'Nothing under the reticle';
 
@@ -46,7 +46,13 @@ const LOOK_EVENTS = ['pointerover', 'pointerout', 'focusin', 'focusout', 'transi
 
 /** Calls `notify` whenever the element it is pointed at changes; pointing it at null stops it. */
 function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
-  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(notify);
+  const observer =
+    typeof MutationObserver === 'undefined'
+      ? null
+      : new MutationObserver((records) => {
+          // A readout's own probe is no change to the story: notified of it, the readout would read and probe again.
+          if (records.some((r) => r.attributeName !== PROBE_ATTR)) notify();
+        });
   let watched: HTMLElement | null = null;
   return (el) => {
     if (el === watched) return;

@@ -68,7 +68,7 @@
   pointer-events: auto;
 }
 
-/* While a color probe hit-tests inside a story (topmostIn), everything in it that paints can be hit, pointer-events: none
+/* While a color probe hit-tests inside a story (stackIn), everything in it that paints can be hit, pointer-events: none
    included: a label overlaid without taking the pointer is still what the eye sees there. */
 [data-fg-color-probe],
 [data-fg-color-probe] * {

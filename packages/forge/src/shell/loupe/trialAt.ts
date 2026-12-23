@@ -1,6 +1,9 @@
 import { layoutBoxOf } from '@weasel-js/core';
 import type { LoupePoint } from '@weasel-js/labkit/loupe';
 
+/** Set on the element a color probe hit-tests inside, for as long as the hit test runs. */
+export const PROBE_ATTR = 'data-fg-color-probe';
+
 /** The trial under a client point: its host, and the point in the host's own px. */
 export interface TrialHit {
   trialId: string;

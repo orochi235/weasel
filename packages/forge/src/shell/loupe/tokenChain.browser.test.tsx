@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOverrides } from '@weasel-js/forge/testing/frame';
 import { scopeOf, subscribeReveal } from '@weasel-js/forge/testing/shell';
 import type { ForgeComparison } from './conditions';
-import { colorAt, INLINE, NEEDS_LIVE, tokenChain, TokenReadout, type ColorAt } from '@weasel-js/forge/testing/loupe';
+import { colorAt, INLINE, contrastAt, NEEDS_LIVE, tokenChain, TokenReadout, type ColorAt } from '@weasel-js/forge/testing/loupe';
 
 // jsdom resolves no var() and lays nothing out, so where a color comes from is a real browser's question.
 
@@ -118,6 +118,23 @@ describe('tokenChain', () => {
     expect(at).toMatchObject({ property: 'color', element: text });
     expect(text.style.pointerEvents).toBe('none');
     expect(root.hasAttribute('data-fg-color-probe')).toBe(false);
+  });
+
+  it('reads text under a box that paints nothing over it, and not under one that hides it', () => {
+    const root = story('style="background-color: white"');
+    const text = root.querySelector('.fg-tc-text')!;
+    const point = centerOf(rangeOf(text));
+    const overlay = root.appendChild(document.createElement('div'));
+    overlay.className = 'fg-tc-overlay';
+    expect(colorAt(point, root)).toMatchObject({ property: 'color', element: text });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('ratio');
+
+    overlay.className = 'fg-tc-overlay fg-tc-overlay--opaque';
+    expect(colorAt(point, root)).toMatchObject({ property: 'background-color', element: overlay });
+    expect(contrastAt('live', { within: root, point })).toHaveProperty('unavailable');
+
+    overlay.style.opacity = '0';
+    expect(colorAt(point, root)).toMatchObject({ property: 'color', element: text });
   });
 
   it('finds no color where nothing inside the host is under the point', () => {

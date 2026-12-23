@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Browser, BrowserContext, Page, Route } from 'playwright';
 import { messageOf } from '../../messageOf.ts';
-import type { CapturePayload } from './payload.ts';
+import { type CapturePayload, CONTEXT_CLOSE_GRACE_MS, LAUNCH_DEADLINE_MS, QUEUE_CAP, SHOT_DEADLINE_MS } from './payload.ts';
 
 /** Headless Chromium, taking screenshots of capture pages one at a time. */
 export interface CaptureBrowser {
@@ -14,14 +14,12 @@ export interface CaptureBrowser {
 }
 
 export const IDLE_CLOSE_MS = 120_000;
-/** How long one capture may take, page load included, before it fails and frees the queue. */
-export const SHOT_DEADLINE_MS = 20_000;
-const CONTEXT_CLOSE_GRACE_MS = 1_000;
-export const QUEUE_CAP = 8;
 export const QUEUE_FULL = 'capture queue is full';
 export const CAPTURE_CLOSED = 'capture browser is closed';
 export const INSTALL_PLAYWRIGHT = 'install playwright';
 export const INSTALL_CHROMIUM = 'install Chromium for Playwright: npx playwright install chromium';
+
+const LAUNCH = { headless: true, timeout: LAUNCH_DEADLINE_MS };
 
 type Playwright = typeof import('playwright');
 type Load = () => Promise<Playwright>;
@@ -46,7 +44,7 @@ const isRegistry = (value: unknown): value is Registry =>
   typeof (value as Partial<Registry> | undefined)?.findExecutable === 'function';
 
 /**
- * The executable `chromium.launch({ headless: true })` starts: Playwright's headless shell, which only its registry
+ * The executable a headless `chromium.launch` starts: Playwright's headless shell, which only its registry
  * names, or the full browser's when no registry this knows can be read.
  */
 export function headlessShellPath(playwright: Playwright): string {
@@ -188,7 +186,7 @@ export async function launchCaptureBrowser(
   }
   let first: Browser;
   try {
-    first = await playwright.chromium.launch({ headless: true });
+    first = await playwright.chromium.launch(LAUNCH);
   } catch (err) {
     return { unavailable: messageOf(err) };
   }
@@ -225,7 +223,7 @@ export async function launchCaptureBrowser(
   };
   const browser = (): Promise<Browser> => {
     if (closed) return Promise.reject(new Error(CAPTURE_CLOSED));
-    return chromium ?? adopt(closing.then(() => playwright.chromium.launch({ headless: true })));
+    return chromium ?? adopt(closing.then(() => playwright.chromium.launch(LAUNCH)));
   };
   const render = async (page: Page, payload: CapturePayload, url: string, allow: readonly string[], hmr: string | undefined): Promise<Buffer> => {
     await guard(page, url, allow, hmr, fetchImpl);

@@ -20,7 +20,7 @@ export interface CaptureInputsProps {
 
 /**
  * Publishes the trial it renders in to the workshop's lenses: what its story renders from, as a capture needs it. A
- * change republishes over the last; only unmounting, or moving to another trial, withdraws it, so a lens never sees
+ * change, a paused playhead's move included, republishes over the last; only unmounting, or moving to another trial, withdraws it, so a lens never sees
  * the trial gone between the two.
  */
 export function CaptureInputs({ entry, layout, config, state, storyGlobals, timed = false }: CaptureInputsProps) {
@@ -33,7 +33,16 @@ export function CaptureInputs({ entry, layout, config, state, storyGlobals, time
   useEffect(() => {
     if (!trials || !trialId) return;
     const playhead = () => (clock && clock.rate === 0 ? shownTime(clock) : null);
-    withdraw.current = trials.publish(trialId, { entry, layout, config, state, overrides, playhead, ...(storyGlobals ? { storyGlobals } : {}) });
+    let shown = playhead();
+    const publish = () => {
+      shown = playhead();
+      withdraw.current = trials.publish(trialId, { entry, layout, config, state, overrides, playhead, ...(storyGlobals ? { storyGlobals } : {}) });
+    };
+    publish();
+    // Heard on a seek, a pause, or a play, and never for a frame played.
+    return clock?.subscribe(() => {
+      if (playhead() !== shown) publish();
+    });
   }, [trials, trialId, entry, layout, config, state, storyGlobals, overrides, clock]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the registry and trial id are when to withdraw, not values it reads
   useEffect(

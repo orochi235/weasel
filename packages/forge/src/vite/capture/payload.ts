@@ -31,8 +31,6 @@ export interface CapturePayload {
   colorScheme: 'light' | 'dark';
 }
 
-/** What a capture failure says: an error's message, or anything else as a string. */
-
 /** Where the endpoint answers, under the dev server's base. */
 export const CAPTURE_PATH = '__forge/capture';
 
@@ -49,6 +47,17 @@ export const MAX_DEVICE_PX = 16384;
 export function captureBoxFits(box: CapturePayload['box'], dpr: number): boolean {
   return Math.ceil(box.width) * dpr <= MAX_DEVICE_PX && Math.ceil(box.height) * dpr <= MAX_DEVICE_PX;
 }
+
+/** How many captures the endpoint holds at once, taking them one at a time. */
+export const QUEUE_CAP = 8;
+/** How long one capture may take, page load included, before it fails and frees the queue. */
+export const SHOT_DEADLINE_MS = 20_000;
+/** How long a finished capture's browser context may take to close before Chromium is shut instead. */
+export const CONTEXT_CLOSE_GRACE_MS = 1_000;
+/** How long Chromium may take to start. */
+export const LAUNCH_DEADLINE_MS = 30_000;
+/** The longest a working endpoint takes to finish a capture: Chromium's start, then a full queue ahead of it. */
+export const LONGEST_CAPTURE_MS = LAUNCH_DEADLINE_MS + QUEUE_CAP * (SHOT_DEADLINE_MS + CONTEXT_CLOSE_GRACE_MS);
 
 const LAYOUTS: readonly string[] = ['centered', 'padded', 'fullscreen'] satisfies readonly StoryLayout[];
 

@@ -114,7 +114,7 @@ export type {
   LensSourceStatus,
   LensSources,
 } from './sources/lensSource';
-export { requestsOf, resolveSource, unavailableText } from './sources/lensSource';
+export { requestsOf, resolveSource, shownSource, unavailableText } from './sources/lensSource';
 export type { PixelSourceOptions } from './sources/pixelSource';
 export { createPixelSource } from './sources/pixelSource';
 export type { DomLensOptions, RenderSource } from './sources/renderSource';

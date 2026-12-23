@@ -147,6 +147,21 @@ describe('capture endpoint', () => {
     expect(await res.json()).toEqual({ available: false, reason: 'Executable doesn’t exist' });
   });
 
+  it('keeps answering a GET with a launch failure the install check cannot see, until a launch succeeds', async () => {
+    launch.mockResolvedValue({ unavailable: 'missing libnss3.so' });
+    await start();
+    expect((await post(payload)).status).toBe(503);
+    const status = async () => (await fetch(`${url}__forge/capture`)).json();
+    expect(await status()).toEqual({ available: false, reason: 'missing libnss3.so' });
+
+    launch.mockResolvedValue(fakeBrowser());
+    expect(await status()).toEqual({ available: true });
+    const launches = launch.mock.calls.length;
+    expect(await status()).toEqual({ available: true });
+    expect((await post(payload)).status).toBe(200);
+    expect(launch).toHaveBeenCalledTimes(launches);
+  });
+
   it('answers a malformed payload with 400, naming the field', async () => {
     launch.mockResolvedValue(fakeBrowser());
     await start();
