@@ -1,5 +1,5 @@
 import { cssFamilyName } from '@weasel-js/font/metrics';
-import { isHardLineBreak } from '@weasel-js/text';
+import { isHardLineBreak } from '@weasel-js/text/line-break';
 import type { MeasureRowText, RowTextStyle } from './body';
 
 /** What a row is worth when nothing measures its text, so a body laid out
