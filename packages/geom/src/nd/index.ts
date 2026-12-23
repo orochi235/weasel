@@ -14,9 +14,10 @@ export {
   nearestPointOnSegment, distance, distance2, dot, lerpPoint, pointSegmentDistance, pointSegmentDistance2, segmentT,
 } from '../points';
 export {
-  nearestBetweenFlats, nearestInSpan, nearestOnFlat, flatDim, intersectFlats,
+  nearestBetweenFlats, nearestOnFlat, flatDim, intersectFlats,
   type Flat, type Vec,
 } from '../snap/flat';
+export { nearestInSpan } from '../snap/boundedSpan';
 export {
   resolveSnap,
   type ProbeRole, type SnapCandidate, type SnapProblem, type SnapProbe, type SnapResolution, type SnapTier,

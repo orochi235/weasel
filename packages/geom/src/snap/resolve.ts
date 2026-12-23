@@ -1,7 +1,8 @@
 /** The snap resolver: every gesture's snap, in any dimension, as one search
  *  over affine constraints on the move `δ`. */
 
-import { nearestOnFlat, nearestInSpan, flatDim, intersectFlats, type Flat, type Vec } from './flat';
+import { nearestOnFlat, flatDim, intersectFlats, type Flat, type Vec } from './flat';
+import { nearestInSpan } from './boundedSpan';
 import { distance } from '../points';
 import { screenNearest, type Nearest } from './screenMetric';
 

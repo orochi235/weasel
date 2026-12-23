@@ -146,6 +146,17 @@ describe('nearestInSpan', () => {
     expectVecClose(nearestInSpan(f, [2.5, 0], [[0, 1], [0, 1]]), [2, 0]);
   });
 
+  it('answers for many directions that repeat or depend on one another', () => {
+    const along = (n: number, dir: Vec) => Array.from({ length: n }, () => dir);
+    const unit = (n: number) => Array.from({ length: n }, () => [0, 1] as const);
+    const start = performance.now();
+    expectVecClose(nearestInSpan({ at: [0, 0], dirs: along(20, [1, 0]) }, [21, 0], unit(20)), [20, 0]);
+    expectVecClose(nearestInSpan({ at: [0, 0], dirs: along(20, [1, 0]) }, [7.5, 3], unit(20)), [7.5, 0]);
+    const fan = Array.from({ length: 21 }, (_, i) => [[1, 0], [0, 1], [1, 1]][i % 3]!);
+    expectVecClose(nearestInSpan({ at: [0, 0], dirs: fan }, [30, 3], unit(21)), [14, 7]);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it('is the nearest point of the flat with no span', () => {
     expectVecClose(nearestInSpan({ at: [0, 0], dirs: [[2, 2]] }, [3, 1]), [2, 2]);
   });
