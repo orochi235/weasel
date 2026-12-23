@@ -90,10 +90,11 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
     const len = Math.sqrt(len2);
     const m = Math.max(Math.abs(px), Math.abs(py), Math.abs(px + dx), Math.abs(py + dy));
     const eps = f32 ? ON_EDGE_ULPS * ulp32(m) : m * ON_EDGE_64;
-    const sharesEdge = (i: number): boolean => {
+    const sharesEdge = (i: number, t: number): boolean => {
       for (const j of neighbors.get(i)!) {
         const wx = vertices[j * 2] - px, wy = vertices[j * 2 + 1] - py;
-        if (Math.abs(wx * dy - wy * dx) / len <= eps) return true;
+        const along = (wx * dx + wy * dy) / len2;
+        if (along !== t && Math.abs(wx * dy - wy * dx) / len <= eps) return true;
       }
       return false;
     };
@@ -106,7 +107,7 @@ export function junctionRings(vertices: ArrayLike<number>, triangles: readonly n
         const vx = vertices[i * 2] - px, vy = vertices[i * 2 + 1] - py;
         const t = (vx * dx + vy * dy) / len2;
         if (t * len <= eps || (1 - t) * len <= eps) continue;
-        if (Math.abs(vx * dy - vy * dx) / len <= eps && sharesEdge(i)) hits.push({ i, t });
+        if (Math.abs(vx * dy - vy * dx) / len <= eps && sharesEdge(i, t)) hits.push({ i, t });
       }
     };
     visit(root);
