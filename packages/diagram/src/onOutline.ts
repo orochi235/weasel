@@ -8,26 +8,33 @@
  * space. So the point is cast back onto the outline along the ray from the
  * center of where the outline is painted, which is the direction an edge leaves anyway.
  */
-import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, flattenCubic, type Path } from '@weasel-js/core/math';
+import type { Path } from '@weasel-js/core/math';
 import { outlinePath, type Bounds, type Outline } from './outline';
 import type { Port } from './types';
-import { worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { fillsOpenSubpaths, flatSubpaths } from '@weasel-js/geom';
 
 /** Curve flattening tolerance, in world units. Finer than a port is wide. */
 const TOLERANCE = 0.25;
 
-/** The outline as one polyline, `[x0, y0, x1, y1, …]`: each of its subpaths
- *  closed, one after another. Where the outline has more than one subpath, the
- *  step from one to the next is no part of it; cast rays at
+/** The outline as one polyline, `[x0, y0, x1, y1, …]`: its subpaths one after
+ *  another, as {@link outlineRings} gives them. Where the outline has more than
+ *  one subpath, the step from one to the next is no part of it; cast rays at
  *  {@link outlineRings}, which keeps them apart. */
 export function outlinePolyline(outline: Outline, bounds: Bounds): number[] {
   return outlineRings(outline, bounds).flat();
 }
 
-/** The outline as closed rings, one per subpath: `[[x0, y0, x1, y1, …], …]`.
- *  A person's head and body are two. */
+/** The outline as rings, one per subpath: `[[x0, y0, x1, y1, …], …]`, with corner shapes drawn as the painter draws
+ *  them. A person's head and body are two. A closed subpath, and an open one the path's `openFill` fills, ends back
+ *  at its start; any other open one is left open, the line it draws. */
 export function outlineRings(outline: Outline, bounds: Bounds): number[][] {
   return flattenRings(outlinePath(outline, bounds));
+}
+
+/** `run` ending back at its start, so a ray leaving through its last edge still finds a crossing. */
+function closeRing(run: readonly number[]): number[] {
+  const n = run.length;
+  return run[0] === run[n - 2] && run[1] === run[n - 1] ? [...run] : [...run, run[0]!, run[1]!];
 }
 
 function flattenRings(path: Path): number[][] {
@@ -35,56 +42,10 @@ function flattenRings(path: Path): number[][] {
     const { x, y, width: w, height: h } = path;
     return [[x, y, x + w, y, x + w, y + h, x, y + h, x, y]];
   }
-  const rings: number[][] = [];
-  let out: number[] = [];
-  // Close it, so a ray leaving through the last edge still finds a crossing.
-  const end = () => {
-    if (out.length >= 2 && (out[0] !== out[out.length - 2] || out[1] !== out[out.length - 1])) out.push(out[0]!, out[1]!);
-    if (out.length >= 4) rings.push(out);
-    out = [];
-  };
-  const { commands } = path as PolygonPath;
-  const coords = worldCoords(path as PolygonPath);
-  let ci = 0;
-  let cx = 0;
-  let cy = 0;
-  let sx = 0;
-  let sy = 0;
-  for (const cmd of commands) {
-    if (cmd === PATH_M) {
-      end();
-      cx = coords[ci]!; cy = coords[ci + 1]!; ci += 2;
-      sx = cx; sy = cy;
-      out.push(cx, cy);
-    } else if (cmd === PATH_L) {
-      cx = coords[ci]!; cy = coords[ci + 1]!; ci += 2;
-      out.push(cx, cy);
-    } else if (cmd === PATH_C) {
-      const x1 = coords[ci]!, y1 = coords[ci + 1]!;
-      const x2 = coords[ci + 2]!, y2 = coords[ci + 3]!;
-      const x3 = coords[ci + 4]!, y3 = coords[ci + 5]!;
-      ci += 6;
-      flattenCubic(cx, cy, x1, y1, x2, y2, x3, y3, TOLERANCE, out);
-      cx = x3; cy = y3;
-    } else if (cmd === PATH_Q) {
-      // Elevated to a cubic rather than given its own flattener.
-      const qx = coords[ci]!, qy = coords[ci + 1]!;
-      const x3 = coords[ci + 2]!, y3 = coords[ci + 3]!;
-      ci += 4;
-      flattenCubic(
-        cx, cy,
-        cx + (2 / 3) * (qx - cx), cy + (2 / 3) * (qy - cy),
-        x3 + (2 / 3) * (qx - x3), y3 + (2 / 3) * (qy - y3),
-        x3, y3, TOLERANCE, out,
-      );
-      cx = x3; cy = y3;
-    } else if (cmd === PATH_Z) {
-      out.push(sx, sy);
-      cx = sx; cy = sy;
-    }
-  }
-  end();
-  return rings;
+  const { closed, open } = flatSubpaths(path, TOLERANCE);
+  const fills = fillsOpenSubpaths(path);
+  // An open run of three points or more is a region when it fills, as `regionSubpaths` reads it.
+  return [...closed.map(closeRing), ...open.map((run) => (fills && run.length >= 6 ? closeRing(run) : [...run]))];
 }
 
 /** How far off a ray a vertex may be and still be on it, as a share of the coordinates' size: a path stores them as

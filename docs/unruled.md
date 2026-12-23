@@ -6868,6 +6868,19 @@ Calls the lanes made without a ruling:
   other at an angle. Curves within four millionths of their size of each other used to count, and so did a touch, two
   curves running along each other, and a curve that ends running along another.
 
+## Audit scour fix 1171 (2026-12-23): diagram off-page tags and outlines
+
+- 2026-12-23 (the fixer's call): the off-page pass owns a tag by what it is, not where it sits: a node whose
+  `diagram.offPageTag` names an end and whose first dependency is the connector. A node that only holds a tag's
+  generated id is never retexted or deleted, and the pass inserts the tag under the next free id (`…-2`). A copied tag
+  that depends on a copied connector is adopted, its trait's `edge` rewritten. Trusting the id was the alternative.
+- 2026-12-23 (the fixer's call): an off-page tag takes its connector's layer and its `hidden` flag, the connector's own
+  or an ancestor's; a hidden layer is not copied, since the tag shares the layer. A locked tag is left as it is, as a
+  locked connector is.
+- 2026-12-23 (the fixer's call): a port cast onto a custom outline closes an open run of three points or more exactly
+  when the path's own `openFill` says a fill closes it (`fillsOpenSubpaths`), and otherwise meets only the drawn line.
+  It never reads the node's paint, since layout and port labels resolve ports with no node data. An open outline that
+  draws no fill sets `openFill: 'none'`.
 ## Audit scour fix 1166 (2026-12-23): ui's inline markdown
 
 - 2026-12-23 (the fixer's call): An `InlineMarkdown` star directly after `/` never closes a mark when anything but

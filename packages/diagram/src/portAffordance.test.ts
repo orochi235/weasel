@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { viewToTransform, type ChromeState } from '@weasel-js/core';
 import { portLookIn } from './chromeColors';
+import { rectPath } from '@weasel-js/core';
+import { registerOutline } from './outline';
 import { createPortAffordance, portScratchOf } from './portAffordance';
 import type { DiagramNodeLike } from './trait';
 
@@ -48,6 +50,28 @@ describe('createPortAffordance', () => {
     // Lean is a fifth of the width, so the left edge runs (20,0)→(0,40) and
     // crosses the anchor's own row at x = 10.
     expect(region!.shape).toMatchObject({ kind: 'point', x: 10, y: 20 });
+  });
+
+  it('moves held ports when a registration shadows the outline they are cast onto, with no scene edit', () => {
+    const trait = { diagram: { outline: 'parallelogram', ports: [{ id: 'w', at: { u: 0, v: 0.5 } }] } };
+    const participants = Object.assign(() => [{ node: node(trait, 'p'), pose: box }], { generation: () => [1] });
+    const affordance = createPortAffordance<Rect>(participants);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    // The port's x as painting answers it, and the ports a hit test finds at the old place and at the new. The
+    // first read after a change answers every port while the index settles, so each check reads twice.
+    const once = () => [
+      affordance.regions(state).map((r) => (r.shape as { x: number }).x),
+      ...[10, 0].map((x) => affordance.regionsAt!(state, x, 20, view).map((r) => r.id)),
+    ];
+    const at = () => (once(), once());
+    expect(at()).toEqual([[10], ['p:w'], []]);
+    const dispose = registerOutline('parallelogram', { path: (b) => rectPath(b.x, b.y, b.width, b.height) });
+    try {
+      expect(at()).toEqual([[0], [], ['p:w']]);
+    } finally {
+      dispose();
+    }
+    expect(at()).toEqual([[10], ['p:w'], []]);
   });
 
   it('rotates a port once, not twice', () => {

@@ -5,7 +5,9 @@ import { scenePoseFrame,
   composeAffordanceLayer,
   nodeGates,
   type GatedLayer,
+  type PoseComposition,
   type RenderLayer,
+  type ScrollOffsets,
 } from '@weasel-js/core';
 import {
   PORT_LAYER_ID,
@@ -36,6 +38,10 @@ export interface ParticipantScene<TPose> {
   readonly overrides: { read(id: string): { pose?: TPose } | undefined; getGeneration?(): number };
   /** With `overrides.getGeneration`, what lets the port layer index the ports. */
   getVersion?(): number;
+  /** How a child's pose folds into its parent's. Absent, stored poses are world poses. */
+  readonly composition?: PoseComposition<TPose>;
+  /** The containers' scroll offsets, which move their children where they are painted. */
+  readonly scroll?: ScrollOffsets;
   get(id: string): unknown;
   childrenOf(id: string): readonly string[];
 }
@@ -53,14 +59,16 @@ export interface ParticipantScene<TPose> {
  * user can see the node is not.
  *
  * One source answers both the ports and the graph. A scene with versions
- * gives it a `generation`, so the port layer hit-tests through an index.
+ * gives it a `generation` (its version, its overrides', and its scroll's), so
+ * the port layer hit-tests through an index.
  */
 export function sceneParticipants<TPose>(
   scene: ParticipantScene<TPose>,
 ): ParticipantSource<TPose> & (() => Iterable<ParticipantPose<TPose> & { node: GraphNodeLike }>) {
   const each = function* () {
     const gates = nodeGates(scene as never);
-    const frame = scenePoseFrame(scene as never);
+    // A stand-in's string ids and node shape stand for the scene's branded ones.
+    const frame = scenePoseFrame(scene as unknown as Parameters<typeof scenePoseFrame>[0]);
     for (const node of scene.renderOrderNodes()) {
       const hidden = gates.hidden(node.id);
       const locked = gates.locked(node.id);
@@ -77,7 +85,7 @@ export function sceneParticipants<TPose>(
   const getGeneration = scene.overrides.getGeneration;
   if (getVersion === undefined || getGeneration === undefined) return each;
   return Object.assign(each, {
-    generation: () => [getVersion.call(scene), getGeneration.call(scene.overrides)] as const,
+    generation: () => [getVersion.call(scene), getGeneration.call(scene.overrides), scene.scroll?.getGeneration() ?? 0] as const,
   });
 }
 

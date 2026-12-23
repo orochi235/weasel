@@ -6,12 +6,10 @@ import { changedDiagramIds } from '../editSummary';
  * edit that caused it.
  */
 import {
-  followerHome,
   pageIdOf,
   placedPagesOf,
   type NodeId,
   type Op,
-  type PlacedPage,
   type Scene,
   type SceneEditSummary,
   type AnyScene,
@@ -21,8 +19,9 @@ import { DIAGRAM_PASS_ORDER } from '../passOrder';
 import { diagramThemeOf } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
 import { offPageSplits, type OffPageEdgeInput } from './split';
-import { offPageFarText, offPageTagData, offPageTagLook, offPageTagSize, offPageTagSpec, type OffPageTagLook } from './tag';
-import { offPageTagId, type OffPageSplit } from './trait';
+import { indexOffPageTags, strayTagOps, tagOps, type SceneNode } from './reconcile';
+import { offPageTagLook, type OffPageTagLook } from './tag';
+import type { OffPageSplit } from './trait';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** Options for {@link installOffPageMarkers} and `useOffPageMarkers`. */
@@ -34,9 +33,6 @@ export interface OffPageMarkerOptions {
   theme?: DiagramTheme;
 }
 
-type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
-const ENDS = ['from', 'to'] as const;
-
 const sameSplit = (a: OffPageSplit | undefined, b: OffPageSplit | null): boolean =>
   (a === undefined ? b === null : b !== null && a.ref === b.ref && a.from === b.from && a.to === b.to);
 
@@ -46,16 +42,12 @@ function withSplit(data: unknown, edge: DiagramEdge, split: OffPageSplit | null)
 }
 
 /** The connectors an edit's summary reaches: those it added, wrote, or whose
- *  ends it moved, added, or re-parented, themselves or by an ancestor, those
- *  whose tag it removed, and every split one, whose tags name pages that a
- *  page edit may have renamed or renumbered. */
+ *  ends it moved, added, or re-parented, themselves or by an ancestor, and
+ *  every split one, whose tags name pages that a page edit may have renamed
+ *  or renumbered, and follow its layer and visibility. */
 function reached(scene: AnyScene, s: SceneEditSummary): Set<string> {
   const ids = changedDiagramIds(s);
   const out = new Set<string>();
-  for (const id of s.removed) {
-    const tagged = /^(.*)\/offpage-(?:from|to)$/.exec(id);
-    if (tagged !== null) out.add(tagged[1]!);
-  }
   const touched = (id: string): boolean => {
     for (let at: string | null | undefined = id; at != null; at = scene.get(at as never)?.parent) if (ids.has(at)) return true;
     return false;
@@ -69,44 +61,11 @@ function reached(scene: AnyScene, s: SceneEditSummary): Set<string> {
   return out;
 }
 
-/** The ops that bring one connector's two tags in line with `split`. */
-function tagOps(scene: AnyScene, edge: SceneNode, split: OffPageSplit | null, pages: readonly PlacedPage[], look: () => OffPageTagLook): Op[] {
-  const ops: Op[] = [];
-  let lookNow: OffPageTagLook | null = null;
-  const lookOf = () => (lookNow ??= look());
-  for (const end of ENDS) {
-    const id = offPageTagId(edge.id, end);
-    const tag = scene.get(id as never);
-    if (split === null) {
-      if (tag !== undefined) ops.push(coreOps.delete({ node: tag as never, label: 'Off-page' }));
-      continue;
-    }
-    const text = offPageFarText(pages, split, end);
-    if (tag === undefined) {
-      const spec = offPageTagSpec(edge.id, end, text, { ...lookOf(), layer: edge.layer });
-      ops.push(coreOps.insert({ node: { ...spec, parent: followerHome(scene, spec) } as never, label: 'Off-page' }));
-    } else if ((tag.data as { text?: unknown }).text !== text) {
-      const old = tag.data as { style?: OffPageTagLook['style']; fill?: { paint?: { color?: string } }; background?: { paint?: { color?: string } }; padding?: number };
-      // Keeps the tag's own colors and face, which a theme or the author may have set since.
-      const kept: OffPageTagLook = {
-        ...lookOf(),
-        ...(old.style ? { style: old.style } : {}),
-        ...(old.fill?.paint?.color ? { fill: old.fill.paint.color } : {}),
-        ...(old.background?.paint?.color ? { background: old.background.paint.color } : {}),
-        ...(old.padding !== undefined ? { padding: old.padding } : {}),
-      };
-      ops.push(coreOps.setData({ id, from: tag.data, to: { ...(tag.data as object), ...offPageTagData(edge.id, end, text, kept) }, label: 'Off-page' }));
-      const pose = tag.pose as Record<string, unknown>;
-      ops.push(coreOps.setPose({ id, from: tag.pose, to: { ...pose, ...offPageTagSize(text, kept) }, label: 'Off-page' }));
-    }
-  }
-  return ops;
-}
-
 /**
  * The ops that split, join, and tag the connectors `edges` names (every one,
- * for `'all'`), so each is split exactly when its ends sit on different
- * pages. Empty when nothing changes. The edit pass runs this; a host can run
+ * for `'all'`), so each is split exactly when both its ends are present and
+ * sit on different pages, and that delete every tag whose connector is gone
+ * or no longer a diagram edge. Empty when nothing changes. The edit pass runs this; a host can run
  * it once over a document saved before it had off-page markers.
  */
 export function offPageOps<TPose>(
@@ -117,33 +76,34 @@ export function offPageOps<TPose>(
   const sc = scene as unknown as AnyScene;
   const look = opts.look ?? (() => offPageTagLook(diagramThemeOf(sc, opts.theme)));
   const wanted = edges === 'all' ? null : new Set(edges);
-  const pages = placedPagesOf(sc);
   const pageOf = (id: string | undefined): string | null | undefined =>
     (id === undefined || sc.get(id as never) === undefined ? undefined : pageIdOf(sc, id as NodeId));
+  const nodes = sc.renderOrderNodes();
   const inputs: (OffPageEdgeInput & { node: SceneNode; trait: DiagramEdge })[] = [];
   const used: string[] = [];
-  for (const node of sc.renderOrderNodes()) {
+  for (const node of nodes) {
     const trait = diagramEdgeOf(node);
     if (trait === null) continue;
     if ((wanted !== null && !wanted.has(node.id)) || sc.isLocked(node.id as never)) {
       if (trait.offPage !== undefined) used.push(trait.offPage.ref);
       continue;
     }
-    const deps = node.dependsOn;
-    const fromPage = Array.isArray(deps) ? pageOf(deps[0]) : undefined;
-    const toPage = Array.isArray(deps) ? pageOf(deps[1]) : undefined;
-    if (fromPage === undefined || toPage === undefined) continue;
-    inputs.push({ id: node.id, fromPage, toPage, offPage: trait.offPage, node, trait });
+    const deps = Array.isArray(node.dependsOn) ? node.dependsOn : [];
+    // A connector missing an end is whole: it has no far page to name.
+    inputs.push({ id: node.id, fromPage: pageOf(deps[0]) ?? null, toPage: pageOf(deps[1]) ?? null, offPage: trait.offPage, node, trait });
   }
-  if (inputs.length === 0) return [];
+  const tags = indexOffPageTags(sc, nodes);
+  const ops = strayTagOps(sc, tags.stray);
+  if (inputs.length === 0) return ops;
+  let lookNow: OffPageTagLook | null = null;
+  const run = { pages: placedPagesOf(sc), look: () => (lookNow ??= look()), tags, claimed: new Set<string>() };
   const splits = offPageSplits({ edges: inputs, used });
-  const ops: Op[] = [];
   for (const edge of inputs) {
     const split = splits.get(edge.id) ?? null;
     if (!sameSplit(edge.trait.offPage, split)) {
       ops.push(coreOps.setData({ id: edge.id, from: edge.node.data, to: withSplit(edge.node.data, edge.trait, split), label: 'Off-page' }));
     }
-    ops.push(...tagOps(sc, edge.node, split, pages, look));
+    ops.push(...tagOps(sc, edge.node, split, run));
   }
   return ops;
 }
@@ -163,9 +123,7 @@ export function installOffPageMarkers<TPose>(
 ): () => void {
   const sc = scene as unknown as AnyScene;
   return scene.addEditPass((summary) => {
-    const edges = reached(sc, summary);
-    if (edges.size === 0) return null;
-    const ops = offPageOps(scene, edges, opts);
+    const ops = offPageOps(scene, reached(sc, summary), opts);
     return ops.length === 0 ? null : ops;
   }, { order: DIAGRAM_PASS_ORDER.offPage });
 }

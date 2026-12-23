@@ -16,8 +16,9 @@
 import { boxFrameOf, type Affine } from '@weasel-js/geom';
 import { definesFrame, effectivePose, type PoseSource } from 'core/scene/effectivePose';
 import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
-import { viewPoseAdapter } from 'core/scene/scrollOffsets';
+import { viewPoseAdapter, type ScrollSource } from 'core/scene/scrollOffsets';
 import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import {
   childFrameAt,
   composeChildFrame,
@@ -76,10 +77,11 @@ export function poseFrame<TPose>(
 }
 
 /** The `poseFrame` a scene-backed action works in, over the scene's own
- *  composition, read and written through the view's scrolled frames. */
-export function scenePoseFrame(scene: Scene<unknown, string, unknown>, changed?: ReadonlyMap<string, unknown>): PoseFrame<unknown> {
-  const pc = scene.composition;
-  const source = scene as unknown as PoseSource<unknown>;
+ *  composition, read and written through the view's scrolled frames. A source
+ *  with no composition stores world poses: `IDENTITY_POSE_COMPOSITION`. */
+export function scenePoseFrame(scene: PoseSource<unknown> & ScrollSource<unknown>, changed?: ReadonlyMap<string, unknown>): PoseFrame<unknown> {
+  const pc = scene.composition ?? (IDENTITY_POSE_COMPOSITION as PoseComposition<unknown>);
+  const source = scene;
   const adapter: PoseAdapter<unknown> = viewPoseAdapter(scene, {
     getPose: (id) => {
       if (changed?.has(id)) return changed.get(id);
