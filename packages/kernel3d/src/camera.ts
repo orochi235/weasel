@@ -62,6 +62,16 @@ export function createCamera(init: Partial<Camera3d>): Camera3d {
   };
 }
 
+/** Whether two cameras say the same thing, whichever objects they are: a dep need not hand out one object per camera. */
+export function sameCamera(a: Camera3d, b: Camera3d): boolean {
+  return a === b || (
+    a.target.x === b.target.x && a.target.y === b.target.y && a.target.z === b.target.z
+    && a.yaw === b.yaw && a.pitch === b.pitch && a.distance === b.distance
+    && a.fov === b.fov && a.near === b.near && a.far === b.far
+    && (a.depth ?? 'standard') === (b.depth ?? 'standard')
+  );
+}
+
 /** Where a +y-up camera's x, y and z axes lie in a world with `up` up: the shortest turn carrying +y onto `up`. `null`
  *  for +y itself, so a +y-up camera's arithmetic runs on its own numbers rather than through a multiply by 1 and 0. */
 type OrbitFrame = { x: Vec3; y: Vec3; z: Vec3 } | null;

@@ -289,7 +289,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   that lands its writes on its next render is still read by what it answers: a camera it showed at the previous move,
   or one the drag wrote that it has not shown yet, is taken for its lag.
 - Open (kernel3d second property pass, 2026-11-11): such a lagging host cannot be told apart from another writer
-  setting that same camera object again; the drag then moves on from where it was and undoes the write.
+  setting that same camera again; the drag then moves on from where it was and undoes the write.
+- 2026-12-23 (the fixer's call, scour fix 1143): kernel3d compares cameras by value, not by object, so a dep may hand
+  out copies. On a lagging host, another writer's camera equal to one the drag wrote and has not seen land, or to the
+  one shown at the previous move, now reads as lag even where it is a different object.
 - 2026-12-23 (the fixer's call, scour fix 1143): a 3D snap lets go of a target that would carry its probe past the
   camera's far plane, where nothing is drawn. A required target still holds, whatever the camera clips.
 - 2026-11-11 (my call, kernel3d second property pass): `orbitBy`, `dollyBy`, `panBy`, and `dollyToward` return the

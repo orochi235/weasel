@@ -1,6 +1,6 @@
 /** The `camera3d` dep built from the world the other deps were built from. */
 
-import type { Camera3d, OrbitLimits } from './camera';
+import { sameCamera, type Camera3d, type OrbitLimits } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { viewportOf, type World3d } from './world';
 
@@ -37,13 +37,16 @@ export function createCameraDep<TData, TLayer extends string>(
   return {
     get() {
       const shown = vp().camera;
-      if (wrote && shown === wrote.over) return wrote.camera;
+      if (wrote && sameCamera(shown, wrote.over)) return wrote.camera;
       wrote = null;
       return shown;
     },
     set(camera) {
-      wrote = { camera, over: vp().camera };
+      const over = vp().camera;
+      wrote = { camera, over };
       opts.set(camera);
+      // Shown at once, it has nothing left to land, so `over` shown again is another writer's.
+      if (!sameCamera(vp().camera, over)) wrote = null;
     },
     size: () => {
       const { width, height } = vp();

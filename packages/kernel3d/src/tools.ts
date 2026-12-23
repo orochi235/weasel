@@ -12,7 +12,7 @@ import { useMemo } from 'react';
 import { defineAction, defineTool, type Action, type InvocationCtx, type Tool } from '@weasel-js/routing';
 import type { DollyParams } from './actionParamSchema';
 import { DOLLY_PINCH, DOLLY_TRACKPAD_PINCH, DOLLY_WHEEL, HOME_DOUBLE_CLICK, PINCH_DOLLY_TOUCH } from './cameraBindings';
-import { dollyToward, orbitBy, panBy, type Camera3d } from './camera';
+import { dollyToward, orbitBy, panBy, sameCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { icon } from './icons.gen';
 import * as groups from '@weasel-js/core/groups';
@@ -42,7 +42,8 @@ function screenDelta(move: InvocationCtx): { x: number; y: number } | undefined 
  * A dep still answering with the camera from before this gesture's last write,
  * as a host whose state lands on its next render does, or with a camera this
  * gesture wrote that it has not shown yet, was not replaced; one that showed
- * the latest write at once was, whatever other camera it answers with.
+ * the latest write at once was, whatever other camera it answers with, an
+ * earlier one of this gesture's own included. Cameras are told apart by value.
  */
 function cameraStepper<P>(
   dep: Camera3dDep | undefined,
@@ -62,10 +63,10 @@ function cameraStepper<P>(
   return (at) => {
     if (!dep || !origin) return;
     const now = dep.get();
-    const shown = written.indexOf(now);
+    const shown = written.findIndex((c) => sameCamera(c, now));
     if (shown >= 0) {
       written = written.slice(shown);
-    } else if (caughtUp || now !== prior) {
+    } else if (caughtUp || !prior || !sameCamera(now, prior)) {
       origin = now;
       from = reached;
       written = [];
@@ -75,7 +76,9 @@ function cameraStepper<P>(
     reached = at;
     written.push(next);
     dep.set(next);
-    caughtUp = dep.get() === next;
+    // A write equal to what the dep showed already says nothing of when its writes land.
+    if (!sameCamera(next, now)) caughtUp = sameCamera(dep.get(), next);
+    if (caughtUp) written = [next];
   };
 }
 
