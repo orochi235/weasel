@@ -6,11 +6,17 @@
  *  so `text/plain;charset=utf-8` and `text/plain` match each other; bare `'*'`
  *  or `'*\/*'` matches all. */
 export function mimeMatchesGlob(mime: string, glob: string): boolean {
+  if (isCatchAllGlob(glob)) return true;
   const m = mimeEssence(mime);
   const g = mimeEssence(glob);
-  if (g === '*' || g === '*/*') return true;
   if (g.endsWith('/*')) return m.startsWith(g.slice(0, -1));
   return m === g;
+}
+
+/** Whether MIME glob `glob` lets every type through: bare `'*'` or `'*\/*'`. */
+export function isCatchAllGlob(glob: string): boolean {
+  const g = mimeEssence(glob);
+  return g === '*' || g === '*/*';
 }
 
 /** `mime` lowercased, without its parameters: `Text/CSV; charset=utf-8` is `text/csv`. */

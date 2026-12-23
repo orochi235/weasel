@@ -1,4 +1,4 @@
-import { mimeMatchesGlob } from './ingestTypes';
+import { isCatchAllGlob } from './ingestTypes';
 import { parseTargetSpec } from './match';
 import { isApplePlatform } from './platform';
 import type { GestureSpec, ModSpec, PhaseSpec, TargetSpec } from './spec';
@@ -104,7 +104,7 @@ function exactRank(spec: GestureSpec): number {
     case 'drop':
     case 'carry':
     case 'paste':
-      return spec.types !== undefined && spec.types.length > 0 && !spec.types.some((g) => mimeMatchesGlob('', g))
+      return spec.types !== undefined && spec.types.length > 0 && !spec.types.some(isCatchAllGlob)
         ? 2 : 1;
     case 'drag':
       return spec.button === '*' ? 0 : 1;
