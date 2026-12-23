@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
+import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type KeyRule, type SharedLosses } from './coverage';
 import { Warnings } from './warnings';
 
 interface Box { id: string; pad?: number; tags?: readonly string[] }
@@ -60,6 +60,14 @@ describe('a Coverage', () => {
     const kinds: CoverageByKind<Row> = { text: { text: 'kept' } };
     expect([missing, extra, spread, kept, kinds]).toHaveLength(5);
   });
+});
+
+it('typechecks a field or key rule as inert or lost, never both', () => {
+  // @ts-expect-error — a field that carries nothing has nothing to lose.
+  const field: Coverage<{ pad: number }> = { pad: { inert: 'never drawn', lost: 'Padding.' } };
+  // @ts-expect-error — nor has a key.
+  const key: KeyRule = { inert: 'never drawn', lost: 'Padding.' };
+  expect([field, key]).toHaveLength(2);
 });
 
 describe('bagOf', () => {

@@ -79,7 +79,7 @@ export function sweepCoverage<T extends object>(o: {
     const item = { ...o.base, ...sample.given };
     return probe({
       name: String(field),
-      rule: typeof rule === 'string' ? rule : 'inert' in rule ? 'inert' : {
+      rule: typeof rule === 'string' ? rule : rule.inert !== undefined ? 'inert' : {
         lost: (value) => {
           if (rule.unless?.(value, { ...item, [field]: value }) === true) return undefined;
           return typeof rule.lost === 'string' ? rule.lost : rule.lost(value);
@@ -122,7 +122,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     for (const given of Object.keys(pairs)) occupied.add(given);
     return probe({
       name: key,
-      rule: rule === 'read' ? 'read' : 'inert' in rule ? 'inert' : {
+      rule: rule === 'read' ? 'read' : rule.inert !== undefined ? 'inert' : {
         lost: (value) => {
           const trial = new Map(Object.entries(pairs));
           trial.set(key, value as string);

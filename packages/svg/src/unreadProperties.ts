@@ -14,7 +14,7 @@ type Lost = Extract<KeyRule, { lost: string }>;
 type Unless = (...args: [...Parameters<NonNullable<Lost['unless']>>, fillable?: boolean]) => boolean;
 
 /** An inherited property no element reads: what is lost where one of `on` draws under it, or why nothing is. */
-export type InheritedRule = { readonly inert: string } | (Omit<Lost, 'unless'> & { readonly on: readonly LeafKind[]; readonly unless?: Unless });
+export type InheritedRule = { readonly inert: string; readonly lost?: never; readonly on?: never; readonly unless?: never } | (Omit<Lost, 'unless'> & { readonly on: readonly LeafKind[]; readonly unless?: Unless });
 
 const TEXT = ['text', 'tspan'] as const;
 

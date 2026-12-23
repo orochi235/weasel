@@ -18,7 +18,7 @@ async function write(stroke: CommandStroke) {
 }
 
 /** Every reason the table gives for an outline, which a stroke drawn as one stands for. */
-const OUTLINED = Object.values(NATIVE_STROKE).flatMap((rule) => (typeof rule === 'object' && 'lost' in rule && typeof rule.lost === 'string' ? [rule.lost] : []));
+const OUTLINED = Object.values(NATIVE_STROKE).flatMap((rule) => (typeof rule === 'object' && typeof rule.lost === 'string' ? [rule.lost] : []));
 
 const HEAD = { changes: ['arrow', { key: 'circle', size: 4 }] };
 

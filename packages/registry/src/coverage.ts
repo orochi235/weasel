@@ -15,8 +15,9 @@ export type FieldRule<V, T> =
    *  more than the field's own value. */
   | 'warned'
   /** Carries nothing in this format; the string says why. */
-  | { readonly inert: string }
+  | { readonly inert: string; readonly lost?: never; readonly unless?: never }
   | {
+    readonly inert?: never;
     /** The sentence reported. */
     readonly lost: string | ((value: V) => string);
     /** True where `value` says nothing, so nothing was lost: a default, an empty list. */
@@ -96,8 +97,9 @@ export function lossReporter<T extends object>(table: Coverage<T>, report: (lost
 export type KeyRule =
   | 'read'
   /** Draws nothing and says nothing a reader needs; the string says why. */
-  | { readonly inert: string }
+  | { readonly inert: string; readonly lost?: never; readonly unless?: never }
   | {
+    readonly inert?: never;
     /** The sentence reported. */
     readonly lost: string;
     /** True where `value` says nothing, given what the file sets beside it: `get` answers any key, declared or not. */
@@ -117,7 +119,7 @@ export interface Vocabulary<R extends Readonly<Record<string, KeyRule>>> {
 
 /** A {@link Vocabulary} of `rules`, its keys kept as literals. */
 export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R, opts: Pick<Vocabulary<R>, 'unset' | 'skip'> = {}): Vocabulary<R> {
-  const silent = new Set(Object.entries(rules).filter(([, rule]) => rule === 'read' || 'inert' in rule).map(([key]) => key));
+  const silent = new Set(Object.entries(rules).filter(([, rule]) => rule === 'read' || rule.inert !== undefined).map(([key]) => key));
   return { rules, silent, ...opts };
 }
 
@@ -148,7 +150,7 @@ export function vocabularyWarning<V>(
   if (unset?.(value) === true) return undefined;
   const rule = getOwn(rules, key);
   if (rule === undefined) return skip?.(key) === true ? undefined : UNKNOWN_VOCABULARY_KEY;
-  if (typeof rule === 'object' && 'lost' in rule) {
+  if (typeof rule === 'object' && rule.lost !== undefined) {
     const get = (neighbor: string) => pairs.has(neighbor) ? text(pairs.get(neighbor) as V) : undefined;
     if (rule.unless?.(value, get) !== true) return rule.lost;
   }
