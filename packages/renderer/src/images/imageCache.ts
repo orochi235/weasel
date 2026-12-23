@@ -225,7 +225,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
     height: Math.max(1, Math.round(v.natural.height * target)),
   };
   const settleLoad = beginBitmapLoad();
-  v.pendingDone = Promise.resolve().then(() => v.rasterize(size)).then(
+  v.pendingDone = v.rasterize(size).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);
