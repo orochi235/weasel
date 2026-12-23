@@ -6561,3 +6561,9 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
   covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
   focus events within the same item made the row move back and forth.
+
+## The loupe's color readouts
+
+- 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
+  ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
+  `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
