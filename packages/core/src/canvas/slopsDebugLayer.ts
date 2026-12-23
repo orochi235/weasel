@@ -5,15 +5,15 @@
  * by SceneCanvas's `debug.slops` prop.
  *
  * It walks the same affordances the hit-test does, and draws each point
- * region's square from the same frame the hit-test reads, so a halo shows
+ * region's area from the same frame the hit-test reads, so a halo shows
  * exactly the pixels that grab.
  */
 
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import type { Affordance } from 'affordances/types';
-import { pointRegionLive, pointRegionScreenQuad, regionShown, transformOf } from 'affordances/hitAffordanceRegions';
-import { PATH_L, PATH_M, PATH_Z, viewWorldToScreen } from '@weasel-js/geom';
+import { pointRegionLive, pointRegionScreenArea, regionShown, transformOf } from 'affordances/hitAffordanceRegions';
+import { polygonFromPoints, viewWorldToScreen } from '@weasel-js/geom';
 import { chromeStateFrom, isVisibleFrom } from './drawEnvelope';
 
 /** Options for {@link createSlopsDebugLayer}. */
@@ -52,15 +52,11 @@ export function createSlopsDebugLayer(
           if (region.shape.kind !== 'point') continue;
           const xf = transformOf(chrome, region.targetId);
           if (!pointRegionLive(region.shape, xf, view)) continue;
-          const q = pointRegionScreenQuad(region.shape, xf, view, toScreen);
+          const area = pointRegionScreenArea(region.shape, xf, view, toScreen);
+          if (area.length < 3) continue;
           out.push({
             kind: 'path',
-            path: {
-              kind: 'polygon',
-              commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
-              coords: new Float32Array([q[0].x, q[0].y, q[1].x, q[1].y, q[2].x, q[2].y, q[3].x, q[3].y]),
-              fillRule: 'nonzero',
-            },
+            path: polygonFromPoints(area),
             fill: { paint: { kind: 'solid', color: SLOP_FILL } },
             stroke: { paint: { kind: 'solid', color: SLOP_STROKE }, width: 1 },
           });

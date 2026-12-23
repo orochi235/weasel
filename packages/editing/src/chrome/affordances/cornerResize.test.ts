@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCornerResizeAffordance, type CornerResizeScratch } from './cornerResize';
 import { composeAffordanceLayer } from '@weasel-js/core';
 import { hitAffordanceRegions, transformOf } from '@weasel-js/core';
-import { pointRegionScreenQuadForTests as pointRegionScreenQuad } from '@weasel-js/core/test-seams';
+import { pointRegionScreenAreaForTests as pointRegionScreenArea } from '@weasel-js/core/test-seams';
 import type { ChromeState } from '@weasel-js/core';
 import type { View } from '@weasel-js/core';
 import type { CursorGlyphSpec } from '@weasel-js/cursor';
@@ -238,7 +238,7 @@ describe('corner handles on a small selection', () => {
   it('records the narrowed square as the debug hitbox', () => {
     const [topLeft] = createCornerResizeAffordance().regions(small(), AT_ONE);
     if (topLeft.shape.kind !== 'point') throw new Error('expected a point region');
-    const quad = pointRegionScreenQuad(topLeft.shape, transformOf(small(), 'a'), VIEW, (x, y) => [x, y]);
+    const quad = pointRegionScreenArea(topLeft.shape, transformOf(small(), 'a'), VIEW, (x, y) => [x, y]);
     expect(quad).toEqual([{ x: 92, y: 92 }, { x: 100, y: 92 }, { x: 100, y: 100 }, { x: 92, y: 100 }]);
   });
 });

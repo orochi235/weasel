@@ -88,7 +88,7 @@ Hit sizes are in screen pixels; positions are target-local.
 |---|---|
 | `standoff: { px, normal }` | Pushes the anchor `px` screen pixels off the edge whose target-local outward normal is `normal`, along that normal as it lands on screen. |
 | `turned: true` | Turns the square to the angle the target's x axis lands at on screen. |
-| `cornerOf: { width, height, outward }` | A corner of a body that size. On an axis where the body spans under four `hitRadiusPx` on screen, only the outward half of the square takes a press, so a small body can still be grabbed. The cut runs along the square's axes: pair it with `turned`. |
+| `cornerOf: { width, height, outward }` | A corner of a body that size. On an axis where the body spans under four `hitRadiusPx` on screen, the square is cut along the body's edge as it lands on screen, and only the part outside takes a press, so a small body can still be grabbed. |
 | `edgeOf: { width, height }` | An edge midpoint. While either side spans under `EDGE_HANDLE_MIN_RADII` (6) hit radii on screen, it is neither hit nor painted. |
 
 `minBandPx` widens the annulus's `rx` and `ry` so the band reaches at least that many screen pixels past the inner
@@ -172,7 +172,7 @@ the point. The helpers it shares with paint:
 | Function | Returns |
 |---|---|
 | `annulusSemiAxes(shape, view, xf?)` | `{ rx, ry }` in local units, `minBandPx` applied. `xf` defaults to the identity frame. |
-| `pointRegionFrame(shape, xf, view)` | `{ x, y, angle, half, u, v }`: the hit square's world center, its turn on screen, its half-extent, and the span along each of its axes that takes a press. |
+| `pointRegionFrame(shape, xf, view, half?)` | `{ x, y, angle, half, area }`: the square's world center, its turn on screen, its half-extent (`hitRadiusPx` unless given), and the convex part of it that takes a press, as screen offsets from the center. |
 | `transformOf(state, targetId)` | The `TargetTransform` (`{ identity, toWorld, toLocal }`) a target's regions are drawn in. |
 | `localToWorld(xf, x, y)` | A local point in world coordinates. |
 

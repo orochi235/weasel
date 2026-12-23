@@ -3686,7 +3686,7 @@
     "pbtRunsForTests": "function",
     "pbtTallyForTests": "function",
     "pbtTimeoutForTests": "function",
-    "pointRegionScreenQuadForTests": "function",
+    "pointRegionScreenAreaForTests": "function",
     "presetActionsForTests": "function",
     "presetAmbientForTests": "function",
     "presetBuiltinToolsForTests": "function",

@@ -75,10 +75,10 @@ export interface AffordanceRegion<TScratch = unknown> {
         turned?: boolean;
         /** The body this point is a corner of: its target-local size, and
          *  which way leads out of it on each axis. While the body spans under
-         *  four `hitRadiusPx` on an axis on screen, only the outward half of
-         *  the square on that axis takes a press, so a small body can still be
-         *  grabbed. The cut runs along the square's own axes: pair it with
-         *  `turned` on a target that can rotate. */
+         *  four `hitRadiusPx` on an axis on screen, the square is cut along the
+         *  body's edge across that axis, as it lands on screen, and only the
+         *  part outside the edge takes a press, so a small body can still be
+         *  grabbed. */
         cornerOf?: { width: number; height: number; outward: { x: -1 | 1; y: -1 | 1 } };
         /** The body this point is an edge midpoint of: its target-local
          *  size. While either side spans under `EDGE_HANDLE_MIN_RADII`
