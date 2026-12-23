@@ -1,7 +1,7 @@
 import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { NodeId } from '@weasel-js/core';
 import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
-import type { PoseHold } from '@weasel-js/core';
+import type { Bounds, PoseHold } from '@weasel-js/core';
 import { abandonStart, acceptFrame, cancelQuietly, closeSnappedRun, releaseMoved } from '../endRun';
 import { commitResize } from './commit';
 import { nextFrame } from './frame';
@@ -80,7 +80,10 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
               } else if (reason === 'commit') {
                 const landed = commitResize(session, frame);
                 committed = landed !== 'none';
-                if (landed === 'box' && frame.proposed) {
+                if (landed === 'box' && frame.proposed && reopens(session.box.bounds, frame.proposed)) {
+                  // A repeat scales the box, and no scale of a flat axis reopens it.
+                  forgetTransform(session.scene);
+                } else if (landed === 'box' && frame.proposed) {
                   const to = unitsOfBox(session.box.bounds, frame.proposed);
                   recordTransform(session.scene, { kind: 'scale', to, anchor: session.box.anchor, ...(frame.aspect ? { aspect: true } : {}) }, subject);
                 } else if (landed === 'constraint') {
@@ -109,6 +112,11 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
      */
     enabled: () => true,
   }, selectionLayer);
+}
+
+/** Whether `to` has an extent on an axis where `from` is flat. */
+function reopens(from: Bounds, to: Bounds): boolean {
+  return (from.width === 0 && to.width !== 0) || (from.height === 0 && to.height !== 0);
 }
 
 /** What a begun resize holds open until it ends, its `onRunStart` fired. */

@@ -388,7 +388,8 @@ What it repeats is kept per scene as a `RepeatableTransform`, relative so it app
   change, and the rest with it, so in a 3D host it steps by the same world displacement whatever the camera does
   between. A descriptor for which `(dx, dy)` is one translation for every pose ignores it.
 - **What forgets** (`forgetTransform`): a move whose commit was a swap, delete, or placement; a resize or rotate
-  whose commit was a behavior's ops; a resize through `createResizeAction({ commit })`.
+  whose commit was a behavior's ops; a resize that reopens a flat box; a resize through
+  `createResizeAction({ commit })`.
 - **Page structure is left out** of a repeated move, rotate, or resize.
 - **`enabled`** answers not applicable with no selection, when a duplicate's mode would not let Duplicate run,
   or when the batch the followers finish changes nothing; `Locked` when it would rewrite a locked node.
