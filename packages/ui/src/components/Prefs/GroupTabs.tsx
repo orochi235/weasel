@@ -10,7 +10,8 @@ export interface GroupTab {
   content: ReactNode;
   /** The group's `enableIf` turns it off, and its name dims as a heading's does. The tab still opens. */
   disabled?: boolean;
-  /** Extra attributes for the tab, and for the panel while this tab is open. */
+  /** Extra attributes for the tab, and for the panel while this tab is open. An `id` among them is ignored: the
+   *  tab's own `id` is what the strip opens it by. */
   attrs?: Record<string, string | undefined>;
   panelAttrs?: Record<string, string | undefined>;
 }
@@ -44,9 +45,9 @@ export function GroupTabs({ tabs, picked, onPick, className }: GroupTabsProps) {
       }}
     >
       <TabList aria-label="Groups">
-        {tabs.map((t) => <Tab key={t.id} id={t.id} {...t.attrs}>{offTitle(t.name, t.disabled === true)}</Tab>)}
+        {tabs.map((t) => <Tab key={t.id} {...t.attrs} id={t.id}>{offTitle(t.name, t.disabled === true)}</Tab>)}
       </TabList>
-      <TabPanel id={open.id} {...open.panelAttrs}>{open.content}</TabPanel>
+      <TabPanel {...open.panelAttrs} id={open.id}>{open.content}</TabPanel>
     </Tabs>
   );
 }

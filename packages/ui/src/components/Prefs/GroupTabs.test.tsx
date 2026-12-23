@@ -1,8 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GroupTabs } from './GroupTabs';
+import { GroupTabs, type GroupTab } from './GroupTabs';
 
 afterEach(cleanup);
+
+const tab = (id: string, more: Partial<GroupTab> = {}): GroupTab => ({ id, name: `Tab ${id}`, content: `${id} rows`, ...more });
 
 describe('GroupTabs', () => {
   it('draws nothing for no tabs', () => {
@@ -14,5 +17,12 @@ describe('GroupTabs', () => {
     const { rerender } = render(<GroupTabs tabs={[]} />);
     rerender(<GroupTabs tabs={[{ id: 'a', name: 'Ay', content: 'ay rows' }]} />);
     expect(screen.getByText('ay rows')).toBeTruthy();
+  });
+
+  it('opens tabs by their own ids whatever ids their extra attributes name', () => {
+    render(<GroupTabs tabs={[tab('a'), tab('b', { attrs: { id: 'b-tab' }, panelAttrs: { id: 'b-panel' } })]} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Tab b' }));
+    expect(screen.getByRole('tab', { name: 'Tab b' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('b rows');
   });
 });
