@@ -158,6 +158,17 @@ describe('lengthTable', () => {
     expect(() => lengthAtAnchor(hand, 1)).toThrow(/lengthTable/);
   });
 
+  it('numbers a run that names no anchors on from the last one the run before it names', () => {
+    const line = [0, 0, 10, 0];
+    const t = lengthTable([anchored(line, false, 10), { points: line, closed: false }], 2);
+    expect(t.segments).toBe(2);
+    expect(lengthAtAnchor(t, 11)).toBe(10);
+    expect(lengthAtAnchor(t, 12.5)).toBe(15);
+    // A flattened curve has more points than anchors.
+    const flattened = { points: [0, 0, 5, 0, 10, 0], closed: false, anchorA: [0, 0, 1], anchorB: [0, 1, 1], anchorT: [0, 0.5, 0] };
+    expect(lengthAtAnchor(lengthTable([flattened, { points: line, closed: false }], 2), 2.5)).toBe(15);
+  });
+
   it("refuses an edit to a table's runs", () => {
     const [run] = openL().runs;
     // @ts-expect-error A table's lengths are measured from its runs once.

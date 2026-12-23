@@ -247,7 +247,7 @@ function anchorBreakpoints(
     const n = Math.floor(run.points.length / dim);
     const c = cum[r];
     const raw = expandedBreaks(run, n, c, next);
-    next += n;
+    next = anchorAfter(run, n, next);
     const folded = foldToAuthored(raw, sources, wraps(run, n));
     if (folded.ids.length === 0) return;
     // A subpath a drawing command opens after Z starts on the closed one's first anchor, and has no id of its own
@@ -272,6 +272,15 @@ function anchorBreakpoints(
     }
   });
   return { bpAnchor: Float64Array.from(ids), bpLength: Float64Array.from(lens), runAnchor, segments };
+}
+
+/** The first anchor a run after `run` numbers its points from when it names none, `next` being the one `run` had. */
+function anchorAfter(run: LengthRun, n: number, next: number): number {
+  const { anchorA: A, anchorB: B, closeAnchor = -1 } = run;
+  if (!A || !B) return Math.max(next + n, closeAnchor + 1);
+  let last = Math.max(next - 1, closeAnchor);
+  for (let i = 0; i < n; i++) if (B[i] !== IMPLICIT_ANCHOR) last = Math.max(last, B[i]);
+  return last + 1;
 }
 
 function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number): { ids: number[]; lens: number[] } {
