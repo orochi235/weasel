@@ -48,8 +48,8 @@ It returns `[keymap entry, leader entry]`. Install both, with `<SceneCanvas ambi
 | `overlay` | `TOverlay | TOverlay[]` | none | Drawn while this keymap is the innermost open. |
 | `overlayPosition` | `OverlayPosition` | `'top'` | Where `overlay` sits in the layer stack. |
 
-**It throws on a binding of plain Escape**, a `key` or `keyHeld` spec on Escape with no modifier required:
-Escape always closes a keymap.
+**It throws on a binding of plain Escape**, a `key` or `keyHeld` spec that matches Escape with no modifier held,
+by any spelling of `key` or by `code`: Escape always closes a keymap.
 
 What the two entries hold:
 

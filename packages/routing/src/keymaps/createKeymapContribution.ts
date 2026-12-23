@@ -9,6 +9,7 @@ import { ActionDisabledReason, type Action } from '../interactions/actions/actio
 import type { BoundGesture, GestureBinding } from '../interactions/actions/binding';
 import type { Contribution, OverlayPosition } from '../contributions/types';
 import { KEYMAP_HOLD, type KeymapUnbound } from './keymapStack';
+import { takesPlainEscape } from './reservedEscape';
 
 /** What {@link createKeymapContribution} builds a keymap and its leader from. */
 export interface KeymapDef<TOverlay = never> {
@@ -46,15 +47,12 @@ export function leaderBindings(def: Pick<KeymapDef, 'id' | 'leader'>): BoundGest
   }));
 }
 
-const isPlainEscape = (spec: GestureSpec): boolean =>
-  (spec.kind === 'key' || spec.kind === 'keyHeld') && [spec.key].flat().includes('Escape') && Object.values(spec.mods ?? {}).every((m) => m !== true);
-
 /** `[keymap entry, leader entry]`. Triggered without a key, the leader opens
  *  its keymap tapped; `trigger('keymap.<id>', { hold: true })` holds it open
  *  until Escape. Install both, with `<SceneCanvas ambient>`
  *  or `useTools`'s `ambient`; the leader entry carries the actions. */
 export function createKeymapContribution<TOverlay = never>(def: KeymapDef<TOverlay>): Contribution<TOverlay>[] {
-  if (def.bindings.some((b) => isPlainEscape(b.spec))) {
+  if (def.bindings.some((b) => takesPlainEscape(b.spec))) {
     throw new Error(`keymap "${def.id}" binds Escape, which always closes a keymap`);
   }
   const open: Action = {
