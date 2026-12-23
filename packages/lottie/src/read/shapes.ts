@@ -16,14 +16,14 @@ import { keyRowsOf, mapProp, readScalar, trackOf, type Prop } from './keys';
 import type { RawGroup, RawGroupTransform, RawShape } from './json';
 import { drawnIn, readStyle, type Frame, type Style } from './styles';
 import { chainOf } from './transform';
-import { readTrim, trimEdges, type Trim } from './trim';
+import { bodyOf, readTrim, trimEdges, type Trim } from './trim';
 import { checkKeys, SHAPE_KEYS } from './vocabulary';
 
-/** A shape a paint reaches, and the trims cutting it, outermost first. */
-interface Reached { outline: Outline; trims: readonly Trim[] }
+/** A shape a paint reaches, where it is among the layer's items, and the trims cutting it, outermost first. */
+interface Reached { at: string; outline: Outline; trims: readonly Trim[] }
 
-/** A group being read: its id and what its shapes are drawn under. */
-interface Place { gid: string; frame: Frame }
+/** A group being read: its id, where it is among the layer's items, and what its shapes are drawn under. */
+interface Place { gid: string; at: string; frame: Frame }
 
 const MODIFIERS: Record<string, string> = {
   mm: 'merges paths', rd: 'rounds corners', rp: 'repeats', pb: 'puckers and bloats', tw: 'twists', zz: 'zig-zags', op: 'offsets paths', ms: 'merges', of: 'offsets',
@@ -61,8 +61,8 @@ function joined(reached: readonly Reached[], ctx: ReadCtx, what: string): Outlin
 }
 
 /** The trim a stroke leaf takes at rest, its edges as fractions, with tracks for those that move; undefined for none or for one that cuts nothing. */
-function trimFor(trims: readonly Trim[], id: string, count: number, { ctx, tracks }: Walk, what: string): { start: number; end: number } | undefined {
-  const edges = trimEdges(trims, count, ctx, what);
+function trimFor(trims: readonly Trim[], id: string, drawn: readonly string[], { ctx, tracks }: Walk, what: string): { start: number; end: number } | undefined {
+  const edges = trimEdges(trims, drawn, ctx, what);
   if (!edges) return undefined;
   const [start, end] = edges;
   for (const [name, p] of [['start', start], ['end', end]] as const) {
@@ -76,7 +76,9 @@ function trimFor(trims: readonly Trim[], id: string, count: number, { ctx, track
 function leafOf(style: Style, reached: readonly Reached[], { gid, frame }: Place, walk: Walk, what: string): SvgPathNode | null {
   const { ctx, tracks } = walk;
   const { trims } = reached[0];
-  const outline = joined(reached, ctx, what);
+  // A trim that lays its shapes end to end starts on the first listed, which the walk reaches last.
+  const laid = trims[trims.length - 1]?.laid ? [...reached].reverse() : reached;
+  const outline = joined(laid, ctx, what);
   let path = shapePath('path', { d: outline.rest }, identity(), () => {});
   if (!path) return null;
   if (style.evenOdd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
@@ -91,7 +93,7 @@ function leafOf(style: Style, reached: readonly Reached[], { gid, frame }: Place
   const sameTrims = reached.every((r) => r.trims.length === trims.length && r.trims.every((t, k) => t === trims[k]));
   if (!sameTrims) ctx.warn(`${what} paints shapes cut by different trims; each is cut as the first is`);
   if (style.kind === 'fill' && trims.length > 0) ctx.warn(`${what} fills a trimmed shape, which the import does not cut; it is filled whole`);
-  const trim = style.kind === 'stroke' ? trimFor(trims, id, reached.length, walk, what) : undefined;
+  const trim = style.kind === 'stroke' ? trimFor(trims, id, laid.map((r) => r.at), walk, what) : undefined;
   const { paint, stroke, animatedFrom } = drawnIn(style, frame, ctx, what);
   return {
     kind: 'path', id, path,
@@ -102,14 +104,14 @@ function leafOf(style: Style, reached: readonly Reached[], { gid, frame }: Place
 }
 
 /** Group item `item` as a group node with its transform's groups inside, or null where it draws nothing. */
-function groupOf(item: RawGroup, { gid, frame }: Place, styles: readonly Style[], trims: readonly Trim[], walk: Walk): SvgNode | null {
+function groupOf(item: RawGroup, { gid, at, frame }: Place, styles: readonly Style[], trims: readonly Trim[], walk: Walk): SvgNode | null {
   const { ctx, tracks } = walk;
   const tr = (item.it ?? []).find((i): i is RawGroupTransform => i.ty === 'tr');
   const what = `group "${item.nm ?? gid}"`;
   const chain = chainOf(tr, gid, frame.ctm, ctx, tracks, what);
   if (chain.collapsed) return null;
   const inside: Frame = { ctm: chain.inner, moves: frame.moves + chain.moves, scales: frame.scales + chain.scales };
-  const children = itemsOf(item.it ?? [], { gid, frame: inside }, styles, trims, walk);
+  const children = itemsOf(item.it ?? [], { gid, at, frame: inside }, styles, trims, walk);
   if (children.length === 0) return null;
   const o = mapProp(readScalar(tr?.o, 100, ctx, `${what}'s opacity`), (v) => v / 100);
   const fade = trackOf(`${gid}.opacity`, o, ctx, `${what}'s opacity`);
@@ -126,7 +128,7 @@ export function itemsOf(
 ): SvgNode[] {
   const { ctx } = walk;
   const { gid, frame } = place;
-  const body = items.filter((i): i is Exclude<RawShape, RawGroupTransform> => i.ty !== 'tr' && i.hd !== true);
+  const body = bodyOf(items);
   const styles = [...inherited];
   const reached = new Map<Style, Reached[]>(styles.map((s) => [s, []]));
   const trims = [...outerTrims];
@@ -135,19 +137,20 @@ export function itemsOf(
     const item = body[n];
     const label = `${gid}/${item.nm ?? `${item.ty}${n}`}`;
     const what = `"${item.nm ?? item.ty}" in ${gid}`;
+    const at = `${place.at}/${n}`;
     const keys = getOwn(SHAPE_KEYS, item.ty);
     if (keys) checkKeys(keys, item, what, ctx);
     switch (item.ty) {
       case 'sh': case 'rc': case 'el': case 'sr': {
         const outline = outlineOf(item, ctx, what);
-        if (outline) for (const s of styles) reached.get(s)!.push({ outline, trims: [...trims] });
+        if (outline) for (const s of styles) reached.get(s)!.push({ at, outline, trims: [...trims] });
         break;
       }
       case 'tm':
-        trims.push(readTrim(item, ctx, what));
+        trims.push(readTrim(item, body.slice(0, n), place.at, ctx, what));
         break;
       case 'gr': {
-        const node = groupOf(item, { gid: mintId(ctx, label), frame }, styles, trims, walk);
+        const node = groupOf(item, { gid: mintId(ctx, label), at, frame }, styles, trims, walk);
         if (node) order.push(node);
         break;
       }
@@ -178,5 +181,5 @@ export function itemsOf(
 
 /** A shape layer's items as nodes drawn under `ctm`, their tracks pushed to `tracks`. */
 export function shapeLayerNodes(items: readonly RawShape[], id: string, ctm: Affine, ctx: ReadCtx, tracks: ClipTrack[]): SvgNode[] {
-  return itemsOf(items, { gid: id, frame: { ctm, moves: 0, scales: 0 } }, [], [], { ctx, tracks, placed: new Set() });
+  return itemsOf(items, { gid: id, at: '', frame: { ctm, moves: 0, scales: 0 } }, [], [], { ctx, tracks, placed: new Set() });
 }

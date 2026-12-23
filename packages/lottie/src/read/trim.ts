@@ -1,26 +1,53 @@
 /**
  * Lottie's trim item (`tm`) as the edges a stroke's own trim takes: from the lesser edge to the greater, turned by its
- * offset, as fractions of its path. lottie-web swaps the edges where they cross.
+ * offset, as fractions of the path one leaf draws. lottie-web reads a trim whole and swaps its edges where they
+ * cross, and one that lays its shapes end to end (`m: 2`) runs once over them all, the first listed first.
  */
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
-import { clamp, lerp } from '@weasel-js/geom';
-import { keysThrough, SAMPLES } from '@weasel-js/svg/internal';
+import { clamp, identity, lerp, pathLengthTable } from '@weasel-js/geom';
+import { keysThrough, SAMPLES, shapePath } from '@weasel-js/svg/internal';
+import { Warnings } from '@weasel-js/registry';
 import { crossingsIn, SAME, sideIn } from '../crossings';
 import type { ReadCtx } from './context';
-import type { RawTrim } from './json';
+import { outlineOf } from './geometry';
+import type { RawGroupTransform, RawShape, RawTrim } from './json';
 import { readScalar, type Prop } from './keys';
 
-/** A trim item: its edges in percent, its offset as a fraction of a turn from 0 to 1, and whether it lays several shapes end to end (`m: 2`) or cuts each. */
-export interface Trim { s: Prop<number>; e: Prop<number>; turn: number; turns: boolean; together: boolean }
+/** A shape a trim laid end to end runs over: where it is among the layer's items, and where its own length lies. */
+interface Laid { at: string; from: number; length: number; moves: boolean }
 
-export function readTrim(item: RawTrim, ctx: ReadCtx, what: string): Trim {
+/** A trim item: its edges in percent, its offset as a fraction of a turn from 0 to 1, and, where it lays several
+ *  shapes end to end (`m: 2`), those shapes. */
+export interface Trim { s: Prop<number>; e: Prop<number>; turn: number; turns: boolean; laid: readonly Laid[] | null }
+
+/** The items of a group that are drawn or modify what is. */
+export const bodyOf = (items: readonly RawShape[]): Exclude<RawShape, RawGroupTransform>[] =>
+  items.filter((i): i is Exclude<RawShape, RawGroupTransform> => i.ty !== 'tr' && i.hd !== true);
+
+/** The length of each shape in `items`, groups' included, in its own coordinates, first listed first. */
+function lengthsOf(items: readonly RawShape[], at: string, ctx: ReadCtx): Omit<Laid, 'from'>[] {
+  return bodyOf(items).flatMap((item, n) => {
+    const here = `${at}/${n}`;
+    if (item.ty === 'gr') return lengthsOf(item.it ?? [], here, ctx);
+    if (item.ty !== 'sh' && item.ty !== 'rc' && item.ty !== 'el' && item.ty !== 'sr') return [];
+    const outline = outlineOf(item, ctx, '');
+    const path = outline && shapePath('path', { d: outline.rest }, identity(), () => {});
+    return [{ at: here, length: path ? pathLengthTable(path).total : 0, moves: outline?.keys !== undefined }];
+  });
+}
+
+/** Trim `item`, cutting the shapes `above` it in the group at `at`. */
+export function readTrim(item: RawTrim, above: readonly RawShape[], at: string, ctx: ReadCtx, what: string): Trim {
   const o = readScalar(item.o, 0, ctx, `${what}'s offset`);
+  // Measuring reads each shape once more, and the read that draws it says what it loses.
+  const quiet: ReadCtx = { ...ctx, warn: () => {}, unread: new Warnings() };
+  let from = 0;
   return {
     s: readScalar(item.s, 0, ctx, `${what}'s start`),
     e: readScalar(item.e, 100, ctx, `${what}'s end`),
     turn: (((o.rest / 360) % 1) + 1) % 1,
     turns: o.keys !== undefined,
-    together: item.m === 2,
+    laid: item.m === 2 ? lengthsOf(above, at, quiet).map((l) => ({ ...l, from: (from += l.length) - l.length })) : null,
   };
 }
 
@@ -155,15 +182,40 @@ function edgesOf(trim: Trim, ctx: ReadCtx, what: string): [Edge, Edge] {
   ];
 }
 
+/**
+ * The map from a fraction of all `trim` runs over to one of the shapes at `drawn`, which one leaf draws in the order
+ * the trim lays them, with where it bends: at a shape between them that another leaf draws. Null where that leaf draws all of them.
+ */
+function shareOf({ laid }: Trim, drawn: readonly string[], ctx: ReadCtx, what: string): { map(v: number): number; bends: number[] } | null {
+  if (!laid) return null;
+  const own = laid.filter((l) => drawn.includes(l.at));
+  const total = laid.reduce((sum, l) => sum + l.length, 0);
+  const length = own.reduce((sum, l) => sum + l.length, 0);
+  if (own.length < drawn.length || !(length > 0) || total - length <= SAME * total) return null;
+  if (laid.some((l) => l.moves)) ctx.warn(`${what} is trimmed along shapes in several groups, one of which changes shape; the import gives each its share by their lengths at first`);
+  const runs: { from: number; to: number }[] = [];
+  for (const { from, length: l } of own) {
+    const last = runs[runs.length - 1];
+    if (last && from - last.to <= SAME * total) last.to = from + l;
+    else runs.push({ from, to: from + l });
+  }
+  return {
+    map: (v) => runs.reduce((sum, { from, to }, n) => sum + clamp(v * total, n === 0 ? -Infinity : from, n === runs.length - 1 ? Infinity : to) - from, 0) / length,
+    bends: runs.flatMap(({ from, to }, n) => [...(n > 0 ? [from / total] : []), ...(n < runs.length - 1 ? [to / total] : [])]),
+  };
+}
+
 const propOf = ({ rest, keys }: Edge): Prop<number> => ({ rest, ...(keys ? { keys: keys.map((k) => ({ t: k.t, value: k.value as number, ease: [k.easing] })) } : {}) });
 
-/** The edges, start then end, that `trims`, outermost first, give a leaf drawing `count` shapes; null for no trim. */
-export function trimEdges(trims: readonly Trim[], count: number, ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] | null {
+/** The edges, start then end, that `trims`, outermost first, give the leaf drawing the shapes at `drawn`; null for no trim. */
+export function trimEdges(trims: readonly Trim[], drawn: readonly string[], ctx: ReadCtx, what: string): [Prop<number>, Prop<number>] | null {
   const trim = trims[trims.length - 1];
   if (!trim) return null;
   if (trims.length > 1) ctx.warn(`${what} is cut by ${trims.length} trims, which the import does not stack; the innermost cuts it`);
-  if (!trim.together && count > 1) ctx.warn(`${what} trims each of its shapes on its own, which the import does not carry; they are trimmed as one path`);
+  if (!trim.laid && drawn.length > 1) ctx.warn(`${what} trims each of its shapes on its own, which the import does not carry; they are trimmed as one path`);
   if (trim.turns) ctx.warn(`${what}'s trim offset moves, which the import does not carry; it holds its first value`);
-  const [start, end] = edgesOf(trim, ctx, what);
+  const edges = edgesOf(trim, ctx, what);
+  const share = shareOf(trim, drawn, ctx, what);
+  const [start, end] = share ? edges.map(({ rest, keys }) => edgeOf(share.map(rest), keys && keysThrough(keys, share.map, share.bends))) : edges;
   return [propOf(start), propOf(end)];
 }
