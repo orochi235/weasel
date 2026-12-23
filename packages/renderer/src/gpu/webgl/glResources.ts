@@ -158,14 +158,19 @@ function upload(gl: WebGL2RenderingContext, format: GpuTextureFormat, data: GpuT
     return;
   }
   const { width, height } = data;
+  const pixels = data.data === null ? null : unpackBytes(data.data);
   if (format === 'r8') {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, data.data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, pixels);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     return;
   }
   const internal = data.data === null ? gl.RGBA8 : gl.RGBA;
-  gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, data.data);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+}
+
+function unpackBytes(data: ArrayBufferView): Uint8Array {
+  return data instanceof Uint8Array ? data : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 }
 
 function applySampling(gl: WebGL2RenderingContext, sampling: GpuSampling, was?: GpuSampling): void {
@@ -236,14 +241,15 @@ export function writeSubTexture(
 ): void {
   checkTextureWrite(texture, texture.format, x, y, width, height, data);
   if (width === 0 || height === 0) return;
+  const pixels = unpackBytes(data);
   cache.withTexture(texture.handle, () => {
     resetUnpack(gl);
     if (texture.format === 'r8') {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RED, gl.UNSIGNED_BYTE, data);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RED, gl.UNSIGNED_BYTE, pixels);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     } else {
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     }
     dropMips(gl, texture);
   });
