@@ -6817,3 +6817,22 @@ Calls the lanes made without a ruling:
   only where they meet to within their coordinates' rounding and pass to each other's other side, or one ends on the
   other at an angle. Curves within four millionths of their size of each other used to count, and so did a touch, two
   curves running along each other, and a curve that ends running along another.
+
+## Audit scour fix 1166 (2026-12-23): ui's inline markdown
+
+- 2026-12-23 (the fixer's call): An `InlineMarkdown` star directly after `/` never closes a mark when anything but
+  punctuation follows it on the line, so `*Copy src/* to backup*` keeps the wildcard inside the emphasis; at the line's
+  end, or before only punctuation to it, it may still close, as in `*see src/*`. Closing on it whenever whitespace
+  followed, as other punctuation does, was the alternative.
+- 2026-12-23 (the fixer's call): `InlineMarkdown` pairs `*` and `~~` runs on a delimiter stack, CommonMark's way, with
+  its rule of 3 for star runs that could both open and close, so `**a*x*b**` holds emphasis inside strong text. An
+  opener that a pair uses only part of keeps the rest as text before the mark, so `~~~a~~` reads as `~` and struck
+  `a`; it used to read as struck `~a`. The glob rules above still decide which runs open and close.
+
+## Audit scour fix 1166 (2026-12-23): forge's trial theme
+
+- 2026-12-23 (the fixer's call): forge's frame publishes the Theme, Density, and Mode globals' theme to every story
+  but labkit's through `ThemeContext`, with no wrapper element, so `ModeScope` galleries show the selected theme in both
+  modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
+  rather than its built-in fallback.
+

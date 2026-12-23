@@ -32,6 +32,15 @@ it('keeps both swatches of every color token inside its row in a 320px pane', ()
   }
 });
 
+it('shows a currentColor token as each mode paints it, alpha included', () => {
+  const { container } = render(storyOf(Colors));
+  const row = [...container.querySelectorAll(`.${s.colorsRow}`)].find((r) => r.firstElementChild?.textContent === '--wzl-fg-muted')!;
+  const values = [...row.querySelectorAll(`.${s.swatchPairValue}`)].map((el) => el.textContent);
+  expect(values).toHaveLength(2);
+  for (const value of values) expect(value).toMatch(/^#[0-9a-f]{8}$/);
+  expect(values[0]).not.toBe(values[1]);
+});
+
 it('keeps every weight specimen inside its family card at the largest sample size in a 320px pane', () => {
   const { container } = render(<FamilyCards sampleSize={48} />);
   const cards = [...container.querySelectorAll(`.${s.familyCard}`)];
