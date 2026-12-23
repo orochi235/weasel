@@ -212,9 +212,10 @@ function holdsOpenSubpath(commands: Uint8Array): boolean {
 function joinedOpenFill(parts: readonly PolygonPath[]): PathOpenFill | undefined {
   const open = parts.filter((p) => holdsOpenSubpath(p.commands));
   if (open.length === 0) return parts.find((p) => p.openFill !== undefined)?.openFill;
-  const rule = open[0].openFill;
   if (open.some((p) => fillsOpenSubpaths(p) !== fillsOpenSubpaths(open[0]))) {
     console.warn('joinPaths: parts disagree on openFill; the joined path takes the first open part\'s');
+    return open[0].openFill;
   }
-  return rule;
+  // They agree today; an explicit rule is a request, so it outlasts a later change of default.
+  return open.find((p) => p.openFill !== undefined)?.openFill;
 }

@@ -1053,6 +1053,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   gives minus the length from `b` to `a`, on a curve as a line already did, where a curve read 0.
 - Ruled 2026-11-20 (my call, audit round 49): `joinPaths` gives the joined path the `openFill` its parts holding
   an open subpath with drawing commands share; where they disagree it takes the first such part's and warns, since one path holds one rule.
+  Where they agree and one names its rule, the joined path keeps that explicit rule (scour fix 1153), so a part that
+  inherited the default stops following it once joined to one that named it, since one path holds one rule.
 - 2026-11-22 (my call, audit round 67): `parseSvg` reads one viewport for an outermost `<svg>` with no
   `viewBox`, for its percentages and its media and container queries: each side it sizes (an `em` side included), a
   missing one from the `viewBox` aspect. A percentage on a side it leaves unsized still warns and reads its number,
