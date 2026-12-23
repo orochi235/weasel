@@ -24,7 +24,7 @@ interface Node {
 
 const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
 /** The head of a `var(--wzl-name …)` reference, any fallback after it left in place. */
-export const VAR_REF = /var\(\s*--wzl-([\w-]+)/g;
+export const VAR_REF = /(?<![\w-])var\(\s*--wzl-([\w-]+)/gi;
 
 /** Keys `scan` passes over: a `by`'s axis name, and text `derive` never settles. */
 const UNREAD = new Set(['by', 'description', 'describe']);

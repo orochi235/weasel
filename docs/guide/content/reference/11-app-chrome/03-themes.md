@@ -195,7 +195,7 @@ entry; the provider that publishes the record is in the next section.
 |---|---|
 | `tokenPx(name, resolved?)` | A px-valued token as a number, from `resolved` when given, else from the built-in theme's default. A bare 0 counts. Throws for a token that is not a plain px length, rather than returning 0. |
 | `resolveCurrentColor(value, current)` | `value` with `currentColor` taken as `current` (usually `resolved['--wzl-fg']`). Flattens bare `currentColor`, `rgb(from currentColor r g b / a)`, and `color-mix(in <space>, currentColor p%, transparent)`; a value without `currentColor` comes back unchanged; throws on any other use. |
-| `expandVars(value, tokens)` | `value` with each `var(--name)` or `var(--name, fallback)` replaced from `tokens`, recursively, as a browser would. Throws on a reference with neither a token nor a fallback, and on one that refers to itself. |
+| `expandVars(value, tokens)` | `value` with each `var(--name)` or `var(--name, fallback)` replaced from `tokens`, recursively, as a browser would. A fallback also stands in for a token that is itself invalid: one naming a missing token, or part of a loop. Throws when the whole value ends invalid. |
 | `parseBoxShadow(value)` | `BoxShadow[]`, topmost first: `{ inset, x, y, blur, spread, color }`, lengths in px or a bare 0; `color` as written, `currentColor` when none is named. `none` gives none. |
 
 A `ColorSource` from `@weasel-js/paint` resolves under a theme against a `ColorSourceContext`: `{ theme, resolved,
