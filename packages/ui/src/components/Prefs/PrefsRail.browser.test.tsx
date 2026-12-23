@@ -1,8 +1,8 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import type { PrefGroup } from '@weasel-js/prefs';
-import { afterEach, beforeAll, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 
 // Where a pane is scrolled to is the browser's to say: jsdom's elements neither scroll nor have `scrollTo`.
@@ -101,4 +101,29 @@ it('marks no scrollbar where it is laid over the box', () => {
   expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight);
   expect(pane.hasAttribute('data-scrollbar')).toBe(false);
   expect(container.querySelector('nav')!.hasAttribute('data-scrollbar')).toBe(false);
+});
+
+it('runs the resize handle to the widest rail a narrow form draws, and keeps the width asked for until there is room', async () => {
+  const onRailWidthChange = vi.fn();
+  const sized = (width: number, railWidth: number) => (
+    <div style={{ width, height: 300, display: 'flex' }}>
+      <PrefsForm layout="rail" schema={SCHEMA} values={{}} onChange={() => {}} resizableRail railWidth={railWidth} onRailWidthChange={onRailWidthChange} />
+    </div>
+  );
+  const { container, rerender } = render(sized(420, 300));
+  const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
+  const drawn = () => parseFloat(getComputedStyle(container.querySelector('nav')!).width);
+  const now = () => Number(handle.getAttribute('aria-valuenow'));
+  await expect.poll(now).toBeLessThan(200);
+  expect(Math.abs(now() - drawn())).toBeLessThan(1);
+  expect(handle.getAttribute('aria-valuemax')).toBe(String(now()));
+  const nav = container.querySelector('nav')!.getBoundingClientRect();
+  expect(Math.abs(handle.getBoundingClientRect().left - nav.right)).toBeLessThan(1);
+  handle.focus();
+  await userEvent.keyboard('{End}');
+  expect(onRailWidthChange).not.toHaveBeenCalled();
+  rerender(sized(1000, 300));
+  await expect.poll(now).toBe(300);
+  expect(drawn()).toBeCloseTo(300, 0);
+  expect(onRailWidthChange).not.toHaveBeenCalled();
 });

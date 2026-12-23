@@ -186,6 +186,10 @@
 }
 
 .railLayout {
+  /* The widest rail, which the resize handle reads off `.railCap`. Never more than two fifths of the box: at its
+     full width in a narrow container the rail takes the space the settings need and leaves a pane too thin to hold
+     a row. A rail's width is its content box, so the 40% gives back the padding and border. */
+  --rail-cap: max(0px, 40% - var(--wzl-space-2) - var(--wzl-space-8) - 1px);
   display: flex;
   flex-direction: row;
   align-items: stretch;
@@ -228,12 +232,9 @@
 }
 
 .rail {
-  /* Never more than two fifths of the box: at its full width in a narrow
-     container the rail takes the space the settings need and leaves a pane
-     too thin to hold a row. The clamp belongs on the flex basis — an
-     `inline-size` here is simply ignored, which is what made a first attempt
-     at this look right and do nothing. The basis is the content box, so the 40% gives back the padding and border. */
-  flex: 0 1 min(var(--wzl-prefs-rail-width, 176px), calc(40% - var(--wzl-space-2) - var(--wzl-space-8) - 1px));
+  /* The clamp belongs on the flex basis — an `inline-size` here is simply ignored, which is what made a first
+     attempt at this look right and do nothing. */
+  flex: 0 1 min(var(--wzl-prefs-rail-width, 176px), var(--rail-cap));
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
@@ -246,6 +247,16 @@
   /* The rail is itself sunken, so a field taking the default surface would be
      the same color as the rail behind it. */
   --wzl-input-surface: var(--wzl-surface);
+}
+
+/* As wide as the rail may get, for the resize handle to measure. The margin gives its width back, so it moves nothing. */
+.railCap {
+  flex: none;
+  align-self: flex-start;
+  block-size: 0;
+  inline-size: var(--rail-cap);
+  margin-inline-end: calc(-1 * var(--rail-cap));
+  visibility: hidden;
 }
 
 /* The entries nested under one, a step in from it. */

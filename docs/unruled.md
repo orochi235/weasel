@@ -7066,3 +7066,6 @@ Calls the lanes made without a ruling:
   late, after drawing once with the old record, brings back the rows as they were typed.
 - 2026-12-23 (the fixer's call): in a `TokenField` with a `maxLength`, a paste holding commas is split first, and a token
   past the limit stays in the field to be shortened, as text `create` refuses does. Any other paste is cut by the field.
+- 2026-12-23 (the fixer's call): a settings rail's resize handle runs from 120px to the widest rail its layout draws, at
+  most 360px. A narrow form draws the owner's `railWidth` cut to that and reports nothing; a drag or a key there reports
+  the narrower width, and one given up leaves `railWidth` as it was.

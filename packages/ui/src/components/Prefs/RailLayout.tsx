@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isPrefLeaf, prefGroupIsPage, type PrefGroup } from '@weasel-js/prefs';
 import { setOwn, getOwn } from '@weasel-js/registry';
-import { ResizeHandle } from '../ResizeHandle';
 import { dropDrawnPath, withDrop } from './drop';
 import { useDropMotion } from './dropMotion';
 import { formAttrs, useDropFrame } from './dropTarget';
@@ -9,15 +8,13 @@ import { NoMatches } from './NoMatches';
 import type { PrefsFormProps } from './PrefsForm';
 import { PrefsPane } from './PrefsPane';
 import { PrefsRail } from './PrefsRail';
+import { RailResizer, useRailWidth } from './railWidth';
 import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import type { WalkCtx } from './PrefsRow';
 import { looseEntryName, prefGroupNests, prefGroupOpensPage, prefPageHasOwn, prefRailAbove, prefRailItems, prefRailParent, type PrefRailItem } from './schema';
 import { pathWithin, type SelectionRoot } from './selection';
 import s from './Prefs.module.css';
-
-/** The rail's width before a drag; the stylesheet's fallback for `--wzl-prefs-rail-width`. */
-const RAIL_WIDTH = 176;
 
 /** The rail layout's own state: which page is open, and where the pane is
  *  scrolled to within it. Split out so the columns layout runs none of it. */
@@ -104,9 +101,7 @@ export function RailLayout(props: PrefsFormProps & {
         foldable={props.foldable === true} hidden={props.ctx.hidden}
         dropInto={drop?.rail && drop.where === 'into' ? drop.path : null}
       />
-      {props.resizableRail === true && (
-        <ResizeHandle value={rail.value ?? RAIL_WIDTH} min={120} max={360} onInput={rail.onInput} onChange={rail.onChange} aria-label="Resize sections" />
-      )}
+      {props.resizableRail === true && <RailResizer width={rail} />}
       {group === null ? (
         <div className={s.pane} ref={markPane} data-pref-into="" data-pref-scroll="">
           <NoMatches query={query} onClear={onClearFilter} />
@@ -137,17 +132,6 @@ function openPage(root: PrefGroup | null, items: readonly PrefRailItem[], asked:
     open = first.path;
   }
   return open;
-}
-
-/** The rail's width: the owner's `kept`, or what a drag since it last changed left. Unset, the stylesheet's. */
-function useRailWidth(kept: number | undefined, onChange: ((width: number) => void) | undefined) {
-  const [live, setLive] = useState<number | null>(null);
-  const [seen, setSeen] = useState(kept);
-  if (!Object.is(seen, kept)) {
-    setSeen(kept);
-    setLive(null);
-  }
-  return { value: live ?? kept, onInput: setLive, onChange: (next: number) => onChange?.(next) };
 }
 
 /**
