@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
+
+- 2026-12-23 (the ruling's direction): a claimed WebKit pinch holds back ctrl-wheel for 250 ms after its last sample, and
+  only over the surface it runs on, where it had held every ctrl-wheel in the page until `gestureend`. The end may never
+  come. The cost: after a pause longer than that, a wheel copy arriving ahead of the next `gesturechange` zooms once.

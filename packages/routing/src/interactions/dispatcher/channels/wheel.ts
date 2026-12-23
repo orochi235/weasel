@@ -17,7 +17,7 @@ const pageOf = (canvas: HTMLElement | null): { x: number; y: number } => ({
  * after that surface has had it and left it, unless `first` says it is this
  * surface's to take first, while capturing.
  */
-export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: () => boolean): {
+export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => boolean, first: () => boolean): {
   capture: (e: WheelEvent) => void;
   bubble: (e: WheelEvent) => void;
 } {
@@ -28,7 +28,7 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: 
     core.activate(e);
     // Safari can report one trackpad pinch as both a gesture stream and
     // ctrl+wheel. While a claimed gesture is live it is the only driver.
-    if (pinchLive() && e.ctrlKey) {
+    if (copiesPinch(e)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;

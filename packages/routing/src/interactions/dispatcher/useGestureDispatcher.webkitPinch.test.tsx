@@ -77,4 +77,111 @@ describe('a WebKit pinch whose start the surface did not hear', () => {
     gesture(a, 'gesturechange', 3, 40);
     expect(onStep.mock.calls).toEqual([[[2, 10]]]);
   });
+
+  it('steps from its own first sample, not the last of a pinch whose end was missed', () => {
+    const onStep = vi.fn();
+    const { getByTestId } = render(<><Surface name="a" onStep={onStep} /><p data-testid="page" /></>);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    gesture(a, 'gesturechange', 4);
+    onStep.mockClear();
+    gesture(getByTestId('page'), 'gesturestart');
+    gesture(a, 'gesturechange', 1.5);
+    gesture(a, 'gesturechange', 3);
+    expect(onStep.mock.calls).toEqual([[[2, 0]]]);
+  });
+});
+
+describe('a WebKit pinch whose end never reached the surface', () => {
+  it('stops holding ctrl-wheel once its changes have stopped', () => {
+    const pass = clock();
+    const onWheel = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={vi.fn()} onWheel={onWheel} />);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    pass(200);
+    gesture(a, 'gesturechange', 1.5);
+    pass(200);
+    ctrlWheel(a);
+    expect(onWheel).not.toHaveBeenCalled();
+    pass(100);
+    ctrlWheel(a);
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the pinch through a pause', () => {
+    const pass = clock();
+    const onStep = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} />);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    pass(5000);
+    expect(gesture(a, 'gesturechange', 2)).toBe(true);
+    expect(onStep).toHaveBeenCalledOnce();
+  });
+
+  it('is over when a widget inside kept the end to itself', () => {
+    const onWheel = vi.fn();
+    const { getByTestId } = render(<Surface name="a" onStep={vi.fn()} onWheel={onWheel}><p data-testid="widget" /></Surface>);
+    const widget = getByTestId('widget');
+    widget.addEventListener('gestureend', (e) => { e.stopPropagation(); });
+    gesture(widget, 'gesturestart');
+    gesture(widget, 'gestureend');
+    ctrlWheel(widget);
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+
+  it('leaves later changes to another surface once a halt has run out', () => {
+    const pass = clock();
+    const onStep = vi.fn();
+    const { getByTestId } = render(<><Surface name="a" onStep={vi.fn()} /><Surface name="b" onStep={onStep} /></>);
+    const b = getByTestId('b');
+    gesture(getByTestId('a'), 'gesturestart');
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    gesture(b, 'gesturechange', 1.5);
+    gesture(b, 'gesturechange', 2);
+    expect(onStep).not.toHaveBeenCalled();
+    pass(300);
+    gesture(b, 'gesturechange', 4);
+    expect(onStep.mock.calls).toEqual([[[2, 0]]]);
+  });
+});
+
+describe('a WebKit pinch action that ends its own surface\'s part in it', () => {
+  it('leaves ctrl-wheel to the surfaces that remain when it unmounts the surface', () => {
+    const onWheel = vi.fn();
+    const step = { run: (): void => {} };
+    const onStep = (): void => { step.run(); };
+    const { getByTestId, unmount } = render(<Surface name="a" onStep={onStep} />);
+    const other = render(<Surface name="outer" onWheel={onWheel}><p data-testid="host" /></Surface>);
+    const host = other.getByTestId('host');
+    const a = getByTestId('a');
+    host.append(a.parentElement!);
+    step.run = unmount;
+    gesture(a, 'gesturestart');
+    gesture(a, 'gesturechange', 1.5);
+    ctrlWheel(host);
+    expect(onWheel).toHaveBeenCalledOnce();
+  });
+
+  it('dispatches nothing more after a blur during the step that claims it', () => {
+    const onStep = vi.fn(() => { window.dispatchEvent(new Event('blur')); });
+    const { getByTestId } = render(<Surface name="a" onStep={onStep} spec={OUTWARD} />);
+    const a = getByTestId('a');
+    gesture(a, 'gesturestart');
+    gesture(a, 'gesturechange', 1.5);
+    expect(gesture(a, 'gesturechange', 2)).toBe(true);
+    expect(onStep).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a ctrl-wheel during a WebKit pinch', () => {
+  it('runs on a surface beside the one the pinch is on', () => {
+    const [onA, onB] = [vi.fn(), vi.fn()];
+    const { getByTestId } = render(<><Surface name="a" onStep={vi.fn()} onWheel={onA} /><Surface name="b" onWheel={onB} /></>);
+    gesture(getByTestId('a'), 'gesturestart');
+    ctrlWheel(getByTestId('b'));
+    ctrlWheel(getByTestId('a'));
+    expect([onA.mock.calls.length, onB.mock.calls.length]).toEqual([0, 1]);
+  });
 });

@@ -19,7 +19,7 @@ import { joinSurface } from './channels/keyPeers';
 import { listKeymapHolder } from './channels/keymapHolders';
 import { listenerSet, type ListenerSet } from './channels/listeners';
 import { pointerInput, type PointerInput, type PointerInputOptions } from './channels/pointer';
-import { webkitPinchInput, webkitPinchLive } from './channels/webkitPinch';
+import { copiesWebkitPinch, webkitPinchInput, type WebkitPinchInput } from './channels/webkitPinch';
 import { wheelInput } from './channels/wheel';
 
 /** What a listener set reads. Each thunk answers for the hook's latest render. */
@@ -124,12 +124,8 @@ export function attachInput(
   } else if (channels.hover) {
     listenHover(listeners, canvas, win, core, hover, through);
   }
-  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, () => webkitPinchLive(win.document), src.wheelFirst));
-  if (channels.pinch) {
-    listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
-    listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
-    listeners.on(canvas, 'gestureend', pinch.onGestureEnd);
-  }
+  if (channels.wheel) listenWheel(listeners, canvas, wheelInput(core, (e) => copiesWebkitPinch(win.document, e), src.wheelFirst));
+  if (channels.pinch) listenPinch(listeners, canvas, pinch);
   if (channels.contextMenu) {
     listeners.on(canvas, 'contextmenu', contextMenuInput(core, pointer.takeNativeHold, pointer.takeNativeMenu));
   }
@@ -232,6 +228,16 @@ function listenIngest(
   listeners.on(canvas, 'dragleave', ingest.onDragLeave);
   listeners.on(canvas, 'drop', ingest.onDrop);
   listeners.on(win, 'paste', onPaste);
+}
+
+/** The WebKit pinch channel's listeners, with the page's own ahead of them: a gesture that starts or ends where this
+ *  surface cannot hear it still ends the one before. */
+function listenPinch(listeners: ListenerSet, canvas: HTMLElement | null, pinch: WebkitPinchInput): void {
+  listeners.on(canvas?.ownerDocument, 'gesturestart', pinch.onPageStart, true);
+  listeners.on(canvas?.ownerDocument, 'gestureend', pinch.onPageEnd, true);
+  listeners.on(canvas, 'gesturestart', pinch.onGestureStart);
+  listeners.on(canvas, 'gesturechange', pinch.onGestureChange);
+  listeners.on(canvas, 'gestureend', pinch.onGestureEnd);
 }
 
 /** Listen for the wheel in the capture phase, for one that landed here, and in the bubble phase, for one that landed in a nested surface. */
