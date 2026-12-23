@@ -3,7 +3,7 @@ import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { isContextPress, modHeld, onPointerEnd, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
 import { dropSlot, isDropPath } from './drop';
-import { hiddenAttrs, marksHidden } from './hidden';
+import { hiddenAttrs, marksHidden, type DataAttrs } from './hidden';
 import './selection.css';
 import { getOwn } from '@weasel-js/registry';
 
@@ -30,7 +30,7 @@ export const MARKED =
   "[data-pref-path][data-selected]:not([role='tab'], [data-pref-fragment]), [data-pref-marks] > [data-pref-path]:not([data-pref-fragment]), [data-pref-path][data-pref-picked]";
 
 /** The attribute a fragment draws when its rows carry the mark, as `marks` says they do. */
-export function fragmentMarkAttrs(marks: boolean): Record<string, string | undefined> {
+export function fragmentMarkAttrs(marks: boolean): DataAttrs {
   return { [FRAGMENT_MARK_ATTR]: marks ? '' : undefined };
 }
 
@@ -50,7 +50,7 @@ export interface PrefSelectHow {
 }
 
 /** The attributes of the element a form draws for the leaf (`leaf`) or the group at `path`. */
-export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): Record<string, string | undefined> {
+export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): DataAttrs {
   // A placeholder is not in the schema, so there is nothing to select or to drop beside.
   if (isDropPath(path)) return { 'data-drop-placeholder': dropSlot(path) };
   return {
@@ -62,7 +62,7 @@ export function selectionAttrs(path: string, marks: PrefMarks, leaf = false): Re
 }
 
 /** The attributes of the tab a form draws for the group at `path`. The open tab's mark is its panel's, so a selection is drawn once. */
-export function tabAttrs(path: string, marks: PrefMarks, open: boolean): Record<string, string | undefined> {
+export function tabAttrs(path: string, marks: PrefMarks, open: boolean): DataAttrs {
   const { 'data-selected': picked, ...rest } = selectionAttrs(path, marks);
   return { ...rest, 'data-pref-picked': open ? undefined : picked };
 }

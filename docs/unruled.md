@@ -6548,3 +6548,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `wrap` wins over `overflow="menu"` on a straight `Bar`: its cells take another line and
   none folds. Filling the lines its host has height for and folding the rest was the alternative, and `wrap` is
   documented as running on rather than overflowing (ui.components.Bar D20).
+- 2026-12-23 (the fixer's call): `Bar`'s `rootAttrs` and `Bar.Item`'s `attrs` are typed `BarAttrs`, which leaves out
+  `style`, `className`, `role`, and the bar's own `aria-label` and `aria-orientation`. Exposing a typed `style` and
+  composing it with the bar's was the alternative, and `className` covers it (ui.components.Bar D48).

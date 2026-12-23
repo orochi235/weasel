@@ -7,7 +7,7 @@ import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
 import { BAR_IN, BAR_UNIT, barUnitKey } from './barOrder';
 import { BAR_ITEM, BAR_SPACER } from './useBarOverflow';
-import { BarDivider, BarGroup, BarItem, BarSpacer } from './barParts';
+import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs } from './barParts';
 import type { BarProps } from './Bar';
 import s from './Bar.module.css';
 
@@ -23,7 +23,7 @@ export interface LineItem {
   in?: string;
   /** The item's key within `in`: a `Bar.Item` id's last segment, any other child's key whole. Set with `in`. */
   unit?: string;
-  attrs?: Record<string, string | undefined>;
+  attrs?: BarAttrs;
 }
 
 const KEY_PREFIX = '$bar:';
@@ -93,7 +93,7 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
     } else if (child.type === BarSpacer) {
       items.push({ key: own(child.key, path), spacer: true });
     } else if (child.type === BarItem) {
-      const p = child.props as { id: string; in?: string; rule?: boolean; attrs?: Record<string, string | undefined>; children?: ReactNode };
+      const p = child.props as { id: string; in?: string; rule?: boolean; attrs?: BarAttrs; children?: ReactNode };
       const key = own(p.id, path);
       items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in, true) });
     } else if (child.type === BarGroup) {

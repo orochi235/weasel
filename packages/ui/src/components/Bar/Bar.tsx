@@ -6,7 +6,7 @@ import { dividedItems, lineItems } from './barItems';
 import { BarMarkContext } from './barOrder';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
-import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer } from './barParts';
+import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
 import { useRun, type Orientation } from '../Run';
 import { useControlSize, withControlSize, type ControlSizeProps } from '../ControlSize';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
@@ -78,8 +78,8 @@ export interface BarProps extends ControlSizeProps, HoldProps {
   /** Every child key of a container, cells the bar does not draw included, so a reorder keeps their places. Unset,
    *  or undefined for a path, the drawn units are the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
-  /** Attributes for the bar's own element. */
-  rootAttrs?: Record<string, string | undefined>;
+  /** Attributes for the bar's own element. `className` styles it and `label` names it. */
+  rootAttrs?: BarAttrs;
   className?: string;
 }
 

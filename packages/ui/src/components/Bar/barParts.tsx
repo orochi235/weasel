@@ -34,6 +34,22 @@ export function BarDivider(): null {
   return null;
 }
 
+/** Attributes a bar puts on an element of its own, beside those it sets itself: its class, its role, its name, and the
+ *  styles that lay it out are not among them. */
+export interface BarAttrs {
+  id?: string;
+  title?: string;
+  dir?: string;
+  lang?: string;
+  [data: `data-${string}`]: string | undefined;
+  [aria: `aria-${string}`]: string | undefined;
+  'aria-label'?: undefined;
+  'aria-orientation'?: undefined;
+  className?: undefined;
+  role?: undefined;
+  style?: undefined;
+}
+
 /** Props for {@link BarItem}. */
 export interface BarItemProps {
   /** What the bar keys the item by: the overflow menu, a reorder, and `order` all name it so. A dotted path's last
@@ -44,7 +60,7 @@ export interface BarItemProps {
   /** Draws a rule in the item's place, set across whichever line it lands on. Unlike a divider it keeps its spot. */
   rule?: boolean;
   /** Attributes for the element the bar wraps the item in. */
-  attrs?: Record<string, string | undefined>;
+  attrs?: BarAttrs;
   children?: ReactNode;
 }
 
