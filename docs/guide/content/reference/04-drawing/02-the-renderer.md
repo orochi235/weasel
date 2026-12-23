@@ -227,7 +227,8 @@ compiles ahead and throws instead. `ShaderCompileError` carries `stage` (`'verte
 ### Writing WGSL
 
 A WGSL program supplies plain functions; the kit's prelude declares the types and the entry points that call
-them. A module declaring its own entry points is compiled as it is.
+them. A `frag` containing a whole module with both `@vertex` and `@fragment` entry points is
+compiled as is, and `vert` is ignored. Other sources must provide `fn fragment`.
 
 | Program | Supplies | Reads |
 |---|---|---|

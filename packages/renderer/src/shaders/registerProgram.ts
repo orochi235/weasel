@@ -68,7 +68,9 @@ export interface ShaderSource {
  * A WGSL `frag` supplies `fn fragment(in: Varyings) -> vec4f`, and `vert`,
  * where set, `fn vertex(v: KitVertex) -> Varyings`; the kit's prelude
  * declares both types and the entry points (`gpu/webgpu/wgsl/customPrelude.ts`).
- * A `frag` declaring entry points of its own is compiled as it is.
+ * A `frag` containing a whole module with both `@vertex` and `@fragment`
+ * entry points is compiled as is, and `vert` is ignored. Other sources must
+ * provide `fn fragment`.
  */
 export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }

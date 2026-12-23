@@ -135,8 +135,9 @@ export interface PaintDrawKind {
    * set. WGSL supplies `fn fragment(in: PaintVaryings) -> vec4f` and, where
    * set, `vert`'s `fn vertex(v: PaintVertex) -> PaintVaryings`; the kit's
    * paint prelude declares both types, the `kit` uniforms and the entry
-   * points (`gpu/webgpu/wgsl/paintPrelude.ts`). WGSL declaring entry points of
-   * its own is compiled as it is.
+   * points (`gpu/webgpu/wgsl/paintPrelude.ts`). A WGSL `frag` containing a whole module
+   * with both `@vertex` and `@fragment` entry points is compiled as is, and
+   * `vert` is ignored. Other sources must provide `fn fragment`.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
   /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, or fragment coordinates corrected as described by `bind`), so its output
