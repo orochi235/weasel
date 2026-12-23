@@ -83,10 +83,10 @@ export function PaintField(props: PaintFieldProps): ReactElement {
   const preview = mixed ? undefined : paintSwatchStyle(shown);
   const label = usePaintKind(ownPaint(value)?.kind)?.label;
 
-  return hold.wrap(
+  return (
     <DialogTrigger {...(held ? { isOpen: false } : {})}>
       {anchor}
-      <RACButton
+      {hold.wrap(<RACButton
         className={[s.trigger, className].filter(Boolean).join(' ')}
         aria-label={ariaLabel}
         isDisabled={hold.rac.isDisabled}
@@ -101,7 +101,7 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           {...(preview ? { style: preview } : { 'data-empty': '' })}
         />
         <span className={s.label}>{kindLabel(value, mixed, label)}</span>
-      </RACButton>
+      </RACButton>)}
       {ready && provide(
         <PaintEditorPopover
           subject={props.subject}
@@ -117,6 +117,6 @@ export function PaintField(props: PaintFieldProps): ReactElement {
           aria-label={ariaLabel}
         />,
       )}
-    </DialogTrigger>,
+    </DialogTrigger>
   );
 }

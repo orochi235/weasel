@@ -17,8 +17,9 @@ export interface HoldReasonParts {
 
 /**
  * The tooltip and description a disabled or read-only control shows for its reason, for a control whose focus
- * target the kit does not draw itself, such as a React Aria field. The control is the element just before the
- * description.
+ * target the kit does not draw itself, such as a React Aria field. What is wrapped must draw the control as its last
+ * element, since the tooltip follows the element just before the description: a popover, whose anchor is an element
+ * too, goes outside the wrap.
  */
 export function useHoldReason(held: string | undefined): HoldReasonParts {
   const teller = useReasonTeller(held);
