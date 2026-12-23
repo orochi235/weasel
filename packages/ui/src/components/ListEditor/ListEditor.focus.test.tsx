@@ -10,7 +10,7 @@ const press = (name: string): void => {
   fireEvent.click(button);
 };
 
-function Globs({ initial, ...rest }: { initial: string[]; maxItems?: number; entryDisabled?: (i: number) => boolean }) {
+function Globs({ initial, ...rest }: { initial: string[]; maxItems?: number; reorder?: boolean; entryDisabled?: (i: number) => boolean }) {
   const [value, setValue] = useState(initial);
   return <ListEditor aria-label="Glob" value={value} onChange={setValue} {...rest} />;
 }
@@ -53,6 +53,14 @@ describe('ListEditor focus', () => {
     renderWithIcons(<Globs initial={['a', 'b']} entryDisabled={(i) => i === 0} />);
     press('Remove Glob 2');
     expect(screen.getByRole('button', { name: 'Remove Glob 1' })).toHaveFocus();
+  });
+
+  it('moves focus to the handle of an entry moved to where its field is disabled', () => {
+    renderWithIcons(<Globs initial={['a', 'b']} reorder entryDisabled={(i) => i === 1} />);
+    const field = screen.getByRole('textbox', { name: 'Glob 1' });
+    field.focus();
+    fireEvent.keyDown(field, { key: 'ArrowDown', altKey: true });
+    expect(screen.getByRole('button', { name: 'Drag to reorder Glob 2' })).toHaveFocus();
   });
 
   it('passes over a disabled field when adding fills the list', () => {

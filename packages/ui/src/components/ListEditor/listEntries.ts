@@ -3,8 +3,9 @@ import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
 
-/** Where focus goes once the list has committed an edit. `removed`: the entry that held it is gone. */
-export type FocusRequest = { at: number; to: 'input' | 'handle' | 'removed' };
+/** Where focus goes once the list has committed an edit: an `added` entry, one `moved` from inside its field, one's
+ *  `handle`, or beside a `removed` one. */
+export type FocusRequest = { at: number; to: 'added' | 'moved' | 'handle' | 'removed' };
 
 type FocusRefs = {
   inputs: readonly (HTMLInputElement | null)[];
@@ -23,8 +24,9 @@ function targetOf({ at, to }: FocusRequest, { inputs, handles, removes, add }: F
   if (to === 'handle') return usable(handles[at]);
   const input = usable(inputs[at]);
   if (input) return input;
+  if (to === 'moved') return usable(handles[at]);
   // An entry drawn by `renderEntry` has no field; focus stays on the add control unless adding just disabled it.
-  if (to === 'input') return add?.disabled ? usable(handles[at], removes[at]) : null;
+  if (to === 'added') return add?.disabled ? usable(handles[at], removes[at]) : null;
   return usable(removes[at], add, handles[at]);
 }
 
@@ -101,7 +103,7 @@ export function useEntryMoves<T>(
     const gap = nudgeGap([at], by, value.length);
     if (gap === null) return;
     onChange(moveItems(value, [at], gap));
-    focus.request({ at: at + by, to: e.target === focus.inputs.current[at] ? 'input' : 'handle' });
+    focus.request({ at: at + by, to: e.target === focus.inputs.current[at] ? 'moved' : 'handle' });
   };
   return { drag: { ...drag, rowProps }, move };
 }

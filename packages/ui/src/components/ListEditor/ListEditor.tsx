@@ -105,7 +105,7 @@ export function ListEditor<T>({
   const insert = (at: number, make: () => T): void => {
     if (disabled || list.length >= maxItems) return entries.settle();
     entries.write([...list.slice(0, at), make(), ...list.slice(at)]);
-    focus.request({ at, to: 'input' });
+    focus.request({ at, to: 'added' });
   };
   const remove = (at: number): void => {
     if (disabled || list.length <= minItems) return;
