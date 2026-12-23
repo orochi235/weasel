@@ -150,7 +150,8 @@ Rules that bite:
 - **Bake does not compound.** The rig's rest is read when it is bound, so frames after a bake stay relative to it.
 - **Nodes may be under any container.** Joints are in the scene's space, and each node's pose is stored in the frame
   of its container, taken where the rig shows that container if it moves it too. A gesture moving a container above
-  the rig carries the rig along. Under a container flattened to nothing, a node holds its last pose.
+  the rig carries the rig along. Under a container flattened to nothing, a node
+  shows its document pose, and a bake leaves it out.
 - **A node deleted since binding** is skipped; one an undo brings back shows again.
 - **`bindRig` throws** an `Error` for a joint in `bindings` or weighed by any key of a skin that the skeleton lacks,
   a joint singular at the bind pose, a node bound to two joints, a node both bound and skinned, a node the scene

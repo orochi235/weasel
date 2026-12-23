@@ -13,8 +13,10 @@ export interface RigNodeSource<TPose> {
 export interface RigFrames<TPose> {
   /** `id`'s document pose in the scene's space. */
   world(id: NodeId): TPose;
+  /** Start a frame: forget where `stored` put each container in the last one. */
+  begin(): void;
   /** `pose`, in the scene's space, as `id` stores it: in the frame of the container above it, taken where
-   *  this last put that container if the rig moves it too, so containers go first. `null` under a container
+   *  this frame put that container if the rig moves it too, so containers go first. `null` under a container
    *  flattened to nothing, where no stored pose reaches `pose`. */
   stored(id: NodeId, pose: TPose): TPose | null;
 }
@@ -28,6 +30,7 @@ export function rigFrames<TPose>(scene: RigNodeSource<TPose>): RigFrames<TPose> 
   const moved: PoseAdapter<TPose> = { ...document, getPose: (id) => put.get(id) ?? document.getPose(id) };
   return {
     world: (id) => composeWorldPose(document, id, compose),
+    begin: () => put.clear(),
     stored(id, pose) {
       const at = rebaseLocalPose(moved, pose, document.getParent(id), compose, decompose);
       if (at !== null) put.set(id, at);

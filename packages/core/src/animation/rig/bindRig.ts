@@ -1,5 +1,5 @@
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
-import type { NodeId } from '../../core/scene/types';
+import type { NodeId, PoseOverride } from '../../core/scene/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { Target } from '@weasel-js/animator';
@@ -9,7 +9,7 @@ import type { Skin } from '@weasel-js/animator';
 import { createRigSeat, type RigBinding, type RigSeat } from './rigSeat';
 import { carryBoxPath } from '../../core/scene/depFrame';
 import { depthOf, rigFrames } from './rigFrames';
-import { dataRestPath, skinMembers, type RestPath, type SkinScene } from './skinBinding';
+import { dataRestPath, skinMembers, type RestPath, type RigMember, type SkinScene } from './skinBinding';
 
 /** The part of a scene a rig writes to. */
 export interface RigScene<TPose> extends SkinScene<TPose> {
@@ -80,7 +80,7 @@ export interface Rig {
   place(root?: GlMat3): void;
   /** The joint world transforms as the rig was last posed, root applied. */
   world(): ReadonlyMap<string, GlMat3>;
-  /** Write the current frame into the bound nodes' document poses as one
+  /** Write the current frame into the document poses of the nodes showing it, as one
    *  undo entry, and drop the overrides. A skinned node's bent path goes into
    *  its `data.path`. Later frames stay relative to the bind-time rest, so
    *  baking does not compound. */
@@ -188,13 +188,13 @@ export function bindRigOn<TPose>(
   };
   // Until this binding shows a pose, the seat's own: a rig bound again may come to a posed, placed seat.
   let world: ReadonlyMap<string, GlMat3> | null = null;
-  let installed = false;
 
-  const drop = () => {
-    if (!installed) return;
-    installed = false;
-    for (const m of members) scene.overrides.clear(m.node, m.entry);
+  const hide = (m: RigMember<TPose>) => {
+    scene.overrides.clear(m.node, m.entry);
+    delete m.entry.pose;
+    delete m.entry.path;
   };
+  const drop = () => members.forEach(hide);
   // A rig bound again on its seat acts through the binding the seat has now, never one dropped.
   const release = () => {
     seat.shown = false;
@@ -204,22 +204,29 @@ export function bindRigOn<TPose>(
 
   const show = (pose: SkeletonPose): void => {
     const local = placed(pose);
-    world = local;
     const motions = new Map<string, GlMat3>();
     for (const joint of joints) motions.set(joint, mat3.multiply(local.get(joint)!, requireRestInverse(joint)));
-    for (const m of members) {
-      // A node deleted since binding has no override to show; one an undo brings back shows again.
-      if (!scene.get(m.node)) continue;
+    frames.begin();
+    // Every member is worked out before any is shown, so an `apply` that throws leaves the last frame whole.
+    const next = members.map((m): PoseOverride<TPose> | null => {
+      if (!scene.get(m.node)) return null;
       const { pose: at, path } = m.at(local, motions);
-      const pose = frames.stored(m.node, at);
-      if (pose === null) continue;
-      m.entry.pose = pose;
+      const stored = frames.stored(m.node, at);
+      if (stored === null) return null;
       // A shown path is read in the box of the pose beside it.
-      if (path) m.entry.path = carryBoxPath(path, at, pose);
+      return path ? { pose: stored, path: carryBoxPath(path, at, stored) } : { pose: stored };
+    });
+    world = local;
+    members.forEach((m, i) => {
+      const entry = next[i];
+      if (!entry) {
+        hide(m);
+        return;
+      }
+      Object.assign(m.entry, entry);
       // Checked every frame: the table drops a node's overrides when the node goes.
       if (!scene.overrides.has(m.node, m.entry)) scene.overrides.set(m.node, m.entry);
-    }
-    installed = true;
+    });
     seat.shown = true;
     scene.overrides.commit();
   };
@@ -241,13 +248,12 @@ export function bindRigOn<TPose>(
     },
     world: () => (world ??= placed(target.read())),
     bake(label = 'Bake rig pose') {
-      if (!installed) return;
+      const shown = members.filter((m) => scene.overrides.has(m.node, m.entry));
+      if (shown.length === 0) return;
       scene.batch(label, () => {
-        for (const { node, entry: { path, pose } } of members) {
-          const held = scene.get(node);
-          if (pose === undefined || !held) continue;
-          if (path !== undefined) scene.update(node, { data: { ...(held.data as object), path } as never });
-          scene.setPose(node, pose);
+        for (const { node, entry: { path, pose } } of shown) {
+          if (path !== undefined) scene.update(node, { data: { ...(scene.get(node)!.data as object), path } as never });
+          scene.setPose(node, pose!);
         }
       });
       release();
