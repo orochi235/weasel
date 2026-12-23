@@ -2,6 +2,8 @@
 '@weasel-js/forge': patch
 ---
 
-Forge reads which file watcher a dev server really uses, `CHOKIDAR_USEPOLLING` and a mac without `fsevents` included, so a polling server is not warned about silent file events and its writes still wait to settle.
+Forge reads which watcher a dev server really uses, `CHOKIDAR_USEPOLLING` included, so a polling server gets no silent-watch warning.
+
+A mac without `fsevents`, where chokidar polls, also has its writes wait to settle.
 
 <!-- entry: fix -->

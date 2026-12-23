@@ -2,6 +2,6 @@
 '@weasel-js/forge': patch
 ---
 
-Watch recovery gives every change it finds, a deletion or a file dated ahead of the clock included, the same half second for the watcher's own event, counted from when it found that state.
+Watch recovery gives every change it finds the same half second for the watcher's own event, a deletion or a future-dated file included.
 
 <!-- entry: fix -->
