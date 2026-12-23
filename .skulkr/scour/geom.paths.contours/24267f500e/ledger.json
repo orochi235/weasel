@@ -5,8 +5,10 @@
   "packages/geom/src/paths/arcRun.ts",
   "packages/geom/src/paths/bendAlongPath.ts",
   "packages/geom/src/paths/bendSegment.ts",
+  "packages/geom/src/paths/bendWarp.ts",
   "packages/geom/src/paths/bounds.ts",
   "packages/geom/src/paths/boundsOfPaths.ts",
+  "packages/geom/src/paths/boxPairs.ts",
   "packages/geom/src/paths/builder.ts",
   "packages/geom/src/paths/compose.ts",
   "packages/geom/src/paths/contourSamples.ts",
@@ -105,6 +107,61 @@
    "at": "2026-12-07T02:32:33.447Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3400917,
+   "minutes": 1.4775833333333332,
+   "at": "2026-12-22T21:13:44.130Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4127012,
+   "minutes": 1.8608166666666666,
+   "at": "2026-12-22T21:15:42.323Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.37860309999999997,
+   "minutes": 1.6202833333333333,
+   "at": "2026-12-22T21:17:20.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3691895,
+   "minutes": 1.58915,
+   "at": "2026-12-22T21:18:58.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.32768450000000005,
+   "minutes": 1.3115333333333332,
+   "at": "2026-12-22T21:20:23.113Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1081,6 +1138,215 @@
      5
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "Bending a shape edge that ends at a spine corner skips the corner join",
+   "where": "packages/geom/src/paths/bendWarp.ts:121 (cutsOf)",
+   "severity": "medium",
+   "scenario": "Stretch a rectangle along an L-shaped spine with equal legs and put a collinear anchor halfway across one horizontal edge. The spine break lands at the anchor and is excluded from both adjacent segments' break lists. The edge fit runs into a sample on the other normal instead of joining the offset legs at the miter, so subdividing a straight edge changes the bent outline.",
+   "fix": [
+    "packages/geom/src/paths/bendAlongPath.ts"
+   ],
+   "size": "design",
+   "cause": "break joins handled only inside source segments",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Two crossings of a spine break inside one sample interval go undetected",
+   "where": "packages/geom/src/paths/bendWarp.ts:116 (cutsOf)",
+   "severity": "medium",
+   "scenario": "Bend the shape `M0 0 Q10 0 2 0 M0 10 L2 10` with natural fit and baseline 1 along `M0 0 L5.553 0 L5.553 20`. The first segment reaches station 5.5556 near t=5/9 and crosses the elbow twice. With default tolerance it gets seven uniform intervals, and the samples at 3/7 and 4/7 both lie below 5.553. Neither crossing is split, so the offset edge misses the excursion onto the outgoing normal.",
+   "size": "function",
+   "cause": "station assumed monotonic between uniform samples",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Two distant probes can reverse the outside of a narrow contour",
+   "where": "packages/geom/src/paths/contourSides.ts:95 (filledSideAt)",
+   "severity": "medium",
+   "scenario": "Put a rectangle spanning x=0..1000 and y=0..0.01 beside another spanning x=400..600 and y=-0.2..-0.005. Start the first rectangle with its top edge going right. At its midpoint, the probes at distances 0.1 and 0.01 are liable to select the neighboring rectangle or its boundary. With the first rectangle shortened in height to 0.008, both positive probes land in the neighbor and both negative probes land beyond the first rectangle. The helper returns the reversed side before checking 0.001, where only the first rectangle fills the probe.",
+   "size": "function",
+   "cause": "early agreement between nonlocal probes",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An edge that touches a spine corner and turns back switches sides spuriously",
+   "where": "packages/geom/src/paths/bendWarp.ts:131 (cutsOf)",
+   "severity": "medium",
+   "scenario": "With natural fit, use an L-shaped spine with its corner at station 75 and a quadratic outline edge starting at x=0, with control x=150 and ending at x=0. Choose sampling so t=0.5 is a uniform sample. The edge touches station 75 and retreats, but the duplicate break cuts collapse to one and the fit inserts a side switch even though the edge approaches and departs along the same leg.",
+   "size": "function",
+   "cause": "tangency classified as a single crossing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Expanding corners can move a far-away path's bounds back near zero",
+   "where": "packages/geom/src/paths/bounds.ts:81 (drawnBoundsOf)",
+   "severity": "medium",
+   "scenario": "Build a square at (1000000, 1000000) with `setOrigin(0, 0)` and put a round corner on it. Corner expansion rebuilds the path with an automatically chosen origin because the input carries no origin. Bounds reads the rebased coordinates but adds the original path's zero origin, placing the rectangle near zero instead of near the square.",
+   "size": "line",
+   "cause": "bounds uses the input origin with expanded coordinates",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A drawn dot disappears when its path is bent",
+   "where": "packages/geom/src/paths/bendAlongPath.ts:48 (bendAlongPath)",
+   "severity": "medium",
+   "scenario": "Bend a motif containing a stroked line and a separate round-capped dot built as `moveTo(50, 10).lineTo(50, 10)` along a straight spine. The contour reader drops the dot, so only the line survives. A dot-only motif returns null. The explicitly drawn zero-length segment should survive as a warped dot.",
+   "size": "function",
+   "cause": "dot contours filtered and zero-length fits suppressed",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A corner owned by a repeated closing anchor inherits the opening anchor's attributes",
+   "where": "packages/geom/src/paths/cornerSegments.ts:119 (closeContour)",
+   "severity": "medium",
+   "scenario": "Build a square with an explicit line ending on its opening point before close, and set a corner only on that repeated endpoint. Give the opening and repeated anchors different vertex colors. Corner expansion uses the repeated anchor's corner spec, but the source map for the cut uses the opening anchor, so remapping vertex colors assigns the cut the wrong color.",
+   "fix": [
+    "packages/geom/src/paths/corners.ts"
+   ],
+   "size": "function",
+   "cause": "corner source tracks implicit aliases only, independently of spec selection",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Bend corner joins misclassify both outside miters and inside crossings",
+   "where": "packages/geom/src/paths/bendWarp.ts:176 (joinPieces)",
+   "severity": "medium",
+   "scenario": "Bend a horizontal strip along an east-then-south right-angle spine. At the outer edge the intersection is forward of the incoming endpoint and backward of the outgoing start, so a > 0 and b < 0. The code bridges the gap diagonally instead of drawing the miter. On the inner edge a < 0 and b > 0, so it also bridges instead of trimming the crossing.",
+   "size": "line",
+   "cause": "outgoing intersection parameter uses the opposite sign from the branch tests",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Bending a smooth one-anchor loop makes its seam kink",
+   "where": "packages/geom/src/paths/bendSegment.ts:46 (bendSegment)",
+   "severity": "low",
+   "scenario": "Bend a closed one-anchor loop at t=0.5 with its outgoing and incoming handles initially horizontal, opposite and nonzero, and drag vertically. Both controls move vertically in the same direction. The smoothness repair explicitly skips the shared anchor, leaving noncollinear seam tangents even though the documented smooth anchor behavior promises to keep its handles aligned.",
+   "size": "design",
+   "cause": "shared anchor skipped by smoothness repair",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1143,11 +1409,12 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 5706
  },
  "lines": 1435,
  "firstArea": "geom.paths.part1_2",
- "reviewAt": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
+ "reviewAt": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
  "spotFixes": [
   {
    "id": "D6",
@@ -1166,6 +1433,24 @@
    "from": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
    "to": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
    "changed": false
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 427,
+   "after": 8,
+   "from": "ad17394a26ae042fa38f66b019fe1bc84bd5858f",
+   "to": "69114051e02dd3b9e6be3d619c96ef472b070499",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "69114051e02dd3b9e6be3d619c96ef472b070499",
+   "to": "eee6b0eb1d775b550b2651e74e7b6ca33dcec8f0",
+   "kept": 0.975,
+   "gained": 2
   }
  ]
 }

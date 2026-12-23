@@ -9,6 +9,7 @@
   "packages/geom/src/paths/anchorSelection.ts",
   "packages/geom/src/paths/anchorSymmetry.ts",
   "packages/geom/src/paths/anchorValues.ts",
+  "packages/geom/src/paths/anchorWrite.ts",
   "packages/geom/src/paths/anchors.ts"
  ],
  "occasions": [
@@ -67,6 +68,61 @@
    "at": "2026-12-05T21:18:24.571Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3376769,
+   "minutes": 1.6153,
+   "at": "2026-12-22T22:05:42.204Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.29755180000000003,
+   "minutes": 1.12545,
+   "at": "2026-12-22T22:06:57.471Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2727033,
+   "minutes": 0.9931666666666666,
+   "at": "2026-12-22T22:08:03.023Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3242824,
+   "minutes": 1.3327666666666667,
+   "at": "2026-12-22T22:09:26.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.31562809999999997,
+   "minutes": 1.2409333333333334,
+   "at": "2026-12-22T22:10:43.417Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -604,6 +660,317 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Segment picking discards a valid span when the closest span is excluded near its endpoint",
+   "where": "packages/geom/src/paths/anchorEdits.ts:219 (segmentAt)",
+   "severity": "medium",
+   "scenario": "With a 5 px segment tolerance and a 1 px endpoint tolerance, put an open segment endpoint at (0,0) and cross nearby with a separate horizontal segment from (-20,2) to (20,2). Picking (0,0) returns null after rejecting the first span's endpoint, although the second span qualifies at distance 2. The closest eligible span should be returned.",
+   "fix": [
+    "packages/geom/src/paths/anchors.ts",
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint filtering after nearest-span selection",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A selected handle already at the typed value can be overwritten by a symmetry image",
+   "where": "packages/geom/src/paths/anchorFields.ts:99 (writeAnchorField)",
+   "severity": "medium",
+   "scenario": "Reflect an open cubic about x=0 to get a second subpath walking in the same direction under the reflection. Select both start anchors, whose out handles sit at x=-4 and x=4, and set outX to 4. The handle at x=4 is omitted from the direct edit and receives the reflected target x=-4. Both direct selections should keep the typed target, as they do for position fields.",
+   "size": "function",
+   "cause": "dropping unchanged direct targets before symmetry expansion",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchorSymmetry.ts",
+    "packages/geom/src/paths/anchorFields.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Recreating coincident anchors can copy provenance from the wrong subpath",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:234 (editAnchorSetTracked)",
+   "severity": "medium",
+   "scenario": "Use two separate open strokes starting at the same point with different point weights. In an edit callback replace the second stroke's anchors with fresh object copies at the same positions. With no retained object to establish scope, the second stroke's first anchor takes the first stroke's origin, although it stayed in the same subpath and place.",
+   "size": "design",
+   "cause": "global coordinate fallback when all objects are copied",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchorEdits.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Scissors replaces the original closing endpoint's data with the start point's data",
+   "where": "packages/geom/src/paths/anchorEdits.ts:314 (openSubpathAt)",
+   "severity": "medium",
+   "scenario": "Build a closed cubic loop whose final cubic ends on its first point, with distinct point weights or vertex colors at the stored M and the closing C endpoint. Cut at that first anchor. The final C still exists as the terminal span of the open path, but its endpoint is now a different anchor object. Both new endpoints map to M, losing the original terminal value. Opening at this seam should preserve the separately stored endpoint value.",
+   "fix": [
+    "packages/geom/src/paths/anchorOrigins.ts",
+    "packages/geom/src/paths/anchorEdits.ts"
+   ],
+   "size": "design",
+   "cause": "cut endpoint loses closing point identity",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reversal metadata is lost when surviving anchors are separated in the original walk",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:154 (runsBackward)",
+   "severity": "medium",
+   "scenario": "In one tracked edit reverse a five-anchor open polyline, then delete the interior anchors at the original indices 1 and 3. The survivors walk in order 4, 2, 0. None of these pairs was immediately adjacent before the edit, and there are no handles to resolve the tie, so none of the survivors is marked reversed. A caller carrying asymmetric left and right stroke widths needs the reversal flag for those anchors.",
+   "size": "function",
+   "cause": "direction detection requires immediate old neighbors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Symmetric handle edits report a change when the projection leaves every handle in place",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:185 (moveHandlesSymmetric)",
+   "severity": "low",
+   "scenario": "Reflect a horizontal cubic across y=0, which fixes its endpoints and same-side handles. Drag an out handle from (3,0) to (3,2). Projection puts it back at (3,0) and the geometry stays identical, yet the edit returns true and replaces the handle object. A caller using the boolean to skip an unchanged path commit should get false.",
+   "size": "function",
+   "cause": "return value checks target presence instead of movement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchorSymmetry.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Reordering symmetric handle moves changes the target of an unselected handle",
+   "where": "packages/geom/src/paths/anchorSymmetry.ts:175 (moveHandlesSymmetric)",
+   "severity": "medium",
+   "scenario": "Use three rotational copies of an open cubic under 120-degree rotations, select the start of two copies and set their out-handle x to the same absolute value. Each selected handle produces an image for the third, unselected one. These images generally differ, and whichever selected anchor appears first in the iterable determines the third handle's target. Swapping the selection order changes the geometry despite the documented order independence.",
+   "size": "design",
+   "cause": "first image wins when direct moves share an orbit",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A newly added seam handle inherits an old encoding-only control point",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:63 (heldBy)",
+   "severity": "medium",
+   "scenario": "Drag the last anchor of a closed path onto its first where the span into the last anchor is curved. The writer spells out the straight seam as a cubic with endpoint controls, which the normal decoder removes. With distinct per-point values, drag the first anchor's previously absent in handle to bend that seam using moveHandleTo. Tracking assigns the new handle the old encoding-only control's value rather than its anchor's value, despite the documented rule for newly added handles.",
+   "size": "function",
+   "cause": "index walk records handles stripped by the geometry walk",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchorOrigins.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "An explicit straight closing cubic loses its per-anchor endpoint values on an unrelated edit",
+   "where": "packages/geom/src/paths/anchors.ts:142 (foldClosingCurve)",
+   "severity": "medium",
+   "scenario": "Import M0,0 L20,0 L20,20 C20,20 0,0 0,0 Z and give the C endpoint its own width or color. Move the intermediate anchor (20,0). Decoding strips the endpoint controls, treating the imported cubic as a synthetic closing edge. Writing then emits only Z for that edge, so the old C endpoint's value has no destination even though the edit did not touch it.",
+   "fix": [
+    "packages/geom/src/paths/anchorWrite.ts",
+    "packages/geom/src/paths/anchorOrigins.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic closing edges are inferred from geometry shared by authored cubics",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Splitting a closing cubic blends the new anchor's per-anchor data toward the opening anchor's data instead of the closing endpoint's own",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:121 (blended)",
+   "severity": "medium",
+   "scenario": "On M0 0 C10 0 10 10 0 10 C-5 10 -5 0 0 0 Z with different colors on the M and last C endpoints, insert an anchor halfway through the closing cubic. The new color blends the previous C endpoint with the opening M even though the closing C endpoint has its own color and is the end of the split span.",
+   "fix": [
+    "packages/geom/src/paths/anchorOrigins.ts"
+   ],
+   "size": "function",
+   "cause": "wraparound provenance always reads the first anchor's opening point",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Reversal loses handle provenance when an anchor's two handles have the same coordinates",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:224 (editAnchorSetTracked)",
+   "severity": "medium",
+   "scenario": "Reverse a two-anchor closed contour with copied anchors, where the two handles of one anchor coincide at a cusp but carry different skin weights. The coordinate lookup stores both point indices under one key, overwrites the incoming entry, and assigns both output handles the outgoing handle's weights. The distinct controls should trade sides with their respective weights.",
+   "fix": [
+    "packages/geom/src/paths/anchorOrigins.ts"
+   ],
+   "size": "design",
+   "cause": "coincident control points share one provenance key",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Reversing a closed cubic leaves the seam's start and end values on the wrong sides",
+   "where": "packages/geom/src/paths/anchorOrigins.ts:261 (writeTrackedAnchors)",
+   "severity": "medium",
+   "scenario": "Reverse a closed subpath with a curved first and last span, a red M, and a blue closing C endpoint. The reversed walk begins with the old last span and ends with the old first span, so it should begin blue and end red. The writer carries the M's red to the new M and the closing C's blue to the new closing C, changing both reversed spans' color gradients.",
+   "size": "function",
+   "cause": "the closing endpoint origin is reused without considering reversal",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -666,7 +1033,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 6
    }
-  ]
+  ],
+  "lines": 5706
  },
  "lines": 1506,
  "firstArea": "geom.paths.part1_1",
@@ -679,7 +1047,34 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "e3efd73ed55761133aa9b396162c7e88ffeed210",
    "changed": true
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 10,
+   "from": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+   "to": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+   "changed": false
   }
  ],
- "reviewAt": "e3efd73ed55761133aa9b396162c7e88ffeed210"
+ "reviewAt": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+ "fixMoves": [
+  {
+   "run": 404,
+   "after": 5,
+   "from": "e3efd73ed55761133aa9b396162c7e88ffeed210",
+   "to": "27ad192289f8dd78c1f3e36b6a5654b3838e93eb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "27ad192289f8dd78c1f3e36b6a5654b3838e93eb",
+   "to": "441a2c031ed51fa1f195e1f84ae00a90dcbfa466",
+   "kept": 0.894,
+   "gained": 1
+  }
+ ]
 }
