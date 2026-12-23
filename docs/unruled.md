@@ -388,6 +388,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   under one column, or of columns that are not finite, has no slots, so `slots` refuses every child; rows under one, or
   not finite, are the default 1. A negative column count placed slots outside the container, and zero or `NaN`
   placed them at `NaN`.
+- 2026-12-23 (the fixer's call): under a perspective camera, a set of snap targets that leaves the move some freedom
+  lands where the squares of its probes' screen moves add up to least, since no one probe's view of the plane is the
+  others'. Points the view draws as one are told apart by world distance.
+- 2026-12-23 (the fixer's call): a Shift-held move is kept at the point of its line nearest the pointer on screen, in
+  3D and in a 2D view scaled apart, with Ctrl held or not. A session gathered around the point nearest in world units.
 - 2026-11-21 (the fixer's call): `SnapCollect.include` is removed. No session set it and only `pathSnapSource`
   read it; making it real would have every source (guides, rotation, measure, kernel3d's) honor an allow-list.
 - Open, 2026-11-11 (guides second property pass): snapping a point already snapped can move it again, because reach

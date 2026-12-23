@@ -3,11 +3,12 @@
 import type { Point } from '../paths/cubicMath';
 import { evalSeg, type Seg } from '../booleans/contourSegments';
 import { segmentCrossings } from '../intersect/segmentIntersections';
+import { placeOnSubpath, SAME_STOP } from '../intersect/pathCrossings';
 import type { PathSegment } from '../intersect/pathSegments';
 import { segmentExtremaT } from './segmentFeatures';
 
-/** Two crossings closer than this fraction of their subpath's size and place are one, reported by both segments at a join. */
-const SAME_POINT = 1e-9;
+/** Ulps of a subpath's largest coordinate within which two crossings land on one point. */
+const POINT_ULPS = 8;
 
 /** The box `sub`'s curves reach, not their control points': each segment's ends and its extremes. */
 function curveBox(sub: readonly PathSegment[]): { x0: number; y0: number; x1: number; y1: number } {
@@ -48,6 +49,19 @@ function createPointSet(tol: number): (p: Point) => boolean {
   };
 }
 
+/** A set of places on one subpath, taking each once: a joint is one place, whichever of its two segments names it. */
+function createPlaceSet(): (seg: PathSegment, t: number) => boolean {
+  const byIndex = new Map<number, number[]>();
+  return (seg, at) => {
+    const { index, t } = placeOnSubpath(seg, at);
+    const held = byIndex.get(index);
+    if (held?.some((u) => Math.abs(u - t) < SAME_STOP)) return false;
+    if (held) held.push(t);
+    else byIndex.set(index, [t]);
+    return true;
+  };
+}
+
 /** The compass points of each closed subpath in `segs` about the center of the box its curves reach. */
 export function quadrantPoints(segs: readonly PathSegment[]): Point[] {
   const out: Point[] = [];
@@ -61,13 +75,15 @@ export function quadrantPoints(segs: readonly PathSegment[]): Point[] {
   for (const sub of subs.values()) {
     const { x0, y0, x1, y1 } = curveBox(sub);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const fresh = createPointSet(SAME_POINT * Math.max(x1 - x0, y1 - y0, Math.abs(cx), Math.abs(cy)));
+    const newPlace = createPlaceSet();
+    // Two places can still be one point, where the subpath crosses itself or doubles back.
+    const newPoint = createPointSet(POINT_ULPS * Number.EPSILON * Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)));
     const across: Seg[] = [[{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }]];
     for (const line of across) {
       for (const s of sub) {
         for (const h of segmentCrossings(s.pts, line)) {
           const p = { x: h.x, y: h.y };
-          if (fresh(p)) out.push(p);
+          if (newPlace(s, h.ta) && newPoint(p)) out.push(p);
         }
       }
     }

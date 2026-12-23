@@ -251,6 +251,7 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Sessio
   };
 }
 
+/** What `sources` offer around where the input holds the move, `held`, as the resolver measures reach from there. */
 function candidatesOf<TData, TLayer extends string>(
   inputs: Session3dInputs<TData, TLayer>, offering: Offering, sources: readonly SnapSource<Vec3>[], probes: readonly SnapProbeAt<Vec3>[],
   held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, clip: boolean,
