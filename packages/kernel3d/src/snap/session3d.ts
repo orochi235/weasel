@@ -6,7 +6,7 @@ import {
 import { cameraBasis, unitUpFor } from '../camera';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { inDepth, projectAabbToScreen } from '../screen';
-import { dragOnLevel, heldInReach, type LevelDrag } from '../screenPose';
+import { dragOnLevel, heldInReach, levelAnchor, type LevelDrag } from '../screenPose';
 import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, planeBasis, tuple, vec3Of } from './plane';
@@ -127,7 +127,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       if (!landed) return unsnapped(p);
       last = {
         point: { x: base.x + landed.x - screen.x, y: base.y + landed.y - screen.y },
-        landing: landingOf(frame.from(anchor), delta, input.dirs, probes, met),
+        landing: landingOf(frame.from(anchor), delta, input, probes, met),
       };
       return { ...last, held, marks: store.get() };
     },
@@ -206,7 +206,7 @@ function frameOf<TData, TLayer extends string>(req: SnapBegin, world: World3d<TD
     plane: () => ({ normal: up, offset: subject.anchor.height }),
     anchor(vp) {
       const box = projectAabbToScreen(subject.anchor.box, viewProjectionOf(vp), rectOf(vp));
-      return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+      return box && levelAnchor(vp, box, subject.anchor.position, up);
     },
     probes: () => probes,
     from,
@@ -251,6 +251,7 @@ function offeringOf<TData, TLayer extends string>({ req, world, viewId }: Sessio
   };
 }
 
+/** What `sources` offer around where the input holds the move, `held`, as the resolver measures reach from there. */
 function candidatesOf<TData, TLayer extends string>(
   inputs: Session3dInputs<TData, TLayer>, offering: Offering, sources: readonly SnapSource<Vec3>[], probes: readonly SnapProbeAt<Vec3>[],
   held: Vec3, lens: Lens3d, origin: Vec3 | null, input: Flat, clip: boolean,

@@ -214,9 +214,9 @@ scene, not the caller.
 a solid covers and `getBounds` works — that is what drives the
 lab's chrome, and it tracks the camera through an orbit. `remapBounds` and
 `fromBounds` run the other way and named no depth, so they threw. **Decided
-2026-09-13: the depth is the pose's own** — both resolve the rectangle on the
-plane through the pose they were handed, facing the camera, so neither changes
-depth, and a resize scales uniformly because two screen extents cannot name
+2026-09-13: the depth is the pose's own** — both keep the depth of the pose
+they were handed and answer the one there that draws as the rectangle, and a
+resize scales uniformly because two screen extents cannot name
 three. The descriptor's other gap is closed: `forNode` hands it the node, so a
 sphere bounds itself as a sphere.
 

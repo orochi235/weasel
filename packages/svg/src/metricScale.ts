@@ -6,9 +6,10 @@
  *
  * A `{ px }` length is pinned to the screen and never scaled.
  */
-import type { MarkerRef, ScreenLength, Stroke } from '@weasel-js/core';
+import type { MarkerRef, PathEffect, ScreenLength, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import { scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { resolveTextStyle } from '@weasel-js/text';
 import { carryUserScale } from './userScale';
 
@@ -82,4 +83,21 @@ export function scaleTextStyle(style: TextStyle | undefined, scale: number): Tex
   out.fontSize = scaleLength(out.fontSize ?? resolveTextStyle(out).fontSize, scale);
   if (out.letterSpacing !== undefined) out.letterSpacing = scaleLength(out.letterSpacing, scale);
   return out;
+}
+
+// Keyed by every kind, so a kind added to `PathEffect` fails to compile until its lengths are listed here.
+/** The fields of each kind of path effect that are world lengths. */
+const EFFECT_LENGTHS: { readonly [K in PathEffect['kind']]: readonly (keyof Extract<PathEffect, { kind: K }>)[] } = {
+  roughen: ['size'], zigzag: ['size'], puckerBloat: [], bendAlong: ['tolerance'], repeatAlong: ['spacing', 'offset'],
+  textAlong: ['shift'], tween: ['distance'],
+};
+
+/** `effect` deriving from sources `scale` times the size what it derived before, `scale` times the size. */
+export function scalePathEffect(effect: PathEffect, scale: number): PathEffect {
+  const out: Record<string, unknown> = { ...effect };
+  for (const name of getOwn(EFFECT_LENGTHS, effect.kind) ?? []) {
+    const length = getOwn(out, name);
+    if (typeof length === 'number') setOwn(out, name, length * scale);
+  }
+  return out as unknown as PathEffect;
 }

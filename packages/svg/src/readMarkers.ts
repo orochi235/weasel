@@ -11,6 +11,7 @@ import {
 import { asPolygonPath, joinPaths, pathToD, worldCoords } from '@weasel-js/geom';
 import { markerFromDrawing } from '@weasel-js/stroke';
 import { deepEqual } from '@weasel-js/registry';
+import { atFragment } from './fragment';
 import type { Matrix, SvgNode, ScreenLength } from './types';
 import { multiply } from './transform';
 import { transformOf } from './cssGeometry';
@@ -77,10 +78,14 @@ export function ingestMarkers(
     // A head sized in user space scales with the transforms baked into the stroke, as a browser draws it.
     const s = userScaleOf(stroke);
     for (const [field, role, attr] of MARKER_FIELDS) {
-      const id = stroke[field];
-      if (typeof id !== 'string') continue;
-      const el = defs.get(id);
-      if (getMarker(id) !== undefined && (!el || (ours && !keyedMarkerRef(el)))) continue;
+      const ref = stroke[field];
+      if (typeof ref !== 'string') continue;
+      const el = atFragment(ref, (k) => defs.get(k));
+      const id = el?.getAttribute('id') ?? ref;
+      if (getMarker(id) !== undefined && (!el || (ours && !keyedMarkerRef(el)))) {
+        stroke[field] = id;
+        continue;
+      }
       if (!el) {
         onWarn(`${attr} references #${id}, which is neither a kit marker nor defined in the document`);
         delete stroke[field];

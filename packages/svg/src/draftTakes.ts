@@ -2,6 +2,7 @@
  * Which paints a drafted node takes from its container as `'inherit'` rather
  * than as a copy — see `svgNodesToKitDrafts`.
  */
+import { deepEqual } from '@weasel-js/registry';
 import type { SvgGroupNode, SvgNode, SvgPaint } from './types';
 
 /** For each paint, the opacity its container's was faded by, where a child
@@ -25,4 +26,24 @@ export function groupTakes(group: SvgGroupNode, takes: { fill: boolean; stroke: 
   const fill = group.inherits?.fill ? takes.fill : solidOrNone(group.fill);
   const stroke = group.inherits?.stroke ? takes.stroke : solidOrNone(group.stroke?.paint);
   return { ...(fill ? { fill: k } : {}), ...(stroke ? { stroke: k } : {}) };
+}
+
+/** What the children of `group`, which is drafted as nothing, can take from the container around it: what `group` could
+ *  itself. A paint `group` sets is held by no draft. */
+export function takesThrough(group: SvgGroupNode, from: Takes, k: number): Takes {
+  if (group.animatedFrom) return NO_TAKES;
+  const passes = (paint: 'fill' | 'stroke'): boolean => (group.inherits?.[paint] === true || group[paint] === undefined) && from[paint] === k;
+  return { ...(passes('fill') ? { fill: k } : {}), ...(passes('stroke') ? { stroke: k } : {}) };
+}
+
+/**
+ * What the children of a mark can take from it. Their paint is that of the mark's `<g>`, `group`, which is no draft, so
+ * they take one only where the mark's own element `own` holds the same. `k` is the opacity `own` is faded by.
+ */
+export function markTakes(group: SvgGroupNode, own: SvgNode, takes: { fill: boolean; stroke: boolean }, k: number): Takes {
+  if ((own.kind !== 'path' && own.kind !== 'text') || own.animatedFrom) return NO_TAKES;
+  const from = groupTakes(group, takes, k);
+  const holds = (paint: 'fill' | 'stroke'): boolean =>
+    own.inherits?.[paint] === true || (group[paint] !== undefined && deepEqual(own[paint], group[paint]));
+  return { ...(from.fill !== undefined && holds('fill') ? { fill: k } : {}), ...(from.stroke !== undefined && holds('stroke') ? { stroke: k } : {}) };
 }

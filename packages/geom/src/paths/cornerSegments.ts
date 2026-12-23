@@ -35,8 +35,9 @@ export interface Contour {
    *  path's M, L, C, and Q commands: the numbering `countPathAnchors` sizes
    *  per-anchor arrays by. */
   sources: number[];
-  /** Flat index of a last anchor dropped for sitting on `anchors[0]` with a straight
-   *  closing line, which a corner spec may name in place of `first`. */
+  /** Flat index of a last anchor dropped for sitting on `anchors[0]` without being it: a
+   *  closing line's end, or a curve's with the straight close
+   *  written out after it. A corner spec may name it in place of `first`. */
   twin?: number;
   /** The twin's index in the numbering of `sources`. */
   twinSource?: number;
@@ -102,17 +103,29 @@ export function decodeContours(path: PolygonPath): Contour[] {
   return out;
 }
 
+const isPointCurve = ({ line, p0, c1, c2, p3 }: Seg): boolean =>
+  !line && [c1, c2, p3].every((p) => p.x === p0.x && p.y === p0.y);
+
 function closeContour(c: Contour, unfold: () => void): void {
   c.closed = true;
+  // The straight close `anchorsToPath` writes out as a curve, which gives no anchor of its own.
+  const final = c.segs[c.segs.length - 1];
+  const written = c.segs.length > 1 && final.p0.x === c.anchors[0].x && final.p0.y === c.anchors[0].y && isPointCurve(final);
+  if (written) {
+    c.segs.pop();
+    c.anchors.pop();
+    c.sources.pop();
+    unfold();
+  }
   const n = c.anchors.length;
   const a0 = c.anchors[0];
   const end = c.anchors[n - 1];
-  const line = n > 1 && c.segs[n - 2].line;
-  if (n > (line ? 2 : 1) && end.x === a0.x && end.y === a0.y) {
+  const separate = written || (n > 1 && c.segs[n - 2].line);
+  if (n > (separate ? 2 : 1) && end.x === a0.x && end.y === a0.y) {
     c.anchors.pop();
     const source = c.sources.pop()!;
     // The anchor walkers fold a closing curve and keep a closing line's end as an anchor of its own.
-    if (line) {
+    if (separate) {
       c.twin = c.first + n - 1;
       c.twinSource = source;
     } else unfold();

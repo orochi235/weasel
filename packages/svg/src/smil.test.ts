@@ -9,8 +9,6 @@ const read = (body: string) => {
   const result = parseSvg(svg(body));
   return { ...result, tracks: (result.clip?.tracks ?? []) as ClipSampledTrack[] };
 };
-/** Warnings about the animations, past the walk's own about an animation element it meets outside a shape. */
-const about = (warnings: string[]) => warnings.filter((w) => !w.startsWith('unsupported element'));
 const keys = (t: ClipSampledTrack) => t.keys.map((k) => [k.t, k.value]);
 
 describe('SMIL clock values', () => {
@@ -120,13 +118,13 @@ describe('SMIL as a clip', () => {
     expect(keys(tracks[1])).toEqual([[0, [128 / 255, 0, 0, 1]], [1000, [1, 0, 0, 1]]]);
     // A to animation never adds.
     expect(keys(tracks[2])).toEqual([[0, 0.5], [1000, 1]]);
-    expect(about(warnings)).toEqual([]);
+    expect(warnings).toEqual([]);
     const stacked = read(
       '<rect id="r" x="3" width="1" height="1"/>'
       + '<animate href="#r" attributeName="x" values="0;10" dur="1s"/>'
       + '<animate id="b" href="#r" attributeName="x" values="0;10" dur="1s" additive="sum"/>',
     );
-    expect(about(stacked.warnings)).toEqual([]);
+    expect(stacked.warnings).toEqual([]);
     // Over another animation of x, it adds what it adds onto whatever that shows.
     expect(stacked.tracks.map((t) => [t.composite, keys(t)])).toEqual([['replace', [[0, 0], [1000, 10], [1000, 3]]], ['add', [[0, 0], [1000, 10], [1000, 0]]]]);
   });
@@ -142,7 +140,7 @@ describe('SMIL as a clip', () => {
     expect(keys(tracks[1])).toEqual([[0, 0], [1000, 5], [1000, 5], [2000, 10]]);
     // Repeating for good, each pass adds its end onto the next, a step a pass.
     expect(tracks[3]).toMatchObject({ target: 'r.width', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1e12, value: 2e9, easing: { steps: 1e9 } }] });
-    expect(about(warnings)).toEqual([]);
+    expect(warnings).toEqual([]);
   });
 
   it('times one animation by another\'s end', () => {
@@ -168,7 +166,7 @@ describe('SMIL as a clip', () => {
     expect(sampled.map((t) => t.target)).toEqual(['r.x', 'r.y', 'r.opacity']);
     expect(keys(sampled[1])).toEqual([[2600, 0], [3600, 1]]);
     expect(keys(sampled[2])).toEqual([[0, 0], [1000, 1]]);
-    expect(about(warnings)).toEqual([
+    expect(warnings).toEqual([
       '#c begins on "r.click", which waits on an event, a key, a wall clock or a script; a clip has no such clock, so it never begins there',
       '#c has no begin the import can place; it is not imported',
       '#d begins by #c, which has no time the import knows',
@@ -211,7 +209,7 @@ describe('SMIL motion', () => {
   it('moves along a path, its curves as handles and its keys timed by distance', () => {
     const { tracks, warnings } = read('<rect id="r" width="1" height="1"/>'
       + '<animateMotion href="#r" path="M0 0 L30 0 C30 10 40 10 40 0" dur="1s" fill="freeze"/>');
-    expect(about(warnings)).toEqual([]);
+    expect(warnings).toEqual([]);
     const [t] = tracks;
     expect(t.target).toBe('r.transform.motion');
     expect(t.pace).toBe('stop');
@@ -238,7 +236,7 @@ describe('SMIL motion', () => {
   it('turns its target to face along its path, backward, or to a fixed angle', () => {
     const motion = (rotate: string) => read(`<rect id="r" width="1" height="1"/><animateMotion href="#r" path="M0 0 H10" rotate="${rotate}" dur="1s"/>`);
     const auto = motion('auto');
-    expect(about(auto.warnings)).toEqual([]);
+    expect(auto.warnings).toEqual([]);
     expect(auto.tracks[0].face).toEqual({});
     expect(keys(auto.tracks[0]).slice(0, 2)).toEqual([[0, [0, 0, 0]], [1000, [10, 0, 0]]]);
     expect(motion('auto-reverse').tracks[0].face).toEqual({ offset: 180 });
@@ -251,7 +249,7 @@ describe('SMIL motion', () => {
     const along = (points: string, times: string) => read('<rect id="r" width="1" height="1"/>'
       + `<animateMotion href="#r" path="M0 0 H10 H20" keyPoints="${points}" keyTimes="${times}" calcMode="linear" dur="1s" fill="freeze"/>`);
     const ahead = along('0;0.25;1', '0;0.5;1');
-    expect(about(ahead.warnings)).toEqual([]);
+    expect(ahead.warnings).toEqual([]);
     expect(ahead.tracks[0].keys.map((k) => [Math.round(k.t), k.value])).toEqual([[0, [0, 0]], [500, [5, 0]], [667, [10, 0]], [1000, [20, 0]]]);
     const back = along('1;0', '0;1').tracks[0];
     expect(keys(back)).toEqual([[0, [20, 0]], [500, [10, 0]], [1000, [0, 0]]]);

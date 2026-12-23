@@ -1,5 +1,4 @@
 /** A text's language, which SVG states with `xml:lang` (SVG 1.1) or `lang` (SVG 2). */
-
 import { instanceParentOf } from './useInstances';
 
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';

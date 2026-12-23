@@ -12,6 +12,7 @@ import motion from './__fixtures__/motion.json';
 import paths from './__fixtures__/paths.json';
 import precomp from './__fixtures__/precomp.json';
 import shapes from './__fixtures__/shapes.json';
+import shared from './__fixtures__/shared.json';
 import { playLottie } from './play.fixture';
 import { writeLottie } from './write';
 
@@ -27,7 +28,7 @@ const skewed = writeLottie([{
   tracks: [{ kind: 'sampled', target: 'a.trim.end', keys: [{ t: 0, value: 0.1 }, { t: 1000, value: 1 }] }],
 }, { viewBox: { x: 0, y: 0, width: 140, height: 100 } });
 
-const FIXTURES = { shapes, layers, precomp, paths, motion, skewed } as const;
+const FIXTURES = { shapes, layers, precomp, paths, motion, shared, skewed } as const;
 const FRAMES = [0, 8, 17, 25, 33, 42, 50, 58];
 const BLOCK = 4;
 /** A block differs where a channel's average is this far apart, of 255. */
@@ -162,5 +163,15 @@ describe('writeLottie against the SVG it writes from', () => {
     }
     const worst = Math.max(...rows.map((r) => Number(/([\d.]+)%/.exec(r)![1]) / 100));
     expect(worst, rows.join('\n')).toBeLessThanOrEqual(ALLOWED);
+  });
+
+  it('draws a dot where a round cap does on a subpath of no length, open or closed', async () => {
+    const [w, h] = [80, 40];
+    const box = { x: 0, y: 0, width: w, height: h };
+    const nodes: SvgNode[] = ['M20 20 L20 20', 'M60 20 Z'].map((d) => ({
+      kind: 'path', path: pathFromD(d), fill: { kind: 'none' }, stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 20, cap: 'round' },
+    }));
+    const drawn = await lottieFrame(writeLottie(nodes, { version: 1, loop: true, duration: 1000, tracks: [] }, { viewBox: box }), 0, w, h);
+    for (const x of [20, 60]) expect([drawn.data[(20 * w + x) * 4], drawn.data[(20 * w + x) * 4 + 2]]).toEqual([0, 255]);
   });
 });

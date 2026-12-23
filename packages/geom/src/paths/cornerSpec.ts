@@ -7,6 +7,7 @@ import { decodeContours } from './cornerSegments';
 import type { PolygonPath } from '../path';
 import { cornerShapeK, type CornerShape } from './cornerShape';
 import { lerp } from '../scalar';
+import { createPart } from '@weasel-js/registry';
 
 /** The corner at one anchor: its shape, and its setback, how far along each
  *  edge from the anchor the cut starts. A `round` corner between edges at a
@@ -16,14 +17,17 @@ export interface CornerSpec {
   radius: number;
 }
 
-/** The corner cut at flat anchor `index`, or null. A zero radius cuts nothing. */
+/** The corner cut at flat anchor `index`, or null. A zero radius cuts nothing. The first anchor of a closed contour and
+ *  the end of a line closing onto it name one corner, and either answers with the spec it is drawn by. */
 export function cornerAt(path: PolygonPath, index: number): CornerSpec | null {
-  const spec = path.corners?.[index];
+  if (!hasCorners(path)) return null;
+  const twin = cornerSlots(path).twins.get(index);
+  const spec = twin === undefined ? cornerSpecAt(path, index) : storedCorner(path, Math.min(index, twin), Math.max(index, twin));
   return spec && spec.radius > 0 ? spec : null;
 }
 
 /** The spec stored at flat anchor `index`, radius zero included: a shape
- *  picked before any radius is dragged out. */
+ *  picked before any radius is dragged out. The slot alone: {@link cornerAt} finds a corner two anchors name. */
 export function cornerSpecAt(path: PolygonPath, index: number): CornerSpec | null {
   return path.corners?.[index] ?? null;
 }
@@ -91,7 +95,7 @@ export function withCorners(path: PolygonPath, entries: readonly CornerEntry[]):
 
 /** How many corner slots `path` has, an explicit closing line's twin
  *  included, and each closed contour's first anchor's twin. */
-function cornerSlots(path: PolygonPath): { count: number; twins: Map<number, number> } {
+const cornerSlots = createPart((path: PolygonPath): { count: number; twins: ReadonlyMap<number, number> } => {
   let count = 0;
   const twins = new Map<number, number>();
   for (const c of decodeContours(path)) {
@@ -102,7 +106,7 @@ function cornerSlots(path: PolygonPath): { count: number; twins: Map<number, num
     }
   }
   return { count, twins };
-}
+});
 
 /** `path` with every corner radius multiplied by `factor`, as a uniform
  *  scale of its geometry would carry them. */
@@ -119,7 +123,9 @@ export function scaleCorners(path: PolygonPath, factor: number): PolygonPath {
  * The corners of a path `t` of the way from `a` to `b`, which share their
  * anchors. A corner whose shape both ends agree on, spelled alike or not, or
  * that one end leaves sharp (no spec, or a radius of zero), grows its radius
- * between them; one whose shape changes takes the nearer end's.
+ * between them; one whose shape changes takes the nearer end's. In an end where a
+ * closing line's end shares the first anchor's corner, that corner is the first
+ * anchor's, whichever of the two stores it.
  */
 export function lerpCorners(
   a: PolygonPath,
@@ -127,18 +133,11 @@ export function lerpCorners(
   t: number,
 ): (CornerSpec | null)[] | undefined {
   if (!a.corners && !b.corners) return undefined;
-  const aliasesA = cornerSlots(a).twins;
-  const aliasesB = cornerSlots(b).twins;
+  const cornerOfA = cornersByAnchor(a), cornerOfB = cornersByAnchor(b);
   const n = Math.max(a.corners?.length ?? 0, b.corners?.length ?? 0);
   const out: (CornerSpec | null)[] = new Array(n);
   for (let i = 0; i < n; i++) {
-    const alias = aliasesA.get(i);
-    const shared = alias !== undefined && aliasesB.get(i) === alias ? alias : undefined;
-    if (shared !== undefined && shared < i) {
-      out[i] = null;
-      continue;
-    }
-    const ca = storedCorner(a, i, shared), cb = storedCorner(b, i, shared);
+    const ca = cornerOfA(i), cb = cornerOfB(i);
     const cutA = ca && ca.radius > 0 ? ca : null, cutB = cb && cb.radius > 0 ? cb : null;
     if (!cutA && !cutB) out[i] = t < 0.5 ? ca ?? cb : cb ?? ca;
     else if (cutA && cutB && cornerShapeK(cutA.shape) !== cornerShapeK(cutB.shape)) out[i] = t < 0.5 ? cutA : cutB;
@@ -151,7 +150,18 @@ export function lerpCorners(
   return compactCorners(out);
 }
 
-/** Read a corner's own spec, falling back to its closing line's alias. */
+/** Reads the spec of each anchor of `path`, giving a corner two anchors name to the first of them and none to the other. */
+function cornersByAnchor(path: PolygonPath): (index: number) => CornerSpec | null {
+  if (!path.corners) return () => null;
+  const { twins } = cornerSlots(path);
+  return (index) => {
+    const twin = twins.get(index);
+    return twin !== undefined && twin < index ? null : storedCorner(path, index, twin);
+  };
+}
+
+/** The spec a corner is drawn by: the one stored at its first anchor `index`, a zero radius included, else the one at
+ *  `alias`, the end of a line closing onto that anchor. */
 export function storedCorner(path: PolygonPath, index: number, alias?: number): CornerSpec | null {
   return cornerSpecAt(path, index) ?? (alias === undefined ? null : cornerSpecAt(path, alias));
 }

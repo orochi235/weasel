@@ -4,7 +4,7 @@
  */
 import { unionAabb } from '@weasel-js/core';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from './types';
-import { groupTakes, takesOf, type Takes } from './draftTakes';
+import { groupTakes, markTakes, takesOf, takesThrough, type Takes } from './draftTakes';
 import { framedTextDraft, type FramedTextParts, framedTextParts } from './framedText';
 import { groupBoxParts } from './groupBox';
 import { boxContentIn } from './framedPath';
@@ -54,18 +54,18 @@ function visitFaded<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: strin
   const framed = n.textFrame ? framedTextParts(n) : null;
   if (framed) return visitFramedText(w, n, framed, parentId, k);
   const page = scenePageOf(n);
-  if (page !== undefined) return visitPage(w, n, page, parentId, k, takes);
+  if (page !== undefined) return visitPage(w, n, page, parentId, k, from);
   const [own, kids, ...more] = n.children;
   if (own && own.kind !== 'group' && kids?.kind === 'group' && kids.boolean) {
-    return visitMark(w, n, own, kids, more, parentId, k, takes);
+    return visitMark(w, n, own, kids, more, parentId, k, from, takes);
   }
   // A boolean group whose result is empty is written with no path before its operands.
   if (own?.kind === 'group' && own.boolean) {
-    return visitMark(w, n, emptyResultOf(n), own, [kids, ...more].filter((c) => c !== undefined), parentId, k, takes, true);
+    return visitMark(w, n, emptyResultOf(n), own, [kids, ...more].filter((c) => c !== undefined), parentId, k, from, takes, true);
   }
   if (own && own.kind !== 'group' && (kids === undefined || kids.kind === 'group') && isMarkGroup(w, n)) {
     if (n.clip) return visitNode(w, clippingGroup(n), parentId, inherited, from);
-    return visitMark(w, n, own, kids, more, parentId, k, takes);
+    return visitMark(w, n, own, kids, more, parentId, k, from, takes);
   }
   return visitGroup(w, n, boxed?.box ?? null, parentId, k, takes);
 }
@@ -110,11 +110,12 @@ function visitGroup<TData>(
 }
 
 /** A page's group: no draft of its own, and each draft put directly under it is on that page. */
-function visitPage<TData>(w: DraftWalk<TData>, n: SvgGroupNode, page: string, parentId: string | null, k: number, takes: TakesNow): SvgDraftPose | null {
+function visitPage<TData>(w: DraftWalk<TData>, n: SvgGroupNode, page: string, parentId: string | null, k: number, from: Takes): SvgDraftPose | null {
   const at = w.drafts.length;
   const drawn = n.children.filter((c) => !isBackgroundNode(c));
-  const pose = unionAabb(drawn.map((c) => visitNode(w, c, parentId, k, groupTakes(n, takes, k))));
+  const pose = unionAabb(drawn.map((c) => visitNode(w, c, parentId, k, takesThrough(n, from, k))));
   for (const d of w.drafts.slice(at)) if (d.parentId === parentId) d.page = page;
+  if (n.hidden) hideUnder(w, at, parentId);
   return pose;
 }
 
@@ -134,27 +135,43 @@ function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, parts: Fra
 // A mark its leaf leaves out leaves its children to its parent.
 function visitMark<TData>(
   w: DraftWalk<TData>, n: SvgGroupNode, own: SvgLeafNode, kids: SvgGroupNode | undefined, more: readonly SvgNode[],
-  parentId: string | null, k: number, takes: TakesNow, empty = false,
+  parentId: string | null, k: number, from: Takes, takes: TakesNow, empty = false,
 ): SvgDraftPose | null {
-  const inner = groupTakes(n, takes, k);
-  const pose = visitNode(w, own, parentId, k, inner);
+  const through = takesThrough(n, from, k);
+  const pose = visitNode(w, own, parentId, k, through);
   const mark = pose === null ? null : w.drafts.at(-1) as MarkDraft<TData>;
   const under = mark?.id ?? parentId;
   if (mark && n.hidden) mark.hidden = true;
-  if (mark && kids?.clip) mark.clip = 'outline';
   if (mark && kids?.boolean) mark.boolean = kids.boolean;
+  const inner = mark ? markTakes(n, own, takes, k * (own.opacity ?? 1)) : through;
+  const at = w.drafts.length;
   const poses = [pose];
-  if (kids) {
-    const at = w.drafts.length;
-    const kk = k * (kids.opacity ?? 1);
-    const below = groupTakes(kids, takesOf(kids, inner, kk), kk);
-    w.fades.under(kids, () => { for (const c of kids.children) poses.push(visitNode(w, c, under, kk, below)); });
-    if (kids.hidden && !kids.boolean) for (const d of w.drafts.slice(at)) if (d.parentId === under) d.hidden = true;
-  }
+  if (kids) poses.push(...visitMarkKids(w, kids, mark, under, k, inner, more.length > 0));
   for (const c of more) poses.push(visitNode(w, c, under, k, inner));
+  if (!mark && n.hidden) hideUnder(w, at, under);
   if (!empty) return unionAabb(poses);
   // An empty result has no box of its own, so the mark takes its operands'.
   const box = unionAabb(poses.slice(1));
   if (mark && box) mark.pose = box;
   return box;
+}
+
+/** Draft what a mark's inner `<g>` holds, under the mark. Its clip is the mark's, but where the mark has `copies` or is left
+ *  out: a mark's clip cuts all it holds and a copy is drawn outside this one, so the `<g>` is then a clipping group. */
+function visitMarkKids<TData>(
+  w: DraftWalk<TData>, kids: SvgGroupNode, mark: MarkDraft<TData> | null, under: string | null, k: number, inner: Takes, copies: boolean,
+): (SvgDraftPose | null)[] {
+  const kk = k * (kids.opacity ?? 1);
+  if (kids.clip && !kids.boolean && (copies || !mark)) return [w.fades.under(kids, () => visitGroup(w, kids, null, under, kk, takesOf(kids, inner, kk)))];
+  if (mark && kids.clip) mark.clip = 'outline';
+  const at = w.drafts.length;
+  const below = takesThrough(kids, inner, kk);
+  const poses = w.fades.under(kids, () => kids.children.map((c) => visitNode(w, c, under, kk, below)));
+  if (kids.hidden && !kids.boolean) hideUnder(w, at, under);
+  return poses;
+}
+
+/** Hide each draft from `at` on that is directly under `under`: a hidden container drafted as nothing hides them itself. */
+function hideUnder<TData>(w: DraftWalk<TData>, at: number, under: string | null): void {
+  for (const d of w.drafts.slice(at)) if (d.parentId === under) d.hidden = true;
 }

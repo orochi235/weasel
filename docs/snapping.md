@@ -85,7 +85,7 @@ within reach at the combined `δ` — and ranks the combinations by these keys, 
    and the combination whose lowest numbers come first wins.
 
 A candidate may be `required`: the result must meet one, whatever its reach (Shift's angle steps
-are required). Each probe keeps its 24 nearest in-reach candidates, and every required one.
+are required). Each probe keeps its 24 nearest in-reach candidates of each tier, and every required one.
 
 The marks drawn are those of every in-reach candidate the result meets, not only the winning
 combination's: when three siblings share the edge you landed on, all three lines show. A candidate

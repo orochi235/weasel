@@ -26,10 +26,7 @@ const NO_BLEND = { inert: 'it paints nothing to blend' } as const;
 const ITEM = { ...NAMED, nm: 'read', hd: 'read' } as const;
 const SHAPE = { ...ITEM, bm: NO_BLEND } as const;
 const PAINT = { ...ITEM, bm: BLEND } as const;
-const LINE = {
-  w: 'read', lc: 'read', lj: 'read', ml: 'read', d: 'read',
-  ml2: { lost: 'moves its miter limit, which the import does not carry; it holds its first', unless: (v: string) => !v.includes('"a":1') },
-} as const;
+const LINE = { w: 'read', lc: 'read', lj: 'read', ml: 'read', ml2: 'read', d: 'read' } as const;
 const GRADIENT = {
   o: 'read', g: 'read', s: 'read', e: 'read', h: 'read', t: 'read', a: { inert: 'turns the focus, which is reported where it is moved off the center' },
 } as const;
@@ -68,14 +65,13 @@ export const SHAPE_KEYS = {
   tr: TRANSFORM_KEYS,
 } satisfies { readonly [T in RawReadShape['ty']]: Vocabulary<Rules> };
 
-const WITHOUT = 'which the import does not carry; it is drawn without';
+export const WITHOUT = 'which the import does not carry; it is drawn without';
 const isEmptyList = (v: string): boolean => v === '[]';
 
 /** A layer of any type the import draws. */
 export const LAYER_KEYS = /* @__PURE__ */ vocabulary({
-  ...NAMED, ind: 'read', nm: 'read', hd: 'read', parent: 'read', ks: 'read', ip: 'read', op: 'read', st: 'read', sr: 'read', td: 'read', hasMask: 'read',
+  ...NAMED, ind: 'read', nm: 'read', hd: 'read', parent: 'read', ks: 'read', ip: 'read', op: 'read', st: 'read', sr: 'read', td: 'read', hasMask: 'read', masksProperties: 'read',
   shapes: 'read', refId: 'read', w: 'read', h: 'read', tm: 'read', sc: 'read', sw: 'read', sh: 'read',
-  masksProperties: { lost: `has masks, ${WITHOUT}`, unless: (v, get) => isEmptyList(v) || get('hasMask') !== 'true' },
   tt: { lost: `has a track matte, ${WITHOUT}`, unless: isZero },
   tp: { inert: 'names the layer a track matte, which is reported, is cut by' },
   ef: { lost: `has effects, ${WITHOUT}`, unless: isEmptyList },

@@ -61,14 +61,15 @@ describe('a mark with children through svgNodesFromKit and back', () => {
     expect(drafts.map((d) => d.parentId)).toEqual([null, drafts[0]!.id, drafts[1]!.id]);
   });
 
-  it('keeps the clip of a mark with copies, its children directly under it', () => {
+  it('clips the children of a mark with copies in a group beside them, so a copy past the clip is drawn', () => {
     const p = markOf({ clip: 'outline', copiesFromPose: () => [[1, 0, 0, 1, 20, 0]] });
-    const drafts = roundTrip(tree({ p, a: kid }, { p: ['a'] }));
-    const [mark, a] = drafts;
-    expect(mark).toMatchObject({ kind: 'mark', clip: 'outline', parentId: null });
-    expect(a).toMatchObject({ kind: 'mark', parentId: mark!.id });
+    const [mark, kids, a, ...rest] = roundTrip(tree({ p, a: kid }, { p: ['a'] }));
+    expect(mark).toMatchObject({ kind: 'mark', parentId: null });
+    expect(mark).not.toHaveProperty('clip');
+    expect(kids).toMatchObject({ kind: 'group', parentId: mark!.id, clip: 'outline' });
+    expect(a).toMatchObject({ kind: 'mark', parentId: kids!.id });
     // The copy is baked as for a group: a transformed group, under the mark, of a clipped group of the children.
-    const [copy, clipped, copied] = drafts.slice(2);
+    const [copy, clipped, copied] = rest;
     expect([copy, clipped, copied].map((d) => d?.kind)).toEqual(['group', 'group', 'mark']);
     expect([copy!.parentId, clipped!.parentId, copied!.parentId]).toEqual([mark!.id, copy!.id, clipped!.id]);
     expect(clipped).toMatchObject({ clip: 'outline' });

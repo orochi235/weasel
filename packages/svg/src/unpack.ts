@@ -88,9 +88,12 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  option writes one: its first element is drafted as the mark, the
    *  children of the `<g>` after it as the mark's, hidden where that `<g>` is,
    *  with its clip as the mark's `clip: 'outline'`, and anything after that,
-   *  such as baked copies, as the mark's further children. A clip on the
+   *  such as baked copies, as the mark's further children. With such further
+   *  children a clipped inner `<g>` is drafted as a clipping group under the
+   *  mark instead, since the mark's own clip would cut them too. A clip on the
    *  claimed `<g>` itself clips the mark as a group around it. A `<g>` whose
-   *  first element is a group, or whose second is not, is a group. Default:
+   *  first element is a group, or whose second is there and is not, is a
+   *  group; one holding a single element is a childless mark. Default:
    *  a `<g>` marked `wzs:role="mark"`. */
   mark?(source: SvgGroupNode): boolean;
 }

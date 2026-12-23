@@ -1,5 +1,6 @@
 import type { Flat } from '@weasel-js/geom/nd';
-import { add, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { add, cross, normalize, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { tuple, vec3Of } from './plane';
 
 /**
  * What a 3D snap session reports as `SnapOutcome.landing`: the point a
@@ -9,7 +10,8 @@ import { add, sub, type Vec3 } from '@weasel-js/geom/3d';
  *
  * `to` takes a target's own coordinate on every axis that target pins, so a
  * snap to a grid line at 0.5 lands at 0.5 rather than at whatever a screen
- * point cast back onto a plane rounds to.
+ * point cast back onto a plane rounds to. The other axes keep it on the plane
+ * or line the gesture moves along.
  */
 export interface Landing3d {
   readonly from: Vec3;
@@ -42,32 +44,71 @@ interface Met {
   locus: Flat;
 }
 
+/** How small a share of a direction or a normal the axes that settle it may hold: below it, putting a correction back
+ *  would move them many times as far as the target was off. */
+const MIN_SHARE = 0.1;
+
 /**
- * Where `from` lands under the resolved move `delta`. An axis no input
- * direction moves along keeps `from`'s value. On an axis a met locus pins —
- * none of its directions leave it — `from` keeps its offset from the pinned
- * probe, which lands on the locus's own coordinate.
+ * What the axes `free` must move for `change`, made on the others, to stay along the flat `dirs` spans, or null when
+ * they cannot take it: there are none, or the flat runs too nearly across them.
+ */
+function takenUp(dirs: readonly (readonly number[])[], change: readonly number[], free: readonly number[]): number[] | null {
+  if (free.length === 0) return null;
+  const [d, e] = dirs.map((v) => normalize(vec3Of(v)));
+  if (!d) return null;
+  const out = [0, 0, 0];
+  if (!e) {
+    const along = tuple(d);
+    const settling = [0, 1, 2].filter((k) => !free.includes(k));
+    const share = settling.reduce((n, k) => n + along[k]! ** 2, 0);
+    if (share < MIN_SHARE ** 2) return null;
+    const t = settling.reduce((n, k) => n + along[k]! * change[k]!, 0) / share;
+    for (const k of free) out[k] = t * along[k]!;
+    return out;
+  }
+  const normal = tuple(normalize(cross(d, e)));
+  const share = free.reduce((n, k) => n + normal[k]! ** 2, 0);
+  if (share < MIN_SHARE ** 2) return null;
+  const off = normal.reduce((n, v, k) => n + v * change[k]!, 0) / share;
+  for (const k of free) out[k] = -off * normal[k]!;
+  return out;
+}
+
+/**
+ * Where `from` lands under the resolved move `delta`, a point of the gesture's
+ * `input`. An axis no input direction moves along keeps `from`'s value, off by
+ * where `input` stands. On an axis a met locus pins — none of its directions
+ * leave it — `from` keeps its offset from the pinned probe, which lands on the
+ * locus's own coordinate, and the axes no target pins take up the difference,
+ * so the move stays on `input`. Where they cannot, the target's coordinate wins.
  */
 export function landingOf(
   from: Vec3,
   delta: Vec3,
-  inputDirs: readonly (readonly number[])[],
+  input: Flat,
   probes: readonly { id: string; at: Vec3 }[],
   met: readonly Met[],
 ): Landing3d {
   const to: { -readonly [K in keyof Vec3]: number } = add(from, delta);
+  const change = [0, 0, 0];
+  const free: number[] = [];
   AXES.forEach((axis, k) => {
-    if (inputDirs.every((d) => d[k] === 0)) {
-      to[axis] = from[axis];
+    if (input.dirs.every((d) => d[k] === 0)) {
+      to[axis] = from[axis] + input.at[k]!;
       return;
     }
     for (const m of met) {
       if (m.locus.dirs.some((d) => d[k] !== 0)) continue;
       const q = probes.find((p) => p.id === m.probe);
       if (!q) continue;
-      to[axis] = m.locus.at[k]! - (q.at[axis] - from[axis]);
+      const pinned = m.locus.at[k]! - (q.at[axis] - from[axis]);
+      change[k] = pinned - to[axis];
+      to[axis] = pinned;
       return;
     }
+    free.push(k);
   });
+  const rest = takenUp(input.dirs, change, free);
+  if (rest) for (const k of free) to[AXES[k]!] += rest[k]!;
   return { from, to };
 }

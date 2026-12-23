@@ -78,6 +78,14 @@ describe('2D and 3D agree on a plane', () => {
 // `./nd` is the core itself, published. A consumer with tuple vectors calls it
 // directly, so it has to answer exactly what the typed entries answer.
 describe('the n-dimensional entry', () => {
+  it('refuses points and normals of different dimensions, naming the odd one', async () => {
+    const nd = await import('@weasel-js/geom/nd');
+    expect(() => nd.portControls([0, 0, 0], [10, 20], null, null)).toThrow(/b has 2 components, but a has 3/);
+    expect(() => nd.portCurvePoints([0, 0, 0], [1, 1, 1], [1, 0], null, 4)).toThrow(/outNormal has 2/);
+    expect(() => nd.portControls([0, 0], [1, 1], null, [1, 0, 0])).toThrow(RangeError);
+    expect(() => nd.cubicPointAt([0, 0], [1, 1], [2], [3, 3], 0.5)).toThrow(/p2 has 1/);
+  });
+
   it('matches the 2D entry on 2-tuples', async () => {
     const nd = await import('@weasel-js/geom/nd');
     expect(nd.portCurvePoints([-3, 7], [11, -2], [1, 0], [0, 1], 8)).toEqual(

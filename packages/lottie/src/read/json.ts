@@ -60,7 +60,8 @@ export interface RawStar extends RawItem<'sr'> {
 export interface RawFill extends RawItem<'fl'> { c?: RawProp; o?: RawProp; r?: number }
 /** One length of a dash: `n` is `d` for a dash, `g` a gap, `o` the offset. */
 export interface RawDash { n: string; v: RawProp }
-interface RawLine { w?: RawProp; lc?: number; lj?: number; ml?: number; d?: RawDash[] }
+/** `ml2` is the miter limit as a property, which stands over `ml`. */
+interface RawLine { w?: RawProp; lc?: number; lj?: number; ml?: number; ml2?: RawProp; d?: RawDash[] }
 export interface RawStroke extends RawItem<'st'>, RawLine { c?: RawProp; o?: RawProp }
 /** `t` is 2 for a radial gradient, `h` how far its focus is moved toward its end. */
 interface RawGradient { o?: RawProp; g?: { p?: number; k?: RawProp }; s?: RawProp; e?: RawProp; h?: RawProp; t?: number }
@@ -95,7 +96,9 @@ export interface RawLayer {
   sr?: number;
   hd?: boolean;
   td?: number;
+  /** False where its masks are switched off; a file may leave it out. */
   hasMask?: boolean;
+  masksProperties?: unknown[];
   shapes?: RawShape[];
   refId?: string;
   /** A precomposition layer's size, which its content is clipped to. */

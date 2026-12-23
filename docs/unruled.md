@@ -384,6 +384,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   under one column, or of columns that are not finite, has no slots, so `slots` refuses every child; rows under one, or
   not finite, are the default 1. A negative column count placed slots outside the container, and zero or `NaN`
   placed them at `NaN`.
+- 2026-12-23 (the fixer's call): under a perspective camera, a set of snap targets that leaves the move some freedom
+  lands where the squares of its probes' screen moves add up to least, since no one probe's view of the plane is the
+  others'. Points the view draws as one are told apart by world distance.
+- 2026-12-23 (the fixer's call): a Shift-held move is kept at the point of its line nearest the pointer on screen, in
+  3D and in a 2D view scaled apart, with Ctrl held or not. A session gathered around the point nearest in world units.
 - 2026-11-21 (the fixer's call): `SnapCollect.include` is removed. No session set it and only `pathSnapSource`
   read it; making it real would have every source (guides, rotation, measure, kernel3d's) honor an allow-list.
 - Open, 2026-11-11 (guides second property pass): snapping a point already snapped can move it again, because reach
@@ -397,6 +402,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   relative ones: lines within 0.001 merge, and gaps or overlaps under 1e-6 count as none. A scene snaps alike moved
   anywhere and scaled by 1/4 to 8 (property tested), but drawn at a millionth of its size its lines merge and its
   gaps vanish. Whether they should scale with the boxes, or the view, is undecided.
+
+- 2026-12-23 (the fixer's call): a 3D snap's landing stays on the gesture's plane or line by moving the axes no
+  target pins. Where a target pins every axis, or the plane or line runs so nearly across the free ones that they
+  would move more than ten times the gap, the target's own coordinates win, and the landing may stand off the
+  plane by the resolver's tolerance (1e-6).
 
 ## Scene, move, and history
 
@@ -890,6 +900,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `hitTestArea`) is the same rect named from its other corner, as the marquee drag's `rectBetween` already makes it,
   rather than an empty area (5f06b1f0d).
 
+- 2026-12-23 (the fixer's call): kernel3d's `remapBounds` and `fromBounds` answer the pose whose drawn box is the
+  rectangle, perspective included, found by iteration, with the pose's position held at its camera depth. A remap
+  matches the rectangle's middle and the geometric mean of its sides. Where none is found (the box would reach the
+  near plane, or the rectangle is too thin for the view), they read the rectangle flat on the view plane, as before.
+
 ## Text
 
 - 2026-10-11: `BidiResolver.baseLevel` is required; an omitted `direction` is `'auto'`.
@@ -1162,7 +1177,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-24: With `svgNodesFromKit`'s `mark` decorator, a mark with children is written as a
   `<g>` of its own element and one `<g>` of its children, even when it neither clips nor copies,
   so a reader never mistakes a clipped child group for the mark's clip. Copies follow as baked
-  groups and read back as further children of the mark. Draw tags that outer `<g>`
+  groups and read back as further children of the mark. 2026-12-23 (the fixer's call): a mark read
+  back with copies opens unclipped, its clipped children in a clipping group under it, because a
+  clip on the mark would also hide each copy drawn past its outline. Draw tags that outer `<g>`
   `wd:role="mark"`. A mark whose own element is itself a group (text with a background or a
   clip) is not tagged and still reopens as a group.
 
@@ -6827,3 +6844,13 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, major changeset): `Action` and `CommandOptions` are unions admitting `variants` or
   `settings`, not both, and an `actions` prop entry giving one drops the other from the action it overrides
   (routing.interactions.actions.bindings D40).
+
+## Audit scour fix 1139 (2026-12-23): geom's corners and crossings
+
+- 2026-12-23 (the fixer's call): `cornerAt` answers for a corner the first anchor and the end of a closing line both
+  name under either index, with the spec it is drawn by: null under both where the first anchor holds a zero radius
+  over a cut stored on the closing line's end. It used to read the one slot it was asked for, as `cornerSpecAt` still does.
+- 2026-12-23 (the fixer's call): `crossingsAmong`, behind `mergeRegion` and grown outlines, reports two curves as crossing
+  only where they meet to within their coordinates' rounding and pass to each other's other side, or one ends on the
+  other at an angle. Curves within four millionths of their size of each other used to count, and so did a touch, two
+  curves running along each other, and a curve that ends running along another.
