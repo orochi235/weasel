@@ -36,7 +36,6 @@ export function barCells(
         ctx: cell.ctx,
         ariaLabel: cell.ariaLabel ?? node.leaf.name,
         render: cell.render,
-        rendererPath: node.path,
         ...(row.pair !== undefined ? { pair: { key: row.pair, label: row.label } } : {}),
       };
     });

@@ -4,7 +4,8 @@ import { isPrefLeaf, pairRuns, prefDrawsAsBox, prefSectionLeaves, type PrefLeaf,
 import { GroupTabs, type GroupTab } from '../Prefs/GroupTabs';
 import { pathWithin, useHeldTab, type PrefMarks } from '../Prefs/selection';
 import { isFlagLeaf } from './cells';
-import { isPanelSection, panelLeafKey, panelOwnRows, type PanelRow, type PanelSection } from './model';
+import type { LeafPlace } from '../PrefsSource/rendererOf';
+import { isPanelSection, panelLeafKey, panelLeafPlace, panelOwnRows, type PanelRow, type PanelSection } from './model';
 import type { LeafRenderer } from './renderContext';
 
 /** What a panel marks while it draws, and the one of those it brings into view. */
@@ -57,11 +58,11 @@ export function panelShownPath(
 /** A run of `items` sharing one pair, as a bar draws it: each flag after the first of a run of them is drawn in the
  *  first's cell, and any other item in a cell of its own. */
 function fuseFlags(
-  items: readonly { key: string; path: string; leaf: PrefLeaf }[], renderers: Record<string, LeafRenderer> | undefined, out: Map<string, string>,
+  items: readonly { key: string; at: LeafPlace; leaf: PrefLeaf }[], renderers: Record<string, LeafRenderer> | undefined, out: Map<string, string>,
 ): void {
   let first: string | null = null;
   for (const item of items) {
-    if (!isFlagLeaf(item.leaf, item.path, renderers)) first = null;
+    if (!isFlagLeaf(item.leaf, item.at, renderers)) first = null;
     else if (first === null) first = item.key;
     else out.set(item.key, first);
   }
@@ -81,7 +82,7 @@ function sharedFields(
       // A pair names its partners by where they live.
       for (const { items, pair } of pairRuns(run, ([, field, path]) => [path, field] as const)) {
         if (pair === undefined) continue;
-        if (inBar) fuseFlags(items.map(([key, field, path]) => ({ key, path, leaf: field })), renderers, out);
+        if (inBar) fuseFlags(items.map(([key, field, path]) => ({ key, at: { path }, leaf: field })), renderers, out);
         else for (const [key] of items) out.set(key, items[0]![0]);
       }
       for (const [key, field, path] of run) {
@@ -127,7 +128,7 @@ function sharedRows(rows: readonly PanelRow[], renderers: Record<string, LeafRen
 function fusedFlags(rows: readonly PanelRow[], renderers: Record<string, LeafRenderer> | undefined, variantAt?: PanelVariantAt): Map<string, string> {
   const out = new Map<string, string>();
   for (const row of rows) {
-    if (row.pair !== undefined) fuseFlags(row.leaves.map((item) => ({ key: panelLeafKey(item), path: item.path, leaf: item.leaf })), renderers, out);
+    if (row.pair !== undefined) fuseFlags(row.leaves.map((item) => ({ key: panelLeafKey(item), at: panelLeafPlace(item), leaf: item.leaf })), renderers, out);
     for (const item of row.leaves) {
       const inner = drawnFields(item.leaf, item.path, variantAt);
       if (inner) sharedFields(inner, panelLeafKey(item), item.path, renderers, out, variantAt);

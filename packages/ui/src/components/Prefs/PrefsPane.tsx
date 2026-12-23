@@ -211,7 +211,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
 }) {
   // The leaf an alias shows stands in its place, so the bar names its cell and its popover for that leaf.
   const shown = (node: BarLeafNode): BarLeafNode => {
-    const drawn = shownLeaf(ctx, node.leaf);
+    const drawn = shownLeaf(ctx, node.leaf, node.path);
     return drawn?.at === undefined ? node : { path: node.path, at: drawn.at, leaf: drawn.pref };
   };
   // A menu has no mixed check, so a mixed path reads as holding nothing, as `PrefsBar`'s does.
@@ -223,7 +223,7 @@ export function PaneBar({ ctx, group, path, depth, orientation }: {
   const cells = (leaves: readonly BarLeafNode[]): BarCell[] => ctx.leaves ? ctx.leaves.cells(leaves) :
         leaves.flatMap(({ path: own, leaf, at }): Array<{ path: string; content: ReactNode }> => {
           // An alias still here shows nothing, or is a renderer's to draw.
-          const drawn = at === undefined ? shownLeaf(ctx, leaf) : { pref: leaf, at };
+          const drawn = at === undefined ? shownLeaf(ctx, leaf, own) : { pref: leaf, at };
           // A wiring fault, shown where it sits as a row shows it.
           if (!drawn) return [{ path: own, content: <span className={s.unrenderable}>{aliasOfNothing(leaf as PrefAlias)}</span> }];
           const { renderCtx } = prefRenderContext(ctx, own, drawn.pref, drawn.at);

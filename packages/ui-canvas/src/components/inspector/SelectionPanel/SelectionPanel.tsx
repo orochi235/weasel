@@ -55,7 +55,8 @@ export interface SelectionPanelProps<TData, TLayer extends string, TPose> extend
    *  `inferredNodeRouting`, as on the canvas. Memoize or hoist. */
   routing?: readonly NodeRoutingEntry[];
   /** Control overrides / app-defined kinds (PrefsForm-style). Keys are
-   *  leaf paths (`data.fill`, checked first) or leaf kinds (`color`).
+   *  leaf paths (`data.fill`, checked first) or leaf kinds (`color`);
+   *  an alias is asked for by its own key, then by its target's path.
    *  A renderer returning `null` collapses its leaf (and the row, when
    *  every leaf in it collapses). */
   renderers?: Record<string, LeafRenderer>;

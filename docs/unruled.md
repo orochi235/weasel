@@ -7056,3 +7056,8 @@ Calls the lanes made without a ruling:
   Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
 - 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
   Duplicate, now disabled with `Locked`, does not.
+
+## Audit scour fix 1201 (2026-12-23): the views of a prefs form
+
+- 2026-12-23 (the fixer's call): `SelectionPanel` asks its renderers for an alias by the alias's own key before its
+  target's path, as `PrefsForm` and `PrefsBar` do, where it had asked by the target's path alone.

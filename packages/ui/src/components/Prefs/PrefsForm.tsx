@@ -45,6 +45,8 @@ export interface PrefsFormProps extends MarkHiddenProps, PrefSplitProps, HoldPro
   /**
    * Per-kind renderers for app-defined kinds. Entries also override the
    * built-in kinds when keys collide, and a key that is a leaf's path overrides that leaf alone.
+   * An alias is drawn by the renderer for its own path, else for its target's path, else for its target's kind; an
+   * alias of nothing goes to the renderer for its own path, given the alias leaf.
    * A key matching no path or kind in the schema warns in development. A renderer owns the control cell
    * (the label/tooltip row chrome stays with the form, unless the leaf
    * sets `block`); returning `null` collapses the row entirely. Unknown

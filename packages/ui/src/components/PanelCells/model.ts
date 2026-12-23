@@ -28,6 +28,7 @@ import {
 } from '@weasel-js/prefs';
 import type { Paint } from '@weasel-js/paint';
 import { setOwn, MIXED, type Mixed } from '@weasel-js/registry';
+import type { LeafPlace } from '../PrefsSource/rendererOf';
 import { sameMeaning } from './sameMeaning';
 
 // Re-exported under its existing public name here: the kit-wide "these
@@ -51,6 +52,9 @@ export interface PanelLeaf {
 
 /** What tells one leaf of a panel from another: two aliases of one leaf share a `path`. */
 export const panelLeafKey = (leaf: PanelLeaf): string => leaf.own ?? leaf.path;
+
+/** The paths a panel's renderers are asked for `leaf` by. */
+export const panelLeafPlace = ({ path, own }: PanelLeaf): LeafPlace => (own === undefined ? { path } : { path, rowPath: own });
 
 /**
  * One labeled row of a panel section. Holds several leaves when the schema

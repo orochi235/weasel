@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { isPrefLeaf, prefHeadingKey, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf } from '../PrefsSource/rendererOf';
 import { HiddenBadge, marksHidden } from './hidden';
 import { offTitle } from './offTitle';
 import { prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx } from './PrefsRow';
@@ -43,11 +43,12 @@ export function groupHeading(ctx: WalkCtx, group: PrefGroup, path: string): Grou
   const leaf = key === undefined ? undefined : getOwn(group.children, key);
   const reset = groupReset(ctx, group, path);
   const own = key === undefined ? '' : path === '' ? key : `${path}.${key}`;
-  if (group.name === '' || key === undefined || leaf === undefined || !isPrefLeaf(leaf) || rendererOf(ctx.renderers, own, leaf.kind) || ctx.leaves) {
+  if (group.name === '' || key === undefined || leaf === undefined || !isPrefLeaf(leaf) || ctx.leaves) {
     return { off, name, className: undefined, control: reset, entries };
   }
-  const shown = shownLeaf(ctx, leaf);
-  if (!shown) return { off, name, className: undefined, control: reset, entries };
+  const shown = shownLeaf(ctx, leaf, own);
+  const place = shown?.at === undefined ? { path: own } : { path: shown.at, rowPath: own };
+  if (!shown || leafRendererOf(ctx.renderers, place, shown.pref.kind)) return { off, name, className: undefined, control: reset, entries };
   const { renderCtx } = prefRenderContext(ctx, own, { ...shown.pref, name: group.name }, shown.at);
   return {
     off,

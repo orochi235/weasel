@@ -9,7 +9,7 @@ import { pathIsMixed, type WalkCtx } from '../Prefs/PrefsRow';
 import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schema';
 import { PropertyList } from '../Properties/PropertyList';
 import { PropertyRow } from '../Properties/PropertyRow';
-import { rendererOf } from '../PrefsSource/rendererOf';
+import { leafRendererOf } from '../PrefsSource/rendererOf';
 import type { LeafCell } from '../PanelCells/cells';
 import type { LeafContext, LeafRenderer } from '../PanelCells/renderContext';
 import { renderBuiltin } from '../PanelCells/renderLeaf';
@@ -36,7 +36,7 @@ export interface PrefsBarProps extends Omit<BarProps, 'children' | 'keysOf'> {
   onChange?: (path: string, value: unknown) => void;
   /** Paths whose sources disagree, drawn as the control's mixed state. */
   mixed?: ReadonlySet<string>;
-  /** Control overrides, by dotted path or by leaf kind. */
+  /** Control overrides, by dotted path or by leaf kind. An alias is asked for by its own path, then by its target's. */
   renderers?: Record<string, LeafRenderer>;
   /** The schema this one's `alias` leaves point into. Default: this schema itself. A bar drawn from a schema of
    *  aliases into another passes that other: each alias is drawn as the leaf of it at the alias's path, reads and
@@ -130,6 +130,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
   const shown = isMixed ? undefined : prefValueOrDefault(leaf, prefValueAt(values, path));
   const ctx: LeafContext = {
     path,
+    ...(at === undefined ? {} : { rowPath: own }),
     pref: leaf,
     value: shown,
     mixed: isMixed,
@@ -159,7 +160,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
     ctx,
     ariaLabel: leaf.name,
     render: () => {
-      const custom = rendererOf(renderers, own, leaf.kind);
+      const custom = leafRendererOf(renderers, ctx, leaf.kind);
       if (!custom) return renderBuiltin(ctx, leaf.name, renderers, { selectionKey: own, surface });
       return drawsBarForm(surface) ? withBarLabel(leaf, custom(ctx)) : custom(ctx);
     },
