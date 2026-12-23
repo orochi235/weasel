@@ -27,7 +27,9 @@ export interface UseCanvasFocusReturn {
   focused: boolean;
   /** Spread onto the focusable element (e.g. the canvas). Includes
    *  `tabIndex`, `onFocus`, `onBlur`. A focus or blur bubbled from a
-   *  child of the element is ignored: focus on a child is not focus on it. */
+   *  child of the element is ignored: focus on a child is not focus on it.
+   *  Nor is focus inside its open shadow root. A closed one cannot be looked
+   *  into, so focus inside it counts as focus on the element. */
   focusProps: {
     tabIndex: number;
     onFocus: (event?: { target: EventTarget | null; currentTarget: EventTarget | null }) => void;
@@ -57,35 +59,44 @@ export function useCanvasFocus(options: UseCanvasFocusOptions = {}): UseCanvasFo
     unwatch.current = null;
   }, []);
 
-  const change = useCallback((next: boolean) => {
+  const show = useCallback((next: boolean) => {
     if (focusedRef.current === next) return;
     focusedRef.current = next;
+    setFocusedState(next);
+  }, []);
+  const change = useCallback((next: boolean) => {
     if (!next) {
       elementRef.current = null;
       stopWatching();
     }
-    setFocusedState(next);
-  }, [stopWatching]);
+    show(next);
+  }, [show, stopWatching]);
+  /** Follows `elementRef`'s element until focus leaves it and its shadow tree. */
   const watch = useCallback(() => {
     stopWatching();
     const element = elementRef.current;
-    if (!element || !focusedRef.current) return;
+    if (!element) return;
     const check = () => {
-      if (elementRef.current === element && !hasFocus(element)) change(false);
+      if (elementRef.current !== element) return;
+      if (isActive(element)) show(!shadowHoldsFocus(element));
+      else change(false);
     };
     check();
-    if (elementRef.current === element) unwatch.current = watchRoots(rootsOf(element), check);
-  }, [change, stopWatching]);
+    if (elementRef.current !== element) return;
+    const unwatchRoots = watchRoots(rootsOf(element), check);
+    const unwatchShadow = watchShadowFocus(element, show);
+    unwatch.current = () => { unwatchRoots(); unwatchShadow(); };
+  }, [change, show, stopWatching]);
 
   const onFocus = useCallback((event?: FocusTargets) => {
     if (event && !isOwn(event)) return;
-    change(true);
     const element = event ? elementOf(event.currentTarget) : null;
+    show(!element || !shadowHoldsFocus(element));
     if (element && element !== elementRef.current) {
       elementRef.current = element;
       watch();
     }
-  }, [change, watch]);
+  }, [show, watch]);
   const onBlur = useCallback((event?: FocusTargets) => {
     if (event && !isOwn(event)) return;
     change(false);
@@ -116,5 +127,24 @@ const isOwn = (event: FocusTargets): boolean => event.target === event.currentTa
 const elementOf = (target: EventTarget | null): Element | null =>
   target !== null && typeof (target as Node).getRootNode === 'function' ? (target as Element) : null;
 
-const hasFocus = (element: Element): boolean =>
+/** Whether focus is on `element` or in its shadow tree, which its root cannot tell apart. */
+const isActive = (element: Element): boolean =>
   element.isConnected && (element.getRootNode() as Document | ShadowRoot).activeElement === element;
+
+/** Whether focus is on something inside `element`'s open shadow root rather than on `element`. */
+const shadowHoldsFocus = (element: Element): boolean => Boolean(element.shadowRoot?.activeElement);
+
+/** Reports focus moving between `element` and its open shadow tree, a move `element` itself gets no event for. */
+function watchShadowFocus(element: Element, onOwnFocus: (own: boolean) => void): () => void {
+  const root = element.shadowRoot;
+  if (!root) return () => {};
+  const onIn = () => onOwnFocus(false);
+  // Focus has left the tree and not yet arrived, so only the event knows where it goes.
+  const onOut = (event: Event) => onOwnFocus((event as FocusEvent).relatedTarget === element);
+  root.addEventListener('focusin', onIn);
+  root.addEventListener('focusout', onOut);
+  return () => {
+    root.removeEventListener('focusin', onIn);
+    root.removeEventListener('focusout', onOut);
+  };
+}
