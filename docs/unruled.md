@@ -6545,3 +6545,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a read-only `Bar` refuses a reorder, as a disabled one does, by its own props or a
   scope around it: it marks no units and names no shortcuts, and a drag under way ends unreported. Leaving the order
   editable while read-only holds the cells' values was the alternative (ui.components.Bar D19).
+- 2026-12-23 (the fixer's call): `wrap` wins over `overflow="menu"` on a straight `Bar`: its cells take another line and
+  none folds. Filling the lines its host has height for and folding the rest was the alternative, and `wrap` is
+  documented as running on rather than overflowing (ui.components.Bar D20).

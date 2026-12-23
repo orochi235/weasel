@@ -53,7 +53,8 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    *  button on the bar, those inside a control drawn on it included, so a bar holding a control with buttons of its
    *  own narrows it to leave them that control's. */
   rovingItems?: string;
-  /** Lets the cells run onto a second line rather than overflow. A bar along a curve keeps to one. */
+  /** Lets the cells run onto a second line rather than overflow, so `overflow="menu"` folds nothing. A bar along a
+   *  curve keeps to one line, and to its menu. */
   wrap?: boolean;
   /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls. */
   fit?: boolean;
@@ -62,8 +63,8 @@ export interface BarProps extends ControlSizeProps, HoldProps {
    * scrolls. `'menu'` keeps the cells that fit, in order from the first, and opens the rest from a button at the end
    * of the line, one under another in the forms they have on it. A bar set to `'menu'` asks for its natural length,
    * its lead and every cell, and sits at that length in a row sized to its content; it folds cells into the menu only
-   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. Default
-   * `'scroll'`.
+   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. A bar that
+   * `wrap`s has no use for either. Default `'scroll'`.
    */
   overflow?: BarOverflowMode;
   /** What the button that opens the rest is called. Default `'More'`. */
@@ -104,16 +105,19 @@ export function Bar(own: BarProps) {
   const sm = useControlSize(props.size) === 'sm';
   const { items: read, repeated } = lineItems(props.children, onReorder !== undefined);
   const items = props.divided ? dividedItems(read) : read;
-  if (props.overflow === 'menu') {
+  const curved = run.shape !== undefined && run.shape.kind !== 'line';
+  const wrap = !curved && own.wrap === true;
+  const overflow = wrap ? 'scroll' : own.overflow;
+  if (overflow === 'menu') {
     while (items.at(-1)?.spacer || items.at(-1)?.divider) items.pop();
   }
   const twice = repeated.map((key) => `"${key}"`).join(', ');
   useEffect(() => {
     if (twice) console.warn(`weasel: more than one of a Bar's children has the key ${twice}, so each later one is keyed by its place and is not a unit a reorder moves. Give each child of a bar a key of its own.`);
   }, [twice]);
-  const bar = run.shape !== undefined && run.shape.kind !== 'line'
-    ? <BarAlong {...props} items={items} sm={sm} shape={run.shape} align={run.align ?? 'center'} />
-    : <BarLine {...props} items={items} sm={sm} orientation={props.orientation ?? run.orientation} />;
+  const bar = curved
+    ? <BarAlong {...props} items={items} sm={sm} shape={run.shape!} align={run.align ?? 'center'} />
+    : <BarLine {...props} items={items} sm={sm} wrap={wrap} overflow={overflow} orientation={props.orientation ?? run.orientation} />;
   return holdScope(own, (
     <BarMarkContext.Provider value={onReorder !== undefined}>
       <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
