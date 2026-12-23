@@ -3,6 +3,7 @@
  * halfway there, as CSS and SMIL switch values that do not interpolate.
  */
 import { sampleTrack, type ClipKey } from '@weasel-js/animator';
+import { lerp } from '@weasel-js/geom';
 import type { SmilValue } from './smilValues';
 
 const STEP: ClipKey['easing'] = { steps: 1 };
@@ -31,7 +32,7 @@ function turnedOver(from: ClipKey, to: ClipKey): ClipKey[] {
   let shown = false;
   const turn = (u: number): void => {
     shown = !shown;
-    out.push({ t: from.t + u * (to.t - from.t), value: shown ? to.value : from.value, easing: STEP });
+    out.push({ t: lerp(from.t, to.t, u), value: shown ? to.value : from.value, easing: STEP });
   };
   if (past(0)) turn(0);
   // The easing's end is the next key itself.
