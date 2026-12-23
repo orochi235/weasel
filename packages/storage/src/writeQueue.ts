@@ -18,6 +18,7 @@ export interface WriteQueueOptions {
   stopped(): boolean;
   /** Called when the last write to `name` on its way to storage has landed or failed. */
   settled?(name: string): void;
+  /** Called after a flush, or a batch, leaves nothing queued or on its way. */
   drained?(): void;
 }
 
@@ -36,9 +37,10 @@ export interface WriteQueue {
   add(name: string, value: unknown): void;
   /** Send what is queued after the debounce. */
   schedule(): void;
-  /** Send what is queued now, after any batch on its way, or beside it with `now`, for a page about to go away.
-   *  Resolves as `RecordCache.flush` does. */
-  flush(now?: boolean): Promise<boolean>;
+  /** Send what is queued now, after any batch on its way. Resolves as `RecordCache.flush` does. */
+  flush(): Promise<boolean>;
+  /** Send what is queued in this tick, beside any batch on its way, for a page about to go away. */
+  leave(): void;
   /** Stop sending rejected writes again on a timer. */
   stopRetrying(): void;
   /** For a cache that has begun to close: take what is queued now and send it after any batch on its way, stop both
@@ -50,100 +52,86 @@ export interface WriteQueue {
 
 interface PendingWrite {
   value: unknown;
-  outcome: 'pending' | 'landed' | 'failed' | 'discarded';
+  /** Counts up with every write queued, so a later write to a record has the higher one. */
+  revision: number;
+}
+
+type Batch = [string, PendingWrite][];
+
+/** One send, which the flushes it was made for wait on. */
+interface Attempt {
+  ended: boolean;
 }
 
 export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
-  const { storage, prefix, debounceMs, maxWaitMs, retryMs, retryMaxMs, writable, closed, stopped, settled } = options;
-  const { queued, inFlight, add, release, take, writesToSettle } = createWriteState(settled);
+  const { debounceMs, maxWaitMs, retryMs, retryMaxMs, writable, closed, stopped } = options;
+  const state = createWriteState(options.settled);
+  const { queued, inFlight, take } = state;
+  const answers = createAnswers(state);
+  const write = createWriter(options, state, answers.landed);
   const backoff = createBackoff(retryMs === false ? 0 : retryMs, retryMaxMs);
   const stopRetrying = backoff.stop;
-  let warned = false;
-  let sending: Promise<void> | null = null;
+  const batches = createBatches(tellDrained);
+  const timer = createSendTimer(debounceMs, maxWaitMs, () => sendNext());
+  let followUp: Attempt | null = null;
 
-  let closingBatch: Promise<void> | undefined;
-  const timer = createSendTimer(debounceMs, maxWaitMs, () => {
-    if (!closed()) void flush();
-  });
-
-  // One batch is on its way at a time, unless `now`. A rejected write is back in the queue
-  // before the next batch is taken, so a newer write to its record stands.
-  function flush(now = false): Promise<boolean> {
+  /** Send what is queued once nothing is on its way: a rejected write is back in the queue by then, so a newer write
+   *  to its record stands. Every call made while a batch is out shares the one follow-up. */
+  function sendNext(): Attempt {
     timer.stop();
-    // A batch sent now leaves in this tick, which a flush on `pagehide` depends on. `StorageAdapter` lands writes in
-    // the order they were made, so it still lands after the batch already on its way.
-    const covered = !now && queued.size === 0 ? writesToSettle() : [...queued.values()];
-    const ahead = sending;
-    const mine = ahead && !now ? ahead.then(send) : send();
-    track(ahead && now ? Promise.all([ahead, mine]).then(() => {}) : mine);
-    return mine.then(async () => {
-      if (covered.some((entry) => entry.outcome === 'pending')) await closingBatch;
-      return covered.every((entry) => entry.outcome === 'landed');
+    if (!batches.busy()) return sendNow();
+    if (followUp) return followUp;
+    const attempt: Attempt = { ended: false };
+    followUp = attempt;
+    batches.whenIdle(() => {
+      followUp = null;
+      sendNow(attempt);
     });
+    return attempt;
   }
 
-  function track(batch: Promise<void>): void {
-    sending = batch;
-    void batch.finally(() => {
-      if (sending !== batch) return;
-      sending = null;
-      if (queued.size === 0 && !closed()) options.drained?.();
-    });
+  function tellDrained(): void {
+    if (!batches.busy() && queued.size === 0 && !closed()) options.drained?.();
   }
 
-  async function write(name: string, entry: PendingWrite): Promise<void> {
-    const key = prefix + name;
-    try {
-      if (entry.value === DELETED) await storage.delete(key);
-      else await storage.set(key, entry.value);
-      entry.outcome = 'landed';
-    } catch (error) {
-      if (!warned) {
-        warned = true;
-        console.warn(`[storage] could not write "${key}"; trying again`, error);
-      }
-      entry.outcome = 'failed';
-      // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
-      // again, but stays queued so the cache still says it did not land.
-      if (!queued.has(name) && inFlight.get(name)?.newest === entry && !stopped()) {
-        queued.set(name, entry);
-      }
-    } finally {
-      release(name);
+  function sendNow(attempt: Attempt = { ended: false }): Attempt {
+    if (queued.size === 0 || !writable() || closed()) end(attempt);
+    else {
+      stopRetrying();
+      void deliver(take(), attempt);
     }
+    return attempt;
   }
 
-  async function send(): Promise<void> {
-    if (queued.size === 0 || !writable() || closed()) return;
-    stopRetrying();
-    await deliver(take());
+  function deliver(batch: Batch, attempt: Attempt): Promise<void> {
+    return batches.run(async () => {
+      const landed = await Promise.all(batch.map(([name, entry]) => write.send(name, entry)));
+      if (landed.every(Boolean)) {
+        write.warnAgain();
+        backoff.reset();
+      } else retry();
+    }, () => end(attempt));
   }
 
-  async function deliver(batch: [string, PendingWrite][]): Promise<void> {
-    await Promise.all(batch.map(([name, entry]) => write(name, entry)));
-    if (batch.every(([, entry]) => entry.outcome === 'landed')) {
-      warned = false;
-      backoff.reset();
-    } else retry();
+  function end(attempt: Attempt): void {
+    attempt.ended = true;
+    answers.check();
   }
 
-  async function close(): Promise<boolean> {
-    timer.stop();
-    stopRetrying();
-    const covered = writesToSettle();
-    const batch = writable() ? take() : [];
-    const ahead = sending;
-    const sendClosing = () => finishClosingBatch(batch, stopped, release, deliver);
-    closingBatch = ahead ? ahead.then(sendClosing) : sendClosing();
-    track(closingBatch);
-    await closingBatch;
-    return covered.every((entry) => entry.outcome === 'landed');
+  async function sendClosing(batch: Batch, attempt: Attempt): Promise<void> {
+    if (batch.length > 0 && !stopped()) await deliver(batch, attempt);
+    else {
+      for (const [name] of batch) state.release(name);
+      end(attempt);
+    }
+    // Nothing queued is sent from here on: what is left only says that its record did not land.
+    for (const entry of queued.values()) entry.value = undefined;
   }
 
   function retry(): void {
     stopRetrying();
     if (retryMs === false || closed() || stopped() || queued.size === 0) return;
-    backoff.start(() => void flush());
+    backoff.start(sendNext);
   }
 
   return {
@@ -151,19 +139,35 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       return queued.size;
     },
     get busy() {
-      return queued.size > 0 || sending !== null;
+      return queued.size > 0 || batches.busy();
     },
     has: (name) => queued.has(name),
     owns: (name) => queued.has(name) || inFlight.has(name),
-    add,
+    add: state.add,
     schedule: () => {
       if (writable() && !closed()) timer.schedule();
     },
-    flush,
+    flush: () => {
+      const answer = answers.after(state.owned(), sendNext());
+      // With nothing to send, no batch ends to say so.
+      if (!batches.busy()) queueMicrotask(tellDrained);
+      return answer;
+    },
+    leave: () => {
+      timer.stop();
+      sendNow();
+    },
     stopRetrying,
-    close,
+    close: () => {
+      timer.stop();
+      stopRetrying();
+      const wanted = state.owned();
+      const batch = writable() ? take() : [];
+      const attempt: Attempt = { ended: false };
+      batches.whenIdle(() => void sendClosing(batch, attempt));
+      return answers.after(wanted, attempt);
+    },
     discard: () => {
-      for (const entry of queued.values()) entry.outcome = 'discarded';
       queued.clear();
       timer.stop();
       stopRetrying();
@@ -171,18 +175,107 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   };
 }
 
-async function finishClosingBatch(
-  batch: [string, PendingWrite][],
-  stopped: () => boolean,
-  release: (name: string) => void,
-  deliver: (batch: [string, PendingWrite][]) => Promise<void>,
-): Promise<void> {
-  if (batch.length === 0) return;
-  if (!stopped()) return deliver(batch);
-  for (const [name, entry] of batch) {
-    entry.outcome = 'discarded';
-    release(name);
+/** Sends single writes, warning about the first of a run that storage rejects. */
+function createWriter(
+  { storage, prefix, stopped }: WriteQueueOptions,
+  { queued, inFlight, release }: WriteState,
+  landed: (name: string, revision: number) => void,
+): { send(name: string, entry: PendingWrite): Promise<boolean>; warnAgain(): void } {
+  let warned = false;
+  return {
+    warnAgain: () => {
+      warned = false;
+    },
+    send: async (name, entry) => {
+      const key = prefix + name;
+      try {
+        if (entry.value === DELETED) await storage.delete(key);
+        else await storage.set(key, entry.value);
+        const flight = inFlight.get(name);
+        if (flight?.newest === entry) flight.landed = true;
+        landed(name, entry.revision);
+        return true;
+      } catch (error) {
+        if (!warned) {
+          warned = true;
+          console.warn(`[storage] could not write "${key}"; trying again`, error);
+        }
+        // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
+        // again, but stays queued so the cache still says it did not land.
+        if (!queued.has(name) && inFlight.get(name)?.newest === entry && !stopped()) queued.set(name, entry);
+        return false;
+      } finally {
+        release(name);
+      }
+    },
+  };
+}
+
+/** The batches on their way, and what waits for the last of them to end. */
+function createBatches(idle: () => void) {
+  let active = 0;
+  let waiting: (() => void)[] = [];
+  function startWaiting(): void {
+    if (active > 0) return;
+    const next = waiting;
+    waiting = [];
+    for (const start of next) start();
   }
+  return {
+    busy: () => active > 0,
+    run: async (send: () => Promise<void>, done: () => void): Promise<void> => {
+      active++;
+      try {
+        await send();
+      } finally {
+        active--;
+        // On its own, so a callback that throws cannot keep the batch from ending, and ahead of what `done` resolves.
+        if (active === 0) queueMicrotask(idle);
+        done();
+        startWaiting();
+      }
+    },
+    /** Run `start` once no batch is on its way, at once when none is. */
+    whenIdle: (start: () => void): void => {
+      if (active === 0) start();
+      else waiting.push(start);
+    },
+  };
+}
+
+/** Whether the writes a flush covers landed. A newer write to the same record landing counts for the one it replaced. */
+function createAnswers({ inFlight }: WriteState) {
+  interface Waiter {
+    wanted: Map<string, number>;
+    attempt: Attempt;
+    resolve(landed: boolean): void;
+  }
+  const waiters = new Set<Waiter>();
+  const checkOne = (waiter: Waiter): void => {
+    const { wanted, attempt, resolve } = waiter;
+    if (wanted.size > 0 && (!attempt.ended || [...wanted.keys()].some((name) => inFlight.has(name)))) return;
+    waiters.delete(waiter);
+    resolve(wanted.size === 0);
+  };
+  return {
+    landed: (name: string, revision: number): void => {
+      for (const { wanted } of waiters) {
+        if ((wanted.get(name) ?? Infinity) <= revision) wanted.delete(name);
+      }
+    },
+    /** Answer every flush that can be, after a batch has ended. */
+    check: (): void => {
+      for (const waiter of [...waiters]) checkOne(waiter);
+    },
+    /** Resolves true once a write as new as each in `wanted` has landed, and false when `attempt` has ended without
+     *  that and no other batch is carrying one of them. */
+    after: (wanted: Map<string, number>, attempt: Attempt): Promise<boolean> =>
+      new Promise((resolve) => {
+        const waiter: Waiter = { wanted, attempt, resolve };
+        waiters.add(waiter);
+        checkOne(waiter);
+      }),
+  };
 }
 
 function createSendTimer(debounceMs: number, maxWaitMs: number, send: () => void) {
@@ -206,7 +299,8 @@ function createSendTimer(debounceMs: number, maxWaitMs: number, send: () => void
 
 function createWriteState(settled: WriteQueueOptions['settled']) {
   const queued = new Map<string, PendingWrite>();
-  const inFlight = new Map<string, { count: number; newest: PendingWrite }>();
+  const inFlight = new Map<string, { count: number; newest: PendingWrite; landed: boolean }>();
+  let revision = 0;
 
   function release(name: string): void {
     const flight = inFlight.get(name);
@@ -216,30 +310,31 @@ function createWriteState(settled: WriteQueueOptions['settled']) {
     }
   }
 
-  function take(): [string, PendingWrite][] {
+  function take(): Batch {
     const batch = [...queued];
     for (const [name, newest] of batch) {
-      inFlight.set(name, { count: (inFlight.get(name)?.count ?? 0) + 1, newest });
+      inFlight.set(name, { count: (inFlight.get(name)?.count ?? 0) + 1, newest, landed: false });
     }
     queued.clear();
     return batch;
   }
 
-  function writesToSettle(): PendingWrite[] {
-    const covered = new Map([...inFlight].map(([name, { newest }]) => [name, newest]));
-    for (const [name, entry] of queued) covered.set(name, entry);
-    return [...covered.values()];
+  /** The newest revision queued or on its way for each record, but for one that landed ahead of an older write. */
+  function owned(): Map<string, number> {
+    const newest = new Map<string, number>();
+    for (const [name, flight] of inFlight) if (!flight.landed) newest.set(name, flight.newest.revision);
+    for (const [name, { revision }] of queued) newest.set(name, revision);
+    return newest;
   }
 
   function add(name: string, value: unknown): void {
-    const waiting = queued.get(name);
-    if (waiting?.outcome === 'pending') waiting.value = value;
-    else queued.set(name, { value, outcome: 'pending' });
+    queued.set(name, { value, revision: ++revision });
   }
 
-
-  return { queued, inFlight, add, release, take, writesToSettle };
+  return { queued, inFlight, add, release, take, owned };
 }
+
+type WriteState = ReturnType<typeof createWriteState>;
 
 /** A timer whose wait doubles, up to `maxMs`, each time it starts, and goes back to `firstMs` on `reset`. */
 function createBackoff(firstMs: number, maxMs: number): { start(fn: () => void): void; stop(): void; reset(): void } {

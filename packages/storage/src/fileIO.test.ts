@@ -35,6 +35,27 @@ describe('downloadBlob', () => {
     expect(names).toEqual(['art - Q3-Q4- draft-.png', 'a-b-c---d---.svg']);
   });
 
+  it.each([
+    ['CON.json', 'CON-.json'],
+    ['nul', 'nul-'],
+    ['Aux.tar.gz', 'Aux-.tar.gz'],
+    ['prn .txt', 'prn- .txt'],
+    ['com1.svg', 'com1-.svg'],
+    ['LPT².svg', 'LPT²-.svg'],
+    ['CONSOLE.json', 'CONSOLE.json'],
+    ['COM10.json', 'COM10.json'],
+    ['my.con', 'my.con'],
+    ['Draft. .', 'Draft---'],
+    ['...', '---'],
+  ])('saves %j, whatever Windows would make of it, as %j', (given, saved) => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    downloadBlob(new Blob([]), given);
+    expect(names).toEqual([saved]);
+  });
+
   it('downloads from a script that runs before the document has a body, and still revokes its URL', () => {
     vi.useFakeTimers();
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
@@ -132,5 +153,50 @@ describe('pickFile', () => {
     expect(document.querySelector('input[type=file]')).toBeNull();
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('resolves null, with a warning, for a second pick in one click, and opens again once the first settles', async () => {
+    const inputs: HTMLInputElement[] = [];
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      inputs.push(this);
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const first = pickFile('.json');
+    await expect(pickFile('.json')).resolves.toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(inputs).toHaveLength(1);
+    inputs[0]!.dispatchEvent(new Event('cancel'));
+    await expect(first).resolves.toBeNull();
+    const third = pickFile('.json');
+    expect(inputs).toHaveLength(2);
+    inputs[1]!.dispatchEvent(new Event('cancel'));
+    await expect(third).resolves.toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it.each(['pointerdown', 'keydown'])('opens again on a later %s though the last pick never reported', async (type) => {
+    const inputs: HTMLInputElement[] = [];
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      inputs.push(this);
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const listen = vi.spyOn(window, 'addEventListener');
+    const unreported = pickFile('.json');
+    // A script cannot dispatch a trusted event, so the listener is handed one.
+    const heard = listen.mock.calls.find(([t]) => t === type)![1] as (e: { isTrusted: boolean }) => void;
+    heard({ isTrusted: false });
+    await expect(pickFile('.json')).resolves.toBeNull();
+    heard({ isTrusted: true });
+    const file = new File(['x'], 'a.json');
+    const second = pickFile('.json');
+    expect(inputs).toHaveLength(2);
+    // The first may still report, and leaves the second's hold alone.
+    inputs[0]!.dispatchEvent(new Event('cancel'));
+    await expect(unreported).resolves.toBeNull();
+    await expect(pickFile('.json')).resolves.toBeNull();
+    Object.defineProperty(inputs[1]!, 'files', { value: [file] });
+    inputs[1]!.dispatchEvent(new Event('change'));
+    await expect(second).resolves.toBe(file);
+    vi.restoreAllMocks();
   });
 });

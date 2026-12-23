@@ -1,6 +1,6 @@
 import { createPart } from '@weasel-js/registry';
-import { jsonLossWarner, parse, sameStored, toJson } from './json';
-import type { SyncStorageAdapter } from './types';
+import { type JsonLossWarner, jsonLossWarner, parse, sameStored, toJson } from './json';
+import type { StorageChange, SyncStorageAdapter } from './types';
 
 interface WebStorage {
   adapter: SyncStorageAdapter;
@@ -43,15 +43,8 @@ function webStorage(area: () => Storage, name: string): WebStorage {
     return raw === null ? undefined : parse(raw);
   };
   const writeNow = (key: string, value: unknown): void => {
-    if (value === undefined) {
-      area().removeItem(key);
-      note(key, false);
-      warnLoss(key, value);
-      return;
-    }
-    area().setItem(key, toJson(value));
-    note(key, true);
-    warnLoss(key, value);
+    writeArea(area(), warnLoss, key, value);
+    note(key, value !== undefined);
   };
   const adapter: SyncStorageAdapter = {
     get: async (key) => readNow(key),
@@ -70,20 +63,30 @@ function webStorage(area: () => Storage, name: string): WebStorage {
     } catch {}
     const sub = { prefix, keys: new Set(known) };
     subscribers.add(sub);
-    const handler = (e: StorageEvent): void => {
-      if (e.storageArea === null || e.storageArea !== area()) return;
+    const heard = (e: StorageEvent): StorageChange[] => {
       const store = e.storageArea;
+      if (store === null || store !== area()) return [];
+      if (e.newValue === null) warnLoss.prune((key) => store.getItem(key) !== null);
       if (e.key === null) {
         const gone = [...sub.keys].filter((key) => store.getItem(key) === null);
         for (const key of gone) sub.keys.delete(key);
-        if (gone.length > 0) on(gone.map((key): [string, unknown] => [key, undefined]));
-        return;
+        return gone.map((key) => [key, undefined]);
       }
-      if (!e.key.startsWith(prefix)) return;
+      if (!e.key.startsWith(prefix)) return [];
       const raw = store.getItem(e.key);
-      if (raw === null) sub.keys.delete(e.key);
+      // A key set and since gone stays known, so the clear or delete still to be heard reports it.
+      if (raw === null && e.newValue === null) sub.keys.delete(e.key);
       else sub.keys.add(e.key);
-      on([[e.key, raw === null ? undefined : parse(raw)]]);
+      // Holding anything else, the store was written since: by this page, or by another whose own event follows.
+      return raw === e.newValue ? [[e.key, raw === null ? undefined : parse(raw)]] : [];
+    };
+    const handler = (e: StorageEvent): void => {
+      let changes: StorageChange[] = [];
+      // The browser can refuse site data after this subscribed; there is then nothing to report.
+      try {
+        changes = heard(e);
+      } catch {}
+      if (changes.length > 0) on(changes);
     };
     window.addEventListener('storage', handler);
     return () => {
@@ -135,15 +138,18 @@ export function writeLocal(key: string, value: unknown, area?: StorageArea): boo
   try {
     const owner = area ? owners.find(({ read }) => matchesArea(area, read))?.storage : local;
     if (owner) owner.writeNow(key, value);
-    else if (area) {
-      if (value === undefined) area.removeItem(key);
-      else area.setItem(key, toJson(value));
-      areaWarner(area)(key, value);
-    }
+    else if (area) writeArea(area, areaWarner(area), key, value);
     return true;
   } catch {
     return false;
   }
+}
+
+function writeArea(area: StorageArea, warnLoss: JsonLossWarner, key: string, value: unknown): void {
+  const landed = warnLoss.writing(key, value, () => area.getItem(key) !== null);
+  if (value === undefined) area.removeItem(key);
+  else area.setItem(key, toJson(value));
+  landed();
 }
 
 function matchesArea(area: StorageArea, read: () => Storage): boolean {

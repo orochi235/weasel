@@ -1,13 +1,25 @@
 const UNSAVABLE = /[\\/:*?"<>|\u0000-\u001f\u007f]/g;
 
+/** A name Windows keeps for a device, whatever its case and whatever follows its first dot. */
+const DEVICE = /^(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³])(?= *(?:\.|$))/i;
+
+/** `filename` as every file system can save it. */
+function savableName(filename: string): string {
+  return filename
+    .replace(UNSAVABLE, '-')
+    .replace(/[. ]+$/, (end) => '-'.repeat(end.length))
+    .replace(DEVICE, '$&-');
+}
+
 /**
- * Trigger a browser download of `blob` as a file named `filename`, each character a file system would refuse
- * (`/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|` and control characters) replaced by `-`, so every browser saves
- * the same name.
+ * Trigger a browser download of `blob` as a file named `filename`, changed where a file system would refuse it, so
+ * every browser saves the same name: each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control character becomes
+ * `-`, as does each dot or space at the end, and a name Windows keeps for a device gets a `-` after it, so `CON.json`
+ * saves as `CON-.json`.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
   const a = document.createElement('a');
-  a.download = filename.replace(UNSAVABLE, '-');
+  a.download = savableName(filename);
   const url = URL.createObjectURL(blob);
   try {
     a.href = url;
@@ -27,17 +39,42 @@ const PICK_SETTLE_MS = 500;
 /** Set once a pick sees `cancel`: this browser reports its outcome, so focus is not read as one. */
 let firesCancel = false;
 
+/** Ends the hold of the pick that has the current user gesture; undefined while none does. */
+let releaseGesture: (() => void) | undefined;
+
+/** Claim the current user gesture, until the answer is called or the user makes another. */
+function holdGesture(): () => void {
+  const release = (): void => {
+    if (releaseGesture !== release) return;
+    releaseGesture = undefined;
+    window.removeEventListener('pointerdown', onGesture, true);
+    window.removeEventListener('keydown', onGesture, true);
+  };
+  const onGesture = (e: Event): void => {
+    if (e.isTrusted) release();
+  };
+  window.addEventListener('pointerdown', onGesture, true);
+  window.addEventListener('keydown', onGesture, true);
+  releaseGesture = release;
+  return release;
+}
+
 /**
  * Pop a hidden file input; resolve with the chosen file, or null if the user
  * canceled. The input is created and removed per call. Until the browser has
  * been seen to fire `cancel`, the window regaining focus with no file chosen
  * counts as one; after that, a pick waits for its `change` or `cancel`.
- * Called without a user gesture, which opens no picker, it resolves null at once, with a warning.
+ * Called without a user gesture, or while a pick from the same gesture is open, which opens no picker, it resolves
+ * null at once, with a warning.
  */
 export function pickFile(accept: string): Promise<File | null> {
   // Without a user gesture the browser opens no picker and reports nothing, so the pick would never settle.
   if (typeof navigator !== 'undefined' && navigator.userActivation?.isActive === false) {
     console.warn('[storage] pickFile needs a user gesture to open the file picker; resolving null');
+    return Promise.resolve(null);
+  }
+  if (releaseGesture) {
+    console.warn('[storage] pickFile opens one file picker for each user gesture; resolving null');
     return Promise.resolve(null);
   }
   return new Promise((resolve) => {
@@ -46,11 +83,13 @@ export function pickFile(accept: string): Promise<File | null> {
     input.accept = accept;
     input.hidden = true;
     document.body.appendChild(input);
+    const release = holdGesture();
     let done = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = (file: File | null): void => {
       if (done) return;
       done = true;
+      release();
       clearTimeout(timer);
       window.removeEventListener('focus', onFocus);
       input.remove();

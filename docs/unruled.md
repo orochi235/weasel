@@ -6598,6 +6598,17 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): Element ref hooks reconcile on owner commits and on child-list mutations in
   known roots. Suspended frame loops also reconcile on requests. A ref assignment with no DOM mutation, or an
   initial target mounted in a document that nothing yet names, needs an owner commit or an explicit frame request.
+## Audit scour fix 1203 (2026-12-23): storage
+
+- 2026-12-23 (the fixer's call): an edit to URL fragment storage made over an anchor, while `hashchange` events are
+  still to be delivered, is replayed over the records of the last fragment those events name, and the fragment is
+  written again. Keeping the edit on the older records it was made over was the alternative.
+- 2026-12-23 (the fixer's call): `cloneEqual` and `cloneEqualNow` count the order of an object's keys, and of an
+  array's named ones, as a structured clone keeps it and as JSON stores already do. Ignoring order was the alternative.
+- 2026-12-23 (the fixer's call): `pickFile` called while a pick from the same user gesture is open resolves null at
+  once with a warning, as it does with no gesture. The next trusted `pointerdown` or `keydown` lets another pick open,
+  without settling the one that never reported. Queuing the second pick until the first settles was the alternative.
+
 ## Audit scour fix 998 (2026-12-22): storage
 
 - 2026-12-22 (the fixer's call): URL fragment storage rejects writes when there is no window. Resolving without
