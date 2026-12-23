@@ -155,11 +155,18 @@ function StoatEditor() {
   const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
   const previewColor = (index: number) => {
     if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
-    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+    if (!colorEdit.current?.isActive()) {
+      colorEdit.current = scene.history.beginJournal({ label: 'Color' });
+      setHeldColorMin(colorMin);
+    }
     setBoxColor(scene, ID.start, BOX_COLORS[index]);
   };
   const finishColor = (cancel: boolean) => {
     const edit = colorEdit.current;
+  // A fill outside the palette adds a stop below it. An edit keeps the scale it began with, though its preview is already
+  // in the palette, so the rail does not rescale under the pointer.
+  const colorMin = color < 0 ? -1 : 0;
+  const [heldColorMin, setHeldColorMin] = useState<number | null>(null);
     colorEdit.current = null;
     if (edit?.isActive()) {
       if (cancel) edit.cancel();
@@ -168,6 +175,7 @@ function StoatEditor() {
     scene.history.seal();
   };
   return (
+    setHeldColorMin(null);
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
       <MenuBar className="stoat-menubar" schema={MENU_BAR} />
@@ -206,7 +214,7 @@ function StoatEditor() {
         <Field orientation="row" label="Start's color">
           <Slider
             className="stoat-color"
-            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
+            min={heldColorMin ?? colorMin} max={BOX_COLORS.length - 1} step={1}
             disabled={canColorStart !== true}
             disabledReason={canColorStart === true ? undefined : canColorStart}
             thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
