@@ -34,6 +34,8 @@ export interface MeasurePathOptions {
 export interface PathNearestStation extends PathStation {
   /** Arc length at `point`, on the scale {@link PathMeasure.at} reads. */
   s: number;
+  /** The subpath side of the projected station at a pen lift. */
+  side?: 'before' | 'after';
   /** Distance from the queried point to `point`. */
   distance: number;
 }
@@ -134,11 +136,13 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
     const point = pointOnSegmentOnly(table, seg.run, seg.seg, s, seg.curve, scratch);
     return { x: point[0] + ox, y: point[1] + oy };
   };
+  const breaks = breaksOf(segments, corners, closed ? total : null, pointAt);
+  const lifts = new Set(breaks.filter((entry) => entry.lift).map(({ s }) => s));
   return {
     length: total,
     closed,
     vertices: vertexStations(segments),
-    breaks: breaksOf(segments, corners, closed ? total : null, pointAt),
+    breaks,
     at(s, smooth = false) {
       const target = Number.isNaN(s) ? 0 : Math.min(Math.max(s, 0), total);
       const seg = segments[segmentAt(segments, target)]!;
@@ -182,7 +186,8 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
           holder = seg;
         }
       }
-      return { s, distance, point, tangent: { x: holder.tx, y: holder.ty } };
+      const station = { s, distance, point, tangent: { x: holder.tx, y: holder.ty } };
+      return lifts.has(s) ? { ...station, side: s === holder.start ? 'after' : 'before' } : station;
     },
   };
 }

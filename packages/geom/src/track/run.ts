@@ -4,6 +4,7 @@ import type {
   TrackAtOptions,
   TrackNearest,
   TrackNearestOptions,
+  TrackLiftSide,
   TrackShape,
   TrackStation,
 } from './shape';
@@ -28,13 +29,17 @@ const pointsDown = (normal: Point): boolean => normal.y > 1e-9;
  *  in reading order, g = 0 at the reading start. */
 export interface TrackRun extends TrackShape {
   readonly shape: TrackShape;
+  /** The supplied start fraction clamped to the shape. */
   readonly from: number;
+  /** The supplied end fraction clamped to the shape. */
   readonly to: number;
   /** True when items stand on the shape's normal turned over: under `side: 'auto'`, when that normal points down the screen
    *  at `about`, so they stand upright. */
   readonly flipped: boolean;
   /** True when reading order runs from `to` to `from`: against the shape's own direction where `from` is below `to`. */
   readonly reversed: boolean;
+  /** True when reading runs against the shape's direction. */
+  readonly against: boolean;
   /** The inline direction it reads in, from {@link TrackRunOptions.direction}. */
   readonly direction: 'ltr' | 'rtl';
   at(g: number, options?: TrackAtOptions): TrackPlace;
@@ -61,6 +66,8 @@ export interface TrackRunOptions {
 /** The stretch `from..to` (default the whole shape) as items read it: on the side `options.side` picks, reversed to read
  *  left to right on that side, or right to left under `options.direction: 'rtl'`. */
 export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunOptions = {}): TrackRun {
+  from = clamp(from, 0, 1);
+  to = clamp(to, 0, 1);
   const { side = 'auto', about = (from + to) / 2, direction = 'ltr' } = options;
   const rtl = direction === 'rtl';
   const mid = shape.at(about);
@@ -76,8 +83,8 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   const hi = Math.max(from, to);
   const toShape = (g: number): number => reversed ? to - g * span : from + g * span;
 
-  const at = (g: number, options?: TrackAtOptions): TrackPlace => {
-    const s = options?.open ? shape.at(toShape(g), options) : shape.at(toShape(clamp(g, 0, 1)));
+  const toG = (f: number): number => span === 0 ? 0 : reversed ? (to - f) / span : (f - from) / span;
+  const place = (s: TrackStation): TrackPlace => {
     const dir = reading(s.normal);
     const angle = Math.atan2(dir.y, dir.x) * RAD_TO_DEG;
     const normal = { x: sgn * s.normal.x, y: sgn * s.normal.y };
@@ -90,25 +97,41 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     };
   };
 
-  const toG = (f: number): number => span === 0 ? 0 : reversed ? (to - f) / span : (f - from) / span;
+  const swap = (side: TrackLiftSide): TrackLiftSide => against ? (side === 'before' ? 'after' : 'before') : side;
+  const lifts = shape.lifts?.filter(({ f }) => lo < f && f < hi).map((lift) => ({
+    f: toG(lift.f),
+    before: place(against ? lift.after : lift.before),
+    after: place(against ? lift.before : lift.after),
+  })).sort((a, b) => a.f - b.f);
+
+  const at = (g: number, options?: TrackAtOptions): TrackPlace => {
+    const fraction = options?.open ? g : clamp(g, 0, 1);
+    const lift = lifts?.find(({ f }) => f === fraction);
+    if (lift) return options?.side === 'after' ? lift.after : lift.before;
+    const f = fraction === 0 ? (against ? hi : lo) : fraction === 1 ? (against ? lo : hi) : toShape(fraction);
+    const side = f === lo && span !== 0 ? 'after' : f === hi ? 'before' : swap(options?.side ?? 'before');
+    return place(shape.at(f, { ...options, side }));
+  };
 
   const nearest = (p: Point, options?: TrackNearestOptions): TrackNearest => {
-    const f = nearestInStretch(shape, lo, hi, p);
-    const q = shape.at(f).point;
-    const dist = Math.hypot(p.x - q.x, p.y - q.y);
-    if (!options?.open) return { f: toG(f), distance: dist };
-    return { f: toG(shape.nearest(p, { open: true, about: toShape(options.about ?? 0.5) }).f), distance: dist };
+    const bounded = nearestInStretch(shape, lo, hi, p);
+    const foot = options?.open ? shape.nearest(p, { open: true, about: toShape(options.about ?? 0.5) }) : bounded;
+    const f = toG(foot.f);
+    const result = { f, distance: bounded.distance };
+    return foot.side ? { ...result, side: swap(foot.side) } : result;
   };
 
   return {
     kind: shape.kind,
     length: shape.length * Math.abs(span),
     closed: shape.closed && Math.abs(span) === 1,
+    ...(lifts?.length ? { lifts } : {}),
     shape,
     from,
     to,
     flipped,
     reversed,
+    against,
     direction,
     at,
     toShape,

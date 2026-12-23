@@ -199,3 +199,29 @@ describe('trackRun given from above to', () => {
     expect(down.toShape(0.3)).toBeCloseTo(0.3);
   });
 });
+
+test('clamps run endpoints before measuring the stretch', () => {
+  const line = lineShape({ x: 0, y: 0 }, { x: 100, y: 0 });
+  for (const [from, to, length] of [[0.75, 1.25, 25], [1.25, 0.75, 25], [2, 3, 0]] as const) {
+    const run = trackRun(line, from, to);
+    expect(run.length).toBe(length);
+    expect(run.at(1).point.x - run.at(0).point.x).toBe(length);
+  }
+});
+
+test.each(['ltr', 'rtl'] as const)('round-trips both sides of a pen lift in %s reading order', (direction) => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  const run = trackRun(shape, 0.25, 0.75, { direction });
+  for (const x of [10, 100]) {
+    const point = { x, y: 0 };
+    const foot = run.nearest(point);
+    expect(foot.distance).toBe(0);
+    expect(run.at(foot.f, foot).point).toEqual(point);
+  }
+});
+
+test('finds a closer endpoint extension through a run', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 V10 H-10'))!;
+  const run = trackRun(shape, 0, 1, { side: 'path' });
+  expect(run.nearest({ x: -5, y: 4.9 }, { open: true })).toEqual({ f: -0.125, distance: 5.1 });
+});

@@ -1,4 +1,4 @@
-import { getOwn, hasOwnKey } from '@weasel-js/registry';
+import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
 
 /** The constructor of each typed array of numbers, under the tag its type is written by. */
 export const TYPED_ARRAY_CONSTRUCTORS = {
@@ -83,20 +83,6 @@ export function isRawWrapper(value: unknown): value is RawWrapper {
 
 const onlyRawKey = (value: object, keys = Object.keys(value)): boolean => keys.length === 1 && keys[0] === RAW;
 
-/** Whether `JSON.stringify` writes `value` under an object's `key`: it leaves out a key whose value, after its
- *  `toJSON`, is `undefined`, a function, or a symbol. */
-const writes = (value: unknown, key: string): boolean => {
-  const v = jsonOf(value, key);
-  return v !== undefined && typeof v !== 'function' && typeof v !== 'symbol';
-};
-
-/** Whether the reader would take a non-array object, written with its own keys, for something the writer wrote: a
- *  tagged array or a wrapper. Any object JSON writes with its own keys reads back as a plain one, a class instance's
- *  included. */
-const misreadAsWritten = (value: object): boolean =>
-  onlyRawKey(value, Object.keys(value).filter((key) => writes(getOwn(value as Record<string, unknown>, key), key))) ||
-  untagTypedArray(value) !== undefined;
-
 /** A copy of an array or a plain object, `each` applied to what it holds with its key; anything else as it is. */
 function within(value: unknown, each: (v: unknown, key: string) => unknown): unknown {
   if (Array.isArray(value)) return value.map((v, i) => each(v, String(i)));
@@ -126,7 +112,7 @@ function ownCopy(value: object, each: (v: unknown, key: string) => unknown): Rec
  * a plain object of its own keys, so a class instance is tagged and wrapped as a plain one is.
  */
 export function tagTypedArrays(value: unknown): unknown {
-  return tagAt(value, '');
+  return tagAt(jsonOf(value, ''), '', { ancestors: new Set() });
 }
 
 /** What `JSON.stringify` hands a replacer for `value` under `key`: its `toJSON`'s answer, called once, else itself. */
@@ -136,14 +122,53 @@ function jsonOf(value: unknown, key: string): unknown {
   return typeof toJSON === 'function' ? toJSON.call(value, key) : value;
 }
 
-function tagAt(raw: unknown, key: string): unknown {
-  const value = jsonOf(raw, key);
+interface TagContext {
+  ancestors: Set<object>;
+  outputs?: WeakSet<object>;
+  alsoWrap?: (key: string, value: object) => boolean;
+}
+
+function tagAt(value: unknown, key: string, context: TagContext): unknown {
   const tagged = tagTypedArray(value);
-  if (tagged) return tagged;
+  if (tagged) {
+    context.outputs?.add(tagged);
+    context.outputs?.add(tagged.data);
+    return tagged;
+  }
   if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return within(value, tagAt);
-  const copy = ownCopy(value, tagAt);
-  return misreadAsWritten(copy) ? { [RAW]: copy } : copy;
+  switch (classOf(value)) {
+    case 'String': return String(value);
+    case 'Number': return Number(value);
+    case 'Boolean': return Boolean.prototype.valueOf.call(value);
+    case 'BigInt': throw new TypeError('Cannot serialize a BigInt');
+  }
+  if (context.ancestors.has(value)) throw new TypeError('Cannot serialize a circular structure');
+  context.ancestors.add(value);
+  const child = (raw: unknown, name: string) => tagAt(jsonOf(raw, name), name, context);
+  const copy = Array.isArray(value)
+    ? Array.from({ length: value.length }, (_, i) => serializable(child(value[i], String(i))) ?? null)
+    : copyJSONRecord(value, child);
+  context.ancestors.delete(value);
+  context.outputs?.add(copy);
+  if ((!Array.isArray(copy) && (onlyRawKey(copy) || untagTypedArray(copy) !== undefined)) || context.alsoWrap?.(key, copy)) {
+    const wrapper = { [RAW]: copy };
+    context.outputs?.add(wrapper);
+    return wrapper;
+  }
+  return copy;
+}
+
+function serializable(value: unknown): unknown {
+  return typeof value === 'function' || typeof value === 'symbol' ? undefined : value;
+}
+
+function copyJSONRecord(value: object, child: (raw: unknown, name: string) => unknown): Record<string, unknown> {
+  const copy: Record<string, unknown> = {};
+  for (const key of Object.keys(value)) {
+    const next = serializable(child(getOwn(value as Record<string, unknown>, key), key));
+    if (next !== undefined) setOwn(copy, key, next);
+  }
+  return copy;
 }
 
 /** A copy of `value` with every `TaggedTypedArray` in it a typed array again, and every
@@ -162,16 +187,10 @@ export function reviveTypedArrays(value: unknown): unknown {
 export function typedArrayReplacerWrapping(
   alsoWrap?: (key: string, value: object) => boolean,
 ): (this: unknown, key: string, value: unknown) => unknown {
-  const wrappers = new WeakSet<object>();
+  const outputs = new WeakSet<object>();
   return function replace(this: unknown, key: string, value: unknown): unknown {
-    const tagged = tagTypedArray(value);
-    if (tagged) return tagged;
-    if (value === null || typeof value !== 'object' || wrappers.has(this as object)) return value;
-    const misread = !Array.isArray(value) && misreadAsWritten(value);
-    if (!misread && !alsoWrap?.(key, value)) return value;
-    const wrapper = { [RAW]: value };
-    wrappers.add(wrapper);
-    return wrapper;
+    if (outputs.has(this as object)) return value;
+    return tagAt(value, key, { ancestors: new Set(), outputs, alsoWrap });
   };
 }
 

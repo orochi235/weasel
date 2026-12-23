@@ -1,13 +1,11 @@
-import { createPart } from '@weasel-js/registry';
 import type { Point } from '../paths/cubicMath';
 import { wrapPositive } from '../angle';
 import type { ArcTrackShape } from './arc';
 import type { EllipseTrackShape } from './ellipse';
 import type { PathTrackShape } from './path';
-import { measurePath } from '../paths/pathMeasure';
 import { pathToD } from '../paths/pathToD';
 import { clamp, trimNumber } from '../scalar';
-import type { TrackShape } from './shape';
+import type { TrackLift, TrackShape } from './shape';
 
 const SAMPLES = 64;
 
@@ -52,27 +50,12 @@ export function trackShapeD(shape: TrackShape, fromRaw = 0, toRaw = 1): string {
   return polylineD(shape, from, to);
 }
 
-/** A pen lift between subpaths: its fraction along the path, and the points travel leaves and lands at either side. */
-interface Lift {
-  f: number;
-  before: Point;
-  after: Point;
-}
-
-/** The pen lifts along a path shape, ascending. */
-const liftsOf = createPart((shape: PathTrackShape): readonly Lift[] => {
-  const m = measurePath(shape.path);
-  return m && m.length > 0
-    ? m.breaks.filter((k) => k.lift).map((k) => ({ f: k.s / m.length, before: k.before.point, after: k.after.point }))
-    : [];
-});
-
 /** A 64-step polyline over `from..to`, starting a new subpath at each pen lift a path shape makes on the way. */
 function polylineD(shape: TrackShape, from: number, to: number): string {
   const forward = to >= from;
-  const lifts = isPath(shape) ? liftsOf(shape) : [];
+  const lifts = shape.lifts ?? [];
   const ordered = forward ? lifts : [...lifts].reverse();
-  const leave = (l: Lift) => (forward ? l.after : l.before);
+  const leave = (l: TrackLift) => (forward ? l.after : l.before).point;
   const atStart = ordered.find((l) => l.f === from);
   let d = `M ${pt(atStart ? leave(atStart) : shape.at(from).point)}`;
   let prev = from;
@@ -81,7 +64,7 @@ function polylineD(shape: TrackShape, from: number, to: number): string {
     let onLift = false;
     for (const l of ordered) {
       if (!(forward ? prev < l.f && l.f <= f : f <= l.f && l.f < prev)) continue;
-      d += ` L ${pt(forward ? l.before : l.after)} M ${pt(leave(l))}`;
+      d += ` L ${pt((forward ? l.before : l.after).point)}${l.f === to ? '' : ` M ${pt(leave(l))}`}`;
       onLift = l.f === f;
     }
     if (!onLift) d += ` L ${pt(shape.at(f).point)}`;

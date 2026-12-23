@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { arcShape } from './arc';
 import { ellipseShape } from './ellipse';
+import { pathFromD } from '../paths/pathFromD';
+import { pathShape } from './path';
 import { lineShape } from './shape';
 import { bendSide, shiftTrack } from './shift';
 
@@ -97,4 +99,22 @@ describe('shiftTrack open nearest past an end', () => {
     expect(n.f).toBeCloseTo(1.3);
     expect(n.distance).toBeCloseTo(Math.hypot(30, 40));
   });
+});
+
+test('shifts disjoint strokes without counting travel between them', () => {
+  for (const x of [0, 200]) {
+    const shape = pathShape(pathFromD(`M0 0 H50 M${x} 50 h50`))!;
+    const shifted = shiftTrack(shape, 5)!;
+    expect(shifted.length).toBeCloseTo(100);
+    expect(shifted.at(0.5).point).toEqual({ x: 50, y: -5 });
+    expect(shifted.at(0.5, { side: 'after' }).point).toEqual({ x, y: 45 });
+  }
+});
+
+test('projects onto the closest shifted stroke', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 M11 10 H21'))!;
+  const shifted = shiftTrack(shape, 4)!;
+  const foot = shifted.nearest({ x: 10.5, y: 4 });
+  expect(foot.distance).toBeCloseTo(Math.hypot(0.5, 2));
+  expect(shifted.at(foot.f, foot).point).toEqual({ x: 11, y: 6 });
 });

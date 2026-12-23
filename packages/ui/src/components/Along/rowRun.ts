@@ -13,7 +13,7 @@ export interface RowRunOptions extends Omit<TrackRunOptions, 'direction'> {
  */
 export function rowRun(shape: TrackShape, direction: 'ltr' | 'rtl' = 'ltr', options: RowRunOptions = {}): TrackRun {
   const { from = 0, to = 1, ...run } = options;
-  const against = trackRun(shape, from, to, run).reversed;
+  const against = trackRun(shape, from, to, run).against;
   return trackRun(shape, from, to, { ...run, direction: against !== (direction === 'rtl') ? 'rtl' : 'ltr' });
 }
 
@@ -25,6 +25,6 @@ export function screenDirection(run: TrackRun, frame?: SVGGraphicsElement | null
   const end = run.at(1).point;
   const matrix = frame?.getScreenCTM?.();
   const dx = matrix ? matrix.a * (end.x - start.x) + matrix.c * (end.y - start.y) : end.x - start.x;
-  if (Math.abs(dx) <= 1e-6 * Math.max(1, run.length)) return run.reversed ? 'rtl' : 'ltr';
+  if (Math.abs(dx) <= 1e-6 * Math.max(1, run.length)) return run.against ? 'rtl' : 'ltr';
   return dx < 0 ? 'rtl' : 'ltr';
 }

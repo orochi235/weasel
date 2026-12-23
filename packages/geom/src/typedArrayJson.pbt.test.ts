@@ -85,3 +85,19 @@ describe('typed arrays through JSON, property', () => {
     }), RUNS);
   }, TIMEOUT);
 });
+
+it('writes the same JSON from both entry points after value conversion', async () => {
+  class Payload {
+    constructor(readonly data: unknown) {}
+  }
+  const converted = fc.oneof(
+    fc.string().map((entry) => new String(entry)),
+    fc.integer().map((entry) => new Number(entry)),
+    fc.boolean().map((entry) => new Boolean(entry)),
+    value.map((entry) => new Payload(entry)),
+    value.map((entry) => ({ toJSON: () => entry })),
+  );
+  await fc.assert(fc.property(fc.array(converted, { maxLength: 8 }), (entries) => {
+    expect(JSON.stringify(entries, typedArrayReplacer)).toBe(JSON.stringify(tagTypedArrays(entries)));
+  }), RUNS);
+}, TIMEOUT);

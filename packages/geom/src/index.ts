@@ -24,7 +24,7 @@ export {
   type LineCoords, type QuadraticCoords, type CubicCoords,
 } from './curve';
 export { nearestOnSegment, nearestOnQuadratic, nearestOnCubic, nearestOnPath, type CurveNearest, type PathNearest } from './nearest';
-export { lineShape, type TrackShape, type TrackShapeKind, type TrackStation, type TrackNearest, type TrackNearestOptions, type TrackAtOptions } from './track/shape';
+export { lineShape, type TrackShape, type TrackShapeKind, type TrackStation, type TrackNearest, type TrackNearestOptions, type TrackAtOptions, type TrackLift, type TrackLiftSide } from './track/shape';
 export { arcShape, type ArcTrackSpec, type ArcTrackShape } from './track/arc';
 export { ellipseShape, type EllipseTrackSpec, type EllipseTrackShape } from './track/ellipse';
 export { pathShape, type PathTrackShape } from './track/path';
