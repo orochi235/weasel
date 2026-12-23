@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { splitLoops } from './cutPolyline';
 import { splitPathByPolyline } from './splitBySegment';
 import { PathBuilder } from '../paths/builder';
 import { pathContainsPoint } from '../pathHitTest';
@@ -57,4 +58,15 @@ describe('splitPathByPolyline chords and loops', () => {
     expect(filledBy(pieces, 0.75, 1.445)).toBe(0);
     expect(filledBy(pieces, 0.75, 1.3)).toBe(1);
   });
+});
+
+it('erases backtracking from the knife spine', () => {
+  for (const points of [
+    [P(0, 0), P(10, 0), P(5, 0), P(5, 5)],
+    [P(0, 0), P(3, 0), P(8, 0), P(10, 0), P(5, 0), P(5, 5)],
+  ]) {
+    const split = splitLoops(points);
+    expect(split.loops).toEqual([]);
+    expect(split.spine.slice(-2)).toEqual([P(5, 0), P(5, 5)]);
+  }
 });

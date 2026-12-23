@@ -53,6 +53,15 @@ export function splitLoops(run: Point[]): { spine: Point[]; loops: Point[][] } {
     for (;;) {
       const from = spine[spine.length - 1];
       if (from.x === to.x && from.y === to.y) break;
+      const prior = spine[spine.length - 2];
+      if (prior && onSegment(prior, from, to, true)) {
+        spine.pop();
+        continue;
+      }
+      if (prior && onSegment(to, from, prior, false)) {
+        spine[spine.length - 1] = to;
+        break;
+      }
       const hit = firstReturn(spine, to);
       if (!hit) { spine.push(to); break; }
       if (hit.vertex) {
