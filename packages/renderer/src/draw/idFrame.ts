@@ -1,3 +1,4 @@
+import { kitUniform } from '../shaders/kitUniforms';
 /**
  * What a frame drawn by `WeaselRenderer.renderIds` carries beside its color:
  * which id each draw writes.
@@ -65,8 +66,10 @@ export function idDrawn(ctx: DrawContext, ids: IdFrame, program: ShaderProgram):
   const [r, g, b] = idChannels(id);
   const { owed } = ids;
   const m = owed?.colorMatrix;
-  program.set4f(ID_UNIFORM, r, g, b, claimsFrom(ids.minAlpha, owed));
-  if (m) program.set4f(ID_MAP_UNIFORM, m[15], m[16], m[17], m[18] - 1);
-  else program.set4f(ID_MAP_UNIFORM, 0, 0, 0, 0);
+  const idUniform = kitUniform(program, ID_UNIFORM)!;
+  const mapUniform = kitUniform(program, ID_MAP_UNIFORM)!;
+  program.set4f(idUniform, r, g, b, claimsFrom(ids.minAlpha, owed));
+  if (m) program.set4f(mapUniform, m[15], m[16], m[17], m[18] - 1);
+  else program.set4f(mapUniform, 0, 0, 0, 0);
   return true;
 }

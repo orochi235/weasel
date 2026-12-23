@@ -111,23 +111,28 @@ export function freeName(src: string, base: string): string {
  * the shape `wrappableFrag` takes. A program built from `null`
  * writes no ids, and an id frame draws it with attachment 1 switched off.
  */
-export function withIdOutput(vert: string, source: string): { vert: string; frag: string } | null {
+export function withIdOutput(vert: string, source: string): { vert: string; frag: string; uniforms: ReadonlyMap<string, string> } | null {
   const tokens = scanGlsl(vert);
   if (!tokens || !entryPoints(tokens, globalTokens(tokens))) return null;
   const shape = wrappableFrag(source, 'weasel_main');
-  if (!shape || shape.frag.includes(ID_UNIFORM)) return null;
+  if (!shape) return null;
   const { frag, main, color } = shape;
-  const idOut = freeName(frag, 'weasel_idOut');
+  const stages = vert + '\n\n' + frag;
+  const idOut = freeName(stages, 'weasel_idOut');
+  const id = freeName(stages, ID_UNIFORM);
+  const map = freeName(stages, ID_MAP_UNIFORM);
   return {
     vert,
+    uniforms: new Map([[ID_UNIFORM, id], [ID_MAP_UNIFORM, map]]),
     frag: `${frag}
-uniform highp vec4 ${ID_UNIFORM};
-uniform highp vec4 ${ID_MAP_UNIFORM};
+
+uniform highp vec4 ${id};
+uniform highp vec4 ${map};
 layout(location = 1) out highp vec4 ${idOut};
 void main() {
   ${main}();
   ${idOut} = ${color}.a > 0.0
-    && ${color}.a + dot(${ID_MAP_UNIFORM}, vec4(${color}.rgb / ${color}.a, ${color}.a)) >= ${ID_UNIFORM}.a ? vec4(${ID_UNIFORM}.rgb, 1.0) : vec4(0.0);
+    && ${color}.a + dot(${map}, vec4(${color}.rgb / ${color}.a, ${color}.a)) >= ${id}.a ? vec4(${id}.rgb, 1.0) : vec4(0.0);
 }
 `,
   };

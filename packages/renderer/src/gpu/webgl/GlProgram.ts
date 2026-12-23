@@ -1,3 +1,4 @@
+import { glKitUniforms } from '../../shaders/kitUniforms';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -5,7 +6,7 @@
  * on a compile or link failure, with the GL info log embedded.
  */
 import { ShaderCompileError, POSITION_ATTRIBUTE_LOCATION } from '../../shaders/ShaderProgram';
-import { ID_MAP_UNIFORM, ID_UNIFORM, withIdOutput } from '../../shaders/idOutput';
+import { withIdOutput } from '../../shaders/idOutput';
 import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
@@ -60,7 +61,8 @@ export class GlProgram implements GpuProgram {
   ) {
     const gl = host.gl;
     this.reflectUniforms = options.reflectUniforms ?? false;
-    if (options.kitColor) fragSrc = withKitColor(fragSrc);
+    const color = options.kitColor ? withKitColor(vertSrc, fragSrc) : null;
+    if (color) fragSrc = color.frag;
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
@@ -84,7 +86,9 @@ export class GlProgram implements GpuProgram {
     gl.linkProgram(program);
     this.handle = program;
     this.stages = [vs, fs];
-    if (rewritten) this.lookupUniforms([ID_UNIFORM, ID_MAP_UNIFORM]);
+    const injected = new Map([...color?.uniforms ?? [], ...rewritten?.uniforms ?? []]);
+    glKitUniforms.set(this, injected);
+    if (injected.size) this.lookupUniforms([...injected.values()]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();
     else gl.flush();
