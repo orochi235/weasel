@@ -204,8 +204,27 @@ describe('a resize under a quantize rule', () => {
       for (const ids of [['n0'], ['n0', 'n1']]) {
         const scene = unitScene({ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 20, width: 10, height: 10 });
         dragIds(scene, ids.map(asNodeId), { x: 10, y: 5 }, { x: 10.6, y: 5 });
-        expect(lastTransform(scene)).toMatchObject({ kind: 'scale', to: { x: 0, width: 1.1 } });
+        expect(lastTransform(scene)).toMatchObject({ kind: 'scale', to: { x: expect.closeTo(0, 9), width: expect.closeTo(1.1, 9) } });
       }
+    });
+
+    it('reports a derived node by its own box, as the grid changed its source', () => {
+      const scene = unitScene();
+      const [source, owner] = [asNodeId('source'), asNodeId('owner')];
+      scene.add({ id: source, kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: { x: 5, y: 0, width: 10, height: 10 } });
+      // An effect drawing twice as wide as its source, about its center.
+      scene.add({
+        id: owner, kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: { x: 0, y: 0, width: 0, height: 0 }, dependsOn: [source],
+        derivePose: (_node, [dep]) => ({ x: dep!.pose.x - dep!.pose.width / 2, y: dep!.pose.y, width: 2 * dep!.pose.width, height: dep!.pose.height }),
+      });
+      let current: { x: number; width: number } | undefined;
+      const watch = { onEnd: (ctx: { current: Map<string, { x: number; width: number }> }) => { current = ctx.current.get('owner'); } };
+      dragIds(scene, [owner], { x: 20, y: 5 }, { x: 25.2, y: 5 }, [watch]);
+      expect(scene.get(source)!.pose.width).toBe(13);
+      expect(current!.width).toBeCloseTo(26, 9);
+      const last = lastTransform(scene);
+      if (last?.kind !== 'scale') throw new Error('expected a scale');
+      expect(last.to.width).toBeCloseTo(1.3, 9);
     });
   });
 });

@@ -193,7 +193,7 @@ function storedInBox(place: ResizePlace, proposed: Bounds, ink: Bounds): Quantiz
   const id = place.writeIds[0];
   const lone = !sharedBox && previews.has(id) ? { id, g: place.geometryOf(id), world: worlds.get(id) } : undefined;
   const boxed = { previews, proposed, lone };
-  return { landed: moved ? landedBox(place, boxed, frame) : boxed, ink, frame, moved };
+  return { landed: moved ? landedBox(place, boxed, worlds, frame) : boxed, ink, frame, moved };
 }
 
 /** `proposed` is the box the poses landed in, after the minimum and the output grid. */
