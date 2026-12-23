@@ -247,7 +247,7 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   const list = attrOf(el, VERTEX_WIDTHS);
   if (list) out.vertexWidths = list.trim().split(/\s+/).map(widthOfToken);
   const threshold = parseFloat(attrOf(el, JOIN_THRESHOLD) ?? '');
-  if (Number.isFinite(threshold)) out.varyingWidthJoinThreshold = threshold;
+  if (!Number.isNaN(threshold)) out.varyingWidthJoinThreshold = threshold;
   const trim = trimOfText(attrOf(el, TRIM) ?? '');
   if (trim) out.trim = trim;
   if (!Number.isFinite(width)) return withPrivateMarkers(el, out);

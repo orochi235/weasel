@@ -3,7 +3,7 @@ import { pathFromD, registerMarker, type Paint, type PolygonPath } from '@weasel
 import { PathBuilder } from '@weasel-js/geom';
 import { parseSvg, serializeSvg } from './index';
 import { strokeOutlineXml } from './strokeOutlineSvg';
-import type { SvgPathNode, SvgStroke } from './types';
+import type { SvgPathNode, SvgStroke, SvgTextNode } from './types';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(50, 0).lineTo(100, 0).build();
 const node = (stroke: SvgStroke): SvgPathNode => ({ kind: 'path', path: LINE, fill: { kind: 'none' }, stroke });
@@ -16,6 +16,13 @@ describe('an outlined stroke through a round trip', () => {
     delete sparse[1];
     expect(serializeSvg([node({ paint: black, width: 4, vertexWidths: sparse })])).toContain('wzl:vertex-widths="2 - 8"');
     expect(back({ paint: black, width: 4, vertexWidths: sparse })?.vertexWidths).toEqual([2, NaN, 8]);
+  });
+
+  it('keeps a join threshold of Infinity, on a path and on text', () => {
+    const widths = { vertexWidths: [2, 6, 2], varyingWidthJoinThreshold: Infinity };
+    expect(back({ paint: black, width: 4, ...widths })?.varyingWidthJoinThreshold).toBe(Infinity);
+    const text = serializeSvg([{ kind: 'text', x: 0, y: 0, width: 40, height: 20, text: 'a', stroke: { paint: black, width: 4, ...widths } }]);
+    expect((parseSvg(text).nodes[0] as SvgTextNode).stroke?.varyingWidthJoinThreshold).toBe(Infinity);
   });
 
   it('keeps its trim', () => {
