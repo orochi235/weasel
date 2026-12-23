@@ -1,0 +1,152 @@
+import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
+import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import type { ControlEdits, Edit } from '@weasel-js/ui-input';
+import { markPressed } from './pressedRanges';
+
+/** The keys a native range steps its value on. */
+export const VALUE_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+
+/** What the range is as last rendered: where the native thumb draws its value, whether that value stands for one
+ *  (`mixed`), whether it is held, and whether it reports edits at all. */
+export interface RangeNow {
+  drawn: number;
+  mixed: boolean;
+  held: boolean;
+  reports: boolean;
+}
+
+export interface RangeSession {
+  el: HTMLInputElement;
+  /** Puts the session's listeners on its input, and returns their removal. */
+  listen: () => () => void;
+  /** Cancels an open edit and lets go of the press. */
+  end: () => void;
+  /** The range became held: a press that could edit is dead from now to its release. */
+  hold: () => void;
+  /** Whether `ev`, an `input` or a `change` of the input, belongs to a canceled press, so the caller hears none of it. */
+  mutes: (ev: Event) => boolean;
+}
+
+/**
+ * A press, decided once when it lands. `live` can edit, and claims Escape. `plain` is a range with no edit callbacks,
+ * which has nothing to cancel. `dead` edits nothing until its release: one on a held range, one the range became held
+ * under, or one canceled while the browser drags on. `known` is whether its button is known to be down, which a
+ * window blur ends.
+ */
+interface Press {
+  kind: 'live' | 'plain' | 'dead';
+  known: boolean;
+  down: PointerEvent;
+  session: PointerSession;
+}
+
+/** The open edit and the press of one input. */
+export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow): RangeSession {
+  let edit: Edit<number> | null = null;
+  let press: Press | null = null;
+  // How the last press ended, while the `change` a browser fires after a release, with no input between, may follow:
+  // that drag's echo and not an edit of its own, whatever value the input holds by then.
+  let echo: 'kept' | 'canceled' | null = null;
+  const swallowed = new WeakSet<Event>();
+  const swallows = (type: string) => press?.kind === 'dead' || (type === 'change' && echo === 'canceled');
+  const start = () => {
+    const { drawn, mixed } = now();
+    return { drawn, mixed };
+  };
+
+  const commit = (): void => {
+    edit?.commit();
+    edit = null;
+  };
+  const onInput = (ev: Event): void => {
+    echo = null;
+    if (swallows(ev.type)) { swallowed.add(ev); return; }
+    if (edit?.open === false && press === null) edit = null;
+    edit ??= edits.begin(undefined, start());
+    edit?.input(Number(el.value));
+  };
+  const onChange = (ev: Event): void => {
+    if (swallows(ev.type)) { swallowed.add(ev); echo = null; return; }
+    if (edit === null) {
+      const was = echo;
+      echo = null;
+      if (was !== null || Number(el.value) === now().drawn) return;
+      onInput(ev);
+    } else if (!edit.open && press !== null) return;
+    commit();
+  };
+
+  /** The press is over: at its release, where `kept`, or lost. */
+  const letGo = (kept: boolean): void => {
+    const was = press;
+    press = null;
+    was?.session.cancel();
+    markPressed(el, false);
+    if (was === null) return;
+    const live = was.kind === 'live';
+    echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
+    if (kept) commit();
+    else edit?.cancel();
+    edit = null;
+  };
+  /** Follows the press `down` to its release, as `kind`. Uncaptured, as the browser runs the drag and holds the pointer. */
+  const track = (down: PointerEvent, kind: Press['kind'], known: boolean): void => {
+    const self = { kind, known, down } as Press;
+    const mine = (fn: () => void) => () => { if (press === self) fn(); };
+    self.session = openPointerSession(el, down, {
+      onEnd: mine(() => letGo(kind === 'live')),
+      onCancel: (reason) => mine(() => {
+        letGo(false);
+        // Its release is what makes the range live again; after a blur the button may already be up.
+        if (reason === 'escape' && kind === 'live') track(down, 'dead', true);
+        else if (reason === 'blur' && kind !== 'plain') track(down, 'dead', false);
+      })(),
+    }, { capture: false, escape: kind === 'live', blur: known });
+    press = self;
+    markPressed(el, kind !== 'dead' || (known && !now().held));
+  };
+
+  const onPress = (ev: PointerEvent): void => {
+    // A second pointer leaves the first in charge, and a press that opens the context menu drags nothing.
+    if (press !== null || !isPrimaryPress(ev) || isContextPress(ev)) return;
+    const { held, reports } = now();
+    track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
+  };
+  // Capture taken elsewhere ends the browser's drag, though the input stays in the document.
+  const onLost = (ev: PointerEvent): void => {
+    if (press?.session.pointerId === ev.pointerId) letGo(false);
+  };
+  const onKey = (ev: KeyboardEvent): void => {
+    if (!VALUE_KEYS.has(ev.key)) return;
+    if (press === null) return;
+    // A press whose button may be up, after a window blur, ends at the next value key, which steps as it would.
+    if (!press.known) { letGo(false); echo = null; }
+    // The browser would step the value under the drag.
+    else ev.preventDefault();
+  };
+  // A blur through a pointer drag (focus moved by a script) leaves the drag to end at its release.
+  const onBlur = (): void => {
+    if (press === null) commit();
+  };
+  const listeners = { input: onInput, change: onChange, pointerdown: onPress, lostpointercapture: onLost, keydown: onKey, blur: onBlur } as const;
+  const listen = () => {
+    for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
+    return () => {
+      for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn as EventListener);
+    };
+  };
+  const end = (): void => {
+    letGo(false);
+    edit?.cancel();
+    edit = null;
+  };
+  const hold = (): void => {
+    if (press?.kind !== 'live') return;
+    const { down } = press;
+    letGo(false);
+    track(down, 'dead', true);
+  };
+  const mutes = (ev: Event) => swallowed.has(ev) || swallows(ev.type);
+  return { el, listen, end, hold, mutes };
+}
+

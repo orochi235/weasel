@@ -443,11 +443,16 @@ a caller with no `onInput`. Callbacks fire left to right (2026-12-15).
 | Focus leaves, during a drag | – | nothing; the drag goes on | nothing |
 | Focus leaves, while typing | nothing | commits, as a release | commits |
 | Disabled or read-only | nothing | as Escape, after that render | as Escape |
+| Pressed while disabled or read-only, or with no edit callbacks | nothing; Escape goes on | – | – |
 | Owner changed | nothing | as Escape, to the old owner's callbacks | as Escape |
 | Target removed from the value | nothing | `onCancel()` alone | `onCancel()` |
 | Unmount, or the drag's row no longer drawn | nothing | as Escape | as Escape |
 | Second pointer | ignored | ignored | ignored |
 | Key edit during a drag | refused, default prevented | same | same |
+
+A press only edits from the primary button, and a press that opens
+the context menu (Ctrl-click on a Mac) is none at all. A press that is held partway through, or canceled while the
+browser drags on, edits nothing until its release, whatever happens to the hold before then (2026-12-23).
 
 A mixed value sends `onCancel()` alone. An edit changes only its own part of the value, so a change the owner makes to
 the rest during a drag is in everything sent after it, the putback included.

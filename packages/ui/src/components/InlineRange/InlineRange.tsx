@@ -1,4 +1,4 @@
-import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, useMemo } from 'react';
+import { type CSSProperties, forwardRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type Ref, type SyntheticEvent, useMemo } from 'react';
 import { mergeRefs } from 'react-aria';
 import s from './InlineRange.module.css';
 import { thumbValue } from './thumbValue';
@@ -16,8 +16,9 @@ export type InlineRangeProps = Omit<
   value: number;
   min?: number;
   max?: number;
-  /** `value` is only where to draw the thumb, for a field that holds none: an edit that lands on it is still a change, and
-   *  a canceled one calls `onValueCancel` alone, with no value to put back. */
+  /** `value` is only where to draw the thumb, for a field that holds none: an edit that lands on it is still a change,
+   *  a click that leaves the thumb where it is, or a value key that cannot move it (Home at `min`), included, and a
+   *  canceled one calls `onValueCancel` alone, with no value to put back. */
   unset?: boolean;
   /** Paint the track up to the thumb in the accent. Default true; `false` leaves the plain track. */
   fill?: boolean;
@@ -85,7 +86,15 @@ export const InlineRange = forwardRef(function InlineRange(
   const edit = useRangeEdit(given, hold.callbacks({ onValueInput, onValueChange, onValueCancel }), hold.refuses, thumb, unset);
   const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
   const value = edit.shown;
-  const named = { ...own, onChange: own.onChange ?? NOOP, ...field };
+  // A canceled drag the browser drags on, and the `change` after its release, reach none of the caller's handlers.
+  const heard = <E extends SyntheticEvent>(h: ((e: E) => void) | undefined) => h && ((e: E) => {
+    if (!edit.mutes(e.nativeEvent)) h(e);
+  });
+  const named = {
+    ...own, ...field,
+    onInput: heard(own.onInput), onInputCapture: heard(own.onInputCapture),
+    onChange: heard(own.onChange) ?? NOOP, onChangeCapture: heard(own.onChangeCapture),
+  };
   const rest = hold.refuses ? { ...named, ...droppedHeldHandlers(own, { keys: false }), ...HELD } : named;
   const span = max - min;
   const filled = span > 0 ? ((thumb(value) - min) / span) * 100 : 0;
