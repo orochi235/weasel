@@ -84,7 +84,7 @@ describe('a HUD menu taller than its canvas', () => {
     expect(heard).toHaveBeenCalled();
     const { rect, label: still } = w.textInput!.read()!;
     expect(still).toBe(label);
-    expect(rect).toMatchObject({ y: CANVAS.height - scrollMark(m) - 1, height: 1 });
+    expect(rect).toMatchObject({ y: CANVAS.height - scrollMark({ rect: w.bounds }, m) - 1, height: 1 });
   });
 
   it('shows the first row from the start when opened by keyboard, and leaves a later wheel scroll be', () => {
@@ -102,6 +102,33 @@ describe('a HUD menu taller than its canvas', () => {
     const w = openBelowRules();
     w.draw({ ...ctx, tokens: menuTokens({ '--wzl-control-h-sm': '80px' }) });
     expect(w.cursorAt!(120, CANVAS.height - m.padY - 70)).toBe('pointer');
+  });
+
+  it('keeps a row under the pointer, and the one a key highlights, on a canvas shorter than a row', () => {
+    const short = { width: 800, height: 20 };
+    const w = createMenuWidget({
+      open: {
+        seq: 1, source: 'pointer', client: { x: 100, y: 0 },
+        entries: Array.from({ length: 10 }, (_, i): MenuEntry => ({ kind: 'item', key: `i${i}`, label: `i${i}`, run: () => {} })),
+      },
+      close: vi.fn(), toCanvas: (p) => p, canvasSize: () => short, measure: measureBy((t) => t.length * 7), onChange: () => {},
+    });
+    const draw = () => w.draw({ ...ctx, dims: short });
+    const rowsShown = () => {
+      const clip = draw().flatMap((d) => (d.kind === 'group' && d.clip?.kind === 'rect' ? [d.clip] : []))[0]!;
+      expect(clip.height).toBeGreaterThanOrEqual(short.height / 2);
+      return clip;
+    };
+    draw();
+    w.onPointer({ type: 'wheel', x: 120, y: 10, deltaX: 0, deltaY: 3 * m.rowHeight, native: null });
+    rowsShown();
+    expect(w.cursorAt!(120, 10)).toBe('pointer');
+    for (let i = 0; i < 4; i++) w.onKey!(keydown('ArrowDown'));
+    const clip = rowsShown();
+    const labels = draw().flatMap((d) => (d.kind === 'group' ? d.children : [])).flatMap((d) => (d.kind === 'text' ? [d] : []));
+    const active = w.accessibleTree!.read().children!.find((n) => n.active)!;
+    const label = labels.find((d) => d.runs.map((r) => r.text).join('') === active.label)!;
+    expect(label.y + m.rowHeight / 2).toBeCloseTo(clip.y + clip.height / 2);
   });
 
   describe('with a submenu open', () => {
