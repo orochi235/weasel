@@ -56,7 +56,7 @@ const meta: Meta<StoryArgs> = {
     platform: {
       control: 'inline-radio',
       options: PLATFORMS,
-      description: `Rewrites every key's modifier glyph for the platform (e.g. ⌘ → ${relabel('⌘', 'windows', 'auto')} on Windows).`,
+      description: `Rewrites every key's modifier glyph for the platform (e.g. ⌘ → ${relabel('⌘', 'windows', 'auto').label} on Windows).`,
     },
     legend: {
       control: 'inline-radio',
