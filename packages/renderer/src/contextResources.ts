@@ -62,6 +62,7 @@ export class ContextResources {
     registerRendererParts(renderer, () => ({
       drawBatch: this.drawBatch, batchVariants: this.batchVariants, meshCache: this.meshCache,
       textureCache: this.textureCache, imageCache: this.imageCache, gradRamps: this.gradRamps,
+      drawContext: (frame) => this.drawContext(frame),
       groupState,
     }));
   }

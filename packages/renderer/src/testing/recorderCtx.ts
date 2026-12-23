@@ -13,59 +13,40 @@ import { WeaselRenderer } from '../WeaselRenderer';
 import { flushBatch, type DrawContext } from '../draw';
 import { FLOATS_PER_VERTEX, TEX_SLOT_OFFSET } from '../drawBatch';
 import { paintModeOf } from '../shaders/batchFill';
-import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import { glProgramHandle } from '../gpu/webgl/GlProgram';
 import { rendererParts } from '../rendererParts';
 
 /**
- * Build a DrawContext backed by a GL recorder. Mirrors what WeaselRenderer.render
- * assembles internally, using the _*() accessors exposed for testing. Call it
+ * Build a DrawContext backed by a GL recorder. Uses the renderer’s own frame resources. Call it
  * inside a test: the renderer is disposed when that test finishes.
  */
 export function createRecorderCtx(): { ctx: DrawContext; calls: ReturnType<typeof createGLRecorder>['calls']; gl: ReturnType<typeof createGLRecorder>['gl'] } {
   const recorder = createGLRecorder();
   const r = new WeaselRenderer({ gl: recorder.gl, width: 800, height: 600, dpr: 1 });
   onTestFinished(() => r.dispose());
-  // Built before the reset, as they were when the renderer built them all eagerly.
-  const programs = {
-    pathFill: r._pathFill(),
-    pathFillVColor: r._pathFillVColor(),
-    batchFill: r._batchFill(),
-    batchVariants: rendererParts(r).batchVariants,
-    gradFill: r._gradFill(),
-    patternFill: r._patternFill(),
-  };
-  // Every build `flushBatch` picks among, each taking the same vertices.
-  const batchBuilds = new Set<unknown>([glProgramHandle(programs.batchFill)]);
+  const parts = rendererParts(r);
+  r._pathFill();
+  r._pathFillVColor();
+  r._gradFill();
+  r._patternFill();
+  const batchBuilds = new Set<unknown>([glProgramHandle(r._batchFill())]);
   for (const matrices of [false, true]) {
     for (const hulls of [false, true]) {
       for (const area of [false, true]) {
-        if (matrices || hulls || area) batchBuilds.add(glProgramHandle(programs.batchVariants.get(matrices, hulls, area)));
+        if (matrices || hulls || area) batchBuilds.add(glProgramHandle(parts.batchVariants.get(matrices, hulls, area)));
       }
     }
   }
-  recorder.reset();
-  const gpu = webglDevice(recorder.gl);
-  // A frame's start, as `render` begins one: what the device believes it holds.
-  gpu.beginFrame();
-  recorder.reset();
-  const ctx: DrawContext = {
-    gpu,
-    ...programs,
-    meshCache: rendererParts(r).meshCache,
-    textureCache: rendererParts(r).textureCache,
-    imageCache: rendererParts(r).imageCache,
-    gradRamps: rendererParts(r).gradRamps,
+  const ctx = parts.drawContext({
     programRegistry: new Map(),
-    quad: null,
-    drawBatch: rendererParts(r).drawBatch,
-    whiteTexture: null,
-    state: rendererParts(r).groupState,
+    state: parts.groupState,
     widthCss: r._widthCss(),
     heightCss: r._heightCss(),
     clipDepth: 0,
     clipStack: [],
-  };
+  });
+  ctx.gpu.beginFrame();
+  recorder.reset();
   BATCH_BUILDS.set(ctx, batchBuilds);
   return { ctx, calls: recorder.calls, gl: recorder.gl };
 }
