@@ -22,33 +22,50 @@ export function nearestPortalHost(from: Element | null | undefined): HTMLElement
   return null;
 }
 
-const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; changed: Emitter }>();
+const HOST_WATCHERS = new WeakMap<Node, { observer: MutationObserver; changed: Emitter }>();
 
-/**
- * Calls `onChange` whenever an element of `doc` gains, loses, or changes an attribute that makes it a portal host,
- * so a {@link nearestPortalHost} answer kept from before can be asked again. Returns the unsubscribe. One observer
- * serves every subscriber of a document.
- */
-export function subscribePortalHosts(doc: Document, onChange: () => void): () => void {
-  let watcher = HOST_WATCHERS.get(doc);
+/** Each tree `from`'s {@link nearestPortalHost} walk passes through: its own root, each shadow root it steps out of,
+ *  and the document, or the top of a detached tree. */
+function rootsOnWalk(from: Element): Set<Node> {
+  const roots = new Set<Node>();
+  for (let el: Element | null = from; el; el = composedParentOf(el)) roots.add(el.getRootNode());
+  return roots;
+}
+
+/** Hold the shared watcher of `root`, calling `onChange` on each change it sees. Returns the release. */
+function watchRoot(root: Node, onChange: () => void): () => void {
+  let watcher = HOST_WATCHERS.get(root);
   if (!watcher) {
     const changed = createEmitter();
     const observer = new MutationObserver(() => changed.emit());
-    observer.observe(doc, { subtree: true, attributes: true, attributeFilter: HOST_ATTRIBUTES });
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: HOST_ATTRIBUTES });
     watcher = { observer, changed };
-    HOST_WATCHERS.set(doc, watcher);
+    HOST_WATCHERS.set(root, watcher);
   }
   const { observer, changed } = watcher;
   const unsubscribe = changed.subscribe(onChange);
-  let held = true;
   return () => {
-    if (!held) return;
-    held = false;
     unsubscribe();
     if (changed.size > 0) return;
     observer.disconnect();
     // eslint-disable-next-line weasel/release-own-hold -- the emitter counts the owners; the last to leave takes the observer with it
-    HOST_WATCHERS.delete(doc);
+    HOST_WATCHERS.delete(root);
+  };
+}
+
+/**
+ * Calls `onChange` whenever an element gains, loses, or changes an attribute that makes it a portal host, anywhere in
+ * the trees `from`'s {@link nearestPortalHost} walk passes through, so an answer kept from before can be asked again.
+ * A walk out of shadow roots crosses trees a document's observer does not see into, so each is watched. Returns the
+ * unsubscribe. One observer serves every subscriber of a tree.
+ */
+export function subscribePortalHosts(from: Element, onChange: () => void): () => void {
+  const releases = [...rootsOnWalk(from)].map((root) => watchRoot(root, onChange));
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    for (const release of releases) release();
   };
 }
 

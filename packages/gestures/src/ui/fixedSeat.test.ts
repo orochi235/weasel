@@ -30,7 +30,7 @@ describe('subscribePortalHosts', () => {
   it('tells a subscriber when an element becomes or stops being a host, and stops once it unsubscribes', async () => {
     const from = mount('<div id="wrap"><i id="from"></i></div>');
     const onChange = vi.fn();
-    const stop = subscribePortalHosts(document, onChange);
+    const stop = subscribePortalHosts(from, onChange);
     from.parentElement!.setAttribute('data-wzl-theme', 'x');
     await Promise.resolve();
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -41,6 +41,29 @@ describe('subscribePortalHosts', () => {
     from.parentElement!.removeAttribute('data-wzl-theme');
     await Promise.resolve();
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('subscribePortalHosts, from inside a shadow root', () => {
+  it('hears a host attribute change inside the open shadow root and on a host outside it', async () => {
+    document.body.innerHTML = '<div id="outside"><span id="shadow"></span></div>';
+    const root = document.getElementById('shadow')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div id="wrap"><i id="from"></i></div>';
+    const from = root.getElementById('from')!;
+    const onChange = vi.fn();
+    const stop = subscribePortalHosts(from, onChange);
+    root.getElementById('wrap')!.setAttribute('data-wzl-portal-host', '');
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(nearestPortalHost(from)?.id).toBe('wrap');
+    document.getElementById('outside')!.setAttribute('data-wzl-theme', 'x');
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    stop();
+    root.getElementById('wrap')!.removeAttribute('data-wzl-portal-host');
+    document.getElementById('outside')!.removeAttribute('data-wzl-theme');
+    await Promise.resolve();
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 });
 
