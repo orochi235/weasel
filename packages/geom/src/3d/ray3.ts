@@ -64,28 +64,53 @@ export function intersectRayPlane(ray: Ray, normal: Vec3, offset: number): numbe
  * otherwise is how a hit test starts missing its own geometry. Under a
  * projective `m` that puts the box partly behind the eye (corners' `w` not
  * all of one sign, or one at 0), the image is unbounded and the box is infinite.
+ * An infinite side of `local` makes only the axes it maps onto infinite.
  */
 export function transformAabb(m: Mat4, local: Aabb): Aabb {
-  let min: Vec3 = { x: Infinity, y: Infinity, z: Infinity };
-  let max: Vec3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  const min: Vec3 = { x: Infinity, y: Infinity, z: Infinity };
+  const max: Vec3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  const include = (axis: 'x' | 'y' | 'z', v: number): void => {
+    min[axis] = Math.min(min[axis], v);
+    max[axis] = Math.max(max[axis], v);
+  };
+  const lo = { x: finiteEnd(local.min.x, local.max.x), y: finiteEnd(local.min.y, local.max.y), z: finiteEnd(local.min.z, local.max.z) };
+  const hi = { x: finiteEnd(local.max.x, local.min.x), y: finiteEnd(local.max.y, local.min.y), z: finiteEnd(local.max.z, local.min.z) };
   let sign = 0;
   for (let i = 0; i < 8; i++) {
     const [x, y, z, w] = transformPoint4(m, {
-      x: i & 1 ? local.max.x : local.min.x,
-      y: i & 2 ? local.max.y : local.min.y,
-      z: i & 4 ? local.max.z : local.min.z,
+      x: i & 1 ? hi.x : lo.x,
+      y: i & 2 ? hi.y : lo.y,
+      z: i & 4 ? hi.z : lo.z,
     });
     const s = Math.sign(w);
-    if (s === 0 || (sign !== 0 && s !== sign)) {
-      return { min: { x: -Infinity, y: -Infinity, z: -Infinity }, max: { x: Infinity, y: Infinity, z: Infinity } };
-    }
+    if (s === 0 || (sign !== 0 && s !== sign)) return everywhere();
     sign = s;
-    const p: Vec3 = w === 1 ? { x, y, z } : { x: x / w, y: y / w, z: z / w };
-    min = { x: Math.min(min.x, p.x), y: Math.min(min.y, p.y), z: Math.min(min.z, p.z) };
-    max = { x: Math.max(max.x, p.x), y: Math.max(max.y, p.y), z: Math.max(max.z, p.z) };
+    include('x', x / w);
+    include('y', y / w);
+    include('z', z / w);
+  }
+  // An infinite side runs off along its axis: to the point that axis vanishes at, or without end where w stays put.
+  for (let col = 0; col < 3; col++) {
+    for (const dir of [-1, 1]) {
+      if (Number.isFinite((dir < 0 ? local.min : local.max)[AXES[col]])) continue;
+      const w = m[col * 4 + 3] * dir * sign;
+      if (w < 0) return everywhere();
+      for (let row = 0; row < 3; row++) {
+        const v = m[col * 4 + row] * dir * sign;
+        if (w > 0) include(AXES[row], v / w);
+        else if (v !== 0) include(AXES[row], v * Infinity);
+      }
+    }
   }
   return { min, max };
 }
+
+const AXES = ['x', 'y', 'z'] as const;
+
+/** `end` of an axis, or where it is infinite the axis's other end, or 0 when both are. */
+const finiteEnd = (end: number, other: number): number => (Number.isFinite(end) ? end : Number.isFinite(other) ? other : 0);
+
+const everywhere = (): Aabb => ({ min: { x: -Infinity, y: -Infinity, z: -Infinity }, max: { x: Infinity, y: Infinity, z: Infinity } });
 
 /** The box centred on `center` reaching `radius` along every axis. */
 export function aabbAround(center: Vec3, radius: number): Aabb {
