@@ -19,6 +19,7 @@ export function pairRuns<T>(
 ): PairRun<T>[] {
   const leaves = items.map(leafOf);
   const pairs = prefPairRows(leaves.filter((entry) => entry !== undefined));
+  const visible = new Set(leaves.flatMap((entry) => entry ? [entry[0]] : []));
   const keys = leaves.map((entry) => (entry === undefined ? undefined : pairs.get(entry[0])));
   const runs: PairRun<T>[] = [];
   for (let i = 0; i < items.length; ) {
@@ -26,9 +27,9 @@ export function pairRuns<T>(
     const pair = keys[i] !== undefined && leaves[i]![0] === keys[i]!.key ? keys[i] : undefined;
     let j = i + 1;
     // Each member's own partners follow it on the row, so a chain of pairs reads as one.
-    const order = [...partnersOf(leaves[i])];
+    const order = partnersOf(leaves[i]).filter((path) => visible.has(path));
     while (pair !== undefined && keys[j]?.key === pair.key && leaves[j]?.[0] === order[j - i - 1]) {
-      order.push(...partnersOf(leaves[j]));
+      order.push(...partnersOf(leaves[j]).filter((path) => visible.has(path)));
       j += 1;
     }
     runs.push(j - i > 1 ? { items: items.slice(i, j), pair } : { items: [items[i]!] });

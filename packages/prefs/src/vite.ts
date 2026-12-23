@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 import { getOwn } from '@weasel-js/registry';
-import { resolve } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
 import { defaultClientConditions, runnerImport, type Plugin, type ResolvedConfig } from 'vite';
 import { prefsCss, type PrefsCssOptions } from './css';
 import { createDefaultsSource } from './defaultsSource';
@@ -99,6 +99,14 @@ async function buildSheet(config: ResolvedConfig, options: WeaselPrefsCssOptions
     const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, {
       root: config.root,
       logLevel: 'error',
+      plugins: [{
+        name: 'weasel-prefs-css-watch-imports',
+        enforce: 'pre',
+        load(id) {
+          const path = id.split('?', 1)[0]!;
+          if (isAbsolute(path)) read.add(path);
+        },
+      }],
       resolve: { alias: config.resolve.alias },
       environments: { inline: { resolve: { conditions, externalConditions: conditions } } },
     });

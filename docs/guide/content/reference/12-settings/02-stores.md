@@ -249,7 +249,8 @@ A leaf with `scopes` keeps its value separately per option of a selector, stored
 ### Unit scopes
 
 Unrelated to scoped prefs: a **unit scope** is a `@weasel-js/quantity` `UnitScope`, the unit system a scene node's
-lengths are shown in ([§2.5](../02-foundations/05-numbers-with-units.md)). `unitScopedPrefUnit(scopes, opts?)` is the
+lengths are shown in ([§2.5](../02-foundations/05-numbers-with-units.md)). `unitScopedPrefUnit(scopes, opts?)` requires a chain starting with the root scope, as returned by
+`sceneUnitScopes`. It is the
 `PrefLinearUnit` of a length stored in world units and shown in the innermost scope's system (`opts`: `display`,
 default the system's base, `places`, `suffix`, `compact`). `prefLeafInUnitScopes(leaf, scopes)` gives every `number`
 leaf with `measure: 'length'` and no `unit`, its own or inside an object, list, map, or union, that unit; it returns
@@ -265,13 +266,15 @@ From `@weasel-js/prefs/react`.
 | `usePrefGroup(store, path)` | `[values, set]` for a group: its values as one object, typed `PrefValuesOf` of the group, and a setter taking a `PrefGroupPatch` that writes each leaf the patch names. An `object` leaf's patch is merged field by field into what it holds; a key naming neither leaf nor group warns. |
 | `usePrefsState(store)` | The whole store as state: `values`, `set`, `unset`, `auto`, `stored`, `reset`, `setAuto`, `scopes`, `setAt`, and `form`, a `PrefsFormBinding` under `PrefsForm`'s prop names: `<PrefsForm {...form} />`. |
 | `usePrefToggle(store, path)` | A `PrefToggleBinding`, `{ isSelected, onChange }`, for a boolean leaf, to spread on a `Checkbox` or `Switch`. |
-| `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange }`, for a leaf holding a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `onChange(null)` is ignored. |
+| `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange }`, for a leaf displaying a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `value: null` means no selection. `onChange(null)` clears a clearable leaf. |
 | `usePrefsStore(schema, options)` | A store open while the component is mounted ([below](#a-store-per-component)). |
 | `KitSettingsFromPrefs` | Hands the store's values under `at` to `KitSettingsProvider`, and with `css` writes them as `--wzl-kit-*` properties. [§12.3](03-kit-settings.md). |
 
 `usePrefToggle` and `usePrefChoice` show the value through the leaf's `encoding` and write through it, and show the
-default where the store reads nothing, so a control is never handed `undefined`. `PrefPathHolding<S, V>` is the paths
-of `S` whose leaf holds a `V`, which types their `path`.
+default where the store reads nothing, so a control is never handed `undefined`. `PrefControlPath<S, V>` is the paths
+of `S` whose leaf shows a `V` in its control, which types their `path`; `PrefPathHolding<S, V>` is those whose leaf
+stores a `V`. `PrefControlValue<L>` is the value a control over the leaf `L` works in, and `PrefChoiceValue<L>` adds
+`null` where the leaf can hold no selection.
 
 ### A store per component
 

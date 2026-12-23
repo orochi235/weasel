@@ -1,4 +1,3 @@
-import { createLatest, type Latest } from '@weasel-js/registry';
 import { createRecordCache, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
@@ -15,7 +14,6 @@ interface Held {
 interface Shared {
   open: { cache: OwnedRecordCache; stop: () => void } | null;
   bySchema: Map<PrefGroup, Held>;
-  retirement: Latest;
 }
 
 /** The store options `usePrefsStore` takes: a store's, with the synchronous storage it reads at once. */
@@ -27,7 +25,7 @@ function sharedAt(storage: StorageAdapter, prefix: string): Shared {
   let byPrefix = shared.get(storage);
   if (!byPrefix) shared.set(storage, (byPrefix = new Map()));
   let entry = byPrefix.get(prefix);
-  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map(), retirement: createLatest() }));
+  if (!entry) byPrefix.set(prefix, (entry = { open: null, bySchema: new Map() }));
   return entry;
 }
 
@@ -67,21 +65,16 @@ function closeUnheldSoon(storage: StorageAdapter, prefix: string, schema: PrefGr
     if (!at || !byPrefix) return;
     if (at.bySchema.get(schema) === entry) at.bySchema.delete(schema);
     if (at.bySchema.size > 0) return;
-    void closeSharedOnceFlushed(byPrefix, prefix, at);
+    void at.open?.cache.flush();
   });
 }
 
-/** Close the prefix's cache once its writes have landed, so a cache opened next lists them; a store held again
- *  meanwhile reuses it, pending writes and all, and it stays open. */
-async function closeSharedOnceFlushed(byPrefix: Map<string, Shared>, prefix: string, at: Shared): Promise<void> {
-  const holds = at.retirement.take();
-  const current = () => holds() && at.bySchema.size === 0 && byPrefix.get(prefix) === at;
-  let flushed = await at.open?.cache.flush();
-  if (flushed === false && current()) flushed = await at.open?.cache.flush();
-  if (flushed === false || !current()) return;
+function retireUnheld(storage: StorageAdapter, prefix: string, at: Shared): void {
+  const byPrefix = shared.get(storage);
+  if (at.bySchema.size > 0 || byPrefix?.get(prefix) !== at) return;
+  byPrefix.delete(prefix);
   at.open?.stop();
   void at.open?.cache.close();
-  byPrefix.delete(prefix);
 }
 
 function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
@@ -91,7 +84,7 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
   const entry = heldOf(at, schema);
   // A store a holder closed through its public `close` persists nothing more; the next to ask gets a fresh one.
   if (!entry.store || entry.store.closed) {
-    at.open ??= openPrefsCacheSync(options);
+    at.open ??= openPrefsCacheSync(options, () => retireUnheld(storage, prefix, at));
     entry.store = createPrefsStore(
       schema,
       lent(at.open.cache, storage),

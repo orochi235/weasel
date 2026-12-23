@@ -271,6 +271,30 @@ describe('usePrefsStore', () => {
     await settle();
   });
 
+  it('releases the last storage listener after a failed write retries successfully', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const { storage, seen, backing } = counted();
+      const save = storage.set;
+      const set = vi.fn<typeof save>().mockRejectedValue(new Error('offline'));
+      storage.set = set;
+      const { result, unmount } = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+      act(() => result.current.set('density', 100));
+      unmount();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(set).toHaveBeenCalled();
+      expect(seen.live).toBe(1);
+      set.mockImplementation(save);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(recordValue(backing.get('p.density'))).toBe(100);
+      expect(seen.live).toBe(0);
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('closes a store opened by a render that never mounted', async () => {
     const { storage, seen } = counted();
     const Throws = (): never => {

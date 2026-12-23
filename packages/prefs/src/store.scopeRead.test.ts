@@ -59,6 +59,20 @@ describe('a selector that still holds a value stored split before its scopes wer
     expect(store.get('pad')).toBe(1);
   });
 
+  it('uses the hypothetical selector member for both weighted reads and writes', () => {
+    const { store } = make(schema, [
+      ['style', { $by: 'mode', $in: { dark: 'bold', light: 'plain' } }],
+      ['pad', { $by: 'style', $in: { plain: 1, bold: 2 } }],
+    ]);
+    const weights = { mode: { light: 1 } };
+    expect(store.get('style', { weights })).toBe('plain');
+    expect(store.get('style', { at: {}, weights })).toBe('plain');
+    const at = { mode: 'light' };
+    store.set('pad', 9, { at });
+    expect(store.get('pad', { at })).toBe(9);
+    expect(store.get('pad')).toBe(2);
+  });
+
   it('tells subscribers a change to the selector its scope is split by changes what it splits', () => {
     const { store } = make(schema, [
       ['style', { $by: 'mode', $in: { dark: 'bold', light: 'plain' } }],

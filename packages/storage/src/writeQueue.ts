@@ -18,6 +18,7 @@ export interface WriteQueueOptions {
   stopped(): boolean;
   /** Called when the last write to `name` on its way to storage has landed or failed. */
   settled?(name: string): void;
+  drained?(): void;
 }
 
 /** A cache's writes on their way to storage: the newest per record, sent on a
@@ -84,7 +85,9 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
   function track(batch: Promise<void>): void {
     sending = batch;
     void batch.finally(() => {
-      if (sending === batch) sending = null;
+      if (sending !== batch) return;
+      sending = null;
+      if (queued.size === 0 && !closed()) options.drained?.();
     });
   }
 

@@ -27,6 +27,11 @@ describe('pairRuns', () => {
     expect(pairRuns(apart, own).map((run) => run.pair)).toEqual([undefined, undefined, undefined]);
   });
 
+  it('pairs a neighboring declared partner when the preceding partner is hidden', () => {
+    const items = [['a', leaf('A', { with: ['b', 'c'], label: 'Size' })], ['c', leaf('C')]] as const;
+    expect(pairRuns(items, own)).toEqual([{ items: [...items], pair: { key: 'a', label: 'Size' } }]);
+  });
+
   it('ends a run at an item that names no leaf', () => {
     const items = ['x', 'gap', 'y'];
     const leaves: Record<string, PrefLeaf> = { x: leaf('X', { with: 'y' }), y: leaf('Y') };

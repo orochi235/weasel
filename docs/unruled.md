@@ -6523,3 +6523,7 @@ Calls the lanes made without a ruling:
 ## Registered image reloads (2026-12-22)
 
 - 2026-12-22 (the fixer's call): A successful load on a registered image element refreshes its texture and invalidates retained surfaces even when the URL and natural size are unchanged.
+## Preference control and unit inputs
+
+- 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
+- 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.

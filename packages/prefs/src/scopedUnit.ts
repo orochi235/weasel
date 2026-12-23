@@ -3,7 +3,7 @@ import { isPrefLeaf, type PrefSection, isBuiltinPref, type PrefLeaf, prefUnit, t
 
 /**
  * The display unit of a length stored in world units and shown where `scopes`
- * (outermost first, as `sceneUnitScopes` answers) enclose it: shown in
+ * (starting with the root, as `sceneUnitScopes` answers) enclose it: shown in
  * `display` of the innermost scope's system, its base by default, with every
  * unit of that system accepted as typed text. A scope's `scale` converts what
  * is shown and typed; what is stored stays in world units.
@@ -12,7 +12,9 @@ export function unitScopedPrefUnit(
   scopes: readonly UnitScope[],
   opts?: { display?: Unit; places?: number; suffix?: string; compact?: boolean },
 ): PrefLinearUnit {
-  const system = scopes[scopes.length - 1]!.system;
+  const inner = scopes.at(-1);
+  if (!inner) throw new Error('unitScopedPrefUnit: scopes is empty; pass at least the root scope');
+  const { system } = inner;
   const own = prefUnit(system, opts?.display ?? system.base, {
     ...(opts?.places === undefined ? {} : { places: opts.places }),
     ...(opts?.suffix === undefined ? {} : { suffix: opts.suffix }),

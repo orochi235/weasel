@@ -76,6 +76,23 @@ describe('weaselPrefsCss', () => {
       .toContain('--gap: 7px;');
   });
 
+  it('watches an imported file whose syntax prevents the sheet from loading', async () => {
+    const plugin = plugins()[0]!;
+    (plugin.configResolved as (config: typeof server.config) => void)(server.config);
+    const watched: string[] = [];
+    const load = () => (plugin.load as (this: unknown, id: string) => Promise<string>)
+      .call({ addWatchFile: (file: string) => watched.push(file) }, '\0virtual:weasel-prefs.css');
+    const file = join(root, 'look.ts');
+    writeFileSync(file, 'export const GAP = ;');
+    try {
+      await expect(load()).rejects.toThrow();
+      expect(watched).toContain(file);
+    } finally {
+      writeFileSync(file, look(7));
+    }
+    expect(await load()).toContain('--gap: 7px;');
+  });
+
   it('emits the sheet as a CSS asset in a build', async () => {
     writeFileSync(join(root, 'look.ts'), look(5));
     const out = (await build({
