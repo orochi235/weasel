@@ -7,6 +7,7 @@
   "packages/prefs/src/pair.ts",
   "packages/prefs/src/prefBindings.ts",
   "packages/prefs/src/react.ts",
+  "packages/prefs/src/repairedOverrides.ts",
   "packages/prefs/src/scopedUnit.ts",
   "packages/prefs/src/snapshot.ts",
   "packages/prefs/src/sources/policy.ts",
@@ -15,6 +16,7 @@
   "packages/prefs/src/sources/valuesSource.ts",
   "packages/prefs/src/splitCheck.ts",
   "packages/prefs/src/stamp.ts",
+  "packages/prefs/src/store.auto.fixture.ts",
   "packages/prefs/src/store.ts",
   "packages/prefs/src/storeWrites.ts",
   "packages/prefs/src/tabRuns.ts",
@@ -125,6 +127,61 @@
    "at": "2026-12-07T02:09:18.820Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3794839,
+   "minutes": 1.4231833333333332,
+   "at": "2026-12-22T16:23:38.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4056208,
+   "minutes": 1.40765,
+   "at": "2026-12-22T16:25:05.642Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4583699,
+   "minutes": 1.9416666666666667,
+   "at": "2026-12-22T16:27:07.855Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.43932530000000003,
+   "minutes": 1.7100833333333334,
+   "at": "2026-12-22T16:28:52.693Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4702616,
+   "minutes": 1.90645,
+   "at": "2026-12-22T16:30:49.285Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -463,10 +520,7 @@
     3,
     4,
     5,
-    6,
-    7,
-    8,
-    9
+    6
    ],
    "sources": {
     "codex": [
@@ -474,14 +528,16 @@
      3,
      4,
      5,
-     6,
-     7,
-     8,
-     9
+     6
     ]
    },
    "fix": [
     "packages/prefs/src/store.ts"
+   ],
+   "late": [
+    7,
+    8,
+    9
    ]
   },
   {
@@ -520,8 +576,7 @@
     3,
     4,
     5,
-    6,
-    8
+    6
    ],
    "sources": {
     "codex": [
@@ -529,13 +584,15 @@
      3,
      4,
      5,
-     6,
-     8
+     6
     ]
    },
    "fix": [
     "packages/prefs/src/weightAxes.ts",
     "packages/animator/src/axisNames.ts"
+   ],
+   "late": [
+    8
    ]
   },
   {
@@ -549,17 +606,17 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    8,
-    9
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     8,
-     9
+     2
     ]
-   }
+   },
+   "late": [
+    8,
+    9
+   ]
   },
   {
    "id": "D16",
@@ -636,15 +693,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    8
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     8
+     3
     ]
-   }
+   },
+   "late": [
+    8
+   ]
   },
   {
    "id": "D20",
@@ -728,15 +786,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    7
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     7
+     3
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D24",
@@ -794,18 +853,18 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    6,
-    7,
-    8
+    6
    ],
    "sources": {
     "codex": [
      4,
-     6,
-     7,
-     8
+     6
     ]
-   }
+   },
+   "late": [
+    7,
+    8
+   ]
   },
   {
    "id": "D27",
@@ -824,15 +883,16 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4,
-    9
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     9
+     4
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D28",
@@ -988,15 +1048,16 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6,
-    7
+    6
    ],
    "sources": {
     "codex": [
-     6,
-     7
+     6
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D35",
@@ -1009,15 +1070,16 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6,
-    7
+    6
    ],
    "sources": {
     "codex": [
-     6,
-     7
+     6
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D36",
@@ -1395,6 +1457,470 @@
      9
     ]
    }
+  },
+  {
+   "id": "D53",
+   "claim": "Scoped writes use the live option of a legacy selector under a hypothetical selection",
+   "where": "packages/prefs/src/storeWrites.ts:117 (prefWrites)",
+   "severity": "medium",
+   "scenario": "A stored enum selector `palette` still has its old scope by `theme`, so it reads `warm` in light mode and `cool` in dark mode. A number is scoped by `palette`. With light mode live, reading the number with `at: { theme: 'dark' }` follows `palette` to `cool`. Setting the number with the same `at` writes the `warm` member because the write only overlays options onto the live selection. The edit should land in the member that the same hypothetical read uses.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "function",
+   "cause": "hypothetical writes skip selector dependency resolution",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Encoded boolean prefs cannot use the toggle binding",
+   "where": "packages/prefs/src/prefBindings.ts:43 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Declare an Italic boolean with pref.boolean and an encoding that writes \"italic\" or \"normal\". The inferred stored value is a string, so the hook rejects the path even though its implementation decodes and encodes this exact toggle. The encoded Italic binding test casts its arguments to never to get around the signature.",
+   "size": "design",
+   "cause": "hook selects paths by stored type",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Choice bindings declare the stored type for a decoded value",
+   "where": "packages/prefs/src/prefBindings.ts:61 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "An enum stores numeric font weights 400 and 700 and displays \"regular\" and \"bold\", as in prefBindings.test.tsx. With a typed schema whose encoder returns numbers, the hook declares value as a number while actually returning the option string, so a consumer using the declared type can pass the returned value to a numeric formatter and throw.",
+   "size": "design",
+   "cause": "return type follows the encoder output",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Choice bindings replace an encoding's no-selection result with a selection",
+   "where": "packages/prefs/src/prefBindings.ts:31 (useShown)",
+   "severity": "medium",
+   "scenario": "An encoded enum has \"solid\" as its default and reads a custom stored dash pattern as undefined. The encoding contract says that result leaves the control with no selection. The hook selects \"solid\" even while the store still holds the custom pattern.",
+   "size": "line",
+   "cause": "fallback runs after decoding",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Turning Auto off fills a clearable preference that was showing empty",
+   "where": "packages/prefs/src/store.ts:232 (createPrefsStore.setAuto)",
+   "severity": "medium",
+   "scenario": "A clearable number has a pinned default of 8 and starts Auto with no auto.value. It reads empty while Auto. Turning Auto off pins 8, although setAuto promises to pin a clearable leaf that reads nothing empty. The existing clear test uses an undefined default, where the two outcomes coincide.",
+   "size": "line",
+   "cause": "fallback to default ignores clearability",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Failed final flushes leave an unmounted prefix listening indefinitely",
+   "where": "packages/prefs/src/usePrefsStore.ts:81 (closeSharedOnceFlushed)",
+   "severity": "medium",
+   "scenario": "Unmount the last component after an edit while its storage adapter temporarily rejects writes. Both retirement flushes fail, then the storage queue's scheduled retry succeeds after the adapter recovers. The prefix stays in the map and its cache keeps its listeners because no code revisits retirement after the successful retry.",
+   "size": "function",
+   "cause": "retirement abandons ownership after two failed flushes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Reordering numeric child keys leaves them in numeric order",
+   "where": "packages/prefs/src/order.ts:32 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A preferences group for numbered presets has children keyed \"1\", \"2\" and \"3\". Persist the order [\"3\", \"1\", \"2\"]. The helper inserts keys in that order but the result is an ordinary object, so Object.keys still yields [\"1\", \"2\", \"3\"] and surfaces enumerating the group keep its original order.",
+   "size": "design",
+   "cause": "object enumeration sorts integer index keys",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/prefs-schema/src/groups.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "A hidden first partner prevents pairing with a visible adjacent partner",
+   "where": "packages/prefs/src/pair.ts:30 (pairRuns)",
+   "severity": "medium",
+   "scenario": "A width control declares partners height and depth in that order. A surface omits height because its showIf is false and passes the neighboring width and depth controls to pairRuns. Both visible controls map to the same row, but depth is rejected because the matcher expects the absent height first. A visible declared partner next to the declaring control should share its row.",
+   "size": "function",
+   "cause": "matcher includes absent partners in the required sequence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A hypothetical read ignores weights when reading a legacy scoped selector",
+   "where": "packages/prefs/src/store.ts:243 (get)",
+   "severity": "medium",
+   "scenario": "A stored enum scope for theme still reads by mode after theme's scope declaration is removed. With mode at day, get('theme', { weights: { mode: { night: 1 } } }) reads the night member. Adding at: {} to that same read returns the day member because the selector shortcut skips the supplied weights. An empty selection override should preserve the weighted result.",
+   "size": "function",
+   "cause": "selector shortcut bypasses weight folding",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Closing a store retains its subscribers",
+   "where": "packages/prefs/src/store.ts:151 (createTeller)",
+   "severity": "medium",
+   "scenario": "An app closes a prefs store while retaining the reference for session-only reads and writes, which the closed-store API supports. Subscribers registered for its open lifetime remain in the emitter and keep their captured state alive even though the store can never notify them again. Closing only flips a flag, and subscribing after close also retains a callback that cannot fire.",
+   "size": "function",
+   "cause": "closed emitter keeps listener table",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "packages/registry/src/emitter.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "An empty scene scope list crashes the public unit helper",
+   "where": "packages/prefs/src/scopedUnit.ts:15 (unitScopedPrefUnit)",
+   "severity": "low",
+   "scenario": "A caller deriving a unit from a dynamically selected node passes its collected scopes when no unit scope encloses it. The supported array type admits an empty array, but reading system from its last element throws. The helper needs a nonempty input type if it requires an innermost system.",
+   "size": "design",
+   "cause": "nonempty scope requirement missing from signature",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Fixing a broken imported schema dependency can leave the virtual stylesheet in error",
+   "where": "packages/prefs/src/vite.ts:98 (buildSheet)",
+   "severity": "medium",
+   "scenario": "A schema imports its default colors from a separate TypeScript file that initially has a syntax error. runnerImport rejects before returning dependencies, so load's error path watches the schema entry without the broken import. Saving only the colors file after fixing the syntax does not invalidate the virtual stylesheet through the plugin's watch path.",
+   "size": "design",
+   "cause": "dependency discovery requires successful evaluation",
+   "confidence": "likely",
+   "recurs": "D26",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A dependency change that lands while the stylesheet is being built can be missed, leaving the sheet stale",
+   "where": "packages/prefs/src/vite.ts:105 (buildSheet)",
+   "severity": "low",
+   "scenario": "During a rebuild, a schema starts importing a new defaults module. Save the new dependency after the runner has read it but before runnerImport resolves, for example while another top-level import finishes. The dependency is in neither the last sheet's watch set nor the pending read set when watchChange runs, so the older defaults can be published and cached.",
+   "size": "function",
+   "cause": "dependency tracking starts after module evaluation",
+   "confidence": "likely",
+   "recurs": "D15",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The toggle binding rejects boolean prefs that start in Auto, though it supports them",
+   "where": "packages/prefs/src/prefBindings.ts:43 (usePrefToggle)",
+   "severity": "medium",
+   "scenario": "Open the schema from prefBindings.test.tsx while preserving its literal types. The italic leaf stores strings and the initially Auto snap leaf can read undefined. Neither stored type extends boolean, so the hook rejects both paths at compile time. Its implementation handles both, and the existing test bypasses the signature with casts.",
+   "size": "design",
+   "cause": "toggle eligibility uses the stored type",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The choice binding excludes clearable and Auto enum prefs that its read path handles",
+   "where": "packages/prefs/src/prefBindings.ts:58 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "Bind a choice control to the initially Auto order leaf from prefBindings.test.tsx while preserving its literal types. Its value type includes undefined until pinned, so the path fails the string-or-number constraint. The hook already supplies the displayed default in this state. A clearable enum's path fails the same constraint when a control needs to display its empty selection.",
+   "size": "design",
+   "cause": "choice eligibility excludes unset values",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A chain of declared scene scopes can crash unit lookup",
+   "where": "packages/prefs/src/scopedUnit.ts:15 (unitScopedPrefUnit)",
+   "severity": "low",
+   "scenario": "Pass sceneDeclaredScopes for a node outside any scoped container → the returned UnitScope[] is empty and reading the innermost system throws. The signature should require a nonempty chain if it cannot produce a unit without one.",
+   "size": "design",
+   "cause": "unchecked requirement for an innermost scope",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The first write to a multi-axis pref can overwrite an entire outer option",
+   "where": "packages/prefs/src/storeWrites.ts:120 (prefWrites)",
+   "severity": "medium",
+   "scenario": "Declare a size with open scopes for theme and density, with neither an existing record nor a split default. Write size 24 at dark and compact → writeDeclared stores a scalar at the dark branch because that branch had no inner scope. Dark and comfortable now also reads 24 instead of keeping its default.",
+   "fix": [
+    "packages/prefs-schema/src/scope.ts"
+   ],
+   "size": "function",
+   "cause": "recursion requires an existing inner scope",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Closing a store hides pending persistence from a subsequent flush",
+   "where": "packages/prefs/src/store.ts:279 (createPrefsStore)",
+   "severity": "medium",
+   "scenario": "Queue a preference edit through an asynchronous adapter, call close, then await flush while the closing write is still in flight → flush uses the new empty memory cache and can report true before the original write completes or even when it fails.",
+   "size": "function",
+   "cause": "flush switches to the detached cache during close",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Record-source updates omit the siblings supplied by other source implementations",
+   "where": "packages/prefs/src/sources/valuesSource.ts:117 (createRecordSource)",
+   "severity": "low",
+   "scenario": "Bind a field in a standalone bar to a record with both width and height, then use PrefsSource.update to derive width from the current height through the callback's siblings argument → the record source only passes the old width. The values source passes the containing record for the equivalent top-level field.",
+   "size": "line",
+   "cause": "update drops the record argument",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A reset skips local alias chains when an overlay schema is present",
+   "where": "packages/prefs/src/sources/policy.ts:27 (sourceResetPlan)",
+   "severity": "medium",
+   "scenario": "A layout alias at `shortcut` points to another layout alias at `secondary`, which points to the actual `view.grid` pref in the over schema. Resetting just `shortcut` looks up `secondary` only in the over schema because the local node is an alias. That lookup fails, so no reset is written and sourceIsAtReset reports true even with a changed grid value. The alias resolver supports following alias chains when the lookup returns the intermediate alias.",
+   "size": "function",
+   "cause": "overlay lookup shadows a local intermediate alias",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "An absent record entry can report reset while displaying a different value",
+   "where": "packages/prefs/src/sources/valuesSource.ts:120 (createRecordSource)",
+   "severity": "low",
+   "scenario": "Create a record source for a boolean with default true and pass an empty values record. The source explicitly reads the field as undefined and does not supply defaults, but the reset planner substitutes true when comparing and decides there is no reset to write. The reset operation should be able to write true to that empty entry.",
+   "size": "function",
+   "cause": "reset comparison applies a fallback omitted by the source read",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1413,7 +1939,8 @@
     "at": "2026-11-26T05:19:10.643Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 3095
  },
  "lines": 1614,
  "spotFixes": [
@@ -1499,6 +2026,24 @@
    "changed": false
   }
  ],
- "reviewAt": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
- "firstArea": "prefs_2"
+ "reviewAt": "c14eec591b72de12bc804a6949612a5b26e7c3a1",
+ "firstArea": "prefs_2",
+ "fixMoves": [
+  {
+   "run": 387,
+   "after": 9,
+   "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
+   "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "to": "c14eec591b72de12bc804a6949612a5b26e7c3a1",
+   "kept": 0.95,
+   "gained": 2
+  }
+ ]
 }
