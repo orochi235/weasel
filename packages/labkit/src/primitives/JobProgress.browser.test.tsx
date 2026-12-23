@@ -76,3 +76,19 @@ test.each([
     }
   },
 );
+
+test('a long error ends in an ellipsis inside a narrow strip', () => {
+  const error = 'the worker crashed while it was laying out the four thousandth tile';
+  const { container } = render(
+    <div style={{ width: 300 }}>
+      <JobProgress job={{ ...running, status: 'error', error }} />
+    </div>,
+  );
+  const text = container.querySelector('.lk-job__error .lk-job__reason') as HTMLElement;
+  expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+  expect(getComputedStyle(text).textOverflow).toBe('ellipsis');
+  const strip = container.querySelector('.lk-job') as HTMLElement;
+  expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+    strip.getBoundingClientRect().right + 0.5,
+  );
+});

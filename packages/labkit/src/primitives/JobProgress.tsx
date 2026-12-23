@@ -1,4 +1,7 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
+import { Popover } from '@weasel-js/ui/components/Popover';
+import { useRef, useState } from 'react';
+import { Dialog as RACDialog } from 'react-aria-components';
 import { icon } from '../icons.gen';
 import type { JobHandle } from '../job/types';
 
@@ -76,17 +79,21 @@ export function JobProgress({ job, className }: JobProgressProps) {
       </span>
 
       {failures.length > 0 && (
-        <span className="lk-job__failures" title={failures.map((f) => f.error).join('\n')}>
-          <Icon name={icon('ui:warning')} size={14} />
-          {failures.length} failed
-        </span>
+        <Reasons
+          kind="failures"
+          label={`${failures.length} failed`}
+          title="Failed items"
+          reasons={failures.map((f) => f.error || 'No reason given')}
+        />
       )}
 
-      {error && (
-        <span className="lk-job__error" title={error}>
-          <Icon name={icon('ui:error')} size={14} />
-          {error}
-        </span>
+      {status === 'error' && (
+        <Reasons
+          kind="error"
+          label={error || 'Failed'}
+          title="Job error"
+          reasons={[error || 'No reason given']}
+        />
       )}
 
       {status === 'running' && (
@@ -95,5 +102,56 @@ export function JobProgress({ job, className }: JobProgressProps) {
         </button>
       )}
     </div>
+  );
+}
+
+/** What went wrong, short enough for the strip, and a press away from the whole of it. */
+function Reasons({
+  kind,
+  label,
+  title,
+  reasons,
+}: {
+  kind: 'failures' | 'error';
+  label: string;
+  title: string;
+  reasons: readonly string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={`lk-job__${kind}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
+        <Icon name={icon(kind === 'error' ? 'ui:error' : 'ui:warning')} size={14} />
+        <span className="lk-job__reason">{label}</span>
+      </button>
+      <Popover
+        triggerRef={trigger}
+        open={open}
+        onOpenChange={setOpen}
+        // A press on the trigger is its own to answer; closing here as well would reopen it on the click.
+        shouldCloseOnInteractOutside={(el) => !trigger.current?.contains(el)}
+        placement="top"
+        offset={4}
+        className="lk-job-reasons"
+        data-weasel-overlay=""
+      >
+        <RACDialog className="lk-job-reasons__body" aria-label={title}>
+          <ul>
+            {reasons.map((reason, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: reasons repeat, and are only ever appended.
+              <li key={i}>{reason}</li>
+            ))}
+          </ul>
+        </RACDialog>
+      </Popover>
+    </>
   );
 }
