@@ -60,6 +60,20 @@ describe('dashTracksOf', () => {
   });
 });
 
+describe('dashTracksOf past the ends of the path', () => {
+  it('leaves a gap that keeps the dash\'s repeats off the path', () => {
+    const { clip } = dashTracksOf(clipOf({
+      'a.trim.start': [{ t: 0, value: -1 }, { t: 1000, value: 1.5 }], 'a.trim.end': [{ t: 0, value: -0.5 }, { t: 1000, value: 2 }],
+    }));
+    keysOf(clip, 'a.stroke-dasharray')!.forEach(({ value }, n) => {
+      const [dash, gap] = value as number[];
+      const start = -(keysOf(clip, 'a.stroke-dashoffset')![n].value as number);
+      expect(start + dash + gap).toBeGreaterThan(1);
+      expect(start - gap).toBeLessThan(0);
+    });
+  });
+});
+
 describe('trimsByLength', () => {
   const node = { kind: 'path', path: pathFromD('M0 0 L10 0 L100 0'), fill: { kind: 'none' }, stroke: { paint: { kind: 'solid', color: '#000' }, width: 1, trim: { pace: 'anchor' } } } as SvgPathNode;
   const endAt = (keys: ClipKey[], t: number, by: SvgPathNode = node) =>

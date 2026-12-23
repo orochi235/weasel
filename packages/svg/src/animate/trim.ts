@@ -17,7 +17,7 @@ import { withTrimsDrawn } from '../trimmedStroke';
 import type { SvgPathNode } from '../types';
 import { keysThrough, SAMPLES } from './keysThrough';
 
-/** The gap after the dash: longer than the whole path, so a second dash never shows. */
+/** The gap after a dash on the path: longer than the whole path, so a second dash never shows. */
 const GAP = 1.0001;
 const TRIM = /^(.*)\.trim\.(start|end)$/;
 
@@ -115,6 +115,12 @@ function keysOf(moments: Moment[], which: (0 | 1)[], value: (start: number, end:
 
 const lengthOf = (start: number, end: number): number => Math.max(0, end - start);
 
+/** The gap after the dash: the farther its edges go off the path, the longer, as the dash's repeats move with it. */
+function gapOf(moments: Moment[]): number {
+  const off = moments.flatMap(({ edges: [s, e] }) => [s.before - 1, s.after - 1, -e.before, -e.after]);
+  return GAP + Math.max(0, ...off);
+}
+
 /**
  * Visibility through each span: the hold before the first moment, those between moments, and the
  * hold after the last. A span is hidden only where the trimmed length is 0 at both its ends.
@@ -167,8 +173,9 @@ function lowered(id: string, edges: Edges, rest: TrimEdges): ClipSampledTrack[] 
   const times = timesOf(edges, rest);
   const moments = times.map((t): Moment => ({ t, edges: [sideAt(edges[0], rest[0], t), sideAt(edges[1], rest[1], t)] }));
   const label = `#${id} trim`;
+  const gap = gapOf(moments);
   const tracks: ClipSampledTrack[] = [
-    { kind: 'sampled', label, target: `${id}.stroke-dasharray`, keys: keysOf(moments, [0, 1], (s, e) => [lengthOf(s, e), GAP]) },
+    { kind: 'sampled', label, target: `${id}.stroke-dasharray`, keys: keysOf(moments, [0, 1], (s, e) => [lengthOf(s, e), gap]) },
     { kind: 'sampled', label, target: `${id}.stroke-dashoffset`, keys: keysOf(moments, [0], (s) => -s) },
   ];
   const visibility = visibilityKeys(moments);
