@@ -98,3 +98,38 @@ describe('bagOf', () => {
     expect([readsKey(KEYS, 'color'), readsKey(KEYS, 'shadow'), readsKey(KEYS, 'toString')]).toEqual([true, false, false]);
   });
 });
+
+it('reports a constant sentence once even when the callback submits another item', () => {
+  const table: Coverage<{ pad: number }> = { pad: { lost: 'Padding.' } };
+  const messages: string[] = [];
+  const report = lossReporter(table, (message) => {
+    messages.push(message);
+    if (messages.length === 1) report({ pad: 2 });
+  });
+  report({ pad: 1 });
+  expect(messages).toEqual(['Padding.']);
+});
+
+it('counts only own fields as writer losses', () => {
+  interface Item { label: string; metadata?: string }
+  const table: Coverage<Item> = { label: 'kept', metadata: { lost: 'Metadata.' } };
+  const item: Item = { label: 'a' };
+  Object.setPrototypeOf(item, { metadata: 'inherited' });
+  expect(lossesOf(table, item)).toEqual([]);
+  const messages: string[] = [];
+  lossReporter(table, (message) => messages.push(message))(item);
+  expect(messages).toEqual([]);
+});
+
+it('reports declared symbol fields', () => {
+  const metadata = Symbol('metadata');
+  const table: Coverage<{ [metadata]: number }> = { [metadata]: { lost: 'Metadata.' } };
+  expect(lossesOf(table, { [metadata]: 1 })).toEqual([{ field: metadata, lost: 'Metadata.' }]);
+});
+
+it('converts a present undefined neighbor to vocabulary text', () => {
+  const keys = vocabulary({ flag: 'read', note: { lost: 'Note.', unless: (_, get) => get('flag') === '' } });
+  const warnings = new Warnings();
+  bagOf(keys, [['flag', undefined], ['note', 'set']], (value) => value ?? '', warnings, 'Unknown');
+  expect(warnings.all()).toEqual([]);
+});

@@ -27,17 +27,17 @@ export function matchQuery(query: string, entry: Findable): QueryMatch | null {
   return tag === undefined ? null : { by: 'tag', tag };
 }
 
-/** `s` as text is searched: case-folded and composed. A letter whose capital is several letters folds to those
- *  letters lowercased, so `ß` reads as `ss` and `ﬁ` as `fi`; final sigma folds to `σ`, the one letter `toLowerCase`
- *  spells by its place in a word. Composing reads `é` and `e` + U+0301 alike. */
+/** `s` as text is searched: canonically decomposed before folding, then recomposed for substring matching. */
 export function foldText(s: string): string {
-  return s.toLowerCase().replace(/[^\0-\x7f]/gu, expand).normalize('NFC').replaceAll('ς', 'σ');
+  if (!/[^\0-\x7f]/.test(s)) return s.toLowerCase();
+  return s.normalize('NFD').replace(/[^\0-\x7f]|[A-Z]/gu, foldCodePoint).normalize('NFC');
 }
 
-/** `c` as the letters its capital spells, lowercased, where that capital is more than one letter. */
-function expand(c: string): string {
-  const upper = c.toUpperCase();
-  return upper.length > c.length ? upper.toLowerCase() : c;
+function foldCodePoint(c: string): string {
+  if (c === '\u0131') return c;
+  const upper = c.toLowerCase().toUpperCase();
+  // Unicode folds Cherokee to uppercase to preserve its original case-folded spelling.
+  return /[\u13a0-\u13f5]/u.test(upper) ? upper : upper.toLowerCase();
 }
 
 /** Whether `tags` holds `tag` exactly: the test for gathering every entry

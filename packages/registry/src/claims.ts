@@ -1,4 +1,5 @@
 import { createReflectable, type Registrant } from './reflectable';
+import { createSnapshotValues } from './snapshotValues';
 
 /** One owner's place in a {@link Claims}. Every call after `release` does nothing. */
 export interface Claim<T> {
@@ -33,7 +34,7 @@ const KEY = 'claim';
  */
 export function createClaims<T>(): Claims<T> {
   const store = createReflectable<T>({ layered: true });
-  let values: { from: readonly Registrant<T>[]; list: readonly T[] } | null = null;
+  const valuesOf = createSnapshotValues<T>();
   return {
     claim(value) {
       let mine: Registrant<T> | undefined;
@@ -63,11 +64,7 @@ export function createClaims<T>(): Claims<T> {
       };
     },
     current: () => store.get(KEY),
-    all() {
-      const from = store.stack(KEY);
-      if (values?.from !== from) values = { from, list: Object.freeze(from.map((r) => r.value)) };
-      return values.list;
-    },
+    all: () => valuesOf(store.stack(KEY)),
     subscribe: store.subscribe,
   };
 }

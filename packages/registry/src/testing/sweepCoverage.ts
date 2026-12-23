@@ -3,7 +3,8 @@
  * change, warn, or stay as it was, as its rule says. Each function returns its faults, a sentence each.
  */
 import { deepEqual } from '../deepEqual';
-import type { Coverage, FieldRule, KeyRule, Vocabulary } from '../coverage';
+import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldRule, type KeyRule, type Vocabulary } from '../coverage';
+import { getOwn } from '../getOwn';
 
 /** Values to set one field to. */
 export interface Sample<V, T> {
@@ -72,12 +73,12 @@ function probe({ name, rule, sample, run }: Probe): string[] {
 export function sweepCoverage<T extends object>(o: {
   base: T; table: Coverage<T>; samples: Samples<T>; write(item: T): Swept;
 }): readonly string[] {
-  return (Object.keys(o.table) as (keyof T & string)[]).flatMap((field) => {
-    const rule = o.table[field] as FieldRule<unknown, T>;
-    const sample = o.samples[field] as Sample<unknown, T>;
+  return coverageKeys(o.table).flatMap((field) => {
+    const rule = getOwn(o.table as Record<PropertyKey, FieldRule<unknown, T>>, field)!;
+    const sample = getOwn(o.samples as Record<PropertyKey, Sample<unknown, T>>, field)!;
     const item = { ...o.base, ...sample.given };
     return probe({
-      name: field,
+      name: String(field),
       rule: typeof rule === 'string' ? rule : 'inert' in rule ? 'inert' : {
         lost: (value) => {
           if (rule.unless?.(value, { ...item, [field]: value }) === true) return undefined;
@@ -112,21 +113,35 @@ export type KeySamples<R> = { readonly [K in keyof R]: Sample<string, Readonly<R
 export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: {
   vocabulary: Vocabulary<R>; samples: KeySamples<R>; base?: Readonly<Record<string, string>>; read(pairs: Readonly<Record<string, string>>): Swept;
 }): readonly string[] {
-  const { rules, unset } = o.vocabulary;
+  const { rules } = o.vocabulary;
+  const occupied = new Set([...Object.keys(rules), ...Object.keys(o.base ?? {})]);
   const faults = (Object.keys(rules) as (keyof R & string)[]).flatMap((key) => {
-    const rule: KeyRule = rules[key]!;
-    const sample = o.samples[key];
+    const rule: KeyRule = getOwn(rules, key)!;
+    const sample = getOwn(o.samples, key)!;
     const pairs: Readonly<Record<string, string>> = { ...o.base, ...(sample.given as Readonly<Record<string, string>> | undefined) };
+    for (const given of Object.keys(pairs)) occupied.add(given);
     return probe({
       name: key,
       rule: rule === 'read' ? 'read' : 'inert' in rule ? 'inert' : {
-        lost: (value) => (unset?.(value as string) === true || rule.unless?.(value as string, (k) => (k === key ? value as string : pairs[k])) === true ? undefined : rule.lost),
+        lost: (value) => {
+          const trial = new Map(Object.entries(pairs));
+          trial.set(key, value as string);
+          const warning = vocabularyWarning(o.vocabulary, key, value as string, trial, String);
+          return typeof warning === 'string' ? warning : undefined;
+        },
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),
     });
   });
-  const stray = 'sweep_stray_key';
-  if (!o.read({ ...o.base, [stray]: 'x' }).warnings.some((w) => w.includes(stray))) faults.push('A key the vocabulary does not name is dropped without a word.');
+  const base = new Map(Object.entries(o.base ?? {}));
+  const probeValues = ['x', '1', 'true'];
+  for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
+    if (occupied.has(key)) continue;
+    const value = probeValues.find((candidate) => vocabularyWarning(o.vocabulary, key, candidate, base, String) === UNKNOWN_VOCABULARY_KEY);
+    if (value === undefined) continue;
+    if (!o.read({ ...o.base, [key]: value }).warnings.some((w) => w.includes(key))) faults.push('A key the vocabulary does not name is dropped without a word.');
+    break;
+  }
   return faults;
 }

@@ -15,3 +15,9 @@ describe('cssUnescape', () => {
     expect(cssUnescape('\\0 \\d800 \\110000')).toBe('\ufffd\ufffd\ufffd');
   });
 });
+
+it('decodes CSS hex terminators and string continuations', () => {
+  expect(cssUnescape('\\41\u00a0B')).toBe('A\u00a0B');
+  expect(cssUnescape('\\41\r\nB')).toBe('AB');
+  for (const newline of ['\n', '\r', '\r\n', '\f']) expect(cssUnescape('A\\' + newline + 'B')).toBe('AB');
+});

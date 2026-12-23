@@ -357,3 +357,52 @@ describe('createExtensionRegistry', () => {
     expect(child.entries().map((e) => e.key)).toEqual(['x', 'y']);
   });
 });
+
+it('inherits null as a registered value', () => {
+  const parent = createExtensionRegistry<string | null>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  parent.register('a', null);
+  expect(child.get('a')).toBeNull();
+  expect(() => child.register('a', 'new')).toThrow(ExtensionConflictError);
+});
+
+it('holds the replacement registered from an earlier parent listener', () => {
+  const parent = createExtensionRegistry<string>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  parent.register('a', 'old');
+  parent.subscribe(() => {
+    if (parent.get('a') === 'new') child.register('a', 'new');
+  });
+  child.register('a', 'old');
+  parent.register('a', 'new', { replace: true })();
+  expect(child.get('a')).toBe('new');
+});
+
+it('takes over the resolved identity for an equivalent registration', async () => {
+  const parent = createExtensionRegistry<{ v: number }>({ kind: 'thing', same: (a, b) => a.v === b.v });
+  const child = createExtensionRegistry({ kind: 'thing', parent, same: (a, b) => a.v === b.v });
+  const first = { v: 1 };
+  const off = parent.register('a', first);
+  child.register('a', { v: 1 });
+  off();
+  expect(child.get('a')).toBe(first);
+  const second = { v: 1 };
+  const releaseSecond = parent.register('a', second);
+  await Promise.resolve();
+  releaseSecond();
+  expect(child.get('a')).toBe(second);
+});
+
+it('agrees with the parent on order after a listener queues a registration', async () => {
+  const parent = createExtensionRegistry<string>({ kind: 'thing' });
+  const child = createExtensionRegistry({ kind: 'thing', parent });
+  const off = parent.register('a', 'first');
+  parent.register('b', 'second');
+  parent.subscribe(() => {
+    if (!parent.has('a')) queueMicrotask(() => parent.register('a', 'third'));
+  });
+  off();
+  await Promise.resolve();
+  expect(parent.entries().map((e) => e.key)).toEqual(['b', 'a']);
+  expect(child.entries().map((e) => e.key)).toEqual(['b', 'a']);
+});
