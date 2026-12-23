@@ -24,7 +24,12 @@ export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLEle
       const had = el.hasAttribute('data-turned');
       if (had) el.removeAttribute('data-turned');
       const width = layoutWidth(el);
-      if (had) el.setAttribute('data-turned', '');
+      if (had) {
+        el.setAttribute('data-turned', '');
+        // Lay the bar out turned again before the next field's observer reads it: an observer records the last laid-out
+        // size, and one taken from the upright reading makes the settled bar look resized, a ResizeObserver loop.
+        void el.offsetWidth;
+      }
       setWide(Number.isFinite(cap) && width > cap + 0.5);
     };
     measure();
