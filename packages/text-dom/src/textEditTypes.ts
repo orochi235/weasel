@@ -257,13 +257,13 @@ export interface StartEditOptions {
 /** Return shape of `useTextEdit`. */
 export interface UseTextEditReturn {
   editingId: string | null;
+  /** Open an edit of `id`, committing the one open on another id first. An edit that commit's callbacks open stays
+   *  open, and `id` does not. On the id already being edited it does nothing, its caret option included. */
   startEdit: (id: string, opts?: StartEditOptions) => void;
   cancelEdit: () => void;
   /** End the edit and write it. An edit that leaves the text, the runs, and
    *  the node's style as it found them, or changes only what no writer given
    *  saves, writes nothing. */
-  /** Open an edit of `id`, committing the one open on another id first. An edit that commit's callbacks open stays
-   *  open, and `id` does not. On the id already being edited it does nothing, its caret option included. */
   commitEdit: () => void;
   isEditing: (id: string) => boolean;
   /**
@@ -285,8 +285,9 @@ export interface UseTextEditReturn {
    * synchronously. A DOM selection that leaves the overlay does **not** clear
    * it: that is what happens when the user clicks a styling control, and
    * reporting `null` there would read as "collapsed caret" and send the
-   * control's patch to the node instead of to the range. It is cleared on
-   * `startEdit` and when the edit ends.
+   * control's patch to the node instead of to the range. It stays while
+   * `container` is `null` mid-edit, and is cleared on `startEdit` and when the
+   * edit ends.
    */
   selection: TextEditSelection | null;
   /**

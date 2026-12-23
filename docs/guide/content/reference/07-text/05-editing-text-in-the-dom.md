@@ -79,7 +79,8 @@ Rules of the session:
 - **A commit whose write throws leaves the edit open**, its draft and held style restored, and rethrows. A write that
   opens another edit leaves that edit open.
 - **`selection` survives focus leaving the overlay.** A DOM selection outside the overlay is what clicking a styling
-  control makes, so the last range stays published; it clears on `startEdit` and when the edit ends. It follows the
+  control makes, so the last range stays published; it clears on `startEdit` and when the edit ends, and a render of
+  one edit never reads another's. It follows the
   DOM's `selectionchange`, which browsers fire from a task; the hook's own writes publish at once.
 - **Order of the setters** without `onChange`: `setStyle` when the edit holds a style, `setText`, then `setRuns`
   when runs are in play.
@@ -213,7 +214,8 @@ ends nothing. The full key table, styling shortcuts included, is
 
 When `container` changes during an edit, the overlay's content, draft, selection, held style, history, armed
 style, and scroll are carried to the overlay the new container opens, and the edit goes on. While `container` is
-`null` the carry waits; a commit meanwhile writes from a detached copy.
+`null` the carry waits, with `selection`, the styles, and what is armed still published; a commit meanwhile writes from
+a detached copy.
 
 ## Range styling
 
@@ -320,8 +322,8 @@ In `packages/text-dom`: `package.json`, `README.md`, and in `src/`: `index.ts`, 
 `overlayBreaks.ts`, `overlayDirection.ts`, the head of `overlaySmallCaps.ts`, `overlaySeed.ts`, `overlayDraft.ts`,
 `overlayTyping.ts`, `overlayEdits.ts`, `overlayHistory.ts`, `overlaySelection.ts`, `overlayListeners.ts`,
 `overlayHolder.ts`, `overlayCarry.ts`, `domRuns.ts`, `domOffsets.ts`, `publishedRange.ts`, `runSplice.ts`,
-`runStyle.ts`, `runSizeCss.ts`, `selectionStyling.ts`, `armedStyle.ts`, `heldNodeStyle.ts`, `styleShortcuts.ts`,
-`ownDocument.ts`, `pasteRuns.ts`, `pasteElements.ts`, `pasteWriter.ts`, and the head of `testing/textEditHarness.ts`.
+`runStyle.ts`, `runSizeCss.ts`, `selectionStyling.ts`, `armedStyle.ts`, `heldNodeStyle.ts`, `sessionState.ts`,
+`styleShortcuts.ts`, `ownDocument.ts`, `pasteRuns.ts`, `pasteElements.ts`, `pasteWriter.ts`, and the head of `testing/textEditHarness.ts`.
 Beside them: `editEnd` and `imeKey` in `packages/ui-input/src/textCommit.ts`; `historyKey` in
 `packages/gestures/src/ui/historyKey.ts`; `textOwnsChord` and `isEditableTarget` in
 `packages/gestures/src/ui/keyOwner.ts`; and the caret and selection fields of `packages/text/src/textStyle.ts`

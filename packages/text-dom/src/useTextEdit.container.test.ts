@@ -1,7 +1,9 @@
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { TextStyle } from '@weasel-js/text';
 import { useTextEdit } from './useTextEdit';
+import type { UseTextEditReturn } from './textEditTypes';
 import { readSelectionOffsets } from './overlaySelection';
 import { domToRuns } from './domRuns';
 import {
@@ -163,4 +165,78 @@ it('leaves editor chrome focused when the text overlay moves', async () => {
   expect(result.current.selection).toMatchObject({ start: 1, end: 2 });
   input.remove();
   next.remove();
+});
+
+describe('useTextEdit — what an edit publishes while it waits with no container', () => {
+  function waiting() {
+    const h = makeRichHarness({ a: { text: 'one two', runs: [{ text: 'one two' }] } });
+    const next = document.createElement('div');
+    document.body.appendChild(next);
+    const { result, rerender } = renderHook(
+      ({ container }: { container: HTMLElement | null }) => useTextEdit({ ...h.opts, container }),
+      { initialProps: { container: h.container as HTMLElement | null } },
+    );
+    act(() => result.current.startEdit('a'));
+    return { overlay: getOverlay(h.container)!, next, edit: () => result.current, move: (container: HTMLElement | null) => rerender({ container }) };
+  }
+
+  it('keeps a selected word and its styling', async () => {
+    const { overlay, next, edit, move } = waiting();
+    await selectCharsAndSettle(overlay, 0, 3);
+    act(() => edit().applyStyleToSelection({ bold: true }));
+    for (const container of [null, next]) {
+      move(container);
+      expect(edit().selection).toEqual({ start: 0, end: 3 });
+      expect(edit().rangeStyle).toMatchObject({ bold: true });
+      expect(edit().effectiveStyle).toMatchObject({ bold: true });
+    }
+  });
+
+  it('keeps the style armed at the caret', async () => {
+    const { overlay, next, edit, move } = waiting();
+    await selectCharsAndSettle(overlay, 7, 7);
+    act(() => edit().applyStyleToSelection({ bold: true }));
+    for (const container of [null, next]) {
+      move(container);
+      expect(edit().selection).toEqual({ start: 7, end: 7 });
+      expect(edit().pendingStyle).toEqual({ bold: true });
+    }
+    act(() => { dispatchBeforeInput(getOverlay(next)!, '!'); });
+    expect(domToRuns(getOverlay(next)!)).toEqual([{ text: 'one two' }, { text: '!', bold: true }]);
+  });
+
+  it.each(['cancelEdit', 'commitEdit'] as const)('clears both when %s ends the edit, and arms nothing in the next', async (end) => {
+    const { overlay, next, edit, move } = waiting();
+    await selectCharsAndSettle(overlay, 7, 7);
+    act(() => edit().applyStyleToSelection({ bold: true }));
+    move(null);
+    act(() => edit()[end]());
+    expect(edit().selection).toBeNull();
+    expect(edit().rangeStyle).toBeNull();
+    expect(edit().pendingStyle).toEqual({});
+    act(() => edit().startEdit('a', { caret: 'end' }));
+    move(next);
+    act(() => { dispatchBeforeInput(getOverlay(next)!, '!'); });
+    expect(domToRuns(getOverlay(next)!)).toEqual([{ text: 'one two!' }]);
+  });
+});
+
+it('publishes nothing of one edit in the first render of the next', () => {
+  const h = makeRichHarness({ a: { text: 'one', runs: [{ text: 'one' }] }, b: { text: 'two' } });
+  h.opts.getStyle = (id) => (id === 'a' ? { fontSize: 16, underline: true } : { fontSize: 16 });
+  h.opts.setStyle = () => {};
+  const seen: UseTextEditReturn[] = [];
+  const { result } = renderHook(() => {
+    const edit = useTextEdit(h.opts);
+    useLayoutEffect(() => { if (edit.editingId === 'b') seen.push(edit); });
+    return edit;
+  });
+  act(() => result.current.startEdit('a', { caret: 'end' }));
+  act(() => result.current.applyStyleToSelection({ underline: false, bold: true }));
+  expect(result.current.pendingStyle).toMatchObject({ bold: true });
+  expect(result.current.nodeStyle).toEqual({ fontSize: 16 });
+  act(() => result.current.startEdit('b'));
+  expect(seen[0]).toMatchObject({ selection: null, rangeStyle: null, pendingStyle: {}, nodeStyle: null });
+  expect(seen[0].effectiveStyle).toMatchObject({ fontSize: 16, bold: false });
+  expect(result.current.selection).toEqual({ start: 0, end: 3 });
 });
