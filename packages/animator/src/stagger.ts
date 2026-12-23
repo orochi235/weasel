@@ -45,7 +45,7 @@ class CompositeHandle implements AnimationHandle {
   /** Children started and not yet done. */
   private running = 0;
   private finished = false;
-  /** While its first items start: one already done then does not end it before the rest start. */
+  /** While its first items start: neither one already done then nor a backward rate ends it. */
   private opening = true;
   private dispatching = false;
 
@@ -85,13 +85,13 @@ class CompositeHandle implements AnimationHandle {
     this.outstanding -= 1;
     this.running -= 1;
     if (this.outstanding <= 0) this.finish();
-    else if (!this.opening && !this.dispatching) this.rewound();
+    else if (!this.dispatching) this.rewound();
   }
 
-  /** Its first items have started: from here a backward run ends once none is running. */
+  /** Its first items have started: from its next frame a backward run ends once none is running.
+   *  Not at once, as whoever started it has yet to give it its time scale. */
   opened(): void {
     this.opening = false;
-    if (!this.canceled && !this.finished) this.rewound();
   }
 
   private finish(): void {
@@ -104,6 +104,7 @@ class CompositeHandle implements AnimationHandle {
   /** Played backward, it ends once every item running has run back to its start: the items
    *  still waiting are not reached going that way. */
   private rewound(): void {
+    if (this.opening) return;
     if (this.running <= 0 && !(this.supervisor.atEnd && this.pending.length > 0) && this.supervisor.rate() < 0) this.finish();
   }
 
@@ -141,7 +142,7 @@ class CompositeHandle implements AnimationHandle {
     } finally {
       this.dispatching = false;
     }
-    if (!this.opening && this.pending.length === 0) this.rewound();
+    if (this.pending.length === 0) this.rewound();
     this.waitFrom(virtualNow);
   }
 
