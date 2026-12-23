@@ -4,7 +4,7 @@ import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/pose
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverrides } from '../core/scene/types';
 import type { ReflowTransition } from '../layout/types';
-import { animateGlide, createGlide, type Glide } from './reflowGlide';
+import { animateGlide, createGlide, halt, type Glide } from './reflowGlide';
 import type { Animator, KeyEasing, SpringPresetName } from '@weasel-js/animator';
 
 /** How a reflowed sibling travels: a duration and easing, or a spring. */
@@ -44,6 +44,8 @@ export interface AnimatedReflow<TPose = unknown> extends ReflowTransition<TPose>
 /** The part of a scene a reflow transition reads and overrides. */
 export interface ReflowScene<TPose> extends PoseSource<TPose> {
   readonly overrides: PoseOverrides<TPose>;
+  /** Optional, as `Scene.incarnation`: with it, a glide ends where another node takes over its id. */
+  incarnation?(id: NodeId): number | undefined;
 }
 
 /** The animator's cancel-key for one node's glide. */
@@ -101,6 +103,12 @@ function makeReflow<TPose>(
   };
 }
 
+/** False for a glide canceled through the animator: it stopped short of its slot and nothing is carrying it there. */
+function onCourse<TPose>(animator: Animator, g: Glide<TPose>): boolean {
+  return samePoseDeep(g.entry.pose, g.slot) ||
+    (g.target ? g.target.active : g.handle !== null && animator.live().some(({ id }) => id === g.handle?.id));
+}
+
 function makeGlides<TPose>(
   scene: ReflowScene<TPose>,
   animator: Animator,
@@ -110,12 +118,6 @@ function makeGlides<TPose>(
   const commits = createTickCommits(scene.overrides, animator);
   const unsubscribeIfIdle = (): void => {
     if (glides.size === 0) commits.unsubscribe();
-  };
-
-  // Only this reflow's own animations: another reflow on the animator may glide a node of the same id.
-  const halt = (g: Glide<TPose>): void => {
-    if (g.target) g.target.stop();
-    else g.handle?.cancel();
   };
 
   const release = (id: string, g: Glide<TPose>): void => {
@@ -149,12 +151,6 @@ function makeGlides<TPose>(
     scene.overrides.commit();
   };
 
-  // False for a glide canceled through the animator: it stopped short of its
-  // slot and nothing is carrying it there.
-  const onCourse = (g: Glide<TPose>): boolean =>
-    samePoseDeep(g.entry.pose, g.slot) ||
-    (g.target ? g.target.active : g.handle !== null && animator.live().some(({ id }) => id === g.handle?.id));
-
   const stop = (id: string): void => {
     const g = glides.get(id);
     if (!g) return;
@@ -165,9 +161,17 @@ function makeGlides<TPose>(
     unsubscribeIfIdle();
   };
 
+  /** The glide of the node `id` names now: one left from a node that had the id before it ends here. */
+  const glideOf = (id: string): Glide<TPose> | undefined => {
+    const g = glides.get(id);
+    if (!g || !scene.incarnation || !scene.get(id as NodeId) || scene.incarnation(id as NodeId) === g.born) return g;
+    stop(id);
+    return undefined;
+  };
+
   const start = (id: string, pose: TPose): Glide<TPose> => {
     const descriptor = read().geometry ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
-    const g = createGlide(pose, descriptor, commits.mark);
+    const g = createGlide(pose, descriptor, commits.mark, scene.incarnation?.(id as NodeId));
     glides.set(id, g);
     return g;
   };
@@ -196,26 +200,26 @@ function makeGlides<TPose>(
       const node = scene.get(id as NodeId);
       if (!node) return;
       const from = opts?.from;
-      const g = glides.get(id);
-      if (g && from === undefined && !g.settling && samePoseDeep(g.slot, pose) && onCourse(g)) return;
+      const g = glideOf(id);
+      if (g && from === undefined && !g.settling && samePoseDeep(g.slot, pose) && onCourse(animator, g)) return;
       run(id, claim(id, node, g, from), pose, false);
     },
     settle(id, opts) {
       const from = opts?.from;
-      const g = glides.get(id);
+      const g = glideOf(id);
       if (!g && from === undefined) return;
       const node = scene.get(id as NodeId);
       if (!node) { stop(id); return; }
       const home = documentPose(scene, node);
       if (g && from === undefined) {
-        if (g.settling && samePoseDeep(g.slot, home) && onCourse(g)) return;
+        if (g.settling && samePoseDeep(g.slot, home) && onCourse(animator, g)) return;
         run(id, g, home, true);
         return;
       }
       run(id, claim(id, node, g, from), home, true);
     },
     stop,
-    poseOf: (id) => glides.get(id)?.entry.pose,
+    poseOf: (id) => glideOf(id)?.entry.pose,
     dispose() {
       for (const id of [...glides.keys()]) stop(id);
     },

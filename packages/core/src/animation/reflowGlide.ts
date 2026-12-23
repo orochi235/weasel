@@ -11,6 +11,8 @@ export interface Glide<TPose> {
   entry: PoseOverride<TPose>;
   /** Where the layout wants the node shown: what its target commits. */
   slot: TPose;
+  /** The node it was claimed for, by `ReflowScene.incarnation`. */
+  readonly born: number | undefined;
   settling: boolean;
   /** Null for a pose with no axes, which glides by `lerp`. */
   target: Target<TPose> | null;
@@ -25,8 +27,9 @@ export function createGlide<TPose>(
   pose: TPose,
   descriptor: PoseDescriptor<TPose>,
   shown: () => void,
+  born?: number,
 ): Glide<TPose> {
-  const g: Glide<TPose> = { entry: { pose }, slot: pose, settling: false, target: null, handle: null };
+  const g: Glide<TPose> = { entry: { pose }, slot: pose, born, settling: false, target: null, handle: null };
   const axes = liveAxes(descriptor, () => g.slot);
   if (axes) {
     g.target = createTarget<TPose>({
@@ -40,6 +43,12 @@ export function createGlide<TPose>(
     });
   }
   return g;
+}
+
+/** Stops `g`'s own animations only: another reflow on the animator may glide a node of the same id. */
+export function halt<TPose>(g: Glide<TPose>): void {
+  if (g.target) g.target.stop();
+  else g.handle?.cancel();
 }
 
 /** Start the animation carrying `g` from `from` to `to` under `cancelKey`, and answer it. */

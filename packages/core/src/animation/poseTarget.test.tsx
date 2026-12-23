@@ -201,6 +201,32 @@ describe('scenePoseTarget as its node changes under it', () => {
     expect(scenePoseTarget(scene, a)).toBeUndefined();
   });
 
+  it('lets go of a node loadState replaced, though the new one holds the same pose', () => {
+    const { frame, scene, a, shown, target } = moving();
+    act(() => { scene.loadState(scene.toJSON()); });
+    frame(50);
+    expect(shown()).toEqual(at(100));
+    expect(scene.overrides.has(a)).toBe(false);
+    expect(target.active).toBe(false);
+    expect(scenePoseTarget(scene, a)).not.toBe(target);
+  });
+
+  it('writes nothing to the node that replaced its own as what moves it is canceled', () => {
+    const { animator, scene, a } = moving();
+    act(() => { scene.loadState(scene.toJSON()); });
+    act(() => { animator().cancelAll(); });
+    expect(scene.get(a)!.pose).toEqual(at(100));
+  });
+
+  it('does not resume on a node an undo brought back', () => {
+    const { frame, scene, a, shown } = moving();
+    act(() => { scene.remove(a); });
+    act(() => { scene.undo(); });
+    frame(50);
+    expect(shown()).toEqual(at(100));
+    expect(scene.overrides.has(a)).toBe(false);
+  });
+
   it('makes a target for a new shape while the old one is still moving', () => {
     type Line = { pts: number[] };
     const line: PoseDescriptor<Line> = {

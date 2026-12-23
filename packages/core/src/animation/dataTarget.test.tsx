@@ -72,3 +72,33 @@ describe('sceneDataTarget', () => {
     expect(sceneDataTarget(scene, 'nope', field('opacity'))).toBeUndefined();
   });
 });
+
+describe('sceneDataTarget once another node has the id', () => {
+  it('stops what was moving the first and leaves the second as it was loaded', () => {
+    const { animator, frame, scene, a, shown } = setup();
+    const target = sceneDataTarget(scene, a, field('opacity'))!;
+    act(() => { animator().tween({ target, to: 0, ms: 100, easing: linear }); });
+    frame(0);
+    frame(50);
+    act(() => { scene.loadState(scene.toJSON()); });
+    frame(60);
+    expect(shown().opacity).toBe(0);
+    expect(target.active).toBe(false);
+    const next = sceneDataTarget(scene, a, field('opacity'))!;
+    expect(next).not.toBe(target);
+  });
+
+  it('shows a new move at once, with nothing of the old one', () => {
+    const { animator, frame, scene, a, shown } = setup();
+    act(() => { animator().tween({ target: sceneDataTarget(scene, a, field('opacity'))!, to: 0, ms: 100, easing: linear }); });
+    frame(0);
+    frame(50);
+    act(() => { scene.loadState(scene.toJSON()); });
+    act(() => { animator().tween({ target: sceneDataTarget(scene, a, field('opacity'))!, to: 1, ms: 100, easing: linear }); });
+    frame(50);
+    frame(100);
+    expect(shown().opacity).toBeCloseTo(0.5);
+    frame(150);
+    expect(shown().opacity).toBe(1);
+  });
+});

@@ -6955,3 +6955,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `AnimationHandle.cancel` and `Animator.cancel` take `{ commit?: boolean }`, as
   `Target.stop` and `HoldHandle.release` do, and a stagger, loop, or timeline hands it to what it runs. `cancelKey` and
   `cancelAll` take nothing and commit, as before.
+- 2026-12-23 (the fixer's call): a node an undo brings back after its removal is a new node to what was animating it, as
+  one `loadState` builds is: the old flight stops, and the node shows at its stored pose. Resuming the flight was the
+  alternative. Its pose target is made afresh, so it takes the descriptor the next lookup names.

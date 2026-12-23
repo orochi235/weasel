@@ -1,6 +1,6 @@
 import { createPart } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
-import { documentPose, type PoseSource } from '../core/scene/effectivePose';
+import { documentPose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
 import { axesOf, createTarget, offsetValue, type Target, type TargetAxes } from '@weasel-js/animator';
 
@@ -22,6 +22,9 @@ export interface PoseTargetOptions<TPose> {
 /** The part of a scene {@link scenePoseTarget} reads and writes. A `Scene` satisfies it. */
 export interface PoseTargetScene<TPose> extends PoseSource<TPose> {
   readonly overrides: PoseOverrides<TPose>;
+  /** Optional, as `Scene.incarnation`: with it, a node that takes over the id of one still moving
+   *  is not moved. */
+  incarnation?(id: NodeId): number | undefined;
   setPose(id: NodeId, pose: TPose): void;
   untracked<T>(fn: () => T): T;
 }
@@ -158,6 +161,8 @@ export function createPoseTarget<TPose>(opts: PoseTargetOptions<TPose>): Target<
 /** One node's target, and the descriptor it was made with. */
 interface NodeTarget extends Built<unknown> {
   descriptor: PoseDescriptor<unknown>;
+  /** The node it moves, by {@link PoseTargetScene.incarnation}: a later one under its id is another. */
+  born: number | undefined;
 }
 
 interface SceneTargets {
@@ -202,6 +207,9 @@ function samePoseShallow(a: unknown, b: unknown): boolean {
  * Undefined for a node that is not in the scene, or whose pose has no axes. `descriptor`
  * defaults to `RECT_POSE_DESCRIPTOR`, and is read the first time a node's target is made: the
  * node keeps it, through a target remade for a pose that changed shape, until the target is dropped.
+ *
+ * A target moves the node it was made for: once `loadState`, or an undo of a removal, has put
+ * another node under the id, what was moving the first stops and the second has a target of its own.
  */
 export function scenePoseTarget<TPose>(
   scene: PoseTargetScene<TPose>,
@@ -212,12 +220,18 @@ export function scenePoseTarget<TPose>(
   const made = table.targets;
   const nid = id as NodeId;
   const node = scene.get(nid);
-  const was = made.get(id);
+  const born = scene.incarnation?.(nid);
+  let was = made.get(id);
+  if (was && node && was.born !== born) {
+    was.drop();
+    made.delete(id);
+    was = undefined;
+  }
   // A node keeps the descriptor its first target was made with, whatever a later call names.
   const by = (was?.descriptor as PoseDescriptor<TPose> | undefined)
     ?? descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
   if (!node) {
-    // One removed mid-flight is kept in the table until the flight rests, for an undo that brings it back.
+    // One removed mid-flight is kept in the table until the flight rests.
     if (was && !was.target.active) made.delete(id);
     return undefined;
   }
@@ -226,7 +240,10 @@ export function scenePoseTarget<TPose>(
   // still moving the old shape has been written over.
   was?.drop();
   sweep(table, scene as PoseSource<unknown>);
-  // A node removed mid-flight keeps answering with the last pose it had.
+  /** Whether another node has the id now. */
+  const replaced = (): boolean => scene.get(nid) !== undefined && scene.incarnation?.(nid) !== born;
+  const own = (): PosedNode<TPose> | undefined => (replaced() ? undefined : scene.get(nid));
+  // A node removed or replaced mid-flight keeps answering with the last pose it had.
   let last = documentPose(scene, node);
   /** The node's pose as an animation last left it, or as it was when the first one started. */
   let mine: TPose | undefined;
@@ -238,13 +255,13 @@ export function scenePoseTarget<TPose>(
     descriptor: by,
     overrides: scene.overrides,
     get() {
-      const n = scene.get(nid);
+      const n = own();
       if (n) last = documentPose(scene, n);
       if (n && !entry?.target.active) mine = n.pose;
       return last;
     },
     set(pose) {
-      const n = scene.get(nid);
+      const n = own();
       if (!n) return;
       // The write runs the layout's reflow at once, and a reflow publishes glides to the overrides.
       writing = true;
@@ -259,11 +276,12 @@ export function scenePoseTarget<TPose>(
     if (!scene.get(nid) && made.get(id) === entry) made.delete(id);
   }, () => {
     if (writing) return false;
+    if (replaced()) return true;
     const n = scene.get(nid);
     return !!n && mine !== undefined && !samePoseShallow(n.pose, mine);
   });
   if (!built) return undefined;
-  entry = { ...built, descriptor: by } as unknown as NodeTarget;
+  entry = { ...built, descriptor: by, born } as unknown as NodeTarget;
   made.set(id, entry);
   return built.target;
 }
