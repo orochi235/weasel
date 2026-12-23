@@ -196,7 +196,7 @@ export function bentContour({ segs, closed }: CubicContour, bend: Bend, step: nu
   const moves = (st: Stretch) => st.s0 !== st.s1;
   // The leg the walk stands on. A closed contour comes to its start along its last stretch; an open one waits there
   // on the leg it leaves by.
-  const last = closed ? stretches.findLast(moves) : undefined;
+  const last = closed ? stretches.filter(moves).at(-1) : undefined;
   const first = stretches.find(moves);
   let leg: Leg = last ? arrivingLeg(last, 'after') : first ? leavingLeg(first, 'after') : 'after';
   const pieces: Point[][] = [];
@@ -238,7 +238,8 @@ function keptEnd({ pieces, joins, closed }: BentPieces, k: number, m: Point, d: 
     if (!closed && (at < 0 || at >= n)) return null;
     const piece = pieces[(at + n) % n]!;
     const past = (p: Point) => (back ? dot(minus(p, m), d) > -near : dot(minus(p, m), d) < near);
-    const i = back ? piece.findLastIndex((p) => !past(p)) : piece.findIndex((p) => !past(p));
+    const kept = piece.map((p) => !past(p));
+    const i = back ? kept.lastIndexOf(true) : kept.indexOf(true);
     if (i >= 0) return { k: at, i };
     const straight = piece.every((p) => Math.abs(cross(minus(p, m), d)) <= near + 1e-6 * Math.abs(dot(minus(p, m), d)));
     if (!straight || joins[((back ? at - 1 : at) + n) % n]) return null;
