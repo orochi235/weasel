@@ -13,16 +13,10 @@ import { followRing, followTrace } from './followRing';
 import { subscribeCanvas, subscribeCanvasInfo } from './canvasSubscribe';
 import { createInspectionHandoff, type InspectionHandoff } from './inspectionHandoff';
 import { recordHistory } from './history';
+import { labelOf } from './label';
 import type { DevtoolsHistoryRecord, DevtoolsOverlays } from './protocol';
 import { describeRegistry } from './registry';
 import { createDevtoolsRoot, type DevtoolsRoot, type DevtoolsRootSource } from './root';
-
-/** The name a panel lists `el`'s canvas under: its own `aria-label` or id, the nearest `<DevtoolsLabel>`'s
- *  value (`framed`), then the nearest labeled ancestor's `aria-label`. */
-function labelOf(el: HTMLElement | null, framed: string | null | undefined): string {
-  return el?.getAttribute('aria-label') || el?.id || framed
-    || el?.parentElement?.closest('[aria-label]')?.getAttribute('aria-label') || '';
-}
 
 /** A canvas with a 3D camera is 3D, empty or not; failing one, its first root node's pose says. */
 function dimensionOf(scene: Scene<unknown, string, unknown> | null, deps: ContributionDepReader): '2d' | '3d' {
