@@ -205,3 +205,12 @@ it('meets a distinct stroke just ahead of a wide path', () => {
   const hit = reachToMeet(path, [pathFromD('M100000.05 -10 V10')], { sub: 0, end: 'last' });
   expect(hit?.distance).toBeCloseTo(0.05, 2);
 });
+
+it('meets a stroke of its own path just ahead of the end, in the frame the path is measured from', () => {
+  for (const x of [10_000, 1_000_000]) {
+    const path: PolygonPath = { kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L, PATH_M, PATH_L),
+      coords: Float32Array.of(-10, 0, 0, 0, 0.00025, -5, 0.00025, 5), fillRule: 'nonzero', origin: { x, y: 0 } };
+    const hit = reachToMeet(path, [], { sub: 0, end: 'last' }, { mode: 'tangent' });
+    expect(hit?.distance).toBeCloseTo(0.00025, 6);
+  }
+});

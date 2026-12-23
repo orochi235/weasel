@@ -47,12 +47,14 @@ export function openEndRay(path: Path, end: OpenPathEnd): { at: Point; dir: Poin
 function strokesOf(path: PolygonPath, end: OpenPathEnd): {
   segs: PathSegment[]; own: PathSegment[]; frameStroke: PathSegment | undefined;
 } {
-  const set = pathToAnchors(resolveCorners(path));
+  const resolved = resolveCorners(path);
+  const set = pathToAnchors(resolved);
   const trailing = pathEndTrailingCurves(set, end);
   let own: PathSegment[] = [];
   let frameStroke: PathSegment | undefined;
   const segs = set.anchors.flatMap((sub, s) => {
-    const strokes = pathSegments(anchorsToPath([sub], [set.closed[s]]));
+    // Stored in the frame they came from, which the crossing search pairs them with.
+    const strokes = pathSegments(anchorsToPath([sub], [set.closed[s]], resolved));
     if (s === end.sub && trailing !== undefined) {
       own = end.end === 'last' ? strokes.slice(-1 - trailing) : strokes.slice(0, trailing + 1);
       frameStroke = end.end === 'last' ? own[0] : own[own.length - 1];
