@@ -40,6 +40,7 @@ export function spreadRadius(radius: number, by: number): number {
  * The shadow `box` casts with corner `radius`, as the shapes to fill and the
  * opacity of each: one hard-edged shape for no blur, else stacked translucent
  * ones whose overlap builds the falloff. No blur pass, so it costs a few fills.
+ * A spread that leaves the box no width or height casts nothing, blurred or not.
  * `colorAlpha` is the alpha of the color they are filled in, which the stack's
  * interior reaches and stays at, as a hard-edged shadow does; 1 when omitted.
  */
@@ -50,6 +51,7 @@ export function dropShadowLayers(
   colorAlpha = 1,
 ): DropShadowLayers {
   const spread = s.spread ?? 0;
+  if (!(box.width + 2 * spread > 0 && box.height + 2 * spread > 0)) return { paths: [], alphas: [], alpha: 1 };
   // A corner past half a side draws as half of it, so it spreads as that too.
   const spreadR = spreadRadius(Math.max(0, Math.min(radius, box.width / 2, box.height / 2)), spread);
   const rect = (e: number): Path | null => {

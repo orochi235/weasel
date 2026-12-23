@@ -37,6 +37,13 @@ describe('dropShadowLayers', () => {
     expect(at(999)).toEqual(at(5));
   });
 
+  it.each([[20, 20], [20, 100], [100, 20]])('casts nothing from a %s by %s box its spread collapses, blurred or not', (width, height) => {
+    for (const blur of [0, 12]) {
+      const { paths, alphas } = dropShadowLayers({ x: 0, y: 0, width, height }, 4, { x: 0, y: 0, blur, spread: -12 });
+      expect([paths, alphas]).toEqual([[], []]);
+    }
+  });
+
   it('covers the interior of a small box fully when its inner layers shrink away', () => {
     const { alphas } = dropShadowLayers({ x: 0, y: 0, width: 4, height: 4 }, 0, { x: 0, y: 0, blur: 8 });
     expect(alphas.length).toBeLessThan(7);
