@@ -80,12 +80,18 @@ export function liveAxes<TPose>(
   };
 }
 
+interface Built<TPose> {
+  target: Target<TPose>;
+  /** Stops what moves it, leaving the committed pose as it stands, and takes its override off at once. */
+  drop(): void;
+}
+
 function build<TPose>(
   opts: PoseTargetOptions<TPose>,
   onRest?: () => void,
   /** Whether something else has written the committed pose since an animation last did. */
   overwritten?: () => boolean,
-): Target<TPose> | null {
+): Built<TPose> | null {
   const { overrides } = opts;
   const id = opts.id as NodeId;
   const axes = liveAxes(opts.descriptor, opts.get);
@@ -103,7 +109,11 @@ function build<TPose>(
     overrides.clear(id, entry);
     onRest?.();
   };
-  const target = createTarget<TPose>({
+  const drop = (): void => {
+    target.stop({ commit: false });
+    if (installed) rest();
+  };
+  const target: Target<TPose> = createTarget<TPose>({
     get: opts.get,
     set: opts.set,
     axes,
@@ -120,15 +130,13 @@ function build<TPose>(
       installed = true;
       if (overwritten && unwatch === null) {
         unwatch = overrides.subscribe(() => {
-          if (!target.active || !overwritten()) return;
-          target.stop({ commit: false });
-          if (installed) rest();
+          if (target.active && overwritten()) drop();
         });
       }
     },
     publish: publisherOf(overrides),
   });
-  return target;
+  return { target, drop };
 }
 
 /**
@@ -140,16 +148,20 @@ function build<TPose>(
  * {@link scenePoseTarget} keeps that one for a scene's nodes.
  */
 export function createPoseTarget<TPose>(opts: PoseTargetOptions<TPose>): Target<TPose> {
-  const target = build(opts);
-  if (!target) {
+  const built = build(opts);
+  if (!built) {
     throw new Error('createPoseTarget: this pose has no axes; give a descriptor whose `axes` maps it');
   }
-  return target;
+  return built.target;
+}
+
+/** One node's target, and the descriptor it was made with. */
+interface NodeTarget extends Built<unknown> {
+  descriptor: PoseDescriptor<unknown>;
 }
 
 interface SceneTargets {
-  /** Each node's target, and the descriptor it was made with. */
-  readonly targets: Map<string, { target: Target<unknown>; descriptor: PoseDescriptor<unknown> }>;
+  readonly targets: Map<string, NodeTarget>;
   /** The size at which the next lookup drops the targets of nodes deleted while at rest. */
   sweepAt: number;
 }
@@ -201,18 +213,18 @@ export function scenePoseTarget<TPose>(
   const nid = id as NodeId;
   const node = scene.get(nid);
   const was = made.get(id);
-  const held = was?.target as Target<TPose> | undefined;
   // A node keeps the descriptor its first target was made with, whatever a later call names.
   const by = (was?.descriptor as PoseDescriptor<TPose> | undefined)
     ?? descriptor ?? (RECT_POSE_DESCRIPTOR as unknown as PoseDescriptor<TPose>);
-  // A node removed mid-flight keeps its target until the flight rests; one removed at rest has none.
-  if (held?.active) return held;
   if (!node) {
-    if (held) made.delete(id);
+    // One removed mid-flight is kept in the table until the flight rests, for an undo that brings it back.
+    if (was && !was.target.active) made.delete(id);
     return undefined;
   }
-  // A pose that has changed shape at rest, a polygon given more points, needs axes made for it.
-  if (held && poseAxes(by, documentPose(scene, node))?.count === held.axisCount) return held;
+  if (was && poseAxes(by, documentPose(scene, node))?.count === was.target.axisCount) return was.target as Target<TPose>;
+  // A pose that has changed shape, a polygon given more points, needs axes made for it. What is
+  // still moving the old shape has been written over.
+  was?.drop();
   sweep(table, scene as PoseSource<unknown>);
   // A node removed mid-flight keeps answering with the last pose it had.
   let last = documentPose(scene, node);
@@ -220,16 +232,15 @@ export function scenePoseTarget<TPose>(
   let mine: TPose | undefined;
   /** While this target's own commit is being written. */
   let writing = false;
-  const cache = made;
-  let target: Target<TPose> | null = null;
-  target = build<TPose>({
+  let entry: NodeTarget | undefined;
+  const built = build<TPose>({
     id,
     descriptor: by,
     overrides: scene.overrides,
     get() {
       const n = scene.get(nid);
       if (n) last = documentPose(scene, n);
-      if (n && !target?.active) mine = n.pose;
+      if (n && !entry?.target.active) mine = n.pose;
       return last;
     },
     set(pose) {
@@ -245,13 +256,14 @@ export function scenePoseTarget<TPose>(
       mine = scene.get(nid)?.pose;
     },
   }, () => {
-    if (!scene.get(nid)) cache.delete(id);
+    if (!scene.get(nid) && made.get(id) === entry) made.delete(id);
   }, () => {
     if (writing) return false;
     const n = scene.get(nid);
     return !!n && mine !== undefined && !samePoseShallow(n.pose, mine);
   });
-  if (!target) return undefined;
-  made.set(id, { target: target as Target<unknown>, descriptor: by as PoseDescriptor<unknown> });
-  return target;
+  if (!built) return undefined;
+  entry = { ...built, descriptor: by } as unknown as NodeTarget;
+  made.set(id, entry);
+  return built.target;
 }
