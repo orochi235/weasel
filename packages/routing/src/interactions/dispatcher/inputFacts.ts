@@ -159,7 +159,8 @@ export function previewParams(
   };
 }
 
-const isRead = (item: CarriedItem): item is IngestItem => item.kind !== undefined;
+/** Whether `item` has contents: anything but what a drag still in flight reports as pending. */
+const isRead = (item: CarriedItem): item is IngestItem => !('pending' in item);
 
 /** The items a drop or a paste brings that have contents, which are all a run gets. */
 function readItems(event: InputEvent): { items?: readonly IngestItem[] } {
@@ -218,10 +219,11 @@ function carried(event: InputEvent): PreviewParamsOf<ImmediateParams> {
       return { ...landed(event), held: event.held === true };
     case 'carry':
       return { ...landed(event), carry: { type: event.type, value: event.value } };
+    // Every item, pending ones too, as a drop's preview is shown with; a run's params take only the read ones.
     case 'drop':
-      return { ...arrivalOf(event), ...at(event), clientX: event.clientX, clientY: event.clientY };
+      return { items: event.items, via: event.kind, ...at(event), clientX: event.clientX, clientY: event.clientY };
     case 'paste':
-      return { ...arrivalOf(event), ...at(event) };
+      return { items: event.items, via: event.kind, ...at(event) };
     case 'key':
       return event.repeat ? { repeat: true } : {};
     default:
