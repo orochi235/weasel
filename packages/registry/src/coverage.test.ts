@@ -95,6 +95,8 @@ describe('bagOf', () => {
     bag.get('glow');
     // @ts-expect-error — declared, and not as read.
     expect(bag.has('shadow')).toBe(false);
+    const numbered = bagOf(vocabulary({ 1: 'read' }), [['1', 'one']], (v) => v, new Warnings(), 'Not held');
+    expect(numbered.get('1')).toBe('one');
     expect([readsKey(KEYS, 'color'), readsKey(KEYS, 'shadow'), readsKey(KEYS, 'toString')]).toEqual([true, false, false]);
   });
 });

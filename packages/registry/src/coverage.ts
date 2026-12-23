@@ -121,8 +121,8 @@ export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(ru
   return { rules, silent, ...opts };
 }
 
-/** The keys `R` declares `'read'`. */
-export type ReadKey<R> = { [K in keyof R & string]: R[K] extends 'read' ? K : never }[keyof R & string];
+/** The keys `R` declares `'read'`, a numeric one as the string a file spells it. */
+export type ReadKey<R> = { [K in keyof R & (string | number)]: R[K] extends 'read' ? `${K}` : never }[keyof R & (string | number)];
 
 /** A bag readable by the keys `K` alone. One of more keys serves where fewer are asked for. */
 export interface KeyedBag<K extends string, V> {
