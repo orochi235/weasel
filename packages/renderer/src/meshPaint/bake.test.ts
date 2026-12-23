@@ -166,9 +166,9 @@ describe('bakeMesh', () => {
     const short = { ...squarePatch({ x: 1, y: 0, width: 1, height: 1 }), colors: ['red', 'red', 'red'] } as unknown as MeshPatch;
     const good = squarePatch({ x: 2, y: 0, width: 1, height: 1 });
     const baked = bakeMesh([bad, short, good], 'rgb', 30)!;
-    expect(baked.box).toEqual({ x: 0, y: 0, width: 3, height: 1 });
-    expect(texel(baked, 0.1, 0.5)[3]).toBe(0);
-    expect(texel(baked, 0.85, 0.5)[3]).toBe(255);
+    expect(baked.box).toEqual({ x: 2, y: 0, width: 1, height: 1 });
+    expect(texel(baked, 0.1, 0.5)[3]).toBe(255);
+    expect(baked.pixels).toEqual(bakeMesh([good], 'rgb', 30)!.pixels);
   });
 });
 
@@ -184,6 +184,11 @@ describe('bakeMesh alpha', () => {
 });
 
 describe('meshBounds over patches it cannot evaluate', () => {
+  it('leaves out a patch with a color that does not parse', () => {
+    const bad = squarePatch({ x: 1, y: 0, width: 9, height: 1 }, ['red', 'red', 'red', 'bogus-corner']);
+    expect(meshBounds([squarePatch(), bad])).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+
   it('bounds the valid patches alone', () => {
     const lost = { ...squarePatch({ x: 5, y: 0, width: 1, height: 1 }) };
     lost.points = lost.points.map((p) => ({ x: Number.NaN, y: p.y }));

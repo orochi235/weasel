@@ -43,14 +43,28 @@ export interface BakedMesh {
   box: MeshRect;
 }
 
-/** The union of every patch's bounds, or `null` when nothing is drawable. */
+type Rgba = readonly [number, number, number, number];
+
+/** `patch`'s corner colors, or `null` for a patch that is not drawn: one that cannot be evaluated, or with a
+ *  color that does not parse, which warns once. */
+function drawableColors(patch: MeshPatch): Rgba[] | null {
+  if (!isValidPatch(patch)) return null;
+  const corners = patch.colors.map((color) => tryParseColor(color));
+  const unread = patch.colors.find((_, i) => corners[i] === null);
+  if (unread === undefined) return corners as Rgba[];
+  warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
+  return null;
+}
+
+/** The union of the bounds of every patch that is drawn, or `null` when none is: a patch with a color that
+ *  does not parse is not. */
 export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
   for (const patch of patches) {
-    if (!isValidPatch(patch)) continue;
+    if (!drawableColors(patch)) continue;
     const b = patchBounds(patch);
     minX = Math.min(minX, b.x);
     minY = Math.min(minY, b.y);
@@ -60,8 +74,6 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
   if (!Number.isFinite(minX) || maxX <= minX || maxY <= minY) return null;
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
-
-type Rgba = readonly [number, number, number, number];
 
 /**
  * Corner colors blended at `(u, v)` in `space`, premultiplied as a gradient's
@@ -86,18 +98,6 @@ export function bakeMesh(
 ): BakedMesh | null {
   const box = meshBounds(patches);
   if (!box) return null;
-  const drawable = patches.flatMap((patch) => {
-    if (!isValidPatch(patch)) return [];
-    const corners = patch.colors.map((color) => tryParseColor(color));
-    const unread = patch.colors.find((_, i) => corners[i] === null);
-    if (unread !== undefined) {
-      warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
-      return [];
-    }
-    return [{ patch, rgba: corners as Rgba[] }];
-  });
-  if (drawable.length === 0) return null;
-
   const pixels = new Uint8ClampedArray(size * size * 4);
   const layer: PatchLayer = { pixels: new Uint8ClampedArray(size * size * 4), claims: new Uint8Array(size * size) };
   const claims = new Uint8Array(size * size);
@@ -112,7 +112,9 @@ export function bakeMesh(
     y: ((p.y - box.y) / box.height) * span + offset,
   });
 
-  for (const { patch, rgba } of drawable) {
+  for (const patch of patches) {
+    const rgba = drawableColors(patch);
+    if (!rgba) continue;
     for (let i = 0; i < grid; i++) {
       for (let j = 0; j < grid; j++) {
         const u0 = i / grid;
