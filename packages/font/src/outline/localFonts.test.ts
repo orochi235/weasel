@@ -255,6 +255,15 @@ describe('enableLocalFontOutlines', () => {
     expect(listFontOutlines().map((f) => f.family)).toEqual(['Impact']);
   });
 
+  it('matches a requested family in any case, and registers it under each spelling asked for', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Arial', 'Regular'), fontData('Arial', 'Bold')]));
+    const result = await enableLocalFontOutlines({ families: ['arial', 'ARIAL'] });
+    expect(result).toEqual({ families: ['arial', 'ARIAL'], faces: 4, kept: 0 });
+    expect(outlineCssSource('arial', 700, 'normal')).toMatchObject({ src: 'local("Arial-Bold")' });
+    expect(outlineCssSource('ARIAL', 400, 'normal')).toMatchObject({ src: 'local("Arial-Regular")' });
+    expect(outlineCssSource('Arial', 400, 'normal')).toBeNull();
+  });
+
   // "Helvetica Neue Condensed Bold" reduces to the same 700/normal slot as
   // "Helvetica Neue Bold", and only one of them can hold it. The plain face
   // has to win from either query order, or a condensed face paints at the

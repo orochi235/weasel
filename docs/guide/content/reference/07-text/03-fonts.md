@@ -282,7 +282,8 @@ API that hands one over is Local Font Access, which is Chromium-only and asks pe
 | `disableMachineFontOutlines()` | Drops the faces those calls registered that nothing has registered over since. |
 | `parseFontStyle(style)` | A `FontData.style` string ("Bold Italic", "Demi Bold", "W6") as `{ weight, style }`; anything unrecognized is 400 and `'normal'`. |
 
-`LocalFontOutlinesOptions` takes `families` (default: every installed family) and `replace` (default `false`:
+`LocalFontOutlinesOptions` takes `families` (default: every installed family), matched without regard to case and
+registered under the spelling given, and `replace` (default `false`:
 a face the app registered itself is kept). `LocalFontOutlinesResult` is `families` (sorted), `faces`, and
 `kept`. Each face registers a thunk that reads its file at first use, picks the member of a collection by
 PostScript name, and gives DOM text `local(<PostScript name>)`. A face of another width (Condensed, Expanded) is

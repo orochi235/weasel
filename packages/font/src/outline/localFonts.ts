@@ -129,8 +129,10 @@ function styleQualifiers(style: string): string[] {
 /** Options for `enableLocalFontOutlines`. */
 export interface LocalFontOutlinesOptions {
   /**
-   * Restrict registration to these families. Defaults to every installed
-   * family, which can be hundreds of registry entries.
+   * Restrict registration to these families, matched as CSS matches a family
+   * name, without regard to case, and registered under the spelling given.
+   * Defaults to every installed family, which can be hundreds of registry
+   * entries.
    */
   families?: readonly string[];
   /**
@@ -149,6 +151,47 @@ export interface LocalFontOutlinesResult {
   faces: number;
   /** Installed faces left unregistered because the app had registered that variant itself. */
   kept: number;
+}
+
+/**
+ * Which families to register an installed one under: every spelling of it in
+ * `families`, or its own where nothing narrows the request. The registry keys
+ * a family by its exact spelling, as the tiers beside it do.
+ */
+function spellingsOf(families: readonly string[] | undefined): (installed: string) => Iterable<string> {
+  if (!families) return (installed) => [installed];
+  const wanted = new Map<string, Set<string>>();
+  for (const family of families) {
+    const key = family.toLowerCase();
+    wanted.set(key, (wanted.get(key) ?? new Set()).add(family));
+  }
+  return (installed) => wanted.get(installed.toLowerCase()) ?? [];
+}
+
+/**
+ * The installed face for each (family, weight, style) slot, and the family to register it under.
+ *
+ * Several can land on one slot: "Avenir Next Demi Bold" and "Avenir Next Display Demi Bold" both reduce to
+ * 600/normal, and the least-qualified name takes it. A face of another width ("Helvetica Neue Condensed Black")
+ * takes none: the SDF tier asks CSS for a normal width, so text would change width across the outline threshold.
+ */
+function chooseFaces(
+  data: readonly LocalFontData[], families: readonly string[] | undefined,
+): Iterable<{ family: string; font: LocalFontData }> {
+  const spellings = spellingsOf(families);
+  const chosen = new Map<string, { family: string; font: LocalFontData; qualifiers: number }>();
+  for (const font of data) {
+    const words = styleQualifiers(font.style);
+    if (words.some((word) => STRETCHED.test(word))) continue;
+    const { weight, style } = parseFontStyle(font.style);
+    for (const family of spellings(font.family)) {
+      const key = `${family}|${weight}|${style}`;
+      const prev = chosen.get(key);
+      if (prev && prev.qualifiers <= words.length) continue;
+      chosen.set(key, { family, font, qualifiers: words.length });
+    }
+  }
+  return chosen.values();
 }
 
 /** The registrations this module made, which a later call may replace whatever `replace` says. */
@@ -194,35 +237,15 @@ export async function registerLocalFontOutlines(
     );
   }
 
-  const wanted = opts.families ? new Set(opts.families) : null;
   const data = await query.call(globalThis);
-
-  // Several installed faces can land on one (family, weight, style) slot —
-  // "Avenir Next Demi Bold" and "Avenir Next Display Demi Bold" both reduce to
-  // 600/normal. Pick the least-qualified name for each slot. A face of another
-  // width ("Helvetica Neue Condensed Black") takes none: the SDF tier asks CSS
-  // for a normal width, so text would change width across the outline threshold.
-  const chosen = new Map<string, { font: LocalFontData; qualifiers: number }>();
-  for (const font of data) {
-    if (wanted && !wanted.has(font.family)) continue;
-    const words = styleQualifiers(font.style);
-    if (words.some((word) => STRETCHED.test(word))) continue;
-    const { weight, style } = parseFontStyle(font.style);
-    const key = `${font.family}|${weight}|${style}`;
-    const qualifiers = words.length;
-    const prev = chosen.get(key);
-    if (prev && prev.qualifiers <= qualifiers) continue;
-    chosen.set(key, { font, qualifiers });
-  }
-
   const families = new Set<string>();
   const releases: (() => void)[] = [];
   let kept = 0;
   let faces = 0;
-  for (const { font } of chosen.values()) {
+  for (const { family, font } of chooseFaces(data, opts.families)) {
     const variant = parseFontStyle(font.style);
-    const existing = outlineCssSource(font.family, variant.weight, variant.style)?.registration;
-    families.add(font.family);
+    const existing = outlineCssSource(family, variant.weight, variant.style)?.registration;
+    families.add(family);
     if (existing && !registeredHere.has(existing) && !opts.replace) {
       kept++;
       continue;
@@ -232,7 +255,7 @@ export async function registerLocalFontOutlines(
       releases.push(retain(held));
       continue;
     }
-    const release = registerFontOutlines(font.family, variant, () => font.blob(), {
+    const release = registerFontOutlines(family, variant, () => font.blob(), {
       // The PostScript name is how a member is picked out of a `.ttc`
       // collection, which is what most macOS system families ship as.
       parser: createOpenTypeParser(font.postscriptName || undefined),
@@ -240,7 +263,7 @@ export async function registerLocalFontOutlines(
       // the collection file a second time.
       cssSrc: font.postscriptName ? `local(${cssString(font.postscriptName)})` : undefined,
     });
-    const registration = outlineCssSource(font.family, variant.weight, variant.style)!.registration;
+    const registration = outlineCssSource(family, variant.weight, variant.style)!.registration;
     registeredHere.add(registration);
     faces++;
     if (share) {
