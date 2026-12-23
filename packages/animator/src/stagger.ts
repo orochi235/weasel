@@ -151,7 +151,7 @@ class CompositeHandle implements AnimationHandle {
       if (this.ended()) return;
       const rate = this.supervisor.rate();
       if (rate === 0 || (!atEnd && rate < 0)) {
-        this.pending.push(...due.slice(k));
+        this.pending = this.pending.concat(due.slice(k));
         break;
       }
       const p = due[k]!;
