@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pathToAnchors } from './anchors';
 import { polygonFromPoints } from './builder';
+import { cornerSpecAt, withCorner, type CornerSpec } from './cornerSpec';
+import { resolveCorners } from './corners';
 import { kneadPath } from './kneadPath';
 
 const square = () => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
@@ -71,5 +73,48 @@ describe('kneadPath', () => {
     expect(after.y - before.y).toBeCloseTo(4);
     expect(after.inHandle!.y - before.inHandle!.y).toBeCloseTo(4);
     expect(after.outHandle!.y - before.outHandle!.y).toBeCloseTo(4);
+  });
+
+  describe('on a path with corner specs', () => {
+    const ROUND: CornerSpec = { shape: 'round', radius: 10 };
+    const rounded = () => [0, 1, 2, 3].reduce((p, i) => withCorner(p, i, ROUND), square());
+    const cornersAt = (p: ReturnType<typeof square>) => anchors(p).filter((a) => a.corner).map((a) => [a.x, a.y]);
+    const far = [[100, 0], [100, 100], [0, 100]];
+    // The middle of the arc at (0, 0).
+    const onArc = 10 - 10 * Math.SQRT1_2;
+
+    it('answers the path itself when the brush covers only the sharp point a corner cuts off', () => {
+      const p = rounded();
+      expect(kneadPath(p, { center: { x: 0, y: 0 }, delta: { x: -5, y: -5 }, radius: 1 })).toBe(p);
+    });
+
+    it('pushes the rounded outline, leaving that corner as plain curves and the rest live', () => {
+      const out = kneadPath(rounded(), { center: { x: onArc, y: onArc }, delta: { x: -1, y: -1 }, radius: 2 });
+      expect(cornersAt(out)).toEqual(far);
+      expect(anchors(resolveCorners(out)).some((a) => Math.hypot(a.x - onArc + 1, a.y - onArc + 1) < 0.2)).toBe(true);
+    });
+
+    it('expands a corner however little the brush moves it', () => {
+      const out = kneadPath(rounded(), { center: { x: onArc, y: onArc }, delta: { x: 1e-4, y: 0 }, radius: 2 });
+      expect(cornersAt(out)).toEqual(far);
+    });
+
+    it('keeps every corner a stroke misses, dab after dab', () => {
+      let p = rounded();
+      for (let i = 0; i < 50; i++) p = kneadPath(p, { center: { x: 50, y: -i * 0.1 }, delta: { x: 0, y: -0.1 }, radius: 20 });
+      expect(cornersAt(p)).toEqual([[0, 0], ...far]);
+      expect(anchors(p).length).toBeGreaterThan(4);
+      p = kneadPath(p, { center: { x: onArc, y: onArc }, delta: { x: -1, y: -1 }, radius: 2 });
+      p = kneadPath(p, { center: { x: 50, y: 100 }, delta: { x: 0, y: 5 }, radius: 20 });
+      expect(cornersAt(p)).toEqual(far);
+    });
+
+    it('keeps a spec that cuts nothing on an anchor the brush misses', () => {
+      const line = polygonFromPoints([{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]);
+      const p = withCorner(withCorner(line, 1, ROUND), 2, ROUND);
+      const out = kneadPath(p, { center: { x: 100, y: 60 }, delta: { x: 5, y: 0 }, radius: 10 });
+      expect(cornerSpecAt(out, 1)).toEqual(ROUND);
+      expect(cornerSpecAt(out, 2)).toEqual(ROUND);
+    });
   });
 });

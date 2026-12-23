@@ -60,7 +60,8 @@ function nearestOnTrace(p: Point, t: CornerTrace): { distance: number; station: 
   return { distance, station };
 }
 
-function onTrace(p: Point, t: CornerTrace, tol: number): boolean {
+/** Whether `p` is within `tol` of the cut `t` draws. */
+export function onTrace(p: Point, t: CornerTrace, tol: number): boolean {
   return nearestOnTrace(p, t).distance <= tol;
 }
 
