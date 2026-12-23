@@ -45,7 +45,7 @@ describe('fitPointRun', () => {
   it('finds a longer prefix that fits past a shorter one that does not', () => {
     const out: PenAnchor[] = [];
     const pts = [0, 10, 0, 20, 0].map((x) => ({ x, y: 0 }));
-    fitPointRun(pts, unit(1, 0), unit(1, 0), 0.1, out, false);
+    fitPointRun(pts, unit(1, 0), unit(-1, 0), 0.1, out, false);
     expect(out.map((a) => a.x)).toEqual([0, 20, 0]);
   });
 });

@@ -39,7 +39,9 @@ export function packRun(pts: readonly Point[]): Float64Array {
  * Whether the cubic from `a` to `e` lies within `tol` of the polyline through
  * `run`, and every sample of `run` within `tol` of it. The samples hold the
  * run to the cubic; the other way holds the cubic to the run, which a cubic
- * bulging across a sparsely sampled flat fails. The cubic is flattened finely
+ * bulging across a sparsely sampled flat fails. A run may double back along
+ * the cubic, but one that laps a loop more times than the cubic does fails,
+ * since the two fill differently. The cubic is flattened finely
  * enough that its chords stay within a sixteenth of `tol` of it, and that
  * much is taken off the bound.
  */
@@ -52,7 +54,26 @@ export function cubicWithin(run: Float64Array, a: Point, cp1: Point, cp2: Point,
   if (bound <= 0) return false;
   const flat = new Float64Array(2 * (n + 1));
   flatten(a, cp1, cp2, e, flat);
-  return worstFromPolyline(run, flat, bound) <= bound && worstFromPolyline(flat, run, bound) <= bound;
+  return worstFromPolyline(run, flat, bound) <= bound && worstFromPolyline(flat, run, bound) <= bound && sweepAlike(run, flat, tol);
+}
+
+/** Whether two polylines between the same ends sweep signed areas as near as any two do that stay `tol` apart along
+ *  their whole length: the strip between them, `tol` wide and as long as their mean. */
+function sweepAlike(p: Float64Array, q: Float64Array, tol: number): boolean {
+  const [areaP, lengthP] = sweep(p), [areaQ, lengthQ] = sweep(q);
+  return Math.abs(areaP - areaQ) <= (tol * (lengthP + lengthQ)) / 2;
+}
+
+/** The signed area `line` sweeps about its first point, and its length. */
+function sweep(line: Float64Array): [area: number, length: number] {
+  const [ox, oy] = line;
+  let twice = 0, length = 0;
+  for (let i = 2; i < line.length; i += 2) {
+    const px = line[i - 2] - ox, py = line[i - 1] - oy, x = line[i] - ox, y = line[i + 1] - oy;
+    twice += px * y - py * x;
+    length += Math.hypot(x - px, y - py);
+  }
+  return [twice / 2, length];
 }
 
 /**
@@ -117,27 +138,26 @@ function flatten(a: Point, cp1: Point, cp2: Point, e: Point, out: Float64Array):
 
 /**
  * The farthest any interior point of `from` lies from the polyline through
- * `to`, both interleaved `x, y` and running the same way; it stops early,
- * with a figure above `bound`, once one is farther than that. Each point
- * looks forward from where the last one landed. Unevenly spaced samples
- * can skip any number of edges, so every edge after it is in reach; a block
- * of edges whose bounding box lies no nearer than the best so far is passed.
+ * `to`, both interleaved `x, y`; it stops early, with a figure above `bound`,
+ * once one is farther than that. Each point starts at the block of edges where
+ * the last one landed, then passes any block whose bounding box lies no nearer
+ * than the best so far.
  */
 function worstFromPolyline(from: Float64Array, to: Float64Array, bound: number): number {
   const edges = to.length / 2 - 1;
   const boxes = edgeBlockBoxes(to, edges);
   const limit = bound * bound;
+  const blocks = boxes.length / 4;
   let hint = 0, worst = 0;
   for (let i = 2; i < from.length - 2; i += 2) {
     const px = from[i], py = from[i + 1];
     let near = Infinity, at = hint;
-    for (let j = hint; j < edges;) {
-      const block = (j / BLOCK) | 0;
-      const end = Math.min(edges, (block + 1) * BLOCK);
-      if (boxDistance2(px, py, boxes, block) >= near) { j = end; continue; }
-      for (; j < end; j++) {
+    for (let k = -1; k < blocks; k++) {
+      const block = k < 0 ? hint : k;
+      if (k === hint || boxDistance2(px, py, boxes, block) >= near) continue;
+      for (let j = block * BLOCK, end = Math.min(edges, j + BLOCK); j < end; j++) {
         const d = pointSegmentDistance2(px, py, to[2 * j], to[2 * j + 1], to[2 * j + 2], to[2 * j + 3]);
-        if (d < near) { near = d; at = j; }
+        if (d < near) { near = d; at = block; }
       }
     }
     hint = at;
