@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { DataGrid } from './DataGrid';
+import { DataGrid, type DataGridProps } from './DataGrid';
 
 interface Row { id: string; name: string }
 const ROWS: Row[] = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }];
@@ -37,6 +37,53 @@ describe('DataGridRow activation', () => {
     fireEvent.keyDown(row, { key: ' ', repeat: true });
     fireEvent.keyDown(row, { key: 'Enter', repeat: true });
     expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DataGridRow under pressExpands', () => {
+  const grid = (props: Partial<DataGridProps<Row>> = {}) => {
+    const onExpandedChange = vi.fn();
+    render(
+      <DataGrid<Row>
+        rows={[...ROWS, { id: 'c', name: 'Gamma' }]} columns={[{ id: 'name', header: 'Name' }]} pressExpands
+        renderDetail={(r) => <span>detail {r.name}</span>} rowExpandable={(r) => r.id !== 'b'}
+        onExpandedChange={onExpandedChange} {...props}
+      />,
+    );
+    return onExpandedChange;
+  };
+  const rowOf = (name: string) => screen.getByText(name).closest('tr')!;
+
+  it("toggles a row from a press or a key as its disclosure does, leaving the others open", () => {
+    const onExpandedChange = grid();
+    const disclosure = () => rowOf('Gamma').querySelector('button')!;
+    fireEvent.click(rowOf('Alpha'));
+    fireEvent.click(rowOf('Gamma'));
+    expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['a', 'c']));
+    fireEvent.click(disclosure());
+    expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['a']));
+    fireEvent.keyDown(rowOf('Gamma'), { key: 'Enter' });
+    expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['a', 'c']));
+    expect(onExpandedChange).toHaveBeenCalledTimes(4);
+  });
+
+  it('gives a row with nothing to expand no focus, and leaves its keys to the page', () => {
+    grid();
+    expect(rowOf('Alpha')).toHaveAttribute('tabindex', '0');
+    expect(rowOf('Beta')).not.toHaveAttribute('tabindex');
+    // fireEvent answers false for a default-prevented event.
+    expect(fireEvent.keyDown(rowOf('Beta'), { key: ' ' })).toBe(true);
+    expect(fireEvent.keyDown(rowOf('Beta'), { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(rowOf('Alpha'), { key: ' ' })).toBe(false);
+  });
+
+  it('still activates every row when onRowClick is given too', () => {
+    const onRowClick = vi.fn();
+    const onExpandedChange = grid({ onRowClick });
+    fireEvent.click(rowOf('Alpha'));
+    fireEvent.click(rowOf('Beta'));
+    expect(onRowClick.mock.calls.map(([r]) => (r as Row).id)).toEqual(['a', 'b']);
+    expect(onExpandedChange).toHaveBeenCalledTimes(1);
   });
 });
 

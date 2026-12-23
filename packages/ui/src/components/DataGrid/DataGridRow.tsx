@@ -51,15 +51,17 @@ interface DataGridRowProps<Row> {
   dragRefused?: string;
   rowLabel?: (row: Row) => string;
   rowClassName?: (row: Row) => string | undefined;
-  /** Rows take focus and activate; `onRowClick` is absent while held. */
-  activates: boolean;
+  /** The grid has an `onRowClick`, so every row takes focus and activates; the callback itself is absent while held. */
+  clickable: boolean;
+  /** Pressing a row that offers the disclosure toggles it. */
+  pressExpands: boolean;
   onRowClick?: (row: Row) => void;
   detail?: RowDetail<Row>;
 }
 
 /** One data row of a grid, with its drag handle and disclosure cells where the grid has them, and the detail row under it while expanded. */
 export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<Row>) {
-  const { row, index: i, columns, colCount, hold, drag, activates, onRowClick, detail } = props;
+  const { row, index: i, columns, colCount, hold, drag, onRowClick, detail } = props;
   const isDragging = drag?.state.draggedIds?.includes(row.id) ?? false;
   const side = drag ? dropSide(drag.state.targetIndex, i, props.rowCount) : null;
   const content = detail && (detail.expandable === undefined || (detail.expandable && detail.expanded)) ? detail.render(row) : null;
@@ -68,6 +70,12 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const expandable = detail?.expandable ?? draws;
   const isExpanded = expandable && !!detail?.expanded;
   const hasDetail = isExpanded && draws;
+  const pressToggles = props.pressExpands && expandable;
+  const activates = props.clickable || pressToggles;
+  const press = hold.disabled || !activates ? undefined : () => {
+    if (pressToggles) detail?.onToggle();
+    onRowClick?.(row);
+  };
   // A row lands after its own detail row, so a drop past the last row is drawn under that.
   const dropAfter = side === 'after' && s.dropAfter;
   const rowCls = [
@@ -84,11 +92,11 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         data-expanded={isExpanded || undefined}
         tabIndex={activates ? (hold.access.reachable ? 0 : -1) : undefined}
         {...(activates ? hold.focus : {})}
-        onClick={onRowClick ? (e) => { if (!fromControl(e)) onRowClick(row); } : undefined}
-        onKeyDown={onRowClick ? (e) => {
+        onClick={press ? (e) => { if (!fromControl(e)) press(); } : undefined}
+        onKeyDown={press ? (e) => {
           if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
           e.preventDefault();
-          if (!e.repeat) onRowClick(row);
+          if (!e.repeat) press();
         } : undefined}
       >
         {drag && (
