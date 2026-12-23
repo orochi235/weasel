@@ -193,8 +193,9 @@ class Writer {
 
   private list({ iterator, paired, size }: Entries, level: number): SerializedValue[] {
     const out: SerializedValue[] = [];
-    let step = iterator.next();
-    for (; !step.done && out.length < this.items; step = iterator.next()) {
+    while (out.length < this.items) {
+      const step = iterator.next();
+      if (step.done) return out;
       if (!paired) out.push(this.walk(step.value, level + 1));
       else if (level + 1 >= this.depth) out.push(tagged({ $type: 'depth' }));
       else {
@@ -202,7 +203,10 @@ class Writer {
         out.push([this.walk(key, level + 2), this.walk(value, level + 2)]);
       }
     }
-    if (!step.done) out.push(tagged(size === undefined ? { $type: 'more' } : { $type: 'more', count: size - this.items }));
+    // Only a collection of unknown size has to be read past the limit to tell whether it holds more.
+    if (size === undefined) {
+      if (!iterator.next().done) out.push(tagged({ $type: 'more' }));
+    } else if (size > this.items) out.push(tagged({ $type: 'more', count: size - this.items }));
     return out;
   }
 

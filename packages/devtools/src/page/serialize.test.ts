@@ -158,7 +158,7 @@ describe('serialize', () => {
     } finally {
       for (const spy of spies) spy.mockRestore();
     }
-    expect(pulled).toBeLessThanOrEqual(6);
+    expect(pulled).toBe(4);
   });
 
   it('writes an invalid date rather than throwing on it', () => {
