@@ -247,7 +247,7 @@ export type {
   EdgeStyle,
   NodeStyle,
 } from './fromData';
-export { diagramMarkOf, markShape, registerMarkShape, type MarkShapeOptions } from './marks';
+export { DIAGRAM_MARK, MARK_DERIVE_POSE, diagramMarkOf, markDerivePose, markShape, registerMarkShape, type MarkShapeOptions } from './marks';
 export type { DataMark, DiagramMark } from './marks';
 export { force, createForceRelaxation } from './force';
 export { force3, type Layout3Result } from './force3';
