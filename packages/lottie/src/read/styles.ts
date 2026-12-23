@@ -38,27 +38,31 @@ const JOINS = { 1: 'miter', 2: 'round', 3: 'bevel' } as const;
 const rgb = (v: number[]): [number, number, number, number] => [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, 1];
 const hex = (v: number[]): string => rgbaToHex(rgb(v.map((n) => Math.min(1, Math.max(0, n)))));
 
-/** The values of `stops` (each `[offset, ...values]`) at `at`, straight between them and held past the ends. */
-function stopAt(stops: number[][], at: number): number[] {
-  const after = stops.findIndex((e) => e[0] >= at);
-  if (after === 0) return stops[0].slice(1);
-  if (after < 0) return stops[stops.length - 1].slice(1);
-  const [a, b] = [stops[after - 1], stops[after]];
+/** The values of `stops` (each `[offset, ...values]`) at `at`, straight between them and held past the ends: those
+ *  arriving there from before, and those leaving it, which differ where several stops share the offset. */
+function stopAt(stops: number[][], at: number): [arriving: number[], leaving: number[]] {
+  const here = stops.filter((e) => e[0] === at);
+  if (here.length > 0) return [here[0].slice(1), here[here.length - 1].slice(1)];
+  const after = stops.findIndex((e) => e[0] > at);
+  const [a, b] = [stops[after < 0 ? stops.length - 1 : Math.max(0, after - 1)], stops[after < 0 ? stops.length - 1 : after]];
   const u = b[0] === a[0] ? 0 : (at - a[0]) / (b[0] - a[0]);
-  return a.slice(1).map((x, k) => lerp(x, b[k + 1], u));
+  const between = a.slice(1).map((x, k) => lerp(x, b[k + 1], u));
+  return [between, between];
 }
 
-/** Each stop of a gradient's flat `k`: `count` color stops of offset, r, g, b, then opacity stops of offset, alpha. */
+/** Each stop of a gradient's flat `k`: `count` color stops of offset, r, g, b, then opacity stops of offset, alpha.
+ *  An offset where the color or the opacity jumps gives two. */
 function stopsOf(flat: number[], count: number): GradStop[] {
   const colors = Array.from({ length: count }, (_, n) => flat.slice(n * 4, n * 4 + 4));
   if (colors.length === 0) return [];
   const rest = flat.slice(count * 4);
   const alphas = Array.from({ length: Math.floor(rest.length / 2) }, (_, n) => rest.slice(n * 2, n * 2 + 2));
   const offsets = [...new Set([...colors, ...alphas].map((e) => e[0]))].sort((a, b) => a - b);
-  return offsets.map((at) => {
-    const [r, g, b] = stopAt(colors, at);
-    const a = alphas.length ? stopAt(alphas, at)[0] : 1;
-    return { offset: at, color: rgbaToHex([r, g, b, Math.min(1, Math.max(0, a))]) };
+  return offsets.flatMap((offset) => {
+    const color = stopAt(colors, offset);
+    const alpha = alphas.length ? stopAt(alphas, offset) : [[1], [1]];
+    const [arriving, leaving] = color.map(([r, g, b], side) => rgbaToHex([r, g, b, Math.min(1, Math.max(0, alpha[side][0]))]));
+    return arriving === leaving ? [{ offset, color: arriving }] : [{ offset, color: arriving }, { offset, color: leaving }];
   });
 }
 

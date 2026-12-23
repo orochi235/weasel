@@ -16,6 +16,10 @@ const anim = (shapes: object[], ks: object = {}) => ({ fr: 100, ip: 0, op: 100, 
 
 const leaves = (nodes: readonly SvgNode[]): SvgPathNode[] =>
   nodes.flatMap((n) => (n.kind === 'group' ? leaves(n.children) : n.kind === 'path' ? [n] : []));
+const stopsOf = (k: number[], p: number) => {
+  const [{ fill }] = leaves(readLottie(anim([RECT, { ...BLEND, g: { p, k: still(k) } }])).nodes);
+  return fill.kind === 'gradient' && 'stops' in fill.paint ? fill.paint.stops : [];
+};
 
 type Shown = { fill?: { paint: { color?: string; opacity?: number } }; stroke?: { width: number; paint: { opacity?: number } } };
 /** What each leaf shows at `ms`, in the order drawn. */
@@ -26,6 +30,15 @@ function shownAt(json: object, ms: number): Shown[] {
   played.dispose();
   return out;
 }
+
+describe('a gradient\'s stops', () => {
+  it('keep a hard edge in color and in opacity, each beside the other smooth', () => {
+    const hard = [0, 1, 0, 0, 0.5, 1, 0, 0, 0.5, 0, 0, 1, 1, 0, 0, 1];
+    expect(stopsOf(hard, 4).map((s) => [s.offset, s.color])).toEqual([[0, '#ff0000'], [0.5, '#ff0000'], [0.5, '#0000ff'], [1, '#0000ff']]);
+    const faded = stopsOf([0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0.5, 1, 0.5, 0, 1, 0], 2);
+    expect(faded.map((s) => [s.offset, s.color])).toEqual([[0, '#ff0000'], [0.5, '#ff0000'], [0.5, '#ff000000'], [1, '#ff000000']]);
+  });
+});
 
 describe('a paint of an enclosing group', () => {
   it('keeps its gradient and its stroke\'s lengths in that group\'s coordinates', () => {
