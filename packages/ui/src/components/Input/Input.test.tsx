@@ -94,6 +94,16 @@ describe('Input', () => {
     expect(input).toHaveFocus();
   });
 
+  it('leaves focus where it was on a press in the frame that opens the context menu', () => {
+    render(<><Input label="First" /><Input label="Second" /></>);
+    const first = screen.getByLabelText('First');
+    first.focus();
+    const frame = screen.getByLabelText('Second').parentElement!;
+    fireEvent.pointerDown(frame, { button: 2 });
+    fireEvent.pointerDown(frame, { button: 1 });
+    expect(first).toHaveFocus();
+  });
+
   it('draws no adornment slot for an adornment that renders nothing', () => {
     const show = false;
     const { container } = render(
