@@ -3,7 +3,7 @@
  * each edge carrying the hops it makes over the edges before it. The hops
  * derive from the specs, so they live there and are never reported back.
  */
-import type { RectPose } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { drawnEdgeRouter } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
@@ -12,13 +12,20 @@ import { edgeHops } from './crossings';
 import { withHopsData } from './sceneEdges';
 import { specDeps, specWorldPoses } from '../specWorld';
 
+/** How {@link createSpecHops} reads its specs: the composition their poses are stored under, which must be the one
+ *  `diagramScene` was given. Default {@link RIGID_POSE_COMPOSITION}, as there. */
+export interface SpecHopsOptions {
+  composition?: PoseComposition<RectPose>;
+}
+
 /** A function from specs to the same specs with every edge's hops of radius
  *  `r`, edges hopping those earlier in the list. An edge split across pages,
  *  or hidden itself or by a spec it sits in, takes no part. */
-export function createSpecHops(r: number): (specs: readonly DiagramSpec[]) => DiagramSpec[] {
+export function createSpecHops(r: number, options: SpecHopsOptions = {}): (specs: readonly DiagramSpec[]) => DiagramSpec[] {
+  const { composition = RIGID_POSE_COMPOSITION } = options;
   const route = drawnEdgeRouter<RectPose>();
   return (specs) => {
-    const dep = specDeps(specs, specWorldPoses(specs));
+    const dep = specDeps(specs, specWorldPoses(specs, composition));
     const byId = new Map(specs.map((spec) => [spec.id as string, spec]));
     const hidden = (spec: DiagramSpec): boolean => {
       for (let at: DiagramSpec | undefined = spec, n = 0; at !== undefined && n <= specs.length; at = byId.get(at.parent as string), n++) {

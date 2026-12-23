@@ -233,7 +233,7 @@ entry, and returns `{ router, follower, dispose }`; the `follower` reroutes near
 connectors the later in render order hops, only proper crossings count, none within `2r` of an end or `r` of a bend,
 and hops nearer than `2r` merge. `withHops(route, hops)` draws them as half circles, dropping a stale one.
 `installHops` and `useHops` run the edit pass, `hopFollower` hides hops during a drag,
-`createToggleHopsAction` (`TOGGLE_HOPS_ACTION_ID`) writes the document value as one entry, and `createSpecHops(r)`
+`createToggleHopsAction` (`TOGGLE_HOPS_ACTION_ID`) writes the document value as one entry, and `createSpecHops(r, { composition? })`
 does it for specs. `DIAGRAM_PASS_ORDER` runs the passes off-page (100), avoid (200), labels (300), hops (400).
 
 ## Labels
@@ -260,7 +260,7 @@ a label on a double-click of an edge, and `createDiagramLabelsContribution` carr
 along its route or across the line: area over shapes ×1000, over placed labels ×100, routes covered ×10, plus
 distance moved. It answers `LabelPlacements`, `null` for a label whose preference is best. Options: `gap` (2),
 `tries` each way (4), `spacing` beyond the label's width (8). `installLabelPlacement` and `useLabelPlacement` run it as
-an edit pass after routing; labels hold still during a drag. `createSpecLabelPlacer` does it for specs.
+an edit pass after routing; labels hold still during a drag. `createSpecLabelPlacer({ composition?, ...opts })` does it for specs.
 
 ## Structure
 

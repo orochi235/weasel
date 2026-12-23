@@ -248,7 +248,7 @@ hopping over them draw without hops; the release puts them back.
 `diagram.toggleHops` (`TOGGLE_HOPS_ACTION_ID`, carried by `createDiagramWaypointsContribution`) toggles the
 value, at radius 5 (`DEFAULT_HOP_SIZE`). A data-backed `DiagramView` takes
 `hops={radius}`, applied after `router`; `createSpecHops` is that step on its
-own. `edgeHops`, which finds the hops over plain polylines, is in
+own, given the `composition` `diagramScene` was where that is not the default. `edgeHops`, which finds the hops over plain polylines, is in
 `@weasel-js/diagram/layout`.
 
 ### Edge labels
@@ -302,7 +302,7 @@ useLabelPlacement(scene);
 
 A data-backed `DiagramView` takes `labels="dodge"`, placed after any
 `router`, and never reports a placement; `createSpecLabelPlacer` is that step
-on its own. The arithmetic, `placeLabels`, reads plain boxes and routes and is
+on its own, given `composition` likewise. The arithmetic, `placeLabels`, reads plain boxes and routes and is
 in `@weasel-js/diagram/layout`.
 
 ### Connectors between pages

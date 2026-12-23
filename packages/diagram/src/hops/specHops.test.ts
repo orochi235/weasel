@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RectPose } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { edgeDerivePath } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { diagramScene, edgeIdOf, type DiagramData, type DiagramSpec } from '../fromData';
@@ -34,6 +34,16 @@ describe('createSpecHops', () => {
       containers: [{ id: 'k', role: 'container', label: 'K', members: ['c', 'd'], box: { x: 180, y: -180, width: 140, height: 380 }, pinned: true }],
     };
     const specs = createSpecHops(6)(diagramScene(data, { layout: 'none' }));
+    expect(edgeOf(specs, CD).hops).toEqual([{ at: { x: 250, y: 20 }, over: [AB], r: 6 }]);
+  });
+
+  it('reads an end inside a container under the composition it is given', () => {
+    const composition = IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose>;
+    const data: DiagramData = {
+      ...DATA,
+      containers: [{ id: 'k', role: 'container', label: 'K', members: ['c', 'd'], box: { x: 180, y: -180, width: 140, height: 380 }, pinned: true }],
+    };
+    const specs = createSpecHops(6, { composition })(diagramScene(data, { layout: 'none', composition }));
     expect(edgeOf(specs, CD).hops).toEqual([{ at: { x: 250, y: 20 }, over: [AB], r: 6 }]);
   });
 
