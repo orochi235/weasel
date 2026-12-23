@@ -18,6 +18,17 @@ describe('getOwn', () => {
     expect(getOwn(Object.create(null) as Record<string, number>, 'toString')).toBeUndefined();
   });
 
+  it('takes an interface that indexes only strings, and a symbol key where the record types one', () => {
+    interface ByName { readonly [name: string]: number }
+    const byName: ByName = { a: 1 };
+    expect(getOwn(byName, 'a')).toBe(1);
+    const tag = Symbol('tag');
+    // @ts-expect-error a string-indexed record says nothing about what a symbol key holds
+    getOwn(byName, tag);
+    const tagged: Record<PropertyKey, number> = { [tag]: 2 };
+    expect(getOwn(tagged, tag)).toBe(2);
+  });
+
   it('reads nothing from no record', () => {
     expect(getOwn(undefined, 'a')).toBeUndefined();
     expect(getOwn(null, 'a')).toBeUndefined();

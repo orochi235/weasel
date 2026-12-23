@@ -13,7 +13,7 @@ export { deepEqual, type DeepEqualOptions } from './deepEqual';
 export { sameList } from './sameList';
 export { appendAll } from './appendAll';
 export { setOwn } from './setOwn';
-export { getOwn, hasOwnKey } from './getOwn';
+export { getOwn, hasOwnKey, type NumericKey } from './getOwn';
 export { freshId, type FreshIdOptions } from './freshId';
 export { compositeKey, type KeyPart } from './compositeKey';
 export type {

@@ -1,11 +1,14 @@
 /** `record[key]` when `record` holds `key` itself, else `undefined`, as it is for no record at all: a key read from
  *  outside may name an `Object.prototype` member (`constructor`, `toString`), which a bare read finds on the
  *  prototype. */
+export function getOwn<V>(record: Readonly<Record<string, V>> | null | undefined, key: string): V | undefined;
+export function getOwn<V>(record: Readonly<Record<PropertyKey, V>> | null | undefined, key: PropertyKey): V | undefined;
 export function getOwn<V>(record: Readonly<Record<PropertyKey, V>> | null | undefined, key: PropertyKey): V | undefined {
   return record != null && Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-type NumericKey<K> =
+/** The numbers that name the string keys in `K`: `0` for `'0'`, and none for `'01'`, which no number spells. */
+export type NumericKey<K> =
   K extends string
     ? string extends K ? number
       : K extends 'NaN' | 'Infinity' | '-Infinity' ? number
