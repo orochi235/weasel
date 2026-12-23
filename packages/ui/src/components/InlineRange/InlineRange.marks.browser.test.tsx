@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import type { CSSProperties } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 
 // The background's layers are resolved CSS, which jsdom does not compute.
@@ -9,6 +10,15 @@ import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 afterEach(cleanup);
 
 const layers = (el: Element) => getComputedStyle(el).backgroundImage.match(/linear-gradient/g)?.length ?? 0;
+
+async function pixels(el: Element): Promise<ImageData> {
+  const img = new Image();
+  img.src = `data:image/png;base64,${await page.screenshot({ element: el, save: false })}`;
+  await img.decode();
+  const ctx = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, img.width, img.height);
+}
 
 describe('InlineRange marks', () => {
   test('sit on top of the filled track rather than replacing it', () => {
@@ -42,21 +52,20 @@ describe('InlineRange marks', () => {
     expect(paint('rtl', 'ltr')).toEqual(ltr);
   });
 
-  // `getComputedStyle` answers for a native range's track with the input's own style, so this reads the rules Chromium
-  // parsed for the track, and what the input resolves them from.
-  test('on an unfilled track are drawn on the track as well, above its paint and its full height', () => {
-    const { container } = render(
-      <InlineRange aria-label="Width" value={40} fill={false} marks={[0.5]} style={{ '--wzl-range-track-bg': 'rgb(0, 0, 255)' } as CSSProperties} onChange={() => {}} />,
-    );
-    const el = container.querySelector('input')!;
-    const track = [...document.styleSheets]
-      .flatMap((sheet) => [...sheet.cssRules])
-      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.endsWith('::-webkit-slider-runnable-track'))
-      .filter((rule) => el.matches(rule.selectorText.slice(0, -'::-webkit-slider-runnable-track'.length)))
-      .map((rule) => rule.style.getPropertyValue('background'))
-      .filter((value) => value !== '');
-    expect(track.at(-1)).toMatch(/^var\(--wzl-range-stop-marks\), var\(\s*--wzl-range-track-bg/);
-    expect(getComputedStyle(el).getPropertyValue('--wzl-range-track-stop-size').trim()).toBe('1px 100%');
+  // Read from the pixels: `getComputedStyle` answers for a native range's track with the input's own style, and a rule
+  // whose longhands follow a `background` holding `var()` reads back as empty.
+  test('on an unfilled track are drawn on the track as well, above its paint and its full height', async () => {
+    const paint = { width: 200, '--wzl-range-track-bg': 'rgb(0, 0, 255)', '--wzl-range-mark': 'rgb(255, 0, 0)' } as CSSProperties;
+    const { container } = render(<InlineRange aria-label="Width" value={90} fill={false} marks={[0.3]} style={paint} onChange={() => {}} />);
+    const { data, width, height } = await pixels(container.querySelector('input')!);
+    const at = (x: number, y: number) => data.subarray((y * width + x) * 4, (y * width + x) * 4 + 3);
+    const blue = ([r, , b]: Uint8ClampedArray) => b! > 200 && r! < 50;
+    const red = ([r, , b]: Uint8ClampedArray) => r! > 200 && b! < 50;
+    const columns = Array.from({ length: width }, (_, x) => x);
+    // The rows the track covers, read past the mark and well short of the thumb.
+    const track = Array.from({ length: height }, (_, y) => y).filter((y) => blue(at(Math.round(width * 0.55), y)));
+    expect(track.length).toBeGreaterThan(0);
+    expect(track.filter((y) => !columns.some((x) => red(at(x, y))))).toEqual([]);
   });
 
   test('measure the fill over the content box, where the thumb travels', () => {
