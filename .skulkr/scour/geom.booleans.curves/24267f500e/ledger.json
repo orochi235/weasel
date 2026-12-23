@@ -60,6 +60,28 @@
    "at": "2026-12-20T05:35:45.055Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4149937,
+   "minutes": 1.5808166666666665,
+   "at": "2026-12-22T22:12:26.102Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3567244,
+   "minutes": 1.2926,
+   "at": "2026-12-22T22:13:44.972Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -144,13 +166,17 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     5,
+     6
     ]
    },
    "fix": [
@@ -195,16 +221,21 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    4
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     4
+     4,
+     5,
+     6
     ]
    },
    "fix": [
-    "packages/geom/src/booleans/curveEdges.ts"
+    "packages/geom/src/booleans/curveEdges.ts",
+    "packages/geom/src/booleans/curveBoolean.ts"
    ]
   },
   {
@@ -219,12 +250,14 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     6
     ]
    },
    "fix": [
@@ -268,11 +301,77 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Converting a multipolygon whose polygons overlap to a path can erase the overlapping area",
+   "where": "packages/geom/src/booleans/adapter.ts:298 (multiPolygonToPathAbout)",
+   "severity": "medium",
+   "scenario": "Pass two closed square shells to the exported multiPolygonToPath, one tracing (0,0), (10,0), (10,10), (0,10) and the other tracing (5,0), (5,10), (15,10), (15,0). Both are ordinary polygon-clipping input rings, whose polygon coverage is unioned. The converter preserves both shell directions and writes one nonzero path. Its winding in the overlapping strip is zero, leaving a hole through the combined fill.",
+   "size": "function",
+   "cause": "each polygon's shell keeps its input winding",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A cubic that crosses at a stationary point is mistaken for a touch by the snip tool, so the crossing is missed",
+   "where": "packages/geom/src/booleans/contourSegments.ts:127 (signChanges)",
+   "severity": "low",
+   "scenario": "Snip the open cubic M0,-27 C0.25,9 0.75,-3 1,1 along the segment (0,0)–(1,0). Its y coordinate is (4t−3)^3, so the cut should return two runs at t=0.75. The derivative has a repeated zero there and the neighboring intervals with a zero endpoint are skipped. The fallback evaluates the Bernstein sum at t=0.75±0.0000001, where cancellation makes both computed values positive. No crossing is emitted and snipPathByPolyline returns null.",
+   "size": "function",
+   "cause": "signs at a stationary root are inferred from cancellation-prone fixed-offset samples",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Nearby parallel edges are merged across an empty gap",
+   "where": "packages/geom/src/booleans/curveOverlap.ts:42 (sharedStretch)",
+   "severity": "medium",
+   "scenario": "Union the rectangles [0,10] × [0,10] and [10.005,20.005] × [0,10] with a disjoint curved operand near x=100000. The combined extent makes snap about 0.1 and the classification probe about 0.01. The facing sides pass the overlap samples and are merged. At the merged side, each probe lands inside one rectangle, so classification accepts the merge and union deletes both facing boundaries. The output fills the gap and joins two originally separate components.",
+   "fix": [
+    "packages/geom/src/booleans/curveBoolean.ts",
+    "packages/geom/src/booleans/curveEdges.ts",
+    "packages/geom/src/booleans/curveClassify.ts"
+   ],
+   "size": "design",
+   "cause": "shared-edge detection and side probes both span the real gap",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
     ]
    }
   }
@@ -297,13 +396,20 @@
   "lines": 4155
  },
  "firstArea": "geom.booleans_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
  "fixMoves": [
   {
    "run": 681,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "89cc8547d2873003568d097714143c77af8cafc6",
+   "changed": true
+  },
+  {
+   "run": 818,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
    "changed": true
   }
  ],
@@ -313,7 +419,24 @@
    "from": "89cc8547d2873003568d097714143c77af8cafc6",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 1
+  },
+  {
+   "after": 4,
+   "from": "dcfd8d45053d5cf21ac511d446fc6d6a456deb0c",
+   "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "kept": 1
   }
  ],
- "lines": 2071
+ "lines": 2071,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "to": "8cd53a9a08a073c17b4d88df2c3c30b9ccc6a1b3",
+   "changed": false
+  }
+ ]
 }
