@@ -107,8 +107,11 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
     pushTo(leaves, known(n.cluster), leafOf(n, elkIdOf.get(n.id)!, named.get(n.id)));
   }
   const transposed = minimumTransposed(layoutOptions);
-  const inherited = inheritedOf(layoutOptions);
   const ordered = clusters.some((g) => g.ordered !== undefined);
+  // ELK fails reading model order from a compound node's own options under INCLUDE_CHILDREN, so the root's carry it
+  // for every ordered cluster there; laid out on its own, a cluster takes it from `inheritedOf` like any other option.
+  const rootOptions = ordered ? { ...MODEL_ORDER, ...layoutOptions } : layoutOptions;
+  const inherited = inheritedOf(rootOptions);
   const boxOf = (g: GraphCluster): ElkNode => {
     const children = [...clusters.filter((c) => parentOf.get(c.id) === g.id).map(boxOf), ...(leaves.get(g.id) ?? [])];
     if (g.ordered !== undefined) inOrder(children, g.ordered.map((id) => elkIdOf.get(id)));
@@ -137,8 +140,7 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
   if (ordered) for (const child of top) child.layoutOptions = { ...child.layoutOptions, ...FREE_ORDER };
   const root: ElkNode = {
     id: 'root',
-    // ELK fails reading model order from a compound node's own options, so the root's carry it for every ordered cluster.
-    layoutOptions: ordered ? { ...MODEL_ORDER, ...layoutOptions } : layoutOptions,
+    layoutOptions: rootOptions,
     children: top,
     edges: elkEdges,
   };
