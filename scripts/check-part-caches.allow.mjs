@@ -69,6 +69,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/renderer/src/paintedBounds.ts', 'the entry turns on the program registry\'s version and is replaced when it moves'],
   ['packages/renderer/src/rendererParts.ts', 'set by a separate register function and read without being made'],
   ['packages/renderer/src/textBounds.ts', 'set on each refill of a command, and read by its layers without being made'],
+  ['packages/renderer/src/textRuns.ts', 'set or deleted each time a list is resolved, and read without being made'],
   ['packages/renderer/src/testing/recorderCtx.ts', 'set from another function\'s argument and read without being made'],
   ['packages/renderer/src/testing/recordedVertices.ts', ['the upload and the draw of a recorded call, each set from the recorder\'s state when the call is made and read without being made', 2]],
   ['packages/svg/src/cascade.ts', 'replaced by the binding call and rebuilt when the media changes'],
