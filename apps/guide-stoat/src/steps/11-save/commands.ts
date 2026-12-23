@@ -7,7 +7,7 @@ import { icon } from '../../icons.gen';
 import { CANVAS, PAGE, type StoatLayer } from './Stoat';
 import type { StoatData } from './drawBox';
 import { canRecolor, recolor } from './edits';
-import { openFromFile, saveToFile } from './file';
+import { canSave, openFromFile, saveToFile } from './file';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -70,6 +70,7 @@ function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Act
       invoker: { timing: 'immediate', run: () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view) },
     }),
     defineAction({
+      enabled: () => canSave(scene),
       id: 'stoat.actualSize', label: '100%', icon: icon('ui:reset'),
       invoker: { timing: 'immediate', run: () => canvas?.setView(HOME_VIEW) },
     }),

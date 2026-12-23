@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1163 (2026-12-23): Stoat's Save during a color drag
+
+- 2026-12-23 (the fixer's call): Chapter 11's Save refuses while a journal is open, saying `Finish the color edit first`,
+  as `loadState` and `jumpToHistoryIndex` do. Committing the journal first was the alternative; it would end the user's
+  edit from another control. Core's `encodeSceneDocument` still writes a scene whose journal is open.
