@@ -156,6 +156,20 @@ describe('pinWarpMap', () => {
     close(unwarpPoint(map, map(p), map(p), 1e-9), p, 5);
   });
 
+  it('finds a point a map that flattens the plane onto a line sends to the target', () => {
+    const at = unwarpPoint(({ x }) => ({ x: 0, y: x }), { x: 0, y: 5 });
+    close(at, { x: 5, y: 5 }, 3);
+    // Onto a slanted line, where rounding leaves the Jacobian's determinant off zero.
+    const flatten = ({ x, y }: Point) => {
+      const t = 0.3 * x + 0.7 * y;
+      return { x: 3 + 0.6 * t, y: 1 - 0.8 * t };
+    };
+    const target = flatten({ x: 17, y: 40 });
+    const from = unwarpPoint(flatten, target);
+    close(flatten(from), target, 2);
+    expect(Math.hypot(from.x - target.x, from.y - target.y)).toBeLessThan(100);
+  });
+
   it('moves an outline point by the mean drag of the pins that snapped to it', () => {
     const pins = [
       { from: { x: -50, y: 50 }, to: { x: -50, y: 50 } },
