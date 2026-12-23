@@ -55,7 +55,7 @@ export const SCENE_NODE_COVERAGE: CoverageByKind<SceneNode<unknown, string, Rect
 const OF_PAGE = { lost: NODE_LOSSES.page } as const;
 /** What a page node and the page run hold that makes them pages, and what else either can. */
 export const PAGE_COVERAGE: Coverage<Pick<GroupNode<unknown, string, RectPose>, 'locked' | 'hidden' | 'units' | 'lod' | 'layout' | 'page' | 'pageRun'>> = {
-  page: 'kept', pageRun: 'kept', units: OF_PAGE, lod: OF_PAGE, layout: OF_PAGE, locked: { ...OF_PAGE, unless: (v) => !v }, hidden: { ...OF_PAGE, unless: (v) => !v },
+  page: 'kept', pageRun: 'kept', units: OF_PAGE, lod: OF_PAGE, layout: OF_PAGE, locked: { ...OF_PAGE, unless: (v) => !v }, hidden: 'warned',
 };
 
 /** A scene node's data by what draws it, as `documentSvgNodes` writes it. */
