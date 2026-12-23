@@ -8,7 +8,7 @@ import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { barReader } from '../PrefsBar/barValues';
 import { useBarLead } from '../Bar/barLeadHandle';
 import { useBarMenuResolver } from '../Bar/BarMenu';
-import { useRedrawOnWrite } from '../Bar/useRedrawOnWrite';
+import { useMenuWrites, useRedrawOnWrite } from '../Bar/useRedrawOnWrite';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import barStyles from '../Bar/Bar.module.css';
 import { useControlAccess, useDisabled } from '../Disabled';
@@ -84,6 +84,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const { anchor, target } = useMenuPortal();
   const lead = useBarLead(null);
 
+  const [writes, wrote] = useMenuWrites();
   const entriesOf = ({ group, key }: MenuTitle) => resolve(barMenuRoot(group, key), {
     values: read, valuesChanged: wrote, over: over ?? schema,
     ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
@@ -114,7 +115,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     focus.closed(key === undefined ? undefined : buttons.current.get(key));
   }, [openedNow, focus]);
 
-  const wrote = useRedrawOnWrite(values, () => {
+  useRedrawOnWrite(writes, values, () => {
     const title = opened?.menu ? menus.find((m) => m.key === opened.key) : undefined;
     if (!title) return;
     const entries = entriesOf(title);

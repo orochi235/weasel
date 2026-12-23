@@ -10,7 +10,7 @@ import f from '../Field/Field.module.css';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
-import { useRedrawOnWrite } from './useRedrawOnWrite';
+import { useMenuWrites, useRedrawOnWrite } from './useRedrawOnWrite';
 import { useRun } from '../Run';
 import { PopFace, popIconAttr } from './popFace';
 import { useControlAccess, useDisabled } from '../Disabled';
@@ -64,12 +64,13 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   // `defaultOpen` holds until the menu has opened once or the reader has touched it.
   const pending = useRef(defaultOpen === true);
 
-  const wrote = useRedrawOnWrite(values, () => { if (trigger.open) trigger.redraw(resolve()); });
+  const [writes, wrote] = useMenuWrites();
   const resolve = () => resolveMenu(schema, {
     values, valuesChanged: wrote,
     ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
     ...(over ? { over } : {}),
   });
+  useRedrawOnWrite(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
   // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
