@@ -5,13 +5,14 @@
  * path reads many times over. Lengths and points are exact, read from the
  * path's `pathLengthTable`, so a fraction lands where a stroke trim cuts.
  */
-import { segmentArc, tableInternals, type LengthTable, type SegmentArc } from '../along/lengthTable';
+import { segmentArc } from '../along/lengthTable';
 import { pathLengthTable } from '../along/pathTable';
 import { pointAtLength, pointOnSegmentOnly } from '../along/positions';
 import type { Path } from '../path';
-import { extractPolylines, type Polyline } from '../tessellate/polyline';
 import type { Point } from './cubicMath';
 import { lerp } from '../scalar';
+import { chordsOf, type Segment } from './pathMeasureChords';
+import { nearestOnArc } from './pathMeasureNearest';
 
 /** A point on a path and its heading there. */
 export interface PathStation {
@@ -76,24 +77,6 @@ export interface PathMeasure {
    * segment wins. The tangent is the heading of the segment holding it.
    */
   nearest(p: Point): PathNearestStation;
-}
-
-interface Segment {
-  ax: number; ay: number; bx: number; by: number;
-  /** Chord length. */
-  len: number;
-  /** Exact arc length at the chord's start, and the arc it stands for. */
-  start: number;
-  arc: number;
-  /** The table run and segment the chord lies on. */
-  run: number;
-  seg: number;
-  /** That table segment's curve, once a query has read it; null when it is straight. */
-  curve: SegmentArc | null | undefined;
-  /** Unit heading. */
-  tx: number; ty: number;
-  /** Headings at either end, averaged with the neighbor's, for `smooth`. */
-  t0x: number; t0y: number; t1x: number; t1y: number;
 }
 
 /**
@@ -196,138 +179,6 @@ export function measurePath(path: Path, opts: MeasurePathOptions = {}): PathMeas
       return lifts.has(s) ? { ...station, side: s === holder.start ? 'after' : 'before' } : station;
     },
   };
-}
-
-/** A path's chords flattened at `tolerance`, with the corners `keepCorners` keeps, its first point, and whether it is
- *  one closed contour; null for a path with no points. */
-function chordsOf(
-  path: Path, table: LengthTable, tolerance: number | undefined, keepCorners: boolean,
-): { segments: Segment[]; corners: [Segment, Segment][]; origin: Point; closed: boolean } | null {
-  const polylines = extractPolylines(path, tolerance === undefined ? {} : { flattenTolerance: tolerance });
-  const ox = table.origin?.x ?? 0;
-  const oy = table.origin?.y ?? 0;
-  const cornerTolerance = keepCorners ? (tolerance ?? 0.5) : null;
-  const segments: Segment[] = [];
-  // Per corner kept, the segments that meet there.
-  const corners: [Segment, Segment][] = [];
-  const cornerAt = (a: Segment, b: Segment) => corners.push([a, b]);
-  let origin: Point | undefined;
-  let contours = 0;
-  let lastClosed = false;
-  polylines.forEach((pl, r) => {
-    if (pl.points.length === 0) return;
-    contours++;
-    lastClosed = pl.closed;
-    origin ??= { x: pl.points[0]! + ox, y: pl.points[1]! + oy };
-    const startIndex = segments.length;
-    pushChords(pl, r, table, segments);
-    smoothVertexHeadings(segments, startIndex, pl.closed, cornerTolerance, cornerAt);
-  });
-  return origin === undefined ? null : { segments, corners, origin, closed: contours === 1 && lastClosed };
-}
-
-const GOLDEN = (Math.sqrt(5) - 1) / 2;
-
-/** The station on `seg`'s arc nearest `q`, by golden-section search on arc length. */
-function nearestOnArc(
-  seg: Segment, q: Point, pointAt: (seg: Segment, s: number) => Point,
-): { s: number; point: Point; distance: number } {
-  const dist = (s: number) => {
-    const pt = pointAt(seg, s);
-    return Math.hypot(q.x - pt.x, q.y - pt.y);
-  };
-  let a = seg.start;
-  let b = seg.start + seg.arc;
-  let c = lerp(b, a, GOLDEN);
-  let d = lerp(a, b, GOLDEN);
-  let fc = dist(c);
-  let fd = dist(d);
-  for (let i = 0; i < 40; i++) {
-    if (fc <= fd) {
-      b = d; d = c; fd = fc;
-      c = lerp(b, a, GOLDEN); fc = dist(c);
-    } else {
-      a = c; c = d; fc = fd;
-      d = lerp(a, b, GOLDEN); fd = dist(d);
-    }
-  }
-  const s = (a + b) / 2;
-  const point = pointAt(seg, s);
-  return { s, point, distance: Math.hypot(q.x - point.x, q.y - point.y) };
-}
-
-/**
- * Append `pl`'s chords, each placed on run `r` of `table`: a flattened point
- * between two anchors sits the share of the exact arc between them that it
- * sits of the flattened one.
- */
-function pushChords(pl: Polyline, r: number, table: LengthTable, segments: Segment[]): void {
-  const c = tableInternals(table).cum[r]!;
-  const { points, anchorA: A, anchorB: B, anchorT: T } = pl;
-  const count = points.length / 2;
-  // Per point, the table segment it starts and its exact length.
-  const segOf = new Int32Array(count);
-  const lenOf = new Float64Array(count);
-  let k = -1;
-  for (let i = 0; i < count; i++) {
-    const aligned = !A || !B || A[i] === B[i];
-    if (aligned) k++;
-    const at = Math.max(k, 0);
-    segOf[i] = Math.min(at, c.length - 2);
-    lenOf[i] = aligned || !T ? c[at]! : lerp(c[at]!, c[at + 1]!, T[i]!);
-  }
-  const last = pl.closed ? count : count - 1;
-  for (let i = 0; i < last; i++) {
-    const j = (i + 1) % count;
-    const ax = points[i * 2]!;
-    const ay = points[i * 2 + 1]!;
-    const bx = points[j * 2]!;
-    const by = points[j * 2 + 1]!;
-    const len = Math.hypot(bx - ax, by - ay);
-    if (len === 0) continue;
-    const tx = (bx - ax) / len;
-    const ty = (by - ay) / len;
-    const start = lenOf[i]!;
-    const arc = (j === 0 ? c[Math.min(k + 1, c.length - 1)]! : lenOf[j]!) - start;
-    segments.push({
-      ax, ay, bx, by, len, start, arc, run: r, seg: segOf[i]!, curve: undefined, tx, ty, t0x: tx, t0y: ty, t1x: tx, t1y: ty,
-    });
-  }
-}
-
-/** Give each interior vertex of one contour the mean heading of the two
- *  segments meeting there; a closed contour's seam is interior too. Given a
- *  `cornerTolerance`, a vertex turning further than a flattened curve could is left a corner. */
-function smoothVertexHeadings(
-  segments: Segment[], from: number, closed: boolean, cornerTolerance: number | null, corner: (a: Segment, b: Segment) => void,
-): void {
-  const n = segments.length - from;
-  if (n < 2) return;
-  const pairs = closed ? n : n - 1;
-  for (let k = 0; k < pairs; k++) {
-    const a = segments[from + k]!;
-    const b = segments[from + ((k + 1) % n)]!;
-    if (cornerTolerance !== null && isCorner(a, b, cornerTolerance)) {
-      corner(a, b);
-      continue;
-    }
-    let x = a.tx + b.tx;
-    let y = a.ty + b.ty;
-    const l = Math.hypot(x, y);
-    // Two segments doubling back on each other have no mean heading.
-    if (l < 1e-9) continue;
-    x /= l;
-    y /= l;
-    a.t1x = x; a.t1y = y;
-    b.t0x = x; b.t0y = y;
-  }
-}
-
-/** Whether `a` turns into `b` by more than twice what a curve flattened to `tolerance` turns between chords that long:
- *  a chord of length L whose sagitta is the tolerance turns from the next by about 8·tolerance/L. */
-function isCorner(a: Segment, b: Segment, tolerance: number): boolean {
-  const turn = Math.acos(Math.min(1, Math.max(-1, a.tx * b.tx + a.ty * b.ty)));
-  return turn > (16 * tolerance) / Math.min(a.len, b.len);
 }
 
 /** Index of the segment covering arc length `s`: binary search on `start`. At a pen lift, where one run ends and the
