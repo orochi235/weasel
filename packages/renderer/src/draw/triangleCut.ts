@@ -12,9 +12,8 @@
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import { clipPlane } from '../batchClip';
 
-/** Steps one cut may take, each a polygon tested against a triangle or cut
- *  by a plane, or a grid entry filed or visited, before the stroke is left to
- *  the stencil. */
+/** Caps fill triangles and grid entries built, and the work of each cut: ribbon
+ *  triangles, cell and entry visits, polygon tests and cuts, and output corners. */
 export const MAX_TRIANGLE_CUT_WORK = 1 << 16;
 
 /** `fill`'s triangles in a ribbon's frame: three half-planes each, keeping
@@ -48,6 +47,7 @@ export function cutToTriangles(ribbon: Mesh, fill: Mesh, inner: boolean, budget 
   const v = ribbon.vertices, idx = ribbon.indices;
   const tri = new Float32Array(6);
   for (let t = 0; t < idx.length; t += 3) {
+    if (--work.left < 0) return null;
     for (let k = 0; k < 3; k++) {
       tri[k * 2] = v[idx[t + k] * 2];
       tri[k * 2 + 1] = v[idx[t + k] * 2 + 1];
@@ -72,8 +72,7 @@ function keepInside(tri: Float32Array, tris: FillTriangles, near: number[], out:
     const crossed = classify(tri, 3, tris.planes, c);
     if (crossed === OUTSIDE) continue;
     if (crossed === 0) {
-      emit(tri, 3, out);
-      return true;
+      return emit(tri, 3, out, work);
     }
     let poly = tri, n = 3;
     for (let k = 0; k < 3 && n >= 3; k++) {
@@ -81,7 +80,7 @@ function keepInside(tri: Float32Array, tris: FillTriangles, near: number[], out:
       if (--work.left < 0) return false;
       [poly, n] = cut(poly, n, tris.planes, (c * 3 + k) * 3, 1);
     }
-    emit(poly, n, out);
+    if (!emit(poly, n, out, work)) return false;
   }
   return true;
 }
@@ -110,7 +109,9 @@ function keepOutside(tri: Float32Array, tris: FillTriangles, near: number[], out
     pieces = next;
     if (pieces.length === 0) return true;
   }
-  for (const [poly, n] of pieces) emit(poly, n, out);
+  for (const [poly, n] of pieces) {
+    if (!emit(poly, n, out, work)) return false;
+  }
   return true;
 }
 
@@ -143,16 +144,19 @@ function cut(poly: Float32Array, n: number, planes: Float64Array, p: number, sig
   return [scratch.buf.slice(0, m * 2), m];
 }
 
-function emit(src: Float32Array, n: number, out: Out): void {
-  if (n < 3) return;
+function emit(src: Float32Array, n: number, out: Out, work: Work): boolean {
+  if (n < 3) return true;
+  work.left -= n;
+  if (work.left < 0) return false;
   const base = out.verts.length / 2;
   for (let k = 0; k < n * 2; k++) out.verts.push(src[k]);
   for (let k = 1; k < n - 1; k++) out.idx.push(base, base + k, base + k + 1);
+  return true;
 }
 
 /** The triangles of `fill` whose boxes meet `tri`'s, into `near`; `stamp`
  *  marks each in `stamps` so a triangle in several cells is listed once.
- *  `false` once the entries it visits spend `work`. */
+ *  `false` once the cells and entries it visits spend `work`. */
 function candidates(
   tris: FillTriangles, tri: Float32Array, stamp: number, stamps: Int32Array, near: number[], work: Work,
 ): boolean {
@@ -162,6 +166,9 @@ function candidates(
   const g = tris.grid;
   const c0 = Math.max(0, Math.floor((x0 - g.x0) / g.cell)), c1 = Math.min(g.cols - 1, Math.floor((x1 - g.x0) / g.cell));
   const r0 = Math.max(0, Math.floor((y0 - g.y0) / g.cell)), r1 = Math.min(g.rows - 1, Math.floor((y1 - g.y0) / g.cell));
+  if (c0 > c1 || r0 > r1) return true;
+  work.left -= (c1 - c0 + 1) * (r1 - r0 + 1);
+  if (work.left < 0) return false;
   const b = tris.boxes;
   for (let r = r0; r <= r1; r++) {
     for (let c = c0; c <= c1; c++) {
@@ -194,6 +201,7 @@ function buildTriangles(fill: Mesh, origin: Mesh['origin']): FillTriangles | nul
   const dx = (fill.origin?.x ?? 0) - (origin?.x ?? 0);
   const dy = (fill.origin?.y ?? 0) - (origin?.y ?? 0);
   const v = fill.vertices, idx = fill.indices;
+  if (idx.length / 3 > MAX_TRIANGLE_CUT_WORK) return null;
   const planes: number[] = [];
   const boxes: number[] = [];
   const pt = new Float64Array(6);

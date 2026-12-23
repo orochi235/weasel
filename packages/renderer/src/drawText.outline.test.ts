@@ -248,6 +248,25 @@ describe('drawText — outline tier', () => {
       expect(drawn).toContain(glProgramHandle(ctx.pathFillVColor));
     });
 
+    it.each(['inner', 'outer'] as const)('clips each colored %s ribbon against its own glyph', (align) => {
+      const { ctx, calls } = createRecorderCtx();
+      const vertexColors = Array.from({ length: 4 }, () => [0, 0, 1, 1]).flat();
+      dispatch(ctx, textCmd('AA', {
+        fill: null, letterSpacing: -40,
+        stroke: { paint: { kind: 'solid', color: '#fff' }, width: { px: 4 }, align, vertexColors },
+      }));
+      const colorProgram = glProgramHandle(ctx.pathFillVColor);
+      let live: unknown;
+      let colorWrite = true;
+      let ribbons = 0;
+      for (const call of calls) {
+        if (call.name === 'useProgram') live = call.args[0];
+        else if (call.name === 'colorMask') colorWrite = call.args[0] === true;
+        else if (call.name === 'drawElements' && live === colorProgram && colorWrite) ribbons++;
+      }
+      expect(ribbons).toBe(2);
+    });
+
     it('draws nothing extra for a zero-width stroke', () => {
       const { ctx, calls } = createRecorderCtx();
       dispatch(ctx, textCmd('A', { stroke: { ...STROKE, width: 0 } }));

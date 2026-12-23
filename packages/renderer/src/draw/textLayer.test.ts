@@ -4,7 +4,7 @@ import type { GpuDevice } from '../gpu/types';
 import type { DrawContext } from './drawContext';
 
 /** The group the paint cache last handed out, which a real cache pools and may give to another painting. */
-const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown> }));
+const handed = vi.hoisted(() => ({ group: null as null | Record<string, unknown>, generation: 0 }));
 
 vi.mock('@weasel-js/text', async (real) => ({
   ...(await real<typeof import('@weasel-js/text')>()),
@@ -20,6 +20,7 @@ vi.mock('@weasel-js/text', async (real) => ({
 }));
 vi.mock('@weasel-js/font', async (real) => ({
   ...(await real<typeof import('@weasel-js/font')>()),
+  glyphGeneration: () => handed.generation,
   ensureFontTexture: () => true,
   glyphFieldScale: () => [1, 1],
   hasFontOutlines: (family: string) => family === 'outlined',
@@ -87,6 +88,32 @@ describe('a text layer\'s atlases', () => {
 });
 
 describe('text layers id frames build', () => {
+  it('evicts previous picks before any color frame', () => {
+    const { gpu, live } = countingGpu();
+    const layers = new TextLayers(gpu);
+    layers.layerFor({} as DrawContext, [text('first')]);
+    layers.endIdFrame();
+    const held = live.size;
+    layers.layerFor({} as DrawContext, [text('second')]);
+    layers.endIdFrame();
+    expect(live.size).toBe(held);
+  });
+
+  it('keeps color-frame membership when a pick rebuilds a layer', () => {
+    const { gpu } = countingGpu();
+    const layers = new TextLayers(gpu);
+    const ctx = {} as DrawContext;
+    const texts = [text('shown')];
+    const original = layers.layerFor(ctx, texts);
+    layers.endFrame();
+    handed.generation++;
+    const rebuilt = layers.layerFor(ctx, texts);
+    expect(rebuilt).not.toBe(original);
+    layers.endIdFrame();
+    layers.endIdFrame();
+    expect(layers.layerFor(ctx, texts)).toBe(rebuilt);
+  });
+
   it('are freed by the next id frame that does not draw them, while the last color frame\'s stay', () => {
     const { gpu, live } = countingGpu();
     const layers = new TextLayers(gpu);

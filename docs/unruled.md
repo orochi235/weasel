@@ -6533,3 +6533,11 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
 - 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.
+
+## Aligned glyph strokes
+
+- 2026-12-22 (maintainer ruling): Each aligned glyph stroke clips against its own glyph outline, including when vertex colors paint the ribbon.
+
+## Registered paint fragment coordinates
+
+- 2026-12-22 (maintainer ruling): Registered paints can subtract the renderer's fragment origin to keep their screen position across offscreen passes. Paints that read raw fragment coordinates bypass retained tiles and use the destination's pixel coordinates when painted through atlas text.

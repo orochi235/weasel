@@ -193,7 +193,7 @@ export type GlyphPaintKind = 'pattern' | 'gradient' | 'texture';
 
 /** Device pixels per CSS pixel on the target `ctx` draws to, along x: 1 where it names no device size. A measure
  *  along y wants `deviceScaleOf`, as the buffer rounds each side on its own. */
-export function devicePerCss(ctx: Pick<DrawContext, 'deviceWidth' | 'widthCss'>): number {
+function devicePerCss(ctx: Pick<DrawContext, 'deviceWidth' | 'widthCss'>): number {
   return ctx.deviceWidth && ctx.widthCss > 0 ? ctx.deviceWidth / ctx.widthCss : 1;
 }
 

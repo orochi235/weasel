@@ -8,7 +8,7 @@ import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import { patternTileSpace } from '../math/patternSpace';
 import type { DrawContext } from './drawContext';
-import { drawModel, setAlphaUniform, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
+import { drawModel, setAlphaUniform, setFragmentOrigin, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
 import { isIdentityColorMatrix } from './foldColor';
 import { gradientSpaceInverse, spaceInverseAbout, spaceToDevice } from './gradient';
 import { noteTileDrawnAt, tileExtent } from './patternBatch';
@@ -58,6 +58,7 @@ const unownedPaintResources = createPart<GpuDevice, PaintResources>(() => create
  */
 export function bindPaintKind(
   ctx: DrawContext, fill: Paint, model?: GlMat3, proj?: GlMat3,
+  origin?: Parameters<typeof setFragmentOrigin>[2],
 ): ShaderProgram | null {
   const bind = paintDrawKind(fill.kind)?.bind;
   const binding = bind ? bind(paintBindContext(ctx), fill) : null;
@@ -65,6 +66,7 @@ export function bindPaintKind(
   const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
   if (!prog) return null;
   setProjAndModel(ctx, prog, model, proj);
+  setFragmentOrigin(ctx, prog, origin);
   // The kind maps its own colors: the wrap its program has as a shader command stays at identity.
   setKitColor(prog, 1, IDENTITY_COLOR_MATRIX);
   bindKindColorMatrix(ctx, prog, binding.program);
