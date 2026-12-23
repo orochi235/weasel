@@ -5,7 +5,7 @@
  */
 import type { Path } from '@weasel-js/geom';
 import type { PathPaint, NodeId } from '@weasel-js/core';
-import { resolveEntries, type BooleanEntry, type BooleanOpResult, type BooleansAdapter } from './booleans';
+import { resolveEntries, type BooleanEntry, type BooleanOpResult, type BooleansAdapter, type BooleansReads } from './booleans';
 import { commitPieces, type BooleanCommitPiece } from './commit';
 import type { BooleanOpOptions } from './operands';
 
@@ -35,7 +35,7 @@ export interface BooleanOperands {
  * Reads the adapter and changes nothing.
  */
 export function resolveBooleanOperands(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   opts: BooleanOpOptions = {},
   ids?: readonly NodeId[],
 ): BooleanOperands | Exclude<BooleanOpResult, { kind: 'applied' }> {

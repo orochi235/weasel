@@ -112,8 +112,11 @@ registers after the presets' components. `useBooleansAdapter` does nothing outsi
 | `createPathNode(path, producedBy, sourceId, paint?)` | Mint a node for a result path; answers it, `{ id }` at least. Give it `sourceId`'s parent, or the reorder cannot find it. When `paint` is passed the source's stroke is part of `path` now, and the node wears `paint` as given; without it, the source's paint. Anything else to keep of the source, a name say, is the adapter's to copy: the kit never reads `data`. |
 | `getNode(id)` | The full object, which a delete captures. |
 | `getParent(id)`, `getChildren(parentId)`, `setChildOrder(parentId, ids)` | The tree. `defaultCommitAdapter` supplies these and `getNode`. |
-| `applyOps?(ops, label?)` | The commit. Absent, the ops are applied to the adapter itself (`applyOpsTo`), outside any history. |
-| `setSelection?`, `insertNode?`, `removeNode?` | Optional. The kit's own adapter supplies none of them. |
+| `applyOps(ops, label?)` | The commit. An adapter without it has the next row instead. |
+| `setSelection`, `insertNode`, `removeNode` | Required when `applyOps` is absent: the ops are applied to the adapter itself (`applyOpsTo`), outside any history, and call these. The kit's own adapter has `applyOps` and none of them. |
+
+The commit half is `NodeReplaceCommit`, which path-tools' `CreateOutlinesAdapter` shares; the rest is
+`BooleansReads`, which is all `previewBooleanOp` and `resolveBooleanOperands` take.
 
 ### The scene's adapter
 

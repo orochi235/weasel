@@ -7,7 +7,7 @@ import { pathUnion } from '@weasel-js/geom/booleans';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { PathPaint, NodeId, PaintedPath } from '@weasel-js/core';
 import { strokeRegion } from '@weasel-js/core';
-import type { BooleansAdapter } from './booleans';
+import type { BooleansReads } from './booleans';
 
 /**
  * What a stroked operand gives a Boolean operation.
@@ -22,7 +22,7 @@ import type { BooleansAdapter } from './booleans';
  * Under `'unfilled'` a stroke that inks nothing makes an operand no stroked
  * one, so it keeps its path even with no fill.
  *
- * Any mode but `'ignore'` needs {@link BooleansAdapter.getPaint}.
+ * Any mode but `'ignore'` needs {@link BooleansReads.getPaint}.
  */
 export type BooleanStrokes = 'ignore' | 'unfilled' | 'include';
 
@@ -68,7 +68,7 @@ function inkOf(
  * anything the adapter has neither a path nor an outline for. Throws `NodeOutlineError` for an outline that cannot be built.
  */
 export function resolveOperand(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   id: NodeId,
   { strokes = 'ignore', scale }: BooleanOpOptions,
 ): BooleanOperand | undefined {

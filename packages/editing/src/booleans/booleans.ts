@@ -4,12 +4,12 @@
  * single batch of `Op`s (delete sources + insert results + set selection).
  */
 import type { Affine, Path } from '@weasel-js/geom';
-import type { Op, NodeId, PathPaint } from '@weasel-js/core';
+import type { NodeId, PathPaint } from '@weasel-js/core';
 import { paintKey, resolveFill } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';
 import { booleanPieces, type ResultPiece } from './pieces';
-import { commitPieces } from './commit';
+import { commitPieces, type NodeReplaceCommit } from './commit';
 
 declare module '@weasel-js/routing' {
   interface DepSchema {
@@ -33,8 +33,8 @@ export interface BooleanZOrder {
   index: number;
 }
 
-/** Adapter the hook and the pure core both consume. */
-export interface BooleansAdapter {
+/** What a Boolean operation reads: enough to resolve operands and preview what it would make. */
+export interface BooleansReads {
   getSelection(): readonly NodeId[] | readonly string[];
   getWorldPath(id: NodeId): Path | undefined;
   /**
@@ -87,11 +87,10 @@ export interface BooleansAdapter {
   getParent(id: string): string | null;
   getChildren(parentId: string | null): string[];
   setChildOrder(parentId: string | null, ids: string[]): void;
-  applyOps?(ops: Op[], label?: string): void;
-  setSelection?(ids: NodeId[]): void;
-  insertNode?(node: { id: string }): void;
-  removeNode?(id: string): void;
 }
+
+/** Adapter the hook and the pure core both consume: the reads, and a way to commit. */
+export type BooleansAdapter = BooleansReads & NodeReplaceCommit;
 
 /** Outcome reported back to callers (lets the hook surface no-op signals). */
 export type BooleanOpResult =
@@ -133,7 +132,7 @@ type Entry = BooleanEntry;
 /** @internal The operands behind `sel`, back to front, or the result that
  *  says why there are too few. Reads the adapter and changes nothing. */
 export function resolveEntries(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   sel: readonly NodeId[],
   op: BooleanOp,
   opts: BooleanOpOptions,
@@ -162,7 +161,7 @@ export function resolveEntries(
 /** The operands back to front and the pieces `op` makes of them, or the
  *  result that says why it makes none. Reads the adapter and changes nothing. */
 function planBooleanOp(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   sel: readonly NodeId[],
   op: BooleanOp,
   opts: BooleanOpOptions,
@@ -185,7 +184,7 @@ function planBooleanOp(
  * node or committing anything: for drawing an operation before it is applied.
  */
 export function previewBooleanOp(
-  adapter: BooleansAdapter,
+  adapter: BooleansReads,
   op: BooleanOp,
   opts: BooleanOpOptions = {},
 ): BooleanOpPreview {
