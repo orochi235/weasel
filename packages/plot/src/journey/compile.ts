@@ -125,11 +125,11 @@ function stepMarks(data: JourneyData, { layout, labelRows }: JourneyPlacement, a
       datum: { edit: 'task', section, task },
     }));
     const dotsY = baseline + GAP + labelRows * line + GAP + DOT;
-    // Narrowed so a step's dots stay within its own step, a dot's width clear of the next step's.
-    const spread = step.actors.length < 2 ? 0 : Math.min(3 * DOT, Math.max(0, layout.steps.step - 3 * DOT) / (step.actors.length - 1));
+    // Each dot takes three radii of its step, so a narrow step shrinks its dots and keeps them apart.
+    const radius = Math.min(DOT, layout.steps.step / (3 * step.actors.length));
     step.actors.forEach((actor, a) => {
       marks.push(pointMark({
-        key: `task:actor:${id}:${a}`, x: x + (a - (step.actors.length - 1) / 2) * spread, y: dotsY, radius: DOT, color: actors.map(actor),
+        key: `task:actor:${id}:${a}`, x: x + (a - (step.actors.length - 1) / 2) * 3 * radius, y: dotsY, radius, color: actors.map(actor),
         datum: { section, task, actor },
       }));
     });

@@ -57,4 +57,13 @@ describe('compileJourney layout', () => {
     }
     expect(new Set(swatches.map((p) => p.x)).size).toBeGreaterThan(1);
   });
+
+  it('keeps the dots of a narrow step\'s actors apart, inside the step', () => {
+    const tasks = Array.from({ length: 36 }, () => ({ name: '', score: 3, actors: ['Design', 'Support'] }));
+    const { marks, layout } = compile({ kind: 'journey', sections: [{ tasks }] }, { width: 320, height: 300 });
+    const dots = marks.filter((m) => m.key.startsWith('task:actor:')).map((m) => m.pose);
+    expect(layout.steps.step).toBeLessThan(9);
+    expect(dots).toHaveLength(72);
+    dots.slice(1).forEach((p, i) => expect(p.x).toBeGreaterThan(dots[i]!.x + dots[i]!.width));
+  });
 });
