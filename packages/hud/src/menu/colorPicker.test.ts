@@ -34,6 +34,19 @@ describe('withColorPickers', () => {
     expect(new Set(picker.entries.map((e) => e.key)).size).toBe(picker.entries.length);
   });
 
+  it('checks one swatch when a palette color and its translucent twin both write the color held', () => {
+    const row = { ...fill('#ff000080'), alpha: true };
+    let held = '#ff000080';
+    const c = { colorValue: () => held, setColor: vi.fn() };
+    const picker = withColorPickers([row], ['#ff0000', '#ff000080'], () => c).entries[0] as MenuSubmenuEntry;
+    const checks = () => picker.entries.slice(0, 2).map((e) => (e as MenuItemEntry).checked);
+    expect(checks()).toEqual([true, false]);
+    held = '#ff000040';
+    expect(checks()).toEqual([true, false]);
+    held = '#00ff0080';
+    expect(checks()).toEqual([false, false]);
+  });
+
   it('checks no opaque swatch for a translucent color a picker without alpha holds', () => {
     const c = ctrl('#00000080');
     const picker = withColorPickers([fill('#00000080')], ['#000000', '#ffffff'], () => c).entries[0] as MenuSubmenuEntry;
