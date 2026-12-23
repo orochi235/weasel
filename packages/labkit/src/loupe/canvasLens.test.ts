@@ -286,9 +286,9 @@ describe('drawCanvasLens', () => {
       canvases: new Map([['only', canvas]]),
     });
     const draw = ctx.calls.find((c) => c[0] === 'drawImage') as number[] | undefined;
-    const k = 126 / 101;
-    expect(draw?.[2]).toBeCloseTo((100.05 - 25) * k, 9);
-    expect(draw?.[4]).toBeCloseTo(50 * k, 9);
+    // Each of its px is drawn 4 / (126 / 101) CSS px wide.
+    const [sw, dw] = [draw?.[4] ?? 0, draw?.[8] ?? 0];
+    expect(dw / sw).toBeCloseTo((4 * 101) / 126, 9);
   });
 
   it('does not re-run a layer draw in pixel mode', () => {

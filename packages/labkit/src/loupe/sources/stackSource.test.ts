@@ -165,7 +165,8 @@ describe('createStackSource', () => {
     frames.shift()?.();
     expect(vi.mocked(drawCanvasLens).mock.calls[0][1]).toMatchObject({
       mode: 'pixel',
-      dpr: 2,
+      // The screen's, which the pixel grid is drawn at too, whatever DPR the lens asks for.
+      dpr: 1,
       sourceDpr: 3,
     });
   });

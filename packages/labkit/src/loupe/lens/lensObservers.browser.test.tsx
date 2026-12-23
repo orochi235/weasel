@@ -55,10 +55,10 @@ function renderInDelivery(deep: HTMLElement, node: ReactNode): Promise<void> {
 // test that raises one.
 test('useLensRemeasure mounted inside a deeper delivery watches the lab body without a loop error', async () => {
   const { shallow, deep } = layOut();
-  const rerender = vi.fn();
-  const sources = [{ remeasure: () => {} }];
+  const remeasure = vi.fn();
+  const sources = [{ remeasure }];
   function Host() {
-    useLensRemeasure(sources, shallow, rerender);
+    useLensRemeasure(sources, shallow, () => {});
     return null;
   }
   await renderInDelivery(
@@ -68,8 +68,9 @@ test('useLensRemeasure mounted inside a deeper delivery watches the lab body wit
     </LabContext.Provider>,
   );
   await frames(3);
+  remeasure.mockClear();
   shallow.style.width = '320px';
-  await expect.poll(() => rerender.mock.calls.length).toBeGreaterThan(0);
+  await expect.poll(() => remeasure.mock.calls.length).toBeGreaterThan(0);
 });
 
 test('useElementWatch watching an element above a deeper delivery it mounts in raises no loop error', async () => {

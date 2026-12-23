@@ -3,7 +3,7 @@ import { createSampler, type LoupePoint } from '@weasel-js/loupe';
 import type { CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { backingScaleOf, drawCanvasLens, lensSourceRect, stackSources } from '../canvasLens';
 import { captureRect, createCaptureSides, sideOf, wholePixels } from './captureRect';
-import { attachFrameCell, clearCell } from './frameCell';
+import { attachFrameCell, clearCell, screenDensity } from './frameCell';
 import type { LensCapture, LensSource, LensSourceRequest } from './lensSource';
 import { createRelay } from './relay';
 
@@ -103,7 +103,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
         slot,
         request,
         onFrame,
-        (ctx, r) => {
+        (ctx, r, dpr) => {
           repaints.refresh();
           const ready = readyStack(stack());
           if (!ready) return clearCell(ctx);
@@ -112,7 +112,7 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
             aim: aimIn(el, r.reticle),
             factor: r.factor,
             diameter: r.size,
-            dpr: r.dpr,
+            dpr,
             sourceDpr: surface.size.dpr,
             sourceSize: surface.size,
             mode,
@@ -124,6 +124,8 @@ export function createStackSource<C>({ onFrame, stack, mode }: StackSourceOption
           });
         },
         () => true,
+        undefined,
+        vector ? undefined : screenDensity,
       );
     },
   };

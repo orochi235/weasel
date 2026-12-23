@@ -8,10 +8,6 @@ export interface FramedRoot {
   hit: Element;
   /** The frame showing that document, in the document holding the lens. */
   frame: HTMLIFrameElement;
-  /** The reticle in the frame document's client px. */
-  at: LoupePoint;
-  /** Outer client px per client px of the frame's document. */
-  scale: { x: number; y: number };
 }
 
 /** The document of the frame `el` at `client`, as a browser's own hit test would follow the point into it through
@@ -21,7 +17,7 @@ export function framedRootAt(el: Element, client: LoupePoint): FramedRoot | null
   const doc = p.el.ownerDocument;
   const frame = doc.defaultView?.frameElement;
   if (doc === el.ownerDocument || !frame || !isFrame(frame)) return null;
-  return { root: doc.documentElement, hit: p.el, frame, at: { x: p.x, y: p.y }, scale: p.scale };
+  return { root: doc.documentElement, hit: p.el, frame };
 }
 
 /** Takes out of a copy what would load or play a second time: a frame's, object's or embed's page, and autoplay. */
