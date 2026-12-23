@@ -114,8 +114,9 @@ describe('Tree held', () => {
     expect(box.getAttribute('aria-readonly')).toBe('true');
     fireEvent.click(box);
     expect(onChange).not.toHaveBeenCalled();
-    // The tree tells the reason, so its controls do not repeat it.
-    expect(box).not.toHaveAccessibleDescription('Shared');
+    // The tree tells the reason, so its controls point at that and draw no note of their own.
+    expect(box).toHaveAccessibleDescription('Shared');
+    expect(screen.getAllByText('Shared')).toHaveLength(1);
   });
 
   it('its own disabled holds its rows\' controls', () => {

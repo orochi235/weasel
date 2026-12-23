@@ -1,14 +1,17 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { Tooltip } from '../Tooltip';
 import { TOOLTIP_DELAY_MS } from '../Tooltip/Tooltip';
-import { useUntoldReason } from './Disabled';
+import { useReasonTeller } from './Disabled';
 
 /** What {@link useHoldReason} gives a control held for a reason. */
 export interface HoldReasonParts {
-  /** The id to add to the control's `aria-describedby`, or undefined with no reason. */
+  /** The id to add to the control's `aria-describedby`: what around it tells the reason already, else its own
+   *  description. Undefined with no reason. */
   describedBy: string | undefined;
+  /** Whether the control shows the reason itself, in a tooltip of its own. */
+  tells: boolean;
   /** Follows the control with the reason's description and tooltip, which pointing at the control or focusing it
-   *  opens. With no reason it adds nothing, and either way the control keeps its place, so it is not remounted. */
+   *  opens. With no reason, or one told around the control, it adds nothing, and either way the control keeps its place, so it is not remounted. */
   wrap(node: ReactNode): ReactElement;
 }
 
@@ -18,7 +21,8 @@ export interface HoldReasonParts {
  * description.
  */
 export function useHoldReason(held: string | undefined): HoldReasonParts {
-  const reason = useUntoldReason(held);
+  const teller = useReasonTeller(held);
+  const reason = teller === undefined ? held : undefined;
   const id = `${useId()}-reason`;
   const note = useRef<HTMLSpanElement>(null);
   const target = useRef<Element | null>(null);
@@ -40,7 +44,8 @@ export function useHoldReason(held: string | undefined): HoldReasonParts {
   }, []);
 
   return {
-    describedBy: reason ? id : undefined,
+    describedBy: teller ?? (reason ? id : undefined),
+    tells: !!reason,
     wrap: (node) => (
       <>
         {node}

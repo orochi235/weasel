@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useMemo } from 'react';
+import { type ReactElement, type ReactNode, useId, useMemo } from 'react';
 import { holdScope, useDisabled, type DisableableProps } from '../Disabled';
 import { ReasonTold } from '../Disabled/Disabled';
 import { HiddenBadge } from '../Prefs/hidden';
@@ -25,6 +25,7 @@ export interface LabeledRowProps extends DisableableProps {
 export function LabeledRow(props: LabeledRowProps): ReactElement {
   const { label, title, marked, attrs, holds = true, children } = props;
   const { disabled, reason: why } = useDisabled(props);
+  const whyId = useId();
   const state = useRowState();
   const { onReset } = state;
   const scope = useMemo(() => ({ ...state, label }), [state, label]);
@@ -32,8 +33,9 @@ export function LabeledRow(props: LabeledRowProps): ReactElement {
     <div className={s.row} {...attrs} {...(disabled ? { 'data-disabled': '' } : {})}>
       <span className={s.rowLabel} title={why ? (title ? `${title}\n${why}` : why) : title}>{label}{marked && <HiddenBadge />}{onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} onReset={onReset} disabled={disabled} />}</span>
       <span className={s.rowControls}>
-        <InsideRow scope={scope}><ReasonTold reason={why}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>
+        <InsideRow scope={scope}><ReasonTold reason={why} by={whyId}>{holdScope(holds ? props : { ...props, disabled: false }, children)}</ReasonTold></InsideRow>
       </span>
+      {why && <span id={whyId} hidden>{why}</span>}
     </div>
   );
 }

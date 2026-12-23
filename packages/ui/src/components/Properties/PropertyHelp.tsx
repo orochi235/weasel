@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useHover } from 'react-aria';
 import { useKitSetting } from '@weasel-js/react';
@@ -40,7 +40,15 @@ export interface PropertyHelpProps {
  *  for surfaces that draw a params label outside a `<PropertyRow>`. With no
  *  `within` it stands alone: a tooltip trigger has to be interactive to be
  *  keyboard-reachable, so it is a real button and a tab stop. */
-export function PropertyHelp({ label, description, autoValue, disabledReason, within, children }: PropertyHelpProps) {
+export function PropertyHelp(props: PropertyHelpProps) {
+  return <RowPropertyHelp {...props} textId={useId()} />;
+}
+
+/** {@link PropertyHelp} whose hidden text takes the id its row chose, for other controls to be described by. The
+ *  package does not export it. */
+export function RowPropertyHelp({ textId, label, description, autoValue, disabledReason, within, children }: PropertyHelpProps & {
+  textId: string;
+}) {
   const name = typeof label === 'string' ? label : 'this setting';
   const cue = useRef<HTMLElement | null>(null);
   // Held as state too, so the hidden text is added once the cue is mounted: a server render has no place for it.
@@ -49,7 +57,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
     cue.current = el;
     setCueEl(el);
   }, []);
-  const help = useRowHelp(cue, within);
+  const help = useRowHelp(cue, within, textId);
   const inRow = within !== undefined;
   const icon = useKitSetting('help.icon') ?? HELP_ICON;
   const { hoverProps } = useHover({ onHoverChange: help.hover });
@@ -84,7 +92,7 @@ export function PropertyHelp({ label, description, autoValue, disabledReason, wi
   const text =
     host &&
     createPortal(
-      <span id={help.id} hidden>
+      <span id={textId} hidden>
         {description && inlineMarkdownText(description)}
         {disabledReason && <> {disabledReason}</>}
         {drawn(autoValue) && ` auto ${nodeText(autoValue)}`.trimEnd()}

@@ -3,7 +3,8 @@ import { controlAccess, NO_HOLD, type ControlAccess } from '@weasel-js/ui-logic'
 import { Focusable } from './Focusable';
 import { Tooltip, TooltipTrigger } from './Tooltip';
 import { useDisabled, useReadOnly, type HoldProps } from '../Disabled';
-import { useUntoldReason } from '../Disabled/Disabled';
+import { useReasonTeller } from '../Disabled/Disabled';
+import { describedBy } from '../Disabled/HoldReason';
 
 /** The tooltip fields a button, a segment, or a select carries. */
 export interface TooltipFields {
@@ -32,7 +33,7 @@ export function tooltipContent(item: TooltipParts & { reason?: string }): ReactN
   return name ? `${name} (${item.shortcut})` : item.shortcut;
 }
 
-type ButtonElement = ReactElement<DOMAttributes<HTMLButtonElement> & { disabled?: boolean }, 'button'>;
+type ButtonElement = ReactElement<DOMAttributes<HTMLButtonElement> & { disabled?: boolean; 'aria-describedby'?: string }, 'button'>;
 
 const refuse = (e: SyntheticEvent) => e.preventDefault();
 
@@ -48,11 +49,12 @@ export function droppedHeldHandlers(props: object): Record<string, undefined> {
  *  so out of its tooltip's reach. It drops every press and drag handler, capture phase included, and keeps its focus,
  *  hover and key handlers. A toolbar's arrow keys pass over it, and a menu's, listbox's or tab list's land on it
  *  (`useRovingTabIndex`'s `disabled`). Stylesheets dim `data-disabled`. */
-function stillReachable(button: ButtonElement, access: ControlAccess): ButtonElement {
+function stillReachable(button: ButtonElement, access: ControlAccess, teller: string | undefined): ButtonElement {
   return cloneElement(button as ReactElement<Record<string, unknown>>, {
     disabled: false,
     ...(access.state === 'disabled' ? { 'aria-disabled': true, 'data-disabled': '' } : { 'data-readonly': '' }),
     ...(access.reason === undefined ? {} : { 'aria-description': access.reason }),
+    ...(teller === undefined ? {} : { 'aria-describedby': describedBy(button.props['aria-describedby'], teller) }),
     ...droppedHeldHandlers(button.props),
     onClick: refuse,
     draggable: undefined,
@@ -81,14 +83,16 @@ export function useButtonAccess({ holdsValue = false, ...own }: HoldProps & { ho
 /** Wraps a `<button>` in a kit tooltip when there is content for one, and applies its disabled and
  *  read-only state, its own or a scope's. Disabled with no reason, the button is natively disabled and has no
  *  tooltip. Held for a reason, it stays hoverable and focusable, marked `aria-disabled` (or `data-readonly`),
- *  ignores presses, and its tooltip and description say why. */
+ *  ignores presses, and its tooltip and description say why; where something around it tells the reason already, the
+ *  description is that and the tooltip leaves it out. */
 export function ButtonTooltip({ tip, children, ...own }: ButtonTooltipProps): ReactElement {
   const held = useButtonAccess(own);
-  const access = { ...held, reason: useUntoldReason(held.reason) };
+  const teller = useReasonTeller(held.reason);
+  const access = { ...held, reason: teller === undefined ? held.reason : undefined };
   const content = tooltipContent({ ...tip, reason: access.reason });
   const off = !access.reachable;
   const button = off ? (cloneElement(children, { disabled: true }) as ButtonElement)
-    : access.state === 'enabled' ? children : stillReachable(children, access);
+    : access.state === 'enabled' ? children : stillReachable(children, access, teller);
   const none = content === undefined || content === null || content === false;
   // The same wrappers whatever the state and whether there is content, so a button that becomes disabled, or that
   // gains a tooltip, is not remounted and keeps its focus.

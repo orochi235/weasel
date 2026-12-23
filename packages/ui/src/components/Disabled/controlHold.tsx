@@ -40,8 +40,8 @@ export interface ControlHold {
   button(changes: boolean): ButtonHoldAttrs;
   /** Follows the root with its reason's description and tooltip. */
   wrap(node: ReactNode): ReactElement;
-  /** Holds the kit controls inside the control as it is held, by its own props as well as its scopes, without their
-   *  repeating the reason the root tells. */
+  /** Holds the kit controls inside the control as it is held, by its own props as well as its scopes, each
+   *  described by the reason the root tells in place of telling it again. */
   scope(node: ReactNode): ReactElement;
   /** Held with no reason: out of reach. A focus target takes {@link ControlHold.tabIndex}; a root whose marks
    *  something else draws, such as a curve layer, is marked `inert`. */
@@ -95,7 +95,7 @@ export function useControlHold(own: HoldProps, { readonlyRole = true }: { readon
     focus,
     button: (changes) => ((changes ? refuses : disabled) ? marked : NO_BUTTON),
     wrap: reason.wrap,
-    scope: (node) => holdScope(own, <ReasonTold reason={access.reason}>{node}</ReasonTold>),
+    scope: (node) => holdScope(own, <ReasonTold reason={access.reason} by={describe}>{node}</ReasonTold>),
     unreachable: !access.reachable,
     tabIndex: (live) => (access.reachable ? live : -1),
     gate: (<F,>(live: F) => (refuses && live ? (ignore as F) : live)) as ControlHold['gate'],
