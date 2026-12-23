@@ -75,10 +75,19 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
       };
     },
     connect(transport, opening) {
+      let closed = false;
       let off: (() => void) | null = null;
-      const session = openSession(host, transport, () => { off?.(); off = null; });
-      off = transport.onMessage((m) => session.receive(m));
-      if (opening) session.receive(opening);
+      const session = openSession(host, transport, () => { closed = true; off?.(); off = null; });
+      // The session owns every listener from here: a close or a throw while connecting releases them all.
+      try {
+        const unsubscribe = transport.onMessage((m) => session.receive(m));
+        if (closed) unsubscribe();
+        else off = unsubscribe;
+        if (opening && !closed) session.receive(opening);
+      } catch (err) {
+        session.close();
+        throw err;
+      }
       return (reason) => session.close(reason);
     },
   };

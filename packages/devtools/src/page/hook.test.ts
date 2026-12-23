@@ -3,7 +3,7 @@ import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import type { CanvasExtensionApi, ContributionDepReader } from '@weasel-js/core';
 import { createDevtoolsHook, installDevtoolsHook } from './hook';
 import { DEVTOOLS_PROTOCOL, type PageMessage } from './protocol';
-import { createInPageTransports, createWindowPageTransport, createWindowPanelTransport } from './transport';
+import { createInPageTransports, createWindowPageTransport, createWindowPanelTransport, type PageTransport } from './transport';
 import { createDevtoolsRoot } from './root';
 import { attachDevtools } from './attach';
 import { connectDevtools } from '../client';
@@ -210,6 +210,37 @@ describe('the devtools hook', () => {
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
     panel.send({ type: 'bye', protocol: DEVTOOLS_PROTOCOL });
     expect(listening).toBe(0);
+  });
+
+  it('stops listening to a transport whose panel says bye while the hook subscribes', () => {
+    const hook = createDevtoolsHook();
+    let listening = 0;
+    const draining: PageTransport = {
+      send: () => {},
+      onMessage: (l) => {
+        listening++;
+        l({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+        l({ type: 'bye', protocol: DEVTOOLS_PROTOCOL });
+        return () => { listening--; };
+      },
+    };
+    hook.connect(draining);
+    expect(listening).toBe(0);
+  });
+
+  it('releases a connection whose opening greeting fails to send', () => {
+    const hook = createDevtoolsHook({ schedule: (f) => f() });
+    let listening = 0;
+    let sends = 0;
+    const broken: PageTransport = {
+      send: () => { sends++; throw new Error('disconnected'); },
+      onMessage: () => { listening++; return () => { listening--; }; },
+    };
+    expect(() => hook.connect(broken, { type: 'yo', protocol: DEVTOOLS_PROTOCOL })).toThrow('disconnected');
+    expect(listening).toBe(0);
+    sends = 0;
+    hook.register(root());
+    expect(sends).toBe(0);
   });
 
   it('answers a yo posted to the window, the way a content script sends one', async () => {
