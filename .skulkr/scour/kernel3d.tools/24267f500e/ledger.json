@@ -65,6 +65,72 @@
    "at": "2026-12-05T21:45:33.633Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4035803,
+   "minutes": 2.5894833333333334,
+   "at": "2026-12-22T21:54:51.012Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4389263,
+   "minutes": 2.1516,
+   "at": "2026-12-22T21:57:11.483Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2938842,
+   "minutes": 1.2744333333333333,
+   "at": "2026-12-22T21:58:33.673Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.34029490000000007,
+   "minutes": 1.3036999999999999,
+   "at": "2026-12-22T21:59:59.278Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.361751,
+   "minutes": 1.5593166666666667,
+   "at": "2026-12-22T22:01:37.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3621938,
+   "minutes": 1.43595,
+   "at": "2026-12-22T22:03:05.353Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -386,6 +452,264 @@
      4
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "The parallel-plane filter drops a required snap that the gesture already meets.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:229 (candidatesOf)",
+   "severity": "medium",
+   "scenario": "A custom 3D insert source offers a required ground-plane locus with a mark for the pointer, while another source offers a nearby optional point. The pointer already meets the required locus, so the resolver can retain it and display its mark even though it adds no positional constraint. The session strips it before resolution, so the required target and its mark disappear.",
+   "size": "line",
+   "cause": "parallel-plane filter ignores required candidates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Hidden marks and their descendants still attract built-in snaps.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:201 (offeringOf)",
+   "severity": "medium",
+   "scenario": "Hide a cube via its node flag or layer, then drag a visible cube near the hidden cube's former position. The renderer omits it, but both built-in box sources read document render-order nodes, which retain hidden nodes, and the session excludes only gesture subjects and nodes recorded as skipping by LOD. The drag can lock to the invisible cube and show its snap guides. Hiding a parent likewise leaves the subtree's targets available.",
+   "fix": [
+    "packages/kernel3d/src/snap/boxIndex.ts",
+    "packages/kernel3d/src/snap/sources.ts"
+   ],
+   "size": "function",
+   "cause": "snap box queries omit scene visibility gates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "With a deferred camera host, an ongoing gesture can retain every intermediate camera.",
+   "where": "packages/kernel3d/src/tools.ts:76 (cameraStepper)",
+   "severity": "low",
+   "scenario": "A controlled host coalesces camera writes and publishes the latest camera when the drag ends, keeping only one pending camera. During a long orbit or pan, each getter read still yields the original camera, so the gesture appends one snapshot per move and scans the entire growing history on each move. The host keeps one pending value, but the gesture retains all intermediate values and its move processing grows slower until release.",
+   "size": "design",
+   "cause": "unbounded history of unacknowledged writes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/cameraDep.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Camera getters that return snapshots cause a drag to rebase on its own writes.",
+   "where": "packages/kernel3d/src/tools.ts:66 (cameraStepper)",
+   "severity": "low",
+   "scenario": "A controlled camera dep returns a fresh snapshot of its current camera on each get call. Orbit past the pitch limit and reverse the pointer slightly while its cumulative displacement still exceeds the limit. Each fresh snapshot looks like an external write, so the action rebases on the clamped pitch and immediately starts backing away from the limit. Stepping from the original camera and the cumulative displacement would keep the pitch clamped until the pointer returns past the threshold. The declared dep supports snapshot getters without an object identity requirement.",
+   "fix": [
+    "packages/kernel3d/src/cameraDep.ts"
+   ],
+   "size": "design",
+   "cause": "object identity used as a camera revision",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A point trail that starts above the horizon cannot snap after it reaches the ground.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:82 (createSession3d)",
+   "severity": "medium",
+   "scenario": "Use core's documented reusable pointSnap trail with a 3D snap dep and the ground grid. With a shallow camera above the ground, start the trail above the horizon and move it down to a point that casts onto the ground between grid lines. The session still requires a cast through its original press and returns the raw cursor point every frame. Placing at that same cursor point starts a fresh session and snaps, so the trail and the placed point disagree.",
+   "size": "function",
+   "cause": "a point query depends on a fixed press ray",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A replacement LOD record with the same generation reuses the old fold exclusions.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:202 (offeringOf)",
+   "severity": "medium",
+   "scenario": "Keep a snap session open while replacing world.lod with a new createLodState record. Give each record one completed walk, with a different group folded in each. Both report generation 1, so the session still excludes the first group and its children, offers targets under the newly folded group, and passes custom sources the old drawnAs record. Each view record needs its own cache identity.",
+   "size": "function",
+   "cause": "cache key lacks LOD record identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Returning to a previous orbit sample can be mistaken for a delayed camera write.",
+   "where": "packages/kernel3d/src/tools.ts:65 (cameraStepper)",
+   "severity": "medium",
+   "scenario": "With a synchronous camera dep, orbit to 10 px, then 20 px. Restore the camera object shown at 10 px through a saved camera or a home callback, then drag to 25 px. Both samples are still in written, so the lookup takes precedence over caughtUp and the action orbits 25 px from the original camera. It should orbit 5 px from the restored camera. At the default rate this yields yaw −0.15 instead of −0.09 from a zero-yaw start.",
+   "size": "function",
+   "cause": "acknowledged camera references still mask external writes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "World3d documentation promises snap targets on folded container boxes.",
+   "where": "packages/kernel3d/src/world.ts:47 (World3d.lod)",
+   "severity": "medium",
+   "scenario": "A host enables LOD and uses a box snap source expecting a container drawn as one box to pick and snap on that box, as the shared field comment describes. Picking sees the box, but offeringOf excludes the folded container and everything under it. The repository's December 17 decision explicitly gives folded boxes no snap target, so the field documentation should distinguish the two behaviors.",
+   "size": "function",
+   "cause": "shared documentation conflates picking and snap targets",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/kernel3d/src/snap/sources.ts",
+    "packages/kernel3d/src/snap/boxIndex.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A snap can hold a point beyond the camera's far plane.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:107 (createSession3d)",
+   "severity": "medium",
+   "scenario": "Use a camera with a short far clip distance and a custom point source with unlimited reach, as in the session test for a target behind the camera. Place the offered target on the move plane just beyond the far clip plane. The resolver sees a finite screen position, accepts the target, and returns a held landing where the renderer clips the object and its point mark. A target outside the view's depth range should not pull the move there.",
+   "size": "function",
+   "cause": "perspective sight vector used for an orthographic camera",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The box source yields non-finite corners and edges for an unbounded floor.",
+   "where": "packages/kernel3d/src/snap/sources.ts:65 (boxLoci)",
+   "severity": "low",
+   "scenario": "Use boxSnapSource with the unbounded floor bounds from sources.test.ts, with x and z spanning negative to positive infinity. A point probe at ground level with unlimited reach passes the whole-box check and the corner checks. Collection emits points at infinity, an edge with an infinite direction, and a center containing NaNs. An unbounded floor has no such corners or center, and its usable features need finite anchors and directions.",
+   "size": "function",
+   "cause": "box decomposition assumes finite endpoints",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Suspending snapping changes the constrained direction's landing even with no targets present.",
+   "where": "packages/kernel3d/src/snap/session3d.ts:95 (createSession3d)",
+   "severity": "medium",
+   "scenario": "In an empty 3D scene, use a point gesture constrained to a ground axis and drag diagonally at an oblique camera angle. With snapping active, resolveSnap picks the constrained point using its screen metric. With snapping suspended, nearestOnFlat picks it in world distance. The same pointer and axis constraint can therefore land at two different positions even with zero snap sources.",
+   "size": "function",
+   "cause": "suspension bypasses the resolver's input metric",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -404,8 +728,38 @@
     "at": "2026-11-26T05:08:07.816Z",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 4364
  },
  "lines": 898,
- "firstArea": "kernel3d_5"
+ "firstArea": "kernel3d_5",
+ "reviewAt": "27efd2b7f53ac4eb4b1467bf0a93f8f038646de0",
+ "fixMoves": [
+  {
+   "run": 728,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "b9beb4c0fe5598d79efa81600f3f50b5ff979815",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "b9beb4c0fe5598d79efa81600f3f50b5ff979815",
+   "to": "33961e2b6c0235b82e051ead629c8d998d9cdb15",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "33961e2b6c0235b82e051ead629c8d998d9cdb15",
+   "to": "27efd2b7f53ac4eb4b1467bf0a93f8f038646de0",
+   "kept": 0.908
+  }
+ ]
 }

@@ -125,6 +125,17 @@
    "at": "2026-12-20T16:02:36.994Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4318581,
+   "minutes": 1.9647000000000001,
+   "at": "2026-12-22T22:10:19.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -989,14 +1000,16 @@
     7,
     8,
     9,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      7,
      8,
      9,
-     10
+     10,
+     11
     ]
    }
   },
@@ -1171,6 +1184,89 @@
      10
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "A line that leaves the far plane and returns can lose visible shaft sections.",
+   "where": "packages/kernel3d/src/lines/screen.ts:37 (writeRunScreenLengths)",
+   "severity": "medium",
+   "scenario": "An arrow ends just inside the far plane after its preceding point passes beyond it. The screen walk counts the beyond-far portion as part of the visible tip piece and can put the head base beyond the far plane. The GPU then clips the head and the shaft has already been cut as if the whole arrowhead were drawable. The tip layout should stop at the first far-plane crossing.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "function",
+   "cause": "tip-piece clipping handles only the near plane",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A bent arrow's shaft can protrude outside its head.",
+   "where": "packages/kernel3d/src/lines/screen.ts:61 (writeRunScreenLengths)",
+   "severity": "low",
+   "scenario": "A 10 px shaft with the default head projects through (16, 30), (16, 0), (0, 0) in tip-relative pixels. The head base is (16, 12) and the cutoff is about (16, 8.25), inside the triangle. The cutoff corner at (21, 8.25) sticks out past the base edge. The containment check needs the shaft's cross section to keep the square end tucked under the head.",
+   "fix": [
+    "packages/kernel3d/src/lines/pass.glsl.ts"
+   ],
+   "size": "function",
+   "cause": "containment tests only the shaft center",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A consuming node's skip rung picks against child geometry the renderer did not use as a stand-in.",
+   "where": "packages/kernel3d/src/pickIndex.ts:195 (WorldIndex.asDrawn)",
+   "severity": "medium",
+   "scenario": "A consuming node has a small custom world box and a child with a separate box farther away. A custom painter ladder chooses a rung with children set to skip. For this node, partsAtRung preserves self-only drawing because the node already consumes its children. The pick index treats the skip bit alone as a stand-in and uses the union of both boxes, so a ray that misses the node and enters only the remote child box still hits the node.",
+   "size": "function",
+   "cause": "skip bit used in place of the shared stand-in decision",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Insert preview boxes omit the copies published by the gesture.",
+   "where": "packages/kernel3d/src/overlays.ts:31 (collectOverlayBoxes)",
+   "severity": "low",
+   "scenario": "An insert preview publishes its rectangular bounds and a copy translated 100 pixels to the right, as the insert action does for a repeating container. Core's preview painter draws the original and its copy. The 3D rectangle collector emits only the original, leaving the consumer renderer without gesture chrome at the copied position.",
+   "size": "function",
+   "cause": "resolved preview copies ignored",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1194,7 +1290,7 @@
  },
  "lines": 957,
  "firstArea": "kernel3d_3",
- "reviewAt": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+ "reviewAt": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
  "fixMoves": [
   {
    "run": 322,
@@ -1208,6 +1304,13 @@
    "after": 10,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+   "changed": true
+  },
+  {
+   "run": 908,
+   "after": 10,
+   "from": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
+   "to": "8c0ed3de7e6a8bb1d91d48309d9fd5d8088da8ce",
    "changed": true
   }
  ],
@@ -1229,6 +1332,15 @@
    "from": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
    "to": "39becc62fe7a117ddbf5d936fcc531e5d2534e49",
    "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+   "to": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1238,6 +1350,12 @@
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.668,
    "gained": 3
+  },
+  {
+   "after": 10,
+   "from": "8c0ed3de7e6a8bb1d91d48309d9fd5d8088da8ce",
+   "to": "f3fdebac7dd5214728e3ab8f738a0b591690cafe",
+   "kept": 1
   }
  ]
 }

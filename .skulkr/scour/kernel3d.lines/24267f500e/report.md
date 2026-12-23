@@ -4,8 +4,8 @@ Repeated blind reviews of the area `kernel3d.lines` (11 files, 957 lines) at the
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.18. `skulkr scour report kernel3d.lines` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.15. `skulkr scour report kernel3d.lines` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        6 |   2 |       40 |  17 |  10 |       52.6 |   12.6 |    16.9% | $0.36 |    $0.06 |     1.5 |
 |   9 | codex  |       10 |   2 |       42 |  15 |  12 |       50.3 |    8.3 |    13.0% | $0.37 |    $0.07 |     1.6 |
 |  10 | codex  |        8 |   2 |       44 |  16 |  11 |       54.5 |   10.5 |    13.3% | $0.35 |    $0.07 |     1.5 |
+|  11 | codex  |        5 |   4 |       48 |  20 |  11 |       64.5 |   16.5 |    16.5% | $0.43 |    $0.08 |     2.0 |
 
 ## Estimates
 
@@ -33,7 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        11 |       44 |       10.0 |   10.6 |    13.5% |       – |
+| codex       | Chao2     |         1 |        5 |          – |      – |        – |       – |
+| all sources | Chao2     |        12 |       48 |       11.0 |   16.7 |    16.7% |       – |
 
 ## Defects
 
@@ -76,7 +78,7 @@ Each source's column counts the occasions that found the defect.
 | D33 | A folded group can become unpickable with a conforming custom LOD state.                                                   | packages/kernel3d/src/pickIndex.ts:172 (WorldIndex.asDrawn)                                                                        |     6 |     5 | medium   |
 | D34 | Broad-phase padding leaks into the rendered and picked LOD boxes.                                                          | packages/kernel3d/src/pickIndex.ts:163 (WorldIndex.reachOf)                                                                        |     6 |     3 | medium   |
 | D35 | A tight bend can leave the arrowhead base protruding off the path.                                                         | packages/kernel3d/src/lines/pass.glsl.ts:115 (headVertex)                                                                          |     7 |     1 | medium   |
-| D36 | A depth-only segment breaks the join between the visible segments on either side of it.                                    | packages/kernel3d/src/lines/pass.glsl.ts:157 (shaftVertex)                                                                         |     7 |     4 | medium   |
+| D36 | A depth-only segment breaks the join between the visible segments on either side of it.                                    | packages/kernel3d/src/lines/pass.glsl.ts:157 (shaftVertex)                                                                         |     7 |     5 | medium   |
 | D37 | A tip beyond the far plane still cuts and narrows the visible shaft.                                                       | packages/kernel3d/src/lines/pass.glsl.ts:80 (layoutOf)                                                                             |     7 |     2 | medium   |
 | D38 | Path motion discards the supplied descriptor's scale and rotation interpolation.                                           | packages/kernel3d/src/pathMotion3.ts:84 (pathMotion3)                                                                              |     7 |     1 | medium   |
 | D39 | The packed layout documentation promises a segment count the buffer never contains.                                        | packages/kernel3d/src/lines/pack.ts:160 (packLines)                                                                                |     8 |     3 | low      |
@@ -85,3 +87,7 @@ Each source's column counts the occasions that found the defect.
 | D42 | The browser drawing fixture's pixel reader can return a pixel from the wrong row.                                          | packages/kernel3d/src/lines/testing/drawLines.ts:81 (pixelAt)                                                                      |     9 |     2 | low      |
 | D43 | The shaft cap protrudes from both sides of a default straight arrowhead.                                                   | packages/kernel3d/src/lines/pass.glsl.ts:91 (layoutOf)                                                                             |    10 |     1 | medium   |
 | D44 | A shaft that doubles back under its arrowhead can extend beyond the tip.                                                   | packages/kernel3d/src/lines/pass.glsl.ts:137 (shaftVertex)                                                                         |    10 |     1 | medium   |
+| D45 | A line that leaves the far plane and returns can lose visible shaft sections.                                              | packages/kernel3d/src/lines/screen.ts:37 (writeRunScreenLengths)                                                                   |    11 |     1 | medium   |
+| D46 | A bent arrow's shaft can protrude outside its head.                                                                        | packages/kernel3d/src/lines/screen.ts:61 (writeRunScreenLengths)                                                                   |    11 |     1 | low      |
+| D47 | A consuming node's skip rung picks against child geometry the renderer did not use as a stand-in.                          | packages/kernel3d/src/pickIndex.ts:195 (WorldIndex.asDrawn)                                                                        |    11 |     1 | medium   |
+| D48 | Insert preview boxes omit the copies published by the gesture.                                                             | packages/kernel3d/src/overlays.ts:31 (collectOverlayBoxes)                                                                         |    11 |     1 | low      |
