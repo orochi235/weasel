@@ -66,4 +66,20 @@ describe('stubMatchMedia', () => {
     set(true);
     expect(seen).toHaveBeenCalledTimes(2);
   });
+
+  it('supports the legacy listener methods and `onchange`', () => {
+    const set = stubReducedMotion(false);
+    const list = matchMedia('(prefers-reduced-motion: reduce)');
+    const legacy = vi.fn();
+    const property = vi.fn();
+    list.addListener(legacy);
+    list.onchange = property;
+    set(true);
+    list.removeListener(legacy);
+    list.onchange = null;
+    set(false);
+    expect(legacy).toHaveBeenCalledOnce();
+    expect(property).toHaveBeenCalledOnce();
+    expect(set.listeners.size).toBe(0);
+  });
 });

@@ -51,8 +51,24 @@ function mediaList(
     removeEventListener(type: string, listener: Listener | null, options?: boolean | EventListenerOptions) {
       if (type === 'change' && listener) phase(options).get(listener)?.();
     },
+    addListener(listener: Listener | null) { list.addEventListener('change', listener); },
+    removeListener(listener: Listener | null) { list.removeEventListener('change', listener); },
   });
-  return Object.defineProperty(list, 'matches', { get: read });
+  let onchange: Listener | null = null;
+  const relay = (event: MediaQueryListEvent) => {
+    if (typeof onchange === 'function') onchange.call(target, event);
+  };
+  return Object.defineProperties(list, {
+    matches: { get: read },
+    onchange: {
+      get: () => onchange,
+      set: (next: Listener | null) => {
+        onchange = typeof next === 'function' ? next : null;
+        if (onchange) list.addEventListener('change', relay);
+        else list.removeEventListener('change', relay);
+      },
+    },
+  });
 }
 
 /**
