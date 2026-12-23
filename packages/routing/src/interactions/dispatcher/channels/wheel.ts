@@ -61,8 +61,13 @@ export function wheelInput(core: DispatchCore, pinchLive: () => boolean, first: 
     }
   };
 
+  // The wheels the capture phase left for the bubble: what hears one between the two may change both answers.
+  const left = new WeakSet<Event>();
   return {
-    capture: (e) => { if (!landedNestedIn(core.canvas, e) || first()) onWheel(e); },
-    bubble: (e) => { if (landedNestedIn(core.canvas, e) && !first()) onWheel(e); },
+    capture: (e) => {
+      if (landedNestedIn(core.canvas, e) && !first()) left.add(e);
+      else onWheel(e);
+    },
+    bubble: (e) => { if (left.has(e)) onWheel(e); },
   };
 }
