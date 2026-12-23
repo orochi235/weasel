@@ -1,6 +1,6 @@
 import { locateAnchor, type AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
-import { simplifySpan, simplifySubpath, type SimplifyPathOptions } from './simplifyPath';
+import { spanSimplifier, simplifySubpath, type SimplifyPathOptions } from './simplifyPath';
 
 /**
  * Simplify only where `flatIndexes` say: each unbroken run of those anchors
@@ -42,13 +42,15 @@ export function simplifyAnchorsAt(
     // Where the subpath's own first anchor sits in `out`, so it can start there again.
     let head = closed ? (sub.length - shift) % sub.length : 0;
     let thinned = false;
+    // `order` stays as it is while the runs splice `out`, so every run shares one reading of it.
+    const refitSpan = spanSimplifier(order, closed, tolerance, opts);
     // Back to front, so a splice leaves the runs before it where they were.
     for (let end = order.length - 1; end >= 0; end--) {
       if (!inRun(end)) continue;
       let start = end;
       while (start > 0 && inRun(start - 1)) start--;
       if (end - start >= 2) {
-        const refit = simplifySpan(order, closed, start, end, tolerance, opts);
+        const refit = refitSpan(start, end);
         if (refit.length < end - start + 1) {
           out.splice(start, end - start + 1, ...refit);
           if (head > end) head -= end - start + 1 - refit.length;

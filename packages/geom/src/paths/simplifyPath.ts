@@ -90,6 +90,19 @@ export function simplifySpan(
   return fitSpan(prepare(sub, closed, cosCorner, tol), sub, from, to, tol);
 }
 
+/** {@link simplifySpan} over many spans of one subpath that does not change
+ *  between them: what they share is worked out once, for the first. */
+export function spanSimplifier(
+  sub: PenAnchor[],
+  closed: boolean,
+  tolerance: number,
+  opts: SimplifyPathOptions = {},
+): (from: number, to: number) => PenAnchor[] {
+  const { tol, cosCorner } = fitParams(tolerance, opts);
+  let prep: Prepared | undefined;
+  return (from, to) => fitSpan(prep ??= prepare(sub, closed, cosCorner, tol), sub, from, to, tol);
+}
+
 /** A subpath as a refit reads it: repeated anchors merged, and the merged
  *  anchors it must keep. */
 interface Prepared {
