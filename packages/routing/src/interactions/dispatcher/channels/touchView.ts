@@ -5,6 +5,7 @@
 import type { DispatchCore } from '../dispatchCore';
 import { multiTouchGestureId } from '../gestureIds';
 import type { InputEvent } from '../matcher';
+import { inView } from './inView';
 
 type Core = Pick<DispatchCore, 'dispatch' | 'dispatcherNow' | 'routedView' | 'setRoutedView'>;
 
@@ -14,12 +15,7 @@ export function touchView(core: Core) {
   /** Whether the gesture has ended: only the tap that may follow its end still runs on its view. */
   let ended = false;
   /** Run `fn` routed to the gesture's view, if one is open. */
-  const within = <T,>(fn: () => T): T => {
-    if (view === undefined) return fn();
-    const routed = core.routedView();
-    core.setRoutedView(view);
-    try { return fn(); } finally { core.setRoutedView(routed); }
-  };
+  const within = <T,>(fn: () => T): T => (view === undefined ? fn() : inView(core, view, fn));
   return {
     within,
     dispatch(ev: InputEvent): 'handled' | 'unhandled' {

@@ -7,13 +7,13 @@ import {
   type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample, type PressSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
-import { after } from '@weasel-js/registry';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
 import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
 import { underPointer } from '../underPointer';
+import { holdClock } from './holdClock';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { menuHeldPointer, nativeMenus } from './nativeMenus';
@@ -117,34 +117,6 @@ export function holdPublisher(core: PointerDispatchCore, longPress: PointerInput
       armed: d.resolveOnly(evs.longpress, core.ctxNow()) !== null
         || d.resolveOnly(evs.contextmenu, core.ctxNow()) !== null,
     });
-  };
-}
-
-/**
- * The recognizer's clock. Its one timer is the long-press hold, armed inside
- * `press`, and other input routes elsewhere while that press is held: the hold
- * fires on the view its press went down in.
- */
-function holdClock(core: PointerDispatchCore): { clock: RecognizerClock; routeToPress(): void } {
-  let holdView: { id: string | null } | null = null;
-  return {
-    clock: {
-      now: () => performance.now(),
-      setTimer: (fn, ms) => {
-        const view = core.routedView();
-        holdView = { id: view };
-        return after(ms, () => {
-          holdView = null;
-          core.setRoutedView(view);
-          fn();
-        });
-      },
-      clearTimer: (cancel) => {
-        holdView = null;
-        (cancel as () => void)();
-      },
-    },
-    routeToPress: () => { if (holdView) core.setRoutedView(holdView.id); },
   };
 }
 
@@ -382,8 +354,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
     takeNativeHold: (e) => {
       const id = menuHeldPointer(e, lastSample, opts.kitSettings().get('gestures.tapPx') ?? TAP_THRESHOLD_PX);
       if (id === null) return false;
-      hold.routeToPress();
-      return recognizer.takeHold(id);
+      return hold.inPressView(() => recognizer.takeHold(id));
     },
     cancelHeld() {
       claims.clearTaken();

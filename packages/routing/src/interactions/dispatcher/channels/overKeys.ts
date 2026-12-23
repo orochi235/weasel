@@ -3,6 +3,7 @@ import type { DispatchCore } from '../dispatchCore';
 import type { Dispatcher, KeyReach } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
 import { keyHeldGestureId } from '../gestureIds';
+import { inView } from './inView';
 
 /** A key down, as it went down. */
 export interface DownKey {
@@ -30,13 +31,7 @@ export function releaseIn(
   ev: InputEvent,
   reach?: KeyReach,
 ): 'handled' | 'unhandled' {
-  const routed = core.routedView();
-  core.setRoutedView(down.view);
-  try {
-    return core.dispatch(ev, down.on, reach);
-  } finally {
-    core.setRoutedView(routed);
-  }
+  return inView(core, down.view, () => core.dispatch(ev, down.on, reach));
 }
 
 /** Whether `down`'s gesture is still in flight: a cancel-all or tool switch may have ended it before its keyup. */
