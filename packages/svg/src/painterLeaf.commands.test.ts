@@ -52,8 +52,12 @@ describe("a painter's text command", () => {
       { fontFamily: 'late', fontSize: 20 }, 104, 20, 'top', INK) as TextDrawCommand;
     const early = build();
     await loadFontOutlines('late');
-    const [was, now] = [early, build()].map((cmd) => serializeSvg(lowered([cmd]).nodes));
-    expect(was).toBe(now);
+    const svgOf = (cmd: DrawCommand) => {
+      const xml = serializeSvg(lowered([cmd]).nodes);
+      release.pop()!();
+      return xml;
+    };
+    expect(svgOf(early)).toBe(svgOf(build()));
   });
 
   it('is written as SVG text in its box, which resolves to the runs the canvas draws', () => {
