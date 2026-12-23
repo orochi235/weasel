@@ -1,0 +1,228 @@
+{
+ "run": 1134,
+ "areas": [
+  {
+   "area": "plot.gitgraph",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/compile.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/compile.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/compile.ts",
+        "packages/plot/src/gitgraph/replay.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/gitgraph/picks.ts",
+        "packages/plot/src/gitgraph/structure.ts",
+        "packages/plot/src/gitgraph/replay.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/structure.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/structure.ts",
+        "packages/plot/src/gitgraph/picks.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/structure.ts",
+        "packages/plot/src/gitgraph/replay.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/picks.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/gitgraph/structure.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/plot/src/gitgraph/picks.ts",
+        "packages/plot/src/gitgraph/structure.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/legendGrid.ts",
+        "packages/plot/src/journey/compile.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/journey/compile.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/journey/compile.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/journey/editor.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] fixed 2e64243825: vertical graphs clipped tags although the lane had room to move (scour)",
+       "sha": "2e64243825"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] fixed 2e64243825: horizontal tag labels overlapped in a wide graph (scour)",
+       "sha": "2e64243825"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] fixed 8c4a5ecc0f: merging a branch with only an inherited head drew the link on the wrong lane (scour)",
+       "sha": "8c4a5ecc0f"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] fixed 9f5d64516b: moving a picked commit past its cherry-pick could make the pick copy another commit (scour)",
+       "sha": "9f5d64516b"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] fixed b10651c9af: converting a checkout to a branch reused an existing name; the reverse direction is fixed too (scour)",
+       "sha": "b10651c9af"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] fixed 9f5d64516b: changing a commit to a merge broke cherry-picks of it; choice recorded in `docs/unruled.md` (scour)",
+       "sha": "9f5d64516b"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] fixed 9f5d64516b: converting a command to a cherry-pick missed a valid default source (scour)",
+       "sha": "9f5d64516b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] fixed 2c92d15d56: the default cherry-pick target skipped anonymous commits; it now falls back to an anonymous commit, then a cherry-pick, then a merge with its first parent (scour)",
+       "sha": "2c92d15d56"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] fixed 444abc34e6: renaming a duplicate branch redirected references to the original (scour)",
+       "sha": "444abc34e6"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] fixed 9f5d64516b: renaming a commit id broke cherry-picks of other commits (scour)",
+       "sha": "9f5d64516b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] fixed f547c59d6e: journey legends ran past the chart and squeezed the plot; the same cap now covers pie and radar, recorded in `docs/unruled.md` (scour)",
+       "sha": "f547c59d6e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] fixed 985b96daa8: adjacent section headings overlapped; choice recorded in `docs/unruled.md` (scour)",
+       "sha": "985b96daa8"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] fixed 352df19361: actor dots on a narrow step collapsed into one (scour)",
+       "sha": "352df19361"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] fixed 8f6711d732: clearing the first section name failed in the in-place editor (scour)",
+       "sha": "8f6711d732"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1134-plot.gitgraph-b1",
+     "verify": {
+      "ok": true,
+      "files": 32,
+      "testFiles": {
+       "failed": 0,
+       "passed": 222,
+       "total": 222
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7353804000000004,
+     "minutes": 25.360083333333332
+    }
+   ]
+  }
+ ],
+ "commit": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+ "on": "main",
+ "started": "2026-12-23T07:00:01.937Z"
+}
