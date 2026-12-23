@@ -217,7 +217,7 @@ describe('useInsertDepSource', () => {
     const applyOps = vi.fn();
     let reg!: DepRegistry;
     function Wire() {
-      useInsertDepSource(makeScene(), { applyOps }, { note: () => null });
+      useInsertDepSource(makeScene(), { applyOps }, { ellipse: () => null });
       return null;
     }
     render(
@@ -228,7 +228,7 @@ describe('useInsertDepSource', () => {
     );
     const dep = (reg.get as any)('insert');
     const box = { x: 0, y: 0, width: 10, height: 10 };
-    expect(dep.commit(box, { kind: 'note' })).toBeNull();
+    expect(dep.commit(box, { kind: 'ellipse' })).toBeNull();
     dep.commit(box, { kind: 'rect' });
     expect(applyOps.mock.calls[0][0][0].args.node.data.fill).toEqual({ paint: solid(paletteColorAt(1)) });
   });

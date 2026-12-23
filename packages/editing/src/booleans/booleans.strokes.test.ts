@@ -101,7 +101,7 @@ describe('applyBooleanOp on stroked operands', () => {
   });
 
   it('include: a shape that paints nothing cuts nothing; unfilled keeps its path', () => {
-    const hole: Source = { id: 'hole', path: { kind: 'rect', x: 25, y: 25, width: 50, height: 50 }, paint: { fill: null, stroke: null } };
+    const hole: Source = { id: 'hole', path: { kind: 'rect', x: 25, y: 25, width: 50, height: 50 }, paint: { fill: null } };
     const bare: Source = { ...hole, id: 'bare', paint: { fill: null, stroke: { paint: RED, width: 0 } } };
     for (const cutter of [hole, bare]) {
       const h = harness([box, cutter]);
