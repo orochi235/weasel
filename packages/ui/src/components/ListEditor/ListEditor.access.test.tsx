@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListEditor } from './ListEditor';
 import { renderWithIcons } from '../../testing/withIcons';
 
@@ -14,6 +15,49 @@ describe('ListEditor access', () => {
     rerender(<ListEditor {...props} value={['a', 'b']} />);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cue' }));
     expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'cue']);
+  });
+
+  describe('Enter in a list of several kinds', () => {
+    const onChange = vi.fn();
+    function Marks({ maxItems }: { maxItems?: number }) {
+      const [value, setValue] = useState(['a', 'b']);
+      return <ListEditor aria-label="Mark" newEntry={kinds} maxItems={maxItems} value={value} onChange={(next) => { setValue(next); onChange(next); }} />;
+    }
+    const enter = () => {
+      const field = screen.getByRole('textbox', { name: 'Mark 1' });
+      field.focus();
+      fireEvent.change(field, { target: { value: 'ax' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      return field;
+    };
+    beforeEach(() => onChange.mockReset());
+
+    it('commits the text and adds the kind chosen after the entry', () => {
+      renderWithIcons(<Marks />);
+      enter();
+      expect(onChange.mock.calls).toEqual([[['ax', 'b']]]);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Cue' }));
+      expect(onChange).toHaveBeenLastCalledWith(['ax', 'cue', 'b']);
+      expect(screen.getByRole('textbox', { name: 'Mark 2' })).toHaveFocus();
+    });
+
+    it('adds nothing and returns focus to the entry when the menu is dismissed, its button then adding at the end', () => {
+      renderWithIcons(<Marks />);
+      const field = enter();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.queryByRole('menuitem')).toBeNull();
+      expect(field).toHaveFocus();
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Hit' }));
+      expect(onChange).toHaveBeenLastCalledWith(['ax', 'b', 'hit']);
+    });
+
+    it('only commits the text when the list is full', () => {
+      renderWithIcons(<Marks maxItems={2} />);
+      enter();
+      expect(onChange.mock.calls).toEqual([[['ax', 'b']]]);
+      expect(screen.queryByRole('menuitem')).toBeNull();
+    });
   });
 
   it('closes a menu opened before the list filled, adding nothing', () => {

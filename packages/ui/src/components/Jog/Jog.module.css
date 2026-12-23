@@ -24,6 +24,8 @@
 .caption {
   /* A zero basis: the caption shares what the row leaves, so its length never moves the scrubber or the readout. */
   flex: 1 1 0;
+  /* Along a curve it sits in a capped wrapper rather than the row, and only a block is cut short there. */
+  display: block;
   min-width: 0;
   overflow: hidden;
   font-size: var(--wzl-font-size-sm);

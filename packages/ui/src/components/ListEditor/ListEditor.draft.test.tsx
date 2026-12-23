@@ -171,6 +171,33 @@ describe('a ListEditor draft under a list its owner changes', () => {
     expect(onChange.mock.calls).toEqual([[['z', 'a', 'bx']]]);
   });
 
+  it('is dropped when one of several entries alike goes, since nothing says which', () => {
+    const { rerender } = render(owned(['*.ts', '*.ts', '*.tsx']));
+    type(entry(1), '*.js');
+    rerender(owned(['*.ts', '*.tsx']));
+    fireEvent.blur(entry(1));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(entry(1)).toHaveValue('*.ts');
+  });
+
+  it('stays when the owner hands back an equal copy of the list, duplicates and all', () => {
+    const { rerender } = render(owned(['a', 'a']));
+    type(entry(2), 'ab');
+    rerender(owned(['a', 'a']));
+    fireEvent.blur(entry(2));
+    expect(onChange.mock.calls).toEqual([[['a', 'ab']]]);
+  });
+
+  it('keeps the caret in its entry when the owner reverses the list', () => {
+    const { rerender } = render(owned(['a', 'b']));
+    type(entry(1), 'ax');
+    rerender(owned(['b', 'a']));
+    expect(entry(2)).toHaveFocus();
+    fireEvent.change(document.activeElement!, { target: { value: 'axy' } });
+    fireEvent.blur(entry(2));
+    expect(onChange.mock.calls).toEqual([[['b', 'axy']]]);
+  });
+
   it('is dropped when no one entry holds the text it began from', () => {
     const { rerender } = render(owned(['a', 'b']));
     type(entry(2), 'bx');

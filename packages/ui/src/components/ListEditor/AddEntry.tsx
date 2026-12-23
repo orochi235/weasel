@@ -17,6 +17,7 @@ export function AddEntry<T>({
   disabled,
   disabledReason,
   onAdd,
+  onMenuClose,
   addRef,
 }: {
   kinds: readonly ListEntryKind<T>[];
@@ -24,6 +25,8 @@ export function AddEntry<T>({
   disabled: boolean;
   disabledReason?: string;
   onAdd: (make: () => T) => void;
+  /** The menu of several kinds closed, after `onAdd` when one was chosen. */
+  onMenuClose: () => void;
   addRef: RefObject<HTMLButtonElement | null>;
 }) {
   const [only] = kinds;
@@ -39,6 +42,7 @@ export function AddEntry<T>({
           const kind = kinds[Number(i)];
           if (kind) onAdd(kind.make);
         }}
+        onOpenChange={(open) => { if (!open) onMenuClose(); }}
       />
     );
   }

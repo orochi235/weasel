@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { attachRef, useLatest } from '@weasel-js/react';
 import type { MenuEntry } from '@weasel-js/menu';
 import { type OverlayPortalProps } from '../../overlays/portalHost';
@@ -34,6 +34,8 @@ export type MenuButtonProps<T extends string = string> = {
   current?: boolean;
   /** Fired with the value of the row chosen. A menu of links can go without. */
   onAction?: (value: T) => void;
+  /** Called once the menu has opened or closed, after any `onAction`, focus already back on the button if it returns there. */
+  onOpenChange?: (open: boolean) => void;
   /** Draws the trigger as its label and a caret in the type around it, with
    *  no field frame: for a heading that opens a list. */
   bare?: boolean;
@@ -68,6 +70,7 @@ export function MenuButton<T extends string = string>({
   items,
   entries,
   onAction,
+  onOpenChange,
   disabled,
   bare,
   className,
@@ -99,6 +102,14 @@ export function MenuButton<T extends string = string>({
   );
   const staticEntries = typeof entries === 'function' ? undefined : entries ?? fromItems ?? EMPTY_ENTRIES;
   const trigger = useMenuTrigger(portalContainer, held, staticEntries);
+  const { open } = trigger;
+  const latestOpenChange = useLatest(onOpenChange);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    latestOpenChange.current?.(open);
+  }, [open, latestOpenChange]);
   const triggerButtonRef = trigger.button;
   const setButton = useCallback(
     (el: HTMLButtonElement | null) => {
