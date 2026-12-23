@@ -84,8 +84,9 @@ export interface GpuGeometry {
 export interface GpuTargetDesc {
   readonly width: number;
   readonly height: number;
-  /** Samples a pixel; 0 or 1 single-sampled. A multisampled target's color
-   *  cannot be sampled, only resolved. */
+  /** Requested samples per pixel. A request of 0 or 1 is single-sampled. The backend
+   *  may allocate a different count; read the target's samples for the actual count.
+   *  A multisampled target's color can only be resolved. */
   readonly samples?: number;
   /** A stencil attachment: clips and even-odd fills need one. */
   readonly stencil?: boolean;
