@@ -10,6 +10,7 @@ import {
   __setImageLoaderForTests, _resetImageCacheForTests, bitmapSrc, getImageBitmap, imageStatus, releaseImage,
   setImageCacheBudget,
 } from '../images/imageCache';
+import { trackedImagePatterns } from './imagePatternId';
 import { resolvePaintPattern } from './resolveSpec';
 import { stencilledEvenOdd } from '../testing/stencilledEvenOdd';
 
@@ -69,6 +70,16 @@ describe('an image pattern paint', () => {
     const version = textureRegistry.getVersion();
     await settle();
     expect(textureRegistry.get(id)?.source).toBe(bitmaps[0]);
+    expect(textureRegistry.getVersion()).not.toBe(version);
+  });
+
+  it('forgets a released pending pattern and invalidates retained draws', () => {
+    const id = `image:${SRC}`;
+    expect(getTexture(id)).toBeNull();
+    expect(trackedImagePatterns.has(id)).toBe(true);
+    const version = textureRegistry.getVersion();
+    releaseImage(SRC);
+    expect(trackedImagePatterns.has(id)).toBe(false);
     expect(textureRegistry.getVersion()).not.toBe(version);
   });
 

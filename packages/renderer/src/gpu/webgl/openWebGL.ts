@@ -22,6 +22,6 @@ export function openWebGL(opts: Pick<WeaselRendererOptions, 'gl' | 'canvas'>): {
 
 /** A real canvas, rather than a test double's stand-in for one. */
 function isCanvas(target: unknown): boolean {
-  return (typeof HTMLCanvasElement !== 'undefined' && target instanceof HTMLCanvasElement)
-    || (typeof OffscreenCanvas !== 'undefined' && target instanceof OffscreenCanvas);
+  const tag = Object.prototype.toString.call(target);
+  return tag === '[object HTMLCanvasElement]' || tag === '[object OffscreenCanvas]';
 }

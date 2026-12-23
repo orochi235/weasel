@@ -10,7 +10,7 @@
  * generation, the marker refs and whatever fields each head declares it reads.
  * A head that does not declare them may read any field, so for it the stroke
  * as the command carried it — before any `{ px }` length was resolved — joins
- * the key by identity. The trim is not in the key: it only moves the heads.
+ * the key by identity, alongside the resolved dash lengths and offset. The trim only moves the heads.
  * Paint is applied over the cached geometry, so a new paint reuses the shapes.
  */
 
@@ -110,13 +110,13 @@ export function cachedMarkerHeads(
     strokeWidth,
     // How finely the path is flattened, which is where a head sits on a curve.
     widestStrokeWidth(strokeWidth, stroke.vertexWidths),
-    ribbonAligns(path, stroke),
+    ribbonAligns(path, stroke, spaces.ribbon?.metric),
     flattenTolerance ?? '',
     markerGeneration(),
     refKey(stroke.markerStart),
     refKey(stroke.markerMid),
     refKey(stroke.markerEnd),
-    reads ?? '',
+    reads ?? [stroke.dash, stroke.dashOffset],
     screenSpaceKey(spaces.start),
     screenSpaceKey(spaces.mid),
     screenSpaceKey(spaces.end),
@@ -124,7 +124,7 @@ export function cachedMarkerHeads(
   let entry = map.get(key);
   if (entry === undefined) {
     entry = {
-      polylines: markerPolylines(path, stroke, strokeWidth, flattenTolerance),
+      polylines: markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
       shapes: new Map(), paint: stroke.paint, draws: new Map(), trimKey: null, placements: [],
     };
     if (map.size >= STROKE_CONFIGS_PER_PATH) map.clear();

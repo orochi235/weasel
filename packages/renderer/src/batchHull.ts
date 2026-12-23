@@ -309,6 +309,22 @@ function originPixel(v: number): number {
   return Math.abs(o) === ORIGIN_BIAS ? Math.sign(o) * (ORIGIN_BIAS - 1) : Number.NaN;
 }
 
+function packableProjection(vx: number, vy: number, dx: number, dy: number, preferred: number): number {
+  const bound = ORIGIN_BIAS * UNITS;
+  const x = originInterval(vx, dx, bound);
+  const y = originInterval(vy, dy, bound);
+  const first = Math.max(x[0], y[0]);
+  const last = Math.min(x[1], y[1]);
+  return first <= last ? Math.max(first, Math.min(last, preferred)) : Number.NaN;
+}
+
+function originInterval(at: number, step: number, bound: number): [number, number] {
+  if (step === 0) return Math.abs(at) <= bound ? [-Infinity, Infinity] : [Infinity, -Infinity];
+  const a = (-bound - at) / step;
+  const b = (bound - at) / step;
+  return [Math.min(a, b), Math.max(a, b)];
+}
+
 /** One half-plane per edge of the counterclockwise polygon `p`, in units. */
 function planesOf(p: number[], map: WindowMap): HullSet {
   const count = p.length / 2;
@@ -324,15 +340,15 @@ function planesOf(p: number[], map: WindowMap): HullSet {
     const a = -dy;
     const b = dx;
     const tie = a > 0 || (a === 0 && (b > 0) === map.tieUp) ? 0 : 1;
-    const t = ((centerX - vx) * dx + (centerY - vy) * dy) / (dx * dx + dy * dy);
+    const preferred = ((centerX - vx) * dx + (centerY - vy) * dy) / (dx * dx + dy * dy);
+    const t = packableProjection(vx, vy, dx, dy, preferred);
     const ox = originPixel(vx + t * dx);
     const oy = originPixel(vy + t * dy);
     let plane: [number, number, number, number];
     if (!Number.isNaN(ox) && !Number.isNaN(oy)) {
       plane = [a, b, a * (UNITS * ox - vx) + b * (UNITS * oy - vy) - tie, packOrigin(ox, oy)];
     } else {
-      // The line passes far outside anything drawn, so one side of it holds
-      // every fragment: keep all of them, or none.
+      // The edge misses the packable square, so every fragment is on the same side.
       const inside = a * (centerX - vx) + b * (centerY - vy) >= tie;
       plane = [0, 0, inside ? 0 : -1, packOrigin(0, 0)];
     }

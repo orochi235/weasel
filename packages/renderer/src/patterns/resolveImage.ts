@@ -10,14 +10,14 @@
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import {
-  getImageBitmap, heldImageBitmapFor, imageNaturalSize, imageStatus, subscribeImageReady, type ImageRasterSize,
+  getImageBitmap, heldImageBitmapFor, imageNaturalSize, subscribeImageReady, type ImageRasterSize,
 } from '../images/imageCache';
 import {
   ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
   type TextureEntry, type TextureHandle,
 } from '../textures/registerTexture';
 import { mintedHere } from '../images/bitmapNames';
-import { IMAGE_PATTERN_ID_PREFIX as ID_PREFIX, imagePatternTextureId } from './imagePatternId';
+import { IMAGE_PATTERN_ID_PREFIX as ID_PREFIX, imagePatternTextureId, trackedImagePatterns } from './imagePatternId';
 
 /** The texture that draws `paint`'s picture. Never `null`: an image that has
  *  not decoded yet, or failed to, has a handle that draws nothing. */
@@ -25,18 +25,13 @@ export function resolveImagePattern(paint: Pick<ImagePatternPaint, 'src'>): Text
   return { id: imagePatternTextureId(paint.src) };
 }
 
-/** Every id {@link sync} has seen whose picture the cache may still land, swap, or drop. A retained surface
- *  drawn while one decoded skips the lookup that would sync it, so a landing has to re-register it here, moving
- *  the registry's version that surface's stamp holds. */
-const seen = new Set<string>();
-
 /** Keep the registry entry for `id` the bitmap the image cache holds now. The
  *  cache owns that bitmap and closes it when it drops it, so an entry left
  *  pointing at the old one would upload a closed bitmap. */
 function sync(id: string): void {
   const src = id.slice(ID_PREFIX.length);
   if (mintedHere(src)) return;
-  seen.add(id);
+  trackedImagePatterns.add(id);
   // The cache's emitter is replaced on a test reset; subscribing the same listener again is a no-op otherwise.
   subscribeImageReady(onImageReady);
   place(id, src, getImageBitmap(src));
@@ -54,11 +49,9 @@ function place(id: string, src: string, bitmap: ImageBitmap | undefined): void {
 }
 
 function onImageReady(): void {
-  for (const id of seen) {
+  for (const id of trackedImagePatterns) {
     const src = id.slice(ID_PREFIX.length);
-    const bitmap = heldImageBitmapFor(src);
-    if (bitmap === undefined && imageStatus(src) === 'idle' && !textureRegistry.has(id)) seen.delete(id);
-    else place(id, src, bitmap);
+    place(id, src, heldImageBitmapFor(src));
   }
 }
 

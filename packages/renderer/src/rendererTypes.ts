@@ -32,8 +32,8 @@ export interface RenderIdsOptions extends Pick<RenderOptions, 'screen'> {
    *  it are drawn (`cullDrawCommands`), so a small rect is a cheap frame. */
   rect?: Rect;
   /** The least alpha, 0 to 1, a fragment claims its pixel with. Default
-   *  `1 / 255`: every pixel painted visibly. 0.5 claims the pixels whose
-   *  centers a shape covers. A fragment of alpha 0 never claims. */
+   *  `1 / 255`: every pixel painted visibly. For opaque paint at full group opacity, 0.5 approximates
+   *  pixel-center coverage. Paint and group opacity also affect fragment alpha. A fragment of alpha 0 never claims. */
   minAlpha?: number;
   /** Groups whose `pickId` is in this set are left out of the frame, children
    *  and all, so a read shows what is beneath them. */
@@ -86,10 +86,9 @@ export interface RetainedStats {
 /** The GPU API a renderer draws with. */
 export type RendererBackend = 'webgl2' | 'webgpu';
 
-/** Construction options for {@link WeaselRenderer}. Pass `gpu` to draw with
- *  WebGPU, else `gl` or `canvas`; a WebGL context passed in must have a
- *  stencil buffer. */
-export interface WeaselRendererOptions {
+/** What a {@link WeaselRenderer} can be built with, before
+ *  {@link WeaselRendererOptions} requires a surface to draw on. */
+export interface RendererSettings {
   /** A WebGPU device and the canvas to draw to, which builds the renderer on
    *  WebGPU at once; `requestRendererDevice` gives the page's shared device.
    *  Wins over `gl` and `canvas`. The renderer configures the canvas's
@@ -147,6 +146,15 @@ export interface WeaselRendererOptions {
    *  print has no reason to sample a field it could evaluate exactly). */
   textOutlineMinScreenSize?: number;
 }
+
+/** Construction options for {@link WeaselRenderer}: its settings, with at
+ *  least one drawing surface. Pass `gpu` to draw with WebGPU, else `gl` or
+ *  `canvas`; a WebGL context passed in must have a stencil buffer. */
+export type WeaselRendererOptions = RendererSettings & (
+  { gpu: WebGPUSurface }
+  | { gl: WebGL2RenderingContext }
+  | { canvas: HTMLCanvasElement | OffscreenCanvas }
+);
 
 /** Where a renderer draws inside a buffer it does not own.
  *

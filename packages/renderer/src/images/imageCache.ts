@@ -20,8 +20,8 @@ import {
 import { decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { createVectorRaster, rasterTarget, type VectorRaster } from './vectorRaster';
 import { noteImageRead } from './imageReads';
-import { imagePatternTextureId } from '../patterns/imagePatternId';
-import { unregisterTexture } from '../textures/registerTexture';
+import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
+import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
 import type { Rect } from '@weasel-js/geom';
 
 export { bitmapSrc, holdImageBitmaps, isBitmapSrc, isVectorImageSrc };
@@ -354,7 +354,9 @@ export function releaseImage(src: string): void {
   cache.delete(src);
   failedImages.delete(src);
   // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
-  unregisterTexture({ id: imagePatternTextureId(src) });
+  const id = imagePatternTextureId(src);
+  const tracked = trackedImagePatterns.delete(id);
+  if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
   if (entry?.bitmap) closeDropped(entry.bitmap);
 }
 
@@ -384,6 +386,7 @@ export function _resetImageCacheForTests(): void {
   cache.clear();
   failedImages.clear();
   _resetBitmapNamesForTests();
+  trackedImagePatterns.clear();
   ready = createEmitter();
   loader = loadImageBitmap;
   budgetBytes = DEFAULT_BUDGET_BYTES;

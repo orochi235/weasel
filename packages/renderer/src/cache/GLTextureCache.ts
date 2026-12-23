@@ -7,6 +7,7 @@
  * resampling corrupts the multi-channel SDF signal.
  */
 
+import { imageLoadCount } from '../textures/imageLoadGeneration';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
@@ -108,14 +109,15 @@ export class GLTextureCache {
       // A draw can name an id the registry dropped after this frame's sweep; the next sweep must judge it.
       this.sweptVersion = -1;
     }
+    const uploaded = this.ensure(id, source, wrap, true);
     this.drew?.(source);
-    return this.ensure(id, source, wrap, true);
+    return uploaded;
   }
 
   /** Whether `uploadRegistered(id, source)` would send new pixels to a
    *  texture already made for `id`. */
   replaces(id: string, source: TexSource): boolean {
-    return this.map.has(id) && this.rewrites(id, source, true);
+    return !this.pages.has(id) && this.map.has(id) && this.rewrites(id, source, true);
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
@@ -241,7 +243,7 @@ export class GLTextureCache {
  *  pixels its identity fixes. */
 function shownPixels(source: TexSource): string | undefined {
   if (!('naturalWidth' in source)) return undefined;
-  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}`;
+  return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}|${imageLoadCount(source)}`;
 }
 
 function warnPageCollision(id: string): void {

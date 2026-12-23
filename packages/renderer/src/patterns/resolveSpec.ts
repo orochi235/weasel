@@ -18,7 +18,7 @@ import {
   ownTextureIds, registerTextureAs, unregisterTexture,
   type TextureHandle,
 } from '../textures/registerTexture';
-import { rasterizeTile } from './rasterizeTile';
+import { tryRasterizeTile } from './rasterizeTile';
 import { resolveImagePattern } from './resolveImage';
 import { drawTileShapes, tileGeometry, tileSize } from './tileGeometry';
 
@@ -34,7 +34,7 @@ const cache = new Map<string, { handle: TextureHandle; bitmap: ImageBitmap }>();
 
 /** The ids that could not rasterize, oldest first, under the `OffscreenCanvas` they were tried with: one
  *  installed since is tried again. Kept apart from `cache`, so a failure never takes a tile's place. */
-const failed = new Set<string>();
+const failed = new Map<string, { retryAt: number; delay: number }>();
 let failedUnder: unknown;
 
 function canvasNow(): unknown {
@@ -95,10 +95,9 @@ export function resolvePatternSpec(spec: TilePatternSpec): TextureHandle | null 
 
 /** Whether `id` failed to rasterize under the `OffscreenCanvas` installed now. */
 function failedHere(id: string): boolean {
-  if (!failed.has(id)) return false;
-  if (failedUnder === canvasNow()) return true;
-  failed.clear();
-  return false;
+  if (failedUnder !== canvasNow()) failed.clear();
+  const failure = failed.get(id);
+  return failure !== undefined && performance.now() < failure.retryAt;
 }
 
 function markUsed(id: string): void {
@@ -110,22 +109,23 @@ function markUsed(id: string): void {
 
 function build(id: string, spec: TilePatternSpec): TextureHandle | null {
   const bitmap = isTileKind(spec.kind)
-    ? rasterizeTile({
+    ? tryRasterizeTile({
       size: tileSize(spec),
       draw: (oc) => drawTileShapes(oc, tileGeometry(spec)),
     })
     : null;
-  cache.get(id)?.bitmap.close();
-  cache.delete(id);
-  if (!bitmap) {
+  if (bitmap === null || bitmap === 'unavailable') {
     // Every id in `failed` failed under `failedUnder`.
     if (failedUnder !== canvasNow()) failed.clear();
+    const previous = failed.get(id);
+    const delay = Math.min((previous?.delay ?? 50) * 2, 2000);
     failed.delete(id);
-    failed.add(id);
+    failed.set(id, { delay, retryAt: bitmap === null ? Infinity : performance.now() + delay });
     failedUnder = canvasNow();
-    if (failed.size > PATTERN_TILE_CACHE_LIMIT) failed.delete(failed.values().next().value!);
+    if (failed.size > PATTERN_TILE_CACHE_LIMIT) failed.delete(failed.keys().next().value!);
     return null;
   }
+  failed.delete(id);
   const handle = registerTextureAs(id, bitmap);
   cache.set(id, { handle, bitmap });
   while (cache.size > PATTERN_TILE_CACHE_LIMIT) evict(cache.keys().next().value!);
@@ -140,6 +140,12 @@ function evict(id: string): void {
 }
 
 function revive(id: string): void {
+  const hit = cache.get(id);
+  if (hit !== undefined) {
+    registerTextureAs(id, hit.bitmap);
+    markUsed(id);
+    return;
+  }
   if (failedHere(id)) return;
   let spec: unknown;
   try {

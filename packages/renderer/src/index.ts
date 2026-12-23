@@ -11,7 +11,7 @@
 export { WeaselRenderer } from './WeaselRenderer';
 export { warmPrograms } from './warmPrograms';
 export {
-  type WeaselRendererOptions, type RenderTarget,
+  type RendererSettings, type WeaselRendererOptions, type RenderTarget,
   type RenderOptions, type RenderSpan, type RenderSpanStats, type RenderStats, type RetainedStats,
   type IdBuffer, type RenderIdsOptions, type RendererBackend,
   DEFAULT_RETAIN_BUDGET,

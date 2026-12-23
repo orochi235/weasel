@@ -6511,3 +6511,6 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call): A movement frame that cannot detect motion by intersection ratio
   shares a once-a-second geometry recheck while the document is visible. A move can be reported
   about a second late in that case.
+## Registered image reloads (2026-12-22)
+
+- 2026-12-22 (the fixer's call): A successful load on a registered image element refreshes its texture and invalidates retained surfaces even when the URL and natural size are unchanged.
