@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import type { TrackRun, TrackShape } from '@weasel-js/geom';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
+import { useListenOn } from '@weasel-js/react';
+import { watchStyled } from './watchRunStyle';
 import { rowRun } from './rowRun';
 
 /**
@@ -15,13 +17,15 @@ export function useInlineDirection(root: RefObject<HTMLElement | null>): RovingD
     // eslint-disable-next-line react-hooks/set-state-in-effect -- computed direction is only readable from a committed layout; an equal value bails
     if (root.current) setDirection(inlineDirection(root.current));
   });
-  useEffect(() => {
-    const el = root.current;
-    if (el === null) return;
-    return dirChangesIn(el.ownerDocument)(() => {
-      if (root.current) setDirection(inlineDirection(root.current));
-    });
-  }, [root]);
+  useListenOn(root, (el) => {
+    const read = (): void => setDirection(inlineDirection(el));
+    const stopDirection = dirChangesIn(el.ownerDocument)(read);
+    const stopStyle = watchStyled(el, read);
+    return () => {
+      stopDirection();
+      stopStyle();
+    };
+  });
   return direction;
 }
 

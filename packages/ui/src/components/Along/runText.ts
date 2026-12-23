@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { useLatest } from '@weasel-js/react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLatest, useListenOn } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { runPlaceAt, type Point, type TrackRun } from '@weasel-js/geom';
 import row from './runRow.module.css';
@@ -7,6 +7,7 @@ import s from './runText.module.css';
 import { pathThrough } from '../../pathThrough';
 import { boxPoint } from './boxPoint';
 import { measureContextIn } from '../../measureContext';
+import type { RunPlacement } from './useRunScroll';
 
 /** Marks the copy of a text node drawn along the run, and the element whose own glyphs that copy stands in for. */
 const BEND = 'data-run-text-bend';
@@ -36,6 +37,20 @@ interface TextLine {
   rect: DOMRect;
 }
 
+interface TextItem {
+  item: HTMLElement;
+  placement?: RunPlacement;
+}
+
+type TextItems = (root: HTMLElement) => Iterable<TextItem>;
+
+function* classItems(root: HTMLElement): Iterable<TextItem> {
+  for (const item of root.querySelectorAll<HTMLElement>(ITEM)) {
+    const outer = item.parentElement?.closest(ITEM);
+    if (outer == null || !root.contains(outer)) yield { item };
+  }
+}
+
 /**
  * Draws every line of text in a run row's items along the run itself rather than straight across each item: each line of a
  * text node's glyphs is laid on the curve through that line's own baseline, parallel to the run. The text node stays where
@@ -43,20 +58,18 @@ interface TextLine {
  * aria-hidden svg placed after it, so it inherits the color, font and state styles the text would have worn. Client
  * points are mapped into the run's px through `frame`, the box the run's coordinates are drawn across, else `root`.
  */
-export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, frame?: RefObject<Element | null>): void {
+export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, frame?: RefObject<Element | null>, items: TextItems = classItems): void {
   const bends = useRef(new Map<Text, Bend>());
-  const runNow = useLatest(run);
+  const current = useLatest({ run, items });
   const watching = useRef<MutationObserver | null>(null);
   const draw = useRef(() => {
     const el = root.current;
     // A draw reads the layout every change so far has made, so changes still queued need no draw of their own.
     watching.current?.takeRecords();
-    if (el !== null) bendText(el, frame?.current ?? el, runNow.current, bends.current);
+    if (el !== null) bendText(el, frame?.current ?? el, current.current.run, bends.current, current.current.items(el));
   });
-  useLayoutEffect(() => draw.current());
-  useEffect(() => {
-    const el = root.current;
-    if (el === null || typeof MutationObserver === 'undefined') return;
+  useListenOn(root, (el) => {
+    if (typeof MutationObserver === 'undefined') return () => {};
     // A label can change without the row re-rendering: a child's own state, its class or style moving its text, or a
     // web font landing.
     const watch = new MutationObserver((records) => {
@@ -64,6 +77,7 @@ export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, f
     });
     watch.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
     watching.current = watch;
+    draw.current();
     const fonts = el.ownerDocument.fonts as FontFaceSet | undefined;
     const redraw = (): void => draw.current();
     fonts?.addEventListener?.('loadingdone', redraw);
@@ -74,7 +88,8 @@ export function useRunText(root: RefObject<HTMLElement | null>, run: TrackRun, f
       fonts?.removeEventListener?.('loadingdone', redraw);
       for (const [node, bend] of all) drop(node, bend, all);
     };
-  }, [root]);
+  });
+  useLayoutEffect(() => draw.current());
 }
 
 /** Whether a change under the row can move its text: any but one to the copies, or to the marker their drawing sets. */
@@ -84,34 +99,35 @@ const moves = (r: MutationRecord): boolean =>
 const ours = (node: Node): boolean => (node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement)?.closest(`[${BEND}]`) != null;
 
 /** Lays a copy of every text node under `root`'s own run items along `run`, and drops the copies of nodes gone since. */
-function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<Text, Bend>): void {
+function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<Text, Bend>, items: Iterable<TextItem>): void {
   const seen = new Set<Text>();
   const box = root.getBoundingClientRect();
   // Without layout, as under jsdom, there is nothing to measure the text against.
   const range = root.ownerDocument.createRange?.();
   if (box.width > 0 && root.offsetWidth > 0 && run.length > 0 && typeof range?.getBoundingClientRect === 'function') {
     const toRoot = (x: number, y: number): Point => boxPoint(frame, x, y);
-    for (const item of root.querySelectorAll<HTMLElement>(ITEM)) {
-      // An item inside another of this row's items belongs to a row nested there, which draws its own text.
-      const outer = item.parentElement?.closest(ITEM);
-      if (outer != null && root.contains(outer)) continue;
-      const turn = turnOf(item);
+    for (const { item, placement } of items) {
+      if (placement?.past === 'extend' && (placement.center < 0 || placement.center > run.length)) continue;
+      if (item.getAttribute('data-clipped') === 'past') continue;
       for (const node of textUnder(item)) {
         range.selectNodeContents(node);
         const r = range.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) continue;
         const parent = node.parentElement!;
         const had = bends.get(node);
-        if (had !== undefined && had.parent !== parent) drop(node, had, bends);
-        const bend = (had?.parent === parent ? had : undefined) ?? make(node);
+        const attached = had?.span.parentElement === parent && had.parent === parent;
+        if (had !== undefined && !attached) drop(node, had, bends);
+        const bend = attached ? had : make(node);
         bends.set(node, bend);
         seen.add(node);
         parent.setAttribute(HIDES, '');
-        const lines = linesIn(node, range, r, turn, toRoot);
-        const o = bend.span.getBoundingClientRect();
-        const origin = toRoot(o.left, o.top);
+        const { toCopy, toRun, linePoint } = copyFrame(bend, item, toRoot);
+        const lines = linesIn(node, range, r, linePoint);
         const drawn = linesFor(bend, lines.length);
-        for (const [i, { data, rect }] of lines.entries()) lay(drawn[i]!, run, toRoot(rect.left + rect.width / 2, rect.top + rect.height / 2), origin, turn, parent, data);
+        for (const [i, { data, rect }] of lines.entries()) {
+          const center = toCopy(toRoot(rect.left + rect.width / 2, rect.top + rect.height / 2));
+          lay(drawn[i]!, run, center, toCopy, toRun, parent, data, placement);
+        }
       }
     }
   }
@@ -132,16 +148,47 @@ function textUnder(item: HTMLElement): Text[] {
   return found;
 }
 
-/**
- * The lines `node` is laid out on, `whole` being its client box as `range` reads it: the node itself where it lies on one,
- * else a stretch per line, its spaces at either end dropped. A new line starts where a character's center moves more
- * than half the font's size across the item, whose own frame is turned `turn` radians from the run's.
- */
-function linesIn(node: Text, range: Range, whole: DOMRect, turn: number, toRoot: (x: number, y: number) => Point): TextLine[] {
+type PointMap = (point: Point) => Point;
+
+function copyFrame(bend: Bend, item: HTMLElement, toRoot: (x: number, y: number) => Point) {
+  const screen = bend.svg.getScreenCTM?.();
+  if (screen && screen.is2D && screen.a * screen.d !== screen.b * screen.c) {
+    const origin = toRoot(screen.e, screen.f);
+    const x = toRoot(screen.e + screen.a, screen.f + screen.b);
+    const y = toRoot(screen.e + screen.c, screen.f + screen.d);
+    const matrix = new DOMMatrix([x.x - origin.x, x.y - origin.y, y.x - origin.x, y.y - origin.y, origin.x, origin.y]);
+    const inverse = matrix.inverse();
+    const fromScreen = screen.inverse();
+    return {
+      toRun: (p: Point) => matrix.transformPoint(p),
+      toCopy: (p: Point) => inverse.transformPoint(p),
+      linePoint: (x: number, y: number) => fromScreen.transformPoint({ x, y }),
+    };
+  }
+  const turn = turnOf(item);
+  const box = bend.span.getBoundingClientRect();
+  const origin = toRoot(box.left, box.top);
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const toCopy = (p: Point): Point => {
+    const x = p.x - origin.x;
+    const y = p.y - origin.y;
+    return { x: x * cos + y * sin, y: y * cos - x * sin };
+  };
+  return {
+    toRun: (p: Point): Point => ({ x: origin.x + p.x * cos - p.y * sin, y: origin.y + p.x * sin + p.y * cos }),
+    toCopy,
+    linePoint: (x: number, y: number) => toCopy(toRoot(x, y)),
+  };
+}
+
+/** Splits a range where its character centers move across the copy's local inline axis. */
+function linesIn(node: Text, range: Range, whole: DOMRect, linePoint: (x: number, y: number) => Point): TextLine[] {
   if (typeof range.getClientRects !== 'function' || range.getClientRects().length <= 1) return [{ data: node.data, rect: whole }];
-  const size = Number.parseFloat(getComputedStyle(node.parentElement!).fontSize) || 16;
-  const cos = Math.cos(-turn);
-  const sin = Math.sin(-turn);
+  const style = getComputedStyle(node.parentElement!);
+  const size = Number.parseFloat(style.fontSize) || 16;
+  const preservesSpaces = /^(preserve|preserve-spaces|break-spaces)$/.test(style.whiteSpaceCollapse)
+    || /^(pre|pre-wrap|break-spaces)$/.test(style.whiteSpace);
   const { data } = node;
   const starts = [0];
   let lineY: number | null = null;
@@ -151,8 +198,7 @@ function linesIn(node: Text, range: Range, whole: DOMRect, turn: number, toRoot:
     range.setEnd(node, next);
     const c = range.getBoundingClientRect();
     if (c.width > 0 || c.height > 0) {
-      const p = toRoot(c.left + c.width / 2, c.top + c.height / 2);
-      const y = p.x * sin + p.y * cos;
+      const { y } = linePoint(c.left + c.width / 2, c.top + c.height / 2);
       if (lineY === null) lineY = y;
       else if (Math.abs(y - lineY) > size / 2) {
         starts.push(i);
@@ -164,12 +210,15 @@ function linesIn(node: Text, range: Range, whole: DOMRect, turn: number, toRoot:
   const lines: TextLine[] = [];
   starts.forEach((from, k) => {
     const stretch = data.slice(from, starts[k + 1] ?? data.length);
-    const body = stretch.trim();
-    if (body === '') return;
-    const at = from + stretch.length - stretch.trimStart().length;
+    const leading = preservesSpaces ? 0 : (stretch.match(/^[\t\n\r ]+/)?.[0].length ?? 0);
+    const trailing = preservesSpaces ? 0 : (stretch.match(/[\t\n\r ]+$/)?.[0].length ?? 0);
+    const end = from + stretch.length - trailing;
+    const at = from + leading;
+    if (end <= at) return;
     range.setStart(node, at);
-    range.setEnd(node, at + body.length);
-    lines.push({ data: body, rect: range.getBoundingClientRect() });
+    range.setEnd(node, end);
+    const body = data.slice(at, end).replace(/[\r\n]+$/, '');
+    if (body !== '') lines.push({ data: body, rect: range.getBoundingClientRect() });
   });
   return lines;
 }
@@ -228,7 +277,7 @@ function linesFor(bend: Bend, count: number): readonly BendLine[] {
 const sheetFor = createPart((doc: Document): CSSStyleSheet => {
   const Sheet = (doc.defaultView as (Window & typeof globalThis) | null)?.CSSStyleSheet ?? CSSStyleSheet;
   const sheet = new Sheet();
-  sheet.replaceSync('svg { position: absolute; inline-size: 1px; block-size: 1px; overflow: visible; } path { fill: none; } text { fill: currentColor; }');
+  sheet.replaceSync('svg { position: absolute; inline-size: 1px; block-size: 1px; overflow: visible; } path { fill: none; } text { fill: currentColor; white-space: inherit; }');
   return sheet;
 });
 
@@ -242,28 +291,24 @@ function drop(node: Text, bend: Bend, bends: Map<Text, Bend>): void {
 /** Px between the points of a copy's path. */
 const STEP = 3;
 
-/**
- * Lays one line of a copy along `run` through the baseline of text centered at `center`, on an item turned by `turn`
- * radians; the span holding it sits at `origin`. Everything is in the run's px.
- */
-function lay(bend: BendLine, run: TrackRun, center: Point, origin: Point, turn: number, parent: Element, data: string): void {
+function lay(bend: BendLine, run: TrackRun, center: Point, toCopy: PointMap, toRun: PointMap, parent: Element, data: string, placement: RunPlacement | undefined): void {
   const font = metricsOf(parent, data);
-  // The text box's center sits half its ascent less its descent above the baseline, down the item's own axis.
-  const sink = (font.ascent - font.descent) / 2;
-  const base = { x: center.x - Math.sin(turn) * sink, y: center.y + Math.cos(turn) * sink };
-  const d = run.nearest(base, { open: true, about: run.nearest(base).f }).f * run.length;
-  const at = runPlaceAt(run, d, 0, 'follow');
+  const base = toRun({ x: center.x, y: center.y + (font.ascent - font.descent) / 2 });
+  const past = placement?.past === 'extend' ? 'extend' : 'follow';
+  const d = placement === undefined
+    ? run.nearest(base, { open: true, about: run.nearest(base).f }).f * run.length
+    : baselineDistance(run, base, placement, past);
+  const at = runPlaceAt(run, d, 0, past);
   const shift = (base.x - at.point.x) * at.normal.x + (base.y - at.point.y) * at.normal.y;
-  const reach = font.width / 2 + font.ascent * 2;
+  const inlineEnd = toRun({ x: center.x + 1, y: center.y });
+  const inlineStart = toRun(center);
+  const scale = Math.hypot(inlineEnd.x - inlineStart.x, inlineEnd.y - inlineStart.y);
+  const reach = (font.width / 2 + font.ascent * 2) * scale;
   const steps = Math.max(2, Math.ceil((2 * reach) / STEP));
-  const cos = Math.cos(-turn);
-  const sin = Math.sin(-turn);
   const pts: Point[] = [];
   for (let i = 0; i <= steps; i++) {
-    const p = runPlaceAt(run, d - reach + (2 * reach * i) / steps, shift, 'follow').point;
-    const x = p.x - origin.x;
-    const y = p.y - origin.y;
-    pts.push({ x: x * cos - y * sin, y: x * sin + y * cos });
+    const p = runPlaceAt(run, d - reach + (2 * reach * i) / steps, shift, past).point;
+    pts.push(toCopy(p));
   }
   // Read left to right in the item's own frame, whichever way the run runs there: judged at the label's center, since
   // on a tight curve the path's ends can lie the other way round.
@@ -274,6 +319,32 @@ function lay(bend: BendLine, run: TrackRun, center: Point, origin: Point, turn: 
   if (along.textContent !== data) along.textContent = data;
 }
 
+
+/** Project onto the item's own stretch so a nearby crossing cannot change the branch. */
+function baselineDistance(run: TrackRun, base: Point, place: RunPlacement, past: 'extend' | 'follow'): number {
+  const start = place.center - place.length / 2;
+  const steps = Math.max(1, Math.ceil(place.length / STEP));
+  const step = place.length / steps;
+  let last = runPlaceAt(run, start, 0, past).point;
+  let best = place.center;
+  let distance = Infinity;
+  for (let i = 1; i <= steps; i++) {
+    const at = start + step * i;
+    const point = runPlaceAt(run, at, 0, past).point;
+    const dx = point.x - last.x;
+    const dy = point.y - last.y;
+    const square = dx * dx + dy * dy;
+    const fraction = square === 0 ? 0 : Math.max(0, Math.min(1, ((base.x - last.x) * dx + (base.y - last.y) * dy) / square));
+    const error = Math.hypot(base.x - last.x - fraction * dx, base.y - last.y - fraction * dy);
+    const candidate = at - step * (1 - fraction);
+    if (error < distance || (error === distance && Math.abs(candidate - place.center) < Math.abs(best - place.center))) {
+      distance = error;
+      best = candidate;
+    }
+    last = point;
+  }
+  return best;
+}
 
 /** The ascent and descent of `parent`'s font, and the width of `data` set in it. */
 function metricsOf(parent: Element, data: string): { ascent: number; descent: number; width: number } {

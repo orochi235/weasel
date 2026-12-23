@@ -18,14 +18,14 @@ const ChipSlots = createContext<RunSlots | null>(null);
 const OtherSlots = createContext<RunSlots | null>(null);
 
 /** A host that renders none of its chips: they come in as children and find their places by key. */
-function Row({ children }: { children: ReactNode }) {
+function Row({ children, tag: Tag = 'div' }: { children: ReactNode; tag?: 'div' | 'section' }) {
   const root = useRef<HTMLDivElement>(null);
   const slots = useMemo(() => createRunSlots(), []);
   useRunSlotHost({ slots, root, run, gap: 10, align: 'start' });
   return (
-    <div ref={root} {...{ [RUN_HOST]: '' }}>
+    <Tag ref={root} {...{ [RUN_HOST]: '' }}>
       <ChipSlots.Provider value={slots}>{children}</ChipSlots.Provider>
-    </div>
+    </Tag>
   );
 }
 
@@ -54,6 +54,26 @@ describe('run slots', () => {
       </Row>,
     );
     expect(['a', 'b', 'c'].map(x)).toEqual(['10px', '40px', '70px']);
+  });
+
+  test('a replacement root observes later DOM reorders', async () => {
+    const children = <><Chip id="a" /><Chip id="b" /></>;
+    const { rerender } = render(<Row>{children}</Row>);
+    await act(async () => { rerender(<Row tag="section">{children}</Row>); });
+    const a = screen.getByTestId('a');
+    await act(async () => {
+      a.parentElement!.append(a);
+    });
+    expect([x('b'), x('a')]).toEqual(['10px', '40px']);
+  });
+
+  test('a new nested host releases its slots from the outer row', async () => {
+    await act(async () => { render(<Row><div data-testid="nest"><Chip id="a" /></div><Chip id="b" /></Row>); });
+    expect(x('b')).toBe('40px');
+    await act(async () => {
+      screen.getByTestId('nest').setAttribute(RUN_HOST, '');
+    });
+    expect(x('b')).toBe('10px');
   });
 
   test('a part that moves in the document moves on the run', () => {
@@ -171,6 +191,7 @@ describe('bendAt and insideOf', () => {
     expect(insideOf(ending, 0.9)).toBe('bottom');
     // 92 degrees, just past 3 o'clock: the item has turned upright, so its top faces the center.
     expect(insideOf(ending, 92 / 89)).toBe('top');
+    expect(insideOf(ending, 92 / 89, 'extend')).toBe('bottom');
   });
 
   test('parts whose keys join to the same string as the ones before them still take places of their own', () => {

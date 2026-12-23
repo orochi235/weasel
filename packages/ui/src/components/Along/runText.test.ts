@@ -177,3 +177,27 @@ test('a label wider than half a small circle reads left to right at its center',
   const mid = xs.length >> 1;
   expect(xs[mid + 1]!).toBeGreaterThan(xs[mid - 1]!);
 });
+
+test('follows independent label changes on the replacement root', async () => {
+  const first = document.body.appendChild(document.createElement('div'));
+  const item = first.appendChild(document.createElement('button'));
+  item.className = row.item!;
+  item.textContent = 'First';
+  const next = first.cloneNode(true) as HTMLDivElement;
+  Object.defineProperty(first, 'offsetWidth', { value: 100 });
+  Object.defineProperty(next, 'offsetWidth', { value: 100 });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 100, height: 50 }));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  Range.prototype.getBoundingClientRect = () => DOMRect.fromRect({ x: 20, y: 20, width: 20, height: 10 });
+  const ref = { current: first };
+  const run = trackRun(lineShape({ x: 0, y: 25 }, { x: 100, y: 25 }));
+  const hook = renderHook(() => useRunText(ref, run));
+  await act(async () => {
+    first.replaceWith(next);
+    ref.current = next;
+    hook.rerender();
+  });
+  expect(first.querySelector('[data-run-text-bend]')).toBeNull();
+  await act(async () => { next.querySelector('button')!.firstChild!.nodeValue = 'Updated'; });
+  expect(next.querySelector('[data-run-text-bend]')?.shadowRoot?.querySelector('textPath')?.textContent).toBe('Updated');
+});

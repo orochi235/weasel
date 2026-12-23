@@ -2,9 +2,10 @@ import { useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, 
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
-import { clamp, lerp, type RunSpot, type TrackRun } from '@weasel-js/geom';
+import { clamp, lerp, type TrackRun } from '@weasel-js/geom';
 import { wheelPixels } from '@weasel-js/ui-input';
 import { useKitSetting, useLatest, useListenOn, usePrefersReducedMotion, useVisibleRaf } from '@weasel-js/react';
+import { activeNear } from '../../focusNear';
 import { holdPointer } from '../../holdPointer';
 import { boxPoint } from './boxPoint';
 import { screenDirection } from './rowRun';
@@ -18,8 +19,15 @@ const LAND = 0.25;
 
 /** The attribute a scrolling row's root carries, which `useRunRow` sets through its `rootProps`. */
 export const SCROLLS = 'data-scrolls';
+export const RUN_ROW = 'data-run-row';
 
 const NO_DRAGS: readonly ControlDrag[] = [];
+
+export interface RunPlacement {
+  center: number;
+  length: number;
+  past: 'extend' | 'hold';
+}
 
 /** What {@link useRunScroll} reads: the run's root, its run, how long its items lie end to end, and where each falls now. */
 export interface RunScrollArgs {
@@ -32,8 +40,7 @@ export interface RunScrollArgs {
   frame?: RefObject<SVGSVGElement | null>;
   run: TrackRun;
   total: number;
-  spots: () => readonly RunSpot[];
-  lengths: readonly number[];
+  placements: ReadonlyMap<string, RunPlacement>;
   /** Whether a press with Cmd, or Ctrl off Apple platforms, is left to a reorder rather than scrolling the run. */
   modReorders?: boolean;
   /** Whether a press on `target` is its own to drag, so the run does not scroll from it. Default: none is. */
@@ -57,12 +64,12 @@ export interface RunScroll {
  * over about {@link GLIDE_MS} ms, so items slide rather than jump; a drag follows the pointer, and a reader who
  * prefers reduced motion gets every move at once.
  */
-export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, lengths, modReorders = false, ownsPress }: RunScrollArgs): RunScroll {
+export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, placements, modReorders = false, ownsPress }: RunScrollArgs): RunScroll {
   const max = run.length > 0 ? Math.max(0, total - run.length) : 0;
   const [shown, setShown] = useState(0);
   const offset = clamp(shown, 0, max);
   const dragPx = useKitSetting('gestures.dragPx');
-  const latest = useLatest({ max, offset, run, spots, lengths, keyOf, itemsOf, modReorders, ownsPress, dragPx });
+  const latest = useLatest({ max, offset, run, placements, keyOf, itemsOf, modReorders, ownsPress, dragPx });
   const still = usePrefersReducedMotion();
   // Where the handlers last sent the run, ahead of the render it asks for, so two wheel events in one frame both count.
   const moved = useRef(0);
@@ -97,14 +104,16 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   const now = (): number => clamp(moved.current, 0, latest.current.max);
   const scrollTo = (next: number, how: 'glide' | 'jump' = 'glide'): boolean => {
     const to = clamp(next, 0, latest.current.max);
-    if (to === now()) return false;
+    const immediate = how === 'jump' || still;
+    const changed = to !== (immediate ? drawn.current : now());
+    if (!immediate && !changed) return false;
     moved.current = to;
-    if (how === 'jump' || still) {
+    if (immediate) {
       glide.cancel();
       last.current = null;
-      show(to);
+      if (changed) show(to);
     } else glide.request();
-    return true;
+    return changed;
   };
   const wheel = useLatest((e: WheelEvent): void => {
     // A trackpad pinch arrives as a Ctrl+wheel, and is the browser's zoom; a claimed wheel was taken by a row nested in
@@ -113,7 +122,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     const page = latest.current.run.length;
     const px = wheelPixels(e, { x: page, y: page });
     // A sideways swipe follows the screen, as the arrow keys do, so it runs a run that reads right to left backward.
-    const sideways = screenDirection(latest.current.run) === 'rtl' ? -px.x : px.x;
+    const sideways = screenDirection(latest.current.run, frame?.current) === 'rtl' ? -px.x : px.x;
     const delta = Math.abs(px.y) >= Math.abs(px.x) ? px.y : sideways;
     if (scrollTo(now() + delta)) e.preventDefault();
   });
@@ -128,21 +137,36 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   const [drags] = useState((): readonly ControlDrag[] => [scrollDrag(() => host.current)]);
   useControlDrags(root, max > 0 ? drags : NO_DRAGS);
 
+  const pending = useRef<Node | null>(null);
   const reveal = (target: Node): void => {
     const el = root.current;
-    const { max: most, offset: placed, run: along, spots: where, lengths: sizes, keyOf: keyed, itemsOf: found } = latest.current;
-    if (most <= 0 || el === null) return;
-    const index = runIndex(el, keyed, target, found);
-    const spot = index < 0 ? undefined : where()[index];
-    if (spot === undefined) return;
-    const half = (sizes[index] ?? 0) / 2;
+    const { max: most, offset: placed, run: along, placements: where, keyOf: keyed, itemsOf: found } = latest.current;
+    if (el === null) return;
+    const key = runKeyAt(el, keyed, target, found);
+    if (key === null) return;
+    const spot = where.get(key);
+    if (spot === undefined) {
+      pending.current = target;
+      return;
+    }
+    if (most <= 0) return;
+    const half = spot.length / 2;
     // The spots are where the last commit placed the run, which lags where it is going mid-glide or before a move renders.
     const center = spot.center + placed - now();
     const lo = center - half;
     const hi = center + half;
-    if (lo < 0) scrollTo(now() + lo);
+    if (half * 2 > along.length) {
+      if (lo > 0) scrollTo(now() + lo);
+      else if (hi < along.length) scrollTo(now() + hi - along.length);
+    } else if (lo < 0) scrollTo(now() + lo);
     else if (hi > along.length) scrollTo(now() + hi - along.length);
   };
+
+  useLayoutEffect(() => {
+    const target = pending.current;
+    pending.current = null;
+    if (target !== null && activeNear(root.current) === target) reveal(target);
+  });
 
   return { offset, onFocusCapture: (e) => reveal(e.target as Node), reveal };
 }
@@ -151,7 +175,7 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
 interface ScrollDragHost {
   root: RefObject<HTMLElement | null>;
   frame: RunScrollArgs['frame'];
-  now(): Pick<RunScrollArgs, 'run' | 'modReorders' | 'ownsPress'> & { max: number; dragPx: number | undefined };
+  now(): Pick<RunScrollArgs, 'run' | 'modReorders' | 'ownsPress' | 'keyOf' | 'itemsOf'> & { max: number; dragPx: number | undefined };
   /** Stops a glide where it is drawn, and answers the offset there. */
   stop(): number;
   scrollTo(offset: number): void;
@@ -168,17 +192,18 @@ function scrollDrag(host: () => ScrollDragHost): ControlDrag {
     begin({ element, at: press, event }) {
       const { root, frame, now, stop } = host();
       const el = root.current;
-      const { max, run, modReorders, ownsPress } = now();
+      const { max, run, modReorders, ownsPress, keyOf, itemsOf } = now();
       if (max <= 0 || el === null || (modReorders && modHeld(event)) || ownsPress?.(element)) return null;
-      // A press in a scrolling row nested in this one is that row's to drag, though it left this one.
-      const nested = element.closest(`[${SCROLLS}]`);
+      const nested = element.closest(`[${RUN_ROW}], [${SCROLLS}]`);
       if (nested !== null && nested !== el && el.contains(nested)) return null;
+      if (!frame?.current?.contains(element) && runKeyAt(el, keyOf, element, itemsOf) === null) return null;
       const mine = {};
       holder = mine;
       const travelOf = createTravelReader(frame?.current ?? el, run, client(press));
       // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
       const from = stop();
       // Set once the press has traveled far enough along the run to scroll it.
+      let anchor = from;
       let letGo: (() => void) | null = null;
       const follow = (to: { x: number; y: number }): void => {
         if (holder !== mine) return;
@@ -188,10 +213,15 @@ function scrollDrag(host: () => ScrollDragHost): ControlDrag {
           // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
           letGo ??= holdPointer(el, event.pointerId);
         }
-        if (letGo) live.scrollTo(from - travel);
+        if (letGo) {
+          const offset = clamp(anchor - travel, 0, live.now().max);
+          anchor = offset + travel;
+          live.scrollTo(offset);
+        }
       };
       return {
         move: follow,
+        live: () => host().now().max > 0 && host().root.current === el,
         end(_, release, why) {
           if (release?.moved && why === 'release') follow(release.at);
           letGo?.();
@@ -212,22 +242,39 @@ const client = (p: { x: number; y: number }): { clientX: number; clientY: number
  * How far a drag pressed at `press` has traveled along the run, read move by move. A run that changes under the drag
  * carries the travel so far over, measured on from where the pointer last was on the new run.
  */
-function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: { clientX: number; clientY: number }, along: TrackRun) => number {
+export function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: { clientX: number; clientY: number }, along: TrackRun) => number {
   let base = run;
-  let s0 = positionAt(across, base, press);
+  let s0 = continuousPositionAt(across, base, press, positionAt(across, base, press));
   let at = s0;
   let last = { clientX: press.clientX, clientY: press.clientY };
   return (ev, along) => {
     if (along !== base) {
-      const prior = positionAt(across, along, last);
+      const prior = continuousPositionAt(across, along, last, positionAt(across, along, last));
       s0 = prior - (at - s0);
       at = prior;
       base = along;
     }
     last = { clientX: ev.clientX, clientY: ev.clientY };
-    at = positionAt(across, along, ev, at);
+    at = continuousPositionAt(across, along, ev, at);
     return at - s0;
   };
+}
+
+function continuousPositionAt(frame: Element, run: TrackRun, ev: { clientX: number; clientY: number }, about: number): number {
+  if (run.length <= 0 || run.closed) return positionAt(frame, run, ev, about);
+  const p = boxPoint(frame, ev.clientX, ev.clientY);
+  if (run.kind === 'arc' || run.kind === 'ellipse') {
+    return run.nearest(p, { open: true, about: about / run.length }).f * run.length;
+  }
+  let closest = positionAt(frame, run, ev, about);
+  for (const end of [0, 1]) {
+    const { point, tangent } = run.at(end);
+    const past = (p.x - point.x) * tangent.x + (p.y - point.y) * tangent.y;
+    if (end === 0 ? past >= 0 : past <= 0) continue;
+    const candidate = end * run.length + past;
+    if (Math.abs(candidate - about) < Math.abs(closest - about)) closest = candidate;
+  }
+  return closest;
 }
 
 /**
@@ -258,8 +305,12 @@ export function positionAt(frame: Element, run: TrackRun, e: { clientX: number; 
   return f <= 0 ? Math.min(0, before) : run.length + Math.max(0, after);
 }
 
-/** Where along the run the item holding `target` falls: its index among `root`'s items `keyOf` reads a key off, or -1. */
-function runIndex(root: HTMLElement, keyOf: RunKeyOf, target: Node, itemsOf?: RunItemsOf): number {
-  const items = Array.from(itemsOf ? itemsOf(root) : root.children).filter((child) => keyOf(child) !== null);
-  return items.findIndex((item) => item.contains(target));
+/** The key of the row item holding the target, if any. */
+function runKeyAt(root: HTMLElement, keyOf: RunKeyOf, target: Node, itemsOf?: RunItemsOf): string | null {
+  for (const item of itemsOf ? itemsOf(root) : root.children) {
+    if (!item.contains(target)) continue;
+    const key = keyOf(item);
+    if (key !== null) return key;
+  }
+  return null;
 }

@@ -17,3 +17,8 @@ describe('the rule along an S-shaped run', () => {
     }
   });
 });
+
+it('leaves the pen lift between disconnected straight segments empty', () => {
+  const run = trackRun(pathShape(pathFromD('M 0 30 L 80 30 M 140 30 L 220 30')!)!);
+  expect(ruleLineD(run, 10).match(/M/g)).toHaveLength(2);
+});

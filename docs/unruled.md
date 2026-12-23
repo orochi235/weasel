@@ -6533,3 +6533,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
 - 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.
+
+## Focus reveal on curved rows
+
+- 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
+  covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
+  focus events within the same item made the row move back and forth.
