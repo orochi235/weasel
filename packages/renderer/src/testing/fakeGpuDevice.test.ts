@@ -195,3 +195,33 @@ it('gives a texture the sample and mip counts it was made with, one of each by d
   expect(make({ sampleCount: 4 })).toMatchObject({ sampleCount: 4, mipLevelCount: 1 });
   expect(make({ mipLevelCount: 4 })).toMatchObject({ sampleCount: 1, mipLevelCount: 4 });
 });
+
+it('records each pass with the descriptor it began with and its own calls', () => {
+  const fake = fakeGpuDevice();
+  const view = () => fake.device
+    .createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT }).createView();
+  const [first, second, stencil] = [view(), view(), view()];
+  const clearValue = [0, 0, 0, 1];
+  const color: GPURenderPassColorAttachment = { view: first, loadOp: 'clear', storeOp: 'store', clearValue };
+  const depthStencilAttachment: GPURenderPassDepthStencilAttachment = { view: stencil, stencilLoadOp: 'clear' };
+  const encoder = fake.device.createCommandEncoder();
+  const a = encoder.beginRenderPass({ colorAttachments: [color], depthStencilAttachment });
+  Object.assign(color, { view: second, loadOp: 'load' });
+  clearValue[3] = 0;
+  depthStencilAttachment.stencilLoadOp = 'load';
+  const b = encoder.beginRenderPass({ colorAttachments: [null, color] });
+  b.draw(3);
+  a.draw(6);
+
+  const [one, two] = fake.passes;
+  const [cleared] = one.desc.colorAttachments;
+  expect(cleared).toMatchObject({ loadOp: 'clear', clearValue: [0, 0, 0, 1] });
+  expect(cleared?.view).toBe(first);
+  expect(one.desc.depthStencilAttachment?.stencilLoadOp).toBe('clear');
+  const [none, loaded] = two.desc.colorAttachments;
+  expect(none).toBeNull();
+  expect(loaded?.loadOp).toBe('load');
+  expect(loaded?.view).toBe(second);
+  expect([one.calls, two.calls]).toEqual([[['draw', 6]], [['draw', 3]]]);
+  expect(fake.passCalls).toEqual([['draw', 3], ['draw', 6]]);
+});

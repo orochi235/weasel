@@ -17,6 +17,13 @@ export interface FakeGpuObject {
   destroyed: boolean;
 }
 
+export interface FakeRenderPass {
+  /** The pass's descriptor as it stood when the pass began, its views the ones it was given. */
+  readonly desc: GPURenderPassDescriptor;
+  /** This pass's own calls, each also in `passCalls`. */
+  readonly calls: unknown[][];
+}
+
 export interface FakeGpuDevice {
   readonly device: GPUDevice;
   /** The context of `canvas`, opened on the device's own canvas. */
@@ -29,6 +36,8 @@ export interface FakeGpuDevice {
   readonly textures: FakeGpuObject[];
   /** Each render pass encoder's calls, in order, as `[method, ...args]`. */
   readonly passCalls: unknown[][];
+  /** Each render pass begun, in order. */
+  readonly passes: FakeRenderPass[];
   /** Settle `device.lost`. */
   lose(reason?: string): void;
   present(): void;
@@ -44,6 +53,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const buffers: FakeGpuObject[] = [];
   const textures: FakeGpuObject[] = [];
   const passCalls: unknown[][] = [];
+  const passes: FakeRenderPass[] = [];
   let isLost = false;
   let settleLost!: (info: GPUDeviceLostInfo) => void;
   const lost = new Promise<GPUDeviceLostInfo>((resolve) => { settleLost = resolve; });
@@ -94,11 +104,19 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     } as unknown as GPUTexture;
   };
 
-  const renderPass = () => new Proxy({}, {
-    get: (_, method: string | symbol) => (typeof method !== 'string' || NOT_METHODS.has(method)
-      ? undefined
-      : (...args: unknown[]) => { passCalls.push([method, ...args.map(recordedArg)]); }),
-  }) as GPURenderPassEncoder;
+  const renderPass = (desc: GPURenderPassDescriptor) => {
+    const calls: unknown[][] = [];
+    passes.push({ desc: recordedPass(desc), calls });
+    return new Proxy({}, {
+      get: (_, method: string | symbol) => (typeof method !== 'string' || NOT_METHODS.has(method)
+        ? undefined
+        : (...args: unknown[]) => {
+          const call = [method, ...args.map(recordedArg)];
+          calls.push(call);
+          passCalls.push(call);
+        }),
+    }) as GPURenderPassEncoder;
+  };
 
   const device = {
     limits: { maxBufferSize: 256 * 1024 * 1024, maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
@@ -142,7 +160,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const context = contextOf(canvas);
 
   return {
-    device, context, contextOf, canvas, buffers, textures, passCalls, present,
+    device, context, contextOf, canvas, buffers, textures, passCalls, passes, present,
     lose: (reason = 'unknown') => lose(reason as GPUDeviceLostReason, 'lost'),
     get failMaps() { return state.failMaps; },
     set failMaps(v) { state.failMaps = v; },
@@ -152,6 +170,21 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     set failModules(v) { state.failModules = v; },
   };
 }
+
+function recordedPass(desc: GPURenderPassDescriptor): GPURenderPassDescriptor {
+  const { depthStencilAttachment: depth, timestampWrites: times } = desc;
+  return {
+    ...desc,
+    colorAttachments: Array.from(desc.colorAttachments, (color) => color && {
+      ...color,
+      ...(color.clearValue && { clearValue: recordedColor(color.clearValue) }),
+    }),
+    ...(depth && { depthStencilAttachment: { ...depth } }),
+    ...(times && { timestampWrites: { ...times } }),
+  };
+}
+
+const recordedColor = (color: GPUColor): GPUColor => (Symbol.iterator in color ? Array.from(color) : { ...color });
 
 function fakeContexts(make: (descriptor: GPUTextureDescriptor) => GPUTexture) {
   const presents = new Set<() => void>();
