@@ -46,6 +46,23 @@ describe('<ControlPanel> a paired row’s cells', () => {
     expect(reset('Y')).not.toHaveAttribute('aria-disabled');
   });
 
+  it('keeps the own row of a setting that can go auto, which has the toggle', () => {
+    const schema = resolveConfigSchema(
+      f.schema({
+        x: f
+          .number(10)
+          .label('X')
+          .auto(() => 3)
+          .pair({ with: 'y', label: 'Offset' }),
+        y: f.number(20).label('Y'),
+      }),
+      [],
+    );
+    renderWithIcons(<ControlPanel schema={schema} config={{ x: 4, y: 20 }} setConfig={vi.fn()} />);
+    expect(screen.queryByText('Offset')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pin X' })).toBeInTheDocument();
+  });
+
   it('encodes a pinned leaf against the stored siblings, as its own row does', () => {
     const linked = {
       kind: 'boolean',
@@ -67,10 +84,7 @@ describe('<ControlPanel> a paired row’s cells', () => {
       auto: { on: true, value: 'on' },
     } as unknown as PrefLeaf;
     const plain = { kind: 'boolean', name: 'Plain', description: '', default: false } as PrefLeaf;
-    const schema = resolveConfigSchema(
-      f.prefs({ name: '', members: { linked, plain, lock } }),
-      [],
-    );
+    const schema = resolveConfigSchema(f.prefs({ name: '', members: { linked, plain, lock } }), []);
     const setConfig = vi.fn();
     renderWithIcons(
       <ControlPanel schema={schema} config={{ linked: 'x', lock: 'off' }} setConfig={setConfig} />,

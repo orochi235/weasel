@@ -1,9 +1,8 @@
-import { isPrefLeaf, type PrefGroup, type PrefLeaf, prefCanAuto } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
 import { PropertyGroup, Subpanel } from '@weasel-js/ui/components/Properties';
 import { Fragment, type ReactNode } from 'react';
 import { boundAction } from '../config/boundAction';
-import { drawsOwn } from '../config/drawsOwn';
 import { configValueAt, schemaNodeAt } from '../config/path';
 import { bareStateAt } from './bareState';
 import { ControlBar } from './ControlBar';
@@ -12,6 +11,7 @@ import type { Rows } from './controlPack';
 import { bareSpans } from './fields';
 import { resetCloses } from './labSource';
 import { headingActions, type liftedControl } from './panelHeadings';
+import { keepsOwnRow } from './panelPaths';
 import type { PanelRowsSource } from './panelRows';
 import { ResetGroup } from './ResetGroup';
 import { controlReadingAt } from './rowAuto';
@@ -68,13 +68,6 @@ function leafRow<TC extends Record<string, unknown>>(
   );
 }
 
-/** Whether the leaf's row has an auto state to show: it is auto, or the panel can hand it to its resolver. */
-const drawsAuto = <TC extends Record<string, unknown>>(
-  s: PanelScope<TC>,
-  path: string,
-  leaf: PrefLeaf,
-): boolean => prefCanAuto(leaf) && (s.setRowAuto !== undefined || s.auto?.has(path) === true);
-
 /** A group drawn `as: 'bar'`: its leaves as one strip of controls. */
 function barRow<TC extends Record<string, unknown>>(
   s: PanelScope<TC>,
@@ -101,7 +94,7 @@ function barRow<TC extends Record<string, unknown>>(
       bind={(leaf) => boundAction(leaf, s.config as Record<string, unknown>, s.setConfig)}
       draft={s.draftConfig}
       cancel={s.cancelDraft}
-      keepsRow={(p, leaf) => drawsOwn(s.resolved, s.renderers, p, leaf) || drawsAuto(s, p, leaf)}
+      keepsRow={(p, leaf) => keepsOwnRow(s.resolved, s.renderers, p, leaf)}
       row={(p) => draw.list(rows, draw.node(p, rows))}
       open={(inner, at) => draw.list(rows, draw.body(inner, at, rows))}
       reset={groupReset(s, group, path)}

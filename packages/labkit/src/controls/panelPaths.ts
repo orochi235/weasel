@@ -1,4 +1,4 @@
-import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf, prefCanAuto } from '@weasel-js/prefs';
 import { drawsOwn } from '../config/drawsOwn';
 import { schemaNodeAt } from '../config/path';
 import type { LeafRenderer, ResolvedConfig } from '../config/types';
@@ -24,10 +24,21 @@ export function loosePathsIn(resolved: ResolvedConfig, group: PrefGroup, at: str
     .filter((p) => !sectioned.has(p));
 }
 
+/** Whether the leaf at `path` needs its whole row, so no pair or bar takes its control alone: something else draws
+ *  it, or it can go auto, which only its row shows and toggles. */
+export function keepsOwnRow(
+  resolved: ResolvedConfig,
+  renderers: Record<string, LeafRenderer> | undefined,
+  path: string,
+  leaf: PrefLeaf,
+): boolean {
+  return drawsOwn(resolved, renderers, path, leaf) || prefCanAuto(leaf);
+}
+
 /**
  * The leaf at `path` if it may share a row with its neighbors: `pair` is
- * presentational, so a leaf whose control the lab draws itself, or one whose
- * control needs the whole row, keeps its own row instead.
+ * presentational, so a leaf that needs its whole row (`keepsOwnRow`), or whose
+ * control does, keeps its own row instead.
  */
 export function pairableAt(
   resolved: ResolvedConfig,
@@ -38,7 +49,7 @@ export function pairableAt(
   const found = schemaNodeAt(resolved.group, path);
   if (!found || !isPrefLeaf(found)) return undefined;
   if (!visible(path)) return undefined;
-  if (drawsOwn(resolved, renderers, path, found)) return undefined;
+  if (keepsOwnRow(resolved, renderers, path, found)) return undefined;
   // A cell is one bare control, so a leaf with no one field keeps its row.
   if (isSliderLeaf(found) || probeField(found) === null) return undefined;
   return [path, found];
