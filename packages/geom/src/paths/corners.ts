@@ -4,7 +4,7 @@
  */
 import type { Path, PolygonPath, RectPath } from '../path';
 import { PathBuilder } from './builder';
-import { cornerSpecAt, hasCorners, withoutCorners, type CornerSpec } from './cornerSpec';
+import { cornerSpecAt, hasCorners, storedCorner, withoutCorners, type CornerSpec } from './cornerSpec';
 import { cornerShapeK, cornerShapePieces, type CornerPiece, type CornerShapeFrame } from './cornerShape';
 import {
   decodeContours, flatIndexOf, paramAtLength, pointAt, segLength, subCubic, tangentAt,
@@ -66,11 +66,9 @@ function contourCuts(path: PolygonPath, c: Contour): (AnchorCut | null)[] {
     const bx = tOut.x - tIn.x, by = tOut.y - tIn.y;
     const bl = Math.hypot(bx, by);
     const halfAngle = (Math.PI - turn) / 2;
-    // A spec stored on the anchor itself, a zero radius included, wins over its alias's.
     const alias = i === 0 && c.twin !== undefined && c.twin !== index ? c.twin : undefined;
-    const own = cornerSpecAt(path, index);
-    const stored = own ?? (alias === undefined ? null : cornerSpecAt(path, alias));
-    const byTwin = index === c.twin || (!own && stored !== null);
+    const stored = storedCorner(path, index, alias);
+    const byTwin = index === c.twin || (stored !== null && !cornerSpecAt(path, index));
     const spec = stored && stored.radius > 0 ? stored : null;
     const want = spec ? spec.radius : 0;
     return {

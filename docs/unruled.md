@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1139 (2026-12-23): geom's corners and crossings
+
+- 2026-12-23 (the fixer's call): `cornerAt` answers for a corner the first anchor and the end of a closing line both
+  name under either index, with the spec it is drawn by: null under both where the first anchor holds a zero radius
+  over a cut stored on the closing line's end. It used to read the one slot it was asked for, as `cornerSpecAt` still does.
