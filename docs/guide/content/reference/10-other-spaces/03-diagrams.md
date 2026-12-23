@@ -93,7 +93,7 @@ right for hundreds of edges, wrong for ten thousand. Arrowheads are the stroke's
 | `route?` | The bends the `avoid` router last computed, kept so the edge draws without rerouting. |
 | `hops?` | `EdgeHop[]` the line-jump pass last computed. |
 | `offPage?` | `OffPageSplit`, set while its ends sit on different pages. |
-| `style?`, `ownStyle?` | Theme role, and colors set by hand. |
+| `style?`, `ownStyle?`, `ownLine?` | Theme role; the colors, and the width, dash, end markers, and trim, set by hand, which a theme leaves alone. |
 
 `diagramEdgeOf(node)` reads the trait, `null` without both `from` and `to`.
 

@@ -7,9 +7,10 @@ export type StyleField = 'fill' | 'stroke' | 'text';
  *  colors, keeps it. */
 export type FontField = 'size';
 
-/** A part of a shape's or connector's outline the author can set by hand, which a theme then leaves
- *  alone: its width and its dash. */
-export type LineField = 'width' | 'dash';
+/** A part of a shape's or connector's line the author can set by hand, which a theme then leaves
+ *  alone: its width and its dash, and on a connector its end markers, where having none counts as
+ *  set, and its trim. A shape has no ends, and ignores those three. */
+export type LineField = 'width' | 'dash' | 'markerStart' | 'markerEnd' | 'trim';
 
 /** A body's header color the author can set by hand, which a theme then leaves alone: its band
  *  (`header`) and its text (`headerText`). */

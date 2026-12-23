@@ -92,7 +92,7 @@ export interface DataEdge {
   style?: string;
   /** Its own {@link EdgeStyle} fields over the theme's: stroke color and width, dash, trim, markers
    *  and label color. `stroke` and `label` are listed in the trait's `ownStyle` (as `stroke` and
-   *  `text`), so a theme change leaves them; a theme change writes none of the rest. */
+   *  `text`), and the rest in its `ownLine`, so a theme change leaves each one set. */
   colors?: Partial<EdgeStyle>;
 }
 

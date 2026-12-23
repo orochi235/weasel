@@ -205,15 +205,17 @@ function edgeEndsOf(theme: DiagramTheme, role: string | undefined): Paint {
 }
 
 /**
- * `stroke` with each end marker and its trim moved from what `was` draws to what `now` does. One
- * that differs from `was`'s, set by hand or by the diagram's type, stays.
+ * `stroke` with each end marker and its trim moved from what `was` draws to what `now` does. One in
+ * `own` stays, and so does one that differs from `was`'s: a diagram type's ends, and those of a document
+ * saved before `ownLine` listed them, have no recorded owner.
  */
-function reEnded(stroke: Paint, was: Paint, now: Paint): Paint {
-  const take = (have: unknown, w: unknown, n: unknown) => (deepEqual(have, w) ? n : have);
-  const { markerStart: s0, markerEnd: e0, trim: t0, ...rest } = stroke;
-  const markerStart = take(s0, was.markerStart, now.markerStart);
-  const markerEnd = take(e0, was.markerEnd, now.markerEnd);
-  const trim = take(t0, was.trim, now.trim);
+function reEnded(stroke: Paint, was: Paint, now: Paint, own: ReadonlySet<LineField>): Paint {
+  const take = (field: 'markerStart' | 'markerEnd' | 'trim') =>
+    (!own.has(field) && deepEqual(stroke[field], was[field]) ? now[field] : stroke[field]);
+  const { markerStart: _, markerEnd: __, trim: ___, ...rest } = stroke;
+  const markerStart = take('markerStart');
+  const markerEnd = take('markerEnd');
+  const trim = take('trim');
   return {
     ...rest, ...(markerStart !== undefined ? { markerStart } : {}), ...(markerEnd !== undefined ? { markerEnd } : {}),
     ...(trim !== undefined ? { trim } : {}),
@@ -225,7 +227,7 @@ function reEnded(stroke: Paint, was: Paint, now: Paint): Paint {
 function connectorStroke(stroke: Paint, trait: Trait, theme: DiagramTheme, from: DiagramTheme | undefined): Paint | undefined {
   const look = edgeLook(trait, theme);
   const lined = restroked(stroke, look.own.has('stroke') ? undefined : look.stroke, look.line, look.ownLine) ?? stroke;
-  const next = from === undefined ? lined : reEnded(lined, edgeEndsOf(from, trait.style), edgeEndsOf(theme, trait.style));
+  const next = from === undefined ? lined : reEnded(lined, edgeEndsOf(from, trait.style), edgeEndsOf(theme, trait.style), look.ownLine);
   return deepEqual(next, stroke) ? undefined : next;
 }
 
@@ -248,8 +250,8 @@ const ownerOf = (node: ThemedNode): string | null =>
  * their off-page tags, which take nothing from a role.
  * Given `from`, the theme the scene was in, text moves by the step to `theme`'s
  * size from the one it records it was set against, else from `from`'s, except where its owner's author set the size, and a
- * connector's end markers and trim move to the theme's where they are still
- * `from`'s. A node already as the theme draws it is left out.
+ * connector's end markers and trim move to the theme's where its author set none and they are
+ * still `from`'s. A node already as the theme draws it is left out.
  */
 export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
   const out = new Map<string, unknown>();

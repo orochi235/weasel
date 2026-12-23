@@ -7,9 +7,12 @@ import type { DiagramNode } from './types';
 const NODE_FIELDS: readonly StyleField[] = ['fill', 'stroke', 'text'];
 const BAND_FIELDS: readonly BandField[] = ['header', 'headerText'];
 
-const ownLineOf = (width: unknown, dash: unknown): { ownLine?: LineField[] } => {
-  const line: LineField[] = [...(width !== undefined ? ['width' as const] : []), ...(dash !== undefined ? ['dash' as const] : [])];
-  return line.length > 0 ? { ownLine: line } : {};
+const LINE_FIELDS: readonly LineField[] = ['width', 'dash', 'markerStart', 'markerEnd', 'trim'];
+
+/** The `ownLine` listing each field `line` sets, `null` included. */
+const ownLineOf = (line: Partial<Record<LineField, unknown>>): { ownLine?: LineField[] } => {
+  const own = LINE_FIELDS.filter((f) => line[f] !== undefined);
+  return own.length > 0 ? { ownLine: own } : {};
 };
 
 /** The `ownStyle`, `ownBand`, and `ownLine` a node, container, or lane given `colors` carries: `{}`
@@ -19,17 +22,17 @@ export function ownNodeStyle(colors: Partial<NodeStyle> | undefined): { ownStyle
   const band = BAND_FIELDS.filter((f) => colors?.[f] !== undefined);
   return {
     ...(own.length > 0 ? { ownStyle: own } : {}), ...(band.length > 0 ? { ownBand: band } : {}),
-    ...ownLineOf(colors?.strokeWidth, colors?.dash),
+    ...ownLineOf({ width: colors?.strokeWidth, dash: colors?.dash }),
   };
 }
 
 /** The `ownStyle` an edge given `colors` carries, its stroke as `stroke` and its label as `text`, and
- *  its `ownLine`. */
+ *  its `ownLine`: its width, dash, markers, and trim. */
 export function ownEdgeStyle(colors: Partial<EdgeStyle> | undefined): { ownStyle?: StyleField[]; ownLine?: LineField[] } {
   const own: StyleField[] = [];
   if (colors?.stroke !== undefined) own.push('stroke');
   if (colors?.label !== undefined) own.push('text');
-  return { ...(own.length > 0 ? { ownStyle: own } : {}), ...ownLineOf(colors?.width, colors?.dash) };
+  return { ...(own.length > 0 ? { ownStyle: own } : {}), ...ownLineOf(colors ?? {}) };
 }
 
 /** `style` with every color `colors` sets over it. */
