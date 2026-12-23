@@ -36,6 +36,12 @@ function canonical(seg: PathSegment, path: number, t: number): PathStop {
 const sameStop = (a: PathStop, b: PathStop): boolean =>
   a.path === b.path && a.sub === b.sub && a.index === b.index && Math.abs(a.t - b.t) < END;
 
+/** One name for the two segments `a` and `b` stand on, in either order: only stops with it can be the same pair. */
+function segmentsKey(a: PathStop, b: PathStop): string {
+  const u = `${a.path},${a.sub},${a.index}`, v = `${b.path},${b.sub},${b.index}`;
+  return u < v ? `${u};${v}` : `${v};${u}`;
+}
+
 /** Which crossings {@link pathCrossings} reports. */
 export interface PathCrossingsOptions {
   /** False leaves out where a path crosses itself. Default true. */
@@ -52,14 +58,17 @@ export interface PathCrossingsOptions {
 export function pathCrossings(paths: readonly Path[], opts: PathCrossingsOptions = {}): PathCrossing[] {
   const segs = paths.map(pathSegments);
   const out: PathCrossing[] = [];
-  const seen: [PathStop, PathStop][] = [];
+  const seen = new Map<string, [PathStop, PathStop][]>();
   // A crossing at a joint is found once from each segment meeting there; report it once, and a joint of a path
   // with itself not at all.
   const add = (i: number, sa: PathSegment, ta: number, j: number, sb: PathSegment, tb: number, x: number, y: number) => {
     const ca = canonical(sa, i, ta), cb = canonical(sb, j, tb);
     if (sameStop(ca, cb)) return;
-    if (seen.some(([u, v]) => (sameStop(u, ca) && sameStop(v, cb)) || (sameStop(u, cb) && sameStop(v, ca)))) return;
-    seen.push([ca, cb]);
+    const key = segmentsKey(ca, cb);
+    const there = seen.get(key);
+    if (!there) seen.set(key, [[ca, cb]]);
+    else if (there.some(([u, v]) => (sameStop(u, ca) && sameStop(v, cb)) || (sameStop(u, cb) && sameStop(v, ca)))) return;
+    else there.push([ca, cb]);
     out.push({
       x, y,
       a: { path: i, sub: sa.sub, index: sa.index, t: ta },
