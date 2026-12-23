@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import type { ViteDevServer } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fileEventsArrive, warnWhenWatchIsSilent, watchProbe, type WatchDir } from './watchProbe';
@@ -126,6 +127,20 @@ describe('fileEventsArrive', () => {
       throw new Error('EMFILE');
     };
     await expect(fileEventsArrive({ watch, waitMs: 5000 })).resolves.toBe(false);
+  });
+
+  it('makes its directory where it is told, on the filesystem it is to test', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'forge-probe-in-'));
+    try {
+      const { state, watch } = fakeWatch();
+      const arrived = fileEventsArrive({ watch, waitMs: 5000, in: parent });
+      expect(dirname(state.dir)).toBe(parent);
+      state.report();
+      await expect(arrived).resolves.toBe(true);
+      expect(readdirSync(parent)).toEqual([]);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
   });
 
   it('rejects, rather than throwing, when it cannot make its temp directory', async () => {
