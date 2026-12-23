@@ -1,5 +1,4 @@
 import type { NodeId } from '@weasel-js/core';
-import { inheritedPaintIn } from '@weasel-js/core/engine';
 import { INHERIT } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 
@@ -12,12 +11,13 @@ const own = (scene: PaintScene, id: NodeId, key: string): unknown => {
   return data ? getOwn(data as Record<string, unknown>, key) : undefined;
 };
 
-/** `id`'s `key` at gesture start, with an `'inherit'` fill or stroke resolved to the paint it inherits. */
+/** `id`'s `key` as stored, an `'inherit'` fill or stroke being its source's. */
 export function paintBaseOf(scene: PaintScene, id: NodeId, key: string): unknown {
-  const node = scene.get(id);
-  const value = own(scene, id, key);
-  if (value !== INHERIT || !node || (key !== 'fill' && key !== 'stroke')) return value;
-  return inheritedPaintIn(scene as never, node as never)?.[key] ?? null;
+  let at: NodeId | null = id;
+  while (at !== null && (key === 'fill' || key === 'stroke') && own(scene, at, key) === INHERIT) {
+    at = (scene.get(at)?.parent ?? null) as NodeId | null;
+  }
+  return at === null ? undefined : own(scene, at, key);
 }
 
 /** For each `'inherit'` node of `ids`, the nearest ancestor among `ids` it inherits `key` from, through
