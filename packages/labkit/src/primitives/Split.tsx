@@ -1,5 +1,7 @@
 import { useLatest } from '@weasel-js/core';
 import {
+  Fragment,
+  isValidElement,
   type ReactNode,
   startTransition,
   useEffect,
@@ -20,7 +22,7 @@ const STRATEGIES = { strip: stripStrategy as never };
 /** Props for `<Split>`. */
 export interface SplitProps {
   /** The sidebar pane's contents, or anything React renders as nothing (`null`,
-   *  `undefined`, `false`) for none: the content then fills the strip with no
+   *  `undefined`, `false`, an empty list or fragment) for none: the content then fills the strip with no
    *  pane or seam beside it, and stays mounted when a sidebar arrives or leaves. */
   sidebar: ReactNode | null;
   /** The edge the sidebar sits on. Read once, when the strip mounts. Default `'start'`. */
@@ -69,9 +71,19 @@ interface SplitInit {
   contentMinWidth: number;
 }
 
-/** Whether React draws anything for `node`: `null`, `undefined` and a boolean render nothing. */
-const rendersSomething = (node: ReactNode): boolean =>
-  node !== null && node !== undefined && typeof node !== 'boolean';
+/** Whether React draws anything for `node`: `null`, `undefined`, a boolean and an empty string render nothing, and
+ *  neither does a list or a fragment of nothing else. */
+function rendersSomething(node: ReactNode): boolean {
+  if (node === null || node === undefined || typeof node === 'boolean' || node === '') return false;
+  if (typeof node !== 'object') return true;
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return node.type !== Fragment || rendersSomething(node.props.children);
+  }
+  if (!(Symbol.iterator in node)) return true;
+  // A generator can be read only once, which is React's to do.
+  if ('next' in node) return true;
+  return Array.from(node).some(rendersSomething);
+}
 
 /** A strip holding the sidebar and the content pane, sized as the first render asks. */
 function createSplitStore({
