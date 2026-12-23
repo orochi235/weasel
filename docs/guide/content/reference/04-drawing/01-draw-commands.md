@@ -279,7 +279,9 @@ A tile that was released or lost to a context loss draws nothing. Baking is §4.
 | `bounds` | `Rect` | Screen-space CSS pixels. The kit's vertex shader covers this rect and nothing outside it. |
 
 - **The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`, `u_worldOrigin`, and, where the shader
-  declares it, `u_fragOrigin`.** Do not put those in `uniforms`.
+  declares it, `u_fragOrigin`.** Do not put those in `uniforms`. The kit's GLSL vertex shader declares all but
+  `u_fragOrigin` `highp`, and a program links only where both stages agree, so a fragment shader reading one
+  writes `uniform highp vec4 u_bounds;` or sets `precision highp float;`.
 - **No setup on the canvas.** Each renderer compiles the program the first time it draws one.
 - **The kit applies group alpha and color matrices** to WGSL `fragment()` and GLSL fragment shaders it can wrap. Full WGSL modules and GLSL shaders the kit cannot wrap apply them themselves.
 - **A `ShaderUniform`** is a `number`, a tuple of two to four numbers, a `readonly number[]`, a `Float32Array`

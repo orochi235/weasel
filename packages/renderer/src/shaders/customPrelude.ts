@@ -10,8 +10,11 @@
  *   in vec2  a_position   -1..1 NDC quad (set by the kit)
  *   in vec2  a_uv         0..1 across the bounds rect
  *
- *   uniform vec4 u_bounds  x, y, w, h in screen-space CSS pixels (set by kit)
- *   uniform mat3 u_view    weasel View matrix, world→screen (set by kit)
+ *   Both stages must declare a uniform at one precision to link, so a fragment
+ *   shader reading one of these writes `highp`, or has it as its float default.
+ *
+ *   uniform highp vec4 u_bounds  x, y, w, h in screen-space CSS pixels (set by kit)
+ *   uniform highp mat3 u_view    weasel View matrix, world→screen (set by kit)
  *   uniform mat3 u_proj    screen→clip projection (internal, not documented)
  *
  *   out vec2 v_uv          0..1 across the bounds rect (top-left origin)
@@ -19,7 +22,8 @@
  *   out vec2 v_world       world-space coordinate: u_worldOrigin + v_worldLocal
  *   out vec2 v_worldLocal  world-space coordinate measured from u_worldOrigin
  *
- *   uniform vec2 u_worldOrigin  a world point near the bounds, set by kit; zero
+ *   uniform highp mat3 u_screenToLocal  screen-space CSS pixels→v_worldLocal (set by kit)
+ *   uniform highp vec2 u_worldOrigin  a world point near the bounds, set by kit; zero
  *                               near the origin. Far from it v_world is as coarse
  *                               as any float32 that size, and v_worldLocal is not:
  *                               a periodic pattern reads
@@ -40,11 +44,11 @@
 export const CUSTOM_VERT_SRC = /* glsl */ `#version 300 es
 in vec2 a_position;
 in vec2 a_uv;
-uniform vec4 u_bounds;
-uniform mat3 u_view;
-uniform mat3 u_proj;
-uniform mat3 u_screenToLocal;
-uniform vec2 u_worldOrigin;
+uniform highp vec4 u_bounds;
+uniform highp mat3 u_view;
+uniform highp mat3 u_proj;
+uniform highp mat3 u_screenToLocal;
+uniform highp vec2 u_worldOrigin;
 out vec2 v_uv;
 out vec2 v_screen;
 out vec2 v_world;
