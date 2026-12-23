@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ownProp } from './cascade';
+import { selectorText } from './cssScan';
 import { specificityFor } from './specificity';
+import { parseStylesheet } from './stylesheet';
 
 /** The fill the cascade gives `<rect id="r">` under `css`, its other attributes `attrs`. */
 const fill = (css: string, attrs = ''): string | null => {
@@ -20,6 +22,44 @@ describe('stylesheet scanning', () => {
     expect(fill('[data-k="a&lt;!--b"] { fill: #f00 }', 'data-k="a&lt;!--b"')).toBe('#f00');
     expect(fill('[data-k="a]]&gt;b"] { fill: #f00 }', 'data-k="a]]&gt;b"')).toBe('#f00');
     expect(fill('&lt;!-- rect { fill: #0f0 } --&gt;')).toBe('#0f0');
+  });
+});
+
+describe('stylesheet tokens', () => {
+  it('reads a comment in a selector as no whitespace', () => {
+    expect(fill('rect/**/.accent { fill: #f00 }', 'class="accent"')).toBe('#f00');
+    expect(fill('svg/**/ /**/rect { fill: #f00 }')).toBe('#f00');
+  });
+
+  it('keeps two names a comment parts from reading as one', () => {
+    expect(selectorText('re/**/ct')).toBe('re/**/ct');
+    expect(selectorText('.a\\31/**/ b')).toBe('.a\\31/**/ b');
+    expect(fill('re/**/ct { fill: #f00 }')).toBeNull();
+  });
+
+  it('reads an at-rule whose name is escaped', () => {
+    expect(fill('@m\\65 dia all { rect { fill: #f00 } }')).toBe('#f00');
+  });
+
+  it('reads an escaped property name', () => {
+    expect(fill('rect { f\\69 ll: #f00 }')).toBe('#f00');
+  });
+
+  it('ends a prelude only outside url() and brackets', () => {
+    const warnings: string[] = [];
+    parseStylesheet(
+      '@import url(data:text/css;charset=utf-8,rect%7B{fill:red%7D); @import "theme.css";', 0, { onWarn: (m) => warnings.push(m) },
+    );
+    expect(warnings).toEqual([
+      expect.stringContaining('url(data:text/css;charset=utf-8,rect%7B{fill:red%7D) is'), expect.stringContaining('"theme.css"'),
+    ]);
+    expect(fill('@media (a;b{c}) { rect { fill: #0f0 } } rect { fill: #f00 }')).toBe('#f00');
+  });
+
+  it('names keyframes by what an escaped or quoted name spells', () => {
+    const names: string[] = [];
+    parseStylesheet('@keyframes f\\61 de {} @keyframes "f\\61 de" {} @-webkit-keyframes/**/x {}', 0, { onKeyframes: (n) => names.push(n) });
+    expect(names).toEqual(['fade', 'fade', 'x']);
   });
 });
 

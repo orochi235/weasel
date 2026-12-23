@@ -1,6 +1,7 @@
 /** Stylesheet text read into cascade rules: conditional at-rules, layers and source order. */
 
-import { closeOfBlock, parseDeclarations, skipString, splitTopLevel, stripComments, unescaped, type Declaration } from './cssScan';
+import { nameOf, parseDeclarations, selectorText, splitTopLevel, stripComments, stripMarkers, type Declaration } from './cssScan';
+import { closeOf, closerOf, cssTokens, isDelim, tokenAt } from './cssTokens';
 import { specificityFor, type Specificity } from './specificity';
 import { DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, type SvgMediaEnvironment } from './media';
 import { evaluateSupports } from './supports';
@@ -29,7 +30,7 @@ export interface StylesheetContext {
   readonly selector?: (selector: string) => boolean;
   /** Receives a notice for each `@import`, which is never fetched. */
   readonly onWarn?: (message: string) => void;
-  /** Receives each `@keyframes` block whose conditions hold: its name and its body as written. */
+  /** Receives each `@keyframes` block whose conditions hold: its name, unescaped, and its body without comments. */
   readonly onKeyframes?: (name: string, body: string) => void;
 }
 
@@ -91,26 +92,34 @@ export class CascadeLayers {
 export function parseStylesheet(
   text: string, firstOrder = 0, ctx: StylesheetContext = {}, layers = new CascadeLayers(),
 ): StyleRule[] {
-  const src = stripComments(text, true);
+  const src = stripMarkers(text);
   const rules: StyleRule[] = [];
-  parseRuleList(src, 0, src.length, '', ctx, rules, { order: firstOrder, importsAllowed: true, layers });
+  parseRuleList({ src, ctx, rules, state: { order: firstOrder, importsAllowed: true, layers } }, 0, src.length, '');
   return rules;
 }
 
-const ESCAPE = '\\\\(?:[0-9a-fA-F]{1,6}(?:\\r\\n|[ \\t\\n\\r\\f])?|[^\\n\\r\\f0-9a-fA-F])';
-/** A CSS identifier: `--` or a name-start character, an optional `-` before it, then name characters, any escaped. */
-const IDENT = `(?:--|-?(?:[a-zA-Z_\\u0080-\\uffff]|${ESCAPE}))(?:[\\w\\u0080-\\uffff-]|${ESCAPE})*`;
-const LAYER_NAME = new RegExp(`^${IDENT}(?:\\.${IDENT})*$`);
-const SEGMENT = new RegExp(IDENT, 'g');
-
 /** The names in a `@layer` prelude, each as its segments unescaped, or null when any is malformed. */
 function layerNames(prelude: string): string[][] | null {
-  if (!prelude.trim()) return [];
-  const names = splitTopLevel(prelude, ',').map((n) => n.trim());
-  return names.every((n) => LAYER_NAME.test(n)) ? names.map((n) => (n.match(SEGMENT) ?? []).map(unescaped)) : null;
+  if (!prelude) return [];
+  const names = splitTopLevel(prelude, ',').map(layerSegments);
+  return names.every((n) => n !== null) ? names : null;
 }
 
-const AT_RULE = /^@([\w-]+)\s*([\s\S]*)$/;
+/** One layer name's identifiers, which nothing but a dot may stand between. */
+function layerSegments(name: string): string[] | null {
+  const tokens = [...cssTokens(selectorText(name))];
+  const wellFormed = tokens.length % 2 === 1 && tokens.every((t, i) => (i % 2 ? isDelim(t, '.') : t.kind === 'ident'));
+  return wellFormed ? tokens.filter((t) => t.kind === 'ident').map((t) => t.value) : null;
+}
+
+/** A rule's text up to its block or its `;`: an at-rule's name with the rest as written, or `name` null; null when blank. */
+function preludeOf(text: string): { name: string | null; rest: string } | null {
+  for (const t of cssTokens(text)) {
+    if (t.kind === 'space') continue;
+    return t.kind === 'at' ? { name: t.value.toLowerCase(), rest: text.slice(t.end).trim() } : { name: null, rest: text };
+  }
+  return null;
+}
 
 interface ListState {
   order: number;
@@ -121,76 +130,82 @@ interface ListState {
   containers?: readonly string[];
 }
 
-function parseRuleList(
-  src: string, from: number, to: number, layer: string, ctx: StylesheetContext, rules: StyleRule[], state: ListState,
-): void {
+interface Reading { readonly src: string; readonly ctx: StylesheetContext; readonly rules: StyleRule[]; readonly state: ListState }
+
+/** Reads the rules of `src` from `from` to `to`, a sheet or the body of an at-rule in `layer`. */
+function parseRuleList(reading: Reading, from: number, to: number, layer: string): void {
+  const { src, state } = reading;
+  let start = from;
   let i = from;
-  let preludeStart = from;
   while (i < to) {
-    const ch = src[i];
-    if (ch === '\\') { i += 2; continue; }
-    if (ch === '"' || ch === "'") { i = skipString(src, i); continue; }
-    if (ch === ';') {
-      const text = src.slice(preludeStart, i).trim();
-      const statement = AT_RULE.exec(text);
-      const name = statement?.[1].toLowerCase();
-      if (name === 'import' && state.importsAllowed) {
-        ctx.onWarn?.(`@import ${statement?.[2]} is not fetched; its rules do not apply`);
-      } else if (name === 'layer') {
-        for (const n of layerNames(statement?.[2] ?? '') ?? []) state.layers.declare(layer, n);
-      } else if (text && name !== 'charset') {
-        state.importsAllowed = false;
-      }
-      i++;
-      preludeStart = i;
-      continue;
+    const t = tokenAt(src, i)!;
+    if (isDelim(t, ';')) {
+      readStatement(src.slice(start, i), layer, reading);
+      start = t.end;
+    } else if (isDelim(t, '{')) {
+      const close = closeOf(src, i);
+      const end = Math.min(close ?? to, to);
+      state.importsAllowed = false;
+      // CSS closes a block left open at the end of the sheet, so its body runs to the end.
+      readBlock(src.slice(start, i), t.end, close !== null && close <= to ? end - 1 : end, layer, reading);
+      start = end;
     }
-    if (ch !== '{') { i++; continue; }
-    const prelude = src.slice(preludeStart, i).trim();
-    const close = closeOfBlock(src, i);
-    const end = Math.min(close ?? src.length, to);
-    // CSS closes a block left open at the end of the sheet, so its body runs to the end.
-    const bodyEnd = close != null && close <= to ? end - 1 : end;
-    const at = AT_RULE.exec(prelude);
-    state.importsAllowed = false;
-    if (at) {
-      const name = at[1].toLowerCase();
-      const names = name === 'layer' ? layerNames(at[2]) : null;
-      if (names && names.length <= 1) {
-        const inner = names.length ? state.layers.declare(layer, names[0]) : state.layers.declareAnonymous(layer);
-        parseRuleList(src, i + 1, bodyEnd, inner, ctx, rules, state);
-      } else if (name === 'keyframes' || name === '-webkit-keyframes') {
-        ctx.onKeyframes?.(unquoted(at[2].trim()), src.slice(i + 1, bodyEnd));
-      } else if (name === 'container') {
-        const outer = state.containers;
-        state.containers = [...(outer ?? []), at[2]];
-        parseRuleList(src, i + 1, bodyEnd, layer, ctx, rules, state);
-        state.containers = outer;
-      } else if (conditionHolds(name, at[2], ctx)) {
-        parseRuleList(src, i + 1, bodyEnd, layer, ctx, rules, state);
-      }
-    } else if (prelude && (!ctx.selector || ctx.selector(prelude))) {
-      const declarations = parseDeclarations(src.slice(i + 1, bodyEnd));
-      const isValid = ctx.selector ?? ((): boolean => true);
-      for (const raw of splitTopLevel(prelude, ',')) {
-        const selector = raw.trim();
-        if (selector) {
-          const { containers } = state;
-          rules.push({
-            selector, declarations, specificity: specificityFor(selector, isValid), order: state.order++, layer,
-            ...(containers ? { containers } : {}),
-          });
-        }
-      }
-    }
-    i = end;
-    preludeStart = end;
+    i = start > i ? start : closerOf(t) ? closeOf(src, i) ?? to : t.end;
   }
 }
 
-/** A `@keyframes` name, which CSS also takes as a string. */
-function unquoted(name: string): string {
-  return /^(["']).*\1$/.test(name) ? name.slice(1, -1) : name;
+/** An at-rule that ends at a `;`. */
+function readStatement(text: string, layer: string, { ctx, state }: Reading): void {
+  const prelude = preludeOf(text);
+  if (!prelude) return;
+  if (prelude.name === 'import' && state.importsAllowed) {
+    ctx.onWarn?.(`@import ${stripComments(prelude.rest).trim()} is not fetched; its rules do not apply`);
+  } else if (prelude.name === 'layer') {
+    for (const n of layerNames(prelude.rest) ?? []) state.layers.declare(layer, n);
+  } else if (prelude.name !== 'charset') {
+    state.importsAllowed = false;
+  }
+}
+
+/** The rule whose block's contents are `src` from `from` to `to`. */
+function readBlock(text: string, from: number, to: number, layer: string, reading: Reading): void {
+  const { src, ctx, state } = reading;
+  const prelude = preludeOf(text);
+  if (!prelude) return;
+  const { name, rest } = prelude;
+  if (name === null) {
+    readStyleRule(selectorText(rest), src.slice(from, to), layer, reading);
+    return;
+  }
+  const names = name === 'layer' ? layerNames(rest) : null;
+  if (names && names.length <= 1) {
+    parseRuleList(reading, from, to, names.length ? state.layers.declare(layer, names[0]) : state.layers.declareAnonymous(layer));
+  } else if (name === 'keyframes' || name === '-webkit-keyframes') {
+    const keyframes = nameOf(rest);
+    if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)));
+  } else if (name === 'container') {
+    const outer = state.containers;
+    state.containers = [...(outer ?? []), stripComments(rest)];
+    parseRuleList(reading, from, to, layer);
+    state.containers = outer;
+  } else if (conditionHolds(name, stripComments(rest), ctx)) {
+    parseRuleList(reading, from, to, layer);
+  }
+}
+
+function readStyleRule(selectors: string, body: string, layer: string, { ctx, rules, state }: Reading): void {
+  if (ctx.selector && !ctx.selector(selectors)) return;
+  const declarations = parseDeclarations(body);
+  const isValid = ctx.selector ?? ((): boolean => true);
+  const { containers } = state;
+  for (const raw of splitTopLevel(selectors, ',')) {
+    const selector = raw.trim();
+    if (!selector) continue;
+    rules.push({
+      selector, declarations, specificity: specificityFor(selector, isValid), order: state.order++, layer,
+      ...(containers ? { containers } : {}),
+    });
+  }
 }
 
 function conditionHolds(name: string, condition: string, ctx: StylesheetContext): boolean {
