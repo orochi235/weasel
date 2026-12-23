@@ -98,6 +98,61 @@
    "at": "2026-12-08T03:59:53.204Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3752651,
+   "minutes": 1.6139833333333333,
+   "at": "2026-12-22T21:13:24.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3200827,
+   "minutes": 1.3255166666666667,
+   "at": "2026-12-22T21:14:47.035Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.346592,
+   "minutes": 1.4392833333333335,
+   "at": "2026-12-22T21:16:14.341Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3392153,
+   "minutes": 1.6361833333333333,
+   "at": "2026-12-22T21:17:53.364Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4019761,
+   "minutes": 1.9644333333333335,
+   "at": "2026-12-22T21:19:53.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -380,17 +435,18 @@
    "sightings": [
     3,
     4,
-    5,
-    7
+    5
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5,
-     7
+     5
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D12",
@@ -819,13 +875,307 @@
      8
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "An empty straight readout pushes visible text into another row",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:27 (stagger)",
+   "severity": "medium",
+   "scenario": "Two coincident thumbs use a custom renderer that returns text for one and null for the other, such as suppressing a duplicate value. The zero-width span still participates in collision placement, so the row reserves two lines for one visible label. Curved readouts already skip empty boxes.",
+   "size": "function",
+   "cause": "zero-width items participate in row packing",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsBelow.tsx",
+    "packages/ui/src/components/Slider/Slider.readouts.browser.test.tsx"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Removing a thumb transfers custom readout state to its neighbor",
+   "where": "packages/ui/src/components/Slider/ReadoutsBelow.tsx:61 (ReadoutsBelow)",
+   "severity": "low",
+   "scenario": "Render two thumbs with distinct IDs and use a stateful component of the same type for each custom readout, such as a label with a previous-value animation. Remove the first thumb. React reuses the first readout subtree for the surviving second thumb and unmounts that thumb's original subtree. The thumb itself preserves its identity, and the readout should follow it. Curved readouts use the same index key.",
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsAlong.tsx",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "readout keys omit thumb identity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The Single story can display a value outside the edited domain",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:70 (Wrapper)",
+   "severity": "low",
+   "scenario": "Open Single and change Max from 1 to 0.2. The wrapper still controls the thumb at 0.4, so the thumb sits at the right end while the inline readout reports 0.4 for a range ending at 0.2. The story should reconcile its controlled value with the updated domain, as Playground does.",
+   "size": "function",
+   "cause": "controlled thumb state ignores domain edits",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A wide end stop label spills across the opposite edge of the track",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:251 (stopLabel edge rules)",
+   "severity": "low",
+   "scenario": "Put a slider in a narrow settings column and give its minimum an ordinary label such as “Use system default” that is wider than the track. The left-edge transform anchors its left side, but white-space nowrap and the absence of a width limit let it extend past the right edge into adjacent content. Hiding a crowded stop label cannot prevent this when only the minimum has a label.",
+   "size": "function",
+   "cause": "edge clamp constrains position without constraining width",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/SliderMarks.tsx"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A tall curved readout can move an earlier readout into a row that is already occupied, so the two overlap",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:51 (ReadoutsAlong)",
+   "severity": "medium",
+   "scenario": "Use a path with two rightward runs 40 px apart and 10 px tall labels. Put two thumbs at the same spot on the first run and one directly below them on the second. The duplicate moves down 14 px and clears the lower label. Put a 36 px tall multiline readout far to the side in row zero as the last item. The solver grows row zero and recomputes the duplicate's drop as 40 px, so it now sits directly over the lower label. The final placement should still clear the lower label.",
+   "fix": [
+    "packages/ui/src/components/Slider/stackAlong.ts"
+   ],
+   "size": "function",
+   "cause": "final row heights change positions after collision checks",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The log-scale story displays zero for every region boundary when the domain is fractional",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:281 (RegionsOnALogScale)",
+   "severity": "low",
+   "scenario": "Set Min to 0.01 and Max to 0.1 in the story controls. All three region labels read 0–0 because both endpoints of every region are rounded to integers. They should display the distinct positive boundaries of the regions being dragged.",
+   "size": "line",
+   "cause": "integer formatting of fractional values",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Curved stop labels at the two ends of a full ring print over each other at the seam",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:354 (.curved .stopLabel)",
+   "severity": "medium",
+   "scenario": "Render a slider on a full ring with labeled minimum and maximum stops and the default stopLabels mode. Fractions 0 and 1 share the same point and normal, so the two labels print over each other. SliderStopLabels only marks crowded labels on straight tracks, while the curve rule gives both ends the same offset.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "curved labels bypass collision handling",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Switching the Playground to ordered during a drag can make the live drag move a different thumb",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:378 (thumbsFor)",
+   "severity": "low",
+   "scenario": "In free mode, drag the minimum thumb past its middle neighbor and release. Start another drag on that same thumb, then switch the constraint to ordered with the keyboard while holding the pointer. Sorting keeps the same length and moves that thumb to another index. The active edit locates anonymous thumbs by index and writes to the old slot, now occupied by its neighbor. The edit should follow the original thumb or end.",
+   "size": "function",
+   "cause": "sorting index-addressed thumbs during an edit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Changing the Playground thumb count interrupts a drag on a thumb that survives the change",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:353 (evenlySpacedThumbs), packages/ui/src/components/Slider/Slider.stories.tsx:360 (withThumbInWidestGap)",
+   "severity": "low",
+   "scenario": "Hold the rightmost thumb in the three-thumb Playground and use a second touch to add a thumb. The story keeps the held thumb in its state, but its thumbs have no IDs. Slider's thumb locator stops resolving any ID-less thumb once the list length changes, so further movement stops updating the held thumb. The surviving thumb should stay held across the count change.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "missing stable thumb IDs in a mutable list",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Straight endpoint readouts spill out of the slider even when they would fit inside its width",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:162 (.readoutBelow)",
+   "severity": "medium",
+   "scenario": "Put a 120px slider in an overflow-hidden property panel and render a 60px-wide currency readout for its minimum thumb. The default rail centers that thumb roughly 8px from the left, and the readout's unconditional half-width translation puts roughly 22px of the amount outside the panel. The amount fits inside the slider and should remain readable at the endpoint, like a straight stop label.",
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsBelow.tsx",
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "function",
+   "cause": "endpoint placement centers text without a boundary check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Curved readouts can overlap stop labels at nearby positions",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:375 (.readoutsAlong > .readoutAlong)",
+   "severity": "medium",
+   "scenario": "Put a roughly 120px-wide custom stop label on a circle with a 100px track radius and a thumb about 25 degrees away. With the default band, a 12px-tall stop label spans roughly 111–123px along its own normal. The first readout's center sits about 129px from the circle center, projecting about 117px along the stop label's normal and 55px along its tangent. The readout center lands inside the stop label even though their radial rows are separated at a shared angle. Both texts should remain legible.",
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsAlong.tsx",
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/stackAlong.ts"
+   ],
+   "size": "design",
+   "cause": "row clearance considers label height without accounting for neighboring tangents",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Adding a Playground thumb can transfer focus to a different thumb",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:366 (withThumbInWidestGap)",
+   "severity": "medium",
+   "scenario": "In the three-thumb default, hold the middle thumb at 0.5 with a pointer and use the focused Add button from the keyboard to increase the count to four. The new 0.25 thumb takes index 1, and the old 0.5 thumb moves to index 2. SliderBody keys these unnamed thumbs by index, so the existing thumb element now represents the new thumb. The edit locator also loses the original thumb because the array length changed. The original thumb should retain its identity across the insertion.",
+   "size": "function",
+   "cause": "inserting thumbs without stable IDs",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A slider with stop labels adds label padding to sliders nested inside it",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:225 (.withStopLabels .row)",
+   "severity": "medium",
+   "scenario": "Render a straight slider with stop labels and a nested slider with no stop labels in its region. The outer slider's descendant selector also matches the inner slider's row, so the inner slider reserves space for stop labels it never renders. The inner row should reserve space only for its own decorations.",
+   "size": "line",
+   "cause": "unscoped descendant selector",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.Slider",
  "lines": 961,
  "firstArea": "ui.components.Slider_1",
- "reviewAt": "ea601d2074427055dc393e101959079a10713968",
+ "reviewAt": "45b391ab88d5c9c8dbe0e72aa21dfde4a1a6e582",
  "fixMoves": [
   {
    "run": 375,
@@ -840,6 +1190,13 @@
    "from": "235c06d9738f0a6219cfc9bf024929282cfdfee1",
    "to": "ea601d2074427055dc393e101959079a10713968",
    "changed": true
+  },
+  {
+   "run": 762,
+   "after": 8,
+   "from": "ea601d2074427055dc393e101959079a10713968",
+   "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -851,6 +1208,14 @@
    "from": "d3ad0981071cfb926f941d935db4857520e54d36",
    "to": "235c06d9738f0a6219cfc9bf024929282cfdfee1",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "to": "45b391ab88d5c9c8dbe0e72aa21dfde4a1a6e582",
+   "kept": 0.99
   }
  ]
 }
