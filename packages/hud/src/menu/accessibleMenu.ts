@@ -45,9 +45,14 @@ function level(c: MenuController, at: number, swatchOf?: (e: MenuEntry) => strin
   });
 }
 
+/** What a menu opened without a label is called. */
+export const UNNAMED_MENU = 'Context menu';
+
 /** An open menu as the accessibility tree a DOM menu's panels show: rows with their roles and states, and the
  *  highlighted row of the innermost open level active. `swatchOf` names the color a picker holds, and `locale` is
- *  the one a number row's value is written in. */
-export function accessibleMenu(c: MenuController, swatchOf?: (e: MenuEntry) => string | undefined, locale?: string): HudAccessibleNode {
-  return { role: 'menu', key: 'menu', label: 'Context menu', children: level(c, 0, swatchOf, locale) };
+ *  the one a number row's value is written in. `name` is the menu's own. */
+export function accessibleMenu(
+  c: MenuController, swatchOf?: (e: MenuEntry) => string | undefined, locale?: string, name = UNNAMED_MENU,
+): HudAccessibleNode {
+  return { role: 'menu', key: 'menu', label: name, children: level(c, 0, swatchOf, locale) };
 }

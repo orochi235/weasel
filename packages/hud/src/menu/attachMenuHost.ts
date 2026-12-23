@@ -23,9 +23,10 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
   const opts = { ...options, toCanvas: options.toCanvas ?? hud.toCanvas, canvasSize: options.canvasSize ?? hud.canvasSize };
   let widget: MenuWidget | null = null;
   let undismiss: (() => void) | null = null;
-  // The menu the widget draws, so a redraw of it (same `seq`) hands over entries rather than rebuilding.
+  // The menu the widget draws, so a redraw of it (same `seq`) hands over its entries and label rather than rebuilding.
   let seq = -1;
   let entries: readonly MenuEntry[] = [];
+  let label: string | undefined;
   let returnTo = NOWHERE;
   // A focused menu was taken down and nothing has taken its focus since: the next close gives it back.
   let owed = false;
@@ -68,7 +69,7 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     });
     widget = w;
     seq = open.seq;
-    entries = open.entries;
+    ({ entries, label } = open);
     hud.add(w);
     undismiss = dismissOn(w);
     // A menu that cannot take focus could never be dismissed, so it does not open.
@@ -83,7 +84,10 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
   const step = () => {
     const open = host.current();
     if (open && widget && open.seq === seq) {
-      if (open.entries !== entries) { entries = open.entries; widget.setEntries(open.entries); }
+      if (open.entries !== entries || open.label !== label) {
+        ({ entries, label } = open);
+        widget.setEntries(entries, open);
+      }
       return;
     }
     if (widget && hud.focused === widget) owed = true;

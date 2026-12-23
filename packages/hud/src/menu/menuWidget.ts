@@ -5,7 +5,7 @@ import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyEvent, type Widget, type WidgetBounds } from '../widget';
-import { accessibleMenu } from './accessibleMenu';
+import { accessibleMenu, UNNAMED_MENU } from './accessibleMenu';
 import { menuRowSpans, type InlineDirection } from '@weasel-js/ui-logic';
 import { panelCommands, type MenuIcons } from './panelCommands';
 import { rowUnder, scrollShowing } from './menuScroll';
@@ -97,8 +97,9 @@ function createMenuTextInput(
 /** A widget drawing one open menu, which a redraw of that menu hands its new entries. */
 export interface MenuWidget extends Widget {
   /** Draw `entries` in place of the menu's, keeping its highlight, open submenus, held number chip, and what is being
-   *  typed, each on the row with the same `key` in the same submenu (`MenuController.setEntries`). */
-  setEntries(entries: readonly MenuEntry[]): void;
+   *  typed, each on the row with the same `key` in the same submenu (`MenuController.setEntries`). With `menu`,
+   *  the menu is called its label from now on. */
+  setEntries(entries: readonly MenuEntry[], menu?: Pick<OpenMenu, 'label'>): void;
 }
 
 /** A key pressed while the menu is open: the text row being typed into takes it first, then the menu, after which
@@ -173,11 +174,13 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const pointer = createMenuPointer({ c, typing, chips, placed, metrics, lineOf, scrollTo, changed: rev.changed, closed: () => disposed });
   const textInput = createMenuTextInput(c, typing, panels, edits);
 
-  const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };
+  let name = opts.open.label || UNNAMED_MENU;
+  const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale, name), subscribe: c.subscribe };
 
   return {
-    setEntries(entries) {
+    setEntries(entries, menu) {
       if (disposed) return;
+      if (menu) name = menu.label || UNNAMED_MENU;
       pickers = pick(entries);
       c.setEntries(pickers.entries);
     },
@@ -188,7 +191,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     claims: CLAIMS,
     focusable: true,
     focusRing: false,
-    accessibleName: 'Context menu',
+    get accessibleName() { return name; },
     accessibleTree,
     textInput,
     deps: (ctx) => [...rev.deps(), ctx.defaultFont, ctx.tokens, ctx.direction, faceGeneration(), textEngineGeneration(), opts.icons?.getVersion()],
