@@ -2,8 +2,7 @@ import { createPart } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { documentPose, type PoseSource } from '../core/scene/effectivePose';
 import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
-import { axesOf } from '@weasel-js/animator';
-import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
+import { axesOf, createTarget, offsetValue, type Target, type TargetAxes } from '@weasel-js/animator';
 
 /** What {@link createPoseTarget} takes. */
 export interface PoseTargetOptions<TPose> {
@@ -51,7 +50,7 @@ export function liveAxes<TPose>(
   let like = get();
   let axes = poseAxes(descriptor, like);
   if (!axes) return null;
-  const { count, angles } = axes;
+  const { count, angles, rotations, names, paths } = axes;
   const current = (): TargetAxes<TPose> => {
     const now = get();
     if (now !== like) {
@@ -64,12 +63,14 @@ export function liveAxes<TPose>(
   return {
     count,
     angles,
+    rotations,
+    names,
+    paths,
     to: (p) => current().to(p),
     from: (a) => current().from(a),
     add: axes.add && ((p, d) => {
       const now = current();
-      if (now.add) return now.add(p, d);
-      return now.from(now.to(p).map((n, i) => n + d[i]!));
+      return now.add ? now.add(p, d) : offsetValue(now, p, d);
     }),
     write: axes.write && ((p, out, at) => {
       const now = current();
