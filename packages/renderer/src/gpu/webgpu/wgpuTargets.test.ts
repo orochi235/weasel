@@ -61,3 +61,15 @@ describe('encodeReadTexture', () => {
     expect(destroy).toHaveBeenCalledTimes(buffers.size);
   });
 });
+
+it.each([[0, 8, 0], [8, 0, -1]])('pads a %i by %i logical source without staging a copy', async (width, height, y) => {
+  const createBuffer = vi.fn();
+  const copyTextureToBuffer = vi.fn();
+  const device = { createBuffer } as unknown as GPUDevice;
+  const encoder = { copyTextureToBuffer } as unknown as GPUCommandEncoder;
+  const texture = { width: Math.max(1, width), height: Math.max(1, height) } as GPUTexture;
+  const read = encodeReadTexture(device, encoder, texture, width, height, { x: 0, y, width: 1, height: 1 });
+  expect(await read()).toEqual(new Uint8Array(4));
+  expect(createBuffer).not.toHaveBeenCalled();
+  expect(copyTextureToBuffer).not.toHaveBeenCalled();
+});
