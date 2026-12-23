@@ -5,7 +5,7 @@
  */
 import { PATH_TOOL_COLORS } from '../chromeColors';
 import {
-  PATH_Z, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedConstraints, worldCoords, type PathConstraint,
+  PATH_Z, pathAnchorPoints, pathContainsPoint, solvePathConstraints, unsatisfiedPathConstraints, worldCoords, type PathConstraint,
   type PolygonPath,
 } from '@weasel-js/geom';
 import type {
@@ -52,9 +52,10 @@ function finishedList(node: EditableShape, path: PolygonPath, constraints: reado
   const solved = solvePathConstraints(path, constraints, { axisAngle });
   if (!solved.converged) return { path, data };
   const linked = finishLinkedEdit(ctx, solved.path, undefined, constraints);
-  if (linked === undefined) return { path: solved.path, data };
-  const holds = linked && unsatisfiedConstraints(pathAnchorPoints(linked.path), constraints, { axisAngle, float32: true }).length === 0;
-  return holds ? { path: linked.path, data, others: linked.others } : { path, data };
+  if (linked === null) return { path, data };
+  const done = linked ?? { path: solved.path, others: [] };
+  const holds = unsatisfiedPathConstraints([done.path], constraints, { axisAngle }).length === 0;
+  return holds ? { path: done.path, data, others: done.others } : { path, data };
 }
 
 /**
@@ -82,7 +83,7 @@ const conflictCache = new WeakMap<readonly PathConstraint[], { key: string; conf
 
 /** {@link conflictsIn} for `path`, answered from the cache when the list and its anchors are as last asked. */
 function conflictsOf(path: PolygonPath, constraints: readonly PathConstraint[], axisAngle: number): ReadonlySet<number> {
-  const key = `${axisAngle};${Array.from(path.commands).join(',')};${Array.from(worldCoords(path)).join(',')}`;
+  const key = `${axisAngle};${path.origin?.x},${path.origin?.y};${Array.from(path.commands).join(',')};${Array.from(worldCoords(path)).join(',')}`;
   const hit = conflictCache.get(constraints);
   if (hit?.key === key) return hit.conflicts;
   const conflicts = new Set(conflictsIn(path, constraints, axisAngle));
