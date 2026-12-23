@@ -1,27 +1,30 @@
 /** What `unpackSvgFiles` fits and centers: everything a file draws, and nothing it hides or clips away. */
 import { describe, expect, it } from 'vitest';
 import {
-  applyOpsTo, contentBoxes, nodeShapesOf, sceneContentBounds, sceneToAdapter, worldPoses,
+  applyOpsTo, contentBoxes, derivedDepOf, nodeShapesOf, pathEffectParts, sceneContentBounds, sceneToAdapter, unionAabb, worldPoses,
   type IngestCtx, type NodeId, type Op, type RectPose,
 } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { unpackSvgFiles } from './unpackFiles';
 import { docScene, type DocScene } from './testing/documentScene';
+import { effectAttrs } from './sceneMetaEffect';
 
 const VIEW = { x: 0, y: 0, width: 800, height: 600 };
 
 /** Drop `body`'s file into an empty scene whose viewport is `view`. */
-async function drop(body: string, view: RectPose = VIEW): Promise<{ scene: DocScene; at: (label: string) => RectPose }> {
+async function drop(body: string, view: RectPose = VIEW): Promise<{ scene: DocScene; at: (label: string) => RectPose; batches: number }> {
   const scene = docScene();
+  let batches = 0;
   const ctx = {
     point: null, viewportWorldRect: () => view, scene,
-    applyOps: (ops: Op[], label: string) => { scene.batch(label, () => applyOpsTo(sceneToAdapter(scene), ops)); },
+    applyOps: (ops: Op[], label: string) => { batches++; scene.batch(label, () => applyOpsTo(sceneToAdapter(scene), ops)); },
   } as unknown as IngestCtx;
   await unpackSvgFiles([new File([`<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">${body}</svg>`], 'a.svg', { type: 'image/svg+xml' })], ctx);
   const at = (label: string): RectPose => {
     const node = [...scene.nodes.values()].find((n) => n.data.label === label)!;
     return worldPoses(scene)(node.id);
   };
-  return { scene, at };
+  return { scene, at, batches };
 }
 
 const named = (label: string): string => `wzs:label="${label}"`;
@@ -75,5 +78,37 @@ describe('fitting a dropped SVG', () => {
     const { at } = await drop('<clipPath id="c"><rect width="100" height="100"/></clipPath>'
       + `<g wzs:role="mark">${SQUARE}<g clip-path="url(#c)"><rect width="10" height="10"/></g><g><rect x="300" width="100" height="100"/></g></g>`);
     expect(at('seen')).toMatchObject({ x: 200, y: 250, width: 100, height: 100 });
+  });
+});
+
+describe('dropping a live path effect', () => {
+  const attr = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  /** A zigzag written ahead of its source, `width` across. */
+  const zigzag = (width: number): string => {
+    const { effect, 'depends-on': on } = effectAttrs({ effect: { kind: 'zigzag', size: 40, ridges: 3 }, dependsOn: ['src'] });
+    return `<g wzs:effect="${attr(effect!)}" wzs:depends-on="${attr(on!)}"><path d="M0 -40H${width}V100Z"/></g><rect id="src" width="${width}" height="100" fill="#ff0000"/>`;
+  };
+  const effectIn = (scene: DocScene) => [...scene.nodes.values()].find((n) => n.data.pathEffect !== undefined)!;
+  const boundsIn = (scene: DocScene): RectPose => {
+    const node = effectIn(scene);
+    return unionAabb((pathEffectParts(node, (node.dependsOn as NodeId[]).map((d) => derivedDepOf(scene, d))) ?? []).map((p) => boundsOfPath(p.path)))!;
+  };
+
+  it('opens it live over a source written after it, and undoes and redoes as one step', async () => {
+    const { scene, batches } = await drop(zigzag(400));
+    expect(batches).toBe(1);
+    expect(effectIn(scene).data.pathEffect).toMatchObject({ kind: 'zigzag', size: 40 });
+    const before = boundsIn(scene);
+    scene.undo();
+    expect(scene.nodes.size).toBe(0);
+    scene.redo();
+    expect(boundsIn(scene)).toEqual(before);
+  });
+
+  it('shrinks the effect\'s own lengths with a file shrunk to fit', async () => {
+    const { scene } = await drop(zigzag(4000));
+    expect((effectIn(scene).data.pathEffect as { size: number }).size).toBeCloseTo(40 * 0.18, 1);
+    const [at, source] = [boundsIn(scene), scene.get((effectIn(scene).dependsOn as NodeId[])[0]!)!.pose];
+    expect(at.height - source.height).toBeCloseTo(2 * 40 * 0.18, 0);
   });
 });

@@ -37,7 +37,7 @@ function ctx(overrides: Partial<IngestCtx> = {}) {
         label,
       });
     },
-    scene: { layers: [{ id: 'main' }], mintId: () => `svg-${minted++}`, composition: RIGID_POSE_COMPOSITION } as never,
+    scene: { layers: [{ id: 'main' }], mintId: () => `svg-${minted++}`, composition: RIGID_POSE_COMPOSITION, registry: {} } as never,
     selection: {} as never,
     deps: {},
     ...overrides,

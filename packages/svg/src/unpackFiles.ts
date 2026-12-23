@@ -3,10 +3,10 @@
  * and insert their node trees into a scene.
  */
 import { parseSvg } from './parse';
-import { scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
+import { scalePathEffect, scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, insertLayerOf, type IngestCtx, type MinSize, type Op, type PoseComposition, type Stroke,
+  arrivalBounds, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import { drawnDraftBounds, rootPoseBounds } from './draftBounds';
@@ -15,6 +15,7 @@ import { lockedSpecIds, svgDraftSpecs, type SvgDraftSpecsOptions } from './draft
 import * as coreOps from '@weasel-js/core/ops';
 import { readFileText } from './fileText';
 import type { SceneFrameFields } from './sceneMetaNode';
+import type { SvgDraftEffect } from './unpack';
 
 const VIEWPORT_FIT = 0.9;
 
@@ -111,15 +112,16 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       const onWarn = (w: string): void => dwarn('ingest', `svg "${file.name}":`, w);
       const placed = drafts.map((d) => {
         // A layout's own gaps and tracks are its registered object's, so it would space what it holds at full size.
-        const { layout, ...rest } = d;
+        const { layout, effect, ...rest } = d as typeof d & { effect?: SvgDraftEffect };
         if (layout !== undefined && scale !== 1) onWarn(`the layout "${layout}" is left off a container shrunk to fit`);
         return {
           ...rest, ...(layout !== undefined && scale === 1 ? { layout } : {}),
+          ...(effect ? { effect: { ...effect, effect: scalePathEffect(effect.effect, scale) } } : {}),
           pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
         } as typeof d;
       });
       const specs = svgDraftSpecs(placed, {
-        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
+        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, pathEffects: registeredPathEffects(ctx.scene.registry), registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
       });
       // A draft can still draw nothing: a path effect with no derivation and no paths it was written as.
       if (specs.length === 0) {
