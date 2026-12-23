@@ -19,7 +19,8 @@ export interface PolylinePlace {
  * closed `pl`'s closing edge last, as `pathLengthTable` counts them. One the
  * flattening dropped as repeating its first point (`closeAnchors`) covers no
  * length, at `pl`'s end; `run` gives each curve's control points, and without one every segment is
- * straight. The ends come from `pl`, so a run of the same shape carried
+ * straight. A `pl` with no anchor arrays has an anchor at every point, so one
+ * that subdivides a curve must carry them. The ends come from `pl`, so a run of the same shape carried
  * elsewhere (a rect shifted by alignment) places onto it too.
  */
 export function polylineAtCurve(pl: Polyline, segment: number, t: number, run?: LengthRun): PolylinePlace {

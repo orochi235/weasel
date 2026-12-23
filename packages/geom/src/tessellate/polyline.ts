@@ -28,7 +28,9 @@ export interface Polyline {
   origin?: { readonly x: number; readonly y: number };
   /** Whether the contour was closed (ends with Z, or is a RectPath). */
   closed: boolean;
-  /** For each point, the previous anchor index. Anchor-aligned points set A === B. */
+  /** For each point, the previous anchor index. Anchor-aligned points set A === B.
+   *  Absent, every point is an anchor, so a polyline that subdivides a curve
+   *  has to carry all three arrays. */
   anchorA?: Uint32Array;
   /** For each point, the next anchor index. */
   anchorB?: Uint32Array;
