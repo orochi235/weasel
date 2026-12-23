@@ -232,6 +232,14 @@ function recordTextures() {
   };
 }
 
+/** Drop each state when `canvas` loses its context, and again on the restore: what a lost context hands out is
+ *  as dead as what it held. */
+function loseWith(canvas: EventTarget, states: readonly { lose(): void }[]): void {
+  for (const event of ['webglcontextlost', 'webglcontextrestored']) {
+    canvas.addEventListener(event, () => { for (const state of states) state.lose(); });
+  }
+}
+
 function recordedContext(data: Readonly<Record<string, unknown>>, handler: (name: string) => unknown) {
   return new Proxy(
     {},
@@ -266,14 +274,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
-  // Both events, since what a lost context hands out is as dead as what it held.
-  for (const event of ['webglcontextlost', 'webglcontextrestored']) {
-    canvas.addEventListener(event, () => {
-      textures.lose();
-      framebuffers.lose();
-      vertices.lose();
-    });
-  }
+  loseWith(canvas, [textures, framebuffers, vertices]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
