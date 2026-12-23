@@ -151,8 +151,10 @@ function textUnder(item: HTMLElement): Text[] {
 type PointMap = (point: Point) => Point;
 
 function copyFrame(bend: Bend, item: HTMLElement, toRoot: (x: number, y: number) => Point) {
-  const screen = bend.svg.getScreenCTM?.();
-  if (screen && screen.is2D && screen.a * screen.d !== screen.b * screen.c) {
+  const ctm = bend.svg.getScreenCTM?.();
+  if (ctm && ctm.a * ctm.d !== ctm.b * ctm.c) {
+    // Chromium answers an SVGMatrix, which has none of DOMMatrix's `is2D` or `transformPoint`.
+    const screen = new DOMMatrix([ctm.a, ctm.b, ctm.c, ctm.d, ctm.e, ctm.f]);
     const origin = toRoot(screen.e, screen.f);
     const x = toRoot(screen.e + screen.a, screen.f + screen.b);
     const y = toRoot(screen.e + screen.c, screen.f + screen.d);
