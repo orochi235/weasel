@@ -90,10 +90,10 @@ describe('compileGitGraph layout', () => {
   });
 
   it('keeps commits and lanes inside a chart too narrow for their labels, in order', () => {
-    const long = { id: 'i'.repeat(40), tag: 't'.repeat(40) };
+    const long = (k: number): GitCommand => ({ kind: 'commit', id: `${k}`.repeat(40), tag: 't'.repeat(40) });
     for (const orientation of ['LR', 'TB', 'BT'] as const) {
       const { layout } = compile(graph([
-        { kind: 'commit', ...long }, { kind: 'commit', ...long }, { kind: 'branch', name: 'dev' }, { kind: 'commit', ...long },
+        long(1), long(2), { kind: 'branch', name: 'dev' }, long(3),
       ], { orientation }), { width: 200, height: 200 });
       const run = layout.points.map((p) => (orientation === 'LR' ? p.x : orientation === 'TB' ? p.y : -p.y));
       expect(run).toEqual([...run].sort((a, b) => a - b));
