@@ -194,7 +194,7 @@
 
 .sizeRow {
   display: grid;
-  grid-template-columns: 60px 1fr;
+  grid-template-columns: 96px 1fr;
   align-items: baseline;
   gap: 16px;
 }

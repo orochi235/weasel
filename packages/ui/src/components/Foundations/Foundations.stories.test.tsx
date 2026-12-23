@@ -94,6 +94,12 @@ describe('Foundations stories under a theme applied at mount', () => {
 });
 
 describe('Foundations Text story', () => {
+  it('sets its size scale at the theme’s font-size tokens', () => {
+    render(<>{Text.render!({} as never, {} as never)}</>);
+    const sample = screen.getByText('Type set at --wzl-font-size-md');
+    expect(sample.style.fontSize).toBe('var(--wzl-font-size-md)');
+  });
+
   it('samples each face in its own token and names the face the token holds', () => {
     const faces = document.createElement('style');
     faces.textContent = ':root { --wzl-font-ui: "Ui Face", sans-serif; --wzl-font-display: "Display Face", serif; }';
