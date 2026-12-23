@@ -13,7 +13,6 @@ import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from 
 import { actionItemTitle, type ActionItem } from '../interactions/actions/actionItems';
 import { bindingShortcuts, boundParams, paramsMatch } from '../interactions/actions/actionShortcuts';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
-import { resolveParams } from '../interactions/actions/invoker';
 import { TOOL_OFFHAND_ID } from '../interactions/actions/toolOffhand';
 import { TOOL_ACTIVATE_ID, toolShortcutsOf } from './toolShortcuts';
 import { groupTitleFor, toolIdsOf, type ToolSet } from './toolSet';
@@ -124,7 +123,7 @@ function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>
   const bindings = [...actionBindings(offhand), ...extra];
   const ids = new Set<string>();
   for (const b of bindings) {
-    const toolId = (resolveParams(b.opts?.params) as Readonly<Record<string, unknown>> | undefined)?.toolId;
+    const toolId = boundParams(offhand, b.opts).toolId;
     if (typeof toolId === 'string') ids.add(toolId);
   }
   const rows: ShortcutRow[] = [];
