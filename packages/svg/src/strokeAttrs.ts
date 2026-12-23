@@ -64,9 +64,10 @@ function strokeWidthAttrs(width: ScreenLength): string[] {
 
 /**
  * Attributes for a kit `Stroke` — the shape text carries, whose `paint` is a
- * `Paint` rather than an `SvgPaint`. Absent, unpainted, or zero-width
- * emits nothing at all, and `null` is `stroke="none"`. An inner or outer one
- * draws nothing here: it is written at zero width with its own in the
+ * `Paint` rather than an `SvgPaint`. Absent, unpainted, or of a width that is
+ * none emits nothing at all, and `null` is `stroke="none"`. One of zero width
+ * is written whole, its markers in the private namespace so none is drawn. An
+ * inner or outer one draws nothing here: it is written at zero width with its own in the
  * private namespace, for `alignedTextXml`'s copies to draw.
  */
 export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: PaintServerRegistry, warn: Warn): string[] {
@@ -75,10 +76,12 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   if (!stroke || !paint) return [];
   const width = stroke.width ?? 1;
   const w = typeof width === 'object' ? width.px : width;
-  if (!(w > 0)) return [];
+  if (!(w >= 0)) return [];
+  const drawn = w > 0;
   const attrs: string[] = [`stroke="${isSolidPaint(paint) ? escapeAttr(paint.color) : registry.ref(paint)}"`];
   attrs.push(...opacityAttr('stroke-opacity', paint.opacity));
   if (stroke.align === 'inner' || stroke.align === 'outer') {
+    registry.usePrivateNamespace();
     attrs.push(...strokeWidthAttrs(typeof width === 'object' ? { px: 0 } : 0));
     attrs.push(`${WEASEL_NS_PREFIX}:stroke-width="${trimNumber(w)}"`, `${WEASEL_NS_PREFIX}:stroke-align="${stroke.align}"`);
   } else {
@@ -88,20 +91,22 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   if (stroke.join) attrs.push(`stroke-linejoin="${stroke.join}"`);
   attrs.push(...dashAttrs(stroke));
   if (stroke.miterLimit != null) attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
-  attrs.push(...markerAttrs(stroke, registry, warn));
+  const markers = markerAttrs(stroke, registry, warn);
+  if (markers.length > 0 && !drawn) registry.usePrivateNamespace();
+  attrs.push(...(drawn ? markers : markers.map((a) => `${WEASEL_NS_PREFIX}:${a}`)));
   for (const { lost } of lossesOf(TEXT_STROKE_COVERAGE, stroke)) warn(lost);
   const varying = varyingAttrs(stroke);
   if (varying.length > 0) {
     registry.usePrivateNamespace();
     attrs.push(...varying);
-    if (stroke.vertexWidths?.length || stroke.trim) {
+    if (drawn && (stroke.vertexWidths?.length || stroke.trim)) {
       warn('a text stroke with per-vertex widths or a trim is written uniform and whole; viewers other than weasel draw it so, and weasel reads them back');
     }
   }
   if (stroke.nib) {
     registry.usePrivateNamespace();
     attrs.push(nibAttr(stroke.nib));
-    warn('a text stroke with a nib is written uniform; viewers other than weasel draw it so, and weasel reads the nib back');
+    if (drawn) warn('a text stroke with a nib is written uniform; viewers other than weasel draw it so, and weasel reads the nib back');
   }
   return attrs;
 }
