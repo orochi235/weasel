@@ -1,0 +1,280 @@
+{
+ "run": 1133,
+ "areas": [
+  {
+   "area": "routing.contributions",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/modeShortcuts.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/modeShortcuts.ts",
+        "packages/routing/src/tools/routing/reflection/conflictTies.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/heldModifier.ts",
+        "packages/routing/src/contributions/assemble.ts",
+        "packages/routing/src/interactions/actions/toolOffhand.ts",
+        "packages/routing/src/interactions/actions/activeToolContext.tsx",
+        "packages/routing/src/tools/routing/reflection/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/bindingOverrides.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/types.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/useContributions.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/contributions/useOffhandAction.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] holding Escape leaves a mode after one press (scour): fixed 45425d4024",
+       "sha": "45425d4024"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] two leaving shortcuts on one chord silently shadow each other (scour): fixed 3875608953",
+       "sha": "3875608953"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] a hold chord with a modifier blocks the held tool's plain bindings (scour): fixed e36c7c2870",
+       "sha": "e36c7c2870"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] rebinding drops the between-gestures phase (scour): fixed 1fb25b4fb3. The call is recorded in `docs/unruled.md`.",
+       "sha": "1fb25b4fb3"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] the `OverlayPosition` doc promises a collapse that changes paint order (scour): fixed 8199b3b136",
+       "sha": "8199b3b136"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] the older held tool's overlay draws over the newer one's (scour): fixed 1b3c19caf9",
+       "sha": "1b3c19caf9"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] merging offhand keys ignores capability gates (scour): fixed 85df2c696d",
+       "sha": "85df2c696d"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1133-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4385,
+       "total": 4385
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.9951392999999997,
+     "minutes": 16.25075
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions",
+   "ledgerCommit": "758e1efac7f7b00b7fbbcf6a13741249d6c3640f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1e92a397463776a81ba49c3230be4bffb664607e",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/carry/carry.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/carry/carry.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/escapeTakers.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/escapeTakers.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/handleDrag/handleDrag.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/pointerSession.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/gestures/src/recognizer/pointerRecognizer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] a surface that throws on release hears neither drop nor leave (scour): fixed 4ba57c57a2",
+       "sha": "4ba57c57a2"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] the drop goes to a surface its own last move hid (scour): fixed 4ba57c57a2",
+       "sha": "4ba57c57a2"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] a held Escape cancels several drags (scour): fixed 4a4a12c1d9. It recurs from D36; `offerEscape` now owns the whole press, so one place decides for every drag.",
+       "sha": "4a4a12c1d9"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] a cancel that throws leaves the Escape unconsumed (scour): fixed 4a4a12c1d9",
+       "sha": "4a4a12c1d9"
+      },
+      {
+       "id": "D69",
+       "verdict": "not a defect",
+       "line": "[D69] sticky handle coordinates drift when the body's overflow is propagated (scour): not a defect (the sticky correction and the page scroll are added together, so it does not matter which scroller each is assigned to). I put the page in headless Chromium, read its layout values, and worked the code's sums from them by hand. With the header stuck, the correction came out the same at scroll 200 and 700, in standards and quirks mode, for both the offset path and the rect path. A jsdom test of the scenario also passed on the unchanged code. I did not run the hook itself in a browser, because the Chromium build Playwright expects is not installed here.",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] removing the origin of an uncaptured drag leaves its session running (scour): fixed 37d16ba9ac. The session cancels at the pointer's next move or release, not at the moment of removal. 3983f80525 is a follow-up that only moves the check into its own function and carries no trailer.",
+       "sha": "37d16ba9ac"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] a dispatcher sweep enters items across the gap after a missed release (scour): fixed 1f4246b58c. It adds `InvocationCtx.releaseMissed`, `PointerUpEvent.missed`, and `ReleaseSample`, has a `minor` changeset for gestures and routing, and is recorded in `docs/unruled.md`.",
+       "sha": "1f4246b58c"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1133-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 55,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4385,
+       "total": 4385
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.9951392999999997,
+     "minutes": 16.25075
+    }
+   ]
+  }
+ ],
+ "commit": "1e92a397463776a81ba49c3230be4bffb664607e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-23T06:38:26.056Z",
+ "landing": "left out: scour1133-group-b1 is not in main; red: batch/2026-12-23-scour1133 and its branches kept; worktree /Users/mike/src/weasel/.worktrees/batch-2026-12-23-scour1133; logs in /Users/mike/.local/state/weasel-skulkr/scour/fix-1133; capstone repair: repaired group-b1; unattributed: scripts/ci-checks.gate.ts; 2 cycles; the capstone ran again red",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 0,
+   "verify": {
+    "ok": true,
+    "files": 51,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5507,
+     "total": 5507
+    },
+    "gui": true
+   },
+   "costUsd": 0.45002319999999996,
+   "at": "2026-12-23T09:08:42.248Z"
+  }
+ ]
+}
