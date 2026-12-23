@@ -1,5 +1,6 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import {
+  prefLeafLacks,
   prefLeafAt,
   prefScopeValue,
   prefStoredSelectors,
@@ -115,7 +116,7 @@ export function splitShape(
   const levels: SplitLevel[] = [];
   for (const path of axes) {
     const leaf = selectorAt(path);
-    if (leaf?.kind !== 'enum') continue;
+    if (leaf?.kind !== 'enum' || prefLeafLacks(leaf) !== undefined) continue;
     const selector = leaf as PrefEnum;
     if (!by.has(path)) continue;
     const set = prefValueAt(values, path);

@@ -1,6 +1,6 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
-  isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
+  isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt, prefLeafLacks,
   prefOwnerAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
@@ -200,6 +200,11 @@ function leafRows(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: bool
 }
 
 function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolean): MenuEntry[] {
+  const lacks = prefLeafLacks(leaf);
+  if (lacks !== undefined) {
+    if (isDev()) console.warn(`weasel: menu row "${key}" is a leaf of kind "${leaf.kind}" with no "${lacks}", so it does nothing`);
+    return [{ kind: 'item', key, label: leaf.name, disabled: true, run: noop }];
+  }
   switch (leaf.kind) {
     case 'action': return actionRows(ctx, leaf as PrefAction, key, off);
     case 'actions': return groupItems(ctx, leaf as PrefActions).map((it) => itemOf(ctx, it, `${key}/${it.key}`, it.label, off));

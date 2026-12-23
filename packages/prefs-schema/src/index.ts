@@ -81,6 +81,7 @@ export {
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
 export { pref, type PrefBuiltLeaf, type PrefLeafRest } from './build';
 export { prefSchemaHolding } from './holding';
+export { prefChildrenOf, prefLeafLacks, prefVariantsOf } from './lacks';
 export { prefAliasedLeaf, prefAliasName, prefAliasTarget, type PrefAlias } from './alias';
 export type { PrefLabel, PrefSeparator } from './label';
 export { prefObjectBase, prefObjectField, prefObjectOf, prefObjectWithField } from './object';

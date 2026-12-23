@@ -4,6 +4,7 @@
 
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves } from './helpers';
+import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
 import type { PrefList } from './list';
 import type { PrefMap } from './map';
@@ -68,14 +69,15 @@ function amongFields(fields: [key: string, leaf: PrefLeaf][], path: string, at: 
 }
 
 function insideLeaf(leaf: PrefLeaf, rest: string, at: string): PrefLeavesFound {
-  if (leaf.kind === 'object') return amongFields(prefSectionLeaves((leaf as PrefObject).children), rest, at);
+  if (prefLeafLacks(leaf) !== undefined) return undefined;
+  if (leaf.kind === 'object') return amongFields(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest, at);
   if (leaf.kind === 'union') {
     const { tag, variants } = leaf as PrefUnion;
     if (rest === tag) return [{ leaf: prefTagLeafOf(leaf as PrefUnion), within: at }];
     // Variants may each describe the same field differently, so each one's is kept.
     const out: PrefHeld[] = [];
     for (const [key, variant] of Object.entries(variants)) {
-      const found = amongFields(prefSectionLeaves(variant.children), rest, at);
+      const found = amongFields(prefSectionLeaves(prefChildrenOf(variant)), rest, at);
       const held = found === UNSEEN ? [{ leaf: UNSEEN_LEAF }] : (found ?? []);
       for (const each of held) out.push({ ...each, variants: [{ at, tag, key }, ...(each.variants ?? [])] });
     }

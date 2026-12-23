@@ -1,7 +1,7 @@
 // Which leaves a schema lets a value be split by, and what is wrong with a
 // `scopes` that names something else: what a store warns of.
 
-import { type PrefGroup, prefHoldsValue, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import { prefOverrideOptions, declaredSelectorsOf, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 
@@ -18,6 +18,7 @@ export interface PrefScopeProblem {
 const refusal = (leaf: PrefLeaf | undefined): [PrefScopeProblem['code'], string] | undefined => {
   if (!leaf) return ['no-leaf', 'names no leaf'];
   if (leaf.kind !== 'enum') return ['not-enum', `names a ${leaf.kind} leaf, and only an enum has options to split by`];
+  if (prefLeafLacks(leaf) !== undefined) return ['not-enum', 'names an enum that declares no options to split by'];
   const selector = leaf as PrefEnum;
   if (selector.encoding) return ['encoded', 'names an enum with an encoding, whose stored value is not its option'];
   if (selector.clearable) return ['clearable', 'names a clearable enum, which may hold none of its options'];

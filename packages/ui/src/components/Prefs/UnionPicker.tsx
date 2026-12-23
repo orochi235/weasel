@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { prefVariantDefault, prefVariantOf, type PrefEnum, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
+import { prefVariantDefault, prefVariantOf, prefVariantsOf, type PrefEnum, type PrefObject, type PrefUnion } from '@weasel-js/prefs';
 import { PropertyControl } from '../Properties/PropertyField';
 import { prefFieldProps } from './prefField';
 import s from './UnionPicker.module.css';
@@ -36,7 +36,7 @@ export function UnionPicker({ pref, value, mixed = false, disabled, readOnly, on
     default: undefined,
     control: 'select',
     readout: readOnly,
-    options: Object.entries(pref.variants).map(([key, variant]) => ({ value: key, label: variant.name || key })),
+    options: Object.entries(prefVariantsOf(pref)).map(([key, variant]) => ({ value: key, label: variant.name || key })),
   };
   const field = prefFieldProps(choice, {
     value: current?.[0],

@@ -1,5 +1,6 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import {
+  prefLeafLacks,
   isPrefLeaf,
   isPrefSection,
   PREF_KINDS,
@@ -271,7 +272,7 @@ function carriesDefault(v: unknown, made: Record<string, unknown>): boolean {
 
 /** Whether `attr`, a kind's attribute, can hold `v`: a choice holds only what it offers. Any other attribute, and a shared one (`undefined`), holds what it is given. */
 function offers(attr: PrefLeaf | undefined, v: unknown): boolean {
-  return attr?.kind !== 'enum' || (attr as PrefEnum).options.some((o) => o.value === v);
+  return attr?.kind !== 'enum' || prefLeafLacks(attr) !== undefined || (attr as PrefEnum).options.some((o) => o.value === v);
 }
 
 /** A new leaf of what a kind picker's `choice` names: a blank one of a kind, or a type as it was declared. */

@@ -9,9 +9,11 @@ import {
   type PrefObject,
   type PrefSection,
   type PrefUnion,
+  prefChildrenOf,
   prefConditionReadsItem,
   prefJudge,
   prefLeafAt,
+  prefLeafLacks,
 } from '@weasel-js/prefs';
 import { NEVER, withEnableFunctions } from './enableFunctions';
 import { setOwn } from './path';
@@ -81,6 +83,7 @@ function settle<N extends Conditioned>(node: N, holds: PrefConditionJudge): N {
 
 /** What is inside `leaf`, its fields, a list's or a map's item and a union's variants, with each condition settled. */
 function settleInside(leaf: PrefLeaf, holds: PrefConditionJudge): PrefLeaf {
+  if (prefLeafLacks(leaf) !== undefined) return leaf;
   const members = (held: PrefSection['members']): PrefSection['members'] => {
     const out: PrefSection['members'] = {};
     for (const [key, child] of Object.entries(held)) {
@@ -99,7 +102,7 @@ function settleInside(leaf: PrefLeaf, holds: PrefConditionJudge): PrefLeaf {
   if (leaf.kind === 'union') {
     const variants: PrefUnion['variants'] = {};
     for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
-      setOwn(variants, key, { ...variant, children: members(variant.children) });
+      setOwn(variants, key, { ...variant, children: members(prefChildrenOf(variant)) });
     }
     return { ...leaf, variants } as PrefLeaf;
   }

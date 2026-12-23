@@ -158,11 +158,13 @@ describe('PrefsForm', () => {
     expect(screen.getByText('(registry-enum: no renderer)')).toBeTruthy();
   });
 
-  it('renders a labeled placeholder naming what an enum declared with no options lacks', () => {
-    const bare: PrefGroup = { name: 'Bare', children: { mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark' } } };
-    renderWithIcons(<PrefsForm schema={bare} onChange={() => {}} />);
-    expect(screen.getByText('(enum: no renderer, no options)')).toBeTruthy();
-  });
+  it.each([['enum', 'options'], ['object', 'children'], ['union', 'tag'], ['actions', 'group']])(
+    'renders a labeled placeholder naming what a leaf of kind %s lacks', (kind, field) => {
+      const bare: PrefGroup = { name: 'Bare', children: { mode: { kind, name: 'Mode', description: '', default: 'dark' } } };
+      renderWithIcons(<PrefsForm schema={bare} onChange={() => {}} />);
+      expect(screen.getByText(`(${kind}: no renderer, no ${field})`)).toBeTruthy();
+    },
+  );
 
   it('renderer overrides win over built-in kinds', () => {
     renderWithIcons(

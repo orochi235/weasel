@@ -5,6 +5,7 @@ import { prefAliasTarget, type PrefAlias } from './alias';
 import { prefConditionPaths, type PrefCondition } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeafAt, prefSectionLeaves } from './helpers';
+import { prefChildrenOf, prefVariantsOf } from './lacks';
 import { fieldHolding, prefEntrySplit } from './holding';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
@@ -150,7 +151,7 @@ export const prefLeafPathsIn = (members: PrefSection['members'], prefix: string)
  * entry.
  */
 export function prefHeldVariants(union: PrefUnion, path: string, holds: PrefConditionJudge, entry?: string): string[] {
-  const keys = Object.keys(union.variants);
+  const keys = Object.keys(prefVariantsOf(union));
   const inEntry = entry === undefined ? undefined : path === entry ? '' : path.startsWith(`${entry}.`) ? path.slice(entry.length + 1) : undefined;
   const test = (key: string): PrefCondition => (inEntry === undefined
     ? { path: under(path, union.tag), is: key }
@@ -194,7 +195,7 @@ function ownerMatching(
 
 /** What is at `rest` inside `owner`'s leaf, at `path`, as an owner: a field, or the leaf where `rest` names none. */
 function ownerInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwner, holds: PrefConditionJudge, narrow: Narrow): PrefOwner {
-  if (leaf.kind === 'object') return ownerAmong((leaf as PrefObject).children, path, rest, owner, holds, narrow) ?? owner;
+  if (leaf.kind === 'object') return ownerAmong(prefChildrenOf(leaf as PrefObject), path, rest, owner, holds, narrow) ?? owner;
   if (leaf.kind === 'list' || leaf.kind === 'map') {
     const { item } = leaf as Partial<PrefList | PrefMap>;
     if (item === undefined) return owner;
@@ -209,9 +210,10 @@ function ownerInside(leaf: PrefLeaf, path: string, rest: string, owner: PrefOwne
   if (leaf.kind !== 'union') return owner;
   // A field only a variant the value does not hold has is not there, and answers for the union, as the walk marks it.
   const held = prefHeldVariants(leaf as PrefUnion, path, holds);
-  for (const [key, variant] of Object.entries((leaf as PrefUnion).variants)) {
+  for (const [key, variant] of Object.entries(prefVariantsOf(leaf as PrefUnion))) {
     if (!held.includes(key)) continue;
-    const found = ownerAmong(variant.children, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), holds), holds, narrow);
+    const fields = prefChildrenOf(variant);
+    const found = ownerAmong(fields, path, rest, prefSectionOwner(owner, variant, prefLeafPathsIn(fields, path), holds), holds, narrow);
     if (found) return found;
   }
   return owner;

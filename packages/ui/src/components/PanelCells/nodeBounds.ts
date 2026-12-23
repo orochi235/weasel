@@ -1,6 +1,6 @@
 import { setOwn, isPlainObject } from '@weasel-js/registry';
 import {
-  isPrefLeaf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
+  isPrefLeaf, prefChildrenOf, prefVariantsOf, prefClampNumber, prefBoundedNumber, prefObjectField, prefObjectWithField, prefSectionLeaves, prefVariantOf,
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefSection, type PrefUnion,
 } from '@weasel-js/prefs';
 import type { PanelRecord } from './model';
@@ -83,7 +83,7 @@ function objectAt(leaf: PrefObject, record: PanelRecord, value: unknown, held: u
   if (!isPlainObject(value)) return value;
   const before = isPlainObject(held) ? held : undefined;
   let out: Record<string, unknown> = value;
-  for (const [key, field] of prefSectionLeaves(leaf.children)) {
+  for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf))) {
     const given = prefObjectField(value, key);
     const was = before === undefined ? undefined : prefObjectField(before, key);
     if (before !== undefined && given === was) continue;
@@ -120,8 +120,9 @@ export function leafAcross(leaf: PrefLeaf, records: readonly PanelRecord[]): Pre
   switch (leaf.kind) {
     case 'object': {
       const object = leaf as PrefObject;
-      const children = mapFields(object.children, (field) => leafAcross(field, records));
-      return children === object.children ? leaf : ({ ...object, children } as PrefLeaf);
+      const declared = prefChildrenOf(object);
+      const children = mapFields(declared, (field) => leafAcross(field, records));
+      return children === declared ? leaf : ({ ...object, children } as PrefLeaf);
     }
     case 'union':
       return unionAcross(leaf as PrefUnion, records);
@@ -140,7 +141,7 @@ export function leafAcross(leaf: PrefLeaf, records: readonly PanelRecord[]): Pre
 
 function unionAcross(leaf: PrefUnion, records: readonly PanelRecord[]): PrefLeaf {
   let variants: PrefUnion['variants'] | undefined;
-  for (const [key, variant] of Object.entries(leaf.variants)) {
+  for (const [key, variant] of Object.entries(prefVariantsOf(leaf))) {
     const drawn = leafAcross(variant, records);
     if (drawn === variant) continue;
     variants ??= { ...leaf.variants };

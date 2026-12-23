@@ -1,5 +1,5 @@
 import { lengthInRoot, toRoot, type Unit, type UnitScope } from '@weasel-js/quantity';
-import { isPrefLeaf, type PrefSection, isBuiltinPref, type PrefLeaf, prefUnit, type PrefLinearUnit } from '@weasel-js/prefs-schema';
+import { isPrefLeaf, prefLeafLacks, type PrefSection, isBuiltinPref, type PrefLeaf, prefUnit, type PrefLinearUnit } from '@weasel-js/prefs-schema';
 
 /**
  * The display unit of a length stored in world units and shown where `scopes`
@@ -42,12 +42,14 @@ export function prefLeafInUnitScopes<L extends PrefLeaf>(leaf: L, scopes: readon
   if (isBuiltinPref(l) && l.kind === 'number' && l.measure === 'length' && !l.unit) {
     return { ...leaf, unit: unitScopedPrefUnit(scopes) };
   }
-  if (!isBuiltinPref(l)) return leaf;
+  if (!isBuiltinPref(l) || prefLeafLacks(l) !== undefined) return leaf;
   if (l.kind === 'object') {
     const children = membersInScopes(l.children, scopes);
     return children === l.children ? leaf : { ...leaf, children };
   }
   if (l.kind === 'list' || l.kind === 'map') {
+    // An app-defined renderer's list or map may declare no item.
+    if ((l as { item?: PrefLeaf }).item === undefined) return leaf;
     const item = prefLeafInUnitScopes(l.item, scopes);
     return item === l.item ? leaf : { ...leaf, item };
   }

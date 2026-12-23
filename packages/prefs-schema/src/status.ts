@@ -8,6 +8,7 @@ import { prefAliasTarget, type PrefAlias } from './alias';
 import { type PrefCondition, prefConditionReadsItem } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeafAt, setOwnPrefValue } from './helpers';
+import { prefChildrenOf, prefVariantsOf } from './lacks';
 import { resolvePrefGroupConditions } from './groupConditions';
 import { deferEntryConditions, type PrefConditionJudge } from './judge';
 import type { PrefList } from './list';
@@ -117,8 +118,9 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const held = asItem ? { enableIf: node.enableIf } : node;
     const owner = prefOwner(held, status, above, entry, switchOf);
     if (node.kind === 'object') {
-      const children = members((node as PrefObject).children, path, owner, holds);
-      return children === (node as PrefObject).children ? node : ({ ...node, children } as PrefLeaf);
+      const declared = prefChildrenOf(node as PrefObject);
+      const children = members(declared, path, owner, holds);
+      return children === declared ? node : ({ ...node, children } as PrefLeaf);
     }
     if (node.kind === 'list' || node.kind === 'map') {
       const { item } = node as Partial<PrefList | PrefMap>;
@@ -145,17 +147,18 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const added = new Map<string, Set<string>[]>();
     let changed = false;
     const next: PrefUnion['variants'] = {};
-    for (const [key, variant] of Object.entries(node.variants)) {
+    for (const [key, variant] of Object.entries(prefVariantsOf(node))) {
       const sizes = marks.map((set) => set.size);
-      const parts = prefSectionOwner(owner, variant, prefLeafPathsIn(variant.children, path), within);
-      const children = members(variant.children, path, parts, within);
+      const declared = prefChildrenOf(variant);
+      const parts = prefSectionOwner(owner, variant, prefLeafPathsIn(declared, path), within);
+      const children = members(declared, path, parts, within);
       added.set(key, marks.map((set, i) => {
         const each = [...set].slice(sizes[i]);
         for (const one of each) set.delete(one);
         return new Set(each);
       }));
-      changed ||= children !== variant.children;
-      setOwnPrefValue(next, key, children === variant.children ? variant : { ...variant, children });
+      changed ||= children !== declared;
+      setOwnPrefValue(next, key, children === declared ? variant : { ...variant, children });
     }
     const byVariant = [...added].filter(([key]) => holding.includes(key)).map(([, sets]) => sets);
     marks.forEach((set, i) => {

@@ -7,6 +7,7 @@ import { isPrefLeaf, isPrefSection, prefHoldsValue, prefSectionLeaves, prefValue
 import { fieldHolding, prefEntrySplits, prefSchemaHolding } from './holding';
 import { prefObjectField, prefObjectOf } from './object';
 import { prefIsClearable, prefValueAbsent } from './leafValue';
+import { prefChildrenOf, prefLeafLacks } from './lacks';
 import { prefListHeld, type PrefList } from './list';
 import type { PrefMap } from './map';
 import { isBuiltinPref, type PrefLeaf, type PrefObject } from './schema';
@@ -158,7 +159,7 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read): u
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
   if (held === undefined && !prefValueAbsent(leaf, value)) return undefined;
-  const found = fieldHolding(prefSectionLeaves((leaf as PrefObject).children), rest);
+  const found = fieldHolding(prefSectionLeaves(prefChildrenOf(leaf as PrefObject)), rest);
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
@@ -184,7 +185,7 @@ function shownValue(leaf: PrefLeaf, held: unknown, read: Read): unknown {
   const fallback = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : leaf.default;
   const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
-  const stale = leaf.kind === 'union' && value !== undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
+  const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
 }
 
