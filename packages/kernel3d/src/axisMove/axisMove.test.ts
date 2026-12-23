@@ -102,6 +102,27 @@ describe('axis handles', () => {
     expect(axisHandleAt([wide], { x: 49, y: 13 })).toBe(wide);
   });
 
+  it('takes the handle drawn on top where two overlap, and the nearest where neither is painted', () => {
+    const arrow = (axis: WorldAxis, y: number, tip = 80): AxisHandle => ({
+      axis, from: { x: 0, y }, to: { x: tip - 14, y }, color: '',
+      head: [{ x: tip, y }, { x: tip - 14, y: y + 5 }, { x: tip - 14, y: y - 5 }],
+    });
+    // Drawn on one line, but for rounding.
+    const [under, over] = [arrow('x', 0), arrow('z', 1e-13, 78)];
+    expect(axisHandleAt([under, over], { x: 40, y: 0 })).toBe(over);
+    expect(axisHandleAt([under, over], { x: 40, y: 4 })).toBe(over);
+    expect(axisHandleAt([under, over], { x: 79.5, y: 0 })).toBe(under);
+    // The top shaft paints a pixel to either side of its line.
+    expect(axisHandleAt([under, arrow('z', 0.9)], { x: 40, y: 0 })?.axis).toBe('z');
+    expect(axisHandleAt([under, arrow('z', 9)], { x: 40, y: 4 })).toBe(under);
+  });
+
+  it('takes the visible axis of two a level camera draws on one line', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ yaw: -Math.PI / 4 }));
+    const { from, to } = r.move.handles(r.vp).find((h) => h.axis === 'x')!;
+    expect(axisOfHit(r.move.handleAt({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }))).toBe('z');
+  });
+
   it('draws no arrow longer than its side-on length, however it is turned toward the camera', () => {
     const r = rig([pose3({ x: 0, y: 0, z: 0 })], undefined, createCamera({ yaw: Math.PI / 4 }));
     for (const h of r.move.handles({ ...r.vp, width: 200, height: 100 })) {

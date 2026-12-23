@@ -6,10 +6,7 @@
 
 import { chromeColorFrom, type DrawCommand, type LayerHit, type RenderLayer } from '@weasel-js/core';
 import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
-import { AXIS_COLORS, type AxisHandle } from './handles';
-
-/** How wide an arrow's shaft draws, in screen px. */
-const SHAFT_PX = 2;
+import { AXIS_COLORS, SHAFT_PX, type AxisHandle } from './handles';
 
 /** One arrow: its shaft, then its head over it. */
 function arrowCommand(h: AxisHandle, color: string): DrawCommand {

@@ -117,21 +117,41 @@ export function axisHandles<TData, TLayer extends string>(
   return out;
 }
 
-/** The handle under `point`, within `hitPx` of its shaft or head: the nearest
- *  when several are, or null for none. */
+/** How wide an arrow's shaft draws, in screen px. */
+export const SHAFT_PX = 2;
+
+/** Distances apart by no more than this, in px, are one distance apart by rounding. */
+const SAME_PX = 1e-6;
+
+/** Whether `h`'s head or shaft is painted at `point`. */
+function paintedAt(h: AxisHandle, point: Point): boolean {
+  const [tip, b1, b2] = h.head;
+  return polygonContainsPoint([tip.x, tip.y, b1.x, b1.y, b2.x, b2.y], point.x, point.y)
+    || pointSegmentDistance(point.x, point.y, h.from.x, h.from.y, tip.x, tip.y) <= SHAFT_PX / 2;
+}
+
+/** How far `point` is from `h`'s shaft or the outline of its head. */
+function distanceTo(h: AxisHandle, point: Point): number {
+  const [tip, b1, b2] = h.head;
+  return Math.min(
+    pointSegmentDistance(point.x, point.y, h.from.x, h.from.y, tip.x, tip.y),
+    pointSegmentDistance(point.x, point.y, tip.x, tip.y, b1.x, b1.y),
+    pointSegmentDistance(point.x, point.y, b1.x, b1.y, b2.x, b2.y),
+    pointSegmentDistance(point.x, point.y, b2.x, b2.y, tip.x, tip.y),
+  );
+}
+
+/** The handle under `point`: the last drawn of those painted there, or with none, the nearest within `hitPx`, the last
+ *  drawn of any as near. Null for none. */
 export function axisHandleAt(handles: readonly AxisHandle[], point: Point, hitPx = 6): AxisHandle | null {
+  const topmost = [...handles].reverse();
+  const painted = topmost.find((h) => paintedAt(h, point));
+  if (painted) return painted;
   let best: AxisHandle | null = null;
-  let bestD = hitPx;
-  for (const h of handles) {
-    const [tip, b1, b2] = h.head;
-    const onHead = polygonContainsPoint([tip.x, tip.y, b1.x, b1.y, b2.x, b2.y], point.x, point.y);
-    const d = onHead ? 0 : Math.min(
-      pointSegmentDistance(point.x, point.y, h.from.x, h.from.y, tip.x, tip.y),
-      pointSegmentDistance(point.x, point.y, tip.x, tip.y, b1.x, b1.y),
-      pointSegmentDistance(point.x, point.y, b1.x, b1.y, b2.x, b2.y),
-      pointSegmentDistance(point.x, point.y, b2.x, b2.y, tip.x, tip.y),
-    );
-    if (d <= bestD) {
+  let bestD = Infinity;
+  for (const h of topmost) {
+    const d = distanceTo(h, point);
+    if (d <= hitPx && d < bestD - SAME_PX) {
       best = h;
       bestD = d;
     }

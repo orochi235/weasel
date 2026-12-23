@@ -644,6 +644,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-23 (the fixer's call): kernel3d drops an axis handle by foreshortening, under 12/80 of its side-on length at
   its base, rather than under 12 px drawn, so `lengthPx` sets the gizmo's size and never which axes it has. An arrow
   running away from the camera draws as long as its world segment projects, which can be only a few pixels.
+- 2026-12-23 (the fixer's call): a press on kernel3d's axis handles goes to the topmost one painted under it, and to the
+  nearest within `hitPx` only where none is. An axis another's arrow fully covers takes no press until the camera turns.
 - 2026-12-07 (my call, scour fix 322): kernel3d's line pass and `layoutLine` draw no head shorter than half a pixel
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
   head, and the shaft cut for it was half the line. Since 2026-12-23 (the fixer's call) a head whose base is under half a
