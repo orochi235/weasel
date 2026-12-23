@@ -1,6 +1,6 @@
 import type { Scene, SerializedScene } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
-import { restoringOwnUndo } from '../state/ownUndo';
+import { loadingOwnUndo, restoringOwnUndo } from '../state/ownUndo';
 import { sceneResetsOf } from './sceneResets';
 
 /** A state loaded from outside the scene; `reset` when it returns the scene to how the trial opened. */
@@ -81,10 +81,10 @@ function createSceneArrivals<TData, TLayer extends string, TPose>(
   };
   const loadPending = ({ arrival, undo }: NonNullable<typeof pending>): void => {
     if (!undo) {
-      load(scene, arrival);
+      loadingOwnUndo(() => load(scene, arrival));
       return;
     }
-    // Both are already saved, and the load alone would be heard as a step that empties the undo.
+    // Both are already saved.
     restoringOwnUndo(() => {
       load(scene, arrival);
       try {

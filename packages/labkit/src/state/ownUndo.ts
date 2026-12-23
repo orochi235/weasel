@@ -14,6 +14,7 @@ interface Held {
 
 const byStore = new WeakMap<object, Held>();
 let restoring = 0;
+let loading = 0;
 
 function held(store: object): Held {
   const known = byStore.get(store);
@@ -56,15 +57,28 @@ export function holdOwnUndo(
     restoringOwnUndo(() => adopt(parked.data));
   }
   let key = stepKey(source);
+  // A load moved the history, and nothing has restored it since.
+  let owed = false;
   const off = source.subscribe(() => {
+    if (restoring > 0) owed = false;
     const next = stepKey(source);
     if (next === key) return;
     key = next;
     if (restoring > 0) return;
-    h.steps.emit(trialId);
+    if (loading === 0) {
+      h.steps.emit(trialId);
+      return;
+    }
+    if (owed) return;
+    owed = true;
+    queueMicrotask(() => {
+      if (owed) h.steps.emit(trialId);
+      owed = false;
+    });
   });
   return () => {
     off();
+    owed = false;
     if (h.sources.get(trialId) !== source) return;
     h.sources.delete(trialId);
     if (!source.serialize || !store.getState().trials.some((t) => t.id === trialId)) return;
@@ -114,6 +128,18 @@ export function ownUndoOf(store: object, trialId: string): { data: unknown } | u
 /** Hear each time a history held for one of `store`'s trials steps. Returns the stop. */
 export function onOwnUndoStep(store: object, listener: (trialId: string) => void): () => void {
   return held(store).steps.subscribe(listener);
+}
+
+/** Run `load`, which empties a history as it replaces the state under it, telling the listeners once this task ends
+ *  and only if no {@link restoringOwnUndo} has followed: until then the history saved with that state is on its way,
+ *  and a save would write the emptied one over it. */
+export function loadingOwnUndo(load: () => void): void {
+  loading += 1;
+  try {
+    load();
+  } finally {
+    loading -= 1;
+  }
 }
 
 /** Run `restore` without telling the listeners: what it restores is already saved. */
