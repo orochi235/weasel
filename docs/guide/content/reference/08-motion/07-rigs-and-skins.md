@@ -164,7 +164,8 @@ Rules that bite:
 memoize `skeleton`, `bindings`, and `skins`. A rebind keeps `target`, its committed pose, its placement, and the
 animations running on it while the skeleton's joints keep their names and order. When they change, the rig gets a
 new `target` that takes over the placement and the pose of every joint the new skeleton still names; animations go
-on running on the old target and show through the new one, so a renamed joint stops moving.
+on running on the old target and show through the new one, so a renamed joint stops moving. A `Rig` kept from before
+either acts on the rig as it is now, though its `skeleton` and `target` are its own.
 
 ### Applying a joint to a node
 
@@ -266,7 +267,7 @@ Rules that bite:
   for `restPath` to bend, are left out with a `console.warn`.
 - **The last rig holds** while the rig node is deleted or has no skeleton, so an undo can bring it back. On the
   first render there is no last rig, and it throws as `rigFromNode` does.
-- **A bake resets it.** Its `bake` leaves the rig at the bind pose and unplaced, since the nodes it binds then hold
+- **A bake resets it.** Its `bake` stops whatever is animating the rig, committing none of it, and leaves the rig at the bind pose and unplaced, since the nodes it binds then hold
   the baked frame as their rest.
 
 ## Editing a skinned path

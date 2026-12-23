@@ -6,7 +6,7 @@ import type { Target } from '@weasel-js/animator';
 import { resolveSkeleton } from '@weasel-js/animator';
 import type { SkeletonPose, Skeleton } from '@weasel-js/animator';
 import type { Skin } from '@weasel-js/animator';
-import { createRigSeat, type RigBinding, type RigSeat } from './rigSeat';
+import { createRigSeat, seatedRig, type RigBinding, type RigSeat } from './rigSeat';
 import { carryBoxPath } from '../../core/scene/depFrame';
 import { depthOf, rigFrames } from './rigFrames';
 import {
@@ -193,7 +193,7 @@ export function bindRigOn<TPose>(
     if (root) for (const [name, m] of local) local.set(name, mat3.multiply(root, m));
     return local;
   };
-  // Until this binding shows a pose, the seat's own: a rig bound again may come to a posed, placed seat.
+  /** As last shown; null while nothing is, when the seat's pose is what there is to answer. */
   let world: ReadonlyMap<string, GlMat3> | null = null;
 
   const hide = (m: RigMember<TPose>) => {
@@ -201,12 +201,9 @@ export function bindRigOn<TPose>(
     delete m.entry.pose;
     delete m.entry.path;
   };
-  const drop = () => members.forEach(hide);
-  // A rig bound again on its seat acts through the binding the seat has now, never one dropped.
-  const release = () => {
-    seat.shown = false;
-    drop();
-    if (seat.binding !== binding) seat.binding?.drop();
+  const drop = () => {
+    world = null;
+    members.forEach(hide);
   };
 
   const show = (pose: SkeletonPose): void => {
@@ -234,29 +231,16 @@ export function bindRigOn<TPose>(
       // Checked every frame: the table drops a node's overrides when the node goes.
       if (!scene.overrides.has(m.node, m.entry)) scene.overrides.set(m.node, m.entry);
     });
-    seat.shown = true;
     scene.overrides.commit();
   };
 
-  const binding: RigBinding = { show, drop };
-  const { target } = seat;
-  const rig: Rig = {
-    skeleton,
-    target,
-    pose(pose, at) {
-      if (at) seat.root = at;
-      target.commit(pose);
-      // A commit at rest shows itself; under a run, the new pose shows beneath it now, not next frame.
-      if (target.active) seat.binding?.show(target.read());
-    },
-    place(at) {
-      seat.root = at;
-      seat.binding?.show(target.read());
-    },
-    world: () => (world ??= placed(target.read())),
-    bake(label = 'Bake rig pose') {
+  const binding: RigBinding = {
+    show,
+    drop,
+    world: () => world ?? placed(seat.target.read()),
+    bake(label) {
       const shown = members.filter((m) => scene.overrides.has(m.node, m.entry));
-      if (shown.length === 0) return;
+      if (shown.length === 0) return false;
       const writes = shown.map(({ node, entry }) => {
         const pose = entry.pose!;
         return { node, pose, data: entry.path && storePathOf(options)({ ...scene.get(node)!, pose }, entry.path) };
@@ -267,9 +251,8 @@ export function bindRigOn<TPose>(
           scene.setPose(node, pose);
         }
       });
-      release();
+      return true;
     },
-    release,
   };
-  return { rig, binding };
+  return { rig: seatedRig(seat, skeleton, binding), binding };
 }

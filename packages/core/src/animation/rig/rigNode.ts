@@ -7,7 +7,7 @@ import type { NodeId } from '../../core/scene/types';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';
 import type { Skeleton } from '@weasel-js/animator';
-import { resetSeat } from './rigSeat';
+import { bakeSeat, resetSeat } from './rigSeat';
 import { useRigSeat, useSeatedRig } from './useRig';
 import { rigFrames, type RigNodeSource } from './rigFrames';
 import { dataRestPath, type RestPath } from './skinBinding';
@@ -234,8 +234,8 @@ export interface UseRigNodeOptions<TPose>
  * joints were added, removed, renamed, or reordered. Then it has a new `target`, which takes over the
  * placement and the pose of every joint the skeleton still names. Animations go on running on the
  * target they were started on and show through the new one, so a joint that was renamed stops moving.
- * A bake leaves it at the bind pose and unplaced, since the nodes it binds then hold the baked frame
- * as their rest. A node with a skin and no path to bend is left out, with a warning. While the rig
+ * A bake stops what is animating it and leaves it at the bind pose and unplaced, since the nodes it
+ * binds then hold the baked frame as their rest. A node with a skin and no path to bend is left out, with a warning. While the rig
  * node is deleted or has no skeleton, the last rig holds.
  */
 export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
@@ -268,9 +268,8 @@ export function useRigNode<TPose>(options: UseRigNodeOptions<TPose>): Rig {
   return useMemo((): Rig => ({
     ...rig,
     bake(label) {
-      const shown = seat.shown;
-      rig.bake(label);
-      if (shown && !seat.shown) resetSeat(seat);
+      const baked = bakeSeat(seat, label);
+      if (baked) resetSeat(baked);
     },
   }), [rig, seat]);
 }

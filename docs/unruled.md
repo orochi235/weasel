@@ -6977,3 +6977,6 @@ Calls the lanes made without a ruling:
   has a `restPath` of its own with no `storePath` to put the bent path back where that reads it. Writing `data.path`
   regardless was the alternative, and left the node showing its old outline. Posing and baking whole-node bindings still
   need no `storePath`.
+- 2026-12-23 (the fixer's call): a `useRigNode` rig's `bake` stops every animation and hold on its target, and any still
+  running on a target it took over from, committing none of them. Letting them run on, relative to the baked rest, was the
+  alternative, and moved the nodes off the frame just baked. A `bindRig` or `useRig` rig's bake still leaves them running.
