@@ -112,20 +112,30 @@ interface SignChange { t: number; before: number; after: number }
 /**
  * Where the polynomial changes sign on [0, 1]. The interval is cut at the
  * derivative's roots so each piece is monotonic, then each sign change is
- * bisected. Tangencies have no sign change and are skipped. With
+ * bisected. A stationary root is a change when the nearest cuts either side of
+ * it that are off zero differ in sign, and a tangency otherwise. With
  * `zeroIsPositive` a zero counts as positive, so a change landing exactly on
  * an end is still seen once; otherwise zeros at the ends are left to the
  * caller.
  */
 export function signChanges(f: number[], zeroIsPositive: boolean): SignChange[] {
-  const sgn = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : zeroIsPositive ? 1 : 0);
-  const cuts = [0, ...criticalPoints(f), 1];
+  const zero = zeroIsPositive ? 1 : 0;
+  const sgn = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : zero);
+  const inner = criticalPoints(f);
+  const cuts = [0, ...inner, 1];
+  const slack = inner.length > 0 ? zeroSlack(f) : 0;
+  const signs = cuts.map((t, i) => {
+    const v = bernstein(f, t);
+    return i > 0 && i + 1 < cuts.length && Math.abs(v) <= slack ? zero : sgn(v);
+  });
   const out: SignChange[] = [];
   for (let i = 0; i + 1 < cuts.length; i++) {
     let lo = cuts[i], hi = cuts[i + 1];
-    const slo = sgn(bernstein(f, lo)), shi = sgn(bernstein(f, hi));
-    if (slo === 0 && i > 0) {
-      const before = sgn(bernstein(f, lo - 1e-7)), after = sgn(bernstein(f, lo + 1e-7));
+    const slo = signs[i], shi = signs[i + 1];
+    // A double root of the derivative can come back as two cuts: the run of zeros is one root, taken at its first.
+    if (slo === 0 && i > 0 && (i === 1 || signs[i - 1] !== 0)) {
+      const before = signs[i - 1] || endSide(f, true);
+      const after = signs.slice(i).find((s) => s !== 0) ?? endSide(f, false);
       if (before * after < 0) out.push({ t: lo, before, after });
     }
     if (slo * shi >= 0) continue;
@@ -138,10 +148,12 @@ export function signChanges(f: number[], zeroIsPositive: boolean): SignChange[] 
   return out;
 }
 
+/** How far from zero rounding can leave the polynomial at one of its roots. */
+const zeroSlack = (f: number[]): number => 4 * Number.EPSILON * Math.max(...f.map(Math.abs));
+
 /** Roots on [0, 1], including endpoints and stationary roots. */
 export function bernsteinRoots(f: number[]): number[] {
-  const scale = Math.max(...f.map(Math.abs));
-  const slack = 4 * Number.EPSILON * scale;
+  const slack = zeroSlack(f);
   const stationary = [0, ...criticalPoints(f), 1].filter((t) => Math.abs(bernstein(f, t)) <= slack);
   return [...stationary, ...signChanges(f, false).map(({ t }) => t)].sort((a, b) => a - b);
 }

@@ -55,3 +55,10 @@ describe('snipPathByPolyline at a joint of the cut', () => {
     expect(snipPathByPolyline(p, [P(-5, 0), P(0, 0), P(-3, 0)])).toBeNull();
   });
 });
+
+describe('snipPathByPolyline where a curve stands still on the cut', () => {
+  it('cuts a cubic crossing at a stationary point', () => {
+    const p = new PathBuilder().moveTo(0, -27).curveTo(0.25, 9, 0.75, -3, 1, 1).build();
+    expect(snipPathByPolyline(p, [P(0, 0), P(1, 0)])).toHaveLength(2);
+  });
+});
