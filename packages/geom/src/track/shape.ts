@@ -9,8 +9,10 @@ export interface TrackStation extends PathStation {
   normal: Point;
 }
 
+/** Which station of a pen lift: `'before'` is where the pen leaves the track, `'after'` where it comes down again. */
 export type TrackLiftSide = 'before' | 'after';
 
+/** A pen lift: a gap in the track that takes up none of its length, so one fraction `f` has a station on each side. */
 export interface TrackLift {
   readonly f: number;
   readonly before: TrackStation;
