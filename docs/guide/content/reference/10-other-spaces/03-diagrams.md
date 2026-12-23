@@ -230,7 +230,7 @@ entry, and returns `{ router, follower, dispose }`; the `follower` reroutes near
 
 **Line jumps.** On while the document value `HOPS_DOC_KEY` (`'diagram:hops'`) holds `{ size }` (`DEFAULT_HOP_SIZE`,
 5). `edgeHops(polylines, order, r, only?)` answers each connector's `EdgeHop[]` (`{ at, over, r }`): of two crossing
-connectors the later in render order hops, only proper crossings count, none within `2r` of an end or `r` of a bend,
+connectors the later in render order hops, only where the other passes from one side to the other, none within `2r` of an end or `r` of a bend of the hopping connector,
 and hops nearer than `2r` merge. `withHops(route, hops)` draws them as half circles, dropping a stale one.
 `installHops` and `useHops` run the edit pass, `hopFollower` hides hops during a drag,
 `createToggleHopsAction` (`TOGGLE_HOPS_ACTION_ID`) writes the document value as one entry, and `createSpecHops(r, { composition? })`
