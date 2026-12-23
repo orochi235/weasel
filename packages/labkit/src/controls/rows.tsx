@@ -1,5 +1,6 @@
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { getOwn } from '@weasel-js/registry';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import {
   PropertyCaption,
   PropertyRow,
@@ -33,12 +34,15 @@ function pairError(
   cells: readonly PairCellSpec[],
   errors: Readonly<Record<string, ReactNode>> | undefined,
 ): ReactNode {
-  const said = cells.filter(({ path }) => errors && getOwn(errors, path) != null);
-  if (said.length < 2) return said[0] && errors && getOwn(errors, said[0].path);
-  return said.map(({ path }, i) => (
+  const said = cells.flatMap(({ path }) => {
+    const error = errors && getOwn(errors, path);
+    return slotShows(error) ? [{ path, error }] : [];
+  });
+  if (said.length < 2) return said[0]?.error;
+  return said.map(({ path, error }, i) => (
     <Fragment key={path}>
       {i > 0 && ' '}
-      {errors && getOwn(errors, path)}
+      {error}
     </Fragment>
   ));
 }

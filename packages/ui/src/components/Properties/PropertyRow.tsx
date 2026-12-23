@@ -166,7 +166,7 @@ export function PropertyRow(props: PropertyRowProps) {
   );
   const scope = useMemo(() => ({ ...state, label }), [state, label]);
   const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{readout}</em> : null;
-  const invalid = error != null && error !== false && error !== '';
+  const invalid = drawn(error);
   const message = invalid ? <RowError id={errorId}>{error}</RowError> : null;
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
   const field = useMemo(

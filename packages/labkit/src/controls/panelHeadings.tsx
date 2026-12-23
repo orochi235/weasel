@@ -1,4 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
+import { slotShows } from '@weasel-js/ui/components/Field';
 import type { Motif } from '@weasel-js/ui/components/MotifFrame';
 import type { ReactNode } from 'react';
 import { headingLeaf } from '../config/headingLeaf';
@@ -39,7 +40,7 @@ export function liftedControl<TC extends Record<string, unknown>>(
   const { path, leaf } = found;
   if (!visible(path)) return { path, control: undefined };
   const error = scope.errors && getOwn(scope.errors, path);
-  const invalid = error != null && error !== false && error !== '';
+  const invalid = slotShows(error);
   // The row it was lifted from would mark it changed and show its error, so the heading does.
   return {
     path,
