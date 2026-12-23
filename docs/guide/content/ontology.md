@@ -2271,7 +2271,7 @@ Written up: [Schemas](reference/12-settings/01-schemas.md).
   section, fragment, bar, menu); `admits`, `overflow`, `lead`, `motif`, `resettable`.
 - **Paths and value types.** Type-level paths derived from a schema; `prefSectionPath`.
 - **Conditions are data.** `showIf`, `enableIf`, `activeIf`, tests and combinators, `from: 'item' | 'group'`
-  (`PREF_CONDITION_FIELDS`, `resolvePrefGroupConditions`); status (`prefJudge`, `prefReader`, `prefStatusAt`,
+  (`PREF_CONDITION_FIELDS`, `resolvePrefGroupConditions`); status (`prefJudge`, `prefReader`, `prefStatusAt`, `prefOwnerAt`,
   `applyPrefConditions`, `applyPrefEntryConditions`, `PREF_ENTRY`).
 - **Action leaves.** A leaf that holds no value and fires a registered action, or runs its own `run`; `action`
   wins when both are set.

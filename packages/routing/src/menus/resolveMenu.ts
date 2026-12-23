@@ -1,7 +1,7 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
-  prefStatusAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
+  prefOwnerAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
@@ -235,9 +235,12 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
         return over && prefLeafAt(over, p);
       });
       // The target's own conditions, and those of the groups it sits in, hold its alias too.
-      const theirs = target && prefStatusAt(holding(target.path)!, target.path, holdsIn(ctx));
-      if (!target || !theirs!.shown) return [];
-      return leafRows(ctx, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !theirs!.enabled);
+      const owner = target && prefOwnerAt(holding(target.path)!, target.path, holdsIn(ctx));
+      if (!target || !owner!.status.shown) return [];
+      const { leafOwner: _alias, ...rest } = ctx;
+      // Its fields are the target's, so the target's switch stays live, but for an alias itself disabled, which disables them all.
+      const inner: Ctx = off ? rest : { ...rest, leafOwner: { path: target.path, owner: owner! } };
+      return leafRows(inner, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !owner!.status.enabled);
     }
     default: {
       const { values, onChange, customRows } = ctx.src;
