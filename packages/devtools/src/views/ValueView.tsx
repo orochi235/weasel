@@ -39,8 +39,8 @@ function entriesOf(v: SerializedValue): Row[] | null {
 function summaryOf(v: SerializedValue): string {
   if (Array.isArray(v)) {
     const last = v.at(-1);
-    const cut = last !== undefined && isObj(last) && tagOf(last) === 'more' ? Number(last.count) : 0;
-    return `Array(${cut > 0 ? v.length - 1 + cut : v.length})`;
+    if (last === undefined || !isObj(last) || tagOf(last) !== 'more') return `Array(${v.length})`;
+    return last.count === undefined ? `Array(${v.length - 1}+)` : `Array(${v.length - 1 + Number(last.count)})`;
   }
   if (!isObj(v)) return '';
   if (v.$type === 'Map' || v.$type === 'Set') return `${v.$type}(${String(v.size)})`;
@@ -58,7 +58,7 @@ function taggedScalar(v: Obj, tag: string): ReactNode {
     case 'cycle': return <span className={s.muted}>[cycle]</span>;
     case 'threw': return <span className={s.muted}>[threw: {String(v.value)}]</span>;
     case 'depth': return <span className={s.muted}>…</span>;
-    case 'more': return <span className={s.muted}>… {String(v.count)} more</span>;
+    case 'more': return <span className={s.muted}>{v.count === undefined ? '… more' : `… ${String(v.count)} more`}</span>;
     case 'Date': return <span className={s.tag}>Date {String(v.value)}</span>;
     case 'Map':
     case 'Set': return null;

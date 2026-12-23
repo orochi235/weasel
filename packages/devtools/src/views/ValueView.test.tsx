@@ -38,6 +38,13 @@ describe('ValueView', () => {
     expect(rowOf('list')).toContain('Array(5)');
   });
 
+  it('marks a cut collection whose size is unknown', () => {
+    const form = new FormData();
+    for (const k of ['a', 'b', 'c']) form.append(k, '1');
+    render(<ValueView value={serialize({ form }, { items: 2 })} label="Data" />);
+    expect(rowOf('entries')).toContain('Array(2+)');
+  });
+
   it('notes how many entries were cut', () => {
     render(<ValueView value={serialize({ a: 1, b: 2, c: 3 }, { items: 1 })} label="Data" />);
     expect(screen.getByRole('group', { name: 'Data' }).textContent).toContain('… 2 more');

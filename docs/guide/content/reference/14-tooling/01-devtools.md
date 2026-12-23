@@ -221,14 +221,16 @@ function serialize(value: unknown, limits?: SerializeLimits): SerializedValue;
 A node's `data` is the app's own type, so nothing assumes it is JSON-safe. Strings, finite numbers, booleans, `null`,
 and `undefined` arrive as themselves. Functions, non-finite numbers, bigints, symbols, dates, maps, sets, typed
 arrays, cycles, getters that threw, and nesting past the limit arrive as objects tagged by `$type`
-(`SerializedTag`). Any other object keeps its own keys, with `$class` naming its class. A plain object's own key
-starting with `$` gains one more `$` (`escapeKey`; `unescapeKey` undoes it and answers null for the serializer's own
+(`SerializedTag`). Any other object keeps its own keys, with `$class` naming its class, and a built-in adds the state
+it keeps elsewhere: a boxed primitive's `value`, the `entries` of a `URLSearchParams`, `Headers`, or `FormData`, and
+the fields of an error, a regular expression, a buffer, a `URL`, a `Blob`, a `File`, or a DOM geometry object. A plain
+object's own key starting with `$` gains one more `$` (`escapeKey`; `unescapeKey` undoes it and answers null for the serializer's own
 keys). `serializedNumber` reads a number or a tagged non-finite one back.
 
 | `SerializeLimits` | Default | Past it |
 |---|---|---|
 | `depth` | 6 | A `depth` tag. |
-| `items` | 100 | Entries cut, with a `more` tag or `$more` count. |
+| `items` | 100 | Entries cut, with a `more` tag or `$more` count. A `more` tag has no `count` when only reading every entry would tell. |
 | `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. |
 
 Trace records and frame stats are served at depth 12 with no item limit. A history op's args are summarized at depth

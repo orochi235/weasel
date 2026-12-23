@@ -60,6 +60,50 @@ describe('serialize', () => {
     expect(serialize(fake)).toEqual({ $class: 'Map', a: 1 });
   });
 
+  it('shows what a built-in holds outside its own keys', () => {
+    const form = (v: string) => { const f = new FormData(); f.append('k', v); return f; };
+    const pairs = ($class: string, v: string) => ({ $class, entries: [['k', v]] });
+    expect(serialize([new Number(1), new Number(NaN), new String('ab'), new String('cd'), new Boolean(true), new Boolean(false)])).toEqual([
+      { $class: 'Number', value: 1 }, { $class: 'Number', value: { $type: 'number', value: 'NaN' } },
+      { $class: 'String', value: 'ab' }, { $class: 'String', value: 'cd' },
+      { $class: 'Boolean', value: true }, { $class: 'Boolean', value: false },
+    ]);
+    expect(serialize([Object(1n), Object(2n), Object(Symbol('a')), Object(Symbol('b'))])).toEqual([
+      { $class: 'BigInt', value: { $type: 'bigint', value: '1' } }, { $class: 'BigInt', value: { $type: 'bigint', value: '2' } },
+      { $class: 'Symbol', value: { $type: 'symbol', value: 'Symbol(a)' } }, { $class: 'Symbol', value: { $type: 'symbol', value: 'Symbol(b)' } },
+    ]);
+    for (const v of ['1', '2']) {
+      expect(serialize(new URLSearchParams({ k: v }))).toEqual(pairs('URLSearchParams', v));
+      expect(serialize(new Headers({ k: v }))).toMatchObject({ entries: [['k', v]] });
+      expect(serialize(form(v))).toEqual(pairs('FormData', v));
+      expect(serialize(new URL(`https://a.test/${v}`))).toEqual({ $class: 'URL', href: `https://a.test/${v}` });
+      expect(serialize(new Blob([v.repeat(+v)], { type: `text/${v}` }))).toEqual({ $class: 'Blob', size: +v, type: `text/${v}` });
+      expect(serialize(new File([v], `${v}.txt`))).toEqual({ $class: 'File', name: `${v}.txt`, size: 1, type: '' });
+      expect(serialize(new DOMRect(+v, 0, 3, 4))).toEqual({ $class: 'DOMRect', x: +v, y: 0, width: 3, height: 4 });
+      expect(serialize(new DOMPoint(+v, 0))).toEqual({ $class: 'DOMPoint', x: +v, y: 0, z: 0, w: 1 });
+      expect(serialize(new DOMMatrix([1, 0, 0, 1, +v, 0]))).toEqual({ $class: 'DOMMatrix', a: 1, b: 0, c: 0, d: 1, e: +v, f: 0 });
+      expect(serialize(new DOMMatrix().translate(0, 0, +v))).toMatchObject({ m11: 1, m43: +v });
+    }
+  });
+
+  it('caps a collection it reads through its entries, counting the rest where the collection says how many', () => {
+    const form = new FormData();
+    for (const k of ['a', 'b', 'c']) form.append(k, 'long');
+    expect(serialize(form, { items: 1, chars: 2 })).toEqual({ $class: 'FormData', entries: [['a', 'lo…'], { $type: 'more' }] });
+    expect(serialize(new URLSearchParams('a=1&b=2&c=3'), { items: 1 })).toMatchObject({ entries: [['a', '1'], { $type: 'more', count: 2 }] });
+    expect(serialize(form, { depth: 2 })).toMatchObject({ entries: [{ $type: 'depth' }, { $type: 'depth' }, { $type: 'depth' }] });
+  });
+
+  it.each(['Number', 'String', 'Symbol', 'RegExp', 'Error', 'ArrayBuffer', 'URL', 'URLSearchParams', 'Blob', 'DOMRect', 'DOMMatrix'])(
+    'writes an object that only claims to be a %s as an object', (tag) => {
+      expect(serialize({ [Symbol.toStringTag]: tag, a: 1 })).toEqual({ $class: tag, a: 1 });
+    },
+  );
+
+  it('reads a boxed primitive that claims another tag', () => {
+    expect(serialize(Object.assign(new Number(4), { [Symbol.toStringTag]: 'Object' }))).toEqual({ $class: 'Number', value: 4 });
+  });
+
   it('writes strings that look like its own markers as the strings they are', () => {
     const strings = ['[cycle]', 'NaN', '10n', 'ƒ draw', '…', '… 2 more', '[threw: x]'];
     expect(serialize(strings)).toEqual(strings);
