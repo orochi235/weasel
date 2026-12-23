@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { PrefBoundReader, PrefNumber } from '@weasel-js/prefs-schema';
 import { ActionDisabledReason } from '../interactions/actions/action';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
-import { createToolOptionValues, heldToolOptions, toolOptionParams, type ToolOptionsSpec } from './toolOptions';
+import { createToolOptionValues, heldToolOptions, keepToolOptions, toolOptionParams, type ToolOptionsSpec } from './toolOptions';
 import { toolOptionSteps } from './toolOptionSteps';
 import { defineTool } from './defineTool';
 import { findScopedConflicts } from './routing/reflection/conflicts';
@@ -87,5 +88,46 @@ describe('an option bounded by a sibling option', () => {
     values.set('brush', 'width', 38);
     (step.invoker as ImmediateInvoker).run(deps as never, undefined);
     expect(values.get('brush').width).toBe(40);
+  });
+
+  it('keeps a value given beside the bound that was limiting it, in either order', () => {
+    const { limit, width } = capped.prefs.children;
+    for (const children of [{ limit, width }, { width, limit }]) {
+      const options = { ...capped, prefs: { ...capped.prefs, children } } as ToolOptionsSpec;
+      const values = createToolOptionValues();
+      values.set('brush', 'width', 80);
+      values.set('brush', 'limit', 50);
+      keepToolOptions('brush', options, values, { width: 50, limit: 100 });
+      expect(toolOptionParams('brush', options, values)).toEqual({ limit: 100, width: 50 });
+    }
+  });
+
+  const num = (over: object) => ({ kind: 'number', name: 'N', description: '', default: 0, ...over }) as PrefNumber;
+  const inEveryOrder = (leaves: Record<string, PrefNumber>, held: Record<string, number>) => {
+    const permute = (keys: string[]): string[][] =>
+      keys.length < 2 ? [keys] : keys.flatMap((k) => permute(keys.filter((o) => o !== k)).map((rest) => [k, ...rest]));
+    return permute(Object.keys(leaves)).map((order) => {
+      const values = createToolOptionValues();
+      for (const [k, v] of Object.entries(held)) values.set('b', k, v);
+      const children = Object.fromEntries(order.map((k) => [k, leaves[k]!]));
+      return toolOptionParams('b', { actionId: 'paint', prefs: { name: 'B', children } }, values);
+    });
+  };
+
+  it('reads a chain of bounds the same whatever order its options are declared in', () => {
+    const reads = inEveryOrder({
+      width: num({}),
+      tip: num({ maxAt: (read: PrefBoundReader) => Number(read('width')) / 3 }),
+      inner: num({ maxAt: (read: PrefBoundReader) => read('tip') as number }),
+    }, { width: 60, tip: 40, inner: 30 });
+    for (const params of reads) expect(params).toEqual({ width: 60, tip: 20, inner: 20 });
+  });
+
+  it('reads options that bound each other the same in either order', () => {
+    const reads = inEveryOrder({
+      a: num({ maxAt: (read: PrefBoundReader) => read('b') as number }),
+      b: num({ maxAt: (read: PrefBoundReader) => Number(read('a')) - 10 }),
+    }, { a: 30, b: 30 });
+    for (const params of reads) expect(params).toEqual({ a: 20, b: 20 });
   });
 });

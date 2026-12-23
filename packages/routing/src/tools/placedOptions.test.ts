@@ -1,0 +1,62 @@
+/** Options that name each other, in the schema `toolOptionsPrefs` makes of them, as a form over the host's prefs asks. */
+import { describe, expect, it } from 'vitest';
+import {
+  prefBoundedNumber, prefLeaves, prefValueAt, type PrefBoundReader, type PrefCondition, type PrefGroup, type PrefNumber,
+} from '@weasel-js/prefs-schema';
+import { toolOptionsPrefs } from './toolOptionPrefs';
+import type { ToolOptionsSpec } from './toolOptions';
+
+const num = (over: object = {}) => ({ kind: 'number', name: 'N', description: '', default: 20, min: 0, max: 100, ...over }) as PrefNumber;
+const minimum = (read: PrefBoundReader) => read('minimum') as number;
+const tool = (id: string, children: PrefGroup['children'], share: Record<string, string> = {}) =>
+  ({ id, options: { actionId: 'paint', prefs: { name: id, children }, share } satisfies ToolOptionsSpec });
+
+/** The leaf at `path` in the schema of `tools` mounted at `tools`, bounded as a form holding `values` bounds it. */
+function boundedAt(tools: ReturnType<typeof tool>[], path: string, values: object): PrefNumber {
+  const schema = { name: 'Host', children: { tools: toolOptionsPrefs(tools, { base: 'tools' }) } };
+  return prefBoundedNumber(prefLeaves(schema).get(path) as PrefNumber, (p) => prefValueAt(values, p));
+}
+
+describe('a bound that reads another option', () => {
+  const options = { size: num({ minAt: minimum }), minimum: num() };
+
+  it('reads it under its own tool, a dotted id and a group included', () => {
+    expect(boundedAt([tool('brush', options)], 'tools.brush.size', { tools: { brush: { minimum: 10 } } }).min).toBe(10);
+    expect(boundedAt([tool('path.brush', { tip: { name: 'Tip', children: options }, minimum: num() })], 'tools.path.brush.tip.size',
+      { tools: { path: { brush: { minimum: 10 } } } }).min).toBe(10);
+  });
+
+  it('reads one kept shared under its shared key', () => {
+    const own = tool('brush', options, { minimum: 'floor' });
+    expect(boundedAt([own], 'tools.brush.size', { tools: { shared: { floor: 10 } } }).min).toBe(10);
+    const both = ['a', 'b'].map((id) => tool(id, options, { minimum: 'floor', size: 'size' }));
+    expect(boundedAt(both, 'tools.shared.size', { tools: { shared: { floor: 10 } } }).min).toBe(10);
+  });
+
+  it('is no bound of a shared option where each tool keeps the option it reads', () => {
+    const both = ['a', 'b'].map((id) => tool(id, options, { size: 'size' }));
+    expect(boundedAt(both, 'tools.shared.size', { tools: { a: { minimum: 10 }, b: { minimum: 30 } } }).min).toBe(0);
+  });
+});
+
+describe('a condition that tests another option', () => {
+  const at = (tools: ReturnType<typeof tool>[], path: string) =>
+    prefLeaves(toolOptionsPrefs(tools, { base: 'tools' })).get(path)!.showIf;
+  const showing = (showIf: PrefCondition, share?: Record<string, string>) =>
+    tool('brush', { size: num({ showIf }), on: num(), other: num() }, share);
+
+  it('tests it where the schema keeps it', () => {
+    expect(at([showing({ path: 'on' })], 'brush.size')).toEqual({ path: 'tools.brush.on' });
+    expect(at([showing({ any: [{ not: { path: 'on', is: 1 } }, { path: 'other' }] }, { other: 'o' })], 'brush.size'))
+      .toEqual({ any: [{ not: { path: 'tools.brush.on', is: 1 } }, { path: 'tools.shared.o' }] });
+  });
+
+  it('keeps a test of its own group, unless the option it tests is kept elsewhere', () => {
+    expect(at([showing({ from: 'group', path: 'on' })], 'brush.size')).toEqual({ from: 'group', path: 'on' });
+    expect(at([showing({ from: 'group', path: 'on' }, { on: 'on' })], 'brush.size')).toEqual({ path: 'tools.shared.on' });
+  });
+
+  it('goes from a shared option where it tests one a tool keeps', () => {
+    expect(at([showing({ path: 'on' }, { size: 'size' })], 'shared.size')).toBeUndefined();
+  });
+});

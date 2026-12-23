@@ -138,7 +138,7 @@ registerCapabilityNoun({ name: 'stoat:link', label: 'Links', description: 'Lines
 | `discard` | `{ shortcut? }` | none | Leaves a soft mode, taking its edits back. |
 | `commit` | `{ shortcut? }` | none | Ends a strict mode, keeping its edits. |
 | `cancel` | `{ shortcut? }` | none | Ends a strict mode, taking its edits back. |
-| `defaultTool` | `string` | none | The tool the mode starts on. Entering activates it, leaving restores the tool active at entry, and the mode's exit or cancel key pressed with another tool on returns to it instead. Ignored where the canvas mounts no tool by that id. |
+| `defaultTool` | `string` | none | The tool the mode starts on. Entering activates it, leaving restores the tool active at entry (or, if that is gone, the one the default tool replaced), and the mode's exit or cancel key pressed with another tool on returns to it instead. Ignored where the canvas mounts no tool by that id. |
 
 A **`ModeShortcut`** is a key chord (`'Escape'`, `'Mod+Alt+T'`) or `{ apple?, other? }`, one chord for macOS and
 iOS and one for everything else. A platform left out has no key there. `shortcutOn(shortcut, apple)` returns the

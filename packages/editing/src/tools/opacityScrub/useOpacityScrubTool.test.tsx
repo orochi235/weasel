@@ -120,6 +120,13 @@ describe('opacity scrub', () => {
     expect(t.alpha()).toBe(90);
   });
 
+  it('steps once for each notch of a wheel that counts in lines, however close together', () => {
+    const t = setup();
+    t.key('keydown');
+    for (let i = 0; i < 4; i++) t.wheel({ deltaY: 3, deltaMode: WheelEvent.DOM_DELTA_LINE }, { burst: true });
+    expect(t.alpha()).toBe(80);
+  });
+
   it('steps finer on a Shift turn the browser sends as a horizontal scroll', () => {
     const t = setup();
     t.key('keydown');

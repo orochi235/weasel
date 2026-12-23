@@ -12,6 +12,7 @@ import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { useEffect, useRef } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
+import { declaredToolShortcuts } from '@weasel-js/routing';
 import { createModeRegistry, type CapabilityPattern, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
 
 const mode = (id: string, allows: CapabilityPattern[]): ModeDefinition => ({ id, kind: 'soft', allows, scoping: false });
@@ -64,6 +65,25 @@ function makeWrapper(initialActive = 'select', dispatch = false) {
     );
   };
 }
+
+describe('the keys a palette shows', () => {
+  it('are the same read from the live bindings as from what the tools declare', () => {
+    for (const keybinding of [
+      { key: 'v' }, { key: ['v', 'V'] }, { key: ['[', '{'] }, { key: [']', '\u2018'] }, { key: ['p', 'b'] },
+      { key: ['a', 'A'], mod: true, shift: true }, { key: 'x', shift: 'optional' as const }, { key: ['', 'v'] }, { key: '' },
+    ]) {
+      const pen = defineTool({ id: 'pen', keybinding });
+      const { result } = renderHook(() => {
+        const tools = useTools({ registry: { pen } });
+        useKeybindings(tools);
+        return tools;
+      }, { wrapper: makeWrapper() });
+      expect(result.current.shortcuts, JSON.stringify(keybinding)).toEqual(declaredToolShortcuts({ pen }));
+    }
+    const chips = (key: string[]) => declaredToolShortcuts({ pen: defineTool({ id: 'pen', keybinding: { key } }) }).pen!.map((c) => c.key);
+    expect([chips(['v', 'V']), chips(['[', '{']), chips(['p', 'b'])]).toEqual([['v'], ['['], ['p', 'b']]);
+  });
+});
 
 describe('useKeybindings', () => {
   it('switches active tool on ToolDef keybinding press', () => {

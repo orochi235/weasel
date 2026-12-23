@@ -4,11 +4,12 @@
  */
 import { setOwn } from '@weasel-js/registry';
 import type { Action } from '../interactions/actions/action';
-import { bindingShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
+import { BETWEEN_GESTURES } from '../interactions/actions/betweenGestures';
+import { bindingShortcuts, keySpecShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { actionBindings } from '../interactions/actions/binding';
 import type { BindingOptions } from '../interactions/actions/bindingOpts';
 import type { GestureSpec } from '@weasel-js/gestures';
-import type { AnyTool } from './types';
+import type { AnyTool, ToolKeybinding } from './types';
 
 /** Id of the one action every tool key binds: each binding passes `params.toolId`. */
 export const TOOL_ACTIVATE_ID = 'tool.activate';
@@ -36,15 +37,31 @@ export function toolShortcutsOf(
   return out;
 }
 
+/** The key spec a canvas binds `tool.activate` to for a tool's `keybinding`, every key it lists in one, or `null` for
+ *  one that names no key. */
+export function toolKeySpec({ key, mod, alt, shift }: ToolKeybinding): Extract<GestureSpec, { kind: 'key' }> | null {
+  const keys = [key].flat().filter((k) => k.length > 0);
+  if (keys.length === 0) return null;
+  // Modifiers belong under `mods`, not at the top level of the spec: the matcher treats an absent modifier as "must NOT
+  // be held".
+  const mods = {
+    ...(mod === undefined ? {} : { mod }), ...(alt === undefined ? {} : { alt }), ...(shift === undefined ? {} : { shift }),
+  };
+  return {
+    kind: 'key',
+    key: keys.length === 1 ? keys[0]! : keys,
+    ...(Object.keys(mods).length > 0 ? { mods } : {}),
+    phase: BETWEEN_GESTURES,
+  };
+}
+
 /** The keys each tool declares (`ToolDef.keybinding`), as a canvas binds them before any override. */
 export function declaredToolShortcuts(tools: Readonly<Record<string, AnyTool>>): ToolShortcuts {
   const out: Record<string, readonly ActionShortcut[]> = {};
   for (const [id, tool] of Object.entries(tools)) {
-    const b = tool.keybinding;
-    if (!b) continue;
-    // Each key once, as a canvas's bindings list it.
-    const keys = [...new Set(typeof b.key === 'string' ? [b.key] : b.key)].filter((k) => k.length > 0);
-    if (keys.length > 0) setOwn(out, id, keys.map((key) => ({ key, mod: b.mod === true, alt: b.alt === true, shift: b.shift === true })));
+    const spec = tool.keybinding && toolKeySpec(tool.keybinding);
+    const keys = spec ? keySpecShortcuts(spec) : [];
+    if (keys.length > 0) setOwn(out, id, keys);
   }
   return out;
 }

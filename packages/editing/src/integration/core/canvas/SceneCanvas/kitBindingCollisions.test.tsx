@@ -20,7 +20,7 @@ type Keybinding = { key: string | string[]; mod?: boolean; alt?: boolean; shift?
 function toolKeys(tools: readonly Contribution<unknown>[]): Action {
   const specs: ToolActivateBindingSpec[] = tools.flatMap((t) => {
     const kb = (t as { keybinding?: Keybinding }).keybinding;
-    return kb ? [kb.key].flat().map((key) => ({ toolId: t.id, keyOpts: { ...kb, key } })) : [];
+    return kb ? [{ toolId: t.id, keyOpts: kb }] : [];
   });
   return createToolActivateAction(buildToolActivateBindings(specs));
 }

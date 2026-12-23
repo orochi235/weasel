@@ -17,7 +17,7 @@ declare module '@weasel-js/routing' {
   interface ActionParamSchema {
     /** How far one notch of the wheel moves the opacity, and the wheel's turn, which the dispatcher hands it; a
      *  trackpad's stream of small turns steps once per `WHEEL_STEP_PX` of travel. */
-    'opacityScrub.nudge': { step?: number; deltaX?: number; deltaY?: number };
+    'opacityScrub.nudge': { step?: number; deltaX?: number; deltaY?: number; deltaMode?: number };
   }
 }
 
@@ -90,7 +90,7 @@ export function useOpacityScrubTool({ scene, selection, hotkey = 'o' }: UseOpaci
           const step = params?.step ?? OPACITY_SCRUB_STEPS.coarse;
           // Held Shift turns a mouse wheel's scroll horizontal in some browsers, macOS's among them.
           const delta = params?.deltaY || (params?.deltaX ?? 0);
-          const steps = wheelSteps(session, delta);
+          const steps = wheelSteps(session, delta, undefined, params?.deltaMode);
           if (steps === 0) return;
           session.targetAlpha = Math.max(0, Math.min(1, session.targetAlpha - steps * step));
           setPercent(Math.round(session.targetAlpha * 100));

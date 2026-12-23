@@ -10,6 +10,9 @@ import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { ActiveToolContextProvider, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useTools, type ToolsApi } from './useTools';
 import type { AnyTool } from './types';
+import { defineTool } from './defineTool';
+import { useToolOptionTunings } from './useToolOptionValues';
+import type { ActionTuning } from '../interactions/actions/tuning';
 
 const tool = (id: string): AnyTool => ({ id, eligibility: { focus: true }, bindings: [] }) as unknown as AnyTool;
 const a = tool('a');
@@ -165,6 +168,30 @@ describe('useTools hotkey holds', () => {
   });
 });
 
+describe('useTools holds of a tool leaving the registry', () => {
+  it('releases the hold for good, and its disengage releases no other', () => {
+    let tools!: ToolsApi<unknown>;
+    let ctx!: ActiveToolContextValue;
+    function Host({ registry }: { registry: Record<string, AnyTool> }): null {
+      tools = useTools({ registry });
+      ctx = useActiveToolContext();
+      return null;
+    }
+    const tree = (registry: Record<string, AnyTool>) => <ActiveToolContextProvider><Host registry={registry} /></ActiveToolContextProvider>;
+    const { rerender } = render(tree({ a, b }));
+    act(() => { tools.engageHotkey('a'); });
+    act(() => { tools.engageHotkey('b'); });
+    rerender(tree({ a }));
+    expect(ctx.hotkeyStack).toEqual(['a']);
+    rerender(tree({ a, b }));
+    expect(ctx.hotkeyStack).toEqual(['a']);
+    act(() => { tools.disengageHotkey(); });
+    expect(ctx.hotkeyStack).toEqual(['a']);
+    act(() => { tools.disengageHotkey(); });
+    expect(ctx.hotkeyStack).toEqual([]);
+  });
+});
+
 describe('useTools hotkeyEngaged', () => {
   it('names only a tool of its own registry, under a provider shared with another canvas', () => {
     let one!: ToolsApi<unknown>;
@@ -182,6 +209,33 @@ describe('useTools hotkeyEngaged', () => {
     act(() => { ctx.pushHotkey('a'); });
     act(() => { ctx.pushHotkey('b'); });
     expect(one.hotkeyEngaged).toBe('a');
+  });
+});
+
+describe('useTools routedNow', () => {
+  it('names the tool made active earlier in the same event, and tunes its action with that tool’s options', () => {
+    const sized = (id: string, size: number) => defineTool({
+      id,
+      options: { actionId: 'paint', prefs: { name: id, children: { size: { kind: 'number', name: 'Size', description: '', default: size } } } },
+    });
+    const registry = { pen: sized('pen', 3), brush: sized('brush', 40) };
+    const tunings: ActionTuning[] = [];
+    const actions = { tune: (_id: string, t: ActionTuning) => { tunings.push(t); return () => {}; } };
+    let tools!: ToolsApi<unknown>;
+    function Host(): null {
+      tools = useTools({ active: 'pen', registry });
+      useToolOptionTunings(actions, registry, tools.routedNow);
+      return null;
+    }
+    render(<ActiveToolContextProvider><Host /></ActiveToolContextProvider>);
+    const params = () => Object.assign({}, ...tunings.map((t) => (t.params as () => object)()));
+    expect(params()).toEqual({ size: 3 });
+    act(() => {
+      tools.setActive('brush');
+      expect(tools.routedNow()).toBe('brush');
+      expect(params()).toEqual({ size: 40 });
+    });
+    expect(tools.routed).toBe('brush');
   });
 });
 

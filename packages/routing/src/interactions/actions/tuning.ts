@@ -32,6 +32,9 @@ export interface ActionTuning<P = Record<string, unknown>> {
   /** Its params lie under every other tuning's, the last-operation panel's included: the values an action reads
    *  where nothing more particular sets one, as a tool's options give their defaults. */
   under?: boolean;
+  /** Asked in place of the action's own `enabled`, for a host that knows more than the action of when it applies. What
+   *  an invocation passes reaches it as an argument and changes nothing else it reads. */
+  enabled?: Action['enabled'];
   /** Bindings added after the action's own `defaultBinding`. */
   bindings?: readonly TunedBinding<P>[];
   /** Keys for some of the action's `modifierRoles`, by role id. A binding's
@@ -157,7 +160,8 @@ function tuneOnce(action: Action, tuning: ActionTuning): Action {
   const p = tuning.params;
   const cursor = p && typeof action.cursor === 'function' ? wrapParams(action.cursor, p, 0) : action.cursor;
   const preview = p ? wrapParams(action.preview, p, 1) : action.preview;
-  const enabled = p ? wrapParams(action.enabled, p, 3) : action.enabled;
+  const asked = tuning.enabled ?? action.enabled;
+  const enabled = p ? wrapParams(asked, p, 3) : asked;
   const active = p ? wrapParams(action.active, p, 1) : action.active;
   const bindings = tuning.bindings?.length ? withBindings(action.defaultBinding, tuning.bindings) : null;
   const modifierRoles = tuning.roles && action.modifierRoles ? rebindRoles(action.modifierRoles, tuning.roles) : null;

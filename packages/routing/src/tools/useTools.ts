@@ -5,7 +5,7 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
 import type { HotkeyTrigger } from '../contributions/types';
-import { ActiveToolNodeContext, useActiveToolContext } from '../interactions/actions/activeToolContext';
+import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useContributions } from '../contributions/useContributions';
 import type { Contribution, Eligibility, OverlayPosition } from '../contributions/types';
 import type { KernelOverlay } from '../index';
@@ -50,6 +50,9 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
    *  tool the active mode allows, else the active tool if the mode allows it,
    *  else `null`. */
   routed: string | null;
+  /** {@link routed} as it is at the call: a `setActive` or a mode change in the same event shows here before the
+   *  render that moves `routed`. */
+  routedNow: () => string | null;
   /** The newest tool of this registry held on the hotkey stack, or `null`: a hold another canvas's tools make
    *  through a shared provider is not this one's. */
   hotkeyEngaged: string | null;
@@ -173,6 +176,52 @@ function slotSources<TOverlay>(sources: { registry: Record<string, Tool<TOverlay
   return { registry, ambient, entries: [...byId.values()] };
 }
 
+/** `ToolsApi.engageHotkey` and `disengageHotkey` over `ctx`'s stack, for the tools of `registry`. */
+function useHotkeyHolds(
+  registry: Readonly<Record<string, unknown>>, ctx: ActiveToolContextValue,
+): { engageHotkey: (id: string) => void; disengageHotkey: () => void } {
+  const registryRef = useLatest(registry);
+  // The holds this api made, newest last. A held key (Space for the hand)
+  // shares the stack, so releasing ours by its top would release that one.
+  const holdsRef = useRef<{ id: string; release: () => void }[]>([]);
+  const engageHotkey = useCallback(
+    (id: string) => {
+      if (!Object.hasOwn(registryRef.current, id)) {
+        throw new Error(`engageHotkey: "${id}" not in registry`);
+      }
+      dlog('tools', 'hotkey engaged:', id);
+      holdsRef.current.push({ id, release: ctx.pushHotkey(id) });
+    },
+    [ctx, registryRef],
+  );
+
+  // A hold outlives its tool's place in the registry no more than it does the canvas. It stays among the holds made,
+  // releasing nothing, so the `disengageHotkey` answering it does not release an older one.
+  useEffect(() => {
+    holdsRef.current = holdsRef.current.map((hold) => {
+      if (Object.hasOwn(registry, hold.id)) return hold;
+      hold.release();
+      return { id: hold.id, release: () => {} };
+    });
+  }, [registry]);
+
+  // Holds outlive no canvas: the stack can sit in a provider above this one.
+  useEffect(() => () => {
+    const holds = holdsRef.current;
+    holdsRef.current = [];
+    for (let i = holds.length - 1; i >= 0; i--) holds[i]!.release();
+  }, []);
+
+  const disengageHotkey = useCallback(() => {
+    const own = holdsRef.current.pop();
+    if (own === undefined) return;
+    dlog('tools', 'hotkey disengaged:', own.id);
+    own.release();
+  }, []);
+
+  return { engageHotkey, disengageHotkey };
+}
+
 /**
  * Manages the active tool and hotkey slot; a thin shim over
  * {@link useContributions}.
@@ -234,33 +283,7 @@ export function useTools<TOverlay = KernelOverlay>(
     [setFocused, slottedRef, activeRef],
   );
 
-  // The holds this api made, newest last. A held key (Space for the hand)
-  // shares the stack, so releasing ours by its top would release that one.
-  const holdsRef = useRef<{ id: string; release: () => void }[]>([]);
-  const engageHotkey = useCallback(
-    (id: string) => {
-      if (!Object.hasOwn(slottedRef.current.registry, id)) {
-        throw new Error(`engageHotkey: "${id}" not in registry`);
-      }
-      dlog('tools', 'hotkey engaged:', id);
-      holdsRef.current.push({ id, release: ctx.pushHotkey(id) });
-    },
-    [ctx, slottedRef],
-  );
-
-  // Holds outlive no canvas: the stack can sit in a provider above this one.
-  useEffect(() => () => {
-    const holds = holdsRef.current;
-    holdsRef.current = [];
-    for (let i = holds.length - 1; i >= 0; i--) holds[i]!.release();
-  }, []);
-
-  const disengageHotkey = useCallback(() => {
-    const own = holdsRef.current.pop();
-    if (own === undefined) return;
-    dlog('tools', 'hotkey disengaged:', own.id);
-    own.release();
-  }, []);
+  const { engageHotkey, disengageHotkey } = useHotkeyHolds(slotted.registry, ctx);
 
   // May be called while rendering, so it reads this render's tools, not a ref.
   const has = useCallback(
@@ -273,19 +296,21 @@ export function useTools<TOverlay = KernelOverlay>(
   // Only a registry tool can be made active; an ambient one is always on.
   const activatable = useCallback((id: string): boolean => Object.hasOwn(slotted.registry, id), [slotted]);
   const current = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
-  useModeDefaultTool(opts.modes, { current, initial: initialActive, setActive, has: activatable });
+  const slot = useCallback((): object => toolNode?.owner() ?? activeRef, [toolNode, activeRef]);
+  useModeDefaultTool(opts.modes, { current, slot, initial: initialActive, setActive, has: activatable });
   const shortcuts = useToolShortcuts(useActionsRegistry(), slotted.registry);
 
   // Memoized: a consumer using `tools` as an effect dep loops infinitely on
   // identity churn when it setStates from inside that effect.
   const active = contributions.focused;
-  const routed = contributions.routed;
+  const { routed, routedNow } = contributions;
   const getActiveOverlays = contributions.overlays;
   return useMemo(
     () => ({
       active,
       setActive,
       routed,
+      routedNow,
       hotkeyEngaged,
       engageHotkey,
       disengageHotkey,
@@ -295,6 +320,6 @@ export function useTools<TOverlay = KernelOverlay>(
       has,
       getActiveOverlays,
     }),
-    [active, setActive, routed, hotkeyEngaged, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
+    [active, setActive, routed, routedNow, hotkeyEngaged, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
   );
 }

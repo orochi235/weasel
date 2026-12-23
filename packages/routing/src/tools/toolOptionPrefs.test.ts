@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SHARED_TOOL_OPTIONS, toolOptionParams, setToolOption, type ToolOptionsSpec } from './toolOptions';
+import { keepToolOptions, SHARED_TOOL_OPTIONS, toolOptionParams, setToolOption, type ToolOptionsSpec } from './toolOptions';
 import { prefLeaves } from '@weasel-js/prefs-schema';
 import { defineTool } from './defineTool';
 import { prefsToolOptionValues, toolOptionsPrefs, type ToolOptionPrefsStore } from './toolOptionPrefs';
@@ -85,8 +85,8 @@ describe('toolOptionsPrefs', () => {
     expect(() => toolOptionsPrefs([tip], { shared: { tip: 12 } })).toThrow(/shared group "tip"/);
   });
 
-  it('places a tool listed twice once, and refuses two tools of one id with different options', () => {
-    const schema = toolOptionsPrefs([RECT, STAR, { ...RECT }]);
+  it('places a tool listed twice once, its options built alike apart, and refuses two tools of one id with different options', () => {
+    const schema = toolOptionsPrefs([RECT, STAR, { ...RECT }, { id: 'rect', options: options('#ff0000') }]);
     expect(Object.keys(schema.children)).toEqual(['rect', 'star', SHARED_TOOL_OPTIONS]);
     expect(() => toolOptionsPrefs([RECT, { id: 'rect', options: STAR.options }])).toThrow(/two tools named "rect"/);
   });
@@ -163,6 +163,16 @@ describe('prefsToolOptionValues', () => {
   it('reads a shared key nobody set as the default the store’s schema gives it', () => {
     const { values } = open();
     expect(toolOptionParams('star', STAR.options, values).fill).toBe('#ffffff');
+  });
+
+  it('reads an option cleared in the store as cleared, not as its default', () => {
+    const options: ToolOptionsSpec = {
+      actionId: 'paint',
+      prefs: { name: 'Brush', children: { spacing: { kind: 'number', name: 'Spacing', description: '', clearable: true, default: 12 } } },
+    };
+    const { values } = open();
+    keepToolOptions('brush', options, values, { spacing: undefined });
+    expect(toolOptionParams('brush', options, values)).toStrictEqual({ spacing: undefined });
   });
 
   it('hands back the same object until a value changes, and notifies', () => {
@@ -307,6 +317,26 @@ describe('toolOptionsPrefs: a shared option that is not a number', () => {
     expect(() => toolOptionsPrefs([tool('a', choice('solid')), encoded])).toThrow(/"fill" is an enum two tools store differently/);
     expect(() => toolOptionsPrefs([encoded, tool('a', choice('solid'))])).toThrow(/store differently/);
     expect(sharedFill(toolOptionsPrefs([encoded, tool('c', { ...choice('solid'), encoding })])).encoding).toBe(encoding);
+  });
+
+  it('takes a host default an encoded enum or boolean has a choice for, by name or as stored, and refuses any other', () => {
+    const encoding = { read: (v: unknown) => (Array.isArray(v) ? 'dashed' : 'solid'), write: (o: string) => (o === 'dashed' ? [4, 2] : 'line') };
+    const dash = { ...choice('solid', 'dashed'), encoding };
+    const italic = {
+      kind: 'boolean', name: 'Italic', description: '', default: false,
+      encoding: { read: (v: unknown) => v === 'italic', write: (on: boolean) => (on ? 'italic' : 'normal') },
+    };
+    const stroke = { kind: 'object', name: 'Stroke', description: '', default: {}, children: { dash } };
+    const defaultOf = (leaf: Record<string, unknown>, fill: unknown) =>
+      sharedFill(toolOptionsPrefs([tool('a', leaf)], { shared: { fill } })).default;
+    for (const [leaf, takes, refuses] of [
+      [dash, ['dashed', [4, 2], 'line'], ['doted', [9]]],
+      [italic, [true, 'italic', 'normal'], ['itallic', 1]],
+      [stroke, [{ dash: 'dashed' }, {}], [{ dash: 'doted' }]],
+    ] as const) {
+      for (const value of takes) expect(defaultOf(leaf, value)).toEqual(value);
+      for (const value of refuses) expect(() => defaultOf(leaf, value), JSON.stringify(value)).toThrow(/not a value any tool/);
+    }
   });
 
   it('takes the longest maxLength, and none where any tool sets none', () => {
