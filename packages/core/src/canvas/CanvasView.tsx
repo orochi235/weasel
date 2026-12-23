@@ -17,13 +17,11 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { useViewHelpers } from './useViewHelpers';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
-import { hitAtOf } from './deps/dispatchSources';
 import { useViewPicking } from './useViewPicking';
-import { useViewOwnDeps } from './useViewOwnDeps';
+import { useViewDispatchDeps, useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
-import { snapDepIn, type SnapDep } from 'interactions/actions/snapDep';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
 export type { CanvasViewProps, ViewRect } from './canvasViewProps';
@@ -178,6 +176,8 @@ export function CanvasView(props: CanvasViewProps): null {
     id, registry, inputs, camera, rectNow, drawnLayers, layerIsPainted, selectionNow, helpersRef, depRegistryRef,
   });
 
+  const dispatchDeps = useViewDispatchDeps(id, dispatcher, classifyTarget, depRegistryRef);
+
   const registration = useMemo<ViewRegistration>(() => ({
     id,
     ...(parent !== undefined ? { parent } : {}),
@@ -201,11 +201,9 @@ export function CanvasView(props: CanvasViewProps): null {
       clientToWorld: clientToWorldHere,
       clientToLocal: clientToLocalHere,
       deps: () => ({
-        // The surface's snap, told which view casts the gesture; one the view brings replaces it.
-        ...snapOf(depRegistryRef.current?.get('snap'), id),
-        ...live.current.deps, view: viewApi, ingestion: ingestionApi, hitAt: hitAtOf(classifyTarget),
-        // An Escape here cancels what is in flight here.
-        dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) },
+        // The surface's snap; one the view brings replaces it.
+        ...dispatchDeps.snap(),
+        ...live.current.deps, view: viewApi, ingestion: ingestionApi, ...dispatchDeps.own,
       }),
       // Action eligibility is chrome-caps evaluated against this view, so a
       // rule that hides an action in one panel cannot decline a gesture in
@@ -214,7 +212,7 @@ export function CanvasView(props: CanvasViewProps): null {
     },
   }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt, viewApi,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, ingestionApi, drawnLayers,
-       layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, depRegistryRef]);
+       layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
   useEffect(() => {
     if (!registry) return;
@@ -232,8 +230,4 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   return null;
-}
-
-function snapOf(surface: SnapDep | undefined, viewId: string): { snap?: SnapDep } {
-  return surface ? { snap: snapDepIn(surface, viewId) } : {};
 }

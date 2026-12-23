@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { act, waitFor } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createRef } from 'react';
-import { SceneCanvas, registerContentHandler, type ContentHandlerEntry } from '@weasel-js/core';
+import { CanvasView, SceneCanvas, registerContentHandler, type ContentHandlerEntry } from '@weasel-js/core';
 import type { SceneCanvasApi, FeaturePreset } from '@weasel-js/core';
 import { ActionsProvider } from '@weasel-js/routing/react';
 // The real unpacker, to keep this an end-to-end check of the injected seam.
@@ -29,6 +29,7 @@ import { buildWeaselClipboardText } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';
 import { editPreset } from '../../presets/edit';
 import { ingestPreset } from '../../presets/ingest';
+import { ingestAction } from '../../actions/edit/ingest';
 
 type D = { image?: { src: string } };
 type L = 'main';
@@ -427,6 +428,24 @@ describe('SceneCanvas paste and drop events, by preset', () => {
     const ev = dragOver(canvas);
     expect(ev.defaultPrevented).toBe(true);
     expect(canvas.classList.contains('weasel-dropover')).toBe(true);
+  });
+
+  it.each([['the canvas', false], ['a view on it', true]])('ingest previews a stationary drag over %s once', (_where, inView) => {
+    const preview = vi.spyOn(ingestAction, 'preview');
+    try {
+      const { container } = render(
+        <SceneCanvas features={[ingestPreset]} scene={makeScene()} layers={{}} width={64} height={64}>
+          {inView ? <CanvasView id="panel" bounds={{ x: 0, y: 0, width: 200, height: 150 }} /> : null}
+        </SceneCanvas>,
+      );
+      const canvas = container.querySelector('canvas')!;
+      dragOver(canvas);
+      dragOver(canvas);
+      expect(preview).toHaveBeenCalledOnce();
+      expect(preview.mock.calls[0]![1]).toMatchObject(inView ? { viewId: 'panel' } : { viewId: null });
+    } finally {
+      preview.mockRestore();
+    }
   });
 
   it('ingest refuses a drag no content handler would claim', () => {
