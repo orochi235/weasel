@@ -22,13 +22,17 @@ export function chartTitle(
 }
 
 /** `data` with its title set to `text`, trimmed; an empty one drops it. `data` itself when that changes nothing. Only a
- *  `data` whose `title` is optional is taken, since clearing the title removes it: where `D`'s is required, `D` must
- *  have none. */
+ *  `data` whose `title` is optional and takes any string is taken, since clearing the title removes it and setting it
+ *  writes whatever was typed. */
 export function withTitle<
-  D extends Partial<Pick<D, 'title' & keyof D>> extends Pick<D, 'title' & keyof D> ? { title?: string } : { title?: never },
+  D extends ('title' extends keyof D
+    ? Partial<Pick<D, 'title' & keyof D>> extends Pick<D, 'title' & keyof D>
+      ? string extends D['title' & keyof D] ? { title?: string } : never
+      : never
+    : { title?: string }),
 >(data: D, text: string): D {
   const title = text.trim();
-  if ((data.title ?? '') === title) return data;
+  if (title === '' ? !('title' in data) : data.title === title) return data;
   const { title: _, ...rest } = data;
   return (title === '' ? rest : { ...rest, title }) as D;
 }

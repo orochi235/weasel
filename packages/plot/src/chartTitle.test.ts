@@ -29,4 +29,16 @@ describe('withTitle', () => {
     // @ts-expect-error a required title would be removed by clearing it
     withTitle({ title: 'Sales', id: 1 }, '');
   });
+
+  it('takes only data whose title may be any string, since setting it writes the text as typed', () => {
+    // @ts-expect-error a title narrowed to some strings would be set to another
+    withTitle({ id: 'a' } as { id: string; title?: 'Sales' | 'Costs' }, 'Revenue');
+    // @ts-expect-error a title that must be absent would be set
+    withTitle({ id: 'a' } as { id: string; title?: never }, 'Revenue');
+    expect(withTitle({ id: 'a' } as { id: string; title?: string }, 'Revenue')).toEqual({ id: 'a', title: 'Revenue' });
+  });
+
+  it('drops an empty title when cleared, rather than keeping it as it was', () => {
+    expect(withTitle({ kind: 'pie', title: '' } as { kind: string; title?: string }, '  ')).toEqual({ kind: 'pie' });
+  });
 });
