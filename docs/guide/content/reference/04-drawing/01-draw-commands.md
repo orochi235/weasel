@@ -160,11 +160,15 @@ caching strategy is §4.12.
 
 - **The value is an integer from 1 to `MAX_PICK_ID`** (`0xffffff`, three bytes of one texel), or 0 to claim
   its pixels for nothing and hide the ids beneath. An id frame throws a `RangeError` for anything else.
-- **Absent inherits the enclosing group's.** Paint with no id above it carries none and leaves the ids beneath
-  as they were, so chrome drawn over a node does not hide it.
+- **Absent inherits the enclosing group's.** Paint with no id above it carries none and, drawn `'source-over'`,
+  leaves the ids beneath as they were, so chrome drawn over a node does not hide it.
+- **A `composite` that erases the drawing beneath erases its ids too,** whether or not the group carries one. An
+  operator that clears what the group left empty does so outside the group's own paint as well.
 - **A pixel holds the id of the last thing carrying one to paint it** with at least the frame's `minAlpha`
-  (default `1 / 255`). Custom shaders and effects claim what they paint: a blur claims the pixels it spreads
-  into, with the id its children left there, else its own group's.
+  (default `1 / 255`). Effects claim what they paint: a blur claims the pixels it spreads into, with the id its
+  children left there, else its own group's.
+- **A custom shader claims what it paints** where it is a WGSL `fragment()`, or GLSL with one `main` and a single
+  `vec4` output. Any other, a whole WGSL module included, writes no id and leaves the ids beneath.
 - **An ordinary frame ignores it.** Reading ids back (`renderIds`, `renderIdsAsync`, the `exclude` set) is §4.2.
 
 ## Text
