@@ -1,7 +1,7 @@
 /** The ongoing handles a dispatcher has in flight, keyed by gesture id. */
 import { cursorCss, type CursorSpec } from '@weasel-js/cursor';
 import { actionCursor, type Action } from '../actions/action';
-import type { OngoingHandle } from '../actions/invoker';
+import type { OngoingHandle, Point2 } from '../actions/invoker';
 import { isKeyHeldGestureId } from './gestureIds';
 import type { GestureRecord } from './gestureRecord';
 
@@ -27,6 +27,9 @@ export interface InFlightGestures {
   openedOver(gestureId: string): boolean;
   /** The record of the gesture in flight under `gestureId`: none for a UI control's handle. */
   recordOf(gestureId: string): GestureRecord | undefined;
+  /** Whether the drag in flight under `gestureId` is still held by its threshold, and a move to client point `at`
+   *  would start its action. */
+  crossedBy(gestureId: string, at: Point2 | undefined): boolean;
   /** Take a gesture out of flight, returning its handle so the caller can end it. */
   take(gestureId: string): OngoingHandle | undefined;
   /** Take every gesture out of flight. */
@@ -51,6 +54,8 @@ export interface OpenedBy {
   over?: boolean;
   /** Whether the action has started: one held by its drag threshold shows no cursor of its own until it has. */
   started?(): boolean;
+  /** For an action held by its drag threshold: whether a move to a client point would start it. */
+  crossedBy?(at: Point2 | undefined): boolean;
   /** The gesture's own record, in its slot before the handle is subscribed to. */
   record?: GestureRecord;
 }
@@ -110,6 +115,7 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     },
     openedOver: (gestureId) => slots.get(gestureId)?.by.over === true,
     recordOf: (gestureId) => slots.get(gestureId)?.by.record,
+    crossedBy: (gestureId, at) => slots.get(gestureId)?.by.crossedBy?.(at) === true,
     take(gestureId) {
       const handle = handles.get(gestureId);
       unsubscribe(gestureId, detach(gestureId));

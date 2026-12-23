@@ -18,7 +18,7 @@ export function uiInvocationCtx(deps: ActionDeps, params?: Record<string, unknow
 
 // The pointer in client pixels, where the event carries it. Not every kind
 // does, which is why `ctx.screen` is optional.
-function clientPoint(ev: InputEvent): Point2 | undefined {
+export function clientPoint(ev: InputEvent): Point2 | undefined {
   // A wheel's and a pinch's `clientX`/`clientY` are view-local.
   if (ev.kind === 'wheel' || ev.kind === 'pinch') return ev.screen;
   const cx = (ev as { clientX?: number }).clientX;
@@ -128,16 +128,6 @@ function multiTouchOf(
 export function endingCtx(ctx: InvocationCtx): InvocationCtx {
   const points = ctx.drag?.points;
   return points === undefined ? ctx : { ...ctx, drag: { ...ctx.drag!, points: [...points] } };
-}
-
-/** `ctx`, a release's, with its point at the end of its trail: a release heard as a move (a drag threshold first
- *  crossed there) draws to where it lifted, as a move to that point would have. */
-export function withReleaseSampled(ctx: InvocationCtx): InvocationCtx {
-  const drag = ctx.drag;
-  if (drag?.points === undefined) return ctx;
-  const last = drag.points.at(-1);
-  if (last !== undefined && last.x === drag.current.x && last.y === drag.current.y) return ctx;
-  return { ...ctx, drag: { ...drag, points: [...drag.points, { x: drag.current.x, y: drag.current.y }] } };
 }
 
 /**

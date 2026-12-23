@@ -8,7 +8,7 @@ import { beginFacts } from './gestureFacts';
 import { gestureIdFor } from './gestureIds';
 import type { GestureRecord, PassedOn } from './gestureRecord';
 import { ctxFor, endCtxFor, endGesture, runOnEnd, type GestureRun } from './gestureRun';
-import { isEmptyOngoingHandle } from './inFlightGestures';
+import { isEmptyOngoingHandle, type OpenedBy } from './inFlightGestures';
 import { immediateRunParams } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import { deferredStart } from './deferredStart';
@@ -52,7 +52,7 @@ const logThrow = (action: Action, on: 'start' | 'subscribe', err: unknown): void
 /** Call `action`'s `start`, or hold it behind its drag threshold. Throws what `start` throws. */
 function startHandle(
   run: GestureRun, event: InputEvent, match: MatchResult, action: OngoingAction, record: GestureRecord, pressCtx: InvocationCtx,
-): { handle: OngoingHandle; started?: () => boolean } {
+): { handle: OngoingHandle } & Pick<OpenedBy, 'started' | 'crossedBy'> {
   const { invoker } = action;
   const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
   // A drag's alone: an action bound to the press itself starts there.
@@ -91,7 +91,7 @@ function startGesture(
     logThrow(action, 'start', err);
     return 'fired';
   }
-  const { handle, started } = begun;
+  const { handle, ...held } = begun;
   // `start` tore the dispatcher down, or a dispatch from inside it opened another gesture in this slot, which keeps it.
   const spent = run.endings !== endings || inFlight.handles.has(gestureId);
   // Empty handle = "matched at the binding level but decided at runtime
@@ -110,7 +110,7 @@ function startGesture(
       action,
       over: match.binding.opts?.over === true,
       params: () => resolveParams(bindingOptionsOf(match.binding)?.params),
-      ...(started ? { started } : {}),
+      ...held,
       record,
     });
   } catch (err) {

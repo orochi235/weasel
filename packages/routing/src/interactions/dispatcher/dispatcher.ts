@@ -29,7 +29,7 @@ import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
 import type { PassedOn } from './gestureRecord';
 import { endAllGestures, isHeldAgain, pumpGesture, type GestureRun } from './gestureRun';
-import { handOff } from './handOff';
+import { pumpDrag } from './handOff';
 import { invokeAction } from './startGesture';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
@@ -129,9 +129,11 @@ export function createDispatcher(opts?: {
   }
 
   function handleRouted(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
+    if (event.kind === 'pointermove' || event.kind === 'pointerup') {
+      return pumpDrag(run, event, ctx, invoking, inFlight.engagedOwners);
+    }
     const pumped = pumpGesture(run, event, ctx.keyReach);
-    if (pumped === 'pass' && event.kind === 'pointermove') return handOff(run, event, ctx, invoking, inFlight.engagedOwners);
-    if (pumped !== undefined && pumped !== 'pass') return pumped;
+    if (pumped !== undefined) return pumped;
 
     if (event.kind === 'hover') return hover(event, ctx);
 

@@ -67,6 +67,13 @@ export function sampleMove(facts: GestureFacts, event: InputEvent & { kind: 'poi
   facts.points?.push({ x: event.x, y: event.y, ...stylusOf(event) });
 }
 
+/** Put the point a drag lifted at on its trail, unless the trail already ends there. A lift's stylus state is not a
+ *  sample of the stroke, so it is left off. */
+export function sampleRelease(facts: GestureFacts, { x, y }: InputEvent & { kind: 'pointerup' }): void {
+  const last = facts.points?.at(-1);
+  if (last?.x !== x || last.y !== y) facts.points?.push({ x, y });
+}
+
 /** Add a multitouch move's change of angle to the gesture's turn. */
 export function turnFingers(facts: GestureFacts, event: InputEvent & { kind: 'multitouch' }): void {
   const { rotation, lastAngle } = facts;

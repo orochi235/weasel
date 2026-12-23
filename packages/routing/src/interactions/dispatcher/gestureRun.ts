@@ -1,7 +1,7 @@
 /** Running a gesture's ongoing handle once it is in flight: feeding it the events that continue it, and ending it. */
 import type { ActionDeps, InvocationCtx, OngoingHandle } from '../actions/invoker';
 import type { DispatcherContext, KeyReach } from './dispatcherApi';
-import { sampleMove, turnFingers, type GestureFacts } from './gestureFacts';
+import { turnFingers, type GestureFacts } from './gestureFacts';
 import { gestureIdFor, isMultiTouchGestureId } from './gestureIds';
 import type { GestureRecord, OpenedDrag, PassedOn } from './gestureRecord';
 import type { InFlightGestures } from './inFlightGestures';
@@ -23,9 +23,7 @@ export interface GestureRun {
 }
 
 type Reason = 'commit' | 'cancel';
-type Outcome = 'handled' | 'unhandled';
-/** `'pass'`: the drag's handle handed it off (`OngoingHandle.onMove`), and the dispatcher must offer it on. */
-export type Pumped = Outcome | 'pass';
+export type Outcome = 'handled' | 'unhandled';
 
 export const ctxFor = (run: GestureRun, event: InputEvent, deps: ActionDeps, facts: GestureFacts | undefined): InvocationCtx =>
   buildInvocationCtx(event, deps, run.viewId(), facts, run.toLocal());
@@ -96,8 +94,9 @@ export function endAllGestures(run: GestureRun, reason: Reason, keep?: (gestureI
   for (const [gestureId, handle] of ending) runOnEnd(gestureId, handle, stubCtx, reason);
 }
 
-/** Hand the drag in flight `event`, a move already on its trail. */
-export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermove' }): Pumped {
+/** Hand the drag in flight `event`, already on its trail, as a move. `'pass'` when its handle handed it off
+ *  (`OngoingHandle.onMove`), for the caller to offer on. */
+export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermove' | 'pointerup' }): Outcome | 'pass' {
   const { handles, recordOf } = run.inFlight;
   const gestureId = gestureIdFor(event);
   const handle = handles.get(gestureId);
@@ -114,11 +113,11 @@ export function isHeldAgain(run: GestureRun, event: InputEvent): boolean {
 }
 
 /**
- * Feed `event` to the gesture it continues. `undefined` when it continues
+ * Feed `event` to the gesture it continues, but for a pointer's moves and release (`pumpDrag`). `undefined` when it continues
  * none and may start one. A key's release that carries `reach` ends only a
  * gesture whose binding that reach covers, as its press would have started one.
  */
-export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Pumped | undefined {
+export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach): Outcome | undefined {
   const { inFlight } = run;
   const ended = (reason: Reason): Outcome =>
     (endGesture(run, gestureIdFor(event), event, reason) ? 'handled' : 'unhandled');
@@ -132,12 +131,6 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
   // keydowns would otherwise fire `start()` again — each start pushes an
   // offhand hotkey, only one keyup ever fires onEnd, so the stack would leak.
   if (event.kind === 'keyHeld' && event.phase === 'down') return isHeldAgain(run, event) ? 'handled' : undefined;
-
-  if (event.kind === 'pointermove') {
-    const facts = inFlight.recordOf(gestureIdFor(event))?.facts;
-    if (facts) sampleMove(facts, event);
-    return feedMove(run, event);
-  }
 
   // A wheel continues no gesture of its own, but one in flight may claim it.
   // The newest first, as with the cursor; one a newer handle's callback ended is skipped.
@@ -153,7 +146,6 @@ export function pumpGesture(run: GestureRun, event: InputEvent, reach?: KeyReach
 
   if (event.kind === 'carry') return pumpCarry(run, event);
 
-  if (event.kind === 'pointerup') return ended('commit');
   if (event.kind === 'pointercancel') return ended('cancel');
 
   // The id carries the finger count the gesture opened with, which the hand
