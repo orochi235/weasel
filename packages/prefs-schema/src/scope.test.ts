@@ -106,6 +106,16 @@ describe('prefScopeValue and writeDeclared', () => {
       .toEqual(shared(MODE, 8, { light: 9 }));
   });
 
+  it('writes on into the nested scope a closed list proposes, leaving the declaration as it is', () => {
+    const proposed = byDensity(2, 8);
+    const list = (selector: string) => (selector === MODE ? { dark: proposed } : undefined);
+    const unset = shared(MODE, { $by: DENSITY, $in: {} });
+    const next = writeDeclared(unset, order, dark, dark, 3, 0, list);
+    expect(next).toEqual({ ...unset, $in: { dark: byDensity(3, 8) } });
+    expect(proposed).toEqual(byDensity(2, 8));
+    expect(writeDeclared(unset, order, dark, dark, undefined, 0, list)).toEqual({ ...unset, $in: { dark: undefined } });
+  });
+
   it('creates an inner scope with no shared value where the outer one held none', () => {
     const list = (selector: string) => (selector === MODE ? ['types'] : undefined);
     expect(writeDeclared({ $by: MODE, $in: {} }, order, { [MODE]: 'light', [DENSITY]: 'roomy' }, dark, 5, 0, list))

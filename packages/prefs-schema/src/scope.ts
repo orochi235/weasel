@@ -108,9 +108,15 @@ export const PREF_NO_MEMBER: unique symbol = Symbol('no member');
  */
 export function prefScopeMember(scope: PrefScope, option: string | undefined, overridesOf?: PrefOverridesLookup): unknown {
   if (option === undefined || shares(scope, option, overridesOf)) return restOr(scope, PREF_NO_MEMBER);
+  const own = ownOrProposed(scope, option, overridesOf);
+  return own === PREF_NO_MEMBER ? restOr(scope, PREF_NO_MEMBER) : own;
+}
+
+/** The option's own value, else the one a closed list proposes for it, else {@link PREF_NO_MEMBER}: never the shared value. */
+function ownOrProposed(scope: PrefScope, option: string, overridesOf: PrefOverridesLookup | undefined): unknown {
   if (Object.hasOwn(scope.$in, option)) return scope.$in[option];
   const overrides = overridesOf?.(scope.$by);
-  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : restOr(scope, PREF_NO_MEMBER);
+  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : PREF_NO_MEMBER;
 }
 
 /**
@@ -208,7 +214,9 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  * `now`, the selection the reader sees. An option a closed list proposes a
  * value for keeps that shared value as its own. An option's own value is plain, and
  * a write replaces it whole, unless it is split already by the next selector
- * in, as a nested default holds it: then the write goes on into that.
+ * in, as a nested default or the value a closed list proposes holds it: then
+ * the write goes on into that. Clearing an option with no value of its own
+ * (`next` undefined) leaves it reading what is proposed.
  */
 export function writeDeclared(
   stored: unknown, selectors: readonly string[], under: PrefSelection, now: PrefSelection, next: unknown, absent: unknown,
@@ -226,7 +234,7 @@ export function writeDeclared(
   if (option === undefined || shares(scope, option, overridesOf)) {
     return withRest(scope, writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasRest(scope)));
   }
-  const own = getOwn(scope.$in, option);
+  const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
   const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf) : next;
   return { ...scope, $in: { ...scope.$in, [option]: kept } };
 }
