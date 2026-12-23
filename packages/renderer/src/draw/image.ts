@@ -16,20 +16,17 @@ import { closed } from './closedBitmap';
 /** Texels per device pixel at which a mipmap starts to beat one bilinear tap. */
 const MINIFIED = 2;
 
-/**
- * How many device pixels a group unit covers on each axis, squared and scaled
- * by {@link MINIFIED}: a quad is minified on x when
- * `sourceWidth² ≥ limit[0] * drawnWidth²`.
- */
-function minifiedLimits(ctx: DrawContext): [number, number] {
+function isMinified(ctx: DrawContext, cmd: ImageDrawCommand): boolean {
   const m = ctx.state.transform;
   const { x: sx, y: sy } = deviceScaleOf(ctx);
-  const k = MINIFIED ** 2;
-  return [k * ((m[0] * sx) ** 2 + (m[1] * sy) ** 2), k * ((m[3] * sx) ** 2 + (m[4] * sy) ** 2)];
+  const a = m[0] * sx, b = m[1] * sy, c = m[3] * sx, d = m[4] * sy;
+  const det = a * d - b * c;
+  if (det === 0 || !Number.isFinite(det)) return false;
+  const src = cmd.source ?? cmd.image;
+  const u = src.width / cmd.width / det, v = src.height / cmd.height / det;
+  const footprint = Math.max(Math.hypot(d * u, b * v), Math.hypot(c * u, a * v));
+  return Number.isFinite(footprint) && footprint >= MINIFIED;
 }
-
-const isMinified = (limit: [number, number], sw: number, sh: number, dw: number, dh: number): boolean =>
-  sw * sw >= limit[0] * dw * dw || sh * sh >= limit[1] * dh * dh;
 
 /** Whether a draw samples all of `image`, so mipmaps cannot pull in texels
  *  from outside what it shows. */
@@ -43,7 +40,7 @@ export function drawImage(ctx: DrawContext, cmd: ImageDrawCommand): void {
   ctx.imageCache.upload(cmd.image, cmd.image);
   const whole = drawsWhole(cmd.image, cmd.source);
   if (whole && ctx.imageCache.lacksMipmaps(cmd.image)
-      && isMinified(minifiedLimits(ctx), cmd.image.width, cmd.image.height, cmd.width, cmd.height)) {
+      && isMinified(ctx, cmd)) {
     ctx.imageCache.buildMipmaps(cmd.image);
   }
   // Without mipmaps a whole draw samples as a sub-rect one does, so it stays in their run.
