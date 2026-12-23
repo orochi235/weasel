@@ -130,6 +130,40 @@ describe('svgClipBinder on paints a <use> copy inherits', () => {
   });
 });
 
+describe('svgClipBinder on the dashes of a shape that states its pathLength', () => {
+  const CSS = '@keyframes k { from { stroke-dasharray: 1 2; stroke-dashoffset: 0 } to { stroke-dasharray: 2 4; stroke-dashoffset: 2 } } .k { animation: k 1s linear both }';
+  const SMIL = '<animate attributeName="stroke-dasharray" values="1 2;2 4" dur="1s"/><animate attributeName="stroke-dashoffset" values="0;2" dur="1s"/>';
+
+  it('measures animated dashes and offsets by it, in CSS and SMIL, through a scale and with a non-scaling stroke', () => {
+    const shape = (attrs: string, body = '') => `<path id="p" d="M0 0H100" pathLength="10" stroke="black" stroke-dasharray="1 2" ${attrs}>${body}</path>`;
+    for (const body of [`<style>${CSS}</style>${shape('class="k"')}`, shape('', SMIL)]) {
+      const { dataAt } = play(body);
+      expect(dataAt('p', 0).stroke?.dash).toEqual([10, 20]);
+      expect(dataAt('p', 500).stroke).toMatchObject({ dash: [15, 30], dashOffset: 10 });
+    }
+    expect(play(`<g transform="scale(2)">${shape('', SMIL)}</g>`).dataAt('p', 500).stroke).toMatchObject({ dash: [30, 60], dashOffset: 20 });
+    expect(play(`<g transform="scale(2)">${shape('vector-effect="non-scaling-stroke"', SMIL)}</g>`).dataAt('p', 500).stroke).toMatchObject({ dash: [15, 30], dashOffset: 10 });
+  });
+
+  it('measures a dash its group animates by each shape\'s own, one of 0 staying solid', () => {
+    const { dataAt } = play(`<g id="g" stroke="black" stroke-dasharray="1 2">${SMIL}<path id="none" d="M0 0H100" pathLength="0"/>`
+      + '<path id="ten" d="M0 0H100" pathLength="10"/><path id="fifty" d="M0 0H100" pathLength="50"/><path id="plain" d="M0 0H100"/></g>');
+    expect(['ten', 'fifty', 'plain'].map((id) => dataAt(id, 500).stroke?.dash)).toEqual([[15, 30], [3, 6], [1.5, 3]]);
+    expect(dataAt('none', 500).stroke?.dash).toBeUndefined();
+  });
+
+  it('gives a stroke `none` left its measured dashes as it paints it', () => {
+    const { dataAt } = play('<path id="p" d="M0 0H100" pathLength="10" stroke="none" stroke-dasharray="1 2"><set attributeName="stroke" to="blue" dur="1s"/></path>');
+    expect(dataAt('p', 500).stroke).toMatchObject({ paint: { color: '#0000ff' }, dash: [10, 20] });
+  });
+
+  it('warns only where the shape\'s own length animates', () => {
+    const warnings = (body: string) => parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><line id="l" x2="100" pathLength="10" stroke="black" stroke-dasharray="1 2">${body}</line></svg>`).warnings;
+    expect(warnings(SMIL)).toEqual([]);
+    expect(warnings('<animate attributeName="x2" from="100" to="50" dur="1s"/>')).toEqual([expect.stringContaining('pathLength')]);
+  });
+});
+
 describe('svgClipBinder on a paint an element both animates and inherits', () => {
   it('follows the animation it inherits until its own begins, and again once its own lets go', () => {
     const { dataAt } = play('<g id="g" fill="#ff0000"><animate attributeName="fill" values="#ff0000;#0000ff" dur="2s" fill="freeze"/>'

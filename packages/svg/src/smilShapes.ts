@@ -9,6 +9,7 @@ import type { ShapeGeometry } from './lowerLeaf';
 import { resolveCurrentColor, setsOwn, type StyleContext } from './cascade';
 import { isNonScalingStroke, readStroke } from './readPaint';
 import { scaleStroke } from './metricScale';
+import { withDashScale } from './statedLength';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
@@ -27,6 +28,8 @@ interface Watch {
   readonly stacks: ReadonlyMap<Element, TransformStack>;
   /** How much the parse scaled each shape's lengths: the uniform part of the matrix it lowered them through. */
   readonly lengths: Map<Element, number>;
+  /** What each shape's `pathLength` scales its dashes by, a copy a `<use>` draws included. */
+  readonly dashes: Map<Element, number>;
   /** The groups being read whose own transform is animated and singular, innermost last, each with the matrix above it. */
   readonly singular: { el: Element; above: Matrix }[];
 }
@@ -39,7 +42,7 @@ const watches = new WeakMap<Document, Watch>();
 /** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
  *  with its stack in `stacks`. */
 export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), singular: [] });
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), dashes: new Map(), singular: [] });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -60,6 +63,11 @@ export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometr
   watch.lengths.set(el, framed ? 1 : Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])));
   if (!watch.elements.has(el) || !el.id) return;
   setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
+}
+
+/** Records what shape `el`'s `pathLength` scales its dashes by, for a dash it or an ancestor animates. */
+export function noteDashScale(el: Element, scale: number): void {
+  watches.get(el.ownerDocument)?.dashes.set(el, scale);
 }
 
 /** Records `el`'s transform if it is animated: the matrix above it, its own, and how its `<animateTransform>`s stack;
@@ -124,16 +132,16 @@ function colorAlphaOf(el: Element, attr: 'fill' | 'stroke'): number {
   return paint?.kind === 'solid' ? paint.alpha : 1;
 }
 
-/** The stroke `el` would draw in a color, its lengths times `scale`, where its `stroke` is `none`; undefined where it
+/** The stroke `el` would draw in a color, its lengths times `scale` and its dashes `dashScale` too, where its `stroke` is `none`; undefined where it
  *  paints one already. */
-function latentStrokeOf(el: Element, scale: number): SvgLatentStroke | undefined {
+function latentStrokeOf(el: Element, scale: number, dashScale: number): SvgLatentStroke | undefined {
   const style = styleAt(el);
   const paint = readProperty('stroke', style['stroke'] ?? 'none');
   if (paint !== undefined && paint.kind !== 'none') return undefined;
   const colored: StyleContext = { ...style, stroke: 'black' };
   const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el, tagOf(el) === 'text' ? 'text' : 'shape'));
   if (!stroke) return undefined;
-  const { width, cap, join, dash, dashOffset, miterLimit } = scaleStroke(stroke, scale);
+  const { width, cap, join, dash, dashOffset, miterLimit } = scaleStroke(withDashScale(stroke, dashScale), scale);
   return { width, ...(cap ? { cap } : {}), ...(join ? { join } : {}), ...(dash ? { dash } : {}), ...(dashOffset ? { dashOffset } : {}), ...(miterLimit !== undefined ? { miterLimit } : {}) };
 }
 
@@ -157,11 +165,13 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
         const value = opacity ? readProperty(prop, underlyingValueOf(at, prop)) ?? 1 : 1;
         const color = prop === 'fill' || prop === 'stroke' ? prop : opacity ? (prop === 'fill-opacity' ? 'fill' : 'stroke') : null;
         const scale = LENGTHS.has(prop) ? watch.lengths.get(el) : undefined;
+        const dashScale = watch.dashes.get(el) ?? 1;
+        const dashes = prop === 'stroke-dasharray' || prop === 'stroke-dashoffset';
         out ??= {};
-        const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1) : undefined;
+        const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1, dashScale) : undefined;
         out[prop] = {
           id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}),
-          ...(latent ? { latent } : {}),
+          ...(dashes && dashScale !== 1 ? { dashScale } : {}), ...(latent ? { latent } : {}),
         };
       }
       break;

@@ -1,23 +1,22 @@
 /** The length a shape states for itself (`pathLength`), which its dashes are measured by. */
 import { pathLengthTable, type Path } from '@weasel-js/geom';
 import { dimension } from './propertyLengths';
-import { isAnimated } from './smilShapes';
-import type { SvgStroke } from './types';
 
-/** `stroke` with its dashes in user units, where `el` gives its own length as a `pathLength`: each is that share of the
- *  shape's real one, which `shape` draws. A `pathLength` of 0 leaves no dash a length, and SVG strokes it solid. */
-export function withStatedLength(el: Element, stroke: SvgStroke, shape: () => Path | null, onWarn: (m: string) => void): SvgStroke {
-  const length = dimension(el.getAttribute('pathLength')?.trim() ?? '');
-  // An empty one, or text that is no SVG number, states nothing.
-  if (!stroke.dash?.length || !length || length.unit !== '' || length.n < 0) return stroke;
-  const stated = length.n;
-  if (isAnimated(el, 'stroke-dasharray') || isAnimated(el, 'stroke-dashoffset')) {
-    onWarn('pathLength is not read where a dash is animated; the dashes are measured in user units');
-    return stroke;
-  }
-  const { dash, dashOffset, ...rest } = stroke;
-  if (stated === 0) return rest;
+/** What a dash length on `el` is multiplied by to be in user units: the length `shape` draws over the one `el` states as
+ *  its `pathLength`, 1 where that is no number SVG takes, and 0 for a `pathLength` of 0, which SVG strokes solid. */
+export function statedDashScale(el: Element, shape: () => Path | null): number {
+  const stated = dimension(el.getAttribute('pathLength')?.trim() ?? '');
+  if (!stated || stated.unit !== '' || stated.n < 0) return 1;
+  if (stated.n === 0) return 0;
   const path = shape();
-  const scale = path ? pathLengthTable(path).total / stated : 1;
-  return { ...rest, dash: dash.map((d) => d * scale), ...(dashOffset ? { dashOffset: dashOffset * scale } : {}) };
+  return path ? pathLengthTable(path).total / stated.n : 1;
+}
+
+/** `stroke` with its dashes and their offset times `scale`, a {@link statedDashScale}: `stroke` itself where that
+ *  leaves them as they are, and a solid stroke at 0. */
+export function withDashScale<T extends { dash?: number[]; dashOffset?: number }>(stroke: T, scale: number): T {
+  if (scale === 1 || (!stroke.dash?.length && !stroke.dashOffset)) return stroke;
+  const { dash, dashOffset, ...rest } = stroke;
+  if (scale === 0) return rest as T;
+  return { ...rest, ...(dash ? { dash: dash.map((d) => d * scale) } : {}), ...(dashOffset ? { dashOffset: dashOffset * scale } : {}) } as T;
 }
