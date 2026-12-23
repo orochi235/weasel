@@ -199,8 +199,9 @@ export interface WalkedStep {
 export interface Walked {
   /** Survivors of both filters, best first, each with what the walk did. */
   steps: WalkedStep[];
-  /** Why the walk ended: a candidate fired (or would), or every candidate was exhausted. */
+  /** Why the walk ended: a candidate fired (or would), or every candidate was exhausted, as a broadcast input's always
+   *  are. */
   stop: 'fired' | 'exhausted';
-  /** The candidate that fired, or would. */
+  /** The candidate that fired, or would: the first, where a broadcast input fires several. */
   winner: { match: MatchResult; action: Action; params: Record<string, unknown> | undefined } | null;
 }

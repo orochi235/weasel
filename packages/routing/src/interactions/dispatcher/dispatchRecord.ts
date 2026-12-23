@@ -22,7 +22,7 @@ export interface DispatchRecord {
   ranked: readonly RankedCandidate[];
   /** True when nothing was invoked: the record answers "what would happen". */
   predicted: boolean;
-  /** Action id of the candidate that fired (or would), else `null`. */
+  /** Action id of the candidate that fired (or would), else `null`: the first, where a hover fires several. */
   fired: string | null;
   outcome: 'handled' | 'unhandled';
 }
@@ -86,7 +86,7 @@ export type PlacedBy =
 /** What the walk did with one ranked candidate. */
 export type WalkStep =
   | { kind: 'fired' }
-  /** Predicted records only: this candidate would fire. Nothing was started,
+  /** Predicted records only: this candidate would fire, as each a hover would run does. Nothing was started,
    *  so an ongoing action here may still bail at `start()` for real. */
   | { kind: 'would-fire' }
   /** `enabled()` returned this reason. */

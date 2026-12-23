@@ -223,7 +223,7 @@ component, `FallthroughDiagram`, is internal to `@weasel-js/devtools` and not ex
 | Ranked | Each `ranked` entry, highest first: its place, action, `placedBy` step (with the specificity part), walk step (with a decline's reason), tier, specificity tuple, rule, and routes |
 
 A record with nothing matched shows "Nothing matched this input." instead of the stages. The winner's row, the one
-whose walk is `fired` or `would-fire`, carries `data-winner` and `aria-current`; the diagram's root carries
+whose walk is `fired` or `would-fire` (for a predicted hover, each that would run), carries `data-winner` and `aria-current`; the diagram's root carries
 `data-outcome` and, when predicted, `data-predicted`.
 
 ## The coordinate trace

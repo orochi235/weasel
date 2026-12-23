@@ -16,7 +16,7 @@ import { assembleEntries, scopeBindings } from '../../contributions/assemble';
 import type { DispatcherContext } from './dispatcherApi';
 import type { WalkStep } from './dispatchRecord';
 import { createFirstSeen } from './firstSeen';
-import { carriedBy, gatePointOf } from './inputFacts';
+import { carriedBy, gatePointOf, isBroadcast } from './inputFacts';
 import { invokerFit } from './invokerFit';
 import type { BindingScope, InputEvent, MatchResult, ScopedBinding } from './matcher';
 import { affordanceOwnerOf, matchSortedWithBarred } from './matcher';
@@ -197,7 +197,7 @@ function repeated(judged: Judged | undefined, match: MatchResult, action: Action
 /**
  * Walk the ranked survivors, asking each action's `enabled()` in turn. With
  * `attempt`, the first that passes is run and the walk ends unless it bails;
- * without, it is the predicted winner. Each variant of an action, by its binding's params, is asked at most once,
+ * without, it is the predicted winner. A broadcast input's walk goes on past each it fires, the first the winner. Each variant of an action, by its binding's params, is asked at most once,
  * across every walk handed the same `tried`.
  */
 export function walk(
@@ -266,8 +266,8 @@ export function walk(
       continue;
     }
     walked.step = { kind: attempt ? 'fired' : 'would-fire' };
-    stop = 'fired';
-    winner = { match, action, params };
+    winner ??= { match, action, params };
+    if (!isBroadcast(event)) stop = 'fired';
   }
   return { steps, stop, winner };
 }

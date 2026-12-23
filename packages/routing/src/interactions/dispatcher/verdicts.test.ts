@@ -29,6 +29,23 @@ describe('resolveAll and params thunks', () => {
   });
 });
 
+describe('a hover, which every binding that matches it hears', () => {
+  const both = (): Action[] => [bound('highlight', { kind: 'hover' }), bound('readout', { kind: 'hover' })];
+
+  it('is predicted to run each action it runs', () => {
+    const actions = both();
+    const ctx = makeCtx({ actions: makeRegistry(actions) });
+    const d = createDispatcher();
+    expect(d.handleInput(hover, ctx)).toBe('handled');
+    for (const a of actions) expect((a.invoker as { run: unknown }).run).toHaveBeenCalledOnce();
+    expect(d.resolveAll(hover, ctx).map((c) => c.verdict.kind)).toEqual(['would-fire', 'would-fire']);
+    expect(d.resolveOnly(hover, ctx)?.actionId).toBe('highlight');
+    const record = d.explain(hover, ctx);
+    expect(record.fired).toBe('highlight');
+    expect(record.ranked.map((c) => c.walk.kind)).toEqual(['would-fire', 'would-fire']);
+  });
+});
+
 describe('an action whose invoker does not run on the input', () => {
   it('is not called shadowed when nothing won', () => {
     expect(verdicts(carryEnter, [bound('drop', { kind: 'carry' })]))

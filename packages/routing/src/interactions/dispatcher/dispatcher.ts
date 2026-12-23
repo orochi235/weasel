@@ -165,16 +165,10 @@ export function createDispatcher(opts?: {
     return outcome;
   }
 
-  /** A hover claims nothing, so the walk goes on past each binding it fires.
-   *  Untraced: one arrives per mouse event. */
+  /** A hover goes through no keymap, and untraced: one arrives per mouse event. */
   function hover(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
-    let fired = false;
-    const invoke = invoking(event);
-    walk(rank(event, ctx, inFlight.engagedOwners(), false), event, ctx, (match, action, deps, params) => {
-      if (invoke(match, action, deps, params) === 'fired') fired = true;
-      return 'empty-handle';
-    }, false);
-    return fired ? 'handled' : 'unhandled';
+    const r = rank(event, ctx, inFlight.engagedOwners(), false);
+    return walk(r, event, ctx, invoking(event), false).winner ? 'handled' : 'unhandled';
   }
 
   function cancelAll(reason: 'commit' | 'cancel', opts?: CancelAllOptions): void {

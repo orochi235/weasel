@@ -103,7 +103,7 @@ Each ranked candidate gets one `WalkStep`:
 
 | `WalkStep.kind` | When |
 |---|---|
-| `'fired'` | Its gate passed and it ran. Ends the walk. |
+| `'fired'` | Its gate passed and it ran. Ends the walk, except a hover's, which runs every binding that matches. |
 | `'would-fire'` | Predicted records only: it would run. An ongoing action here may still decline at `start()` for real. |
 | `'declined'` | `enabled()` returned a reason, carried as `reason`. |
 | `'empty-handle'` | An ongoing `start()` returned an empty handle, or an immediate `run()` returned `'pass'`. The walk goes on ([§5.7](07-ongoing-actions.md)). |
@@ -218,7 +218,7 @@ with no invoker run, no in-flight change, and no trace entry. A press of a key a
 
 | `ResolvedCandidate.verdict` | Meaning |
 |---|---|
-| `'would-fire'` | Eligible, `enabled()` passed, nothing above it fired. At most one per call. |
+| `'would-fire'` | Eligible, `enabled()` passed, nothing above it fired. At most one per call, except for a hover, which runs every binding that matches. |
 | `'ineligible'` | Its `eligible` rule is false; `reason` is the rule as text. |
 | `'disabled'` | `enabled()` returned `reason`. |
 | `'cannot-run'` | Its gate passed, but its invoker does not run on this input; `reason` is `'wrong-stage'` or `'misbound'`, as in the walk. |

@@ -22,6 +22,12 @@ export function modifierStateOf(e: {
   return { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
 }
 
+/** Whether every live binding that matches `event` runs, where any other input goes to the first that takes it: a hover
+ *  claims nothing. */
+export function isBroadcast(event: InputEvent): boolean {
+  return event.kind === 'hover';
+}
+
 /** The world point an event landed on: `Action.enabled`'s position argument
  *  (but a double-click's, {@link gatePointOf}), and the `world` an immediate invoker's params carry. Undefined for events
  *  with no position (keys, pastes, multitouch). */

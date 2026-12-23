@@ -28,7 +28,7 @@ export function verdictsOf(
   const ineligible = new Set<Action>();
   return passes.flatMap(({ r, walked }) => {
     const stepOf = new Map(walked.steps.map((s) => [s.match, s]));
-    let fired = false;
+    let over = false;
     return r.ordered.flatMap((match): ResolvedCandidate[] => {
       const { binding, scope, ownerId } = match;
       const action = r.actionMap.get(binding.actionId);
@@ -37,12 +37,12 @@ export function verdictsOf(
       const walkedStep = stepOf.get(match);
       let verdict: Verdict;
       if (walkedStep) verdict = verdictOf(walkedStep);
-      else if (fired && !evaluateShadowed && !ineligible.has(action)) verdict = { kind: 'shadowed' };
+      else if (over && !evaluateShadowed && !ineligible.has(action)) verdict = { kind: 'shadowed' };
       else {
         ineligible.add(action);
         verdict = { kind: 'ineligible', reason: describeEligible(action.eligible!) };
       }
-      if (verdict.kind === 'would-fire') fired = true;
+      if (verdict.kind === 'would-fire') over = walked.stop === 'fired';
       return [{
         actionId: binding.actionId, action, binding, scope, ownerId,
         specificity: specificity(binding.spec, r.apple), verdict,

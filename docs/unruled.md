@@ -6606,3 +6606,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `resolveAll` gives an action whose invoker does not run on the input a verdict of its
   own, `cannot-run` with `reason` `'wrong-stage'` or `'misbound'`, and a dispatch record's walk names a carry stage an
   action does not run at `wrong-stage`. Both used to read as outranked or as an empty handle.
+- 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
+  may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
