@@ -25,8 +25,13 @@ interface CommandsOf {
   didLoad: () => void;
 }
 
-/** A canvas's size now, in CSS pixels: its stage in `Stoat.css` sets it. */
-const sizeOf = ({ element }: SceneCanvasApi) => ({ width: element?.clientWidth ?? 0, height: element?.clientHeight ?? 0 });
+/** A canvas's size in CSS pixels, which its stage in `Stoat.css` sets: the size its camera clamps the view against,
+ *  which a resize observer brings a frame after layout, and its laid-out size until the camera has measured it. */
+function sizeOf(canvas: SceneCanvasApi): { width: number; height: number } {
+  const { width, height } = canvas.getSurfaceRect();
+  if (width > 0 && height > 0) return { width, height };
+  return { width: canvas.element?.clientWidth ?? 0, height: canvas.element?.clientHeight ?? 0 };
+}
 
 /** Shows the whole page, at the size the canvas has now. */
 function fitPage(canvas: SceneCanvasApi): void {
