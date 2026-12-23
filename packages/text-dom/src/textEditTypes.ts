@@ -244,7 +244,8 @@ export const TEXT_EDIT_FONT_HOLD = 100;
 /** Options for `useTextEdit().startEdit`. */
 export interface StartEditOptions {
   /** Where to place the caret on edit start. Number = caret offset (0..text.length);
-   *  `'end'` places it after the last character; `'all'` selects the whole text (default). */
+   *  `'end'` places it after the last character; `'all'` selects the whole text (default).
+   *  Ignored when the id is the one already being edited. */
   caret?: number | 'all' | 'end';
 }
 

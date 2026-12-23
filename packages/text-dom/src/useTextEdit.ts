@@ -25,8 +25,9 @@ import type { OverlayHistory } from './overlayHistory';
 import { listenToOverlay } from './overlayListeners';
 import { usePublishedRange } from './publishedRange';
 import { useSelectionStyling } from './selectionStyling';
+import { useStartEdit } from './startEdit';
 import { TEXT_EDIT_FONT_HOLD } from './textEditTypes';
-import type { StartEditOptions, UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
+import type { UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
 
 /** In-place text editing via a contenteditable overlay positioned over the text node's screen-space pose. */
 export function useTextEdit(
@@ -56,12 +57,7 @@ export function useTextEdit(
     liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle, setEditingId,
   });
 
-  const startEdit = useCallback((id: string, opts?: StartEditOptions) => {
-    if (liveIdRef.current !== null && liveIdRef.current !== id) commit();
-    initialCaretRef.current = opts?.caret ?? 'all';
-    if (liveIdRef.current !== id) draftRef.current = null;
-    setEditingId(id);
-  }, [setEditingId, liveIdRef, commit]);
+  const startEdit = useStartEdit({ liveIdRef, initialCaretRef, draftRef, commit, setEditingId });
 
   const isEditing = useCallback((id: string) => editingId === id, [editingId]);
 
