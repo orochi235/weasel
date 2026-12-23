@@ -118,8 +118,8 @@ function expectCanceled({ board, history, around }: ReturnType<typeof rig>): voi
 }
 
 describe('Journal.cancel, property', () => {
-  it('leaves the adapter as the journal found it', () => {
-    fc.assert(fc.property(acts, (all) => {
+  it('leaves the adapter as the journal found it', async () => {
+    await fc.assert(fc.property(acts, (all) => {
       const r = rig();
       r.perform(all);
       r.outer.cancel();
@@ -128,8 +128,8 @@ describe('Journal.cancel, property', () => {
     for (const kind of KINDS) expect(tally.get(kind) ?? 0, `${kind} ran ${JSON.stringify([...tally])}`).toBeGreaterThan(RUNS.numRuns / 20);
   });
 
-  it('leaves everything as it was when an op throws, and can be tried again', () => {
-    fc.assert(fc.property(acts, fc.nat({ max: 20 }), (all, fuse) => {
+  it('leaves everything as it was when an op throws, and can be tried again', async () => {
+    await fc.assert(fc.property(acts, fc.nat({ max: 20 }), (all, fuse) => {
       const r = rig();
       r.perform(all);
       const before = r.state();
