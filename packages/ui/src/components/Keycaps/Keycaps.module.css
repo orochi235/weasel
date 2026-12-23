@@ -119,10 +119,9 @@
      `font` prop on KeyCap. */
   font-family: ui-sans-serif, system-ui, sans-serif;
   /* --key-legend-scale is set by a KeyBank, or by a key printing two lines. */
-  --key-legend-size: calc(var(--key-font-size) * var(--key-legend-scale, 1));
   --key-wrap-line-height: 0.85;
   --key-legend-icon-scale: 1.25;
-  font-size: var(--key-legend-size);
+  font-size: calc(var(--key-font-size) * var(--key-legend-scale, 1));
   font-weight: var(--wzl-font-weight-bold);
   line-height: 1;
   /* A single-line legend stays on one line, as the bank's fit measured it; a two-line one opts back in below. */
@@ -143,8 +142,8 @@
    so its strokes stay whole at legend sizes. */
 .legendIcon {
   flex: none;
-  width: calc(var(--key-legend-size) * var(--key-legend-icon-scale));
-  height: calc(var(--key-legend-size) * var(--key-legend-icon-scale));
+  width: calc(1em * var(--key-legend-icon-scale));
+  height: calc(1em * var(--key-legend-icon-scale));
 }
 
 /* The symbol's own character, for copied text, and for a screen reader where the symbol has no name. */

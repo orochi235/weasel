@@ -4,6 +4,7 @@ import s from './Keycaps.module.css';
 import { MODIFIER_LABELS } from '@weasel-js/gestures';
 import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
+import { scalableFontSize } from './scalableFontSize';
 import { LEGEND_ICONS, LEGEND_NAMES } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
 import { iconParts } from '@weasel-js/icons';
@@ -56,10 +57,8 @@ export interface KeyCapProps {
   /** Optional inline style. Useful for one-off width overrides (e.g.
    *  building a keyboard-layout where the space bar spans several
    *  standard-key widths); a `width` here overrides the wider kinds'
-   *  minimum width and side padding. The component sets no inline styles of its
-   *  own — everything else comes from the CSS module — save one: a key in
-   *  a `KeyBank` printing a two-line spelling carries its own
-   *  `--key-legend-scale`. */
+   *  minimum width and side padding, and a `fontSize` is the size a
+   *  `KeyBank` shrinks the legend from. */
   style?: CSSProperties;
   /** Override the chip's font-family. Accepts any CSS font-family
    *  string. When omitted, the chip is set in a neutral sans stack rather
@@ -85,8 +84,13 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
   const sized = style?.width !== undefined;
   const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
   const fit = useLegendFit(ref, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
-  const fitted = fit.scale === undefined ? style : ({ ...style, '--key-legend-scale': String(fit.scale) } as CSSProperties);
-  const resolvedStyle = font ? { ...fitted, fontFamily: font } : fitted;
+  const { fontSize, ...ownStyle } = style ?? {};
+  const resolvedStyle = {
+    ...ownStyle,
+    ...(fontSize !== undefined && { '--key-font-size': scalableFontSize(fontSize) }),
+    ...(fit.scale !== undefined && { '--key-legend-scale': String(fit.scale) }),
+    ...(font && { fontFamily: font }),
+  } as CSSProperties;
   const icon = getOwn(LEGEND_ICONS, fit.label);
   // Hidden only once its icon can draw: with no icon table in scope the symbol prints as itself.
   const glyph = useIconGlyph(icon && iconParts(icon)?.name) ? icon : undefined;

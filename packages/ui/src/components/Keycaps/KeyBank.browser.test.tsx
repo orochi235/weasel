@@ -1,11 +1,16 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { KeyBank, KeyCap } from '@weasel-js/ui/components/Keycaps';
+import { icons as uiIcons } from '../../icons.table';
 
 afterEach(cleanup);
 
 const KEY = { width: 'calc(1.4 * var(--wzl-control-h-xs))', minWidth: 0, padding: '0 2px' };
+
+const scaleOf = (container: HTMLElement) => Number((container.querySelector('kbd')!.parentElement!).style.getPropertyValue('--key-legend-scale'));
+const fontPx = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
 
 function sizes(container: HTMLElement): Record<string, number> {
   const out: Record<string, number> = {};
@@ -98,4 +103,29 @@ test('a two-line legend breaks only where it is written to', async () => {
   const range = document.createRange();
   range.selectNodeContents(text);
   expect(new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size).toBe(2);
+});
+
+test('an explicit font size is the size a bank shrinks a key from', async () => {
+  const tree = (fontSize: number | string, width = 42, height?: number) => (
+    <div style={{ fontSize: 20 }}><KeyBank><KeyCap label="Page Up" style={{ width, height, fontSize }} /></KeyBank></div>
+  );
+  const { container, rerender } = render(tree(18));
+  await document.fonts.ready;
+  const kbd = container.querySelector('kbd')!;
+  const scale = scaleOf(container);
+  expect(scale).toBeLessThan(1);
+  expect(fontPx(kbd)).toBeCloseTo(18 * scale, 3);
+  rerender(tree(18, 43));
+  await vi.waitFor(() => expect(scaleOf(container)).toBeGreaterThan(scale));
+  for (const [size, px] of [['0.9em', 18], ['90%', 18], ['larger', 24], ['inherit', 20], ['medium', 16]] as const) {
+    rerender(tree(size, 300, 60));
+    expect([size, fontPx(kbd)]).toEqual([size, expect.closeTo(px, 1)]);
+  }
+});
+
+test('an icon legend follows a font size given in ems', () => {
+  const { container } = render(
+    <IconRegistryProvider icons={uiIcons}><div style={{ fontSize: 10 }}><KeyCap label="⌘" style={{ fontSize: '2em' }} /></div></IconRegistryProvider>,
+  );
+  expect(parseFloat(getComputedStyle(container.querySelector('svg')!).width)).toBeCloseTo(25, 1);
 });
