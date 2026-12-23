@@ -1,0 +1,285 @@
+{
+ "run": 1125,
+ "areas": [
+  {
+   "area": "geom.paths.fairing",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7a635d49d18982d39e9cc9f7598cb322134b1b5c",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/growOffset.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/growOffset.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/growOffset.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/growRegion.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/growRegion.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/growRegion.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/eulerSpiral.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/eulerSpiral.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/joinAnchors.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/joinAnchors.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/extremaAnchors.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/fairing.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/fitHandles.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/paths/fitRun.ts",
+        "packages/geom/src/paths/fitRun.test.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/contourSides.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/handleEdits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] inside offsets flatten a backward tangent (scour): fixed 376895cb92. Offset handles now use the signed derivative.",
+       "sha": "376895cb92"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a retracted handle hides an offset error (scour): fixed 376895cb92. A failing piece splits where half its turn is made. A stretch short beside the tolerance becomes an arc.",
+       "sha": "376895cb92"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] a short handle spikes the outline (scour): fixed 376895cb92, by the same rewrite. In random hostile curves, about 0.5% (5 of 1,000 in the last run) still pass the tolerance between samples, by up to 5% in that run.",
+       "sha": "376895cb92"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] an internal contour adds a miter spike (scour): fixed d8291bde90. Only contours that bound the region are grown, and zero-area lines outside the fill are kept.",
+       "sha": "d8291bde90"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] whole shared edges bypass the merge (scour): fixed d8291bde90.",
+       "sha": "d8291bde90"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a small circular hole reopens (scour): fixed 2755200d4c. Same family as D8. A hole's offset now survives only if some point of it lies inside the hole and about the distance from its edge, and the tolerance can no longer switch the check off.",
+       "sha": "2755200d4c"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] the Euler fitter returns an opposite tangent (scour): fixed d6200f9293. The residual is checked, and an unconverged fit is solved again a full turn over. D16's 350-degree arc still fits.",
+       "sha": "d6200f9293"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] a near-full-turn spiral ends at its start (scour): fixed 32cb2be8fb. The ledger's exact angles (1e-10 short of a half turn) now take D45's retry, so the test uses 1e-9.",
+       "sha": "32cb2be8fb"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] joining coincident ends drops the corner (scour): fixed a93ed37e06.",
+       "sha": "a93ed37e06"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a duplicate endpoint loses the heading (scour): fixed 002fd56bb3.",
+       "sha": "002fd56bb3"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] close axis turns need two Add Extrema passes (scour): fixed d2852e88a2.",
+       "sha": "d2852e88a2"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] fairing discards handle changes on a wide path (scour): fixed 5e0bd20589. Each anchor is now judged by its own first fix against the rounding of the points it reads, which replaces the 64-step guess. Total movement after settling is no longer what decides \"unchanged\".",
+       "sha": "5e0bd20589"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] the fit check rejects runs that double back (scour): fixed 089dc75fef. Samples can match any edge, and a swept-area check still refuses a different lap count. An existing `fitRun` test assumed the old refusal, so I changed its end tangent to keep its purpose.",
+       "sha": "089dc75fef"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] two-point pieces exceed the tolerance (scour): fixed d7184d959d, with a lint follow-up in 97509ecbb5.",
+       "sha": "d7184d959d"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a redundant contour turns into a hole (scour): fixed d8291bde90.",
+       "sha": "d8291bde90"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] retraction reports no change when a cubic becomes a line (scour): fixed 5a559cd7d0.",
+       "sha": "5a559cd7d0"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1125-geom.paths.fairing-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5536,
+       "total": 5536
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.1559536,
+     "minutes": 18.678083333333333
+    },
+    {
+     "n": 2,
+     "on": "d6209edef0e3e0ecbb0bd424829a50b44d928ec3",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/kneadPath.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Knead tests the unrounded anchor path instead of the drawn outline (scour): `fixed a150f6a7cb`. A corner the brush moves, however slightly, becomes plain curves and loses its live radius. So does one whose neighboring edge the brush bends right up to the cut. Every other corner keeps its spec, including a spec on an anchor that cuts nothing. A dab over only the undrawn sharp point returns the path itself.",
+       "sha": "a150f6a7cb"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1125-geom.paths.fairing-b2",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5536,
+       "total": 5536
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0940152000000003,
+     "minutes": 4.824366666666666
+    }
+   ]
+  }
+ ],
+ "commit": "7a635d49d18982d39e9cc9f7598cb322134b1b5c",
+ "on": "main",
+ "started": "2026-12-23T05:06:18.768Z"
+}
