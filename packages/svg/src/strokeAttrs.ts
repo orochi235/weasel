@@ -1,12 +1,12 @@
 /** The paint, opacity, and stroke attributes every drawn element shares. */
 
 import { escapeAttr } from '@weasel-js/registry';
-import { isSolidPaint, type Stroke, type StrokeAlign } from '@weasel-js/core';
+import { dashPattern, isSolidPaint, type Stroke, type StrokeAlign } from '@weasel-js/core';
 import type { ScreenLength, SvgPaint, SvgStroke } from './types';
 import { trimNumber } from './transform';
 import { WEASEL_NS_PREFIX } from './gradients';
 import type { PaintServerRegistry } from './paintServers';
-import { nibAttr, varyingAttrs } from './strokeOutlineSvg';
+import { nibAttr, nonFiniteDashAttr, varyingAttrs } from './strokeOutlineSvg';
 import { lossesOf } from '@weasel-js/registry';
 import { TEXT_STROKE_COVERAGE } from './coverage';
 
@@ -89,7 +89,7 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   }
   if (stroke.cap) attrs.push(`stroke-linecap="${stroke.cap}"`);
   if (stroke.join) attrs.push(`stroke-linejoin="${stroke.join}"`);
-  attrs.push(...dashAttrs(stroke));
+  attrs.push(...dashAttrs(stroke, registry));
   if (stroke.miterLimit != null) attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   const markers = markerAttrs(stroke, registry, warn);
   if (markers.length > 0 && !drawn) registry.usePrivateNamespace();
@@ -132,7 +132,7 @@ export function strokeAttrsFor(
   if (stroke.join) {
     attrs.push(`stroke-linejoin="${stroke.join}"`);
   }
-  attrs.push(...dashAttrs(stroke));
+  attrs.push(...dashAttrs(stroke, registry));
   if (stroke.miterLimit != null) {
     attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   }
@@ -141,10 +141,16 @@ export function strokeAttrsFor(
 }
 
 /** `stroke-dasharray` and `stroke-dashoffset`; the offset on a solid stroke too, where an animated dash takes it up. */
-function dashAttrs(stroke: { dash?: readonly number[]; dashOffset?: number }): string[] {
-  const attrs = stroke.dash && stroke.dash.length > 0 ? [`stroke-dasharray="${stroke.dash.map((n) => trimNumber(n)).join(' ')}"`] : [];
-  if (stroke.dashOffset && Number.isFinite(stroke.dashOffset)) {
-    attrs.push(`stroke-dashoffset="${trimNumber(stroke.dashOffset)}"`);
+function dashAttrs({ dash, dashOffset }: { dash?: readonly number[]; dashOffset?: number }, registry: PaintServerRegistry): string[] {
+  const attrs: string[] = [];
+  if (dash && dashPattern(dash) === 'non-finite') {
+    registry.usePrivateNamespace();
+    attrs.push(nonFiniteDashAttr(dash));
+  } else if (dash && dash.length > 0) {
+    attrs.push(`stroke-dasharray="${dash.map((n) => trimNumber(n)).join(' ')}"`);
+  }
+  if (dashOffset && Number.isFinite(dashOffset)) {
+    attrs.push(`stroke-dashoffset="${trimNumber(dashOffset)}"`);
   }
   return attrs;
 }

@@ -24,9 +24,11 @@ import {
 } from '@weasel-js/core';
 import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
+import { setsOwn } from './cascade';
 import { corePaint } from './readPaint';
 import { headParts, withoutHeadsApart, type HeadPart } from './strokeOutlineHeads';
 import { formatMatrix, trimNumber } from './transform';
+import { instanceParentOf } from './useInstances';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from './types';
 
 const VERTEX_WIDTHS = 'vertex-widths';
@@ -79,18 +81,31 @@ export function nibAttr(nib: NonNullable<SvgStroke['nib']>): string {
   return `${WEASEL_NS_PREFIX}:${NIB}="${String(nib.angle)} ${String(nib.ratio)}"`;
 }
 
+/** A dash with a non-finite entry, which no SVG dash list holds, in the private namespace, each entry as written. */
+export function nonFiniteDashAttr(dash: readonly number[]): string {
+  return `${WEASEL_NS_PREFIX}:${DASH}="${dash.map(String).join(' ')}"`;
+}
+
+/** `stroke` with the dash {@link nonFiniteDashAttr} wrote restored, off `el` or the nearest element above it that
+ *  sets a dash, as the native one inherits. */
+export function withNonFiniteDash(el: Element, stroke: SvgStroke): SvgStroke {
+  for (let at: Element | null = el; at; at = instanceParentOf(at)) {
+    const text = attrOf(at, DASH)?.trim();
+    if (text) return { ...stroke, dash: text.split(/[\s,]+/).map(Number) };
+    if (setsOwn(at, 'stroke-dasharray')) break;
+  }
+  return stroke;
+}
+
 /** `strokeAttrs` for an outlined stroke: the drawn width zeroed, the
  *  markers moved aside, and what the outline was made from beside them. */
 export function outlinedStrokeAttrs(stroke: SvgStroke, strokeAttrs: readonly string[]): string[] {
   const width = typeof stroke.width === 'number' ? stroke.width : stroke.width.px;
-  const nonFinite = stroke.dash !== undefined && dashPattern(stroke.dash) === 'non-finite';
   const out = [
-    ...strokeAttrs.filter((a) => !(nonFinite && a.startsWith(`${DASH}=`))).map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
+    ...strokeAttrs.map((a) => (a.startsWith('stroke-width=') ? 'stroke-width="0"'
       : MARKER_ATTR.test(a) ? `${WEASEL_NS_PREFIX}:${a}` : a)),
     `${WEASEL_NS_PREFIX}:${WIDTH}="${trimNumber(width)}"`,
   ];
-  // A non-finite dash is no SVG dash list, so it rides in the private namespace, each entry as written.
-  if (nonFinite) out.push(`${WEASEL_NS_PREFIX}:${DASH}="${stroke.dash!.map(String).join(' ')}"`);
   out.push(...varyingAttrs(stroke));
   if (stroke.nib) out.push(nibAttr(stroke.nib));
   if (stroke.align === 'inner' || stroke.align === 'outer') out.push(`${WEASEL_NS_PREFIX}:${ALIGN}="${stroke.align}"`);
@@ -262,7 +277,7 @@ export function strokeMarksXml(path: Path, strokeAttrs: readonly string[], trans
 export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): SvgStroke | undefined {
   const width = parseFloat(attrOf(el, WIDTH) ?? '');
   if (!stroke) return stroke;
-  const out: SvgStroke = { ...stroke };
+  const out: SvgStroke = { ...withNonFiniteDash(el, stroke) };
   // A text stroke keeps these with no outline beside it.
   const [angle, ratio] = (attrOf(el, NIB) ?? '').trim().split(/\s+/).map(Number);
   if (Number.isFinite(angle) && Number.isFinite(ratio)) out.nib = { angle: angle!, ratio: ratio! };
@@ -276,8 +291,6 @@ export function withOutlinedStroke(el: Element, stroke: SvgStroke | undefined): 
   out.width = typeof stroke.width === 'number' ? width : { px: width };
   const align = attrOf(el, ALIGN);
   if (align === 'inner' || align === 'outer') out.align = align;
-  const dash = attrOf(el, DASH)?.trim().split(/[\s,]+/).map(Number);
-  if (dash && dash.length > 0) out.dash = dash;
   return withPrivateMarkers(el, out);
 }
 

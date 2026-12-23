@@ -145,6 +145,22 @@ describe('a dash in SVG export, decided as the canvas and pdf decide it', () => 
     expect(/<text[^>]*>/.exec(svg)![0]).toContain('stroke="none"');
   });
 
+  it('keeps a group\'s non-finite dash through a round trip, and on a group inheriting it', () => {
+    for (const dash of [[Infinity, 4], [4, NaN]]) {
+      const stroke = { paint: INK, width: 1, dash };
+      const svg = serializeSvg([{ kind: 'group', stroke, children: [
+        { kind: 'group', stroke, inherits: { stroke: true }, children: [] },
+        { kind: 'group', stroke: { paint: INK, width: 2 }, children: [line({})] },
+      ] }]);
+      const [outer] = parseSvg(svg).nodes as SvgGroupNode[];
+      const [inheriting, solid] = outer!.children as SvgGroupNode[];
+      expect(outer!.stroke?.dash).toEqual(dash);
+      expect(inheriting!.stroke?.dash).toEqual(dash);
+      expect(solid!.stroke?.dash).toBeUndefined();
+      expect((solid!.children[0] as SvgPathNode).stroke?.dash).toBeUndefined();
+    }
+  });
+
   it('states a solid stroke on a leaf whose group dashes it', () => {
     const own = line({ dash: [1e-4, 1e-4] });
     const nodes: SvgNode[] = [{

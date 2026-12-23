@@ -7,6 +7,7 @@
 import type { StyleContext } from './cascade';
 import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
+import { withNonFiniteDash } from './strokeOutlineSvg';
 import { isIdentity } from './transform';
 import type { GradientTable } from './readGradients';
 import type { Paint } from '@weasel-js/core';
@@ -92,7 +93,8 @@ export function groupPaint(
   const fill = children.fill ? readPaint(style, 'fill', gradients, onWarn) : undefined;
   if (fill?.kind === 'gradient' && needsBox(fill.paint, ctm)) children.fill = false;
   else if (fill) paint.fill = paintThroughMatrix(fill, ctm);
-  const stroke = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
+  const read = children.stroke ? readStroke(style, gradients, onWarn) : undefined;
+  const stroke = read && withNonFiniteDash(el, read);
   if (stroke?.paint.kind === 'gradient' && needsBox(stroke.paint.paint, ctm)) children.stroke = false;
   else if (stroke) paint.stroke = strokeThroughMatrix(stroke, ctm);
   // A stroke `own` scales, or a paint it moves, is the group's own, as a leaf's is.
