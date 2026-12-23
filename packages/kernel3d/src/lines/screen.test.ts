@@ -62,6 +62,13 @@ describe('writeScreenLengths', () => {
     expect(rows[2]![4]).toBeCloseTo(1.8);
   });
 
+  it('measures the arrowhead only along the piece visible after a far-plane excursion', () => {
+    const rows = measured([arrow([v(0), v(100), v(104, 0, -2000), v(112)])], ortho(1));
+    expect(rows.slice(0, 2)).toEqual([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]);
+    expect(rows[2]!.slice(0, 4)).toEqual([2, 0, 4, 2]);
+    expect(rows[2]![4]).toBeCloseTo(1.8);
+  });
+
   it.each([
     { name: 'a retraced vertical leg', points: [v(0, -30), v(0, 8), v(0)], length: 16, base: 32, cut: 30.4 },
     { name: 'a right angle', points: [v(-30), v(0), v(0, 6)], length: 10, base: 14, cut: 6 + Math.sqrt(45) },

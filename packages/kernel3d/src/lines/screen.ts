@@ -1,5 +1,5 @@
-import { lerp } from '@weasel-js/geom';
-import type { Mat4 } from '@weasel-js/geom/3d';
+import { transformPoint4, type Mat4 } from '@weasel-js/geom/3d';
+import { clipAt, depthSpan, type Clip } from '../screen';
 import { layoutLine } from './head';
 import { LINE_FLOATS, LINE_SHAPE, STARTS_SEGMENT, flagsAt, runEndAt } from './pack';
 
@@ -107,34 +107,25 @@ function insideHead(base: { x: number; y: number }, cut: { x: number; y: number 
   return along >= 0 && along <= length && Math.abs(cut.x * y - cut.y * x) <= half * (along / length);
 }
 
-/** Projects the segment after clipping at the near plane, as the vertex shader does. */
+/** Projects the segment after clipping at the near and far planes, as the vertex shader does. */
 function projectSegment(
   v: Float32Array, k: number, m: Mat4, half: { x: number; y: number }, out: { ax: number; ay: number; bx: number; by: number; clippedStart: boolean },
 ): boolean {
-  const ax = v[k]!, ay = v[k + 1]!, az = v[k + 2]!;
-  const bx = v[k + 3]!, by = v[k + 4]!, bz = v[k + 5]!;
-  let x0 = m[0]! * ax + m[4]! * ay + m[8]! * az + m[12]!;
-  let y0 = m[1]! * ax + m[5]! * ay + m[9]! * az + m[13]!;
-  const z0 = m[2]! * ax + m[6]! * ay + m[10]! * az + m[14]!;
-  let w0 = m[3]! * ax + m[7]! * ay + m[11]! * az + m[15]!;
-  let x1 = m[0]! * bx + m[4]! * by + m[8]! * bz + m[12]!;
-  let y1 = m[1]! * bx + m[5]! * by + m[9]! * bz + m[13]!;
-  const z1 = m[2]! * bx + m[6]! * by + m[10]! * bz + m[14]!;
-  let w1 = m[3]! * bx + m[7]! * by + m[11]! * bz + m[15]!;
-  const na = z0 + w0;
-  const nb = z1 + w1;
-  out.clippedStart = na < 0;
-  if (na < 0 && nb < 0) return false;
-  // The end past the near plane moves to where the segment crosses it, as the shader cuts it.
-  if (na < 0 || nb < 0) {
-    const t = na / (na - nb);
-    const cx = lerp(x0, x1, t), cy = lerp(y0, y1, t), cw = lerp(w0, w1, t);
-    if (na < 0) { x0 = cx; y0 = cy; w0 = cw; } else { x1 = cx; y1 = cy; w1 = cw; }
-  }
-  if (!(w0 > 0 && w1 > 0)) return false;
-  out.ax = x0 / w0 * half.x;
-  out.ay = y0 / w0 * half.y;
-  out.bx = x1 / w1 * half.x;
-  out.by = y1 / w1 * half.y;
+  const from = clipOf(m, v, k);
+  const to = clipOf(m, v, k + 3);
+  const span = depthSpan(from, to);
+  if (!span) return false;
+  const a = clipAt(from, to, span[0]);
+  const b = clipAt(from, to, span[1]);
+  if (!(a[3] > 0 && b[3] > 0)) return false;
+  out.clippedStart = span[0] > 0;
+  out.ax = a[0] / a[3] * half.x;
+  out.ay = a[1] / a[3] * half.y;
+  out.bx = b[0] / b[3] * half.x;
+  out.by = b[1] / b[3] * half.y;
   return true;
+}
+
+function clipOf(m: Mat4, v: Float32Array, k: number): Clip {
+  return transformPoint4(m, { x: v[k]!, y: v[k + 1]!, z: v[k + 2]! });
 }
