@@ -53,11 +53,23 @@ describe('encodeReadTexture', () => {
       },
     } as unknown as GPUCommandEncoder;
     const texture = { width: 1, height: 5 } as GPUTexture;
-    const read = encodeReadTexture(device, encoder, texture, 5, { x: -1, y: -1, width: 2, height: 6 });
+    const read = encodeReadTexture(device, encoder, texture, texture.width, 5, { x: -1, y: -1, width: 2, height: 6 });
     const pixels = await read();
     expect([...pixels.filter((_, index) => index % 4 === 0)]).toEqual([0, 0, 0, 5, 0, 4, 0, 3, 0, 2, 0, 1]);
     expect(buffers.size).toBe(maxBufferSize === 512 ? 3 : 1);
     expect(unmap).toHaveBeenCalledTimes(buffers.size);
     expect(destroy).toHaveBeenCalledTimes(buffers.size);
   });
+});
+
+it.each([[0, 8, 0], [8, 0, -1]])('pads a %i by %i logical source without staging a copy', async (width, height, y) => {
+  const createBuffer = vi.fn();
+  const copyTextureToBuffer = vi.fn();
+  const device = { createBuffer } as unknown as GPUDevice;
+  const encoder = { copyTextureToBuffer } as unknown as GPUCommandEncoder;
+  const texture = { width: Math.max(1, width), height: Math.max(1, height) } as GPUTexture;
+  const read = encodeReadTexture(device, encoder, texture, width, height, { x: 0, y, width: 1, height: 1 });
+  expect(await read()).toEqual(new Uint8Array(4));
+  expect(createBuffer).not.toHaveBeenCalled();
+  expect(copyTextureToBuffer).not.toHaveBeenCalled();
 });

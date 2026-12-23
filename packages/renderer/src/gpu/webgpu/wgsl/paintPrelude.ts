@@ -1,6 +1,6 @@
 import type { ShaderSource } from '../../../shaders/registerProgram';
 import { NDC_WGSL } from './common';
-import { declaresEntryPoints } from './customPrelude';
+import { wholeWgslModule } from './customPrelude';
 import { ID_OUT_WGSL } from './idOut';
 import { liftDirectives } from '../wgslLexical';
 
@@ -60,7 +60,8 @@ export const PAINT_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
 /** The module a paint kind's WGSL compiles to: a whole module as it is, the
  *  kind's functions inside the paint prelude, with entry points `weasel_vs` and `weasel_fs`. */
 export function assemblePaintWgsl(src: ShaderSource): string {
-  if (declaresEntryPoints(src.frag)) return src.frag;
+  const whole = wholeWgslModule(src);
+  if (whole !== undefined) return whole;
   const vertex = src.vert === undefined ? 'kitVertex(v)' : 'vertex(v)';
   const { directives, bodies: [frag, vert] } = liftDirectives(src.frag, src.vert ?? '');
   return `${directives}${PAINT_PRELUDE_WGSL}

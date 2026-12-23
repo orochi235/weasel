@@ -114,7 +114,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.delete();
   }
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer {
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
     return res.createBuffer(this.gl, this.cache, kind, init, usage);
   }
 
@@ -283,7 +283,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   };
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
-    checkResolveTarget(dest);
+    checkResolveTarget(source, dest);
     resolve(this.gl, this.cache, source as GlTarget, dest as GlTarget, width, height, x, y);
   }
 

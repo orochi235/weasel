@@ -30,7 +30,7 @@ export interface ResourceHost {
   outsidePass(encode: (encoder: GPUCommandEncoder) => void): void;
 }
 
-export interface WgpuBuffer extends GpuBuffer, Tracked {
+export interface WgpuBuffer<K extends GpuBuffer['kind'] = GpuBuffer['kind']> extends GpuBuffer<K>, Tracked {
   gpu: GPUBuffer;
   size: number;
 }
@@ -87,11 +87,11 @@ function padded(bytes: Uint8Array): Uint8Array {
   return out;
 }
 
-export function createBuffer(
-  host: ResourceHost, kind: GpuBuffer['kind'], init: number | ArrayBufferView, _usage: GpuBufferUsage,
-): WgpuBuffer {
+export function createBuffer<K extends GpuBuffer['kind']>(
+  host: ResourceHost, kind: K, init: number | ArrayBufferView, _usage: GpuBufferUsage,
+): WgpuBuffer<K> {
   const size = typeof init === 'number' ? init : init.byteLength;
-  const buffer: WgpuBuffer = { kind, gpu: allocate(host, kind, size), size, usedIn: -1 };
+  const buffer: WgpuBuffer<K> = { kind, gpu: allocate(host, kind, size), size, usedIn: -1 };
   if (typeof init !== 'number') writeBytes(host, buffer.gpu, 0, bytesOf(init));
   return buffer;
 }
@@ -146,6 +146,10 @@ export const TEXTURE_USAGE = TextureUsage.TEXTURE_BINDING | TextureUsage.COPY_DS
 let nextTextureId = 1;
 
 export function gpuTexture(device: GPUDevice, format: GpuTextureFormat, width: number, height: number, mipLevels = 1): GPUTexture {
+  const limit = device.limits.maxTextureDimension2D;
+  if (width > limit || height > limit) {
+    throw new RangeError(`weasel: texture size ${width}×${height} exceeds the WebGPU limit of ${limit}`);
+  }
   return device.createTexture({
     label: `${format} ${width}x${height}`,
     size: [Math.max(1, width), Math.max(1, height)], format: GPU_FORMATS[format], usage: TEXTURE_USAGE, mipLevelCount: mipLevels,

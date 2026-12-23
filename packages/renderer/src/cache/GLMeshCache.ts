@@ -6,8 +6,8 @@ export interface GLMeshHandle {
   readonly geometry: GpuGeometry;
   /** The positions, two floats a vertex at `POSITION_ATTRIBUTE_LOCATION`, and
    *  the indices: what a draw adding an attribute of its own builds on. */
-  readonly vertices: GpuBuffer;
-  readonly indices: GpuBuffer;
+  readonly vertices: GpuBuffer<'vertex'>;
+  readonly indices: GpuBuffer<'index'>;
   readonly indexCount: number;
   readonly requiresStencil: boolean;
   readonly anchorA?: Uint32Array;
@@ -26,9 +26,9 @@ export interface MeshAttribute {
 /** Resources to release when a Mesh is reclaimed by GC. */
 interface MeshResources {
   geometry: GpuGeometry;
-  vbo: GpuBuffer;
-  ibo: GpuBuffer;
-  extra?: GpuBuffer;
+  vbo: GpuBuffer<'vertex'>;
+  ibo: GpuBuffer<'index'>;
+  extra?: GpuBuffer<'vertex'>;
 }
 
 /**
@@ -190,7 +190,7 @@ export class GLMeshCache {
   private upload(mesh: Mesh, attribute?: MeshAttribute): { handle: GLMeshHandle; resources: MeshResources } {
     const gpu = this.gpu;
     const buffers: GpuBuffer[] = [];
-    const allocate = (kind: 'vertex' | 'index', data: ArrayBufferView): GpuBuffer => {
+    const allocate = <K extends GpuBuffer['kind']>(kind: K, data: ArrayBufferView): GpuBuffer<K> => {
       const buffer = gpu.createBuffer(kind, data, 'static');
       buffers.push(buffer);
       return buffer;

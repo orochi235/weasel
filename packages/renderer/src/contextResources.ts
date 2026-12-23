@@ -47,7 +47,7 @@ export class ContextResources {
   textureCache: GLTextureCache;
   imageCache: GLImageCache;
   gradRamps: GradientRampAtlas;
-  quad: { vertices: GpuBuffer; indices: GpuBuffer } | null = null;
+  quad: { vertices: GpuBuffer<'vertex'>; indices: GpuBuffer<'index'> } | null = null;
   drawBatch: DrawBatch;
   /** 1x1 white, so a batch flush sampling no image still samples something —
    *  see `shaders/batchFill.ts`. */
@@ -62,6 +62,7 @@ export class ContextResources {
     registerRendererParts(renderer, () => ({
       drawBatch: this.drawBatch, batchVariants: this.batchVariants, meshCache: this.meshCache,
       textureCache: this.textureCache, imageCache: this.imageCache, gradRamps: this.gradRamps,
+      drawContext: (frame) => this.drawContext(frame),
       groupState,
     }));
   }

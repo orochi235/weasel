@@ -40,8 +40,8 @@ export interface GpuTexture {
 }
 
 /** A vertex or index buffer. */
-export interface GpuBuffer {
-  readonly kind: 'vertex' | 'index';
+export interface GpuBuffer<K extends 'vertex' | 'index' = 'vertex' | 'index'> {
+  readonly kind: K;
 }
 
 /** One float attribute of a vertex buffer, at the location the program links it to. */
@@ -54,7 +54,7 @@ export interface GpuVertexAttribute {
 
 /** One vertex buffer of a geometry, and the attributes read from each vertex in it. */
 export interface GpuVertexBufferLayout {
-  readonly buffer: GpuBuffer;
+  readonly buffer: GpuBuffer<'vertex'>;
   /** Bytes per vertex; 0 for its attributes packed end to end, up to the
    *  furthest byte any of them reads. */
   readonly stride: number;
@@ -69,7 +69,7 @@ export type GpuIndexFormat = 'uint16' | 'uint32';
 /** Vertex buffers and an index buffer, bound together for a draw. */
 export interface GpuGeometryDesc {
   readonly vertexBuffers: readonly GpuVertexBufferLayout[];
-  readonly indexBuffer: GpuBuffer;
+  readonly indexBuffer: GpuBuffer<'index'>;
   readonly indexFormat: GpuIndexFormat;
 }
 
@@ -84,8 +84,9 @@ export interface GpuGeometry {
 export interface GpuTargetDesc {
   readonly width: number;
   readonly height: number;
-  /** Samples a pixel; 0 or 1 single-sampled. A multisampled target's color
-   *  cannot be sampled, only resolved. */
+  /** Requested samples per pixel. A request of 0 or 1 is single-sampled. The backend
+   *  may allocate a different count; read the target's samples for the actual count.
+   *  A multisampled target's color can only be resolved. */
   readonly samples?: number;
   /** A stencil attachment: clips and even-odd fills need one. */
   readonly stencil?: boolean;
@@ -193,15 +194,15 @@ export interface GpuProgram {
   set4f(name: string, x: number, y: number, z: number, w: number): void;
   set1i(name: string, x: number): void;
   /** `data` as `type`, all of it or `count` of its numbers from `offset`
-   *  (numbers, not elements of `type`), written from the uniform's start. A
-   *  matrix is column-major. */
+   *  (numbers, not elements of `type`), written from the uniform's start. The range must fit in
+   *  `data` and contain whole elements, or the write throws `RangeError`. A matrix is column-major. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
   /** The texture a sampler samples; `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
-  /** Whether the program has finished compiling, asked without waiting. A program the backend compiles in
-   *  the background waits for that when first used; one it builds at once is always ready. */
+  /** Whether compilation has completed and its result is known, asked without waiting. */
   ready(): boolean;
-  /** Wait for the program to finish compiling, and throw `ShaderCompileError` if it failed. */
+  /** Throw `ShaderCompileError` for a known compilation failure. WebGL waits for compilation first.
+   *  WebGPU returns while diagnostics are pending, so call after `ready()` for a conclusive result. */
   settle(): void;
 }
 
@@ -287,7 +288,7 @@ export interface GpuDevice {
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram;
   deleteProgram(program: GpuProgram): void;
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer;
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;
   /** Respecify the whole buffer: `init` bytes of nothing, or this data. */
   resizeBuffer(buffer: GpuBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage): void;
   /** Write `length` elements of `data` from `srcOffset` (all of it by
@@ -324,8 +325,9 @@ export interface GpuDevice {
    *  (once by default), the buffers whose `step` is `'instance'` advancing once an instance. */
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): void;
 
-  /** Copy the bottom-left `width × height` of multisampled `source` into
-   *  single-sampled `dest` at `x, y`, leaving the source's color undefined until a pass clears it. Not inside a pass. */
+  /** Copy the bottom-left `width × height` of `source` into single-sampled `dest` at `x, y`.
+   *  Supports either a multisampled resolve or a single-sampled color copy between distinct targets.
+   *  A multisampled source's color is undefined until a pass clears it. Call outside a pass. */
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void;
   /** The id attachment's RGBA8 texels inside `rect`, rows bottom-up; zeros, no id, for a target without one. */
   readIds(target: GpuTarget, rect: GpuRect): Promise<Uint8Array>;

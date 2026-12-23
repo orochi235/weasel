@@ -1,3 +1,4 @@
+import { uniformWriteLength } from '../uniformTypes';
 /**
  * A WGSL program: its module, the layout of its bind groups reflected from
  * the source, and the values set on it by name, held until set again as GL
@@ -294,13 +295,15 @@ export class WgpuProgram implements GpuProgram {
     this.write(name, x);
   }
 
-  set(name: string, _type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
+  set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
+    const length = uniformWriteLength(type, data.length, offset, count);
+    if (length === 0) return;
     if (offset === undefined && count === undefined) {
       this.write(name, data);
       return;
     }
     const from = offset ?? 0;
-    const to = count === undefined ? data.length : from + count;
+    const to = from + length;
     this.write(name, Array.prototype.slice.call(data, from, to) as number[]);
   }
 

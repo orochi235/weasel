@@ -576,3 +576,11 @@ describe('WebGLDevice limits', () => {
     expect(drawBound).toBe(fbo);
   });
 });
+
+it('rejects a single-sampled self resolve before issuing GL calls', () => {
+  const { gpu, rec } = setup();
+  const target = gpu.createTarget({ width: 4, height: 4 });
+  rec.reset();
+  expect(() => gpu.resolve(target, target, 2, 2, 0, 1)).toThrow('distinct source and destination targets');
+  expect(rec.calls).toEqual([]);
+});

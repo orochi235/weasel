@@ -38,7 +38,7 @@ interface AtlasUse {
 interface Span {
   /** Where its instances are measured from: the first text it holds. */
   readonly origin: readonly [number, number];
-  readonly buffer: GpuBuffer;
+  readonly buffer: GpuBuffer<'vertex'>;
   readonly geometry: GpuGeometry;
   readonly count: number;
   readonly atlases: readonly AtlasUse[];
@@ -84,8 +84,8 @@ const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration
  */
 export class TextLayers {
   private readonly layers = new Map<readonly TextDrawCommand[], Layer>();
-  private corners: GpuBuffer | null = null;
-  private indices: GpuBuffer | null = null;
+  private corners: GpuBuffer<'vertex'> | null = null;
+  private indices: GpuBuffer<'index'> | null = null;
   private serial = 0;
   /** `serial` as the last `endFrame` found it, which marked what that color frame drew `shown` with it. */
   private colorSerial = -1;

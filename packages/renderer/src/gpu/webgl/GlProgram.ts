@@ -1,3 +1,4 @@
+import { uniformWriteLength } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -243,8 +244,10 @@ export class GlProgram implements GpuProgram {
   }
 
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
+    const length = uniformWriteLength(type, data.length, offset, count);
+    if (length === 0) return;
     const loc = this.at(name);
-    if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, count);
+    if (loc !== undefined) setUniformData(this.host.gl, loc, type, data, offset, length);
   }
 
   /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets

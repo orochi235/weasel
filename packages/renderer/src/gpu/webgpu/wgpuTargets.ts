@@ -265,21 +265,21 @@ export function encodeResolve(
 export function encodeReadIds(
   device: GPUDevice, encoder: GPUCommandEncoder, target: WgpuTarget, rect: GpuRect,
 ): () => Promise<Uint8Array> {
-  return encodeReadTexture(device, encoder, target.ids?.gpu ?? null, target.height, rect);
+  return encodeReadTexture(device, encoder, target.ids?.gpu ?? null, target.width, target.height, rect);
 }
 
 /** Encode reading `rect` of an RGBA8 `texture` `height` tall; the promise,
  *  once the encoder is submitted, holds its texels with rows bottom-up, and
  *  zeros wherever the rect falls off the texture. */
 export function encodeReadTexture(
-  device: GPUDevice, encoder: GPUCommandEncoder, texture: GPUTexture | null, height: number, rect: GpuRect,
+  device: GPUDevice, encoder: GPUCommandEncoder, texture: GPUTexture | null, logicalWidth: number, height: number, rect: GpuRect,
 ): () => Promise<Uint8Array> {
   const { width, height: rows } = rect;
   const from = topDown(rect, height);
   const x0 = Math.max(0, from.x);
   const y0 = Math.max(0, from.y);
-  const copyWidth = texture ? Math.min(texture.width, from.x + width) - x0 : 0;
-  const copyRows = texture ? Math.min(texture.height, from.y + rows) - y0 : 0;
+  const copyWidth = texture ? Math.min(logicalWidth, from.x + width) - x0 : 0;
+  const copyRows = texture ? Math.min(height, from.y + rows) - y0 : 0;
   if (copyWidth <= 0 || copyRows <= 0 || !texture) return () => Promise.resolve(new Uint8Array(width * rows * 4));
   const stride = Math.ceil((copyWidth * 4) / 256) * 256;
   const rowsPerBand = Math.floor(device.limits.maxBufferSize / stride);

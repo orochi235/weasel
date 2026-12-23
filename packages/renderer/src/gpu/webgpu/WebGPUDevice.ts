@@ -100,7 +100,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     (program as WgpuProgram).pipelines.clear();
   }
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer {
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
     return res.createBuffer(this.frame, kind, init, usage);
   }
 
@@ -251,7 +251,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
-    checkResolveTarget(dest);
+    checkResolveTarget(source, dest);
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
     this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
@@ -272,7 +272,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     let read: () => Promise<Uint8Array> = () => Promise.resolve(new Uint8Array(rect.width * rect.height * 4));
     const texture = this.canvas.frameTexture();
     this.frame.outsidePass((encoder) => {
-      read = encodeReadTexture(this.device, encoder, texture, this.surface.height, rect);
+      read = encodeReadTexture(this.device, encoder, texture, this.surface.width, this.surface.height, rect);
     });
     this.frame.flush();
     return read();
