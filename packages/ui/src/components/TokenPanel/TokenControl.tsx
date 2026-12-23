@@ -95,7 +95,7 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
 
 /** The swatch beside a color's text, a native picker held as the panel is. */
 function ColorInput({ name, hex, set }: { name: string; hex: string; set: (value: string) => void }) {
-  const hold = useNativeHold({}, { readonlyRole: false });
+  const hold = useNativeHold({}, { readonlyRole: false, changes: true });
   const { onChange } = hold.callbacks({ onChange: set });
   return hold.wrap(
     <input

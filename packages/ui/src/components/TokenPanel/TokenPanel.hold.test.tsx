@@ -56,6 +56,7 @@ describe('TokenPanel held', () => {
     tryEverything();
     expect(onChange).not.toHaveBeenCalled();
     expect(ring().getByRole('textbox')).toHaveAttribute('readonly');
+    expect(ring().getByLabelText('--wzl-focus-ring color')).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Color' }));
     expect(screen.queryByRole('group', { name: '--wzl-focus-ring' })).toBeNull();
   });
