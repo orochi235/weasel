@@ -174,7 +174,9 @@ function extentsCovering(width: number, height: number, basis: { right: Vec3; up
   if (rho === null || !(span(basis.right, rho) > 0) || !Number.isFinite(rho * rho)) {
     // As large as it can be while its outline stays inside the rectangle.
     const across = (v: Vec3) => along(v, p) * width + along(v, q) * height + along(v, d) * Math.sqrt(width * height);
-    const fit = Math.min(width / across(basis.right), height / across(basis.up));
+    // A side the outline has no part along but rounding is met at any size.
+    const room = (side: number, v: Vec3) => (across(v) > 1e-12 * (width + height) ? side / across(v) : Infinity);
+    const fit = Math.min(room(width, basis.right), room(height, basis.up));
     const k = Number.isFinite(fit) ? fit : 1;
     out[p] = width * k;
     out[q] = height * k;

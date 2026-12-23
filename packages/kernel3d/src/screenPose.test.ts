@@ -87,4 +87,13 @@ describe('poseFromBounds', () => {
     expect(scale.x).toBeLessThan(1e-12);
     expect(Number.isFinite(scale.z)).toBe(true);
   });
+
+  it('fills the height of a rectangle with no width under a tilted view', () => {
+    const vp: Viewport3d = { camera: createCamera({ distance: 1000, fov: 0.01, pitch: Math.PI / 6, far: 5000 }), width: 800, height: 600 };
+    const line = { x: 400, y: 250, width: 0, height: 100 };
+    const pose = poseFromBounds(vp, line, pose3({ x: 0, y: 0, z: 0 }));
+    const back = projectAabbToScreen(aabbOfPose(pose), viewProjectionOf(vp), { x: 0, y: 0, width: 800, height: 600 })!;
+    expect(back.width).toBeCloseTo(0, 9);
+    expect(back.height / line.height).toBeCloseTo(1, 3);
+  });
 });
