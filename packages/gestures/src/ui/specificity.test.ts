@@ -144,5 +144,7 @@ describe("specificity ranks a kind's own filter", () => {
     above({ kind: 'paste', types: ['text/csv'] }, { kind: 'paste', types: ['*'] });
     above({ kind: 'carry', types: ['image/*'] }, { kind: 'carry', types: ['text/csv', '*/*'] });
     expect(specificity({ kind: 'drop', types: ['*/*'] })).toEqual(specificity({ kind: 'drop' }));
+    // A blank glob takes only items with no reported type, so it narrows.
+    above({ kind: 'drop', types: [''] }, { kind: 'drop' });
   });
 });

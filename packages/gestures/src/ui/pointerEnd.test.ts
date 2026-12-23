@@ -57,6 +57,34 @@ describe('onPointerEnd', () => {
     expect(end).toHaveBeenCalledTimes(1);
   });
 
+  it('ends on a release the document never saw: a buttonless move, a new press, or the window losing focus', () => {
+    const pressWithButton = (): PointerEvent => {
+      const el = document.body.appendChild(document.createElement('div'));
+      const down = new PointerEvent('pointerdown', { pointerId: 3, buttons: 1, bubbles: true });
+      el.dispatchEvent(down);
+      return down;
+    };
+    const moved = vi.fn();
+    onPointerEnd(pressWithButton(), moved);
+    lift('pointermove', 4);
+    lift('pointermove', 3);
+    expect(moved).toHaveBeenCalledTimes(1);
+
+    const pressed = vi.fn();
+    onPointerEnd(press(3), pressed);
+    lift('pointermove', 3);
+    expect(pressed).not.toHaveBeenCalled();
+    const again = lift('pointerdown', 3);
+    expect(pressed.mock.calls).toEqual([[again]]);
+
+    const blurred = vi.fn();
+    onPointerEnd(pressWithButton(), blurred);
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('blur'));
+    lift('pointerup', 3);
+    expect(blurred.mock.calls).toEqual([[undefined]]);
+  });
+
   it("hears the pressed element's own document, in a popout", () => {
     const frame = document.body.appendChild(document.createElement('iframe'));
     const doc = frame.contentDocument!;

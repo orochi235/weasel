@@ -31,9 +31,9 @@ export type Platform = 'macos' | 'windows' | 'linux';
  *
  *  - `'auto'` (default): the per-entry, per-platform default — whatever
  *    label is actually printed on the physical key. macOS keys show the
- *    Apple glyphs (⌘ ⌥ ⌃ ⇧ ⎋ ↵ ⇥). Windows keys mostly show text
- *    (Ctrl, Alt, Shift) BUT the Win key shows its logo (⊞) and the
- *    context-menu key shows ▤. Linux mirrors Windows with Super (⊞).
+ *    Apple glyphs (⌘ ⌥ ⌃ ⇧ ⎋ ↵ ⇥). Windows keys show Ctrl and Alt as
+ *    text, while Shift shows ⇧, the Win key its logo (⊞), and the
+ *    context-menu key ▤. Linux mirrors Windows with Super (⊞).
  *  - `'symbol'` forces a glyph wherever the key has one: Apple's on macOS,
  *    ISO/IEC 9995-7's elsewhere (⎈ Ctrl, ⎇ Alt, ⎋ Esc). A key with no
  *    symbol still falls back to text.

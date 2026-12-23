@@ -1,4 +1,5 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
+import type { Point } from '../recognizer/multiTouch';
 import { composedParentOf } from './domNode';
 
 /**
@@ -22,89 +23,141 @@ export function nearestPortalHost(from: Element | null | undefined): HTMLElement
   return null;
 }
 
-const HOST_WATCHERS = new WeakMap<Document, { observer: MutationObserver; changed: Emitter }>();
+const HOST_WATCHERS = new WeakMap<Node, { observer: MutationObserver; changed: Emitter }>();
 
-/**
- * Calls `onChange` whenever an element of `doc` gains, loses, or changes an attribute that makes it a portal host,
- * so a {@link nearestPortalHost} answer kept from before can be asked again. Returns the unsubscribe. One observer
- * serves every subscriber of a document.
- */
-export function subscribePortalHosts(doc: Document, onChange: () => void): () => void {
-  let watcher = HOST_WATCHERS.get(doc);
+/** Each tree `from`'s {@link nearestPortalHost} walk passes through: its own root, each shadow root it steps out of,
+ *  and the document, or the top of a detached tree. */
+function rootsOnWalk(from: Element): Set<Node> {
+  const roots = new Set<Node>();
+  for (let el: Element | null = from; el; el = composedParentOf(el)) roots.add(el.getRootNode());
+  return roots;
+}
+
+/** Hold the shared watcher of `root`, calling `onChange` on each change it sees. Returns the release. */
+function watchRoot(root: Node, onChange: () => void): () => void {
+  let watcher = HOST_WATCHERS.get(root);
   if (!watcher) {
     const changed = createEmitter();
     const observer = new MutationObserver(() => changed.emit());
-    observer.observe(doc, { subtree: true, attributes: true, attributeFilter: HOST_ATTRIBUTES });
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: HOST_ATTRIBUTES });
     watcher = { observer, changed };
-    HOST_WATCHERS.set(doc, watcher);
+    HOST_WATCHERS.set(root, watcher);
   }
   const { observer, changed } = watcher;
   const unsubscribe = changed.subscribe(onChange);
-  let held = true;
   return () => {
-    if (!held) return;
-    held = false;
     unsubscribe();
     if (changed.size > 0) return;
     observer.disconnect();
     // eslint-disable-next-line weasel/release-own-hold -- the emitter counts the owners; the last to leave takes the observer with it
-    HOST_WATCHERS.delete(doc);
+    HOST_WATCHERS.delete(root);
+  };
+}
+
+/**
+ * Calls `onChange` whenever an element gains, loses, or changes an attribute that makes it a portal host, anywhere in
+ * the trees `from`'s {@link nearestPortalHost} walk passes through, so an answer kept from before can be asked again.
+ * A walk out of shadow roots crosses trees a document's observer does not see into, so each is watched. Returns the
+ * unsubscribe. One observer serves every subscriber of a tree.
+ */
+export function subscribePortalHosts(from: Element, onChange: () => void): () => void {
+  const releases = [...rootsOnWalk(from)].map((root) => watchRoot(root, onChange));
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    for (const release of releases) release();
   };
 }
 
 /**
  * Where a `position: fixed` element following the pointer mounts: `host`, the
- * client-space point its `left: 0; top: 0` lands on, and the client px per CSS
- * px an ancestor transform or zoom draws it at, negative on an axis a
- * reflection (`scaleX(-1)`) runs backward.
+ * client-space point its `left: 0; top: 0` lands on, and how an ancestor
+ * transform or zoom draws its CSS px there. Place a client point with
+ * {@link FixedSeat.toLocal}: under a rotation or skew, a client move along one
+ * axis is a local move along both.
  */
 export interface FixedSeat {
   host: HTMLElement;
   left: number;
   top: number;
+  /** Where one CSS px along `left` and along `top` is drawn, in client px: the linear part of the host's transform. */
+  axes: { x: Point; y: Point };
+  /** The length of each of `axes`, the client px a CSS px is drawn at along it, negative on an axis a reflection
+   *  (`scaleX(-1)`) runs backward. For a width or height, not for placing a point. */
   scale: { x: number; y: number };
+  /** The `left` and `top`, in CSS px, at which a fixed box in `host` is drawn at client point (`x`, `y`). */
+  toLocal(x: number, y: number): Point;
 }
 
-/** How far apart, in layout px on each axis, `fixedSeat` places its two probes. */
+/** How far, in layout px on each axis, `fixedSeat` places its probes from the origin. */
 const PROBE_SPAN = 100;
 
-// An axis the probes cannot measure, as with no layout or a flattened transform, reads as unscaled.
-const spanScale = (client: number): number => (client === 0 || !Number.isFinite(client) ? 1 : client / PROBE_SPAN);
+/** An axis the probes cannot measure, as with no layout or a flattened transform, reads as unscaled. */
+function axisOf(origin: Point, far: Point, unit: Point): Point {
+  const v = { x: (far.x - origin.x) / PROBE_SPAN, y: (far.y - origin.y) / PROBE_SPAN };
+  return Number.isFinite(v.x) && Number.isFinite(v.y) && (v.x !== 0 || v.y !== 0) ? v : unit;
+}
+
+const UNIT_X: Point = { x: 1, y: 0 };
+const UNIT_Y: Point = { x: 0, y: 1 };
 
 /**
- * Where a `position: fixed` box placed at each of `at`'s offsets (as both `left` and `top`) inside `host` is drawn, in
- * client px. The browser resolves the containing block, its transforms, zoom, border, scroll, and any reflection.
+ * Where a `position: fixed` box placed at each of `at`'s offsets inside `host` is drawn, in client px. The browser
+ * resolves the containing block, its transforms, zoom, border, scroll, and any reflection.
  */
-function probeFixed(host: HTMLElement, at: readonly number[]): { left: number; top: number }[] {
-  const probes = at.map((offset) => {
+function probeFixed(host: HTMLElement, at: readonly Point[]): Point[] {
+  const probes = at.map(({ x, y }) => {
     const probe = host.ownerDocument.createElement('wzl-seat-probe');
-    // Measuring needs these exact values on the probe, whatever the page's stylesheets say about its parent's children.
-    probe.style.cssText = `all: initial; position: fixed; left: ${offset}px; top: ${offset}px; width: 0; height: 0; `
-      + 'margin: 0; visibility: hidden; pointer-events: none';
+    // Measuring needs these exact values on the probe, whatever the page's stylesheets say about its parent's
+    // children, even with `!important`: an inline important declaration outranks a stylesheet's.
+    probe.style.cssText = ['all: initial', 'position: fixed', `left: ${x}px`, `top: ${y}px`, 'width: 0', 'height: 0',
+      'margin: 0', 'visibility: hidden', 'pointer-events: none'].map((d) => `${d} !important`).join('; ');
     host.appendChild(probe);
     return probe;
   });
   try {
     return probes.map((probe) => {
       const { left, top } = probe.getBoundingClientRect();
-      return { left, top };
+      return { x: left, y: top };
     });
   } finally {
     for (const probe of probes) probe.remove();
   }
 }
 
+/** The seat at client `origin` with linear map `axes`, read as unscaled where the map cannot be inverted. */
+function seatOf(host: HTMLElement, origin: Point, measured: { x: Point; y: Point }): FixedSeat {
+  const det0 = measured.x.x * measured.y.y - measured.y.x * measured.x.y;
+  const invertible = Number.isFinite(det0) && Math.abs(det0) > 1e-9;
+  const axes = invertible ? measured : { x: UNIT_X, y: UNIT_Y };
+  const det = invertible ? det0 : 1;
+  const { x: ax, y: ay } = axes;
+  const length = (v: Point, diagonal: number) => Math.hypot(v.x, v.y) * (diagonal < 0 ? -1 : 1);
+  return {
+    host,
+    left: origin.x,
+    top: origin.y,
+    axes,
+    scale: { x: length(ax, ax.x), y: length(ay, ay.y) },
+    toLocal(x, y) {
+      const dx = x - origin.x;
+      const dy = y - origin.y;
+      return { x: (ay.y * dx - ay.x * dy) / det, y: (ax.x * dy - ax.y * dx) / det };
+    },
+  };
+}
+
 /**
  * The seat for something drawn at a client-space point on behalf of `from`, a
  * drag ghost above all: the nearest portal host, so it resolves the theme
- * `from` is drawn in, or the body. Subtract `left` and `top` from the client
- * point, and divide by `scale`, to place it. Measured by placing two hidden
- * fixed boxes in the host for the length of the call.
+ * `from` is drawn in, or the body. Measured by placing three hidden fixed boxes
+ * in the host for the length of the call. A perspective transform is not
+ * linear, and is read as the map at the host's origin.
  */
 export function fixedSeat(from: Element | null | undefined): FixedSeat {
   const doc = from?.ownerDocument ?? document;
   const host = nearestPortalHost(from) ?? doc.body;
-  const [origin, far] = probeFixed(host, [0, PROBE_SPAN]);
-  const scale = { x: spanScale(far.left - origin.left), y: spanScale(far.top - origin.top) };
-  return { host, left: origin.left, top: origin.top, scale };
+  const [origin, alongX, alongY] = probeFixed(host, [{ x: 0, y: 0 }, { x: PROBE_SPAN, y: 0 }, { x: 0, y: PROBE_SPAN }]);
+  return seatOf(host, origin, { x: axisOf(origin, alongX, UNIT_X), y: axisOf(origin, alongY, UNIT_Y) });
 }

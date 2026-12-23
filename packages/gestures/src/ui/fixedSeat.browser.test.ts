@@ -13,16 +13,23 @@ function mount(html: string, shadow = ''): Element {
   return root.getElementById('from')!;
 }
 
-/** Where a fixed box placed by `from`'s seat to land at client (`x`, `y`) is drawn. */
-function landing(from: Element, x: number, y: number): { x: number; y: number } {
-  const seat = fixedSeat(from);
+/** Where a fixed box at `left`, `top` in `host` is drawn, in client px. */
+function drawnAt(host: HTMLElement, left: number, top: number): { x: number; y: number } {
   const box = document.createElement('div');
-  box.style.cssText = `position: fixed; margin: 0; width: 0; height: 0; left: ${(x - seat.left) / seat.scale.x}px; `
-    + `top: ${(y - seat.top) / seat.scale.y}px`;
-  seat.host.appendChild(box);
+  // Important, so a test's stylesheet moving the host's children leaves this box where it is put.
+  box.style.cssText = ['all: initial', 'position: fixed', 'margin: 0', 'width: 0', 'height: 0',
+    `left: ${left}px`, `top: ${top}px`].map((d) => `${d} !important`).join('; ');
+  host.appendChild(box);
   const r = box.getBoundingClientRect();
   box.remove();
   return { x: r.left, y: r.top };
+}
+
+/** Where a fixed box placed by `from`'s seat to land at client (`x`, `y`) is drawn. */
+function landing(from: Element, x: number, y: number): { x: number; y: number } {
+  const seat = fixedSeat(from);
+  const local = seat.toLocal(x, y);
+  return drawnAt(seat.host, local.x, local.y);
 }
 
 const expectLands = (from: Element): void => {
@@ -78,6 +85,37 @@ describe('fixedSeat, in a browser', () => {
     expect(seat.left).toBeCloseTo(50, 3);
     expect(seat.top).toBeCloseTo(40, 3);
     expect(seat.scale.x).toBeCloseTo(2, 6);
+    expectLands(from);
+  });
+});
+
+describe('fixedSeat, under a rotated or skewed host', () => {
+  // Asked from whole-px offsets back: layout snaps `left` and `top` to 1/64px, so a box sent to a client point whose
+  // offsets are fractions is drawn up to that far off it, however exact the seat.
+  it.each(['rotate(90deg)', 'rotate(30deg) scale(1.5)', 'skewX(20deg)', 'rotate(45deg) scaleX(-1)'])(
+    'answers the offsets a fixed box is drawn at a client point from under %s',
+    (transform) => {
+      const seat = fixedSeat(mount(
+        `<div data-wzl-theme="x" class="box" style="position: absolute; left: 150px; top: 80px; transform: ${transform}">`
+          + '<i id="from"></i></div>',
+      ));
+      for (const [left, top] of [[0, 0], [130, 20], [-40, 75]]) {
+        const client = drawnAt(seat.host, left, top);
+        const local = seat.toLocal(client.x, client.y);
+        expect(local.x).toBeCloseTo(left, 3);
+        expect(local.y).toBeCloseTo(top, 3);
+      }
+    },
+  );
+});
+
+describe('fixedSeat, against the page\'s stylesheets', () => {
+  it('lands where asked when a rule moves a host\'s children with !important', () => {
+    const from = mount(
+      '<style>#h > * { position: relative !important; inset: auto !important; transform: translate(7px, 9px) !important }</style>'
+        + '<div data-wzl-theme="x" id="h" class="box" style="position: absolute; left: 40px; top: 30px; transform: scale(2)">'
+        + '<i id="from"></i></div>',
+    );
     expectLands(from);
   });
 });

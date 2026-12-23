@@ -132,12 +132,12 @@ export function useOverlayPortal(explicit?: Element | null): {
   const assigned = useAssignedPortalContainer(explicit);
   const choosing = assigned === undefined;
   // Once per anchor rather than per render: every Tooltip renders this hook, open or not. Again when a theme or
-  // host attribute changes anywhere in the anchor's document.
+  // host attribute changes in any tree the walk from the anchor passes through.
   const found = useMemo(() => (choosing ? nearestPortalHost(anchorEl) : null), [choosing, anchorEl]);
   const [since, setSince] = useState<{ from: HTMLElement; host: HTMLElement | null } | null>(null);
   useEffect(() => {
     if (!choosing || !anchorEl) return undefined;
-    return subscribePortalHosts(anchorEl.ownerDocument, () => {
+    return subscribePortalHosts(anchorEl, () => {
       const host = nearestPortalHost(anchorEl);
       setSince((was) => (was?.from === anchorEl && was.host === host ? was : { from: anchorEl, host }));
     });

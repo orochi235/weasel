@@ -32,9 +32,10 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
   const shiftX = reflectedX && at.width === undefined;
   // Pixel positioning: the point is the pointer's, known only at runtime. So is the face: the host is an ancestor of
   // whatever set the list's font, and would hand the ghost its own.
+  const local = seat.toLocal(left, at.top);
   const style: CSSProperties = {
-    left: (left - seat.left) / seat.scale.x,
-    top: (at.top - seat.top) / seat.scale.y,
+    left: local.x,
+    top: local.y,
     width: at.width === undefined ? undefined : at.width / Math.abs(seat.scale.x),
     translate: shiftX || reflectedY ? `${shiftX ? '-100%' : '0'} ${reflectedY ? '-100%' : '0'}` : undefined,
     fontFamily: getComputedStyle(from).fontFamily,

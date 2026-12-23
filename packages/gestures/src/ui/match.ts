@@ -285,7 +285,8 @@ export function matchSpec(
       return matchPress(e, spec, apple);
 
     case 'multiTouch': {
-      if (e.kind !== 'multitouch') return false;
+      // The event ending a running gesture starts nothing.
+      if (e.kind !== 'multitouch' || e.end !== undefined) return false;
       if (e.fingers !== spec.fingers) return false;
       return matchModifiers(e, spec.mods, apple);
     }

@@ -131,6 +131,24 @@ describe('heldPointers, for an element moved to another document', () => {
     send(doc.body, 'pointerup');
     expect(held.count()).toBe(0);
   });
+
+  it('drops a press made before the move, at the next press or move on the element there', () => {
+    for (const next of ['pointerdown', 'pointermove'] as const) {
+      const el = mount();
+      const held = read(el);
+      const seen: number[] = [];
+      held.subscribe(() => seen.push(held.count()));
+      send(el, 'pointerdown', { pointerId: 7 });
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const doc = frame.contentDocument!;
+      doc.body.appendChild(el);
+      send(el, next, { pointerId: 2 });
+      expect(held.has(7)).toBe(false);
+      send(doc.body, 'pointerup', { pointerId: 2 });
+      expect(held.count()).toBe(0);
+      expect(seen).toEqual(next === 'pointerdown' ? [1, 0, 1, 0] : [1, 0]);
+    }
+  });
 });
 
 describe('heldPointers subscribe', () => {

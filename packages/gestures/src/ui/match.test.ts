@@ -313,6 +313,12 @@ describe('matchSpec', () => {
     expect(matchSpec(e, { kind: 'multiTouch', fingers: 3 }, false)).toBe(false);
   });
 
+  it('MultiTouchSpec does not match the event that ends a running gesture', () => {
+    for (const end of ['commit', 'cancel'] as const) {
+      expect(matchSpec({ kind: 'multitouch', fingers: 2, end, ...noMods }, { kind: 'multiTouch', fingers: 2 }, false)).toBe(false);
+    }
+  });
+
   it('TargetSpec string forms return false when bodyTarget is absent (no kind registry yet)', () => {
     const e: InputEvent = { kind: 'click', target: 'anything', ...noMods };
     expect(matchSpec(e, { kind: 'click', target: 'selected-body' as any }, false)).toBe(false);

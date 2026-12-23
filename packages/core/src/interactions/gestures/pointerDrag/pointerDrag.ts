@@ -68,8 +68,8 @@ function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat
   clone.style.left = '0';
   clone.style.top = '0';
   clone.style.boxSizing = 'border-box';
-  clone.style.width = `${rect.width / seat.scale.x}px`;
-  clone.style.height = `${rect.height / seat.scale.y}px`;
+  clone.style.width = `${rect.width / Math.abs(seat.scale.x)}px`;
+  clone.style.height = `${rect.height / Math.abs(seat.scale.y)}px`;
   clone.style.margin = '0';
   clone.style.opacity = '0.85';
   clone.style.zIndex = 'var(--wzl-z-drag, 10000)';
@@ -95,8 +95,9 @@ function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat
 }
 
 function positionGhost(el: HTMLElement, seat: FixedSeat, x: number, y: number) {
-  const left = (x - seat.left) / seat.scale.x - el.offsetWidth / 2;
-  const top = (y - seat.top) / seat.scale.y - el.offsetHeight / 2;
+  const at = seat.toLocal(x, y);
+  const left = at.x - el.offsetWidth / 2;
+  const top = at.y - el.offsetHeight / 2;
   el.style.transform = `translate(${left}px, ${top}px) scale(0.92)`;
 }
 
