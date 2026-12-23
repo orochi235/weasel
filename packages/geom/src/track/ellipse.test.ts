@@ -212,3 +212,12 @@ test('arc and ellipse tracks keep their construction geometry', () => {
   expect(shapes.map((shape) => trackShapeD(shape))).toEqual(paths);
   expect(shapes.map((shape) => shape.at(0))).toEqual(stations);
 });
+
+test('round-trips open projection on a shallow ellipse arc across multiple laps', () => {
+  const shape = ellipseShape({ center: { x: 0, y: 0 }, radiusX: 200, radiusY: 100, start: 0, end: 0.001 });
+  const point = { x: 0, y: 100 };
+  for (const about of [-1e8, 0.5, 1e8]) {
+    const foot = shape.nearest(point, { open: true, about });
+    close(shape.at(foot.f, { open: true }).point, point);
+  }
+});
