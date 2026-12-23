@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { linear } from '@weasel-js/geom';
+import { useAnimator } from '@weasel-js/animator/react';
+import { createSetPoseOp } from '../core/ops';
+import { createScene } from '../core/scene/scene';
+import { effectivePose } from '../core/scene/effectivePose';
+import { asNodeId, type NodeId, type RectPose } from '../core/scene/types';
+import { bindPoseTransition } from './poseTransition';
+import { createReflowTransition } from './reflow';
+
+const at = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
+const G = asNodeId('g');
+const K = asNodeId('k');
+
+/** A group `g` holding `k`, and a transition on a manual clock. */
+function setup() {
+  const cbs: ((t: number) => void)[] = [];
+  let clock = 0;
+  const { result } = renderHook(() => useAnimator({
+    requestFrame: (cb) => { cbs.push(cb); return cbs.length; },
+    cancelFrame: () => {},
+    now: () => clock,
+  }));
+  const frame = (t: number) => {
+    clock = t;
+    act(() => { for (const cb of cbs.splice(0)) cb(t); });
+  };
+  const scene = createScene<object, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    initial: [
+      { id: G, kind: 'group', layer: 'main', pose: at(0), data: {} },
+      { id: K, kind: 'mark', layer: 'main', parent: G, pose: at(0), data: {} },
+    ],
+  });
+  const transition = createReflowTransition(scene, result.current, { ms: 100, easing: linear });
+  const where = (id: NodeId) => effectivePose(scene, scene.get(id)!).x;
+  const commit = (id: NodeId, from: RectPose, to: RectPose) => act(() => {
+    scene.applyBatch([createSetPoseOp<RectPose>({ id, from, to })], 'Align', {
+      setPose: (i: string, p: RectPose) => scene.setPose(asNodeId(i), p),
+      getPose: (i: string) => scene.get(asNodeId(i))!.pose,
+    });
+  });
+  return { animator: result.current, scene, transition, frame, where, commit };
+}
+
+describe('a pose transition', () => {
+  it("shows an action's commit at once over a glide toward the pose before it", () => {
+    const { scene, transition, frame, where, commit } = setup();
+    bindPoseTransition(scene, () => ({ transition }));
+    act(() => { scene.setPose(K, at(100)); });
+    frame(0);
+    frame(50);
+    expect(where(K)).toBeCloseTo(50);
+    commit(K, at(100), at(300));
+    expect(where(K)).toBe(300);
+    expect(transition.poseOf(K)).toBeUndefined();
+    frame(100);
+    expect(where(K)).toBe(300);
+  });
+
+  it("leaves a drag's preview of a sibling to the drag when the drop commits", () => {
+    const { scene, transition, frame, where, commit } = setup();
+    bindPoseTransition(scene, () => ({ transition }));
+    act(() => { transition.glide(K, at(100)); });
+    frame(0);
+    frame(50);
+    commit(K, at(0), at(100));
+    expect(where(K)).toBeCloseTo(50);
+    act(() => { transition.settle(K); });
+    frame(100);
+    expect(where(K)).toBe(100);
+    expect(scene.overrides.has(K)).toBe(false);
+  });
+});

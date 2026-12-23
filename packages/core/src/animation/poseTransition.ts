@@ -48,7 +48,9 @@ export interface PoseTransitionScene<TPose, TNode = unknown> extends Pick<SceneP
 
 /** Hand `scene`'s pose writes to the seat's transition, each gliding from the
  *  pose it was shown at. A node something else poses through an override — a
- *  drag's preview, another animation — is left to it. With `departures`,
+ *  drag's preview, another animation — is left to it. A write the seat does not
+ *  glide shows at once, ending a glide toward the pose it replaced; one of a
+ *  layout's is left to `reflowTransition`. With `departures`,
  *  removals leave as ghosts there, and a node that comes back while its ghost
  *  is leaving returns from where the ghost was. */
 export function bindPoseTransition<TPose, TNode = unknown>(
@@ -68,7 +70,10 @@ export function bindPoseTransition<TPose, TNode = unknown>(
     for (const w of writes) {
       const id = w.id as string;
       const back = w.from === undefined ? departures?.recall(id) : undefined;
-      if (!glides(w)) continue;
+      if (!glides(w)) {
+        if (w.origin !== 'layout' && t.settling?.(id)) t.stop(id);
+        continue;
+      }
       // One already gliding turns toward the new pose from where it is shown.
       if (t.poseOf(id) !== undefined) {
         t.settle(id);

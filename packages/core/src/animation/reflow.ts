@@ -227,6 +227,7 @@ function makeGlides<TPose>(
     },
     stop,
     poseOf: (id) => glides.of(id)?.entry.pose,
+    settling: (id) => glides.of(id)?.settling ?? false,
     dispose() {
       glides.stopAll();
     },

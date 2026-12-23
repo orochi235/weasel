@@ -86,6 +86,10 @@ export interface ReflowTransition<TPose = unknown> {
   stop(id: string): void;
   /** What `id` is being shown at, or `undefined` when this is not moving it. */
   poseOf(id: string): TPose | undefined;
+  /** Whether `id` is being shown on its way to its document pose, rather than
+   *  at a place a drag asked for. `poseTransition` ends such a glide when a
+   *  write it does not glide moves the node; without this it never does. */
+  settling?(id: string): boolean;
 }
 
 /** Where a {@link ReflowTransition} glide starts. */
