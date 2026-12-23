@@ -61,6 +61,19 @@ describe('attachMenuHost', () => {
     expect(focused).toHaveBeenLastCalledWith(w);
   });
 
+  it("names the widget and its accessible tree by the menu's label, following a redraw of it", () => {
+    const named = (name: string, row: string) => host.define({ id: 'layers', menu: pref.group(name, { [row]: pref.action('cut') }) });
+    const drop = named('Layers', 'a');
+    host.open({ menu: 'layers', client: { x: 10, y: 10 } });
+    const w = hud.widgets()[0]!;
+    const names = () => [w.accessibleName, w.accessibleTree!.read().label];
+    expect(names()).toEqual(['Layers', 'Layers']);
+    named('Layers and groups', 'b');
+    drop();
+    expect(hud.widgets()[0]).toBe(w);
+    expect(names()).toEqual(['Layers and groups', 'Layers and groups']);
+  });
+
   it('removes and disposes the widget when the host closes', () => {
     host.open({ menu: 'row', client: { x: 10, y: 10 } });
     const w = hud.widgets()[0]!;

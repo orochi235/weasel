@@ -80,16 +80,20 @@ to no action group. The param types are core's (`PaintParams`, `OpacityParams`) 
 - **Params are read in layers.** The binding's params give the starting state; the invocation's are read over
   it as a move tick's would be; each `onMove` reads its tick's params over the state so far. A tick carrying
   nothing the action reads leaves the preview as it stands.
-- **The preview touches no scene data.** `previewIds` and `previewData` answer each target's merged value. A
+- **The preview touches no scene data.** `previewIds` and `previewData` answer each target's merged value over the
+  data it holds when asked, so an edit made to another field meanwhile shows. A
   node that would end up equal to what it holds is left out of both. Descendants that inherit the fill or stroke
   being changed (`paintInheritors`) are listed in `previewIds` too, so they redraw with it.
 - **Commit re-reads the scene.** At `onEnd('commit')` each target's data is read again and the gesture's state
   merged into it, so an edit made during the gesture survives, both to other fields and to the parts of this
   paint the gesture leaves alone. One `ops.setData` per changed node goes into one batch through `commitOps`,
   labeled with the action's label: one undo entry. Cancel discards the preview and writes nothing.
-- **An `'inherit'` fill or stroke is edited as the paint it inherits.** The merge starts from the resolved paint,
-  so a color pick replaces it with a concrete paint. A node whose result would equal what it inherits (as the
-  run leaves its source, when that source is a target too) is left alone and goes on inheriting.
+- **A target can change under the gesture.** One that is removed, or replaced by another node under its id, drops out
+  of the preview and the commit. While one that remains is locked, the run previews and writes nothing.
+- **An `'inherit'` fill or stroke is edited as the paint it inherits.** The merge starts from the
+  record its source stores, so a color pick replaces it with a concrete paint, and a source's stroke with no paint
+  still gives its width and dash. A node whose result would equal what it inherits, or whose source is a target too,
+  is left alone and goes on inheriting.
 
 ### `setFill` and `setStroke`
 

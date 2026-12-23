@@ -54,22 +54,26 @@ export interface CategoricalRampDef {
 /** A named color ramp: each step becomes a token `<ramp>-<step>`. */
 export type RampDef = LightnessRampDef | CategoricalRampDef;
 
-/**
- * A named dimension scale in whole px: each step becomes a token `<scale>-<step>`. Give exactly one of `step`,
- * `ratio` or `factors`.
- */
-export interface ScaleDef {
+/** What every scale has beside the rule its steps follow. */
+export interface ScaleCommon {
   readonly steps: Varying<readonly string[]>;
   readonly base: NumberParam;
-  /** Linear: `base + step × i`. */
-  readonly step?: NumberParam;
-  /** Geometric: `base × ratio^i`. */
-  readonly ratio?: NumberParam;
-  /** Explicit: `base × factors[i]`, one per step. For a ramp no single rule fits. */
-  readonly factors?: Varying<readonly NumberParam[]>;
   readonly description?: string;
   readonly describe?: Readonly<Record<string, string>>;
 }
+
+/** Linear: `base + step × i`. */
+export type LinearScaleDef = ScaleCommon & { readonly step: NumberParam; readonly ratio?: never; readonly factors?: never };
+/** Geometric: `base × ratio^i`. */
+export type GeometricScaleDef = ScaleCommon & { readonly ratio: NumberParam; readonly step?: never; readonly factors?: never };
+/** Explicit: `base × factors[i]`, one per step. For a ramp no single rule fits. */
+export type ExplicitScaleDef = ScaleCommon & { readonly factors: Varying<readonly NumberParam[]>; readonly step?: never; readonly ratio?: never };
+
+/**
+ * A named dimension scale in whole px: each step becomes a token `<scale>-<step>`, by exactly one of `step`,
+ * `ratio`, and `factors`.
+ */
+export type ScaleDef = LinearScaleDef | GeometricScaleDef | ExplicitScaleDef;
 
 /** What every semantic rule may carry beside the way it derives its value. */
 export interface SemanticCommon {

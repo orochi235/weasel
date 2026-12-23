@@ -3,9 +3,11 @@ import {
   type PrefGroup,
   type PrefLeaf,
   prefHoldsValue,
+  prefLeafAt,
   repairPrefValue,
 } from '@weasel-js/prefs';
-import { configValueAt, withConfigValueAt } from './path';
+import { configValueAt, schemaNodeAt, withConfigValueAt } from './path';
+import type { ResolvedConfig } from './types';
 
 /** Every leaf in a resolved schema, in schema order, with its dotted path.
  *  Not `prefLeaves`, which rejects the `$version` key a prefs store reserves. */
@@ -33,4 +35,14 @@ export function repairedConfig<T>(group: PrefGroup, config: T): T {
     if (read !== held) out = withConfigValueAt(out, path, read);
   }
   return out;
+}
+
+/** What says which paths hold a setting: a schema, and the one its aliases point into. */
+export type ConfigLeafSchema = Pick<ResolvedConfig, 'group' | 'over'>;
+
+/** The leaf at `path`, an object leaf's field included. An alias holds no value, so its target in `over` answers. */
+export function configLeafAt(schema: ConfigLeafSchema, path: string): PrefLeaf | undefined {
+  const own = schemaNodeAt(schema.group, path);
+  if (own && !(isPrefLeaf(own) && own.kind === 'alias')) return isPrefLeaf(own) ? own : undefined;
+  return schema.over && prefLeafAt(schema.over, path);
 }

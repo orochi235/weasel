@@ -100,8 +100,8 @@ blendTheme(acme, { mode: { dark: 0.25, light: 0.75 } });
 ```
 
 It resolves the theme at each weighted selection and mixes what each token
-resolved to: a color in OKLCH, a number with one unit linearly, and anything
-else the heaviest selection's. `applyTheme(el, theme, selection, { weights })`
+resolved to: a color in OKLCH, `currentColor` at an alpha by that alpha, a
+number with one unit linearly, and anything else the heaviest selection's. `applyTheme(el, theme, selection, { weights })`
 holds that blend where it would hold the selection, so calling it with the
 next weights is one frame of a crossfade.
 

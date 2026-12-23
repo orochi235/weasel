@@ -10,13 +10,12 @@ import type { SerializedValue } from '../protocol';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
 import { Switch } from '@weasel-js/ui/components/Switch';
-import { usePoll, useRootQuery } from '../hooks';
+import { REREAD_MS, usePoll } from '../hooks';
 import type { DevtoolsViewProps } from '../tabs';
+import { useSteeredState } from './useSteeredState';
 import { ValueView } from './ValueView';
 import { coalesced } from './coalesced';
 import s from './FrameView.module.css';
-
-const POLL_MS = 500;
 
 const isFrameStats = (v: SerializedValue): v is SerializedValue & FrameStats =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && typeof v.paintMs === 'number' && Array.isArray(v.layers);
@@ -35,13 +34,12 @@ const COLUMNS: readonly DataGridColumn<LayerRow>[] = [
 interface FrameRead { span: number; value: SerializedValue; error: string | null }
 
 export function FrameView({ client, rootId }: DevtoolsViewProps): ReactElement {
-  const state = useRootQuery(client, rootId, [], () => client.request(rootId, { type: 'get-state' }));
-  const fps = state.data?.overlays.fps === true;
+  const { state, overlays, setOverlays } = useSteeredState(client, rootId, []);
+  const fps = state.data?.snapshot.overlays.fps === true;
   // A new span each time the overlay turns on or off, so a frame read before is never shown as the current one.
   const [span, setSpan] = useState({ fps, id: 0 });
   if (span.fps !== fps) setSpan({ fps, id: span.id + 1 });
   const [read, setRead] = useState<FrameRead | null>(null);
-  usePoll(state.refresh, POLL_MS, true);
   const spanId = useLatest(span.id);
   const readFrame = useMemo(() => coalesced(() => {
     const at = spanId.current;
@@ -50,19 +48,19 @@ export function FrameView({ client, rootId }: DevtoolsViewProps): ReactElement {
       (err: Error) => setRead({ span: at, value: null, error: err.message }),
     );
   }), [client, rootId, spanId]);
-  usePoll(readFrame, POLL_MS, fps);
+  usePoll(readFrame, REREAD_MS, fps);
   const current = read?.span === span.id ? read : null;
   const frame = current?.value ?? null;
 
   const setFps = (on: boolean): void => {
-    client.request(rootId, { type: 'set-overlays', overlays: { fps: on } }).then(state.refresh, state.refresh);
+    setOverlays(on ? [...overlays, 'fps'] : overlays.filter((flag) => flag !== 'fps'));
   };
 
   if (state.error) return <p className={s.note}>{state.error}</p>;
 
   return (
     <div className={s.frame}>
-      <Switch isSelected={fps} onChange={setFps} disabled={!state.data}>fps overlay</Switch>
+      <Switch isSelected={overlays.includes('fps')} onChange={setFps} disabled={!state.data}>fps overlay</Switch>
       {!fps ? (
         <p className={s.note}>The canvas measures its paints only while the fps overlay is on.</p>
       ) : isFrameStats(frame) ? (

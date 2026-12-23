@@ -35,6 +35,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8ae91537ceade8d22f17bf42201d4db12559feae",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31275430000000004,
+   "minutes": 1.3872666666666666,
+   "at": "2026-12-23T01:22:19.725Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3354374,
+   "minutes": 1.4338,
+   "at": "2026-12-23T01:23:50.758Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3100879,
+   "minutes": 1.3972499999999999,
+   "at": "2026-12-23T01:25:19.165Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.30100340000000003,
+   "minutes": 1.3038333333333332,
+   "at": "2026-12-23T01:26:41.869Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3373156,
+   "minutes": 1.7164333333333333,
+   "at": "2026-12-23T01:28:25.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -73,7 +128,360 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Pasting a connector can restore stored line jumps while the destination has them turned off",
+   "where": "packages/diagram/src/hops/install.ts:114 (installHops, pass)",
+   "severity": "medium",
+   "scenario": "Copy a crossing pair with stored hops into a document with the hop pass installed and line jumps off, at positions that preserve its routes. The paste changes nodes without changing the document setting. The pass checks only previously deferred IDs, leaving the pasted hops to draw. The new connectors should follow the destination setting.",
+   "fix": [
+    "packages/diagram/src/hops/install.ts"
+   ],
+   "size": "function",
+   "cause": "Off-state clearing tracks setting changes and previously locked writes but misses incoming connector data.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Removing a locked connector can leave its deferred ID in the hop pass indefinitely",
+   "where": "packages/diagram/src/hops/install.ts:145 (installHops, pass)",
+   "severity": "low",
+   "scenario": "Turn on line jumps with locked connectors, then unlock and remove a deferred connector in the same edit. Its ID is absent from render order, so the incremental recompute never emits an entry for it and write never deletes it from stale. Repeating this retains deleted IDs and scans them on each edit with jumps on.",
+   "fix": [
+    "packages/diagram/src/hops/install.ts"
+   ],
+   "size": "function",
+   "cause": "Deferred IDs are retired only through entries in the computed hop map.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A single hop can draw on two legs of a narrow hairpin",
+   "where": "packages/diagram/src/hops/draw.ts:58 (placedOn)",
+   "severity": "low",
+   "scenario": "Route a connector through (0,0), (100,0), (100,0.4), (0,0.4), with a lower connector crossing only the first leg at (50,0). The hop at (50,0) with radius 5 also fits the second leg and falls within its 0.5-unit tolerance. The drawing adds two arcs for the single crossing.",
+   "fix": [
+    "packages/diagram/src/hops/draw.ts",
+    "packages/diagram/src/hops/crossings.ts",
+    "packages/diagram/src/hops/types.ts"
+   ],
+   "size": "design",
+   "cause": "Every segment independently claims any nearby hop.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The incremental benchmark reports the upper middle sample as the median",
+   "where": "packages/diagram/src/hops/hops.bench.ts:25 (median)",
+   "severity": "low",
+   "scenario": "The commit benchmark measures ten edits. If the fifth and sixth sorted samples are 2 ms and 4 ms, it prints a median of 4 ms against the 3 ms budget. The median of the ten samples is 3 ms. The displayed dirty count uses the same calculation.",
+   "fix": [
+    "packages/diagram/src/hops/hops.bench.ts"
+   ],
+   "size": "line",
+   "cause": "Even sample counts use a single upper middle index.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Undo can lose the deferred hop clear for a locked connector",
+   "where": "packages/diagram/src/hops/install.ts:173 (installHops, scene subscription)",
+   "severity": "medium",
+   "scenario": "Enable jumps, lock the hopping connector, turn jumps off, then unlock the connector. That unlock clears its stored hop and removes its deferred ID. Undo the unlock, restoring the lock and the stored hop, then unlock again as a new edit. The subscription invalidates held routes but never restores the deferred ID, so the off-state pass leaves the restored hop visible after the second unlock.",
+   "fix": [
+    "packages/diagram/src/hops/install.ts"
+   ],
+   "size": "function",
+   "cause": "Deferred writes survive history replay as mutable pass state without reconciliation.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Replacing a connector's data can erase its hops without changing its route, and they are not restored",
+   "where": "packages/diagram/src/hops/install.ts:128 (installHops, pass)",
+   "severity": "medium",
+   "scenario": "With jumps enabled and a stored hop on a horizontal connector, replace its diagram data to choose the orthogonal router while keeping the same endpoints and omitting derived hops. The routes have identical points, so the candidate is skipped and the connector goes straight through the crossing until a later edit recomputes it.",
+   "fix": [
+    "packages/diagram/src/hops/install.ts"
+   ],
+   "size": "function",
+   "cause": "Route equality skips validation of stored derived data.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Nested specs can put the jump on the connector drawn underneath instead of the one on top",
+   "where": "packages/diagram/src/hops/specHops.ts:38 (createSpecHops)",
+   "severity": "medium",
+   "scenario": "In DiagramView on the main layer, list a group, then a root connector A, then the group's connector B, with the two routes crossing. Scene render order visits the group's B before the root A, while the spec step ranks A before B and adds a jump to B. The jump belongs on A under the diagram's render-order rule.",
+   "fix": [
+    "packages/diagram/src/hops/specHops.ts"
+   ],
+   "size": "design",
+   "cause": "Spec array order substitutes for tree preorder.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A scene with two registered edge routers can calculate hops off the rendered routes",
+   "where": "packages/diagram/src/hops/sceneEdges.ts:40 (edgePolylines)",
+   "severity": "medium",
+   "scenario": "Register two edgeDerivePath functions with different router implementations for the same route key and use both on a live diagram. A connector that detours around another in one registry entry can be treated as straight in the hop pass. Its phantom crossing then makes the other connector jump over empty space. No single HopsOptions router table can reproduce both rendered routes.",
+   "fix": [
+    "packages/diagram/src/hops/sceneEdges.ts"
+   ],
+   "size": "function",
+   "cause": "A scene-wide route resolver ignores the individual connector's registered path options.",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A crossing at a lower connector's bend can lose its hop",
+   "where": "packages/diagram/src/hops/crossings.ts:127 (edgeHops)",
+   "severity": "medium",
+   "scenario": "The lower connector runs through (0,-40), (0,0), (40,40), and the upper connector travels horizontally from (-40,0) to (40,0). The lower route passes from one side of the upper route to the other with ample clearance, but both segment tests reject their shared vertex. The upper connector should hop once at (0,0).",
+   "size": "function",
+   "cause": "segment endpoints treated as connector endpoints",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reinstalling with jumps enabled can preserve missing or outdated hops",
+   "where": "packages/diagram/src/hops/install.ts:163 (installHops)",
+   "severity": "medium",
+   "scenario": "Enable jumps, unmount the component that installs useHops, and move the lower connector away while the scene is still in use. Remount and make an unrelated edit. The upper connector still bows over empty space because the install records the new routes as if it had already computed hops for them. The first edit should reconcile the data without requiring an immediate write at install time.",
+   "size": "function",
+   "cause": "cache is initialized from routes with no corresponding hop calculation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Spec hops ignore the composition used to place nested endpoints",
+   "where": "packages/diagram/src/hops/specHops.ts:21 (createSpecHops)",
+   "severity": "medium",
+   "scenario": "Build specs with diagramScene's composition option for a scene with translation-only child frames, and put a connector endpoint inside a rotated cluster. Run createSpecHops before loading the specs into that scene. The hop pass rotates the child's location with the default rigid composition, while the scene only translates it. A real crossing can therefore be missed, or a hop can be stored at a point the drawn connector never visits.",
+   "size": "design",
+   "cause": "spec world poses always use the default composition",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The spec hop pass ignores an edge's custom router, so hops are computed off the route actually drawn",
+   "where": "packages/diagram/src/hops/specHops.ts:19 (createSpecHops)",
+   "severity": "medium",
+   "scenario": "Give a DiagramView edge a derivePath made by edgeDerivePath with a custom named router that bends the edge across another connector while the direct route misses it. The scene draws the custom route, but the spec pass uses its default router table and falls back to straight, so the crossing has no jump.",
+   "size": "function",
+   "cause": "default route options are reused for every spec",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Departing or reordered children can leave jumps on an obsolete route",
+   "where": "packages/diagram/src/hops/sceneEdges.ts:61 (movesWith)",
+   "severity": "medium",
+   "scenario": "Attach a connector to a group whose pose derives from the first child, as in the hop follower's container fixture. Reparent that first child out of the group while a second child remains at a different position → the connector reroutes to the second child's pose, but the pass checks only the group's current children, so neither the connector's cached route nor jumps on neighboring connectors are refreshed. Reordering the two children in place also changes the first child, but that edit only supplies a reordered ID.",
+   "fix": [
+    "packages/diagram/src/hops/install.ts",
+    "packages/diagram/src/editSummary.ts",
+    "packages/core/src/core/scene/editPass.ts"
+   ],
+   "size": "design",
+   "cause": "route invalidation lacks former parent and child order changes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An untracked switch-off of jumps leaves stored jumps in place even after the next tracked edit",
+   "where": "packages/diagram/src/hops/install.ts:114 (pass)",
+   "severity": "medium",
+   "scenario": "Turn jumps on for crossing unlocked connectors, then clear the document key inside scene.untracked, for example when applying a host update without creating a history entry. The next tracked edit sees the setting off but has no key change in its summary and no deferred IDs. It leaves old jumps visible even when moving only the lower connector away from the crossing.",
+   "size": "function",
+   "cause": "the off branch requires a tracked key change to clear ordinary stored hops",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
- "lines": 797
+ "lines": 797,
+ "reviewAt": "a73b5addfe55cc7a7d87e5bea7158cbb1f6ea6a9",
+ "fixMoves": [
+  {
+   "run": 612,
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "to": "a73b5addfe55cc7a7d87e5bea7158cbb1f6ea6a9",
+   "kept": 0.998
+  }
+ ]
 }

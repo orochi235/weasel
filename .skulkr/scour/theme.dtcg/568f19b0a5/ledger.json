@@ -29,7 +29,9 @@
   "packages/theme/src/generated/manifest.ts",
   "packages/theme/src/generated/themes.ts",
   "packages/theme/src/generated/tokens.css",
-  "packages/theme/src/hooks.ts"
+  "packages/theme/src/highlight.module.css",
+  "packages/theme/src/hooks.ts",
+  "packages/theme/src/hooks/canvas.ts"
  ],
  "occasions": [
   {
@@ -140,6 +142,73 @@
    "minutes": 2.5330666666666666,
    "at": "2026-11-29T18:07:49.610Z",
    "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.15578019999999998,
+   "minutes": 0.04671666666666666,
+   "at": "2026-12-23T01:14:22.311Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 0
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.44839290000000004,
+   "minutes": 1.47825,
+   "at": "2026-12-23T01:15:57.541Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.42071630000000004,
+   "minutes": 1.3997333333333335,
+   "at": "2026-12-23T01:17:28.714Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.48593279999999994,
+   "minutes": 2.1925,
+   "at": "2026-12-23T01:19:43.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3878459,
+   "minutes": 1.3847666666666667,
+   "at": "2026-12-23T01:21:07.851Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5360590000000001,
+   "minutes": 2.0395333333333334,
+   "at": "2026-12-23T01:23:19.045Z",
+   "matcher": "claude-opus-5-6",
    "findings": 9
   }
  ],
@@ -864,20 +933,33 @@
    "id": "D30",
    "claim": "A tint list holding { ref: 'tint' } refers to itself, and tintSource and tintCss recurse without bound",
    "where": "packages/theme/src/colorSource.ts:63 (tintSource), :94 (tintCss)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "`tints: [{ ref: 'tint', index: 1 }]`. `colorSourceLiteral({ref:'tint'})` → `tintSource` returns that same ref → `resolvePaletteColor` resolves it → `tintSource` again, until the stack overflows. `tintCss` guards `item.ref !== TINT_REF`, but its fallback `literalCss(source)` enters the same loop. The fix should return null for a tint item that names the tint list.",
-   "size": "line",
+   "size": "function",
    "cause": "no self-reference guard",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 10,
    "sightings": [
-    10
+    10,
+    12,
+    14,
+    15,
+    16
    ],
    "sources": {
     "claude": [
      10
+    ],
+    "codex": [
+     12,
+     14,
+     15,
+     16
     ]
-   }
+   },
+   "fix": [
+    "packages/theme/src/colorSource.ts"
+   ]
   },
   {
    "id": "D31",
@@ -901,6 +983,10 @@
     "sightings": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D26"
    }
   },
   {
@@ -924,6 +1010,10 @@
     "sightings": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D27"
    }
   },
   {
@@ -947,6 +1037,10 @@
     "sightings": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D28"
    }
   },
   {
@@ -975,6 +1069,10 @@
      11,
      14
     ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D29"
    }
   },
   {
@@ -998,6 +1096,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D30"
    }
   },
   {
@@ -1024,6 +1126,10 @@
      6,
      13
     ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D31"
    }
   },
   {
@@ -1046,6 +1152,396 @@
     "id": "D9",
     "sightings": [
      7
+    ]
+   },
+   "movedTo": {
+    "area": "theme.prefs",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Axis names differing only by case overwrite each other's DOM attributes",
+   "where": "packages/theme/src/axes.ts:35 (axisNameProblem)",
+   "severity": "medium",
+   "scenario": "Declare an axis named Theme. It passes validation but applyTheme's data-wzl-Theme assignment lowercases the attribute on HTML elements and overwrites data-wzl-theme with the axis value. The rule cannot match both values.",
+   "fix": [
+    "packages/theme/src/applyTheme.ts",
+    "packages/theme/src/axes.ts"
+   ],
+   "size": "design",
+   "cause": "case-sensitive validation of HTML attribute names",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A primitive fallback vanishes in inherited modes",
+   "where": "packages/theme/src/fromDtcg.ts:107 (tokenIn)",
+   "severity": "medium",
+   "scenario": "Import a document extending Weasel with a primitive fg and an override for light only. Dark is inherited and remains selectable, but the importer only builds the light branch. In dark the inherited Weasel fg wins instead of the document's primitive fg.",
+   "size": "function",
+   "cause": "mode branches use document keys instead of merged axis values",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/theme/src/fromDtcg.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "CSS variable expansion rejects valid uppercase VAR functions",
+   "where": "packages/theme/src/boxShadow.ts:53 (expandVars)",
+   "severity": "low",
+   "scenario": "Author a bevel shadow as 0 1px VAR(--wzl-shadow). CSS substitutes the custom property, while the canvas expansion leaves the function untouched and the shadow parser passes it on as a color.",
+   "size": "function",
+   "cause": "case-sensitive CSS function lookup",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/theme/src/boxShadow.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Quoted generic font names become CSS keywords when edited",
+   "where": "packages/theme/src/dtcg/value.ts:53 (readFontStack)",
+   "severity": "low",
+   "scenario": "Parse a stack written as \"serif\", sans-serif, where the first item is a named family. The parser strips the quotes and serialization emits serif, sans-serif, changing the first item to the generic family.",
+   "size": "function",
+   "cause": "quoted family identity discarded",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/theme/src/dtcg/value.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Applying a theme before mounting into a shadow root leaves it unstyled",
+   "where": "packages/theme/src/applyTheme.ts:125 (applyTheme)",
+   "severity": "medium",
+   "scenario": "Create a detached element, apply its theme, then append it inside a shadow root. The attributes travel with the element but the rule remains in the owner document's sheet, which cannot match inside the shadow root.",
+   "fix": [
+    "packages/theme/src/themeSheet.ts",
+    "packages/theme/src/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "style root captured only at application",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "CSS color callbacks can see a different answer from literal color callbacks",
+   "where": "packages/theme/src/colorSource.ts:122 (namedThemeRef)",
+   "severity": "medium",
+   "scenario": "A palette entry brand uses a callback that reads resolve({ ref: 'brand' }) and falls back to another color when the read returns null. Literal resolution detects the active brand reference and returns null for the read. CSS resolution first calls the callback with a fresh resolver, allowing the inner invocation to compute a brand value and the outer invocation to observe it. A callback that can throw or do extra work on that branch will do so only on the CSS path.",
+   "fix": [
+    "packages/paint/src/palette.ts"
+   ],
+   "size": "design",
+   "cause": "speculative reference walk uses a fresh recursion context",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Light mode highlight text has poor contrast against its fill",
+   "where": "packages/theme/src/highlight.module.css:13 (highlight)",
+   "severity": "medium",
+   "scenario": "In light Weasel mode, a highlighted table or list item paints near-white #f5f5f6 text over bright teal #3ee1cb. The colors give roughly 1.5:1 contrast, making the emphasized label difficult to read.",
+   "size": "design",
+   "cause": "inverted foreground pairs with a fill that stays bright",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "DTCG aliases can silently resolve through the wrong group",
+   "where": "packages/theme/src/dtcg/resolve.ts:15 (refTarget)",
+   "severity": "low",
+   "scenario": "Import a color token named gap only in the dimension group as a 4px dimension, and use {color.gap} as a color token's value. The missing color path resolves to 4px, which drops the color at use, instead of reporting the missing alias target.",
+   "fix": [
+    "packages/theme/src/dtcg/flatten.ts",
+    "packages/theme/src/fromDtcg.ts"
+   ],
+   "size": "design",
+   "cause": "qualified aliases discard their group before lookup",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Color references drop valid theme colors written with var()",
+   "where": "packages/theme/src/colorSource.ts:54 (tokenLiteral)",
+   "severity": "medium",
+   "scenario": "Pin a color token badge to var(--wzl-accent) and use { ref: 'badge' } in a tint list. The browser can render the token, but colorSourceLiteral cannot parse the unexpanded var(), and colorSourceCss also refuses to emit var(--wzl-badge) because it uses the same literal check.",
+   "size": "function",
+   "cause": "raw custom property references reach the literal parser",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A var() fallback that refers to an invalid custom property never reaches its own fallback color",
+   "where": "packages/theme/src/boxShadow.ts:62 (expandVars)",
+   "severity": "medium",
+   "scenario": "Render a shadow with var(--wzl-custom-shadow, #000) after pinning custom-shadow to var(--wzl-missing). CSS uses #000 because the referenced property is invalid at computed-value time. The canvas expansion throws when it reaches the missing inner property.",
+   "size": "function",
+   "cause": "fallback is selected only for an absent key",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "DTCG imports accept a non-string token type",
+   "where": "packages/theme/src/dtcg/flatten.ts:44 (flattenTokens)",
+   "severity": "low",
+   "scenario": "Pass a document with a group declaring $type: 1 and a string $value for its token. The document shape accepts the group and flattenTokens returns a RawToken with a numeric type. Runtime serialization silently treats it as an unknown type and a later export groups it under \"1\" with numeric metadata.",
+   "size": "line",
+   "cause": "truthiness check in place of type validation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "fromDtcg drops a declared mode that holds only primitive tokens",
+   "where": "packages/theme/src/fromDtcg.ts:118 (fromDtcg)",
+   "severity": "medium",
+   "scenario": "Import a standalone document with `extends: null`, constant primitives, and `com.weasel.axes` declaring light and dark with schemes. With no mode groups, the importer drops the mode axis. An app cannot select light or get its color scheme despite the axis declaration.",
+   "fix": [
+    "packages/theme/src/fromDtcg.ts"
+   ],
+   "size": "function",
+   "cause": "declared mode values are reconstructed solely from mode group keys",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Alpha aliases of currentColor-based tokens fail to resolve on canvas",
+   "where": "packages/theme/src/currentColor.ts:21 (resolveCurrentColor)",
+   "severity": "medium",
+   "scenario": "A custom theme adds a color alias of the built-in fg-muted token with alpha 0.5. The resolved value is a color-mix around the existing relative rgb(from currentColor ...) color. CSS can evaluate the combination, but colorSourceLiteral returns null after resolveCurrentColor rejects the nested form.",
+   "fix": [
+    "packages/theme/src/currentColor.ts"
+   ],
+   "size": "function",
+   "cause": "resolution only recognizes currentColor when it appears in one top-level wrapper",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A tint item with a wrapping index cannot round-trip through DTCG",
+   "where": "packages/theme/src/colorListItems.ts:51 (isSerializableItem)",
+   "severity": "medium",
+   "scenario": "A theme tint list contains a ref to `tint` at index -1 and ends in a literal color. The runtime wraps -1 to the last tint, and toDtcg exports that ref. Importing the exported document rejects the index despite the documented wrapping behavior.",
+   "fix": [
+    "packages/theme/src/colorListItems.ts"
+   ],
+   "size": "line",
+   "cause": "serializable ref validation uses a nonnegative index rule for the wrapping tint ref",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "ScaleDef typechecks scale definitions that do not have exactly one sizing rule",
+   "where": "packages/theme/src/definition.ts:61 (ScaleDef)",
+   "severity": "low",
+   "scenario": "While switching a scale from linear to geometric, an author adds `ratio: 1.2` and leaves `step: 2`. The definition type accepts both and derivation reaches the exact-one check in the scale generator. The declared type also accepts a scale with neither rule.",
+   "fix": [
+    "packages/theme/src/definition.ts"
+   ],
+   "size": "design",
+   "cause": "independent optional properties model mutually exclusive rules",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Blending Weasel modes snaps muted text opacity at the midpoint instead of interpolating it",
+   "where": "packages/theme/src/blendTheme.ts:37 (blendColors)",
+   "severity": "medium",
+   "scenario": "Blend the built-in theme with equal dark and light weights. Its fg-muted values are relative currentColor colors at alpha 0.70 and 0.78. The paint parser rejects both, so the result uses alpha 0.70 under dark-first weights and snaps to 0.78 as light takes the lead. These two compatible relative colors should interpolate their alpha while continuing to follow the local foreground.",
+   "size": "function",
+   "cause": "relative color tokens fall through to discrete blending",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -1099,11 +1595,38 @@
    "after": 10,
    "from": "884994ed93b6599345a342c882095dec1ea60d70",
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 16,
+   "from": "84ed126121d5c493c262a385270aed63a32c7d0d",
+   "to": "84ed126121d5c493c262a385270aed63a32c7d0d",
+   "changed": false
   }
  ],
- "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
+ "reviewAt": "84ed126121d5c493c262a385270aed63a32c7d0d",
  "spotTried": [
   "D7"
  ],
- "firstArea": "theme.part1"
+ "firstArea": "theme.part1",
+ "fixMoves": [
+  {
+   "run": 720,
+   "after": 10,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "4474f880cbc440c1fc14cd0eeb4ff5ea67015f07",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "4474f880cbc440c1fc14cd0eeb4ff5ea67015f07",
+   "to": "84ed126121d5c493c262a385270aed63a32c7d0d",
+   "kept": 0.898,
+   "gained": 2
+  }
+ ]
 }

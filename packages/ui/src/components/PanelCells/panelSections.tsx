@@ -138,7 +138,7 @@ function headingRow(section: PanelSection, scope: PanelCellScope): PanelRow | un
 }
 
 /** A row with its controls, or a nested section as drawn: `undefined` where it draws nothing. */
-type Part = { row: PanelRow; controls: RenderedCell[] } | { drawn: DrawnSection | undefined };
+type Part = { row: PanelRow; controls: RenderedCell[] } | { section: PanelSection; drawn: DrawnSection | undefined };
 
 const partDraws = (part: Part): boolean => ('drawn' in part ? part.drawn !== undefined : part.controls.length > 0);
 const partHidden = (part: Part): boolean => ('drawn' in part ? part.drawn?.allHidden === true : part.controls.every((cell) => cell.hidden));
@@ -154,7 +154,7 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   // whole row / section when nothing survives. PrefsForm precedent.
   const partsOf = (hushed: boolean): Part[] => section.items
     .filter((item) => item !== lifted)
-    .map((item) => isPanelSection(item) ? { drawn: drawSection(item, scope, marks, depth + 1, hushed) } : { row: item, controls: rowCells(item, scope) });
+    .map((item) => isPanelSection(item) ? { section: item, drawn: drawSection(item, scope, marks, depth + 1, hushed) } : { row: item, controls: rowCells(item, scope) });
   let parts = partsOf(hush);
   const only = lifted?.leaves[0];
   const headControl = only && rowCells({ label: section.name, leaves: [{ ...only, leaf: { ...only.leaf, name: section.name } }] }, scope)[0];
@@ -179,9 +179,9 @@ function rowsSection(section: PanelSection, scope: PanelCellScope, marks: PanelM
   );
   const control = lead || reset ? <>{lead}{reset}</> : undefined;
   const drawnRows = placed(parts.map((part) => {
-    if ('drawn' in part) return part.drawn;
+    if ('drawn' in part) return part.drawn ?? undrawn(part.section);
     const { row, controls } = part;
-    if (controls.length === 0) return undefined;
+    if (controls.length === 0) return undrawn();
     const node = row.leaves.length === 1 && controls[0].block
       ? blockRow(row, controls[0], section.name === '', rowMarks, marked(controls), scope)
       : labeledRow(row, controls, rowMarks, marked(controls), scope);
@@ -223,13 +223,21 @@ interface DrawnRow {
   section?: undefined;
 }
 
-const drawsSomething = (item: DrawnSection | DrawnRow | undefined): item is DrawnSection | DrawnRow => item !== undefined;
+/** A row or a section that draws nothing, kept in its place for a run of tabs to start at. */
+interface Undrawn {
+  undrawn: true;
+  section: PanelSection | undefined;
+}
+
+const undrawn = (section?: PanelSection): Undrawn => ({ undrawn: true, section });
+
+const drawsSomething = (item: DrawnSection | DrawnRow | Undrawn): item is DrawnSection | DrawnRow => !('undrawn' in item);
 
 /**
  * Rows and sections in order, `depth` sections deep, each section `selected` can name carrying its key: a run of
  * `tab` sections as one strip, a `panel` in a box, the rest under their headings. What draws nothing is left out.
  */
-function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks: PanelMarks, depth: number): ReactNode[] {
+function placed(items: ReadonlyArray<DrawnSection | DrawnRow | Undrawn>, marks: PanelMarks, depth: number): ReactNode[] {
   const { lead, asked } = marks;
   const out: ReactNode[] = [];
   for (const step of prefTabRuns(items, (drawn) => drawn.section?.as === 'tab', drawsSomething)) {
@@ -244,7 +252,7 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks
         const shown = hidden ? <><HiddenBadge lead />{content}</> : content;
         return { id: at.key, name: at.name, content: shown, holds: sectionHolds(at, by), attrs, panelAttrs, disabled: off };
       });
-      out.push(<PanelTabs key={`tabs:${run[0]!.id}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
+      out.push(<PanelTabs key={`tabs:${step.first.section!.key}`} className={depth === 0 ? s.section : undefined} tabs={run} lead={lead} />);
       continue;
     }
     if (step.item.section === undefined) {
@@ -283,5 +291,5 @@ function placed(items: ReadonlyArray<DrawnSection | DrawnRow | undefined>, marks
 
 /** Every section of a panel that has something to draw, in order. */
 export function panelSections(sections: readonly PanelSection[], scope: PanelCellScope, marks: PanelMarks): ReactNode[] {
-  return placed(sections.map((section) => drawSection(section, scope, marks, 0)), marks, 0);
+  return placed(sections.map((section) => drawSection(section, scope, marks, 0) ?? undrawn(section)), marks, 0);
 }

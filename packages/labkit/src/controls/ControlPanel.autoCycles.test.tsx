@@ -37,6 +37,21 @@ describe('<ControlPanel> withholding what would close a resolver cycle', () => {
     expect(screen.queryByRole('button', { name: 'Pin B' })).toBeNull();
   });
 
+  it('resolves a schema handed after mount with what it starts auto, not what the last one did', () => {
+    const own = (label: string) => f.number(1).label(label).initial(AUTO);
+    const apart = f.schema({ a: own('A').auto(() => 1), b: own('B').auto(() => 2) });
+    const crossed = f.schema({
+      a: own('A').auto((c) => (c.b as number) + 1),
+      b: f
+        .number(5)
+        .label('B')
+        .auto((c) => (c.a as number) + 1),
+    });
+    const { rerender } = render(<Panel schema={apart} start={{ a: 1, b: 5 }} />);
+    rerender(<Panel schema={crossed} start={{ a: 1, b: 5 }} />);
+    expect(screen.getByRole('spinbutton', { name: 'A' })).toHaveValue('6');
+  });
+
   it("withholds a row's reset where resetting it would close a cycle", () => {
     const schema = f.schema({
       a: f

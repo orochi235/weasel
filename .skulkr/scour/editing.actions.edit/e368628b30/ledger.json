@@ -41,6 +41,61 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "715578b34c78ab2674f9d07578e2061260c1bc47",
    "findings": 1
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.49895510000000004,
+   "minutes": 2.2434833333333333,
+   "at": "2026-12-23T01:22:41.904Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4432058,
+   "minutes": 1.6807333333333334,
+   "at": "2026-12-23T01:24:26.284Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35375120000000004,
+   "minutes": 1.31575,
+   "at": "2026-12-23T01:25:46.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.38069949999999997,
+   "minutes": 1.4440833333333334,
+   "at": "2026-12-23T01:27:15.387Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.461812,
+   "minutes": 1.92765,
+   "at": "2026-12-23T01:29:11.908Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -80,7 +135,377 @@
      2
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Paint commit can skip a child that stopped inheriting during the gesture",
+   "where": "packages/editing/src/actions/edit/createPaintAction.ts:185 (createPaintAction onEnd)",
+   "severity": "medium",
+   "scenario": "Start Set Fill on a red group and its inheriting child. During the gesture another edit gives the child an explicit yellow fill. Commit blue. The parent turns blue but the child stays yellow because the start-time inheritance link still suppresses the child's write. Both current targets should turn blue.",
+   "size": "function",
+   "cause": "rebase refreshes paint but retains stale inheritance edges",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/edit/createPaintAction.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Painting an inherited unpainted stroke discards its authored width and dash",
+   "where": "packages/editing/src/actions/edit/paintInheritance.ts:20 (paintBaseOf)",
+   "severity": "medium",
+   "scenario": "A group has a stroke record with width 8 and dash settings but no paint, and its child inherits stroke. Set Stroke on the child alone. The inherited rendering value is null, so the child gets a new width-1 stroke without the dash settings, although Set Stroke preserves those attributes when adding paint.",
+   "size": "function",
+   "cause": "uses resolved drawn paint as the authored edit base",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Ungrouping two nested groups moves the inner members above unrelated siblings",
+   "where": "packages/editing/src/actions/edit/group.ts:201 (ungroupOps)",
+   "severity": "medium",
+   "scenario": "The root order is Outer, Cover, and Outer contains Inner, which contains a mark overlapping Cover. Select both groups using deep selection and ungroup. The mark lands after Cover and paints over it. Inner is absent from the root sibling list used to compute its destination, so its members append instead of replacing Outer at its original stacking position.",
+   "size": "function",
+   "cause": "destination anchor is taken from the dissolved inner group",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Ungrouping removes the appearance of children that inherit the group's paint",
+   "where": "packages/editing/src/actions/edit/group.ts:206 (ungroupOps)",
+   "severity": "medium",
+   "scenario": "A red group at the root contains a mark with `fill: 'inherit'`. Ungroup it. The mark keeps its pose but goes from red to unfilled because it still requests inherited paint after its only paint source is removed.",
+   "size": "function",
+   "cause": "reparent preserves pose but drops the inherited paint source",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/edit/group.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Grouping inheriting members under a new default group makes their paint disappear",
+   "where": "packages/editing/src/actions/edit/group.ts:107 (groupAction run)",
+   "severity": "medium",
+   "scenario": "Enter a red group, select its two marks with `fill: 'inherit'`, and group them on a canvas with the default group data. Both marks lose their red fill. The new intermediate group's missing fill terminates inheritance, so it needs to preserve the paint the existing container supplied.",
+   "size": "function",
+   "cause": "the default inserted container interrupts the inheritance chain",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/edit/group.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A paint gesture attempts to write targets that became locked after it started",
+   "where": "packages/editing/src/actions/edit/createPaintAction.ts:185 (createPaintAction onEnd)",
+   "severity": "medium",
+   "scenario": "Start a color edit and lock the target through the scene API before committing the edit. The commit still submits setData, which the standard scene mutation refuses. A custom applyOps hook also receives the forbidden write. The commit should recheck the lock before sending operations.",
+   "size": "line",
+   "cause": "target lock check runs only at start",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Duplicate offsets the copy's pose while leaving its stored path at the source",
+   "where": "packages/editing/src/actions/edit/duplicate.ts:51 (copySelection)",
+   "severity": "medium",
+   "scenario": "Duplicate a path on a canvas using PATH_GEOMETRY_PROJECTION, as WeaselDraw does. A drag or nudge applies the translation to both the pose and the frame-space data.path. Duplicate changes the copy's pose but copyOps retains the source data, so the copy's stored anchors no longer agree with its offset pose.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/copySubtree.ts",
+    "packages/editing/src/actions/transformAgain/action.ts"
+   ],
+   "size": "design",
+   "cause": "copy callback only translates the pose and omits geometry projection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Duplicate and nudge use different leaders for the same 3D selection",
+   "where": "packages/editing/src/actions/edit/duplicate.ts:54 (copySelection)",
+   "severity": "low",
+   "scenario": "Select two 3D objects at different projected depths, selecting the frontmost-in-paint-order object first. A nudge uses that first operand's camera-plane translation. Duplicate takes its lead from copyOps, which visits roots back to front, so the same requested screen delta resolves to the other object's world translation. The copy offset should follow the same leader as a move, as the action's comment promises, while inserts can still follow paint order.",
+   "size": "function",
+   "cause": "paint-ordered insertion also chooses the motion leader",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Select All leaves an out-of-scope selection when the current view has no selectable nodes",
+   "where": "packages/editing/src/actions/edit/selectAll.ts:41 (selectAllAction run)",
+   "severity": "medium",
+   "scenario": "Select artwork in one canvas view, then invoke Select All in a sibling view over the same shared selection where the selected artwork's layer is excluded and no other layer has eligible nodes. The computed replacement is empty, but the command leaves the other view's artwork selected. A subsequent Delete can still act on that stale selection.",
+   "size": "line",
+   "cause": "empty replacement is discarded",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Select All can select a group whose deletion removes hidden artwork",
+   "where": "packages/editing/src/actions/edit/selectAll.ts:37 (selectAllAction)",
+   "severity": "medium",
+   "scenario": "Hide an unlocked mark inside a group that also holds a visible mark, leave the group, then press Cmd+A and Delete. Select All checks the group's visibility and selects it. Delete removes its whole subtree, including the hidden mark Select All promises to protect.",
+   "fix": [
+    "packages/editing/src/actions/edit/selectAll.ts"
+   ],
+   "size": "design",
+   "cause": "selection visibility check ignores descendants that deletion reaches",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Paint previews mask concurrent edits to other data fields",
+   "where": "packages/editing/src/actions/edit/createPaintAction.ts:110 (refreshPreviews)",
+   "severity": "medium",
+   "scenario": "Start a fill-opacity drag on a mark with a black stroke, then change its stroke to red through the scene while the drag is still open. Subsequent preview frames still supply the full start snapshot with the black stroke, replacing the mark's live data. The red stroke only appears when the preview ends, even though the fill action owns only the fill.",
+   "fix": [
+    "packages/editing/src/actions/edit/createPaintAction.ts"
+   ],
+   "size": "function",
+   "cause": "full start data reused for preview frames",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Duplicate is enabled when the scene forbids inserting the copies",
+   "where": "packages/editing/src/actions/edit/duplicate.ts:113 (duplicateAction)",
+   "severity": "medium",
+   "scenario": "Select a mark, then lock its layer while it is still selected. Duplicate stays enabled because the selection contains content, but it inserts the copy on that same locked layer and the scene refuses the insert. A child kept selected under a newly locked parent hits the same mismatch.",
+   "fix": [
+    "packages/editing/src/actions/edit/duplicate.ts"
+   ],
+   "size": "function",
+   "cause": "enablement omits insertion locks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An open paint gesture can write to a replacement node with the same ID",
+   "where": "packages/editing/src/actions/edit/createPaintAction.ts:121 (rebase)",
+   "severity": "medium",
+   "scenario": "Start dragging a fill control for a mark, then remove the mark and insert a replacement with the same document ID before releasing the control. The commit reads the replacement by ID and applies the old gesture to it. The gesture should edit the node it started on, so replacing that node should invalidate that target.",
+   "fix": [
+    "packages/editing/src/actions/edit/createPaintAction.ts"
+   ],
+   "size": "function",
+   "cause": "target tracking uses IDs without scene incarnations",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Painting three selected generations breaks the innermost node's inheritance",
+   "where": "packages/editing/src/actions/edit/createPaintAction.ts:102 (writeFor)",
+   "severity": "medium",
+   "scenario": "Target a red group, its subgroup with fill set to inherit, and an inheriting mark in that subgroup using setFill's explicit ids and blue. The subgroup skips its write because the outer group's pending blue matches. The mark interprets that skipped write as the subgroup keeping its old red, so it stores explicit blue. A later change to the outer group's fill no longer reaches the mark.",
+   "size": "function",
+   "cause": "skipped write conflated with unchanged effective paint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Duplicating a derived mark alone leaves its copy over the original",
+   "where": "packages/editing/src/actions/edit/duplicate.ts:56 (copySelection)",
+   "severity": "medium",
+   "scenario": "Duplicate only a mark with the pose derivation used by the link in packages/editing/src/integration/interactions/actions/pageStructure.test.ts, whose derivePose returns its dependency's pose. Duplicate translates the copy's authored pose, but copyOps retains the link to the uncopied source. Reading the copy's effective pose returns the source pose again, so the requested offset vanishes.",
+   "size": "design",
+   "cause": "offset applied to a pose overridden by derivation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
- "lines": 1264
+ "lines": 1264,
+ "reviewAt": "a73b5addfe55cc7a7d87e5bea7158cbb1f6ea6a9",
+ "fixMoves": [
+  {
+   "run": 631,
+   "after": 2,
+   "from": "e368628b3040756c18b348d5f430643e730b71cb",
+   "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 2,
+   "from": "7679f7352df27d24c16415943ad347501e8825df",
+   "to": "a73b5addfe55cc7a7d87e5bea7158cbb1f6ea6a9",
+   "kept": 0.937
+  }
+ ]
 }

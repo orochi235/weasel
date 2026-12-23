@@ -125,6 +125,18 @@ describe('applyTheme', () => {
     expect(el.getAttribute('style')).toBeNull();
   });
 
+  it('moves its rule to a shadow root the element was mounted into, when applied again there', () => {
+    const el = document.createElement('div');
+    applyTheme(el, weaselTheme, { mode: 'light' });
+    expect(readSheetText()).toContain('data-wzl-theme');
+    const root = document.createElement('div').attachShadow({ mode: 'open' });
+    root.appendChild(el);
+    applyTheme(el, weaselTheme, { mode: 'light' });
+    const inRoot = (root.adoptedStyleSheets ?? []).flatMap((s) => [...s.cssRules].map((r) => r.cssText)).join('\n') + (root.getElementById('wzl-themes')?.textContent ?? '');
+    expect(inRoot).toContain('data-wzl-theme');
+    expect(readSheetText()).not.toContain('data-wzl-theme');
+  });
+
   it('emits one rule block per (theme, mode) pair, not per call', () => {
     applyTheme(document.createElement('div'), weaselTheme, { mode: 'light' });
     applyTheme(document.createElement('div'), weaselTheme, { mode: 'light' });

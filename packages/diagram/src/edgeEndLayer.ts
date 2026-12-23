@@ -19,7 +19,7 @@ import {
   type RenderLayer,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter, edgeRouteOptionsOf, type ResolvedRoute, type RoutedEdge, type Router } from './edge';
+import { drawnEdgeRouter, type ResolvedRoute, type RoutedEdge, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import type { GraphNodeLike } from './graph';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
@@ -75,18 +75,8 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     ...(opts.read ? { read: opts.read } : {}),
     ...(opts.routers ? { routers: opts.routers } : {}),
   };
-  const derive = edgeRouter<TPose>(own);
   // An edge's own derivePath's options, under these, so a self-loop turns where its drawn path does.
-  const derives = new Map<object, ReturnType<typeof edgeRouter<TPose>>>();
-  const deriveFor = (derivePath: unknown): ReturnType<typeof edgeRouter<TPose>> => {
-    const pathOpts = edgeRouteOptionsOf<TPose>(derivePath);
-    if (pathOpts === null) return derive;
-    const known = derives.get(pathOpts);
-    if (known !== undefined) return known;
-    const routed = edgeRouter<TPose>({ ...pathOpts, ...own });
-    derives.set(pathOpts, routed);
-    return routed;
-  };
+  const routeOf = drawnEdgeRouter<TPose>(own, (recorded) => ({ ...recorded, ...own }));
   return function endsOf(edgeId: string): (EdgeEnds<TPose> & { route: RoutedEdge }) | null {
     const byId = new Map<string, ParticipantPose<TPose>>();
     for (const p of participants()) byId.set(p.node.id, p);
@@ -99,7 +89,7 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     const to = byId.get(deps[1]!);
     if (from === undefined || to === undefined) return null;
     const dep = (p: ParticipantPose<TPose>) => ({ node: p.node, pose: p.pose }) as unknown as DerivedDep<TPose>;
-    const route = deriveFor((edge.node as { derivePath?: unknown }).derivePath)(edge.node, [dep(from), dep(to)]);
+    const route = routeOf(edge.node, [dep(from), dep(to)]);
     const p = route?.points;
     if (route === null || p === undefined || p.length < 2) return null;
     return { edge, trait, from, to, points: { from: p[0]!, to: p[p.length - 1]! }, route };

@@ -1597,6 +1597,14 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-30 (my call, audit round 97): `flattenTokens` (so `fromDtcg`) throws on a nested group, naming it, and on any
   other non-token entry under a type group. Recursing was the alternative; the flat naming rule would name `color.gray.100`
   just `100`, a custom property nobody means.
+- 2026-12-23 (the fixer's call, scour fix 1195): `fromDtcg` throws on an alias `{group.name}` whose target the document
+  defines only under other groups, naming the token, the alias, and the real group. A group the target has in any mode or
+  override layer, or as its type in the base theme, is accepted, and a target only the base defines is not checked.
+  Ignoring the group, as a flat token name does, was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1195): `applyTheme` reads the style root when it is called, so an element
+  applied while detached and then mounted into a shadow root is unstyled until it is applied again, as its doc comment
+  now says. The platform gives no signal of the move. Warning on a detached element was the alternative, but applying
+  before mounting into the document works and is common.
 - 2026-11-21 (my call, audit round 64): `generateTokens` refuses a set of themes in which one theme or selection
   lacks a token another holds, naming each gap, because `themes.ts` types every selection as a record of every
   `TokenName`. Typing a selection as a partial record was the alternative; it would make every reader of `THEMES`
@@ -3889,6 +3897,10 @@ Calls the lanes made without a ruling:
   `data-wzl-*` attribute and that attribute's selector both carry unescaped; `defineTheme` and `fromDtcg` throw on
   another, and `derive` reports it. `fromDtcg` refuses `theme`, `variant`, and `__proto__` as `defineTheme` does.
   Escaping the name in the selector was the alternative, but `setAttribute` refuses a space whatever the selector does.
+- 2026-12-23 (the fixer's call, scour fix 1195): two axes whose names differ only by case are refused, a parent's and a
+  child's included, as is `Theme` or `Variant`, because HTML lowercases an attribute's name and each pair would share
+  one: `defineTheme`, `fromDtcg`, and `emitCss` (across every theme it writes) throw, and `derive` reports it. A single
+  axis may hold capitals. Lowercasing the names silently was the alternative.
 - 2026-11-20 (the fixer's call): a token's alpha is a number from 0 to 1. `fromDtcg` and `defineTheme` throw on
   another, `derive` reports one on a `ref` rule, and a hand-built theme's is held to that range wherever it is
   written, so `rgba()` and `color-mix()` agree. Clamping on read instead was the alternative.
@@ -4268,10 +4280,6 @@ Calls the lanes made without a ruling:
 - 2026-11-22 (the fixer's call): `configFromPrefs` (`f.prefs`) merges a group's `object` leaf with the dotted keys
   under it in either member order, and throws where a plain leaf and a branch, or two leaves, claim one path, rather
   than letting the later member replace the earlier.
-- 2026-11-22 (the fixer's call): a bare `AUTO` written at a group path (`setConfig('grid', AUTO)`) leaves the auto
-  set as it was when any leaf under the group is auto, rather than pinning those leaves; `applyConfigWrite` has no
-  schema to tell which of the group's leaves may be auto, so unpinning all of them was not an option, and throwing
-  was the alternative. A reset writes a record holding `AUTO` at each leaf.
 ## Audit round sixty-nine (2026-11-22): labkit.loupe
 
 - 2026-11-22 (my call, audit round 69): two loupes in one camera (`<CanvasStack>`, `<Stage>`) stay unsupported, since
@@ -5699,10 +5707,9 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 691 (2026-12-10): labkit, open questions
 
-- 2026-12-10 (the fixer's call): a bare `AUTO` written at a path whose held value is a record unpins nothing, read as a
-  group, so a leaf whose value is an object (a point `{ x, y }`) can no longer be made auto by a bare `AUTO`; passing
-  the resolved schema to `applyConfigWrite`, a published signature, was the alternative (labkit.config.auto D3,
-  050ec81cb4).
+- 2026-12-23 (the fixer's call, scour fix 1194): a canceled edit in a `ControlPanel` given its `auto` set writes the
+  stored value back through `draftConfig`, then `AUTO` there where the path was auto, so a trial's setting goes back as
+  the edit found it. Leaving an auto row pinned at the value it showed was the alternative.
 - 2026-12-21 (the fixer's call): routing's `keysOf` option supplies the keyboard window for dispatchers without a
   canvas. The lab passes its root so page shortcuts work in its own document (labkit.lab.page D6).
 - 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as
@@ -7042,3 +7049,19 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a required `UnitField` with no committed value is invalid even while it shows typed
   text, with the browser's own message for an empty field, so a `requestSubmit` from a shortcut is refused rather than
   submitting nothing. Submitting the typed text was the alternative; it may not read, or the caller may refuse it.
+
+## Audit scour fix 1196 (2026-12-23): paint, grouping, Duplicate, and Select All
+
+- 2026-12-23 (the fixer's call): Group and Ungroup keep the paint a node shows. A new group holds `'inherit'` for a fill
+  or stroke that a member inherits and the group's `data` does not state, when it lands in a container; a member that
+  would still show another paint, and a child freed from the group it inherited from, has the inherited value written
+  to it. Leaving `'inherit'` in place was the alternative, and repainted the node.
+- 2026-12-23 (the fixer's call): a paint gesture previews and writes nothing while any of its remaining targets is
+  locked, though it started unlocked, after the 2026-11-22 call for a locked target at the start.
+- 2026-12-23 (the fixer's call): Select All clears the selection when the asking view has nothing to select. Leaving it
+  as it was, which the guide described, was the alternative, and left Delete acting on artwork the view does not show.
+- 2026-12-23 (the fixer's call): Select All leaves out a group with children that shows nothing in the asking view: no
+  box of its own, and nothing drawn under it at any depth. A group with some visible content is selected whole, so
+  Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
+- 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
+  Duplicate, now disabled with `Locked`, does not.

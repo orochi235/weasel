@@ -1,4 +1,4 @@
-import { readCssNumber } from './cssNumber';
+import { readCssNumber } from './cssNumber.ts';
 import { getOwn } from '@weasel-js/registry';
 
 /** One layer of a CSS `box-shadow`, lengths in px. */
@@ -30,41 +30,84 @@ function splitTop(css: string, sep: RegExp): string[] {
   return out.map((s) => s.trim()).filter((s) => s !== '');
 }
 
+/** An escape or a quoted string, which hold no function or bracket. */
+const OPAQUE = String.raw`\\[\s\S]|(["'])(?:\\[\s\S]|(?!\1)[^\\\n\r\f])*\1?`;
+const BRACKETS = new RegExp(String.raw`${OPAQUE}|[()]`, 'g');
+/** `var(` as a whole function name, in any case: not the end of a longer one. */
+const REFERENCES = new RegExp(String.raw`${OPAQUE}|(?<![\w-]|[^\x00-\x7f])var\(`, 'gi');
+
 /** The index of the `)` closing the `(` at `open`, or -1. */
 function closing(css: string, open: number): number {
   let depth = 0;
-  for (let i = open; i < css.length; i++) {
-    if (css[i] === '(') depth++;
-    else if (css[i] === ')' && --depth === 0) return i;
+  const brackets = new RegExp(BRACKETS);
+  brackets.lastIndex = open;
+  for (let m = brackets.exec(css); m; m = brackets.exec(css)) {
+    if (m[0] === '(') depth++;
+    else if (m[0] === ')' && --depth === 0) return m.index;
   }
   return -1;
 }
 
+/** What substitution makes of a value: its text, or why CSS holds it invalid. */
+type Expanded = { readonly css: string } | { readonly invalid: string };
+
+/** Substitutes `var()` in a value against `tokens`. Every reference is followed even past an invalid one, so each member of a cycle is seen as one. */
+function substitution(tokens: Readonly<Record<string, string>>): (value: string) => Expanded {
+  const open: string[] = [];
+  const cyclic = new Set<string>();
+
+  const property = (name: string): Expanded => {
+    const raw = getOwn(tokens, name);
+    if (raw === undefined) return { invalid: `${name} is not in the theme and has no fallback` };
+    const loop = { invalid: `${name} refers to itself` };
+    const at = open.indexOf(name);
+    if (at >= 0) {
+      for (const member of open.slice(at)) cyclic.add(member);
+      return loop;
+    }
+    open.push(name);
+    const out = expand(raw);
+    open.pop();
+    return cyclic.has(name) ? loop : out;
+  };
+
+  const reference = (inner: string): Expanded => {
+    const comma = inner.indexOf(',');
+    const own = property((comma < 0 ? inner : inner.slice(0, comma)).trim());
+    return 'css' in own || comma < 0 ? own : expand(inner.slice(comma + 1).trim());
+  };
+
+  const expand = (value: string): Expanded => {
+    let css = '';
+    let from = 0;
+    let invalid: string | undefined;
+    const references = new RegExp(REFERENCES);
+    for (let m = references.exec(value); m; m = references.exec(value)) {
+      if (!/^var\($/i.test(m[0])) continue;
+      const start = m.index + m[0].length;
+      const end = closing(value, start - 1);
+      if (end < 0) return { invalid: `unclosed var() in "${value}"` };
+      const part = reference(value.slice(start, end));
+      if ('css' in part) css += value.slice(from, m.index) + part.css;
+      else invalid ??= part.invalid;
+      from = references.lastIndex = end + 1;
+    }
+    return invalid === undefined ? { css: css + value.slice(from) } : { invalid };
+  };
+  return expand;
+}
+
 /**
  * `value` with every `var(--name)` and `var(--name, fallback)` replaced as a browser would: by
- * `tokens[name]`, expanded in turn, or by the fallback when the theme has no such token. A
- * resolved theme can hold references (a theme's bevel names its bevel colors), and a canvas
- * reading one has no cascade to substitute them. Throws on a reference with neither.
+ * `tokens[name]`, expanded in turn, or by the fallback when the theme has no such token or the
+ * token is itself invalid: a reference in it has neither, or it is part of a loop. A resolved
+ * theme can hold references (a theme's bevel names its bevel colors), and a canvas reading one
+ * has no cascade to substitute them. Throws when the whole value ends invalid.
  */
-export function expandVars(value: string, tokens: Readonly<Record<string, string>>, seen: readonly string[] = []): string {
-  let out = '';
-  let i = 0;
-  for (;;) {
-    const at = value.indexOf('var(', i);
-    if (at < 0) return out + value.slice(i);
-    const end = closing(value, at + 3);
-    if (end < 0) throw new Error(`expandVars: unclosed var() in "${value}"`);
-    const inner = value.slice(at + 4, end);
-    const comma = inner.indexOf(',');
-    const name = (comma < 0 ? inner : inner.slice(0, comma)).trim();
-    const fallback = comma < 0 ? undefined : inner.slice(comma + 1).trim();
-    if (seen.includes(name)) throw new Error(`expandVars: ${name} refers to itself`);
-    const own = getOwn(tokens, name);
-    const raw = own ?? fallback;
-    if (raw === undefined) throw new Error(`expandVars: ${name} is not in the theme and has no fallback`);
-    out += value.slice(i, at) + expandVars(raw, tokens, own === undefined ? seen : [...seen, name]);
-    i = end + 1;
-  }
+export function expandVars(value: string, tokens: Readonly<Record<string, string>>): string {
+  const out = substitution(tokens)(value);
+  if ('invalid' in out) throw new Error(`expandVars: ${out.invalid}`);
+  return out.css;
 }
 
 /** A math function, which in a shadow computes a length; a color is never one. */

@@ -3,7 +3,7 @@
  * change notices, and the overrides the panel holds, which go when it does.
  */
 import { VERSION } from '@weasel-js/core';
-import { answer } from './handlers';
+import { CodedRefusal, answer } from './handlers';
 import { createNotices, type DevtoolsSchedule } from './notices';
 import {
   DEVTOOLS_PROTOCOL, type DevtoolsOverlays, type DevtoolsResult, type PageMessage,
@@ -49,8 +49,8 @@ function definedFlags(overlays: DevtoolsOverlays): DevtoolsOverlays {
   return Object.fromEntries(Object.entries(overlays).filter(([, on]) => on !== undefined));
 }
 
-const errorOf = (requestId: number | null, message: string): PageMessage =>
-  ({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
+const errorOf = (requestId: number | null, message: string, code?: string): PageMessage =>
+  ({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message, ...(code === undefined ? {} : { code }) });
 
 /** `onClose` runs once, when the session closes: on the panel's `bye` or a call to `close`. */
 export function openSession(host: SessionHost, transport: PageTransport, onClose?: () => void): DevtoolsSession {
@@ -130,7 +130,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       const named = typeof from === 'string' ? from : undefined;
       const to = named ?? tag;
       const reply = (m: PageMessage): void => transport.send(to === undefined ? m : { ...m, session: to });
-      const refuse = (requestId: number | null, text: string): void => reply(errorOf(requestId, text));
+      const refuse = (requestId: number | null, text: string, code?: string): void => reply(errorOf(requestId, text, code));
       if (!isPanelMessage(message)) {
         if (greeted && tag !== undefined && to !== tag) return;
         const { requestId, type } = message as { requestId?: unknown; type?: unknown };
@@ -162,7 +162,7 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
       try {
         result = answer(root, message, (change) => steer(root, change));
       } catch (err) {
-        if (served()) refuse(requestId, err instanceof Error ? err.message : describeThrown(err));
+        if (served()) refuse(requestId, err instanceof Error ? err.message : describeThrown(err), err instanceof CodedRefusal ? err.code : undefined);
         return;
       }
       if (served()) reply({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId, result });

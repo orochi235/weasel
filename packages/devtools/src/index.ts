@@ -12,7 +12,7 @@
  *
  * @packageDocumentation
  */
-export { connectDevtools, createDevtoolsClient } from './client';
+export { connectDevtools, createDevtoolsClient, DevtoolsRequestError } from './client';
 export type { DevtoolsClient, DevtoolsClientState, DevtoolsRequestBody, DevtoolsResultMap } from './client';
 export { followTrace } from './trace';
 export type { TraceFollower, TraceRead } from './trace';

@@ -76,3 +76,22 @@ it('keeps one frame read out at a time, so a slow answer never replaces a newer 
   expect(screen.queryByText(/1\.11/)).toBeNull();
   expect(most).toBe(1);
 });
+
+it('turns the fps overlay back off on a second press made before the page answers the first', async () => {
+  const sent: unknown[] = [];
+  let reads = 0;
+  const client = {
+    onChanged: () => () => {},
+    request: async (_root: string, m: { type: string; overlays?: unknown }) => {
+      if (m.type === 'set-overlays') { sent.push(m.overlays); return null; }
+      if (reads++ > 0) return new Promise(() => {});
+      return { selection: [], view: {}, activeTool: null, tools: [], overlays: { fps: false }, probes: {} };
+    },
+  } as unknown as DevtoolsClient;
+  renderWithIcons(<FrameView client={client} rootId="r" />);
+  const fps = await screen.findByRole('switch', { name: 'fps overlay' });
+  await waitFor(() => expect(fps).not.toBeDisabled());
+  fireEvent.click(fps);
+  fireEvent.click(fps);
+  expect(sent).toEqual([{ fps: true }, { fps: false }]);
+});

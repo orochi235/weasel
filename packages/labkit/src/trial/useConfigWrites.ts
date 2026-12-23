@@ -40,9 +40,14 @@ export interface ConfigWritesOptions {
 
 /** Whether writing `value` at `path` would leave `record` as it is. A write that changes nothing records nothing,
  *  as an edit that would change nothing does nothing. */
-function changesNothing(record: TrialRecord, path: string, value: unknown): boolean {
+function changesNothing(
+  record: TrialRecord,
+  schema: ResolvedConfig,
+  path: string,
+  value: unknown,
+): boolean {
   const auto = record.auto ?? [];
-  const next = applyConfigWrite(record.config, auto, path, value);
+  const next = applyConfigWrite(schema, record.config, auto, path, value);
   return (
     next.autoPaths === auto &&
     deepEqual(configValueAt(next.config, path), configValueAt(record.config, path))
@@ -134,8 +139,9 @@ export function useConfigWrites({
         return;
       }
       const before = stored();
-      if (!before || changesNothing(before, path, value)) return;
+      if (!before) return;
       warnUnknownPath(before, schema, path);
+      if (changesNothing(before, schema, path, value)) return;
       const same = continuing(path);
       const key = keyFor(same);
       const made: { gesture?: WriteGesture } = {};
@@ -220,8 +226,9 @@ export function useShowConfig({
         return;
       }
       const before = stored();
-      if (!before || changesNothing(before, path, value)) return;
+      if (!before) return;
       warnUnknownPath(before, schema, path);
+      if (changesNothing(before, schema, path, value)) return;
       updateTrialConfig(trialId, path, value);
     },
     [schema, over, stored, updateTrialConfig, trialId],

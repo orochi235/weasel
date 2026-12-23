@@ -11,6 +11,7 @@ import { PrefRow, prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx 
 import { HiddenBadge, hiddenAttrs, marksHidden } from './hidden';
 import { aliasOfNothing } from './PrefWords';
 import { fragmentMarkAttrs, pathWithin, selectionAttrs, tabAttrs, useHeldTab } from './selection';
+import { groupReset } from './reset';
 import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import { splitMarks } from './SplitRow';
@@ -133,7 +134,7 @@ export function paneChildren(
   for (const step of prefTabRuns(entries, ([, c]) => !isPrefLeaf(c) && c.as === 'tab', ([, c]) => isPrefLeaf(c) || paneDraws(ctx, c))) {
     if (step.tabs) {
       const tabs = step.tabs.map(([k, c]): [string, PrefGroup] => [join(path, k), c as PrefGroup]);
-      out.push(<PaneTabs key={step.tabs[0]![0]} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
+      out.push(<PaneTabs key={step.first[0]} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
       continue;
     }
     const [key, child] = step.item;
@@ -273,6 +274,12 @@ function PanePanel({ ctx, group, path, depth }: {
   );
 }
 
+/** The reset of a `resettable` tab, over its rows. */
+function tabReset(ctx: WalkCtx, group: PrefGroup, path: string): ReactNode {
+  const reset = groupReset(ctx, group, path);
+  return reset && <div className={s.tabReset}>{reset}</div>;
+}
+
 /** Neighboring `tab` groups: one strip of their names, and the rows of the one picked. */
 function PaneTabs({ ctx, tabs, depth, box }: {
   ctx: WalkCtx;
@@ -297,6 +304,7 @@ function PaneTabs({ ctx, tabs, depth, box }: {
           <>
             {marksHidden(ctx.hidden, p) && <HiddenBadge lead />}
             {g.description && <p className={s.paneDesc}>{g.description}</p>}
+            {tabReset(ctx, g, p)}
             <div className={s.rows}>{paneChildren(ctx, Object.entries(g.children), p, depth + 1, box)}</div>
           </>
         ),

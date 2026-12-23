@@ -13,6 +13,8 @@ interface Segment {
   rank: number;
   a: Vec2;
   b: Vec2;
+  /** The route's vertex after `b`, where `b` is a bend. */
+  next: Vec2 | undefined;
 }
 
 /** One crossing on a hopping segment, `t` world units along it. */
@@ -25,22 +27,35 @@ const EPS = 1e-9;
 
 const round = (v: number): number => Math.round(v * 1000) / 1000;
 
-const boxOf = (a: Vec2, b: Vec2) => rectBetween(a.x, a.y, b.x, b.y);
+/** `a`–`b`'s bounds, grown past what rounding can move a vertex off the line it touches. */
+const boxOf = (a: Vec2, b: Vec2) => rectBetween(Math.min(a.x, b.x) - EPS, Math.min(a.y, b.y) - EPS, Math.max(a.x, b.x) + EPS, Math.max(a.y, b.y) + EPS);
 
-/** Where segments `p` and `q` cross at one point inside both, as the
- *  fraction along `p`; null for a touch at an end, parallel, or apart. */
-function properCrossing(p: Segment, q: Segment): number | null {
+/** Which side of the line through `p` the point `v` is on: 1, -1, or 0 on it. */
+function sideOf(p: Segment, v: Vec2): number {
+  const rx = p.b.x - p.a.x;
+  const ry = p.b.y - p.a.y;
+  const cross = rx * (v.y - p.a.y) - ry * (v.x - p.a.x);
+  return Math.abs(cross) <= EPS * (rx * rx + ry * ry) ? 0 : Math.sign(cross);
+}
+
+/** Where `q`'s route passes from one side of `p` to the other on `q`, as the
+ *  fraction along `p`: inside `q`, or at a bend `q` ends on. Null for a touch
+ *  or an overlap, at an end of the route, or off `p`. The segment after a bend
+ *  leaves it to the one before. */
+function passesThrough(p: Segment, q: Segment): number | null {
+  const from = sideOf(p, q.a);
+  const to = sideOf(p, q.b);
+  const atBend = to === 0;
+  const beyond = atBend && q.next !== undefined ? sideOf(p, q.next) : to;
+  if (from * beyond !== -1) return null;
   const rx = p.b.x - p.a.x;
   const ry = p.b.y - p.a.y;
   const sx = q.b.x - q.a.x;
   const sy = q.b.y - q.a.y;
-  const den = rx * sy - ry * sx;
-  if (Math.abs(den) <= EPS * Math.hypot(rx, ry) * Math.hypot(sx, sy)) return null;
-  const qx = q.a.x - p.a.x;
-  const qy = q.a.y - p.a.y;
-  const t = (qx * sy - qy * sx) / den;
-  const u = (qx * ry - qy * rx) / den;
-  return t > EPS && t < 1 - EPS && u > EPS && u < 1 - EPS ? t : null;
+  const t = atBend
+    ? ((q.b.x - p.a.x) * rx + (q.b.y - p.a.y) * ry) / (rx * rx + ry * ry)
+    : ((q.a.x - p.a.x) * sy - (q.a.y - p.a.y) * sx) / (rx * sy - ry * sx);
+  return t > EPS && t < 1 - EPS ? t : null;
 }
 
 const far = (p: Vec2, ends: readonly Vec2[], d: number): boolean => ends.every((e) => Math.hypot(p.x - e.x, p.y - e.y) >= d);
@@ -77,11 +92,13 @@ function mergeAlong(seg: Segment, found: Crossing[], r: number): EdgeHop[] {
  * The hops each connector makes where it crosses one drawn before it.
  *
  * `polylines` holds each connector's route by id; `order` is render order, and
- * of two crossing connectors the later one hops. Only proper crossings count:
- * a touch at an end and a collinear overlap are not, nor is a crossing within
+ * of two crossing connectors the later one hops. A crossing is where the
+ * other connector passes from one side to the other, at a bend of its own
+ * included: a touch and a collinear overlap are not, nor is a crossing within
  * `2r` of either connector's ends, nor one within `r` of a bend of the
- * hopping connector (a vertex it runs straight through is none), where its half circle would not fit. Hops on one segment
- * closer than `2r` merge into one longer hop.
+ * hopping connector (a vertex it runs straight through is none), where its
+ * half circle would not fit. Hops on one segment closer than `2r` merge into
+ * one longer hop.
  *
  * Answers every connector of `order` that `only` holds (default: all of
  * them), with no hops as an empty list. An id of `only` that `order` lacks
@@ -101,7 +118,7 @@ export function edgeHops(
     const points = straightRuns(route);
     const list: Segment[] = [];
     for (let i = 1; i < points.length; i++) {
-      const seg = { edge, rank, a: points[i - 1]!, b: points[i]! };
+      const seg = { edge, rank, a: points[i - 1]!, b: points[i]!, next: points[i + 1] };
       list.push(seg);
       hash.insert(seg, boxOf(seg.a, seg.b));
     }
@@ -124,7 +141,7 @@ export function edgeHops(
       near.length = 0;
       for (const other of hash.query(boxOf(seg.a, seg.b), near)) {
         if (other.rank >= seg.rank) continue;
-        const f = properCrossing(seg, other);
+        const f = passesThrough(seg, other);
         if (f === null) continue;
         const t = f * len;
         const at = { x: lerp(seg.a.x, seg.b.x, f), y: lerp(seg.a.y, seg.b.y, f) };

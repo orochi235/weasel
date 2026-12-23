@@ -4,7 +4,7 @@ import { isByAxis, pick, type AxisChoice } from '../axes.ts';
 import { DEFAULT_CONSTRAINTS, type Anchor, type Constraints } from './color/generate.ts';
 import { solidHex } from './color/oklch.ts';
 import { categoricalRamp, lightnessRamp } from './ramps.ts';
-import { scale } from './scales.ts';
+import { scale, type ScaleParams } from './scales.ts';
 import type { Issue } from './types.ts';
 
 const SEED_REF = /^\{seeds\.([\w-]+)\}$/;
@@ -205,7 +205,8 @@ export function scaleValues(name: string, s: Record<string, unknown>, steps: rea
   if (!read.ok) return undefined;
   try {
     const rule = factors !== undefined ? 'factors' : step !== undefined ? 'linear' : 'geometric';
-    return { values: scale(steps, { base, step, ratio, factors }), rule };
+    // A loaded definition may give none or several rules; `scale` throws on those.
+    return { values: scale(steps, { base, step, ratio, factors } as ScaleParams), rule };
   } catch (e) {
     issues.push({ kind: 'invalid', path, message: (e as Error).message });
     return undefined;

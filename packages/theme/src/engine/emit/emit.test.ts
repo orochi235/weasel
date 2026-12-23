@@ -311,6 +311,11 @@ describe('emitCss', () => {
     expect(() => emitCss([input(base), input(aaa)])).toThrow(/exactly one default/);
   });
 
+  it('throws when two of its themes have axes whose names differ only by case', () => {
+    const over = (name: string, axis: string) => input({ name, axes: { [axis]: { default: 'a', values: { a: {}, b: {} } } } }, name === 'one');
+    expect(() => emitCss([over('one', 'density'), over('two', 'Density')])).toThrow(/"density" and "Density" differ only by case/);
+  });
+
   it('throws when more than one axis carries a color scheme', () => {
     const two: ThemeDefinition = {
       name: 'two',

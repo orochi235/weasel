@@ -63,6 +63,13 @@ describe('parseTokenValue', () => {
     ]);
   });
 
+  it('keeps the quotes on a family that would mean something else bare', () => {
+    const css = `"serif", 'System-UI', 'var(--x)', '"A"', 'Inter', sans-serif`;
+    const stack = ['"serif"', "'System-UI'", "'var(--x)'", `'"A"'`, 'Inter', 'sans-serif'];
+    expect(parseTokenValue('fontFamily', css)).toEqual(stack);
+    expect(serializeTokenValue('fontFamily', stack)).toBe(`"serif", 'System-UI', 'var(--x)', '"A"', Inter, sans-serif`);
+  });
+
   it('reads a hex escape that names no character as U+FFFD, as CSS does', () => {
     expect(parseTokenValue('fontFamily', "'a\\ffffff b'")).toEqual(['a\uFFFDb']);
     expect(parseTokenValue('fontFamily', "'a\\0 b'")).toEqual(['a\uFFFDb']);

@@ -54,7 +54,7 @@ describe('scene.mintId', () => {
 
   it('names a copied node', () => {
     const { scene, a } = numbered();
-    const { copies } = copyOps(anyScene(scene), [a], (_id, node) => node.pose, 'Duplicate');
+    const { copies } = copyOps(anyScene(scene), [a], (_id, node) => ({ pose: node.pose }), 'Duplicate');
     expect(copies).toHaveLength(1);
     expect(copies[0]).toMatch(SERVER_ID);
   });

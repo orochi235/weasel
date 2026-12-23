@@ -66,7 +66,7 @@ export const ExpandableDetail: Story = {
   ),
 };
 
-/** Controlled expansion driven by `onRowClick`: clicking (or Enter on) a row opens it and closes the rest. */
+/** Under `pressExpands` a click on a row, or Enter or Space on it, toggles its detail as its disclosure does. */
 export const ClickToExpand: Story = {
   render: function ClickToExpand(args) {
     const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -76,7 +76,7 @@ export const ClickToExpand: Story = {
         columns={COLUMNS}
         expandedIds={open}
         onExpandedChange={setOpen}
-        onRowClick={(r) => setOpen((cur) => (cur.has(r.id) ? new Set() : new Set([r.id])))}
+        pressExpands
         renderDetail={(r) => (r.candidates.length ? r.candidates.join(' → ') : 'No candidates considered.')}
       />
     );

@@ -65,8 +65,8 @@ export interface DiagramViewProps {
    *  route or across it, after any `router` has run. Placement derives from
    *  the specs and is never reported. */
   labels?: 'dodge';
-  /** Line jumps of this radius: where two edges cross, the later one bows
-   *  over the earlier in a half circle. Applied after `router` and `labels`; derived from
+  /** Line jumps of this radius: where two edges cross, the one later in
+   *  render order bows over the other in a half circle. Applied after `router` and `labels`; derived from
    *  the specs and never reported. */
   hops?: number;
   /** The view opens fitted to the diagram, and fits again when the size or a

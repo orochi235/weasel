@@ -92,6 +92,27 @@ describe('panelCommands', () => {
     expect(measurePanel([plain], env).width).toBe(columns + label.length * 7);
   });
 
+  it('draws a label, a shortcut, and a color whole at the width they were measured in, their runs of whitespace as one space', () => {
+    const measure = lineBy((t) => t.length * 7);
+    const drawn = (entry: MenuEntry) => {
+      const { width, height, layout } = measurePanel([entry], env);
+      const cmds = panelCommands(ctx, { x: 0, y: 0, width, height }, [entry], null, undefined, { ...OPENED_VALUES, measure }, layout);
+      return { width, texts: texts(cmds).map((c) => c.runs.map((r) => r.text).join('')) };
+    };
+    const long = 'selected layers and everything grouped under them';
+    const spaced: MenuEntry[] = [
+      { kind: 'item', key: 'a', label: ` Rename  \n     ${long} `, shortcut: 'Ctrl    K', run },
+      { kind: 'submenu', key: 'b', label: `Rename       ${long}`, shortcut: 'Ctrl    K', entries: [] },
+      { kind: 'color', key: 'c', label: `Rename       ${long}`, value: 'rgb(0,    0,    0)' },
+    ];
+    const ends = ['Ctrl K', 'Ctrl K', 'rgb(0, 0, 0)'];
+    spaced.forEach((e, i) => {
+      const plain = { ...e, label: `Rename ${long}`, ...(e.kind === 'color' ? { value: ends[i] } : { shortcut: ends[i] }) } as MenuEntry;
+      expect(drawn(e)).toEqual(drawn(plain));
+      expect(drawn(e).texts).toEqual([`Rename ${long}`, ends[i]]);
+    });
+  });
+
   it('draws a current row bold, at the width its panel was measured in', () => {
     const rows: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'H'.repeat(40), current: true, run }, { kind: 'item', key: 'b', label: 'Hi', run }];
     const measure = (t: string, _size: number, _family: string, weight = 400) => lineBy((s) => s.length * (weight >= 700 ? 9 : 7))(t);

@@ -88,6 +88,30 @@ describe('DataGrid held', () => {
   });
 });
 
+describe('DataGrid held under pressExpands', () => {
+  const press = () => {
+    const row = screen.getByText('Alpha').closest('tr')!;
+    fireEvent.click(row);
+    return { row, keyLeft: fireEvent.keyDown(row, { key: ' ' }) };
+  };
+
+  it('disabled, a row press expands nothing and leaves its keys to the page', () => {
+    const calls = renderGrid((n) => n, { disabled: true, pressExpands: true, onRowClick: undefined });
+    const { row, keyLeft } = press();
+    expect(calls.onExpandedChange).not.toHaveBeenCalled();
+    expect(screen.queryByText('Alpha detail')).toBeNull();
+    expect(keyLeft).toBe(true);
+    expect(row).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('read-only, a row press still expands', () => {
+    const calls = renderGrid((n) => <ReadOnly>{n}</ReadOnly>, { pressExpands: true, onRowClick: undefined });
+    fireEvent.click(screen.getByText('Alpha'));
+    expect(calls.onExpandedChange).toHaveBeenCalledWith(new Set(['a']));
+    expect(screen.getByText('Alpha detail')).toBeInTheDocument();
+  });
+});
+
 describe('DataGrid reorder while sorted', () => {
   it('refuses moves, saying why, until the sort is cleared', () => {
     const calls = renderGrid((n) => n, { renderDetail: undefined });

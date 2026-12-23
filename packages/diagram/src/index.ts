@@ -113,7 +113,7 @@ export { hopFollower } from './hops/follower';
 export { useHops } from './hops/useHops';
 export { TOGGLE_HOPS_ACTION_ID, createToggleHopsAction } from './hops/hopsAction';
 export type { ToggleHopsOptions } from './hops/hopsAction';
-export { createSpecHops } from './hops/specHops';
+export { createSpecHops, type SpecHopsOptions } from './hops/specHops';
 export {
   EDGE_END_AFFORDANCE_KIND,
   EDGE_END_LAYER_ID,
@@ -190,7 +190,7 @@ export type { LabelPlacements, PlaceLabel, PlaceLabelsInput, PlaceLabelsOptions,
 export { installLabelPlacement } from './labels/install';
 export type { LabelPlacement, LabelPlacementOptions } from './labels/install';
 export { useLabelPlacement } from './labels/useLabelPlacement';
-export { createSpecLabelPlacer } from './labels/specLabels';
+export { createSpecLabelPlacer, type SpecLabelPlacerOptions } from './labels/specLabels';
 export { dataOffPage, diagramPages } from './dataPages';
 export { nextOffPageRef, offPageSplits } from './offPage/split';
 export type { OffPageEdgeInput, OffPageSplitInput } from './offPage/split';

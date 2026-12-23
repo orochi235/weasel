@@ -114,7 +114,7 @@
   background: var(--wzl-surface-sunken);
 }
 
-/* Row activation (`onRowClick`). */
+/* Row activation (`onRowClick`, `pressExpands`). */
 .clickable { cursor: pointer; }
 .grid:not([data-held='disabled']) .clickable:hover > td { background: var(--wzl-surface-hover); }
 .clickable:focus-visible {

@@ -85,6 +85,10 @@ export interface ApplyThemeOptions {
  * work, per-subtree overrides are just a different theme name, and no
  * `!important` is ever needed. No-op outside a DOM.
  *
+ * The root is read at the call, and a detached element takes its document. An
+ * element mounted into another root afterward, or moved to one (a shadow root,
+ * a popout), keeps its attributes but leaves the rule behind: apply again there.
+ *
  * An element holds one application: applying again replaces what it held, so
  * a caller restyling one root never has to release. The release is for a
  * subtree that goes away. It takes the attributes back off and lets go of the

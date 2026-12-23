@@ -72,6 +72,9 @@ export function useRootQuery<T>(
   return { data, error, refresh };
 }
 
+/** How often a tab re-reads what the page changes with no notice, or what it failed to read. */
+export const REREAD_MS = 500;
+
 /** Call `tick` every `ms` while `enabled` and the page is visible, and once at the start. */
 export function usePoll(tick: () => void, ms: number, enabled: boolean): void {
   const tickRef = useLatest(tick);

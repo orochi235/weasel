@@ -90,6 +90,9 @@ The batch each commits, where the new group lands, and the rules for layers, nes
   member's pose is rewritten relative to it.
 - **The new group takes the slot above the frontmost member** (`slotAbove`), the members ordered back to front
   (`inPaintOrder`) whatever order they were selected in.
+- **Neither changes the paint a node shows.** The new group holds `'inherit'` for a fill or stroke a member inherits
+  and its own `data` does not state, so the paint of the container it lands in still reaches the member. A member that
+  would show another paint, grouped or ungrouped, takes the one it showed as its own.
 - **Both commit through `commitOps`** with a `select` list, so the batch ends with a selection op and undo
   restores the old selection.
 

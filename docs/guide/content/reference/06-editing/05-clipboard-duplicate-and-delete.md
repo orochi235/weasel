@@ -46,7 +46,7 @@ registers, carries duplicate and delete and none of the clipboard actions.
 | `clipboard.cut` | `Cut` | Mod+X, `key` (`clipboard.cut.key`) | `scene.edit` | A `clipboard` dep, and Delete's `enabled` |
 | `clipboard.paste` | `Paste` | none | `scene.edit` | A `clipboard` dep that is not empty |
 | `clipboard.pasteEvent` | `Paste copied nodes` | the `paste` gesture with `types: ['text/plain']`, any modifiers (`clipboard.pasteEvent.paste`) | none | Some item the weasel-JSON handler could claim |
-| `duplicate` | `Duplicate` | Mod+Shift+D, `key` (`duplicate.key`) | `scene.edit` or `node.select` | At least one operand that is not page structure |
+| `duplicate` | `Duplicate` | Mod+Shift+D, `key` (`duplicate.key`) | `scene.edit` or `node.select` | At least one operand that is not page structure, and no lock on where a copy would go ([below](#duplicate)) |
 | `delete` | `Delete` | Delete or Backspace, `key` (`delete.key`) | `scene.edit` | [Below](#delete) |
 
 Every key binding has `phase: BETWEEN_GESTURES`, so none fires while a gesture is in flight: a Delete pressed
@@ -268,7 +268,8 @@ The handler path is [§5.20](../05-input/20-content-arriving.md)'s; what it shar
 
 `duplicateAction` copies each selected node with its subtree, so duplicating a group gives a populated group,
 offsets the copies, commits them as one undo entry, and selects them. It requires `scene`, `operands`,
-`applyOps`, and `poseDescriptor`.
+`applyOps`, `poseDescriptor`, and `geometryProjection`. It is `Locked` when a copy would go under a locked parent or onto
+a locked layer; a node locked only by its own flag is copied, and its copy is locked.
 
 | Param | Default | Range | Meaning |
 |---|---|---|---|
@@ -282,8 +283,8 @@ repeats and into which a following move of exactly those copies folds ([§6.2](0
 
 `duplicateSelection(deps, dx, dy, label = 'Duplicate')` is the command without the recording: it answers the
 copies' ids, or `null` when there was nothing to copy, no `operands` or `scene` dep, or the scene refused the
-batch. The ops come from core's `copyOps(scene, ids, poseOf, label, rootParent?)`, which answers
-`{ ops, copies }`:
+batch. The ops come from core's `copyOps(scene, ids, place, label, rootParent?)`, whose `place`
+answers the `{ pose, data? }` each copy is stored with, and which answers `{ ops, copies }`:
 
 - **Roots as a copy takes them**: outermost, page structure left out, back to front. Each copy goes under its
   original's parent, or under `rootParent` when given, moving onto that parent's layer along with whatever of
@@ -292,6 +293,9 @@ batch. The ops come from core's `copyOps(scene, ids, poseOf, label, rootParent?)
 - **Only roots are offset.** The world offset is turned into the root's stored frame, so a copy inside a turned
   container still moves across and down on screen; a child's pose rides its copied parent. Where the frame is
   singular the root's pose is kept.
+- **The first selected node leads**, as in a move: where one offset is a different world step for each pose, as under
+  a 3D camera, every copy takes that node's.
+- **Geometry in `data` moves with the pose** through the `geometryProjection` dep, as a move's does.
 - **Dependencies follow the copies.** A copy that derives from an id list follows the copy of each source copied
   with it, and the original of each that was not.
 - **A locked node is copied unlocked**, then locked again by a `setLocked` op at the end of the batch, since the

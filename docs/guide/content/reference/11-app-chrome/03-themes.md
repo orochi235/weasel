@@ -170,7 +170,8 @@ no-op.
   leaves the sheet once nothing holds it. A release whose element has since been given something else does
   nothing.
 - **The rule is a stylesheet rule, never inline properties.** It goes into an adopted stylesheet where the browser
-  supports one, else a `<style id="wzl-themes">`. A popout window's document and a shadow root each get their own.
+  supports one, else a `<style id="wzl-themes">`. A popout window's document and a shadow root each get their own. An
+  element mounted into another root after it was applied has to be applied again there.
 - **The rule's selector is (0,3,0) for two axes**: `[data-wzl-theme='x'][data-wzl-mode='dark'][data-wzl-density='comfortable']`.
   A consumer restating tokens at the same specificity loses on source order, since an adopted sheet comes after
   every author sheet. Choose the axis value instead.
@@ -194,8 +195,8 @@ entry; the provider that publishes the record is in the next section.
 | Function | Returns |
 |---|---|
 | `tokenPx(name, resolved?)` | A px-valued token as a number, from `resolved` when given, else from the built-in theme's default. A bare 0 counts. Throws for a token that is not a plain px length, rather than returning 0. |
-| `resolveCurrentColor(value, current)` | `value` with `currentColor` taken as `current` (usually `resolved['--wzl-fg']`). Flattens bare `currentColor`, `rgb(from currentColor r g b / a)`, and `color-mix(in <space>, currentColor p%, transparent)`; a value without `currentColor` comes back unchanged; throws on any other use. |
-| `expandVars(value, tokens)` | `value` with each `var(--name)` or `var(--name, fallback)` replaced from `tokens`, recursively, as a browser would. Throws on a reference with neither a token nor a fallback, and on one that refers to itself. |
+| `resolveCurrentColor(value, current)` | `value` with `currentColor` taken as `current` (usually `resolved['--wzl-fg']`). Flattens bare `currentColor`, `rgb(from currentColor r g b / a)`, and `color-mix(in <space>, <either> p%, transparent)`, nested or not; a value without `currentColor` comes back unchanged; throws on any other use. |
+| `expandVars(value, tokens)` | `value` with each `var(--name)` or `var(--name, fallback)` replaced from `tokens`, recursively, as a browser would. A fallback also stands in for a token that is itself invalid: one naming a missing token, or part of a loop. Throws when the whole value ends invalid. |
 | `parseBoxShadow(value)` | `BoxShadow[]`, topmost first: `{ inset, x, y, blur, spread, color }`, lengths in px or a bare 0; `color` as written, `currentColor` when none is named. `none` gives none. |
 
 A `ColorSource` from `@weasel-js/paint` resolves under a theme against a `ColorSourceContext`: `{ theme, resolved,
@@ -316,7 +317,8 @@ blendTheme(acme, { mode: { dark: 0.25, light: 0.75 } });
 
 - **`AxisWeights` is axis → value → weight.** A value left out weighs nothing; an infinite weight takes the whole
   axis, shared equally with any other infinite one. An axis the weights leave out stays at `selection`.
-- **A color mixes in OKLCH**, premultiplied by alpha. **A number with one unit** throughout mixes linearly, a bare 0
+- **A color mixes in OKLCH**, premultiplied by alpha. Colors that are all `currentColor` at an alpha mix that
+  alpha and go on following the text around them. **A number with one unit** throughout mixes linearly, a bare 0
   taking the others' unit. A `z-` token and anything else is the heaviest selection's, the first on a tie.
 - **Resolved values mix, never the rules behind them.** A token that is an alias in one mode and a literal in the
   other blends like any other.

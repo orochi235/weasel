@@ -187,7 +187,7 @@ The panel tab appears once any frame has a hook. Roots of frames other than the 
 | `root-added`, `root-removed` | A root came or went; `root-added` is sent again when a root's label or dimension changes. |
 | `changed` | `areas`, each changed `DevtoolsArea` with its new version. At most one per root per flush. |
 | `result` | A request's answer, by `requestId`. |
-| `error` | A refusal. `requestId` is `null` for a message that was no request, such as a protocol mismatch. |
+| `error` | A refusal. `requestId` is `null` for a message that was no request, such as a protocol mismatch. `code`, when given, names a refusal a panel acts on: `NO_NODE` (`'no-node'`) for a node the scene does not hold. |
 
 Every page message carries the `session` the panel's `yo` named, so a panel sharing a channel ignores another's
 traffic. `DevtoolsArea` is `'scene'`, `'selection'`, `'view'`, `'tool'`, `'trace'`, `'registry'`, or `'history'`.
@@ -252,7 +252,7 @@ function connectDevtools(transport: PanelTransport): DevtoolsClient; // created 
 | `state()` | `DevtoolsClientState`: `status` (`'connecting'`, `'connected'`, `'error'`, or `'closed'`), `kitVersion`, `roots`, `error`. |
 | `subscribe(listener)` | Hears each change to `state()`. |
 | `onChanged(listener)` | Hears `changed` notices as `(rootId, areas)`. |
-| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, root, and session. Resolves to `DevtoolsResultMap[type]`; rejects with the page's message. |
+| `request(rootId, body)` | Sends a `DevtoolsRequestBody`; the client adds protocol, request id, root, and session. Resolves to `DevtoolsResultMap[type]`; rejects with a `DevtoolsRequestError`, the page's `message` and its `code` if it gave one. |
 | `open()` | Says `yo` with a fresh session and listens. No `sup` within 5 seconds leaves it in `'error'`, rejecting what is pending. Callable again after `close()`. |
 | `close()` | Says `bye` and stops listening; pending requests reject. It closes even when sending the `bye` throws. |
 
@@ -286,9 +286,9 @@ Picking another root starts every view fresh. With no root, the body says "No ca
 
 | Tab (`DevtoolsTabId`) | Reads | Refreshes | Steers |
 |---|---|---|---|
-| Scene (`scene`) | `get-children` a level at a time; `get-node` for the node picked | On `scene` notices | `select` the picked node; hovering a row sends `highlight` |
+| Scene (`scene`) | `get-children` a level at a time; `get-node` for the node picked | On `scene` notices, for the open branches in view; every 500 ms while a read is failing | `select` the picked node; hovering a row sends `highlight` |
 | State (`state`) | `get-state` | On `selection`, `view`, and `tool` notices, and every 500 ms, since flags and probes announce nothing | `set-tool`; `set-overlays` for each flag |
-| Registry (`registry`) | `get-registry`, filtered by name beside the entry picked | On `registry`, `selection`, and `scene` notices, since an action's `enabled` and `active` move with them | |
+| Registry (`registry`) | `get-registry`, filtered by name beside the entry picked | On `registry`, `selection`, `scene`, and `tool` notices, and every 500 ms, since an action's `enabled` and `active` can change with no notice | |
 | Dispatch (`dispatch`) | `get-trace` through `followTrace`; coordinate records behind a toggle | On `trace` notices and every 250 ms, since the live prediction moves with the pointer; keeps the last 200 of each | |
 | History (`history`) | `get-history` through `followHistory`; every stack entry behind a toggle | On `history` notices; keeps the last 200 steps | |
 | Frame (`frame`) | `get-state` for the `fps` flag; `get-frame` | Every 500 ms, the frame only while `fps` is on | `set-overlays { fps }` |

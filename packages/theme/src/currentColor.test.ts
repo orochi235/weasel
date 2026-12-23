@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { colorSourceLiteral } from './colorSource';
 import { resolveCurrentColor } from './currentColor';
 import { resolveTheme } from './resolveTheme';
-import { weaselTheme } from './theme';
+import { defineTheme, weaselTheme } from './theme';
 
 describe('resolveCurrentColor', () => {
   it('leaves a value that never mentions currentColor alone', () => {
@@ -19,6 +20,15 @@ describe('resolveCurrentColor', () => {
 
   it('multiplies into the alpha for a mix with transparent', () => {
     expect(resolveCurrentColor('color-mix(in oklab, currentColor 50%, transparent)', 'rgba(230, 231, 233, 0.5)')).toBe('rgba(230, 231, 233, 0.25)');
+  });
+
+  it('flattens a mix around either form, as an alias at an alpha writes one', () => {
+    const muted = 'rgb(from currentColor r g b / 0.7)';
+    const half = (css: string) => `color-mix(in srgb, ${css} 50%, transparent)`;
+    expect(resolveCurrentColor(half(muted), 'rgba(230, 231, 233, 0.5)')).toBe('rgba(230, 231, 233, 0.35)');
+    expect(resolveCurrentColor(half(half('currentColor')), 'rgba(230, 231, 233, 0.8)')).toBe('rgba(230, 231, 233, 0.2)');
+    const theme = defineTheme({ name: 'x', pins: { faint: { value: '{fg-muted}', type: 'color', alpha: 0.5 } } });
+    expect(colorSourceLiteral({ ref: 'faint' }, { theme, resolved: resolveTheme(theme) })).not.toBeNull();
   });
 
   it('throws on a form it cannot flatten', () => {

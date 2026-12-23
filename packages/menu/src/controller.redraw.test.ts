@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMenuController } from './controller';
-import type { MenuEntry, MenuNumberEntry, MenuTextEntry } from './entries';
+import type { MenuColorEntry, MenuEntry, MenuNumberEntry, MenuSubmenuEntry, MenuTextEntry } from './entries';
 
 const item = (key: string, run = () => {}): MenuEntry => ({ kind: 'item', key, label: key, run });
 const sub = (key: string, entries: MenuEntry[]): MenuEntry => ({ kind: 'submenu', key, label: key, entries });
@@ -101,5 +101,36 @@ describe('setEntries', () => {
     const redrawn = zoom(12);
     c.setEntries([redrawn]);
     expect(c.numberValue(redrawn)).toBe(12);
+  });
+
+  it('hands onCarry each row that is still there, by submenu, before any subscriber hears the redraw', () => {
+    const rows = () => [sub('a', [item('x')]), sub('b', [item('x'), item('gone')])];
+    const before = rows(), after = rows().map((e) => (e.kind === 'submenu' ? { ...e, entries: e.entries.slice(0, 1) } : e));
+    const heard: unknown[] = [];
+    const c = createMenuController({ entries: before, onClose: () => {}, onCarry: (carried) => heard.push(carried) });
+    c.subscribe(() => heard.push('redrawn'));
+    c.setEntries(after);
+    const inside = (es: MenuEntry[], i: number) => (es[i] as MenuSubmenuEntry).entries[0]!;
+    expect(heard).toEqual([new Map([
+      [before[0], after[0]], [inside(before, 0), inside(after, 0)], [before[1], after[1]], [inside(before, 1), inside(after, 1)],
+    ]), 'redrawn']);
+    expect((heard[0] as Map<MenuEntry, MenuEntry>).get(inside(before, 1))).toBe(inside(after, 1));
+  });
+
+  it('carries the color held for a row between the row and a picker that edits it', () => {
+    const color = (value: string): MenuColorEntry => ({ kind: 'color', key: 'fill', label: 'Fill', value, set: () => {} });
+    const picker = (edits: MenuColorEntry): MenuEntry => ({ kind: 'submenu', key: 'fill', label: 'Fill', edits, entries: [item('red')] });
+    const opened = color('#000000');
+    const { c } = setup([sub('a', [picker(color('#000000'))]), sub('b', [picker(opened)])]);
+    c.setColor(opened, '#ff0000');
+    const again = color('#000000'), other = color('#000000');
+    c.setEntries([sub('a', [picker(other)]), sub('b', [picker(again)])]);
+    expect([c.colorValue(other), c.colorValue(again)]).toEqual(['#000000', '#ff0000']);
+    const plain = color('#000000');
+    c.setEntries([sub('b', [plain])]);
+    expect(c.colorValue(plain)).toBe('#ff0000');
+    const newer = color('#00ff00');
+    c.setEntries([sub('b', [picker(newer)])]);
+    expect(c.colorValue(newer)).toBe('#00ff00');
   });
 });

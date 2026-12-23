@@ -23,9 +23,11 @@ export function translateLead(
   return { from, to: translatePoseViaDescriptor(from, dx, dy, descriptor) };
 }
 
-/** The first of `targets` a move of `sources` is led by. */
-const firstOf = (sources: readonly string[], targets: readonly NodeId[]): NodeId | undefined =>
-  targets.find((id) => id === sources[0]) ?? targets[0];
+/** Which of `targets`, the `translateTargets` of `sources`, leads a move or copy of them: the first source where it is
+ *  one, else the first target. */
+export function leadingTarget(sources: readonly string[], targets: readonly NodeId[]): NodeId | undefined {
+  return targets.find((id) => id === sources[0]) ?? targets[0];
+}
 
 /** The world pose change {@link moveNodesOps} makes the first node when it moves `ids` by `(dx, dy)`, for
  *  `RepeatableTransform` to keep; undefined when nothing leads. Read before the move is committed. */
@@ -37,7 +39,7 @@ export function moveLead(
 ): TranslateLead<unknown> | undefined {
   const frame = scenePoseFrame(scene);
   const sources = moveSources(scene, ids);
-  const first = firstOf(sources, translateTargets(scene, frame, sources));
+  const first = leadingTarget(sources, translateTargets(scene, frame, sources));
   if (first === undefined) return undefined;
   return translateLead(frame, nodeDescriptors(scene, poseDescriptorOf(deps?.poseDescriptor))(first), first, dx, dy);
 }
@@ -126,7 +128,7 @@ export function moveEachOps(
     for (const id of targets) claimed.add(id);
     if (dx === 0 && dy === 0) continue;
     // The first one leads the rest, as in a drag: each is moved by its world change.
-    const first = firstOf(sources, targets);
+    const first = leadingTarget(sources, targets);
     const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
     ops.push(...translateNodeOps(
       scene,

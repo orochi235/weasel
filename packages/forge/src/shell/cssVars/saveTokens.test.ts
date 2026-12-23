@@ -102,7 +102,8 @@ describe('applyTokenEdits', () => {
   });
 
   it('pins a scale step over the scale edit it was changed after', () => {
-    const scaled = { ...theme, scales: { space: { ...theme.scales!.space!, step: 4 } } };
+    const { steps, base } = theme.scales!.space!;
+    const scaled = { ...theme, scales: { space: { steps, base, step: 4 } } };
     const next = saved(applyTokenEdits(scaled, { 'space-2': '11px' }, dark));
     expect(next.scales?.space?.step).toBe(4);
     expect(derive(next, dark).tokens['space-2']?.value).toBe('11px');

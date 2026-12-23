@@ -278,8 +278,8 @@ export function createTextEditor(
   const end = (commit?: string) => {
     const was = edit;
     edit = null;
-    if (was && commit !== undefined) c.setText(was.entry, commit);
-    changed();
+    // The edit is over even when the row's setter throws, so what is drawn has changed either way.
+    try { if (was && commit !== undefined) c.setText(was.entry, commit); } finally { changed(); }
   };
   const selectedText = () => {
     if (!edit) return '';
