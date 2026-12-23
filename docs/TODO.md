@@ -113,6 +113,12 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
+- **(P3) [agent] Booleans and Outline Stroke count the marker heads of a stroke with no paint (scour editing.booleans
+  D11).** A stroke with no line paint still draws heads that have a paint of their own (SVG draws markers under
+  `stroke="none"`), but `inkOf` treats the stroke as absent, and `outlineStroke.ts` (path-tools) makes the same choice.
+  Under `include`, and for unfilled operands under `unfilled`, take the heads' region: give `strokeToPath`/`strokeRegion`
+  a heads-only outline (today they always add the ribbon), and rule the fill the result wears when heads differ in
+  paint. Closes when both booleans and Outline Stroke take the heads' region of an unpainted stroke, each with a test.
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact
