@@ -96,7 +96,7 @@ export function createDiagramWaypointsContribution<TPose>(
       createRouteEditAction({ ...opts, id: actionId }),
       createRemoveWaypointAction(opts),
       createResetRouteAction(opts),
-      ...createRouterActions({ participants: opts.participants, selected: opts.selected }),
+      ...createRouterActions({ participants: opts.participants, selected: opts.selected, ...(opts.routers ? { routers: opts.routers } : {}) }),
       createToggleHopsAction(),
       createClaimPressAction(GRAB_WAYPOINT_ACTION_ID),
     ],

@@ -145,7 +145,7 @@ export function createRouteEditAction<TPose>(opts: RouteEditOptions<TPose>): Act
         const p: RoutePress = {
           edgeId: pressed.edgeId,
           handle: pressed.handle,
-          route: routeStateOf(ends as never, opts.routers),
+          route: routeStateOf(ends as never),
           trait: ends.trait,
           data: ends.edge.node.data,
           pose: ends.edge.pose,

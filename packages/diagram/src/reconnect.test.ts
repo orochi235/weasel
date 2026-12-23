@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
 import { createReconnectAction, createDiagramEdgeEndsContribution, type EndChange, type ReconnectOptions } from './reconnect';
-import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance } from './edgeEndLayer';
-import { EDGE_DERIVE_PATH } from './edge';
+import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance, createEdgeEnds } from './edgeEndLayer';
+import { EDGE_DERIVE_PATH, edgeDerivePath, orthogonal } from './edge';
+import { routeStateOf } from './waypointLayer';
 import type { GraphNodeLike } from './graph';
 import type { LayoutFrame } from './layoutFrame';
 
@@ -141,6 +142,25 @@ describe('createReconnectAction', () => {
       [{ node: a!.node, pose: a!.pose }, { node: c!.node, pose: c!.pose }] as never,
     ) as { coords: Float32Array };
     expect(previewPoints(handle).flatMap((p) => [p.x, p.y])).toEqual([...drawn.coords]);
+  });
+
+  it('shares the edge’s private router between the reconnect preview and waypoint handles', () => {
+    const derivePath = edgeDerivePath<Rect>({ routers: { private: orthogonal } });
+    const participants = () => PARTICIPANTS().map((p) => p.node.id !== 'ab' ? p : {
+      ...p,
+      node: { ...p.node, derivePath, data: { diagram: { from: { port: 'e' }, to: { port: 'w' }, router: 'private' } } },
+    });
+    const ends = createEdgeEnds(participants)('ab')!;
+    expect(routeStateOf(ends).router).toBe(orthogonal);
+    expect(routeStateOf(ends).handles[0]?.kind).toBe('segment');
+
+    const invoker = createReconnectAction<Rect>({ participants, selected: () => ['ab'] }).invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctxAt(300, 20, endPress('to')));
+    handle.onMove!(ctxAt(200, 100));
+    expect(previewPoints(handle)).toEqual([
+      { x: 100, y: 20 }, { x: 200, y: 20 }, { x: 200, y: 100 },
+    ]);
   });
 
   it('previews through the edge\'s waypoints', () => {

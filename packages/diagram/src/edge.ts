@@ -104,7 +104,14 @@ function facing(ports: readonly Port[], toward: Vec2): Port | undefined {
 
 /** The router an edge is drawn with: the one it names, else `straight`. */
 export function routerOf(edge: { router?: string }, routers: Readonly<Record<string, Router>> = ROUTERS): Router {
-  return (edge.router !== undefined ? getOwn(routers, edge.router) : undefined) ?? (straight as Router);
+  return resolveRouter(edge, routers).router;
+}
+
+/** The effective key and router after accounting for the registry and fallback. */
+export function resolveRouter(edge: { router?: string }, routers: Readonly<Record<string, Router>> = ROUTERS) {
+  const key = edge.router;
+  const router = key === undefined ? undefined : getOwn(routers, key);
+  return router === undefined ? { key: 'straight', router: straight as Router } : { key: key!, router };
 }
 
 /** Options for {@link edgeDerivePath}. */
@@ -155,6 +162,9 @@ export function edgeRouteOptionsOf<TPose>(derivePath: unknown): EdgeRouteOptions
 /** An edge's route as {@link edgeDerivePath} draws it, before it becomes a
  *  path. `P` is the point type the router ran in; a plane `Vec2` here. */
 export interface ResolvedRoute<P = Vec2> {
+  /** The effective router and key, where the route was resolved by `edgeRouter`. */
+  router?: Router<P>;
+  routerKey?: string;
   /** The two ends, resolved. */
   from: Port<P>;
   to: Port<P>;
@@ -167,6 +177,11 @@ export interface ResolvedRoute<P = Vec2> {
    *  two runs drawn in place of `points`, one out of `from` to its tag's
    *  side and one from the other tag's side into `to`. */
   stubs?: readonly [readonly P[], readonly P[]];
+}
+
+export interface RoutedEdge extends ResolvedRoute {
+  routerKey: string;
+  router: Router;
 }
 
 /** How far a split edge's stub runs out of its shape, in world units. */
@@ -198,7 +213,7 @@ function stubsPath(stubs: readonly (readonly Vec2[])[]): Path {
  *  does, answering the route itself; null where that draws nothing. */
 export function edgeRouter<TPose>(
   opts: EdgeRouteOptions<TPose> = {},
-): (node: { data: unknown }, deps: readonly (DerivedDep<TPose> | undefined)[]) => ResolvedRoute | null {
+): (node: { data: unknown }, deps: readonly (DerivedDep<TPose> | undefined)[]) => RoutedEdge | null {
   const frame = frameFor(opts);
   const portOpts: PortsOptions<TPose> = { frame, ...(opts.read ? { read: opts.read } : {}) };
   const allPorts = (d: DerivedDep<TPose>): Port[] =>
@@ -229,10 +244,12 @@ export function edgeRouter<TPose>(
     if (from === undefined || to === undefined) return null;
 
     const waypoints = loop !== null && authored.length === 0 ? [loop.via] : authored;
-    const points = routerOf(edge, opts.routers)({ from, to, waypoints, route: edge.route });
-    if (edge.offPage === undefined) return { from, to, waypoints, points };
+    const { key: routerKey, router } = resolveRouter(edge, opts.routers);
+    const points = router({ from, to, waypoints, route: edge.route });
+    const resolved = { from, to, waypoints, points, routerKey, router };
+    if (edge.offPage === undefined) return resolved;
     const stubs = [[from.point, stubTip(from, to.point)], [stubTip(to, from.point), to.point]] as const;
-    return { from, to, waypoints, points, stubs };
+    return { ...resolved, stubs };
   };
 }
 

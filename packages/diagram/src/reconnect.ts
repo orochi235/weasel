@@ -30,7 +30,7 @@ import {
   type MovingEnd,
 } from './connect';
 import { createTargets, DEFAULT_SNAP_RADIUS, isBodyEnd, type ConnectEnd } from './connectTargets';
-import { routerOf, type Router } from './edge';
+import type { Router } from './edge';
 import {
   EDGE_END_AFFORDANCE_KIND,
   EDGE_END_LAYER_ID,
@@ -179,7 +179,7 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
           moving: pressed.end,
           fixed: fixedEndOf(ends, pressed.end, opts),
           ends: ends as EdgeEnds<unknown>,
-          route: routerOf(ends.trait, opts.routers),
+          route: ends.route.router,
           current: { x: ctx.world.x, y: ctx.world.y },
           open: true,
           deps: ctx.deps,

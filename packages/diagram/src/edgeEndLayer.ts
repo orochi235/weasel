@@ -18,7 +18,7 @@ import {
   type RenderLayer,
 } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
-import { edgeRouter, edgeRouteOptionsOf, type ResolvedRoute, type Router } from './edge';
+import { edgeRouter, edgeRouteOptionsOf, type ResolvedRoute, type RoutedEdge, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import type { GraphNodeLike } from './graph';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
@@ -85,7 +85,7 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     derives.set(pathOpts, routed);
     return routed;
   };
-  return function endsOf(edgeId: string): EdgeEnds<TPose> | null {
+  return function endsOf(edgeId: string): (EdgeEnds<TPose> & { route: RoutedEdge }) | null {
     const byId = new Map<string, ParticipantPose<TPose>>();
     for (const p of participants()) byId.set(p.node.id, p);
     const edge = byId.get(edgeId);

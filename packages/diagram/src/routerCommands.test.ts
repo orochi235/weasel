@@ -64,6 +64,13 @@ describe('the router commands', () => {
     expect(scene.historyEntries()).toHaveLength(0);
   });
 
+  it('show Straight active for a connector whose router is unavailable', () => {
+    const { opts } = load('private');
+    const straight = createSetRouterAction('straight', opts);
+    expect(straight.active!()).toBe(true);
+    expect(straight.enabled!({} as never)).toBe(ActionDisabledReason.NotApplicable);
+  });
+
   it('honor participant locks even with a custom commit', () => {
     const { scene, opts } = load('orthogonal');
     const commit = vi.fn();

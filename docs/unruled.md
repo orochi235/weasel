@@ -6541,3 +6541,7 @@ Calls the lanes made without a ruling:
 ## Diagram curved waypoint reversals
 
 - 2026-12-22 (the fixer's call): When successive axis-aligned waypoint legs reverse direction, each leg follows its own tangent at the reversal.
+
+## Diagram router commands
+
+- 2026-12-22 (the fixer's call): Router commands reflect the effective router. An unavailable router key uses Straight and makes its command active when every selected connector uses that fallback.

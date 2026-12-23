@@ -43,7 +43,7 @@ export function createRemoveWaypointAction<TPose>(opts: RouteEditOptions<TPose>)
   const routeOf = (edgeId: string, deps: ActionDeps | undefined) => {
     const ends = endsOf(edgeId);
     if (ends === null || !offersPorts(ends.edge, deps?.view) || deps?.scene?.isLocked(edgeId as never) === true) return null;
-    return routeStateOf(ends as never, opts.routers);
+    return routeStateOf(ends as never);
   };
   /** The removal a double-click at `at` makes, read off the handles as the layer places them. */
   const removalAt = (deps: ActionDeps | undefined, at: Vec2): RouteEdit | null => {
