@@ -1,6 +1,7 @@
 /** What one canvas has registered — its tools, actions, deps and node kinds — as plain data for `get-registry`. */
 import {
-  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, overriddenBindings, routesForSpec,
+  actionBindings, actionShortcuts, TOOL_OFFHAND_ID, createActionDeps, checkActive, checkEnabled, heldToolBindings, overriddenBindings,
+  routesForSpec,
   type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
@@ -105,28 +106,31 @@ function actionOf(action: Action, deps: DepRegistry | null): DevtoolsActionEntry
   };
 }
 
+/** Every key that holds each tool engaged, by tool id: those the offhand action binds, and those `entries` bind to it. */
+function heldKeysOf(actions: readonly Action[], entries: readonly Entry[], overrides?: ResolvedBindingOverrides): ReadonlyMap<string, string> {
+  const offhand = actions.find(({ id }) => id === TOOL_OFFHAND_ID);
+  if (!offhand) return new Map();
+  const declared = entries.flatMap((e) => overriddenBindings(e.bindings ?? [], e.id, overrides))
+    .filter((b) => b.actionId === TOOL_OFFHAND_ID);
+  return new Map([...heldToolBindings(offhand, declared)].map(([toolId, bindings]) => {
+    const keys = bindings.flatMap(({ spec }) => [spec.key].flat().map((key) => keyLegendFromKey(key, { legend: 'text' }).label));
+    return [toolId, [...new Set(keys)].join(' / ')];
+  }));
+}
+
 export function describeRegistry(inputs: RegistryInputs): DevtoolsRegistry {
   const actions = inputs.actions?.list() ?? [];
-  const offhand = actions.find(({ id }) => id === TOOL_OFFHAND_ID);
-  const heldKeys = new Map<string, string>();
-  for (const { spec, opts } of offhand ? actionBindings(offhand) : []) {
-    const toolId = opts?.id?.slice(TOOL_OFFHAND_ID.length + 1);
-    if (toolId && spec.kind === 'keyHeld') heldKeys.set(toolId, [spec.key].flat().map((key) => keyLegendFromKey(key, { legend: 'text' }).label).join(' / '));
-  }
-  const seen = new Set<string>();
-  const tools: DevtoolsToolEntry[] = [];
-  const add = (entries: readonly Entry[], slot: DevtoolsToolEntry['slot']): void => {
-    for (const e of entries) {
-      if (seen.has(e.id)) continue;
-      seen.add(e.id);
-      tools.push(toolOf(e, slot, inputs.overrides, inputs.tools.shortcuts, heldKeys.get(e.id) ?? null));
-    }
+  const listed = new Map<string, { entry: Entry; slot: DevtoolsToolEntry['slot'] }>();
+  const list = (entries: readonly Entry[], slot: DevtoolsToolEntry['slot']): void => {
+    for (const entry of entries) if (!listed.has(entry.id)) listed.set(entry.id, { entry, slot });
   };
-  add(Object.values(inputs.tools.registry), 'tool');
-  add(inputs.tools.ambient, 'ambient');
-  add(inputs.contributions, 'contribution');
+  list(Object.values(inputs.tools.registry), 'tool');
+  list(inputs.tools.ambient, 'ambient');
+  list(inputs.contributions, 'contribution');
+  const heldKeys = heldKeysOf(actions, [...listed.values()].map(({ entry }) => entry), inputs.overrides);
   return {
-    tools,
+    tools: [...listed.values()].map(({ entry, slot }) =>
+      toolOf(entry, slot, inputs.overrides, inputs.tools.shortcuts, heldKeys.get(entry.id) ?? null)),
     actions: actions.map((a) => actionOf(a, inputs.deps)),
     deps: (inputs.deps?.list?.() ?? []).map((d) => ({ ...d })),
     routingKinds: [...inputs.routingKinds],

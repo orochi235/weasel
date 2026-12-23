@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { createDepRegistry, type Action, type Contribution, type DepName, type DepRegistry } from '@weasel-js/routing';
-import { formatShortcut } from '@weasel-js/gestures';
+import {
+  buildToolOffhandBindings, createDepRegistry, createToolOffhandAction, resolveBindingOverrides, TOOL_OFFHAND_ID,
+  type Action, type BindingOverrides, type Contribution, type DepName, type DepRegistry,
+} from '@weasel-js/routing';
+import { formatShortcut, held, unbound } from '@weasel-js/gestures';
 import { describeRegistry } from './registry';
 
 const rect = {
@@ -108,6 +111,36 @@ describe('describeRegistry', () => {
     });
     expect(tools[0]!.bindings.map((b) => b.spec)).toEqual([{ kind: 'click' }]);
     expect(tools[1]!.bindings).toEqual([]);
+  });
+
+  describe('the keys that hold a tool', () => {
+    const offhand = createToolOffhandAction(buildToolOffhandBindings([{ toolId: 'rect', key: ' ' }]));
+    const holding = (bindings: object[], id = 'pen') => ({ id, eligibility: { focus: true }, bindings }) as unknown as Contribution<unknown>;
+    const holds = (key: string, opts: object) => ({ spec: held(key), actionId: TOOL_OFFHAND_ID, opts });
+    const hotkeys = (pen: Contribution<unknown>, action = offhand, overrides: BindingOverrides = {}) => {
+      const { tools } = describeRegistry({
+        tools: { registry: { rect, pen }, ambient: [wheel], shortcuts: {} }, contributions: [], actions: { list: () => [action] },
+        overrides: resolveBindingOverrides([overrides]), deps: null, routingKinds: [],
+      });
+      return Object.fromEntries(tools.map((t) => [t.id, t.hotkey]));
+    };
+
+    it('lists every key bound to it by the params a binding passes, whatever its id and whoever declares it', () => {
+      expect(hotkeys(holding([]))).toEqual({ rect: 'Space', pen: null, 'wheel-zoom': null });
+      const pen = holding([
+        holds('X', { params: { toolId: 'rect' } }),
+        holds('Y', { id: `${TOOL_OFFHAND_ID}.rect`, params: () => ({ toolId: 'wheel-zoom' }) }),
+        holds('Q', { id: 'mine', params: { toolId: 'pen' } }),
+        holds('Q', { params: { toolId: 'pen' } }),
+        { spec: { kind: 'keyHeld', key: 'j', mods: { ctrl: true } }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'pen' } } },
+      ]);
+      expect(hotkeys(pen)).toEqual({ rect: 'Space / X', pen: 'Q / J', 'wheel-zoom': 'Y' });
+    });
+
+    it('lists a key as rebound, and none for one unbound', () => {
+      const pen = holding([holds('X', { params: { toolId: 'rect' } }), holds('Q', { id: 'mine', params: { toolId: 'pen' } })]);
+      expect(hotkeys(pen, offhand, { 'pen#0': held('Z'), mine: unbound() })).toMatchObject({ rect: 'Space / Z', pen: null });
+    });
   });
 
   it('lists the deps the registry answers, and the routing kinds', () => {

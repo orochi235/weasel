@@ -260,8 +260,8 @@ export { createWheelSteps, WHEEL_BURST_MS, WHEEL_MAX_STEPS, WHEEL_STEP_PX } from
 export { prefsToolOptionValues, toolOptionsPrefs } from './tools/toolOptionPrefs';
 export { declaredToolShortcuts, TOOL_ACTIVATE_ID, toolKeySpec, toolShortcutsOf } from './tools/toolShortcuts';
 export type { ToolShortcuts } from './tools/toolShortcuts';
-export { describeShortcuts } from './tools/describeShortcuts';
-export type { DescribeShortcutsOptions, ShortcutGroup, ShortcutRow, ShortcutsDescription, ShortcutTool } from './tools/describeShortcuts';
+export { describeShortcuts, heldToolBindings } from './tools/describeShortcuts';
+export type { DescribeShortcutsOptions, HeldToolBinding, ShortcutGroup, ShortcutRow, ShortcutsDescription, ShortcutTool } from './tools/describeShortcuts';
 export type { OptionedTool, ToolOptionPrefsStore, ToolOptionsPrefsSpec } from './tools/toolOptionPrefs';
 export { modeDefaultToReturnTo, returnToModeDefault } from './tools/returnToModeDefault';
 export { toolSet, isToolSet, toolIdsOf, withoutTools, toolSetHas, toolStacksOf } from './tools/toolSet';

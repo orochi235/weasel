@@ -127,7 +127,7 @@ export interface DevtoolsToolEntry {
   icon: string | null;
   group: string | null;
   shortcut: string | null;
-  /** The key that holds it engaged while pressed. */
+  /** Every key that holds it engaged while pressed, joined with ` / `. */
   hotkey: string | null;
   hidden: boolean;
   cursor: SerializedValue;
