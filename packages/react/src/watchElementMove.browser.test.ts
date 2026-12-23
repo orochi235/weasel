@@ -239,4 +239,32 @@ describe('watchElementMove', () => {
     clip.scrollTop = 150;
     await expect.poll(() => onMove.mock.calls.length, { timeout: 500 }).toBeGreaterThanOrEqual(1);
   });
+
+  it('reports a thin box narrowing', async () => {
+    const { box } = await mount();
+    box.style.width = '3px';
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    box.style.width = '2px';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBe(1);
+  });
+
+  it('reports a move under a local pixel in a clipping root scaled up', async () => {
+    page = document.createElement('div');
+    page.innerHTML =
+      '<div style="position:relative;overflow:hidden;width:200px;height:100px;transform-origin:0 0;transform:scale(4)">' +
+      '<div style="position:absolute;left:20.25px;top:20.25px;width:40px;height:40px"></div></div>';
+    document.body.appendChild(page);
+    const box = page.firstElementChild!.firstElementChild as HTMLDivElement;
+    const onMove = vi.fn();
+    stop = watchElementMove(box, onMove);
+    await baseline();
+    await baseline();
+    onMove.mockClear();
+    box.style.transform = 'translateX(0.5px)';
+    await expect.poll(() => onMove.mock.calls.length, { timeout: 2000 }).toBeGreaterThanOrEqual(1);
+  });
 });
