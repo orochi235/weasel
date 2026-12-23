@@ -106,10 +106,15 @@ function reflectionText(declaration: TdReflection | undefined): string {
   return members.length ? `{ ${members.join('; ')} }` : '{}';
 }
 
-/** A member's name as source writes it: quoted unless an identifier, a plain number, or a computed `[name]`. */
+const IDENTIFIER = /^[\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*$/u;
+
+/**
+ * A member's name as source writes it: quoted unless an identifier, a plain number, or a symbol's `[name]`. TypeDoc's
+ * JSON names a string property `'[foo]'` exactly as it names a computed `[foo]`, so that one prints as computed.
+ */
 function nameText(name: string): string {
-  if (/^[\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*$/u.test(name) || /^(0|[1-9]\d*)$/.test(name)) return name;
-  if (name.startsWith('[') && name.endsWith(']')) return name;
+  if (IDENTIFIER.test(name) || /^(0|[1-9]\d*)$/.test(name)) return name;
+  if (name.startsWith('[') && name.endsWith(']') && name.slice(1, -1).split('.').every((part) => IDENTIFIER.test(part))) return name;
   return literalText(name);
 }
 
@@ -121,9 +126,9 @@ function memberText(member: TdReflection): string[] {
   if (get || set) {
     const [input] = set?.parameters ?? [];
     const type = get ? typeText(get.type) : typeText(input?.type);
-    if (get && set && typeText(input?.type) !== type) {
-      return [`get ${name}(): ${type}`, `set ${name}(${input?.name ?? 'value'}: ${typeText(input?.type)})`];
-    }
+    const setter = `set ${name}(${input?.name ?? 'value'}: ${typeText(input?.type)})`;
+    if (!get) return [setter];
+    if (set && typeText(input?.type) !== type) return [`get ${name}(): ${type}`, setter];
     return [`${get && !set ? 'readonly ' : ''}${name}${optional}: ${type}`];
   }
   return [`${member.flags?.isReadonly ? 'readonly ' : ''}${name}${optional}: ${typeText(member.type)}`];
@@ -143,11 +148,24 @@ function signatureParts(signature: TdReflection, arrow: string, abstract = false
   const construct = signature.kind === Kind.ConstructorSignature ? `${abstract || signature.flags?.isAbstract ? 'abstract ' : ''}new ` : '';
   const generics = signature.typeParameters?.length ? `<${signature.typeParameters.map(typeParameterText).join(', ')}>` : '';
   const parameters = signature.parameters ?? [];
-  // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it.
+  // A parameter with a default may be left out, as TypeScript prints it, unless a required one follows it; then it
+  // takes undefined instead.
   const required = parameters.reduce((last, p, i) => (!p.flags?.isOptional && !p.flags?.isRest && p.defaultValue === undefined ? i : last), -1);
-  const optional = (p: TdReflection, i: number) => p.flags?.isOptional || (p.defaultValue !== undefined && i > required);
-  const params = parameters.map((p, i) => `${p.flags?.isRest ? '...' : ''}${p.name}${optional(p, i) ? '?' : ''}: ${typeText(p.type)}`);
+  const params = parameters.map((p, i) => {
+    const defaulted = p.defaultValue !== undefined && !p.flags?.isOptional;
+    const optional = p.flags?.isOptional || (defaulted && i > required);
+    const type = defaulted && !optional ? withUndefined(p.type) : typeText(p.type);
+    return `${p.flags?.isRest ? '...' : ''}${p.name}${optional ? '?' : ''}: ${type}`;
+  });
   return `${construct}${generics}(${params.join(', ')})${arrow}${typeText(signature.type)}`;
+}
+
+/** `type` widened to take undefined, as TypeScript prints a defaulted parameter it cannot leave out. */
+function withUndefined(type: TdType | undefined): string {
+  const members = type?.type === 'union' ? (type.types ?? []) : type ? [type] : [];
+  const takesUndefined = (t: TdType) => t.type === 'intrinsic' && (t.name === 'undefined' || t.name === 'any' || t.name === 'unknown');
+  if (!type || members.some(takesUndefined)) return typeText(type);
+  return `${grouped(type, ['function', 'conditional', INFER_EXTENDS])} | undefined`;
 }
 
 /** A call or construct signature, arrow style. */
@@ -171,11 +189,19 @@ export function markdownOf(parts: readonly TdPart[] | undefined, linker: Linker)
 
 function inlineTag(part: TdPart, { index, href }: Linker): string {
   if (!part.tag?.startsWith('@link')) return part.text;
-  const label = part.tag === '@linkplain' ? part.text : `\`${part.text}\``;
+  const plain = part.tag === '@linkplain';
   const { target } = part;
   const exported = typeof target === 'number' ? index.exportOf.get(target) : undefined;
   const to = typeof target === 'string' ? target : exported && href?.(exported);
-  return to ? `[${label}](${linkAddress(to)})` : label;
+  if (!to) return plain ? part.text : codeSpan(part.text);
+  return `[${plain ? part.text.replace(/[\\[\]]/g, '\\$&') : codeSpan(part.text)}](${linkAddress(to)})`;
+}
+
+/** `text` as a markdown code span, fenced past its longest run of backticks and padded where an edge would join it. */
+function codeSpan(text: string): string {
+  const fence = '`'.repeat(Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
+  const pad = /^`|`$/.test(text) || /^ .*[^ ].* $/s.test(text) ? ' ' : '';
+  return `${fence}${pad}${text}${pad}${fence}`;
 }
 
 /** `url` with its parentheses and whitespace percent-encoded, which would otherwise end a markdown link early. */

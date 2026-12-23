@@ -160,15 +160,17 @@ export function indexProject(project: TdReflection): TdIndex {
     }
   };
   walk(project, [], '', project.packageName);
-  // A link to a re-export goes to the page of what it re-exports, which may itself be a re-export.
+  // A re-export's id stands for what it re-exports, which may itself be a re-export, for a link and a type alike.
   for (let linked = true; linked; ) {
     linked = false;
     for (const reference of references) {
-      const to = reference.target === undefined ? undefined : index.exportOf.get(reference.target);
-      if (to && !index.exportOf.has(reference.id)) {
-        index.exportOf.set(reference.id, to);
-        linked = true;
-      }
+      const from = reference.target;
+      const to = from === undefined ? undefined : index.exportOf.get(from);
+      if (from === undefined || !to || index.exportOf.has(reference.id)) continue;
+      index.exportOf.set(reference.id, to);
+      const declared = index.byId.get(from);
+      if (declared) index.byId.set(reference.id, declared);
+      linked = true;
     }
   }
   return index;

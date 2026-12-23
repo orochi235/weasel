@@ -149,7 +149,7 @@ the trial's config and state (`forge:story`), and the page itself stays.
 | `typedoc` | `{ json: 'dist/typedoc.json' }` | TypeDoc JSON, read in preference to the types where it documents the component and is newer than its files; `href` links each export to its page. `false` reads none. |
 
 `watchProbe({ probe? })` gives any dev server the warning forge's own gives when the OS reports no file changes; the
-default probe writes a temp file and waits five seconds. `watchRecovery({ quietMs? })` (default `2000`) stamps each
+default probe writes a file in the server's cache directory, or its root where that is on another filesystem, and waits five seconds. `watchRecovery({ quietMs? })` (default `2000`) stamps each
 served file with its modification time and replays, through Vite's watcher, a change the OS never reported, found
 when the module is requested or when the watcher has been quiet for `quietMs`; it throws a `RangeError` for a value
 not above 0. `forge` includes a recovery of its own.

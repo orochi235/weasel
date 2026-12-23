@@ -661,9 +661,9 @@ describe('typeText', () => {
     const str: TdType = { type: 'intrinsic', name: 'string' };
     const member = (name: string, extra = {}) => ({ id: 2, kind: 1024, name, type: str, ...extra });
     const method = { id: 3, kind: 2048, name: 'on-change', signatures: [{ id: 4, kind: 4096, name: 'on-change', type: str }] };
-    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member("it's", { flags: { isOptional: true } }), method];
+    const children = [member('data-id'), member('id'), member('0'), member('[iterator]'), member('[a-b]'), member('[0]'), member("it's", { flags: { isOptional: true } }), method];
     expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children } })).toBe(
-      "{ 'data-id': string; id: string; 0: string; [iterator]: string; 'it\\'s'?: string; 'on-change'(): string }",
+      "{ 'data-id': string; id: string; 0: string; [iterator]: string; '[a-b]': string; '[0]': string; 'it\\'s'?: string; 'on-change'(): string }",
     );
   });
 
@@ -680,6 +680,8 @@ describe('typeText', () => {
     const of = (setType: TdType): TdType => ({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [accessor(setType)] } });
     expect(typeText(of(wide))).toBe('{ get value(): number; set value(input: string | number) }');
     expect(typeText(of(num))).toBe('{ value: number }');
+    const { getSignature: _, ...setOnly } = accessor(num);
+    expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [setOnly] } })).toBe('{ set value(input: number) }');
   });
 
   it('prints a construct signature with its new', () => {
@@ -724,5 +726,12 @@ describe('markdownOf', () => {
     const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
     expect(markdownOf(link('https://example.com/guide)'), linker)).toBe('[the guide](https://example.com/guide%29)');
     expect(markdownOf(link('https://example.com/a (b)'), linker)).toBe('[the guide](https://example.com/a%20%28b%29)');
+  });
+
+  it("prints a link's label as its text, whatever brackets or backticks it holds", () => {
+    const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
+    const tag = (kind: string, text: string) => markdownOf([{ kind: 'inline-tag', tag: kind, text, target: 'https://example.com' }], linker);
+    expect(tag('@linkplain', 'array[T')).toBe('[array\\[T](https://example.com)');
+    expect(tag('@link', 'a`b')).toBe('[``a`b``](https://example.com)');
   });
 });
