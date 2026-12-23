@@ -60,7 +60,35 @@ describe('shorthands and longhands', () => {
   it('keeps the spaces white-space keeps, and the tab stops tab-size sets', () => {
     expect(only<SvgTextNode>('<text y="9" style="white-space:pre">a  b </text>').text).toBe('a  b ');
     expect(only<SvgTextNode>('<text y="9" xml:space="preserve" style="white-space:normal">a  b </text>').text).toBe('a b');
+    const under = (own: string) => {
+      const g = only<SvgNode>(`<g style="white-space:pre"><text y="9" ${own}>a  b</text></g>`);
+      return g.kind === 'group' && g.children[0]?.kind === 'text' ? g.children[0].text : g.kind === 'text' ? g.text : null;
+    };
+    expect(under('style="white-space:initial"')).toBe('a b');
+    expect(under('style="white-space:initial" xml:space="preserve"')).toBe('a b');
+    expect(under('style="white-space:inherit" xml:space="default"')).toBe('a  b');
+    expect(under('style="white-space:unset" xml:space="default"')).toBe('a  b');
     expect(text('tab-size:4')).toMatchObject({ tabSize: 4 });
+  });
+});
+
+describe('white-space and lang on a text a <use> draws', () => {
+  const texts = (body: string): SvgTextNode[] => {
+    const out: SvgTextNode[] = [];
+    const walk = (list: SvgNode[]) => list.forEach((n) => (n.kind === 'group' ? walk(n.children) : n.kind === 'text' && out.push(n)));
+    walk(read(body).nodes);
+    return out;
+  };
+  const DEFS = '<defs xml:space="preserve" lang="en"><text id="t" y="9" style="text-transform:uppercase">a  i</text></defs>';
+
+  it('reads each copy under its own <use>, never the original\'s <defs>, directly, through a symbol, and nested', () => {
+    const symbol = '<defs><symbol id="s"><text y="9">a  i</text></symbol></defs>';
+    expect(texts(`${DEFS}<use href="#t" style="white-space:pre" xml:lang="tr"/><use href="#t"/>`)
+      .map((t) => [t.text, t.style?.lang])).toEqual([['a  i', 'tr'], ['a i', undefined]]);
+    expect(texts(`${symbol}<use href="#s" xml:space="preserve" lang="tr"/>`).map((t) => [t.text, t.style?.lang]))
+      .toEqual([['a  i', 'tr']]);
+    expect(texts(`${DEFS}<g id="u"><use href="#t"/></g><use href="#u" style="white-space:pre" lang="az"/>`)
+      .map((t) => [t.text, t.style?.lang])).toEqual([['a i', undefined], ['a  i', 'az']]);
   });
 });
 
