@@ -1,3 +1,4 @@
+import { createEmitter, createKeyedEmitter } from './emitter';
 import type { Reflection, Registrant } from './reflectable';
 
 /** The registrations of one value under an id. A replacement makes a new one, so a release knows its own by identity. */
@@ -34,21 +35,16 @@ export type Watch = (id: string, fn: () => void) => () => void;
 
 /** A registry's own {@link Watch}, passing on its parent's too, and the `wrote` its writes call. */
 export function createWatch(upstream: Watch | undefined) {
-  const watchers = new Map<string, Set<() => void>>();
+  const byId = createKeyedEmitter<string>();
+  const every = createEmitter();
   const watch: Watch = (id, fn) => {
-    const mine = watchers.get(id) ?? new Set();
-    watchers.set(id, mine.add(fn));
-    const offUpstream = upstream?.(id, fn);
-    return () => {
-      offUpstream?.();
-      mine.delete(fn);
-      if (mine.size === 0 && watchers.get(id) === mine) watchers.delete(id);
-    };
+    const offs = [upstream?.(id, fn), byId.subscribe(id, fn), every.subscribe(fn)];
+    return () => { for (const off of offs) off?.(); };
   };
   return {
     watch,
-    wrote(id: string): void { watchers.get(id)?.forEach((fn) => { fn(); }); },
-    wroteAll(): void { for (const mine of watchers.values()) mine.forEach((fn) => { fn(); }); },
+    wrote(id: string): void { byId.emit(id); },
+    wroteAll(): void { every.emit(); },
   };
 }
 
