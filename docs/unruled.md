@@ -6625,3 +6625,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): an action item's key escapes `:` as `~1` and `~` as `~0` in its variant's part, as a
   JSON pointer does `/`, so the last colon parts id from variant. A saved key naming a variant whose own key holds
   either character no longer resolves (routing.interactions.actions.bindings D47).
+- 2026-12-23 (the fixer's call, minor changeset): a shortcut list adds a chip for a keycap only a spec's `code` names,
+  and gestures exports `usKeyNameOf` and `isLayoutKey` for it. Beside a listed non-ASCII character, a letter or
+  punctuation `code` adds none: it is read as where that character sits (routing.interactions.actions.bindings D43).

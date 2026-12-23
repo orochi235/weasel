@@ -2,7 +2,7 @@
  * Project an action's keyboard bindings into the shape a shortcut chip
  * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/gestures`).
  */
-import { usKeycapOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
+import { isLayoutKey, usKeycapOf, usKeyNameOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { Action, ActionVariant } from './action';
 import type { ActionItem } from './actionItems';
@@ -32,9 +32,13 @@ export function keySpecShortcut(spec: GestureSpec): ActionShortcut | undefined {
   return keySpecShortcuts(spec)[0];
 }
 
-/** The chip forms of a gesture spec, one per keycap its `key` names: `['Delete', 'Backspace']` is two keys and two
- *  chips, `['[', '{']` one keycap, a US keyboard's, and one chip named for its first spelling. A lone non-ASCII
- *  character after the first key (`[']', '‘']`) is that key's Option or AltGr spelling. */
+const NON_ASCII = /^[^\x00-\x7f]$/u;
+
+/** The chip forms of a gesture spec, one per keycap that fires it. First those its `key` names: `['Delete', 'Backspace']`
+ *  is two keys and two chips, `['[', '{']` one keycap, a US keyboard's, and one chip named for its first spelling. In a
+ *  spec whose `mods` admit Alt, a lone non-ASCII character after the first key (`[']', '‘']`) is that key's Option or
+ *  AltGr spelling. Then any keycap only its `code` names: `ShiftLeft` beside `F13` adds Shift, and `BracketRight`
+ *  beside `]` nothing. Beside a non-ASCII character, a `code` that types one says where that character's key sits. */
 export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
   if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return [];
   const mods = 'mods' in spec ? spec.mods : undefined;
@@ -42,11 +46,17 @@ export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
   if (mods?.ctrl === true || mods?.meta === true) return [];
   const keycaps = new Set<string>();
   const out: ActionShortcut[] = [];
-  for (const key of [spec.key].flat()) {
-    if (key.length === 0 || keycaps.has(usKeycapOf(key))) continue;
-    if (out.length > 0 && /^[^\x00-\x7f]$/u.test(key)) continue;
+  const add = (key: string): void => {
+    if (keycaps.has(usKeycapOf(key))) return;
     keycaps.add(usKeycapOf(key));
     out.push({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true });
+  };
+  for (const key of [spec.key].flat()) {
+    if (key.length > 0 && !(out.length > 0 && mods?.alt && NON_ASCII.test(key))) add(key);
+  }
+  const placed = out.some((chip) => NON_ASCII.test(String(chip.key)));
+  for (const code of [spec.code ?? []].flat()) {
+    if (!(placed && isLayoutKey(code))) add(usKeyNameOf(code));
   }
   return out;
 }
