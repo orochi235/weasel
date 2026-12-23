@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLOT_THEME } from '../theme';
+import { PLOT_THEME, seriesColor } from '../theme';
 import { compileGitGraph } from './compile';
 import type { GitCommand, GitGraphData } from './types';
 
@@ -44,5 +44,25 @@ describe('compileGitGraph layout', () => {
     const coords = (link.data.path as { coords: Float32Array }).coords;
     expect(coords).toHaveLength(4);
     expect(layout.points[2]!.y).toBe(layout.points[1]!.y);
+  });
+
+  it('runs a merge\'s link along the merged branch\'s lane when that branch has no commit of its own', () => {
+    const check = (commands: GitCommand[], merged: number, head: number) => {
+      const { marks, layout } = compile(graph(commands), { width: 800, height: 300 });
+      const at = commands.length - 1;
+      const link = marks.find((m) => m.key === `merge:${at}`)!;
+      const { coords } = link.data.path as { coords: Float32Array };
+      const [from, to] = [layout.points[head]!, layout.points.at(-1)!];
+      const lane = layout.lanes[merged]!;
+      expect(layout.history.error).toBeUndefined();
+      expect([...coords]).toEqual([from.x, from.y, from.x, lane, to.x, lane, to.x, to.y].map(Math.fround));
+      expect(link.data.stroke).toMatchObject({ paint: { color: seriesColor(PLOT_THEME, merged) } });
+    };
+    const main: GitCommand = { kind: 'checkout', name: 'main' };
+    check([{ kind: 'commit' }, { kind: 'branch', name: 'dev' }, main, { kind: 'commit' }, { kind: 'merge', branch: 'dev' }], 1, 0);
+    check([
+      { kind: 'commit' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'branch', name: 'late' }, main, { kind: 'commit' },
+      { kind: 'merge', branch: 'late' },
+    ], 2, 1);
   });
 });

@@ -64,7 +64,7 @@ function place(data: GitGraphData, history: GitHistory, box: Rect, rooms: GitRoo
 const onLane = (lr: boolean, lane: number, p: PlotPoint): PlotPoint => (lr ? { x: p.x, y: lane } : { x: lane, y: p.y });
 
 /** Each branch's line from its fork through its commits, and each merge and cherry-pick's link from its source. */
-function lines(layout: GitGraphLayout, lr: boolean, theme: PlotTheme): PlotMark[] {
+function lines(data: GitGraphData, layout: GitGraphLayout, lr: boolean, theme: PlotTheme): PlotMark[] {
   const { history, lanes, points } = layout;
   const at = new Map(history.commits.map((c, i) => [c.id, points[i]!]));
   const laneIndex = new Map(history.branches.map((b, i) => [b.name, i]));
@@ -78,12 +78,16 @@ function lines(layout: GitGraphLayout, lr: boolean, theme: PlotTheme): PlotMark[
   for (const c of history.commits) {
     const from = c.source ?? (c.parents.length > 1 ? c.parents[1] : undefined);
     if (from === undefined) continue;
+    const cmd = data.commands[c.command]!;
     const source = history.commits.find((x) => x.id === from)!;
-    const lane = laneIndex.get(source.branch)!;
+    const branch = cmd.kind === 'merge' ? cmd.branch : source.branch;
+    const lane = laneIndex.get(branch)!;
+    const start = at.get(from)!;
     const to = at.get(c.id)!;
-    // A merge's link runs along the merged branch, whose head it leaves from; a pick's source may have commits after it
-    // there, so its link goes straight across.
-    const points = c.source !== undefined ? [at.get(from)!, to] : [at.get(from)!, onLane(lr, lanes[lane]!, to), to];
+    // A merge's link runs along the merged branch, crossing to it first where that branch's head is another's commit; a
+    // pick's source may have commits after it on its lane, so its link goes straight across.
+    const points = c.source !== undefined ? [start, to]
+      : [start, ...(source.branch === branch ? [] : [onLane(lr, lanes[lane]!, start)]), onLane(lr, lanes[lane]!, to), to];
     marks.push(lineMark({
       key: `${c.source !== undefined ? 'pick' : 'merge'}:${c.command}`, points,
       color: seriesColor(theme, lane), datum: { command: c.command }, ...(c.source !== undefined ? { dash: [4, 3] } : {}),
@@ -159,7 +163,7 @@ export function compileGitGraph(
   const name = { width: Math.max(0, maxOf(names, (s) => s.width)), height: Math.max(0, maxOf(names, (s) => s.height)) };
   const box = { x: PAD, y: top, width: Math.max(1, size.width - 2 * PAD), height: Math.max(1, size.height - PAD - top) };
   const layout = place(data, history, box, { name, ...labelReach(data, history, theme, measure) });
-  appendMarks(marks, lines(layout, lr, theme));
+  appendMarks(marks, lines(data, layout, lr, theme));
   history.commits.forEach((c, i) => {
     const lane = history.branches.findIndex((b) => b.name === c.branch);
     appendMarks(marks, commitMarks(c, layout.points[i]!, seriesColor(theme, lane), theme));
