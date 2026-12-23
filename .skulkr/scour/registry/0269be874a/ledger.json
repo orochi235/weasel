@@ -3,14 +3,21 @@
  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
  "files": [
   "packages/registry/src/after.ts",
+  "packages/registry/src/appendAll.ts",
+  "packages/registry/src/changeBatch.ts",
+  "packages/registry/src/claims.ts",
   "packages/registry/src/codePoint.ts",
   "packages/registry/src/compositeKey.ts",
+  "packages/registry/src/coverage.ts",
+  "packages/registry/src/cssString.ts",
   "packages/registry/src/deepEqual.ts",
   "packages/registry/src/emitter.ts",
   "packages/registry/src/extensionRegistry.ts",
+  "packages/registry/src/finiteOr.ts",
   "packages/registry/src/freshId.ts",
   "packages/registry/src/getOwn.ts",
   "packages/registry/src/grade.ts",
+  "packages/registry/src/holds.ts",
   "packages/registry/src/index.ts",
   "packages/registry/src/isDev.ts",
   "packages/registry/src/isFiniteNumber.ts",
@@ -24,8 +31,10 @@
   "packages/registry/src/sameList.ts",
   "packages/registry/src/setOwn.ts",
   "packages/registry/src/testing/hostile.fixture.ts",
+  "packages/registry/src/testing/sweepCoverage.ts",
   "packages/registry/src/valueStore.ts",
   "packages/registry/src/warnOnce.ts",
+  "packages/registry/src/warnings.ts",
   "packages/registry/src/xmlEscape.ts"
  ],
  "occasions": [
@@ -138,6 +147,61 @@
    "at": "2026-12-08T00:32:59.225Z",
    "matcher": "claude-opus-5-5",
    "findings": 14
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3383163,
+   "minutes": 1.7037833333333334,
+   "at": "2026-12-22T16:15:13.255Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3311015,
+   "minutes": 1.2594333333333334,
+   "at": "2026-12-22T16:16:31.294Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3273452,
+   "minutes": 1.3362666666666667,
+   "at": "2026-12-22T16:17:52.748Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3598114,
+   "minutes": 2.3619499999999998,
+   "at": "2026-12-22T16:20:20.359Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3225555,
+   "minutes": 1.3191,
+   "at": "2026-12-22T16:21:43.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -333,12 +397,14 @@
    "firstOccasion": 6,
    "sightings": [
     6,
-    7
+    7,
+    15
    ],
    "sources": {
     "codex": [
      6,
-     7
+     7,
+     15
     ]
    }
   },
@@ -476,16 +542,20 @@
    "where": "packages/registry/src/extensionRegistry.ts:116 (relean)",
    "severity": "medium",
    "scenario": "A child holds x through its parent. Release and re-register x with the same value on the parent in one tick. When the child's own reflection notifies that the temporary copy is removed, register x on the child again from the listener. That call installs a new lean because the old one is absent from both holding maps. Reversal then overwrites the new lean. Releasing the original child hold leaves no lean even though the new hold remains, so a later parent release drops x too early.",
-   "size": "function",
+   "size": "design",
    "cause": "reversal publishes before restoring the holding token",
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    11,
+    14
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     11,
+     14
     ]
    }
   },
@@ -850,6 +920,527 @@
      10
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "Appending an array to itself never finishes normally",
+   "where": "packages/registry/src/appendAll.ts:4 (appendAll)",
+   "severity": "medium",
+   "scenario": "A caller duplicates an array of selected IDs with `appendAll(ids, ids)`. The iterator keeps visiting newly appended IDs until memory or the array length limit runs out. It should append each original ID once, as the spread call it replaces does.",
+   "size": "function",
+   "cause": "live iteration over the destination",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A hex escape consumes a nonbreaking space from a CSS family name",
+   "where": "packages/registry/src/cssString.ts:13 (cssUnescape)",
+   "severity": "medium",
+   "scenario": "A quoted family containing a hex escape for A followed by a literal U+00A0 and B is decoded as AB. U+00A0 is part of the family name and must survive because it cannot terminate a CSS hex escape as whitespace.",
+   "size": "line",
+   "cause": "JavaScript whitespace class used for CSS whitespace",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "CSS string continuations decode as literal line breaks",
+   "where": "packages/registry/src/cssString.ts:13 (cssUnescape)",
+   "severity": "medium",
+   "scenario": "Pass a CSS string body containing A, a backslash immediately followed by LF, then B. The decoder returns A and B separated by LF. CSS removes the continuation and reads AB. With CRLF the decoder keeps both line break units.",
+   "size": "function",
+   "cause": "escaped newline falls through to literal character decoding",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Reentering a loss reporter defeats its once-per-sentence guarantee",
+   "where": "packages/registry/src/coverage.ts:79 (lossReporter)",
+   "severity": "low",
+   "scenario": "A report callback synchronously submits a second item with the same lost field, for example through a warning subscriber. The nested call reports the same sentence again because the outer call only removes it from pending after calling report. If every report submits another such item the calls recurse until a stack overflow.",
+   "size": "function",
+   "cause": "deduplication state committed after callback",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A child registry drops a null value inherited from its parent",
+   "where": "packages/registry/src/extensionRegistry.ts:272 (get)",
+   "severity": "medium",
+   "scenario": "Register null in a parent of type `ExtensionRegistry<string | null>` and create a child. The child lists the null entry and returns true from has, but get returns undefined. Registering a different value in the child then bypasses the required replace option.",
+   "size": "line",
+   "cause": "nullish fallback treats a registered null as missing",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Numeric probes can narrow to impossible literal key types",
+   "where": "packages/registry/src/getOwn.ts:10 (hasOwnKey)",
+   "severity": "medium",
+   "scenario": "Probe `{ '0': 'zero' }` with a `PropertyKey` whose runtime value is the number 0. The guard returns true and TypeScript narrows the probe to the string literal '0'. Calling a string method on the narrowed key then throws.",
+   "size": "design",
+   "cause": "type predicate models stringification in only one direction",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Equivalent child registrations can change the value when the parent releases",
+   "where": "packages/registry/src/extensionRegistry.ts:359 (register)",
+   "severity": "medium",
+   "scenario": "Compare shader registrations by source text. The parent holds object A and the child registers distinct object B with the same source. The child initially resolves A, but the parent's release makes it resolve B without a replacement. The documented idempotent hold should take over the registration it already resolved, including its identity.",
+   "size": "function",
+   "cause": "lean retains the supplied value instead of the resolved value",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Coverage ignores symbol fields even when their rules say to warn",
+   "where": "packages/registry/src/coverage.ts:50 (lostRulesOf)",
+   "severity": "low",
+   "scenario": "A codec uses an enumerable symbol as an in-memory metadata key and declares its loss in the required Coverage table. Both lossesOf and lossReporter skip that rule when the metadata is set. Either the coverage APIs must process the declared key or the type must reject it.",
+   "fix": [
+    "packages/registry/src/testing/sweepCoverage.ts"
+   ],
+   "size": "design",
+   "cause": "string-only enumeration of a property-key table",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A loss sweep can credit a warning already present on the baseline",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:58 (probe)",
+   "severity": "medium",
+   "scenario": "Two dropped fields share one warning sentence and the sample's given fields already trigger it for the first. A writer silently dropping the second passes the sweep because the sentence occurs even on the baseline. The sweep should expose that the probe cannot verify the second field's warning.",
+   "size": "function",
+   "cause": "warning assertion ignores the baseline",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Vocabulary sweeps let inherited properties satisfy loss exemptions",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:123 (sweepVocabulary)",
+   "severity": "low",
+   "scenario": "A rule excuses a loss when a companion key named constructor is present. The baseline has no such key. The sweep supplies the inherited Object constructor and expects silence, while bagOf supplies undefined and the real codec correctly warns.",
+   "size": "line",
+   "cause": "test lookup uses prototype-chain access",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A list warning replaces a standalone warning with the same lead",
+   "where": "packages/registry/src/warnings.ts:19 (all)",
+   "severity": "low",
+   "scenario": "Call add('Unsupported style') and list('Unsupported style', 'shadow'). The standalone warning disappears and only the list is returned, even though the calls added distinct messages. The result should preserve both in encounter order.",
+   "size": "design",
+   "cause": "standalone text and list lead share the same identity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A parent and child disagree on registration order after a queued re-registration",
+   "where": "packages/registry/src/extensionRegistry.ts:318 (createRelease)",
+   "severity": "medium",
+   "scenario": "A parent has registered a then b. Its subscriber queues a microtask to register a again when a is released, as a plugin could do when reconciling registrations after notification. The store's queued cleanup runs first and the parent appends a after b. The extension registry's order cleanup runs last, sees a held again, and keeps its old order stamp. A child with no registrations lists a before b indefinitely.",
+   "fix": [
+    "packages/registry/src/reflectable.ts"
+   ],
+   "size": "function",
+   "cause": "store order and extension order expire on opposite sides of subscriber notification",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reading all claims can keep released values alive for the lifetime of the slot",
+   "where": "packages/registry/src/claims.ts:66 (createClaims)",
+   "severity": "low",
+   "scenario": "A long-lived dialog or canvas slot has its all() snapshot read while its owner is open. That owner and the snapshot reader then unmount. Even if every claim is released, the slot retains the old registrants and their values until another caller reads all(). The internal snapshot should stop retaining released owners when it becomes stale.",
+   "size": "function",
+   "cause": "snapshot is invalidated only on the next read",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A codec loss rule can report an inherited field omitted by the writer",
+   "where": "packages/registry/src/coverage.ts:60 (lossesOf)",
+   "severity": "low",
+   "scenario": "A writer accepts an object with an optional constructor field, with a loss rule declared under constructor. An ordinary object literal that omits the field inherits Object.prototype.constructor. The loss helpers read that function and report a loss for a field the caller did not set.",
+   "size": "line",
+   "cause": "both loss helpers use prototype-chain lookup for field presence",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A registration made in a parent change listener can attach to a displaced hold",
+   "where": "packages/registry/src/extensionRegistry.ts:353 (register)",
+   "severity": "medium",
+   "scenario": "Subscribe to the parent before the child begins leaning on its A registration. When the parent replaces A with B, register B on the child in that earlier listener. Lookup sees B, but register increments the old A hold. The child's later settlement deletes that hold, so when the parent releases B the child loses B despite its outstanding registration.",
+   "size": "function",
+   "cause": "idempotent registration reuses unsettled lean without checking its value",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Canonically equivalent Greek text can fold to different search keys",
+   "where": "packages/registry/src/match.ts:34 (foldText)",
+   "severity": "low",
+   "scenario": "Searching a polytonic Greek label containing U+1F80 with its canonically decomposed spelling U+03B1 U+0313 U+0345 misses. The precomposed letter expands its capital into two letters, while the decomposed sequence is only composed after the expansion pass.",
+   "size": "line",
+   "cause": "canonical composition runs after per-character case expansion",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The coverage sweep accepts a field declared lost that the codec actually writes",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:56 (probe)",
+   "severity": "medium",
+   "scenario": "A field marked lost is added to the codec output while the writer still emits the old loss warning. The sweep accepts the expected warning without comparing the output, so it misses the stale loss declaration.",
+   "size": "line",
+   "cause": "lost branch checks warning presence alone",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The vocabulary sweep can flag configured unknown-key filtering as a fault",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:129 (sweepVocabulary)",
+   "severity": "low",
+   "scenario": "A vocabulary skips unknown keys beginning with sweep_, or declares sweep_stray_key as a read key. The sweep always injects sweep_stray_key and demands an unknown-key warning despite the vocabulary's rules.",
+   "size": "function",
+   "cause": "fixed probe key assumes it is unknown and unfiltered",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A reader's loss predicate cannot see a present key whose value is undefined",
+   "where": "packages/registry/src/coverage.ts:144 (bagOf)",
+   "severity": "low",
+   "scenario": "A reader uses undefined as its parsed representation of a bare flag and supplies a text converter that renders that flag as an empty string. The flag is in the map, but a neighboring key's loss predicate sees it as missing because the lookup skips text conversion. This can warn about an excused key or suppress a real loss.",
+   "size": "line",
+   "cause": "value test used for map membership",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The finite-number type guard excludes every number on its false branch, though NaN and infinities reach it",
+   "where": "packages/registry/src/isFiniteNumber.ts:3 (isFiniteNumber)",
+   "severity": "medium",
+   "scenario": "A consumer with a number-or-string value handles finite numbers in one branch and calls toUpperCase on what TypeScript narrows to a string in the other. A numeric infinity parsed from outside data passes through to the string branch and throws. The predicate claims the full number type although it only recognizes a subset.",
+   "size": "design",
+   "cause": "type predicate overstates its negative narrowing",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Case-insensitive search misses Greek letter variants that should fold together",
+   "where": "packages/registry/src/match.ts:33 (foldText)",
+   "severity": "low",
+   "scenario": "Searching a label containing the Greek beta symbol `ϐ` with lowercase beta `β` fails even though Unicode case folding equates them. A single-code-point uppercase mapping is discarded by the expansion test.",
+   "size": "function",
+   "cause": "uppercase expansion heuristic substitutes for case folding",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The vocabulary sweep can use a declared key as its supposedly unknown probe key",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:129 (sweepVocabulary)",
+   "severity": "low",
+   "scenario": "Check a vocabulary declaring the string key `sweep_stray_key` as inert, for example to accept files produced by another program's coverage fixtures. The reader correctly ignores it, but the sweep then requires an unknown-key warning for that same declared key. The probe needs to pick a name outside the rules and baseline.",
+   "size": "function",
+   "cause": "fixed unknown-key probe name",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Comparing an array with itself bypasses the caller's element comparator",
+   "where": "packages/registry/src/sameList.ts:12 (sameList)",
+   "severity": "low",
+   "scenario": "Compare an array containing a numeric measurement parsed from external data with itself using strict equality as the comparator. For a missing measurement represented by NaN, sameList returns true, while comparing with a shallow copy returns false. The documented element predicate should decide both calls the same way.",
+   "size": "line",
+   "cause": "identity shortcut assumes the comparator is reflexive",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An empty stack changes identity without a registry change",
+   "where": "packages/registry/src/reflectable.ts:251 (release)",
+   "severity": "low",
+   "scenario": "With holdPlace enabled, release the last registrant and capture stack(key). After the cleanup microtask, stack(key) returns a different empty array without any registration or notification. The stack contract promises stable identity until the key changes.",
+   "size": "line",
+   "cause": "order reservation doubles as a distinct empty snapshot",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 1390,
@@ -864,7 +1455,7 @@
    "changed": true
   }
  ],
- "reviewAt": "c81126ac8b92a7121b969fac49ace570cfbab0f7",
+ "reviewAt": "807cd06803f896593ec8b841a561dc002e43c49f",
  "fixMoves": [
   {
    "run": 380,
@@ -872,6 +1463,22 @@
    "from": "621026d0f0a27ff3169cc87ec91a04d4b5840022",
    "to": "c81126ac8b92a7121b969fac49ace570cfbab0f7",
    "changed": true
+  },
+  {
+   "run": 767,
+   "after": 10,
+   "from": "c81126ac8b92a7121b969fac49ace570cfbab0f7",
+   "to": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 10,
+   "from": "b35a8c6c384a2e0ff7c9bf5b1ee0dbecfb0ead8d",
+   "to": "807cd06803f896593ec8b841a561dc002e43c49f",
+   "kept": 0.693,
+   "gained": 9
   }
  ]
 }

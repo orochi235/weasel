@@ -1,0 +1,349 @@
+{
+ "run": 1048,
+ "areas": [
+  {
+   "area": "registry",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/testing/sweepCoverage.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/coverage.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/coverage.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/coverage.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/extensionRegistry.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/registry/src/cssString.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/registry/src/cssString.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/reflectable.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/reflectable.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Symbol fields skipped by coverage (scour) | fixed `bece60585d`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "question",
+       "line": "[D49] Lost fields can change codec output (scour) | question (PDF and P-touch use loss rules to select alternate output. The coverage contract needs to distinguish a field written directly from one that selects a fallback.)",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] Baseline warnings can satisfy a loss probe (scour) | question (DOT, draw-style XML, and Mermaid share warnings across fields in their baseline fixtures. The sweep needs fixtures that isolate each warning before it can enforce attribution.)",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Inherited properties satisfy vocabulary exemptions (scour) | fixed `8dfd00cc6d`",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Unknown-key probes ignore vocabulary filters (scour) | fixed `8dfd00cc6d`",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Unknown-key probes can reuse declared keys (scour) | fixed `8dfd00cc6d`",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Writer losses include inherited fields (scour) | fixed `bece60585d`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Reentrant callbacks repeat constant loss warnings (scour) | fixed `f3faf5a215`",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Vocabulary exemptions miss present undefined values (scour) | fixed `8dfd00cc6d`",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Child registries lose inherited null values (scour) | fixed `08ca2c672e`",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Child registrations can attach to displaced holds (scour) | fixed `62682cb487`",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Child takeovers can change value identity (scour) | fixed `2cc46b0b87`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] CSS hex escapes consume nonbreaking spaces (scour) | fixed `705947e7ff`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] CSS continuations retain line breaks (scour) | fixed `705947e7ff`",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Queued re-registration can desynchronize parent and child order (scour) | fixed `62650ef1ae`",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Empty stack snapshots change after cleanup (scour) | fixed `fc790149d8`",
+       "sha": null
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1048-registry-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6256,
+       "total": 6256
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0930364,
+     "minutes": 12.035333333333334
+    },
+    {
+     "n": 2,
+     "on": "0e32b935e59c55f31c455d3d7d47b26a9b73e355",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/match.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/match.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/registry/src/appendAll.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/claims.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/getOwn.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/registry/src/warnings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Greek case variants, scour — fixed 2c8aca3811. The Unicode `/iu` comparison found no exceptions.",
+       "sha": "2c8aca3811"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Canonically equivalent Greek spellings, scour — fixed 2c8aca3811. An exhaustive code-point check found no decomposition mismatches.",
+       "sha": "2c8aca3811"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Array self-append, scour — fixed f2cc072e8d.",
+       "sha": "f2cc072e8d"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Released values retained by stale snapshots, scour — fixed c83b6c50ef. A throwaway GC check verified collection for both claims and reflection readers.",
+       "sha": "c83b6c50ef"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Numeric own-key probe narrowing, scour — fixed deea3a6e0e.",
+       "sha": "deea3a6e0e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Standalone warnings lost when they share a list lead, scour — fixed 2fecf33459.",
+       "sha": "2fecf33459"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1048-registry-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6256,
+       "total": 6256
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.2187292,
+     "minutes": 7.953266666666667
+    }
+   ]
+  }
+ ],
+ "commit": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
+ "on": "main",
+ "started": "2026-12-23T00:26:39.585Z"
+}
