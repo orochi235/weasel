@@ -23,6 +23,10 @@ its declaration to see whether it is one. Anything else the file exports, such
 as `export const rows = makeRows()` or a constant from another module, is not
 listed.
 
+A native story's `config` may not declare a top-level `$globals` or
+`$playhead`, which forge keeps in the trial's config for itself: the types
+refuse one, and loading the file throws, naming the story. A nested one is fine.
+
 ## Where a story renders
 
 A story renders inside a host element in the workshop document. The host

@@ -64,7 +64,7 @@ export const Primary = story({
 | `StorySpec<C, S>` field | Meaning |
 |---|---|
 | `name` | Overrides the name made from the export's identifier (`PrimaryButton` → `Primary Button`). |
-| `config` | An `f.schema(...)`: the story's controls, drawn in the trial's settings panel. `C` is inferred from it. Required where `C` has a required field. |
+| `config` | An `f.schema(...)`: the story's controls, drawn in the trial's settings panel. `C` is inferred from it. Required where `C` has a required field. Its top level may not declare `$globals` or `$playhead`, which forge keeps for itself: the types refuse one, and so does loading the file. |
 | `initialState(config)` | The state a trial opens on; `S` is inferred from it. Without it the state is `null`, so it is required where `S` does not admit `null`. |
 | `render(ctx)` | Required. Handed a `StoryContext`. |
 | `decorators`, `layout`, `isolate`, `tags`, `timeline` | As on the meta; the story's win, and its `tags` add to the meta's, `'!tag'` dropping one. |

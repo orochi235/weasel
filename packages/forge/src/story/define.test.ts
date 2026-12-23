@@ -37,6 +37,14 @@ describe("a story's config and state types", () => {
     story<{ label: string }>({ config: f.schema({ label: f.string('a') }), render });
   });
 
+  it('refuse a top-level config key forge owns, and take it nested', () => {
+    // @ts-expect-error -- the workshop strips `$playhead`
+    story({ config: f.schema({ $playhead: f.number(0) }), render });
+    // @ts-expect-error -- the workshop strips `$globals`
+    story({ config: f.schema({ $globals: f.string('') }), render });
+    story({ config: f.schema({ own: f.group({ $playhead: f.number(0) }) }), render });
+  });
+
   it('need an initializer where the state does not admit null', () => {
     // @ts-expect-error -- nothing supplies `n`
     story<Record<string, never>, { n: number }>({ render });

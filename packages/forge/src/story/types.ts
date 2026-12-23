@@ -2,6 +2,7 @@ import type { ConfigSchema } from '@weasel-js/labkit/config';
 import type { ComponentType, ReactNode } from 'react';
 import type { StoryGlobals, StoryLayout, StoryViewport } from '../protocol/messages.ts';
 import type { TimelineSpec } from '../timeline/types.ts';
+import type { ForgeKey } from './forgeKeys.ts';
 
 /** What a story's `render` and its decorators receive: the trial's config and state, the globals in force, and the
  *  story's own title and name. */
@@ -85,6 +86,7 @@ export type IndexRender = (ctx: IndexContext) => ReactNode;
 
 interface StoryFields<C, S> {
   name?: string;
+  /** The story's controls. Its top level may not declare `$globals` or `$playhead`, which forge keeps for itself. */
   config?: ConfigSchema<C>;
   /** The state a trial of this story opens on, from its config; without it the state is `null`. */
   initialState?: (config: C) => S;
@@ -106,13 +108,17 @@ interface StoryFields<C, S> {
  *  never `unknown`: an intersection that collapsed to `StoryFields` would print that name in a declaration file. */
 type Supplying<Promised, Absent, Field> = [Absent] extends [Promised] ? Partial<Field> : Field;
 
+/** Refuses a `config` with a top-level key forge owns, which the workshop would strip before `render`. */
+type Unreserved<C> = [Extract<keyof C, ForgeKey>] extends [never] ? unknown : { config: never };
+
 /**
  * What `story()` takes. `config` declares the story's controls; `initialState` seeds its state from the config. A
  * story without them gets `{}` and `null`, so each may be omitted only where `C` or `S` allows that.
  */
 export type StorySpec<C = Record<string, never>, S = null> = StoryFields<C, S>
   & Supplying<C, Record<never, never>, { config: ConfigSchema<C> }>
-  & Supplying<S, null, { initialState: (config: C) => S }>;
+  & Supplying<S, null, { initialState: (config: C) => S }>
+  & Unreserved<C>;
 
 /** labkit's `AnswerSource`, which answers for trial `null` too: a story rendered outside a lab. */
 export interface StoryAnswers {
