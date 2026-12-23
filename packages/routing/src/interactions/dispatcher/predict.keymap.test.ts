@@ -65,7 +65,7 @@ describe('prediction with a keymap open', () => {
   });
 
   describe('for Escape', () => {
-    const outside = (enabled: () => true | string, more: Partial<Action> = {}) => ({ ...gated('leave', key('Escape'), enabled), ...more });
+    const outside = (enabled: () => true | string, more: Partial<Action> = {}): Action => ({ ...gated('leave', key('Escape'), enabled), ...more }) as Action;
     const scrub: Action = { id: 'scrub', label: 'scrub', invoker: { timing: 'ongoing', start: () => ({ onEnd: vi.fn() }) } };
     const resolve = (action: Action, scrubbing: boolean) => {
       const { dispatcher, ctx } = setup([action]);

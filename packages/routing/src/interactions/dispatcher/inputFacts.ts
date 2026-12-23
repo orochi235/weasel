@@ -71,7 +71,8 @@ export function carriedBy(event: InputEvent): Carried | undefined {
 /** The items a drop or a paste brings, and which of the two it was: `InvocationCtx.arrival`, and `items` and `via` of
  *  an immediate invoker's params. */
 export function arrivalOf(event: InputEvent & { kind: 'drop' | 'paste' }): NonNullable<InvocationCtx['arrival']> {
-  return { items: event.items, via: event.kind };
+  const items: readonly CarriedItem[] = event.items;
+  return { items: items.filter(isRead), via: event.kind };
 }
 
 /**
