@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { SelectionApi } from '@weasel-js/routing';
 import { asNodeId, createScene, type NodePropertiesEntry, type NodeRoutingEntry } from '@weasel-js/core';
 import type { PrefCondition, PrefLeaf, PrefSection } from '@weasel-js/prefs';
@@ -62,6 +62,22 @@ describe('SelectionPanel showIf', () => {
     setup(members, [{ rounded: true }]);
     expect(screen.getByRole('spinbutton', { name: 'Radius' })).toBeInTheDocument();
     expect(screen.getByText('Corners')).toBeInTheDocument();
+  });
+
+  it('keeps the open tab while a condition hides the first one and shows it again', () => {
+    setup({
+      main: { name: 'Main', members: { 'data.rounded': flag('Rounded') } },
+      a: { name: 'Corners', as: 'tab', showIf: rounded, members: { 'data.smooth': flag('Smooth') } },
+      b: { name: 'Shape', as: 'tab', members: { 'data.closed': flag('Closed') } },
+      c: { name: 'Edge', as: 'tab', members: { 'data.sharp': flag('Sharp') } },
+    }, [{ rounded: true }]);
+    const edge = () => screen.getByRole('tab', { name: 'Edge' });
+    fireEvent.click(edge());
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Rounded' }));
+      expect(screen.queryAllByRole('tab')).toHaveLength(2 + i);
+      expect(edge()).toHaveAttribute('aria-selected', 'true');
+    }
   });
 
   it('draws no tab for a hidden tab section', () => {

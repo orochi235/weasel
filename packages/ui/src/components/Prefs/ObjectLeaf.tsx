@@ -10,6 +10,7 @@ import { objectFieldContext } from './objectFieldContext';
 import { objectRows, type ObjectLeafParts } from './objectRows';
 import { offAttrs, offTitle } from './offTitle';
 import type { LeafContext } from './PrefsRow';
+import { objectChildren } from './tabRun';
 import s from './Prefs.module.css';
 
 /**
@@ -38,6 +39,7 @@ export function ObjectLeaf({
   const off = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
   const parts: ObjectLeafParts<{ key: string; child: PrefLeaf; field: LeafContext }> = {
     path: ctx.path,
+    before: () => objectChildren(ctx),
     off,
     cell: (key, child) => ({ key, child, field: objectFieldContext(ctx, key, child, prefValueOrDefault) }),
     rows: (cells) => cells.map(({ key, child, field }) => {

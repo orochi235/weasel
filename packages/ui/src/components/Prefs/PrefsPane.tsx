@@ -16,6 +16,7 @@ import { markScrollbar } from './scrollbar';
 import { useAttachRef } from '../../useAttachRef';
 import { splitMarks } from './SplitRow';
 import { trackStuckHeading } from './stuckHeading';
+import { groupChildren, tabRunKey } from './tabRun';
 import s from './Prefs.module.css';
 import f from './fragment.module.css';
 
@@ -131,10 +132,16 @@ export function paneChildren(
   box?: (key: string, group: PrefGroup, path: string) => ReactNode, marking = false,
 ): ReactNode[] {
   const out: ReactNode[] = [];
+  const strips = new Set<string>();
   for (const step of prefTabRuns(entries, ([, c]) => !isPrefLeaf(c) && c.as === 'tab', ([, c]) => isPrefLeaf(c) || paneDraws(ctx, c))) {
     if (step.tabs) {
       const tabs = step.tabs.map(([k, c]): [string, PrefGroup] => [join(path, k), c as PrefGroup]);
-      out.push(<PaneTabs key={step.first[0]} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
+      const run = tabRunKey(groupChildren(ctx.unconditioned, path), step.first[0]);
+      // A drop can part one run in two.
+      let strip = run;
+      for (let n = 2; strips.has(strip); n++) strip = `${run} (${n})`;
+      strips.add(strip);
+      out.push(<PaneTabs key={strip} ctx={ctx} tabs={tabs} depth={depth} box={box} />);
       continue;
     }
     const [key, child] = step.item;

@@ -9,6 +9,7 @@ import { FORM_FRAMES } from '../Prefs/frames';
 import { objectRows, type ObjectLeafParts } from '../Prefs/objectRows';
 import { offAttrs, offTitle } from '../Prefs/offTitle';
 import { pathWithin, selectionAttrs } from '../Prefs/selection';
+import { objectChildren } from '../Prefs/tabRun';
 import { renderCells, type CellPair, type LeafCell } from './cells';
 import { objectFieldCell, type ObjectFieldOwner } from './objectField';
 import { rendererOf } from '../PrefsSource/rendererOf';
@@ -71,6 +72,7 @@ export function ObjectLeaf({
   const sectionOff = (path: string): boolean => (ctx.disabledAt ? ctx.disabledAt(path) : ctx.disabled === true);
   const parts: ObjectLeafParts<LeafCell> = {
     path: ctx.path,
+    before: () => objectChildren(ctx),
     off: sectionOff,
     cell: (key, child, surface) => objectFieldCell(owner, key, child, surface),
     // Neighbors are drawn together, so a run of paired flags fuses in a bar as it does in a row.

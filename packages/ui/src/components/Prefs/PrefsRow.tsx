@@ -58,7 +58,7 @@ export interface WalkCtx {
   /** The schema the form's aliases point into, as its conditions leave it: what an alias row is drawn from. */
   targets?: PrefAliasTargets;
   /** The schema as the form's conditions found it, before they hid anything: where a rail page cuts its rows into
-   *  runs, so a row keeps its element while a condition hides a group beside it. */
+   *  runs, and which tabs share a strip, so a row or an open tab stays while a condition hides a group beside it. */
   unconditioned?: PrefGroup;
   /** Paths of the rows whose labels are drawn as changed. */
   changed?: ReadonlySet<string>;

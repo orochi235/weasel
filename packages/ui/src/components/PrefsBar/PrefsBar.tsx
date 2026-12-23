@@ -71,7 +71,7 @@ export function PrefsBar(props: PrefsBarProps) {
   // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
   const stateAt = (path: string) => ({ enabled: !disabled.has(path), shown: true, active: active.has(path) });
   const source = barSource(schema, overProp, read, onChange, mixed, stateAt);
-  const draw: Draw = { values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
+  const draw: Draw = { schema, values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
   const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over };
@@ -91,6 +91,8 @@ export function PrefsBar(props: PrefsBarProps) {
 }
 
 interface Draw {
+  /** The bar's schema, before its conditions. */
+  schema: PrefGroup;
   values: Readonly<Record<string, unknown>>;
   mixed: ReadonlySet<string> | undefined;
   renderers: Record<string, LeafRenderer> | undefined;
@@ -194,6 +196,7 @@ function GroupBody({ draw, group, path }: { draw: Draw; group: PrefGroup; path: 
     mixed: draw.mixed,
     fields: draw.fields,
     targets: draw.targets,
+    unconditioned: draw.schema,
     disabled: draw.disabled,
     active: draw.active,
     entryAt: draw.entryAt,
