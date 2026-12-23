@@ -93,7 +93,7 @@ export interface PathSnapIndex {
 }
 
 /** Prepare `paths` for {@link findPathSnap}. Build one per set of paths and
- *  reuse it while they stand: a crossing search is quadratic in segments.
+ *  reuse it while they stand: the first query for a kind finds every target of it.
  *  `extra` adds targets of the caller's own — the center of a box, a point
  *  with no segment at it — each naming the path it belongs to. */
 export function createPathSnapIndex(paths: readonly Path[], extra: readonly PathSnapTarget[] = []): PathSnapIndex {
