@@ -328,7 +328,7 @@ of its own.
 |---|---|
 | `deriveAlignmentGuides(targets, opts?)` | Candidate `Guide`s: each box's two edges and center on each axis, and the page box's. Offsets within `1e-3` merge into one guide, placed and named by the first found, its `span` covering every box that produced it. Ids are `align:<axis>:<offset to 3 places>`, with `~2`, `~3` on a clash. x guides first, then y, each in the order found. A box with a non-finite coordinate offers none. |
 | `matchSpacing(bounds, targets, worldTolerance, moving?)` | `SpacingMatchResult`, `{ dx, dy, gapsX, gapsY }`: the nearest move within `worldTolerance` (`{ x, y }`, world units) on each axis that gives `bounds` a gap to a neighbor equal to one already between two other boxes, or centers it between its two neighbors; and every gap equal to the one snapped to, its own included, ready for `getGaps`. |
-| `measureGaps(targets, axis)` | The visible gaps on `axis`: each box to the nearest box past it sharing some of its cross range (every one tied for nearest), where no third box stands in the strip between. Each gap once. |
+| `measureGaps(targets, axis)` | The visible gaps on `axis`: each box to the nearest box past it sharing some of its cross range (every one tied for nearest), where no third box stands in the strip between. A box that touches its nearest has no gap there. Each gap once. |
 | `worldBoundsOf(scene, ids, opts?)` | Each id's world drawn box, stroke and rotation included; ids the scene no longer holds are skipped. |
 | `worldUnionOf(scene, ids, opts?)` | The union of those, or `null`. |
 | `siblingBounds(scene, ids, opts?)` | The boxes of the nodes sharing a parent with one of `ids`, less the set, the subtrees it moves, the containers holding any of it, and hidden nodes: what equal spacing measures while `ids` move. |
@@ -351,9 +351,9 @@ Rules of `matchSpacing`:
 
 - **`moving` says which edges move**, per axis: `'both'` for a translate (the default on each axis), `'min'` or
   `'max'` for a resize dragging that edge (`SpacingEdge`), `null` to leave the axis alone. A resized edge can also
-  match the box's own gap on the side that stays put.
+  match the box's own gap on the side that stays put, and snaps only for a gap on the side that moves.
 - **Every gap marked is one the box has.** A reference gap the box stands inside does not count, no placement is
-  offered across a gap another box blocks, and a snap on one axis that the other's move carries off its gap is
+  offered across a gap another box blocks or runs the box into a target, and a snap on one axis that the other's move carries off its gap is
   dropped.
 - **Targets exclude the box.** A target with a non-finite coordinate counts for nothing. Measuring is quadratic in
   the targets, so the last call's gaps are kept while the targets stand still.

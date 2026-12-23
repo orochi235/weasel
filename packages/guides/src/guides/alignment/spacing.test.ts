@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { equalGaps, matchSpacing, measureGapSpans, measureGaps } from './spacing';
+import type { SpacingEdge } from './types';
 import type { Bounds } from '@weasel-js/core';
 
 const tol = (n: number) => ({ x: n, y: n });
@@ -174,8 +175,33 @@ describe('matchSpacing reference gaps where the box lands', () => {
 });
 
 describe('who a box is spaced from', () => {
+  // A 20 gap in a row of its own.
+  const ref = [bx(0, 10, 200, 20), bx(30, 10, 200, 20)];
+  const x = (edge: SpacingEdge) => ({ x: edge, y: null });
+
   it('a line in the row blocks a gap between lines', () => {
     expect(measureGaps([bx(0, 10, 5, 0), bx(5, 20, 5, 0), bx(30, 10, 5, 0)], 'x')).toEqual([{ axis: 'x', min: 25, max: 30, at: 5 }]);
+  });
+
+  it('a box touching another is its neighbor, and hides the gap past it', () => {
+    expect(measureGaps([bx(0, 10, 0, 20), bx(10, 10, 0, 8), bx(30, 10, 12, 8)], 'x')).toEqual([]);
+  });
+
+  it('a moved box is spaced from a neighbor past a sibling it overlaps', () => {
+    const m = matchSpacing(bx(102, 20, 0, 100), [bx(60, 20, 0, 30), bx(90, 15, 60, 30), ...ref], tol(5), x('both'));
+    expect(m.dx).toBe(-2);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[10, 30], [80, 100]]);
+  });
+
+  it('a resized edge is spaced from a sibling it starts past', () => {
+    const m = matchSpacing(bx(0, 40), [bx(-20, 10), bx(19, 10)], tol(32), x('max'));
+    expect(m.dx).toBe(-31);
+    expect(m.gapsX.map((g) => [g.min, g.max])).toEqual([[-10, 0], [9, 19]]);
+  });
+
+  it('a resize does not snap for a gap on the side that stays put', () => {
+    const blocked = [bx(0, 10, 0, 30), bx(100, 10, 60, 30), bx(50, 35, 60, 30), ...ref];
+    expect(matchSpacing(bx(30, 48, 0, 100), blocked, tol(5), x('max'))).toEqual({ dx: 0, dy: 0, gapsX: [], gapsY: [] });
   });
 });
 
@@ -190,7 +216,7 @@ describe('neighbors tied within rounding', () => {
   });
 
   it('counts the box\'s own gap to each', () => {
-    expect(equalGaps(a, 'x', 30, [b, c], []).map((g) => g.at)).toEqual([20, 80]);
+    expect(equalGaps(a, 'x', 'both', 30, [b, c], []).map((g) => g.at)).toEqual([20, 80]);
   });
 });
 
@@ -204,7 +230,7 @@ describe('identical targets stacked in place', () => {
   });
 
   it('give the box one own gap, which spaces nothing equally', () => {
-    expect(equalGaps(a, 'x', 30, [b, copy], [])).toEqual([]);
+    expect(equalGaps(a, 'x', 'both', 30, [b, copy], [])).toEqual([]);
   });
 });
 
@@ -212,7 +238,7 @@ describe('a box sitting on a target', () => {
   const targets = [bx(0, 10), bx(30, 10)];
 
   it('has that target\'s gap, which spaces nothing equally', () => {
-    expect(equalGaps(bx(30, 10), 'x', 20, targets, measureGapSpans(targets, 'x'))).toEqual([]);
+    expect(equalGaps(bx(30, 10), 'x', 'both', 20, targets, measureGapSpans(targets, 'x'))).toEqual([]);
   });
 
   it('is not snapped onto it', () => {

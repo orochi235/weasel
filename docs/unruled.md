@@ -374,6 +374,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   is always one the box has.
 - Ruled 2026-11-10: no equal-spacing placement is offered across a gap another box blocks, a sibling
   the box overlaps included.
+- 2026-12-23 (the fixer's call): an equal-spacing placement never runs a box into a sibling it stood clear of, and in
+  the row of its new gap never goes deeper into one it already overlapped. Elsewhere an overlap may deepen, as where a
+  box spaced from one sibling lies over another in lower rows (D19).
 - 2026-11-11 (my call, kernel3d second property pass): kernel3d's `groundGridSource` offers no line along an axis
   whose line index (the probe's coordinate over the step) is past a safe integer, as guides' `linesIn` lists none
   there: lines a step apart are one number, or none is finite.
