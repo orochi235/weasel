@@ -33,7 +33,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, actionRules, modes, reorderable, held: heldForms, together, reaches } = opts;
+  const { rules, actionRules, bindingRule, modes, reorderable, held: heldForms, together, reaches } = opts;
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
@@ -48,7 +48,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
       rows.push(row);
       rowOwners.set(row, owner);
       if (held) rowHeld.set(row, held);
-      rowRules.set(row, bindingRuleFor(rules?.get(owner), actionRules?.get(row.actionId)));
+      rowRules.set(row, bindingRuleFor(rules?.get(owner), actionRules?.get(row.actionId), bindingRule?.(row)));
       rowIds.set(row, bindingKeyOf(owner, i));
     });
   }
@@ -114,11 +114,14 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
     .map(([, { ids, conflict }]) => ({ ids, conflict }));
 }
 
-/** The rule a binding is live under: its owner's, and the `eligible` rule of the action it fires, as dispatch filters
- *  and ranks each binding by the action its `actionId` names. Always, with neither. */
-export function bindingRuleFor(ownerRule: Rule | undefined, actionRule: Rule | undefined): Rule {
-  if (ownerRule === undefined || ownerRule === actionRule) return actionRule ?? ownerRule ?? ALWAYS;
-  return actionRule === undefined ? ownerRule : { all: [ownerRule, actionRule] };
+/** The rule a binding is live under: its owner's, the `eligible` rule of the action it fires, as dispatch filters
+ *  and ranks each binding by the action its `actionId` names, and any of its own. Always, with none. */
+export function bindingRuleFor(ownerRule: Rule | undefined, actionRule: Rule | undefined, own?: Rule): Rule {
+  const base = ownerRule === undefined || ownerRule === actionRule
+    ? actionRule ?? ownerRule
+    : actionRule === undefined ? ownerRule : { all: [ownerRule, actionRule] };
+  if (own === undefined) return base ?? ALWAYS;
+  return base === undefined ? own : { all: [base, own] };
 }
 
 /** The id a conflict keys `owner`'s `i`th route-registry row by, the same in every pass. */
@@ -151,6 +154,8 @@ export interface TieOptions {
   /** The `eligible` rule of each gated action, by id. A binding firing one is live only under it as well, and ties
    *  only with other such bindings. */
   actionRules?: ReadonlyMap<string, Rule>;
+  /** A rule one binding is live under, beside its owner's and its action's. */
+  bindingRule?: (row: RegistryEntry) => Rule | undefined;
   /** Held entries, each read in its held form, and with only a press holding its modifier key down, if it has one,
    *  reaching its bindings. */
   held?: ReadonlyMap<Contribution<unknown>, HeldForm>;

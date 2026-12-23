@@ -4,7 +4,7 @@ import { actionBindings, type GestureBinding } from '../../../interactions/actio
 import { withBindingRoleMods } from '../../../interactions/actions/modifierRoles';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../../../interactions/actions/bindingOverrides';
 import { formatRoute } from '../routeGrammar';
-import { activeModeOf, DEFAULT_MODES, type ActiveMode } from '@weasel-js/modes';
+import { activeModeOf, DEFAULT_MODES, type ActiveMode, type CapabilityTag } from '@weasel-js/modes';
 import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
 import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type HeldForm, type Keyed } from './conflictTies';
@@ -108,6 +108,14 @@ function reachable(owner: Contribution<unknown>, row: RegistryEntry, asTool: boo
   if (!el?.claimed || el.always) return true;
   if (asTool && (el.focus === true || offhandOf(owner) !== undefined)) return true;
   return !HITS_NO_AFFORDANCE.has(row.spec.kind);
+}
+
+/** The rule a `tool.offhand` binding is live under: dispatch skips it while the mode allows not all the capabilities
+ *  its params name (`offhandAllowed`), the tags of the tool it holds. */
+function offhandRule(row: RegistryEntry): Rule | undefined {
+  if (row.actionId !== TOOL_OFFHAND_ID || typeof row.params !== 'object' || row.params === null) return undefined;
+  const tags = (row.params as { capabilities?: unknown }).capabilities;
+  return Array.isArray(tags) && tags.length > 0 ? { all: tags.map((capability: CapabilityTag) => ({ capability })) } : undefined;
 }
 
 function eligibleRule(action: Action): Rule | undefined {
@@ -235,20 +243,22 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
 
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
+  // With no modes there is no mode system, and the dispatcher lets every offhand binding in.
+  const bindingRule = scopes.modes ? offhandRule : undefined;
   const tools = new Set(registry);
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {
-    add(findConflictsKeyed([tool], { rules, actionRules, modes, reaches: (o, row) => reachable(o, row, tools.has(o)) }));
+    add(findConflictsKeyed([tool], { rules, actionRules, bindingRule, modes, reaches: (o, row) => reachable(o, row, tools.has(o)) }));
   }
   // Ambient tools and ambient actions are all live together. A binding firing a gated action, an action's own or an
   // entry's, ties only with another such binding (`actionRules`).
   const ambientTier = [...ambient, ...gatedActions];
   if (ambientTier.length > 1) {
-    add(findConflictsKeyed(ambientTier, { rules, actionRules, modes, together: claimsMeet, reaches: (o, row) => reachable(o, row, false) }));
+    add(findConflictsKeyed(ambientTier, { rules, actionRules, bindingRule, modes, together: claimsMeet, reaches: (o, row) => reachable(o, row, false) }));
   }
   // Held entries can stack on each other, walked newest hold first, so neither of two comes first for certain; hotkey
   // actions follow them.
   const hotkey = [...held.keys(), ...hotkeyActions, ...gatedHotkey];
-  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held.keys()), held }));
+  if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, bindingRule, modes, reorderable: new Set(held.keys()), held }));
   // A hotkey-tier action outranks whichever tool holds the active slot and every ambient entry. A pair of bindings
   // already reported as a tie, a held tool's, is not reported again.
   const tied = (a: string, b: string): boolean => reported.some(({ ids }) => ids.has(a) && ids.has(b));
@@ -259,7 +269,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
     for (const lower of new Set([...registry, ...ambient, ...gatedActions])) {
       if (!rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
       const apart = (a: RegistryEntry, b: RegistryEntry): boolean => !rulesCanHoldTogether(
-        bindingRuleFor(ruleOf(action), actionRules.get(a.actionId)), bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId)), modes);
+        bindingRuleFor(ruleOf(action), actionRules.get(a.actionId), bindingRule?.(a)),
+        bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId), bindingRule?.(b)), modes);
       const unreached = (b: RegistryEntry): boolean => !reachable(lower, b, tools.has(lower));
       shadows.push(...shadowsOf(action, lower, (i, j, a, b) => unreached(b) || tied(bindingKeyOf(action, i), bindingKeyOf(lower, j)) || apart(a, b)));
     }

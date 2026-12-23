@@ -3,6 +3,7 @@ import { findScopedConflicts } from './conflicts';
 import { activeModeOf, type ModeDefinition } from '@weasel-js/modes';
 import type { Tool } from '../../types';
 import { resolveBindingOverrides } from '../../../interactions/actions/bindingOverrides';
+import { buildToolOffhandBindings, createToolOffhandAction } from '../../../interactions/actions/toolOffhand';
 
 const bind = (spec: unknown, actionId: string, opts?: unknown) => ({ spec, actionId, ...(opts ? { opts } : {}) });
 const entry = (id: string, eligibility: unknown, bindings: unknown[]): Tool => ({ id, eligibility, bindings } as unknown as Tool);
@@ -51,6 +52,17 @@ describe('findScopedConflicts — capability-gated tools', () => {
   it('reports them where a mode allows both', () => {
     const c = findScopedConflicts({ registry: [tool('pen', ['path.create'], 'p'), tool('hand', ['node.select'], 'h')], modes: [mode('all', ['path.create', 'node.select'])] });
     expect(owners(c)).toEqual(['pen,hand']);
+  });
+
+  it('reads the tags an offhand binding carries for its tool, as dispatch skips one the mode refuses', () => {
+    const offhand = createToolOffhandAction(buildToolOffhandBindings([
+      { toolId: 'pen', key: ' ', capabilities: ['path.create'] },
+      { toolId: 'hand', key: ' ', capabilities: ['node.select'] },
+    ]));
+    const apart = [mode('ink', ['path.create']), mode('look', ['node.select'])];
+    expect(findScopedConflicts({ registry: [], actions: [offhand], modes: apart })).toEqual([]);
+    expect(owners(findScopedConflicts({ registry: [], actions: [offhand], modes: [mode('all', ['path.create', 'node.select'])] })))
+      .toEqual(['tool.offhand,tool.offhand']);
   });
 });
 
