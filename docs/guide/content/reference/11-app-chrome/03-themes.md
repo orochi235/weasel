@@ -170,7 +170,8 @@ no-op.
   leaves the sheet once nothing holds it. A release whose element has since been given something else does
   nothing.
 - **The rule is a stylesheet rule, never inline properties.** It goes into an adopted stylesheet where the browser
-  supports one, else a `<style id="wzl-themes">`. A popout window's document and a shadow root each get their own.
+  supports one, else a `<style id="wzl-themes">`. A popout window's document and a shadow root each get their own. An
+  element mounted into another root after it was applied has to be applied again there.
 - **The rule's selector is (0,3,0) for two axes**: `[data-wzl-theme='x'][data-wzl-mode='dark'][data-wzl-density='comfortable']`.
   A consumer restating tokens at the same specificity loses on source order, since an adopted sheet comes after
   every author sheet. Choose the axis value instead.

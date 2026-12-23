@@ -1601,6 +1601,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   defines only under other groups, naming the token, the alias, and the real group. A group the target has in any mode or
   override layer, or as its type in the base theme, is accepted, and a target only the base defines is not checked.
   Ignoring the group, as a flat token name does, was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1195): `applyTheme` reads the style root when it is called, so an element
+  applied while detached and then mounted into a shadow root is unstyled until it is applied again, as its doc comment
+  now says. The platform gives no signal of the move. Warning on a detached element was the alternative, but applying
+  before mounting into the document works and is common.
 - 2026-11-21 (my call, audit round 64): `generateTokens` refuses a set of themes in which one theme or selection
   lacks a token another holds, naming each gap, because `themes.ts` types every selection as a record of every
   `TokenName`. Typing a selection as a partial record was the alternative; it would make every reader of `THEMES`
