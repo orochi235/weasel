@@ -1,4 +1,4 @@
-import { poseFrameOf } from '@weasel-js/geom';
+import { poseFrameOf, poseLinearOf } from '@weasel-js/geom';
 import { holdInPlace, inWrittenFrames } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
@@ -79,9 +79,10 @@ function leafPose(
   }
   if (sharedBox && isTurned(g, start)) return remapTurnedLeaf(g, start, src, dst);
   // A lone target collapsed flat has no extent to scale on that axis: it is posed at `dst` afresh,
-  // keeping its rotation, so a handle can reopen it.
+  // keeping the frame it is drawn in, so a handle can reopen it.
   if (!sharedBox && ((src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0))) {
-    const opened = g.fromBounds(dst, start);
+    const transform = poseLinearOf(start);
+    const opened = transform ? { ...(g.fromBounds(dst, start) as object), transform } : g.fromBounds(dst, start);
     const rotation = g.getRotation?.(start) ?? 0;
     return rotation !== 0 && g.withRotation ? g.withRotation(opened, rotation) : opened;
   }
