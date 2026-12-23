@@ -84,6 +84,35 @@ describe('createMoveLabelAction', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it.each(['locked', 'hidden'])('drops a label edit when the label becomes %s', (change) => {
+    const scene = load();
+    const press = centerOf(boxOf(scene, LABEL));
+    const to = { x: press.x, y: press.y + 40 };
+    const commit = vi.fn();
+    const { handle, ctxAt } = drag(scene, press, { commit });
+    handle.onMove!(ctxAt(to));
+    if (change === 'locked') scene.setLocked(LABEL as never, true);
+    else scene.setHidden(LABEL as never, true);
+    expect(handle.previewIds!()).toBeNull();
+    handle.onEnd!(ctxAt(to), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('previews and commits against the route the edge takes after an end moves mid-drag', () => {
+    const scene = load();
+    const size = boxOf(scene, LABEL);
+    const press = centerOf(size);
+    const to = { x: press.x + 20, y: press.y + 30 };
+    const { handle, ctxAt } = drag(scene, press);
+    handle.onMove!(ctxAt(to));
+    scene.setPose('b' as never, { x: 300, y: 200, width: 100, height: 40 });
+    const previewed = (handle.previewData!(LABEL) as { diagram: { label: DiagramLabel } }).diagram.label;
+    expect(previewed).toEqual({ ...labelSpotAt(pathOf(scene), to, size)!, dodge: false });
+    expect(centerOf(handle.previewPose!(LABEL) as Rect)).toEqual(labelCenter(pathOf(scene), previewed, size));
+    handle.onEnd!(ctxAt(to), 'commit');
+    expect(labelOf(scene)).toEqual(previewed);
+  });
+
   it('keeps the grab offset when pressed off center, across the line too', () => {
     const scene = load();
     const center = centerOf(boxOf(scene, LABEL));
