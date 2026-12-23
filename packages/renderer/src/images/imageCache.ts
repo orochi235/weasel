@@ -13,7 +13,7 @@
 
 import { createEmitter } from '@weasel-js/registry';
 import { imageSourceInLatestFrame, releaseImageSource } from '../cache/GLImageCache';
-import { _resetBitmapHoldsForTests, closeDropped, closeUnlessOwned, holdImageBitmaps, owned } from './bitmapHolds';
+import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned } from './bitmapHolds';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
@@ -177,6 +177,7 @@ async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?:
 function startLoad(src: string): void {
   const entry: Entry = { status: 'loading', readAt: ++reads };
   cache.set(src, entry);
+  const settleLoad = beginBitmapLoad();
   entry.done = loadInitial(src).then(
     ({ bitmap, vector }) => {
       // The entry may have been replaced/cleared mid-flight (reset, etc.);
@@ -209,7 +210,7 @@ function startLoad(src: string): void {
       }
       notify();
     },
-  );
+  ).finally(settleLoad);
 }
 
 function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize): void {
@@ -223,7 +224,8 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
     width: Math.max(1, Math.round(v.natural.width * target)),
     height: Math.max(1, Math.round(v.natural.height * target)),
   };
-  v.pendingDone = v.rasterize(size).then(
+  const settleLoad = beginBitmapLoad();
+  v.pendingDone = Promise.resolve().then(() => v.rasterize(size)).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);
@@ -247,7 +249,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
       // A reader waiting on a larger raster hears that none is coming.
       notify();
     },
-  );
+  ).finally(settleLoad);
 }
 
 /** Synchronous read. Returns the decoded bitmap when ready; otherwise returns

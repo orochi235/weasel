@@ -3,6 +3,48 @@ import { releaseImageSource } from '../cache/GLImageCache';
 /** How many cache entries hold each bitmap: a loader may answer two `src`s with one. */
 let owners = new WeakMap<ImageBitmap, number>();
 
+let pendingLoads = new Set<Set<() => void>>();
+let pendingCloses = new WeakMap<ImageBitmap, object>();
+
+export function beginBitmapLoad(): () => void {
+  const loads = pendingLoads;
+  const onSettled = new Set<() => void>();
+  loads.add(onSettled);
+  return () => {
+    loads.delete(onSettled);
+    for (const callback of onSettled) callback();
+    onSettled.clear();
+  };
+}
+
+function closeWhenUnowned(bitmap: ImageBitmap): void {
+  if (owners.has(bitmap)) return;
+  if (holds > 0) closeAfterHolds(bitmap);
+  else bitmap.close();
+}
+
+function closeAfterLoads(bitmap: ImageBitmap): void {
+  pendingCloses.delete(bitmap);
+  if (pendingLoads.size === 0) {
+    closeWhenUnowned(bitmap);
+    return;
+  }
+  const ref = new WeakRef(bitmap);
+  const ticket = {};
+  pendingCloses.set(bitmap, ticket);
+  let remaining = pendingLoads.size;
+  const settled = () => {
+    if (--remaining > 0) return;
+    const source = ref.deref();
+    if (source === undefined || pendingCloses.get(source) !== ticket) return;
+    pendingCloses.delete(source);
+    if (owners.has(source)) return;
+    releaseImageSource(source);
+    closeWhenUnowned(source);
+  };
+  for (const load of pendingLoads) load.add(settled);
+}
+
 /** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open: held weakly, so one
  *  no held draw command still references can be collected rather than kept until the hold ends. */
 let holds = 0;
@@ -38,8 +80,7 @@ export function closeDropped(bitmap: ImageBitmap): void {
   }
   owners.delete(bitmap);
   releaseImageSource(bitmap);
-  if (holds > 0) closeAfterHolds(bitmap);
-  else bitmap.close();
+  closeAfterLoads(bitmap);
 }
 
 /** Close `bitmap`, a load no entry took, unless an entry holds it already. */
@@ -72,7 +113,7 @@ export function holdImageBitmaps(): () => void {
       if (bitmap === undefined || owners.has(bitmap)) continue;
       // A draw during the hold may have uploaded the bitmap again since it was dropped.
       releaseImageSource(bitmap);
-      bitmap.close();
+      closeAfterLoads(bitmap);
     }
   };
 }
@@ -80,6 +121,8 @@ export function holdImageBitmaps(): () => void {
 /** @internal test seam. */
 export function _resetBitmapHoldsForTests(): void {
   owners = new WeakMap();
+  pendingLoads = new Set();
+  pendingCloses = new WeakMap();
   holds = 0;
   closeLater = new Set();
   deferred = new WeakSet();
