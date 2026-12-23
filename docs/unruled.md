@@ -6613,3 +6613,9 @@ Calls the lanes made without a ruling:
   longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
   (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
   1 s to close. A shorter limit would fail captures that are only waiting their turn.
+
+## Audit scour fix 1145 (2026-12-23): actions, their scopes, and the last operation
+
+- 2026-12-23 (the fixer's call): a root or a yoke resolves through the mounted canvas activated last, so when the active
+  one unmounts the one used before it takes over, as it does for the keys, rather than the newest mounted. Using an
+  outer canvas after one nested in it makes the outer one active.
