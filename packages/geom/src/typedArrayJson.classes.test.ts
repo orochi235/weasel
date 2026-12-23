@@ -75,3 +75,27 @@ describe('tagTypedArrays on class instances', () => {
     expect(viaReplacer({ v })).toEqual({ v: { __raw: 1 } });
   });
 });
+
+it('escapes tags formed by child JSON conversions', () => {
+  const value = { __ta: 'u8', data: { toJSON: () => [1, 2] } };
+  const encoded = JSON.stringify(value, typedArrayReplacer);
+  expect(reviveTypedArrays(JSON.parse(encoded))).toEqual({ __ta: 'u8', data: [1, 2] });
+  expect(encoded).toBe(JSON.stringify(tagTypedArrays(value)));
+});
+
+it('calls toJSON once when its result resembles a wrapper', () => {
+  class RawWithJSON {
+    __raw = 42;
+    toJSON() { return 7; }
+  }
+  const value = { toJSON: () => new RawWithJSON() };
+  const encoded = JSON.stringify(value, typedArrayReplacer);
+  expect(reviveTypedArrays(JSON.parse(encoded))).toEqual({ __raw: 42 });
+  expect(encoded).toBe(JSON.stringify(tagTypedArrays(value)));
+});
+
+it('writes boxed metadata as JSON scalars', () => {
+  const value = { title: new String('roads'), width: new Number(5), visible: new Boolean(false) };
+  expect(JSON.stringify(tagTypedArrays(value))).toBe(JSON.stringify(value));
+  expect(JSON.stringify(value, typedArrayReplacer)).toBe(JSON.stringify(value));
+});
