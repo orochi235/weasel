@@ -137,4 +137,15 @@ describe('snap sources through the box index', () => {
     expect(w.scene.getVersion()).toBe(world(3).scene.getVersion());
     expect(snapBoxes(w, [], near)).toEqual(snapBoxes(other, [], near));
   });
+
+  it('leaves out what a refilled exclusion list holds now', () => {
+    const w = world(3);
+    const near = [[-20, -20, -20, 20, 20, 20]];
+    const [a, b] = w.scene.renderOrderNodes().map((n) => n.id) as [NodeId, NodeId];
+    const exclude = [a];
+    snapBoxes(w, exclude, near);
+    exclude[0] = b;
+    expect(snapBoxes(w, exclude, near)).toEqual(snapBoxes(w, [b], near));
+    expect(snapBoxes(w, exclude, near)).not.toEqual(snapBoxes(w, [a], near));
+  });
 });
