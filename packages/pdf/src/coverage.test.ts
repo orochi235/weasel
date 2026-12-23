@@ -27,7 +27,7 @@ it('the native stroke does what its table says', async () => {
     base: { paint: ink, width: 2 }, table: NATIVE_STROKE,
     write: async (stroke): Promise<Swept> => {
       const { content, native, skipped } = await write(stroke);
-      return { out: content, warnings: native ? skipped : [...OUTLINED, ...skipped] };
+      return { out: content, warnings: native ? skipped : [...OUTLINED, ...skipped], ...(native ? {} : { fallback: true }) };
     },
     samples: {
       paint: { changes: [{ color: '#ff0000' }, { color: '#000000', opacity: 0.5 }], same: [{ kind: 'solid', color: '#000000' }] },

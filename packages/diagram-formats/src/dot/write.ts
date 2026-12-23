@@ -172,6 +172,7 @@ export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResul
   const out = graphOut(doc, opts, 'DOT', DOT_COVERAGE);
   if (out === null) return { text: 'digraph {\n}\n', warnings: [] };
   const { page } = out;
+  if (page.data.containers?.some((c) => c.role === 'pool')) out.warnings.add('DOT has no pools or lanes; they were written as nested clusters.');
   const finite = (...ns: (number | undefined)[]) => ns.every((n) => n !== undefined && Number.isFinite(n));
   const placed = page.data.nodes.length > 0 && finite(page.width, page.height)
     && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));

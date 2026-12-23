@@ -6095,6 +6095,16 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
   a boolean group above it are.
 
+## Format coverage, the sweep (2026-12-23)
+
+- 2026-12-23 (the fixer's call): the coverage sweep faults a `lost` field that changes the output, and one whose sentence the
+  item gives without it. A writer that uses a loss to draw another way (PDF's filled outlines, P-touch's rasterizing) says so with
+  `fallback` on what it gives the sweep, not in its table. A new kind of rule for such a field was the alternative.
+- 2026-12-23 (the fixer's call): the sweep asks that one value of a `'warned'` field warn, not each that changes the output, since
+  it cannot tell a value written whole from one written near.
+- 2026-12-23 (the fixer's call): a text format says nothing of a slot row 0 high, which holds no space, and the DOT and flowchart
+  tables call a container's role `'warned'`, since a pool is written in a pool's colors.
+
 ## Format coverage, stages 6 and 7 (2026-12-16)
 
 - 2026-12-16 (the builder's call): `writeLottie` writes a stroke's dashes, where the spec kept them among its losses, since
@@ -6165,7 +6175,8 @@ Calls the lanes made without a ruling:
   entry on draw's measurements leaves what a file says of layers to the maintainer.
 - 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
   registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
-- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+- 2026-12-16 (the builder's call): a page node's own lock, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written, and its hiding is
+  handed to what is on it (`NODE_LOSSES.hiddenPage`). A
   `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
   needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.
 

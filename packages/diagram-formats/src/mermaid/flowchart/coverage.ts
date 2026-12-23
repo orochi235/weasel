@@ -19,7 +19,8 @@ export const FLOWCHART_COVERAGE: GraphCoverage = {
   },
   edge: { ...mermaidEdge('flowcharts'), id: 'kept', from: 'kept', to: 'kept', label: 'kept', style: 'kept', colors: 'kept' },
   edgeStyle: { ...MERMAID_EDGE_STYLE, stroke: 'kept', width: 'kept', dash: 'kept', markerStart: 'kept', markerEnd: 'kept', label: 'kept' },
-  container: { ...MERMAID_CONTAINER, id: 'kept', label: 'kept', members: 'kept', lanes: 'kept', style: 'kept', colors: 'kept' },
+  // A pool is written in the colors its role gives it.
+  container: { ...MERMAID_CONTAINER, role: 'warned', id: 'kept', label: 'kept', members: 'kept', lanes: 'kept', style: 'kept', colors: 'kept' },
   lane: { ...MERMAID_LANE, id: 'kept', label: 'kept', members: 'kept', colors: 'kept' },
   cluster: { ...MERMAID_CLUSTER, id: 'kept', members: 'kept', label: 'kept', rows: 'kept' },
   regionColors: { ...NO_HEADER_ROW, fill: 'kept', stroke: 'kept', text: 'kept', strokeWidth: 'kept', dash: 'kept' },

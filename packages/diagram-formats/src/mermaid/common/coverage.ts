@@ -6,7 +6,7 @@ import type { DataCluster, DataContainer, DataEdge, DataLane, DataNode, EdgeStyl
 import { deepEqual, type Coverage, type SharedLosses } from '@weasel-js/registry';
 import type { GraphPage, PageLayout } from '../../document';
 import {
-  textGraphCluster, textGraphContainer, textGraphEdge, textGraphEdgeStyle, textGraphLane, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
+  POOL_AXIS, textGraphCluster, textGraphContainer, textGraphEdge, textGraphEdgeStyle, textGraphLane, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
 } from '../../textGraphCoverage';
 
 const FORMAT = 'Mermaid';
@@ -79,11 +79,11 @@ export const plainEdges = (kind: string) => ({
   ...MERMAID_EDGE_STYLE, stroke: uncolored(kind), label: uncolored(kind), width: uncolored(kind),
 }) satisfies SharedLosses<EdgeStyle>;
 
-const POOLS = 'Mermaid has no pools or lanes; they were written as nested subgraphs.';
+export const POOLS = 'Mermaid has no pools or lanes; they were written as nested subgraphs.';
 export const MERMAID_CONTAINER = {
   ...textGraphContainer(FORMAT),
   role: { lost: POOLS, unless: (v) => v === 'container' },
-  axis: { lost: POOLS, unless: (_v, c) => c.role !== 'pool' },
+  axis: POOL_AXIS,
   style: 'warned', colors: 'warned',
 } satisfies SharedLosses<DataContainer>;
 export const MERMAID_LANE = { ...textGraphLane(FORMAT), colors: 'warned' } satisfies SharedLosses<DataLane>;
