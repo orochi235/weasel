@@ -40,7 +40,7 @@ export function someSegment(
     const to = tail?.length ?? Infinity;
     const p = pl.points;
     const n = p.length / 2;
-    if (n < 2) continue;
+    if (n === 0 || (n === 1 && !head && !tail)) continue;
     const end = pl.closed ? n : n - 1;
     let x = head?.x ?? p[0], y = head?.y ?? p[1];
     let length = 0;

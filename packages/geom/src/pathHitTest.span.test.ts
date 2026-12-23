@@ -123,3 +123,15 @@ it('a curve span starts at its exact head when its projection clamps to zero', (
 it('a two-vertex outline retains its authored closing edge', () => {
   expect(flatRuns(pathFromD('M0 0L10 0Z'), 0.5)[0].closed).toBe(true);
 });
+
+it('visits the exact head projected at the end of a run before continuing to the next run', () => {
+  const path = pathFromD('M0 0Q12 4 10 0 M20 0L30 0');
+  const span = { from: { run: 0, segment: 0, t: 7 / 8 }, to: { run: 1, segment: 0, t: 1 } };
+  expect(strokeHitTest(path, 10.28125, 0.875, 0.1, { span, flattenTolerance: 5 })).toBe(true);
+});
+
+it('keeps the exact span endpoints of a curve flattened to one vertex', () => {
+  const path = pathFromD('M0 0Q4 0 0 0Z');
+  const span = { from: { run: 0, segment: 0, t: 1 / 4 }, to: { run: 0, segment: 0, t: 1 / 2 } };
+  expect(strokeHitTest(path, 2, 0, 0.1, { span, flattenTolerance: 5 })).toBe(true);
+});
