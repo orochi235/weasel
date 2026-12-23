@@ -1,11 +1,11 @@
 # routing.interactions.dispatcher.channels_1: saturation
 
-Repeated blind reviews of the area `routing.interactions.dispatcher.channels_1` (11 files, 1025 lines) at the frozen commit
+Repeated blind reviews of the area `routing.interactions.dispatcher.channels_1` (12 files, 1025 lines) at the frozen commit
 `6190c203fe`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.14. `skulkr scour report routing.interactions.dispatcher.channels_1` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D63 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.32. `skulkr scour report routing.interactions.dispatcher.channels_1` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,6 +18,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        6 |   6 |        6 |   6 |   0 |          – |      – |        – | $0.45 |    $0.07 |     1.3 |
 |   2 | codex  |        5 |   3 |        9 |   7 |   2 |       15.1 |    6.1 |    40.5% | $0.50 |    $0.10 |     1.8 |
 |   3 | codex  |        5 |   2 |       11 |   8 |   1 |       20.3 |    9.3 |    44.4% | $0.46 |    $0.13 |     1.4 |
+|   4 | codex  |        6 |   6 |       17 |  14 |   1 |       51.1 |   34.1 |    60.7% | $0.40 |    $0.11 |     1.7 |
+|   5 | codex  |        8 |   6 |       23 |  18 |   3 |       66.2 |   43.2 |    55.4% | $0.44 |    $0.10 |     1.8 |
+|   6 | codex  |        8 |   5 |       28 |  22 |   3 |       95.2 |   67.2 |    56.4% | $0.45 |    $0.10 |     2.1 |
+|   7 | codex  |        6 |   2 |       30 |  22 |   5 |       71.5 |   41.5 |    48.7% | $0.45 |    $0.10 |     2.2 |
+|   8 | codex  |        5 |   1 |       31 |  19 |   9 |       48.5 |   17.5 |    35.6% | $0.39 |    $0.11 |     1.6 |
+|   9 | codex  |        4 |   0 |       31 |  18 |   8 |       49.0 |   18.0 |    31.8% | $0.36 |    $0.13 |     1.5 |
 
 ## Estimates
 
@@ -26,8 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        13 |       43 |       60.4 |   17.4 |    28.6% |       – |
-| all sources | Chao2     |        13 |       43 |        3.0 |   17.4 |    28.6% |       – |
+| codex       | Chao2     |         6 |       20 |       26.0 |    6.0 |    22.3% |       – |
+| all sources | Chao2     |        19 |       61 |        9.0 |   24.3 |    28.5% |       – |
 
 ## Defects
 
@@ -51,7 +57,7 @@ Each source's column counts the occasions that found the defect.
 | D14 | On teardown, a channel can clear a shared cursor override it never set.                                                                               | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:52 (cursorOverride.clear)        |     – |     0 | medium   |
 | D15 | An unrelated right-click can trigger a pending pen or touch long-press prematurely.                                                                   | packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:23 (contextMenuInput)            |     – |     0 | low      |
 | D16 | Ctrl+Alt chords in text fields can be misclassified as AltGr on non-QWERTY layouts.                                                                   | packages/routing/src/interactions/dispatcher/channels/keyboard.ts:24 (typedWithAltGraph)              |     – |     0 | medium   |
-| D17 | Hover leave reports held as false while a pointer is still down.                                                                                      | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:61 (hoverReports.leave)           |     – |     0 | low      |
+| D17 | Hover leave reports held as false while a pointer is still down.                                                                                      | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:61 (hoverReports.leave)           |     7 |     1 | medium   |
 | D18 | An active gesture can leave an obsolete hover prediction in the trace.                                                                                | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:214 (hoverCursorInput.changed)   |     – |     0 | low      |
 | D19 | Drop preview is reused when the resolved binding's params change, because params are not part of the preview key                                      | packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:23                               |     – |     0 | low      |
 | D20 | A leave after an unheard move sends hover-off to a target that never got hover.                                                                       | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:67 (leave)                        |     – |     0 | medium   |
@@ -80,7 +86,7 @@ Each source's column counts the occasions that found the defect.
 | D43 | A nested surface with `contextMenu: false` still has its native context menu taken by the outer surface                                               | packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:19 (onContextMenu)               |     – |     0 | low      |
 | D44 | A drag that crosses a child element of the canvas fires dragleave, which tears down the drop preview and rebuilds it                                  | packages/routing/src/interactions/dispatcher/channels/ingest.ts:63 (onDragLeave)                      |     – |     0 | low      |
 | D45 | Crossing an internal view boundary inside one surface fires the hover leave that should fire only when the pointer leaves the whole surface.          | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:48 (hover)                        |     – |     0 | medium   |
-| D46 | If a carry's destination view closes, the carry is received on the root instead.                                                                      | packages/routing/src/interactions/dispatcher/channels/carry.ts:41 (receive)                           |     – |     0 | medium   |
+| D46 | If a carry's destination view closes, the carry is received on the root instead.                                                                      | packages/routing/src/interactions/dispatcher/channels/carry.ts:41 (receive)                           |     6 |     1 | medium   |
 | D47 | Releasing a drag with the pointer at rest shows the idle cursor resolved for the wrong view                                                           | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:107 (idleCursor)                 |     – |     0 | medium   |
 | D48 | Held-hover bindings added during a press stay unheard in the same view until the press ends                                                           | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:83 (hoverHeard)                  |     – |     0 | medium   |
 | D49 | After a drag is released, the hover leave is reported to the wrong view                                                                               | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:63 (hoverReports.released)        |     – |     0 | medium   |
@@ -96,3 +102,23 @@ Each source's column counts the occasions that found the defect.
 | D59 | Drop ownership is resolved on placeholders even when the payload can already be read                                                                  | packages/routing/src/interactions/dispatcher/channels/ingest.ts:103 (ingestInput.onDrop)              |     2 |     2 | medium   |
 | D60 | Delayed cursor prediction can reuse an affordance that a shortcut has since removed                                                                   | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:159 (resolve)                    |     3 |     1 | medium   |
 | D61 | Click cursor prediction omits the screen point that the real click is given                                                                           | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:108 (idleCursor)                 |     3 |     1 | low      |
+| D62 | Hover leave can be dispatched with a modifier that was already released                                                                               | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:231 (leave)                      |     4 |     1 | medium   |
+| D63 | Synchronous teardown while a drop preview is being shown can leave a preview installed after detach                                                   | packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:58 (show)                        |     4 |     5 | medium   |
+| D64 | A deferred page keyboard peer loses its turn to a later peer when a key is passed on                                                                  | packages/routing/src/interactions/dispatcher/channels/keyPeers.ts:37 (passOn)                         |     4 |     2 | medium   |
+| D65 | A canceled pointer can leave an outside-hover entry behind                                                                                            | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:256 (moved)                      |     4 |     3 | low      |
+| D66 | A drop still materializing can dispatch into a view that replaced its destination view                                                                | packages/routing/src/interactions/dispatcher/channels/ingest.ts:126 (onDrop)                          |     4 |     3 | medium   |
+| D67 | Drop preview is reused when the items supplied by the binding change, leaving a stale preview                                                         | packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:25 (shownWith)                   |     4 |     1 | low      |
+| D68 | Idle cursor prediction ignores the pointer's modifiers                                                                                                | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:100 (idleCursor)                 |     5 |     1 | medium   |
+| D69 | Hover dispatch drops the event's modifiers                                                                                                            | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:60 (hoverReports)                 |     5 |     1 | medium   |
+| D70 | Native context-menu routing drops keyboard modifiers                                                                                                  | packages/routing/src/interactions/dispatcher/channels/contextMenu.ts:35 (onContextMenu)               |     5 |     1 | medium   |
+| D71 | Releasing a pointer outside the canvas can move the hover outside the surface                                                                         | packages/routing/src/interactions/dispatcher/channels/hoverCursor.ts:266 (released)                   |     5 |     2 | medium   |
+| D72 | A keymap held in another window can suppress shortcuts in the current window                                                                          | packages/routing/src/interactions/dispatcher/channels/keymapHolders.ts:9 (keptByHeldKeymap)           |     5 |     2 | medium   |
+| D73 | A disabled held-key binding can make a keymap reserve a chord it will then pass on                                                                    | packages/routing/src/interactions/dispatcher/channels/keyboard.ts:142 (keeps)                         |     5 |     2 | medium   |
+| D74 | A hover-off for a view that has been removed is dispatched to the root view instead                                                                   | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:33 (reportOff)                    |     6 |     1 | medium   |
+| D75 | A hover heard by a modifier-specific binding can lose its matching leave event                                                                        | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:58 (hover)                        |     6 |     1 | medium   |
+| D76 | An unsupported drag is claimed on drag-over by a catch-all drop binding                                                                               | packages/routing/src/interactions/dispatcher/channels/ingest.ts:67 (onDragOver)                       |     6 |     1 | medium   |
+| D77 | A drop preview is handed items that violate their declared type                                                                                       | packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:58 (show)                        |     6 |     1 | medium   |
+| D78 | A key that falls back to a peer dispatcher loses the view under the pointer                                                                           | packages/routing/src/interactions/dispatcher/channels/keyboard.ts:117 (take)                          |     6 |     1 | medium   |
+| D79 | Hover-off on release can be sent to a view that never received a hover                                                                                | packages/routing/src/interactions/dispatcher/channels/hoverFacts.ts:70 (released)                     |     7 |     2 | medium   |
+| D80 | A stationary drop preview is reused after a view dependency is replaced, so it keeps drawing through the old dependency                               | packages/routing/src/interactions/dispatcher/channels/dropPreview.ts:53 (show)                        |     7 |     2 | medium   |
+| D81 | Autorepeat changes the recorded key that a pointer arrival replays                                                                                    | packages/routing/src/interactions/dispatcher/channels/keyboard.ts:95 (onKeyDown)                      |     8 |     2 | low      |
