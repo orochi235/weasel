@@ -219,8 +219,9 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
   cancel stops the pass in flight and every later one.
 - **A pass that leaves without calling `next`**, canceled or retired for a throw, cancels the loop on the next
   frame.
-- **A factory that throws** cancels the loop, and the throw goes on: to the caller for pass 0, and to whatever
-  called `next` for a later one. A factory that returns another animator's animation throws an `Error`.
+- **A factory that throws** cancels the loop and whatever that pass had started, and the throw goes on: to the
+  caller for pass 0, and to whatever called `next` for a later one. A factory that returns another animator's
+  animation is an `Error`, treated the same way.
 
 ### `tweenLoop`
 
@@ -247,8 +248,8 @@ and must wire the child's `onDone` to call `next`, or the loop stalls after one 
   stretches the waiting items along with the running ones.
 - **The handle** cancels the waiting items and the running ones; pause, resume, and time scale reach the running
   ones and hold the waiting ones. It ends once every item's animation has ended.
-- **A factory that throws** cancels the stagger and every item it started, and the throw goes on. A factory that
-  returns another animator's animation throws an `Error`.
+- **A factory that throws** cancels the stagger and everything its items started, and the throw goes on. A factory
+  that returns another animator's animation is an `Error`, treated the same way.
 
 `StaggerOptions` is `{ cancelKey?, label? }`, held by the stagger itself. `StaggerFactory<TItem>` is
 `(item, index) => AnimationHandle`.

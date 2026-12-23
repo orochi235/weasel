@@ -15,10 +15,10 @@ import type {
  * in-flight child and prevents future iterations. Played backward, it starts each pass before
  * the one in flight at that pass's end, and ends at the start of pass 0.
  *
- * A factory that throws cancels the loop and the throw goes on: to the caller for pass 0, and
- * to whatever called `next` for a later pass. A pass that leaves without calling `next`, canceled
- * or retired for a throw, cancels the loop on the next frame. `count` is a whole number or
- * `Infinity`, and anything else throws a `RangeError`.
+ * A factory that throws cancels the loop and what the pass had started, and the throw goes on: to
+ * the caller for pass 0, and to whatever called `next` for a later pass. A pass that leaves without
+ * calling `next`, canceled or retired for a throw, cancels the loop on the next frame. `count` is a
+ * whole number or `Infinity`, and anything else throws a `RangeError`.
  *
  * The loop is registered with the animator under a supervisor entry, so
  * `animator.cancel(handle)`, `animator.cancelKey(key)`, and
@@ -98,19 +98,23 @@ export function createLoop(
     current = null;
     const start = ++starts;
     try {
-      const started = supervisor.starting(back, () => factory(i, next), late);
       // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
-      if (start === starts && !canceled) {
-        if (!supervisor.owns(started)) {
+      const tracked = (): boolean => start !== starts || canceled;
+      const started = supervisor.cancelStartsOnError(() => {
+        const handle = supervisor.starting(back, () => factory(i, next), late);
+        if (!tracked() && !supervisor.owns(handle)) {
           throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
         }
+        return handle;
+      });
+      if (!tracked()) {
         current = started;
         watchPass(started);
       }
     } catch (err) {
       // A pass that cannot start ends the loop: left registered, it would hold `isActive` and the
       // frame loop for good, with no pass in flight to call `next`.
-      supervisor.cancel();
+      try { supervisor.cancel(); } catch { /* Preserve the start's error. */ }
       throw err;
     }
     if (supervisor.isPaused() || supervisor.timeScale() !== 1) {

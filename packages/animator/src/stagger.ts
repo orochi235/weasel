@@ -288,17 +288,16 @@ function runStagger<TItem>(
           if (handle.id === supervisor.id) {
             throw new Error(`animator.stagger: item ${i}'s factory returned its own stagger`);
           }
+          if (!supervisor.owns(handle)) {
+            throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
+          }
           return handle;
         });
       } catch (err) {
         // An item that cannot start ends the stagger, the items started before it with it: left
         // registered, it would wait on that item for good.
-        try { composite.cancel(); } catch { /* Preserve the factory error. */ }
+        try { composite.cancel(); } catch { /* Preserve the start's error. */ }
         throw err;
-      }
-      if (!supervisor.owns(child)) {
-        composite.cancel();
-        throw new Error(`animator.stagger: item ${i}'s factory returned another animator's animation; start each item on the stagger's own animator`);
       }
       // Added before it is watched: a child that has already left is heard done at once.
       composite.addChild(child);
