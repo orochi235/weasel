@@ -220,6 +220,16 @@ describe('watchRecovery', () => {
     expect(await get('/entry')).toContain('entry = 1');
   });
 
+  it("learns a module's other URL once it serves, after a request for it that failed", async () => {
+    const { root, get } = await start([watchRecovery({ quietMs: Infinity })], { 'entry.ts': 'export const entry = ;\n' });
+    await get('/entry');
+    edit(join(root, 'entry.ts'), 'export const entry = 0;\n');
+    expect(await get('/entry')).toContain('entry = 0');
+    await new Promise((done) => setTimeout(done, 20));
+    edit(join(root, 'entry.ts'), 'export const entry = 1;\n');
+    expect(await get('/entry')).toContain('entry = 1');
+  });
+
   it('pushes an unreported edit to a module only the server renders', async () => {
     const { root, server, warnings } = await start([watchRecovery({ quietMs: QUIET_MS })], { 'data.ts': 'export const data = 0;\n' });
     expect((await server.ssrLoadModule('/data.ts')).data).toBe(0);
