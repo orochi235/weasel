@@ -15,6 +15,12 @@ type Row = [id: string, name: string, value: SerializedValue];
 /** The row that stands for entries cut past the item limit; its id is the serializer's own key, which no real key escapes to. */
 const moreRow = (count: SerializedValue): Row => ['$more', '…', { $type: 'more', count }];
 
+/** A row per symbol key, named by its symbol; ids as {@link moreRow}'s, since two symbols can read the same. */
+const symbolRows = (pairs: SerializedValue): Row[] => (Array.isArray(pairs) ? pairs : []).map((pair, i) => {
+  const [key, value] = Array.isArray(pair) ? pair : [undefined, pair];
+  return [`$symbols:${i}`, isObj(key) ? String(key.value) : '…', value];
+});
+
 /** An array's rows, a `more` tag at its end named `…` rather than by index. */
 const listed = (items: readonly SerializedValue[]): Row[] =>
   items.map((x, i) => [String(i), tagOf(x) === 'more' ? '…' : String(i), x]);
@@ -31,6 +37,7 @@ function entriesOf(v: SerializedValue): Row[] | null {
     const name = unescapeKey(key);
     if (name !== null) rows.push([key, name, value]);
   }
+  rows.push(...symbolRows(v.$symbols));
   if (v.$more !== undefined) rows.push(moreRow(v.$more));
   return rows;
 }

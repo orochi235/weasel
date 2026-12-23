@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { serialize, serializedNumber, unescapeKey } from './serialize';
 
+/** How an object's own `toStringTag` arrives, beside the `$class` it claims. */
+const claimed = (tag: string) => ({ $symbols: [[{ $type: 'symbol', value: 'Symbol(Symbol.toStringTag)' }, tag]] });
+
 describe('serialize', () => {
   it('passes plain data through', () => {
     expect(serialize({ a: 1, b: ['x', true, null] })).toEqual({ a: 1, b: ['x', true, null] });
@@ -57,7 +60,7 @@ describe('serialize', () => {
 
   it('writes an object that only claims to be a map as an object', () => {
     const fake = { [Symbol.toStringTag]: 'Map', a: 1 };
-    expect(serialize(fake)).toEqual({ $class: 'Map', a: 1 });
+    expect(serialize(fake)).toEqual({ $class: 'Map', a: 1, ...claimed('Map') });
   });
 
   it('shows what a built-in holds outside its own keys', () => {
@@ -96,12 +99,13 @@ describe('serialize', () => {
 
   it.each(['Number', 'String', 'Symbol', 'RegExp', 'Error', 'ArrayBuffer', 'URL', 'URLSearchParams', 'Blob', 'DOMRect', 'DOMMatrix'])(
     'writes an object that only claims to be a %s as an object', (tag) => {
-      expect(serialize({ [Symbol.toStringTag]: tag, a: 1 })).toEqual({ $class: tag, a: 1 });
+      expect(serialize({ [Symbol.toStringTag]: tag, a: 1 })).toEqual({ $class: tag, a: 1, ...claimed(tag) });
     },
   );
 
   it('reads a boxed primitive that claims another tag', () => {
-    expect(serialize(Object.assign(new Number(4), { [Symbol.toStringTag]: 'Object' }))).toEqual({ $class: 'Number', value: 4 });
+    expect(serialize(Object.assign(new Number(4), { [Symbol.toStringTag]: 'Object' })))
+      .toEqual({ $class: 'Number', value: 4, ...claimed('Object') });
   });
 
   it('writes strings that look like its own markers as the strings they are', () => {
@@ -205,7 +209,7 @@ describe('serialize', () => {
       { $type: 'bigint', value: `1${'0'.repeat(19)}…` },
       { $type: 'function', name: cut },
       { $class: cut, a: 1 },
-      { $class: cut },
+      { $class: cut, ...claimed(cut) },
     ]);
     expect(serialize({ [`${'x'.repeat(19)}😀z`]: 1 }, { chars })).toEqual({ [`${'x'.repeat(19)}…`]: 1 });
     const dollar = serialize({ [`$${long}`]: 1 }, { chars }) as object;
@@ -220,9 +224,21 @@ describe('serialize', () => {
     expect(serialize(Object.assign(new Number(1), { value: 'mine' }))).toEqual({ $class: 'Number', value: 1, 'value (2)': 'mine' });
   });
 
+  it('writes enumerable symbol keys as pairs, counted with the string keys against the cap', () => {
+    const [a, b] = [Symbol('meta'), Symbol('meta')];
+    const tag = { $type: 'symbol', value: 'Symbol(meta)' };
+    const node = { x: 1, $symbols: 'mine', [a]: { deep: true }, get [b](): number { throw new Error('not ready'); } };
+    Object.defineProperty(node, Symbol('hidden'), { value: 1 });
+    expect(serialize(node)).toEqual({
+      x: 1, $$symbols: 'mine', $symbols: [[tag, { deep: true }], [tag, { $type: 'threw', value: 'Error: not ready' }]],
+    });
+    expect(serialize(node, { items: 3 })).toEqual({ x: 1, $$symbols: 'mine', $symbols: [[tag, { deep: true }]], $more: 1 });
+    expect(serialize(node, { items: 1 })).toEqual({ x: 1, $more: 3 });
+  });
+
   it('writes an object that only claims to be a date as an object', () => {
     const fake = { [Symbol.toStringTag]: 'Date', at: 1 };
-    expect(serialize(fake)).toEqual({ $class: 'Date', at: 1 });
+    expect(serialize(fake)).toEqual({ $class: 'Date', at: 1, ...claimed('Date') });
   });
 
   const F16 = (globalThis as { Float16Array?: new (n: number) => ArrayBufferView }).Float16Array;

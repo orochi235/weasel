@@ -6989,3 +6989,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `PageTransport` and `PanelTransport` hand their listeners `unknown`, and
   `isDevtoolsEnvelope` narrows to an envelope whose message is unchecked. Dropping malformed messages in the window
   transport was the alternative, and would leave the sender of a malformed request waiting on a page that never answers.
+- 2026-12-23 (the fixer's call): `serialize` writes an object's enumerable symbol keys under `$symbols`, as
+  `[symbol tag, value]` pairs, counted after the string keys against `items`. A string key per symbol was the
+  alternative, and would confuse two symbols that share a description.

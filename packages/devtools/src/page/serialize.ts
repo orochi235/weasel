@@ -9,7 +9,8 @@
  * its `value`, a `URLSearchParams`, `Headers`, or `FormData` its `entries`, and a `URL`, `Blob`, `File`, `DOMRect`,
  * `DOMPoint`, `DOMQuad`, or `DOMMatrix` the fields its accessors read. A plain object's own
  * keys that start with `$` arrive with one more `$` in front ({@link escapeKey}), so the only unescaped `$` keys
- * are the serializer's own: `$type`, `$class` (an instance's class) and `$more` (how many keys were cut).
+ * are the serializer's own: `$type`, `$class` (an instance's class), `$symbols` (its enumerable symbol keys, as
+ * `[symbol, value]` pairs) and `$more` (how many keys were cut, symbols included).
  */
 import { codePointFloor, getOwn, setOwn } from '@weasel-js/registry';
 import {
@@ -75,9 +76,9 @@ export function serializedNumber(value: SerializedValue): number {
   return tag?.$type === 'number' && typeof tag.value === 'string' ? Number(tag.value) : Number.NaN;
 }
 
-function read(obj: object, key: string): unknown {
+function read(obj: object, key: PropertyKey): unknown {
   try {
-    return getOwn(obj as Record<string, unknown>, key);
+    return getOwn(obj as Record<PropertyKey, unknown>, key);
   } catch (error) {
     return new Threw(error);
   }
@@ -91,6 +92,9 @@ export function describeThrown(error: unknown): string {
     return 'unprintable';
   }
 }
+
+const symbolKeysOf = (obj: object): symbol[] =>
+  Object.getOwnPropertySymbols(obj).filter((key) => Object.prototype.propertyIsEnumerable.call(obj, key));
 
 function isTyped(value: object): value is ArrayBufferView {
   return ArrayBuffer.isView(value) && tagOf(value) !== 'DataView';
@@ -223,7 +227,14 @@ class Writer {
       const repeats = props.some(([prop]) => prop === key);
       setOwn(out, repeats ? key : this.keyIn(out, key), this.walk(read(obj, key), level + 1));
     }
-    if (keys.length > this.items) out.$more = keys.length - this.items;
+    const symbols = symbolKeysOf(obj);
+    const kept = symbols.slice(0, Math.max(0, this.items - keys.length));
+    if (kept.length > 0) {
+      const pairs = kept.map((key) => [key, read(obj, key)]);
+      out.$symbols = this.list(new Entries(pairs.values(), true, pairs.length), level);
+    }
+    const count = keys.length + symbols.length;
+    if (count > this.items) out.$more = count - this.items;
     return out;
   }
 }

@@ -50,6 +50,11 @@ describe('ValueView', () => {
     expect(rowOf('entries')).toContain('Array(2+)');
   });
 
+  it('lists symbol keys by name, two that read the same included', () => {
+    render(<ValueView value={serialize({ a: 1, [Symbol('meta')]: 'one', [Symbol('meta')]: 'two' })} label="Data" />);
+    expect(screen.getAllByText('Symbol(meta)').map((e) => e.parentElement!.textContent)).toEqual(['Symbol(meta)"one"', 'Symbol(meta)"two"']);
+  });
+
   it('notes how many entries were cut', () => {
     render(<ValueView value={serialize({ a: 1, b: 2, c: 3 }, { items: 1 })} label="Data" />);
     expect(screen.getByRole('group', { name: 'Data' }).textContent).toContain('… 2 more');
