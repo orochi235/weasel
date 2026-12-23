@@ -15,6 +15,17 @@ export const webkitPinchLive = (page: Document): boolean => gestureOwners.get(pa
 /** How long after a pinch is halted, or its last change since, its ctrl-wheel copies are still held from the wheel bindings. */
 const HALTED_STREAM_MS = 250;
 
+interface PinchSample { scale: number; rotation: number }
+
+/** The cumulative scale and rotation `e` carries, or `from`'s for one it leaves off. */
+function sampleOf(e: Event, from: PinchSample | null): PinchSample {
+  const { scale, rotation } = e as Event & Partial<PinchSample>;
+  return {
+    scale: typeof scale === 'number' && scale > 0 ? scale : from?.scale ?? 1,
+    rotation: typeof rotation === 'number' ? rotation : from?.rotation ?? 0,
+  };
+}
+
 function pinchTarget(core: DispatchCore) {
   const { canvas, routeAt, toWorld, target } = core;
   // The view under the gesture's first sample stays pinned for every step.
@@ -55,7 +66,7 @@ function pinchTarget(core: DispatchCore) {
     };
   };
 
-  return { eventOf, reset: () => { pinView = undefined; } };
+  return { eventOf, pin: (e: Event): void => { eventOf(e, 1, 0); }, reset: () => { pinView = undefined; } };
 }
 
 export function webkitPinchInput(core: DispatchCore): {
@@ -72,20 +83,19 @@ export function webkitPinchInput(core: DispatchCore): {
   const target = pinchTarget(core);
   const page = canvas?.ownerDocument ?? document;
 
-  // Set on a `gesturestart` some binding claims, cleared on its end. `scale`
-  // and `rotation` on a GestureEvent are cumulative from the start; these
-  // hold the previous sample's so each dispatched `pinch` is a step.
+  // Set on a `gesturestart` some binding claims, cleared on its end.
   let pinchLive = false;
-  let pinchScale = 1;
-  let pinchRotation = 0;
-  // Set by `end` mid-gesture: the stream's cumulative scale outlives the reset baseline. `heardAt` is when the halted
+  // `scale` and `rotation` on a GestureEvent are cumulative from the start; this
+  // is the previous sample's, so each dispatched `pinch` is a step. Null until the
+  // gesture is first heard here, which may be partway through it.
+  let last: PinchSample | null = null;
+  // Set by `end` mid-gesture. `heardAt` is when the halted
   // stream last sent a change, which shows it is still running: its `gestureend` may never come.
   let halted: { claimed: boolean; heardAt?: number } | null = null;
 
   const endPinch = (): void => {
     pinchLive = false;
-    pinchScale = 1;
-    pinchRotation = 0;
+    last = null;
   };
 
   // A halted pinch whose stream sent a change this recently is taken to be still running.
@@ -103,6 +113,7 @@ export function webkitPinchInput(core: DispatchCore): {
     halted = null;
     endPinch();
     target.reset();
+    last = { scale: 1, rotation: 0 };
     if (eventTaken(e)) return;
     gestureOwners.delete(page);
     // Claimed up front, with a probe at unit scale: Safari starts its own
@@ -119,13 +130,8 @@ export function webkitPinchInput(core: DispatchCore): {
 
   const onGestureChange = (e: Event) => {
     // Every sample moves the baseline, those another surface took included, so a step is always from the last one.
-    const g = e as Event & { scale?: number; rotation?: number };
-    const scale = typeof g.scale === 'number' && g.scale > 0 ? g.scale : pinchScale;
-    const rotation = typeof g.rotation === 'number' ? g.rotation : pinchRotation;
-    const step = scale / pinchScale;
-    const turn = rotation - pinchRotation;
-    pinchScale = scale;
-    pinchRotation = rotation;
+    const from = last;
+    last = sampleOf(e, from);
     if (eventTaken(e)) return;
     if (halted) {
       if (halted.claimed) {
@@ -137,7 +143,11 @@ export function webkitPinchInput(core: DispatchCore): {
     }
     const owner = gestureOwners.get(page);
     if (owner !== undefined && owner !== live) return;
-    if (dispatch(target.eventOf(e, step, turn)) === 'handled') {
+    if (!from) {
+      target.pin(e);
+      return;
+    }
+    if (dispatch(target.eventOf(e, last.scale / from.scale, last.rotation - from.rotation)) === 'handled') {
       gestureOwners.set(page, live);
       pinchLive = true;
       takeEvent(e);
