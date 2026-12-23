@@ -120,8 +120,8 @@ describe('createPixelsSource', () => {
     handle.detach();
   });
 
-  it('captures again when the host under it is resized, with no window resize to say so', async () => {
-    vi.useFakeTimers();
+  /** Records what each `ResizeObserver` watches. `resize` tells those watching `el`. */
+  function resizes() {
     const observers: { fn: () => void; watched: Set<Element> }[] = [];
     vi.stubGlobal(
       'ResizeObserver',
@@ -139,11 +139,24 @@ describe('createPixelsSource', () => {
         disconnect() {}
       },
     );
+    const watching = (el: Element) => observers.filter((o) => o.watched.has(el));
+    return { watching, resize: (el: Element) => watching(el).forEach((o) => o.fn()) };
+  }
+
+  /** One trial host whose width the test sets. */
+  function resizableHost(width: number) {
     const host = document.body.appendChild(document.createElement('div'));
     host.dataset.fgHost = 'trial-a';
-    let width = 100;
-    Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => width });
+    const size = { width };
+    Object.defineProperty(host, 'offsetWidth', { configurable: true, get: () => size.width });
     document.elementsFromPoint = () => [host];
+    return { host, size };
+  }
+
+  it('captures again when the host under it is resized, with no window resize to say so', async () => {
+    vi.useFakeTimers();
+    const { watching, resize } = resizes();
+    const { host, size } = resizableHost(100);
     const { fetch, posts } = endpoint();
     const sized = (hit: TrialHit) => ({ ...payload('s'), box: { width: hit.width, height: 100 } });
     const source = createPixelsSource({ base: '/', payloadFor: sized, fetch, ...revisions() });
@@ -151,12 +164,31 @@ describe('createPixelsSource', () => {
     await vi.advanceTimersByTimeAsync(0);
     posts[0]!.answer();
     await settle();
-    width = 300;
-    for (const o of observers) if (o.watched.has(host)) o.fn();
+    size.width = 300;
+    resize(host);
     await vi.advanceTimersByTimeAsync(LENS_REST_MS);
     expect(posts.map((p) => p.body.box.width)).toEqual([100, 300]);
     handle.detach();
-    expect(observers.some((o) => o.watched.has(host))).toBe(false);
+    expect(watching(host)).toEqual([]);
+  });
+
+  it('captures a host that was too large once it is resized to fit', async () => {
+    vi.useFakeTimers();
+    const { resize } = resizes();
+    const { host, size } = resizableHost(9000);
+    const { fetch, posts } = endpoint();
+    const limited = (hit: TrialHit) =>
+      hit.width > 5000 ? { unavailable: 'too large' } : { ...payload('s'), box: { width: hit.width, height: 100 } };
+    const source = createPixelsSource({ base: '/', payloadFor: limited, fetch, ...revisions() });
+    const slot = document.createElement('div');
+    const handle = source.attach(slot, request(50));
+    expect(slot.textContent).toBe('Pixels unavailable: too large');
+    size.width = 400;
+    resize(host);
+    await settle();
+    expect(posts.map((p) => p.body.box.width)).toEqual([400]);
+    expect(slot.textContent).toBe('');
+    handle.detach();
   });
 
   it('keeps a bounded number of shots for lenses that capture without attaching, as Difference does', async () => {

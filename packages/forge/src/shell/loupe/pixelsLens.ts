@@ -18,14 +18,14 @@ export interface PixelsShared {
 }
 
 /** What a lens aims at: the payload it sends for the trial under its reticle, keyed by its content in its own key order,
- *  which a story can render in, or why none. */
-export type Aimed = ({ hit: TrialHit } & Target) | { reason: string };
+ *  which a story can render in, or why none, with the trial there when it is one that cannot be captured. */
+export type Aimed = ({ hit: TrialHit } & Target) | { hit: TrialHit | null; reason: string };
 
 export function aim(shared: PixelsShared, request: Request, doc: Document): Aimed {
   const hit = trialAt(request.reticle, doc);
-  if (!hit) return { reason: NOTHING_UNDER };
+  if (!hit) return { hit: null, reason: NOTHING_UNDER };
   const payload = shared.payloadFor(hit, request.dpr, request.conditions);
-  if ('unavailable' in payload) return { reason: unavailableText('pixels', payload.unavailable) };
+  if ('unavailable' in payload) return { hit, reason: unavailableText('pixels', payload.unavailable) };
   return { hit, payload, key: orderedKey(payload) };
 }
 
@@ -118,7 +118,8 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   const watchSize = createSizeWatcher(() => measure());
   const measure = () => {
     const aimed = aim(shared, request, doc);
-    watchSize('reason' in aimed ? null : aimed.hit.host);
+    // A host too large to capture, or of no size, is watched for the resize that lets it be.
+    watchSize(aimed.hit?.host ?? null);
     if ('reason' in aimed) {
       waiting = null;
       cancel();
