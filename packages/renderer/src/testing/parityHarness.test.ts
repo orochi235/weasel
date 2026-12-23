@@ -225,19 +225,21 @@ it('disposes an opening pair during validation and rejects the open', async () =
   }) as typeof HTMLCanvasElement.prototype.getContext);
   const dispose = vi.spyOn(WeaselRenderer.prototype, 'dispose');
   const popErrorScope = device.popErrorScope.bind(device);
-  const validating = Promise.withResolvers<void>();
-  const validation = Promise.withResolvers<void>();
+  let reachValidation!: () => void;
+  const validating = new Promise<void>((resolve) => { reachValidation = resolve; });
+  let finishValidation!: () => void;
+  const validation = new Promise<void>((resolve) => { finishValidation = resolve; });
   vi.spyOn(device, 'popErrorScope').mockImplementationOnce(async () => {
     const error = await popErrorScope();
-    validating.resolve();
-    await validation.promise;
+    reachValidation();
+    await validation;
     return error;
   });
   const opening = openBackends({ width: 4, height: 4, dpr: 1 });
-  await validating.promise;
+  await validating;
   closeBackends();
   expect(dispose).toHaveBeenCalledTimes(2);
-  validation.resolve();
+  finishValidation();
   await expect(opening).rejects.toThrow('backends closed during setup');
   expect(dispose).toHaveBeenCalledTimes(2);
 });
