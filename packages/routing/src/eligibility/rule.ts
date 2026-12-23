@@ -38,16 +38,12 @@ export interface Selector {
 }
 
 /** The rule forms that are not a selector, by the one key each is written with. */
-interface RuleOperators {
+export interface RuleOperators {
   all: readonly Rule[];
   any: readonly Rule[];
   not: Rule;
   when: (ctx: RuleCtx) => boolean;
 }
-
-type Without<K extends PropertyKey> = { [P in K]?: never };
-type OperatorRule<K extends keyof RuleOperators> =
-  Pick<RuleOperators, K> & Without<Exclude<keyof RuleOperators, K> | keyof Selector>;
 
 /**
  * Composable visibility/eligibility rule. Trees of `all`/`any`/`not` nodes
@@ -59,11 +55,12 @@ type OperatorRule<K extends keyof RuleOperators> =
  * both in an `all`: `{ all: [{ mode: 'normal' }, { any: [...] }] }`.
  */
 export type Rule =
-  | (Selector & Without<keyof RuleOperators>)
-  | OperatorRule<'all'>
-  | OperatorRule<'any'>
-  | OperatorRule<'not'>
-  | OperatorRule<'when'>;
+  | (Selector & { [P in keyof RuleOperators]?: never })
+  | {
+      [K in keyof RuleOperators]: Pick<RuleOperators, K> & {
+        [P in Exclude<keyof RuleOperators, K> | keyof Selector]?: never;
+      };
+    }[keyof RuleOperators];
 
 /** Constant rules. Kept here so they have a single source. */
 export const ALWAYS: Rule = { all: [] };
