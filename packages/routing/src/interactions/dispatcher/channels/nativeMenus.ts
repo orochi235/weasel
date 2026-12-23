@@ -27,8 +27,8 @@ export function menuHeldPointer(
   return null;
 }
 
-/** How long after a secondary release its native menu can still arrive. */
-const MENU_AFTER_RELEASE_MS = 500;
+/** How long after a release what the browser raises for it can still arrive: a secondary press's menu, a tap's click. */
+export const MENU_AFTER_RELEASE_MS = 500;
 
 /**
  * The native `contextmenu` each secondary press this channel took also raises:

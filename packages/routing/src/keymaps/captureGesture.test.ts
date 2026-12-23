@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, onTestFinished, vi } from 'vitest';
 import { DOUBLE_CLICK_MAX_MS, DRAG_THRESHOLD_PX, key } from '@weasel-js/gestures';
 import { captureGesture } from './captureGesture';
 
@@ -297,5 +297,140 @@ describe('captureGesture', () => {
     Object.defineProperty(e, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
     window.dispatchEvent(e);
     expect(await got).toEqual(key('@'));
+  });
+});
+
+/** Whether `got` has settled, once pending microtasks have run. */
+const isSettled = async (got: Promise<unknown>): Promise<boolean> => {
+  let settled = false;
+  void got.then(() => { settled = true; });
+  await Promise.resolve();
+  return settled;
+};
+
+/** An element on the page with one beside it, and what the page hears of `types` on either. */
+function page(...types: string[]) {
+  const target = document.body.appendChild(document.createElement('button'));
+  const other = document.body.appendChild(document.createElement('div'));
+  const heard: string[] = [];
+  for (const el of [target, other]) for (const t of types) el.addEventListener(t, () => { heard.push(t); });
+  onTestFinished(() => { target.remove(); other.remove(); });
+  const send = (el: Element, type: string, init: PointerEventInit = {}): PointerEvent => {
+    const e = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', ...init });
+    el.dispatchEvent(e);
+    return e;
+  };
+  return { target, other, heard, send };
+}
+
+const pastDrag = DRAG_THRESHOLD_PX + 1;
+
+describe('the presses captureGesture takes', () => {
+  it('lets go of a press released over another element, then leaves the page alone', async () => {
+    const { target, other, heard, send } = page('pointerup', 'click', 'contextmenu');
+    const got = captureGesture(target, { kinds: ['key', 'click'] });
+    send(target, 'pointerdown', { buttons: 1 });
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', bubbles: true, cancelable: true }));
+    expect(await got).toEqual(key('a'));
+    send(other, 'pointerup');
+    expect(heard).toEqual([]);
+    target.click();
+    send(target, 'contextmenu', { pointerId: -1, pointerType: '' });
+    expect(heard).toEqual(['click', 'contextmenu']);
+  });
+
+  it('keeps one drag per pointer', async () => {
+    const got = captureGesture(window, { kinds: ['drag'] });
+    fire('pointerdown', { pointerId: 5, pointerType: 'pen', shiftKey: true });
+    fire('pointermove', { pointerId: 5, pointerType: 'pen', clientX: pastDrag });
+    fire('pointerdown', { pointerId: 6, pointerType: 'touch' });
+    fire('pointermove', { pointerId: 6, pointerType: 'touch', clientX: pastDrag });
+    fire('pointerup', { pointerId: 5, pointerType: 'pen', clientX: pastDrag });
+    expect(await got).toEqual({ kind: 'drag', mods: { shift: true } });
+    fire('pointerup', { pointerId: 6, pointerType: 'touch', clientX: pastDrag });
+  });
+
+  it('leaves the back and forward buttons to the browser', async () => {
+    const ctl = new AbortController();
+    const got = captureGesture(window, { kinds: ['drag'], signal: ctl.signal });
+    for (const button of [3, 4]) {
+      for (const type of ['pointerdown', 'pointerup', 'auxclick']) {
+        expect(fire(type, { button }).defaultPrevented, `${type} ${button}`).toBe(false);
+      }
+    }
+    ctl.abort();
+    expect(await got).toBeNull();
+  });
+
+  it('drops a drag whose release was lost, at the next press, a move with no button, or a blur', async () => {
+    const losses: (() => void)[] = [
+      () => {},
+      () => { fire('pointermove', { clientX: pastDrag, buttons: 0 }); },
+      () => { window.dispatchEvent(new Event('blur')); },
+    ];
+    for (const lose of losses) {
+      const ctl = new AbortController();
+      const got = captureGesture(window, { kinds: ['drag'], signal: ctl.signal });
+      fire('pointerdown', { buttons: 1 });
+      fire('pointermove', { clientX: pastDrag, buttons: 1 });
+      lose();
+      fire('pointerdown', { buttons: 1 });
+      fire('pointerup');
+      expect(await isSettled(got)).toBe(false);
+      ctl.abort();
+    }
+  });
+
+  it('keeps a drag through an element losing focus', async () => {
+    const { target, send } = page();
+    const got = captureGesture(target, { kinds: ['drag'] });
+    send(target, 'pointerdown', { buttons: 1 });
+    send(target, 'pointermove', { clientX: pastDrag, buttons: 1 });
+    target.dispatchEvent(new FocusEvent('blur'));
+    send(target, 'pointerup', { clientX: pastDrag });
+    expect(await got).toEqual({ kind: 'drag' });
+  });
+
+  it("captures a keyboard's menu after a secondary press lost its release", async () => {
+    const got = captureGesture(window, { kinds: ['contextMenu'] });
+    fire('pointerdown', { button: 2, buttons: 2 });
+    fire('pointerdown', { button: 0, buttons: 1 });
+    // A browser that names no pointer on its menus.
+    window.dispatchEvent(new MouseEvent('contextmenu', { cancelable: true, clientX: 90 }));
+    expect(await got).toEqual({ kind: 'contextMenu' });
+    fire('pointerup');
+  });
+
+  it('lets a key press the button it is on while only pointer gestures are captured', async () => {
+    const { target, heard } = page('click');
+    const ctl = new AbortController();
+    const got = captureGesture(target, { kinds: ['drag'], signal: ctl.signal });
+    target.click();
+    expect(heard).toEqual(['click']);
+    ctl.abort();
+    expect(await got).toBeNull();
+  });
+
+  it("takes a touch tap's click that comes in a task after its release", async () => {
+    const ctl = new AbortController();
+    const got = captureGesture(window, { kinds: ['drag'], signal: ctl.signal });
+    fire('pointerdown', { pointerId: 7, pointerType: 'touch' });
+    fire('pointerup', { pointerId: 7, pointerType: 'touch' });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(fire('click', { pointerId: 7, pointerType: 'touch', detail: 1 }).defaultPrevented).toBe(true);
+    ctl.abort();
+    expect(await got).toBeNull();
+  });
+
+  it('waits past a secondary drag whose menu comes after its release, as on Windows', async () => {
+    const got = captureGesture(window, { kinds: ['contextMenu'] });
+    fire('pointerdown', { button: 2, buttons: 2 });
+    fire('pointermove', { clientX: pastDrag, buttons: 2 });
+    fire('pointerup', { button: 2, clientX: pastDrag });
+    const menu = fire('contextmenu', { button: 2, clientX: pastDrag });
+    expect(menu.defaultPrevented).toBe(true);
+    expect(await isSettled(got)).toBe(false);
+    fire('contextmenu', { button: 0, pointerId: -1, pointerType: '' });
+    expect(await got).toEqual({ kind: 'contextMenu' });
   });
 });

@@ -6605,3 +6605,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a keymap key's chip always names its keymap, whose leader's `shortcut` is absent when
   the leader is unbound, needs Ctrl or Meta as such, or is a pointer gesture. `ShortcutInput.leader[].shortcut` is
   optional for it, a breaking type change.
+- 2026-12-23 (the fixer's call): while `captureGesture` waits, a keyboard's context menu goes to the page unless
+  `contextMenu` is among its kinds. It takes only what a press it holds or just saw released raises, for up to 500 ms.
