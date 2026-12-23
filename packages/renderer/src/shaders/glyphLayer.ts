@@ -17,7 +17,9 @@
  *   a_glyph   slot + 16 * mode (`packSlot`), plus `GLYPH_BOLD_FLAG` for a synthetic bold; tan of the
  *             oblique; and what a float32 rounded off the pen's x and y
  * A corner is placed as (pen - u_origin) + (what was rounded off + the turned corner), so a glyph far from the
- * span's origin lands as finely as one beside it, whatever the zoom.
+ * span's origin lands as finely as one beside it, whatever the zoom. A compiler free to reorder float sums (Metal's,
+ * under WebGPU) would add the small part to the pen first and round it off again, so the difference passes through an
+ * integer xor with a zero the compiler can't see is one: the corner's index, shifted out.
  * Per vertex, `a_corner` is 0 to 3: top left, top right, bottom right, bottom left.
  */
 
@@ -66,7 +68,8 @@ vec2 corner(vec4 r, int k) {
   float y = k >= 2 ? r.w : r.y;
   x -= y * a_glyph.y;
   vec2 d = vec2(x * a_pen.z - y * a_pen.w, x * a_pen.w + y * a_pen.z);
-  vec2 pen = a_pen.xy - u_origin;
+  uvec2 zero = uvec2(uint(k) >> 8u);
+  vec2 pen = uintBitsToFloat(floatBitsToUint(a_pen.xy - u_origin) ^ zero);
   return (u_model * vec3(pen + (a_glyph.zw + d), 1.0)).xy;
 }
 

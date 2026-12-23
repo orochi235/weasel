@@ -25,7 +25,8 @@ fn corner(v: VIn, r: vec4f, k: i32) -> vec2f {
   let y = select(r.y, r.w, k >= 2);
   x -= y * v.a_glyph.y;
   let d = vec2f(x * v.a_pen.z - y * v.a_pen.w, x * v.a_pen.w + y * v.a_pen.z);
-  let pen = v.a_pen.xy - u.u_origin;
+  let zero = vec2u(bitcast<u32>(k) >> 8u);
+  let pen = bitcast<vec2f>(bitcast<vec2u>(v.a_pen.xy - u.u_origin) ^ zero);
   return (u.u_model * vec3f(pen + (v.a_glyph.zw + d), 1.0)).xy;
 }
 
