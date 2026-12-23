@@ -164,4 +164,14 @@ describe('writeLottie against the SVG it writes from', () => {
     const worst = Math.max(...rows.map((r) => Number(/([\d.]+)%/.exec(r)![1]) / 100));
     expect(worst, rows.join('\n')).toBeLessThanOrEqual(ALLOWED);
   });
+
+  it('draws a dot where a round cap does on a subpath of no length, open or closed', async () => {
+    const [w, h] = [80, 40];
+    const box = { x: 0, y: 0, width: w, height: h };
+    const nodes: SvgNode[] = ['M20 20 L20 20', 'M60 20 Z'].map((d) => ({
+      kind: 'path', path: pathFromD(d), fill: { kind: 'none' }, stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 20, cap: 'round' },
+    }));
+    const drawn = await lottieFrame(writeLottie(nodes, { version: 1, loop: true, duration: 1000, tracks: [] }, { viewBox: box }), 0, w, h);
+    for (const x of [20, 60]) expect([drawn.data[(20 * w + x) * 4], drawn.data[(20 * w + x) * 4 + 2]]).toEqual([0, 255]);
+  });
 });

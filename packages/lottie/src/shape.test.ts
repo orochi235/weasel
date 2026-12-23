@@ -20,6 +20,13 @@ describe('lottieShapesOf', () => {
     expect(line.v).toEqual([[0, 0], [10, 0], [10, 10]]);
   });
 
+  it('keeps a drawn subpath of no length, where a round cap draws a dot, and not a bare move', () => {
+    const dot = [5, 5];
+    expect(lottieShapesOf(pathFromD('M5 5 L5 5'))).toEqual([{ c: false, v: [dot, dot], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }]);
+    expect(lottieShapesOf(pathFromD('M5 5 Z'))).toEqual([{ c: true, v: [dot], i: [[0, 0]], o: [[0, 0]] }]);
+    expect(lottieShapesOf(pathFromD('M0 0 L9 0 M5 5 L5 5 M7 7')).map((b) => b.v)).toEqual([[[0, 0], [9, 0]], [dot, dot]]);
+  });
+
   it('writes each subpath of a shape with a counter as its own bezier', () => {
     expect(lottieShapesOf(pathFromD('M0 0 L30 0 L30 30 L0 30 Z M10 10 L10 20 L20 20 L20 10 Z')).map((b) => b.v.length)).toEqual([4, 4]);
   });
