@@ -1,21 +1,23 @@
 /**
  * Shared paste materialization — the one place the paste recipe lives:
- * offset policy → `commitPaste` → the op batch (InsertOps parents-first +
+ * the run's next step → `commitPaste` → the op batch (InsertOps parents-first +
  * a SetSelectionOp). Both `useClipboardOps.paste` (in-memory paste) and the
  * kit weasel-JSON content handler (OS-clipboard paste) dispatch exactly this
  * batch, so the two arrival paths stay indistinguishable in history.
  *
  * Pure: no dispatching here — callers own how the ops are applied
- * (`dispatchApplyBatch` vs `IngestCtx.applyOps`) and any post-paste
- * bookkeeping (the hook's cascade re-snapshot, the handler's selection set).
+ * (`dispatchApplyBatch` vs `IngestCtx.applyOps`) and keeping the
+ * `PasteRun` this answers, which they commit only when the paste made something.
  */
 import type { Op, NodeId } from '@weasel-js/core';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { ClipboardSnapshot, InsertAdapter, PasteCtx, PasteOmission } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
+import { nextPaste, type PasteRun } from './pasteRun';
 
-/** Shared paste materialization: offset policy → commitPaste → the op batch
- *  both the in-memory paste and the OS-paste handler dispatch. Returns null
+/** Shared paste materialization: the next step of `run` → commitPaste → the op batch
+ *  both the in-memory paste and the OS-paste handler dispatch, and the run after it.
+ *  `snapshot` is the copy as it was taken, in world, and `key` names it. Returns null
  *  when the adapter can't paste or nothing was created. */
 export function materializePaste<TNode extends { id: string }>(
   adapter: InsertAdapter<TNode>,
@@ -23,17 +25,21 @@ export function materializePaste<TNode extends { id: string }>(
   opts: {
     currentSelection: string[];
     dropPoint?: WorldPoint | null;
+    /** The run of pastes this one continues, and what names the copy. Absent, the paste starts a run. */
+    run?: PasteRun | null;
+    key?: unknown;
     /** Told what the paste left out and why, when it left anything out —
      *  including a paste that made nothing. */
     onOmitted?: (omitted: PasteOmission[]) => void;
   },
-): { ops: Op[]; newIds: string[]; created: TNode[] } | null {
+): { ops: Op[]; newIds: string[]; created: TNode[]; run: PasteRun } | null {
   const commitPaste = adapter.commitPaste;
   if (!commitPaste) return null;
-  const offset = adapter.getPasteOffset?.(snapshot) ?? { dx: 0, dy: 0 };
+  const step = adapter.getPasteOffset?.(snapshot) ?? { dx: 0, dy: 0 };
+  const { offset, dropPoint, run } = nextPaste(opts.run ?? null, opts.key, step, opts.dropPoint);
   const omitted: PasteOmission[] = [];
   const ctx: PasteCtx = {
-    ...(opts.dropPoint != null ? { dropPoint: opts.dropPoint } : {}),
+    ...(dropPoint ? { dropPoint } : {}),
     ...(opts.onOmitted ? { onOmit: (omission: PasteOmission) => omitted.push(omission) } : {}),
   };
   const created = commitPaste.call(
@@ -46,5 +52,5 @@ export function materializePaste<TNode extends { id: string }>(
     ...created.map((o) => coreOps.insert({ node: o })),
     coreOps.setSelection({ from: opts.currentSelection as NodeId[], to: newIds as NodeId[] }),
   ];
-  return { ops, newIds, created };
+  return { ops, newIds, created, run };
 }
