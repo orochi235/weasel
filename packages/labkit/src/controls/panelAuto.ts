@@ -27,8 +27,10 @@ export function usePanelAuto(given: ReadonlySet<string> | undefined, resolved: R
   // afresh on a schema of other leaves. A schema resolved anew each render keeps its pins: the set is keyed
   // by what the schema holds, not by the object.
   const shape = useMemo(() => schemaShape(resolved), [resolved]);
-  const [own, setOwn] = useState(() => ({ shape, paths: startSet(resolved) }));
-  if (own.shape !== shape) setOwn({ shape, paths: startSet(resolved) });
+  const [held, setOwn] = useState(() => ({ shape, paths: startSet(resolved) }));
+  // The rest of this render reads the new schema's set too: the last one's can close a cycle among its resolvers.
+  const own = held.shape === shape ? held : { shape, paths: startSet(resolved) };
+  if (own !== held) setOwn(own);
   const setOwnAuto: SetAuto = (fn) =>
     setOwn((prev) => {
       const paths = fn(prev.paths);
