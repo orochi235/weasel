@@ -13,7 +13,7 @@ import {
   angleOf, IDENTITY_TARGET, localToWorld, normalToWorld, pxExtentIn, targetTransformOf, worldToLocal,
   type TargetTransform,
 } from 'core/geometry/targetFrame';
-import type { Affordance, AffordanceBinding, AffordanceRegion } from './types';
+import type { Affordance, AffordanceBinding, AffordanceRegion, AnnulusRegionShape, PointRegionShape } from './types';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { edgeHandlesFit } from 'interactions/gestures/resizeHandles';
 
@@ -132,9 +132,6 @@ export function transformOf(state: ChromeState, targetId: string | null): Target
 
 // ─── Shape resolution ───────────────────────────────────────────────────────
 
-/** A point region's shape: the `kind: 'point'` arm of `AffordanceRegion['shape']`. */
-export type PointRegionShape = Extract<AffordanceRegion['shape'], { kind: 'point' }>;
-
 /** Where a point region sits: its center in world coords, its turn on screen, the half-extent `half` of its square,
  *  and `area`, the convex part of that square that takes a press, as screen offsets from the center: all of it unless
  *  `cornerOf` cuts it. `half` defaults to the hit radius; paint passes its own. */
@@ -239,7 +236,7 @@ export function pointRegionAnchor(
  * too, so the visible ring and the hoverable ring are the same ring.
  */
 export function annulusSemiAxes(
-  shape: Extract<AffordanceRegion['shape'], { kind: 'annulus' }>,
+  shape: AnnulusRegionShape,
   view: View,
   /** The target's frame, which decides what a screen pixel is along each of
    *  its axes. */

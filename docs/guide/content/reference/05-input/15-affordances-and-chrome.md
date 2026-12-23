@@ -82,7 +82,7 @@ Hit sizes are in screen pixels; positions are target-local.
 | `'point'` | `x`, `y`, `hitRadiusPx`, `standoff?`, `turned?`, `cornerOf?`, `edgeOf?` | A square of half-extent `hitRadiusPx` on screen, square to the screen unless `turned`. |
 | `'rect'` | `x`, `y`, `width`, `height` | The rect in the local frame, so it turns with the target. |
 | `'annulus'` | `cx`, `cy`, `rx`, `ry`, `innerX`, `innerY`, `innerWidth`, `innerHeight`, `minBandPx?` | Inside the outer ellipse and outside the inner rect. |
-| `'outline'` | `path: PolygonPath`, `hitRadiusPx` | Within `hitRadiusPx` of the path's outline, either side. Hit-only. |
+| `'outline'` | `path: PolygonPath`, `hitRadiusPx` | Within `hitRadiusPx` of the path's outline, either side. It has no built-in paint. |
 
 | Point option | Effect |
 |---|---|
@@ -99,9 +99,12 @@ see is the ring you grab. The floor is in screen pixels because `ChromeState` ca
 
 | `kind` | Fields | Valid over |
 |---|---|---|
-| `'square'` | `sizePx`, `fill?: CommandFill`, `stroke?: CommandStroke` | A `point` shape; over any other, nothing is drawn. Sized in screen pixels, turned with the hit square, and cut where `cornerOf` cuts it. |
-| `'annulus'` | `fill?`, `stroke?`, `insetPx?` | An `annulus` shape; over any other, nothing is drawn. The ring, its outer edge pulled in by `insetPx` screen pixels (default 0). |
-| `'custom'` | `draw: (ctx: CustomPaintContext) => DrawCommand[]` | Any shape. |
+| `'square'` | `sizePx`, `fill?: CommandFill`, `stroke?: CommandStroke` | A `point` shape. Sized in screen pixels, turned with the hit square, and cut where `cornerOf` cuts it. |
+| `'annulus'` | `fill?`, `stroke?`, `insetPx?` | An `annulus` shape. The ring, its outer edge pulled in by `insetPx` screen pixels (default 0). |
+| `'custom'` | `draw: (ctx: CustomPaintContext) => DrawCommand[]` | Any shape. The only paint a `rect` or an `outline` takes. |
+
+The types refuse any other pairing. `PointRegionPaint`, `AnnulusRegionPaint`, and `CustomRegionPaint` name what each
+shape takes, for a helper that returns a paint.
 
 `CustomPaintContext` is `{ world, local, view, state }`. `local` is the region's `shape` object itself. `world` is
 `{ x, y }` for a point (its standoff applied), and for the other shapes the world-axis box around the shape: under

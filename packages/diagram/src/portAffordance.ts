@@ -23,10 +23,13 @@ import { portLookIn, type PortLook } from './chromeColors';
 import type {
   Affordance,
   AffordanceRegion,
+  AffordanceRegionBase,
   ChromeState,
   CommandStroke,
   CursorSpec,
   CommandFill,
+  PointRegionPaint,
+  PointRegionShape,
 } from '@weasel-js/core';
 import { ellipsePath, paintsLayer, viewToTransform } from '@weasel-js/core';
 import { createSettledCache } from '@weasel-js/geom/nd';
@@ -141,15 +144,18 @@ export function portScratchOf(hit: unknown): PortScratch | null {
   return payload !== undefined && typeof payload.portId === 'string' ? payload : null;
 }
 
-function withPaint(paint: AffordanceRegion['paint']): { paint?: NonNullable<AffordanceRegion['paint']> } {
+function withPaint(paint: PointRegionPaint | undefined): { paint?: PointRegionPaint } {
   return paint === undefined ? {} : { paint };
 }
 
+/** A port's region: a point, however it is painted. */
+type PortRegion = AffordanceRegionBase & { shape: PointRegionShape; paint?: PointRegionPaint };
+
 /** Every participant's port, with its region once one is asked for and that region in the theme's look. */
 interface PortAt<TPose> {
-  participant: ParticipantPose<TPose>; port: Port; region?: AffordanceRegion;
+  participant: ParticipantPose<TPose>; port: Port; region?: PortRegion;
   /** The region in the theme's look, and the look it was made in. */
-  themed?: { look: PortLook; region: AffordanceRegion };
+  themed?: { look: PortLook; region: PortRegion };
 }
 
 /** `participants`' ports, gated by nothing that reads the chrome state, held while the source's generation and the
@@ -201,7 +207,7 @@ export function createPortAffordance<TPose>(
     if (last?.key !== key) last = { key, look };
     return last.look;
   };
-  const paintOf = (port: Port, given?: PortLook): AffordanceRegion['paint'] => {
+  const paintOf = (port: Port, given?: PortLook): PointRegionPaint | undefined => {
     if (sizePx <= 0) return undefined;
     const fill = typeof opts.fill === 'function' ? opts.fill(port) : opts.fill;
     const look = given ?? { ...(fill ? { fill } : {}), ...(opts.stroke ? { stroke: opts.stroke } : {}) };
@@ -218,7 +224,7 @@ export function createPortAffordance<TPose>(
     };
   };
 
-  const regionOf = (node: DiagramNodeLike, port: Port): AffordanceRegion => ({
+  const regionOf = (node: DiagramNodeLike, port: Port): PortRegion => ({
     id: `${node.id}:${port.id}`,
     targetId: null,
     shape: { kind: 'point', x: port.point.x, y: port.point.y, hitRadiusPx },
@@ -242,7 +248,7 @@ export function createPortAffordance<TPose>(
   const { generation, portsAt, index } = heldPorts(participants, portOpts);
   // A fill function may read state the generation does not cover, a theme's mode say, so its
   // answer is asked at each paint rather than held with the port's place.
-  const regionAt = (entry: PortAt<TPose>, look: PortLook | undefined): AffordanceRegion => {
+  const regionAt = (entry: PortAt<TPose>, look: PortLook | undefined): PortRegion => {
     const base = (entry.region ??= regionOf(entry.participant.node, entry.port));
     if (fillIsLive) return { ...base, ...withPaint(paintOf(entry.port)) };
     if (look === undefined) return base;

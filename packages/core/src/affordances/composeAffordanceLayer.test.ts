@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { composeAffordanceLayer } from './composeAffordanceLayer';
-import type { Affordance, AffordanceBinding, AffordanceRegion } from './types';
+import type {
+  Affordance, AffordanceBinding, AffordanceRegion, AffordanceRegionBase, AnnulusRegionPaint, AnnulusRegionShape,
+  PointRegionPaint, PointRegionShape,
+} from './types';
 import type { ChromeState, Bounds } from 'core/selection/chromeState';
 import { asNodeId } from 'core/scene/types';
 import { layerAffordance } from 'canvas/affordanceAt';
@@ -23,7 +26,7 @@ function makeState(boundsById: Record<string, Bounds> = {}): ChromeState {
 }
 
 function pointRegion(
-  overrides: Partial<AffordanceRegion> & { id: string },
+  overrides: Partial<AffordanceRegionBase> & { id: string; shape?: PointRegionShape; paint?: PointRegionPaint },
 ): AffordanceRegion {
   return {
     targetId: null,
@@ -345,7 +348,7 @@ describe('composeAffordanceLayer', () => {
 
 describe('composeAffordanceLayer — bounds of a ring on a turned target', () => {
   const bounds: Bounds = { x: 0, y: 0, width: 100, height: 100, rotation: Math.PI / 4 };
-  const ring = (paint?: AffordanceRegion['paint']): Affordance => ({
+  const ring = (paint?: AnnulusRegionPaint): Affordance => ({
     id: 'ring',
     regions: () => [{
       id: 'r',
@@ -387,8 +390,8 @@ describe('composeAffordanceLayer — bounds of a ring on a turned target', () =>
 describe('composeAffordanceLayer — annulus paint is the ring the hit test takes', () => {
   type PathCmd = { path: Parameters<typeof pathContainsPoint>[0]; fill?: unknown; stroke?: unknown };
   const ringAt = (
-    shape: Extract<AffordanceRegion['shape'], { kind: 'annulus' }>,
-    paint: Extract<AffordanceRegion['paint'], { kind: 'annulus' }>,
+    shape: AnnulusRegionShape,
+    paint: AnnulusRegionPaint,
   ) => composeAffordanceLayer('x', 'X', [{
     id: 'ring',
     regions: () => [{ id: 'r', targetId: null, shape, paint, bind: () => ({}) }],
@@ -440,4 +443,21 @@ describe('composeAffordanceLayer — annulus paint is the ring the hit test take
       if (cmd === PATH_M) { start = v; prev = v++; } else if (cmd === PATH_L) { segment(prev, v); prev = v++; } else segment(prev, start);
     }
   });
+});
+
+it('types a region so that only a paint its shape can show is accepted', () => {
+  const base = { id: 'r', targetId: null, bind: () => ({}) };
+  const annulus: AnnulusRegionShape = { kind: 'annulus', cx: 0, cy: 0, rx: 9, ry: 9, innerX: 0, innerY: 0, innerWidth: 1, innerHeight: 1 };
+  const point: PointRegionShape = { kind: 'point', x: 0, y: 0, hitRadiusPx: 4 };
+  const rect = { kind: 'rect', x: 0, y: 0, width: 1, height: 1 } as const;
+  const custom = { kind: 'custom', draw: () => [] } as const;
+  // @ts-expect-error: a square is drawn over a point alone.
+  const squareRing: AffordanceRegion = { ...base, shape: annulus, paint: { kind: 'square', sizePx: 4 } };
+  // @ts-expect-error: a ring is drawn over an annulus alone.
+  const ringPoint: AffordanceRegion = { ...base, shape: point, paint: { kind: 'annulus' } };
+  // @ts-expect-error: a rect has no built-in paint.
+  const squareRect: AffordanceRegion = { ...base, shape: rect, paint: { kind: 'square', sizePx: 4 } };
+  const either = [point, rect].map((shape): AffordanceRegion => ({ ...base, shape, paint: custom }));
+  const regions = [squareRing, ringPoint, squareRect, ...either];
+  expect(composeAffordanceLayer('x', 'X', [{ id: 'a', regions: () => regions }]).draw(makeState(), VIEW, DIMS)).toEqual([]);
 });

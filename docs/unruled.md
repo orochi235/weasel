@@ -7045,3 +7045,9 @@ Calls the lanes made without a ruling:
   alternative (`modes~b1` D11).
 - 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
   entry is, where it had done nothing unless the branch started there (`modes~b1` D25).
+## Audit scour fix 1200 (2026-12-23): affordance regions
+
+- 2026-12-23 (the fixer's call): `AffordanceRegion` is a union pairing each shape with the paints that can be drawn over
+  it, so a square over anything but a point, or a ring over anything but an annulus, does not typecheck. A layer still
+  skips such a paint handed to it untyped. Drawing nothing and accepting the pair was the alternative
+  (`core.affordances` D3).

@@ -58,6 +58,14 @@ export {
   type Affordance,
   type AffordanceBinding,
   type AffordanceRegion,
+  type AffordanceRegionBase,
+  type AnnulusRegionPaint,
+  type AnnulusRegionShape,
+  type CustomRegionPaint,
+  type PointRegionPaint,
+  type PointRegionShape,
+  type RegionLook,
+  type RegionShape,
   type AffordanceRegionHit,
   type AnchorScratch,
   type AnchorState,
@@ -140,4 +148,3 @@ export type {
   SelectionHandleStyle,
   SelectionLayerCommon,
 } from '../canvas/selectionChrome';
-export type { PointRegionShape } from '../affordances/hitAffordanceRegions';

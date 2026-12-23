@@ -32,13 +32,8 @@ export interface Affordance {
   decorate?(state: ChromeState, view: View): DrawCommand[];
 }
 
-/**
- * One interactive region produced by an affordance. The framework owns
- * the local↔world transform for `targetId` (when non-null), so `shape`,
- * `paint.sizePx`, and `hitRadiusPx` are always specified in coordinates
- * the affordance can reason about directly.
- */
-export interface AffordanceRegion<TScratch = unknown> {
+/** What every region has, whatever its shape. */
+export interface AffordanceRegionBase<TScratch = unknown> {
   /** Stable id, e.g. `corner-min-min`. Used for debug overlays + a11y. */
   id: string;
 
@@ -51,73 +46,6 @@ export interface AffordanceRegion<TScratch = unknown> {
    *  `null` for affordances anchored to the viewport / world frame
    *  (identity transform). */
   targetId: string | null;
-
-  /** Region geometry, expressed in the target's local frame.
-   *
-   *  - `point` — square hit of half-extent `hitRadiusPx` screen pixels,
-   *    axis-aligned on screen unless `turned`. `standoff` pushes the anchor `px`
-   *    screen pixels off the edge whose outward normal (target-local) is
-   *    `normal`, measured along that normal as it lands on screen — for
-   *    chrome that floats a fixed distance off an edge at any zoom.
-   *  - `rect`  — axis-aligned rect (target rotation applies).
-   *  - `annulus` — outer ellipse minus inner rect cutout, for zones that sit *around* the
-   *    AABB (e.g. a rotate-on-hover band).
-   *  - `outline` — within `hitRadiusPx` screen pixels of `path`'s outline, either side of it,
-   *    for chrome that is a path's own edge (path edit's segments). Hit-only. */
-  shape:
-    | {
-        kind: 'point';
-        x: number; y: number;
-        hitRadiusPx: number;
-        standoff?: { px: number; normal: { x: number; y: number } };
-        /** Turn the square to the target, at the angle the target's x axis
-         *  lands on screen (`screenAngleOf`) — for handles painted turned. */
-        turned?: boolean;
-        /** The body this point is a corner of: its target-local size, and
-         *  which way leads out of it on each axis. While the body spans under
-         *  four `hitRadiusPx` on an axis on screen, the square is cut along the
-         *  body's edge across that axis, as it lands on screen, and only the
-         *  part outside the edge takes a press, so a small body can still be
-         *  grabbed. */
-        cornerOf?: { width: number; height: number; outward: { x: -1 | 1; y: -1 | 1 } };
-        /** The body this point is an edge midpoint of: its target-local
-         *  size. While either side spans under `EDGE_HANDLE_MIN_RADII`
-         *  `hitRadiusPx` on screen, the point is neither hit nor painted, so it
-         *  cannot crowd the corners or cover the middle of a small body. */
-        edgeOf?: { width: number; height: number };
-      }
-    | { kind: 'rect';    x: number; y: number; width: number; height: number }
-    | {
-        kind: 'annulus';
-        /** Outer-ellipse center (target-local). */
-        cx: number; cy: number;
-        /** Outer-ellipse semi-axes (target-local). */
-        rx: number; ry: number;
-        /** Inner rect (target-local) — the cutout. Typically the
-         *  selection's AABB. */
-        innerX: number; innerY: number; innerWidth: number; innerHeight: number;
-        /** Minimum band thickness outside the inner rect, in **screen**
-         *  pixels. The framework widens `rx`/`ry` to at least
-         *  `innerHalfExtent + pxExtent(minBandPx, view.scale)` on each axis
-         *  for both paint and hit-test.
-         *
-         *  In screen pixels because the clamp has to know the view and the affordance
-         *  doesn't: `ChromeState` carries no scale. */
-        minBandPx?: number;
-      }
-    | { kind: 'outline'; path: PolygonPath; hitRadiusPx: number };
-
-  /** Optional paint. World position is derived from `shape` + target
-   *  transform; visual size stays in screen pixels (so handles don't
-   *  warp under zoom or non-uniform scale). Omit for hit-only regions.
-   *
-   *  - `square` — small fixed-size square (only valid over `point` shapes).
-   *  - `annulus` — fill + stroke the annulus ring (only valid over `annulus` shapes).
-   *  - `custom` — emit arbitrary draw commands; receives a {@link CustomPaintContext}. */
-  paint?:
-    | { kind: 'square';   sizePx: number;  fill?: CommandFill; stroke?: CommandStroke }
-    | { kind: 'annulus';  fill?: CommandFill; stroke?: CommandStroke; insetPx?: number }
-    | { kind: 'custom';   draw: (ctx: CustomPaintContext) => DrawCommand[] };
 
   /** Discriminator a press on this region reports as `AffordanceHit.kind` —
    *  the string routing specs match on (`'handle:top-left'`,
@@ -145,13 +73,96 @@ export interface AffordanceRegion<TScratch = unknown> {
   bind(): AffordanceBinding<TScratch>;
 }
 
+/** A square hit of half-extent `hitRadiusPx` screen pixels, axis-aligned on screen unless `turned`. `standoff` pushes
+ *  the anchor `px` screen pixels off the edge whose outward normal (target-local) is `normal`, measured along that
+ *  normal as it lands on screen, for chrome that floats a fixed distance off an edge at any zoom. */
+export interface PointRegionShape {
+  kind: 'point';
+  x: number; y: number;
+  hitRadiusPx: number;
+  standoff?: { px: number; normal: { x: number; y: number } };
+  /** Turn the square to the target, at the angle the target's x axis
+   *  lands on screen (`screenAngleOf`) — for handles painted turned. */
+  turned?: boolean;
+  /** The body this point is a corner of: its target-local size, and
+   *  which way leads out of it on each axis. While the body spans under
+   *  four `hitRadiusPx` on an axis on screen, the square is cut along the
+   *  body's edge across that axis, as it lands on screen, and only the
+   *  part outside the edge takes a press, so a small body can still be
+   *  grabbed. */
+  cornerOf?: { width: number; height: number; outward: { x: -1 | 1; y: -1 | 1 } };
+  /** The body this point is an edge midpoint of: its target-local
+   *  size. While either side spans under `EDGE_HANDLE_MIN_RADII`
+   *  `hitRadiusPx` on screen, the point is neither hit nor painted, so it
+   *  cannot crowd the corners or cover the middle of a small body. */
+  edgeOf?: { width: number; height: number };
+}
+
+/** An outer ellipse minus an inner rect cutout, for zones that sit around the box, such as a rotate-on-hover band. */
+export interface AnnulusRegionShape {
+  kind: 'annulus';
+  /** Outer-ellipse center (target-local). */
+  cx: number; cy: number;
+  /** Outer-ellipse semi-axes (target-local). */
+  rx: number; ry: number;
+  /** Inner rect (target-local) — the cutout. Typically the
+   *  selection's AABB. */
+  innerX: number; innerY: number; innerWidth: number; innerHeight: number;
+  /** Minimum band thickness outside the inner rect, in **screen**
+   *  pixels. The framework widens `rx`/`ry` to at least
+   *  `innerHalfExtent + pxExtent(minBandPx, view.scale)` on each axis
+   *  for both paint and hit-test.
+   *
+   *  In screen pixels because the clamp has to know the view and the affordance
+   *  doesn't: `ChromeState` carries no scale. */
+  minBandPx?: number;
+}
+
+/** Any region's shape. A `rect` turns with its target; an `outline` is whatever is within `hitRadiusPx` screen pixels
+ *  of `path`'s outline, either side of it, for chrome that is a path's own edge (path edit's segments). Neither of
+ *  those has a built-in paint. */
+export type RegionShape =
+  | PointRegionShape
+  | AnnulusRegionShape
+  | { kind: 'rect'; x: number; y: number; width: number; height: number }
+  | { kind: 'outline'; path: PolygonPath; hitRadiusPx: number };
+
+/** Arbitrary draw commands, over any shape; `draw` receives a {@link CustomPaintContext}. */
+export interface CustomRegionPaint { kind: 'custom'; draw: (ctx: CustomPaintContext) => DrawCommand[] }
+
+/** What a `point` region can be painted with: a square of fixed size on screen, or a custom paint. */
+export type PointRegionPaint =
+  | { kind: 'square'; sizePx: number; fill?: CommandFill; stroke?: CommandStroke }
+  | CustomRegionPaint;
+
+/** What an `annulus` region can be painted with: its ring, filled and stroked, or a custom paint. */
+export type AnnulusRegionPaint =
+  | { kind: 'annulus'; fill?: CommandFill; stroke?: CommandStroke; insetPx?: number }
+  | CustomRegionPaint;
+
+/** A region's geometry, in the target's local frame, with a paint that can be drawn over it. World position is
+ *  derived from `shape` and the target's transform; visual size stays in screen pixels, so handles don't warp under
+ *  zoom or non-uniform scale. Omit `paint` for a region that is only hit. */
+export type RegionLook =
+  | { shape: PointRegionShape; paint?: PointRegionPaint }
+  | { shape: AnnulusRegionShape; paint?: AnnulusRegionPaint }
+  | { shape: RegionShape; paint?: CustomRegionPaint };
+
+/**
+ * One interactive region produced by an affordance. The framework owns
+ * the local↔world transform for `targetId` (when non-null), so `shape`,
+ * `paint.sizePx`, and `hitRadiusPx` are always specified in coordinates
+ * the affordance can reason about directly.
+ */
+export type AffordanceRegion<TScratch = unknown> = AffordanceRegionBase<TScratch> & RegionLook;
+
 /** Context passed to a region's `paint.kind === 'custom'` draw callback. */
 export interface CustomPaintContext {
   /** World-space mapping of `shape`. For `point`, only `x`/`y` are set.
    *  For `rect`, all four fields are set. */
   world: { x: number; y: number; width?: number; height?: number };
   /** The original local shape (same object identity as `region.shape`). */
-  local: AffordanceRegion['shape'];
+  local: RegionShape;
   view: View;
   state: ChromeState;
 }

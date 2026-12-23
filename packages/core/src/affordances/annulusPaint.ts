@@ -1,9 +1,8 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { CommandFill, CommandStroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, lerp } from '@weasel-js/geom';
-import type { AffordanceRegion } from './types';
+import type { AnnulusRegionShape } from './types';
 
-type AnnulusShape = Extract<AffordanceRegion['shape'], { kind: 'annulus' }>;
 type Pt = { x: number; y: number };
 type Cut = { l: number; r: number; t: number; b: number };
 type Run = { pts: Pt[]; closed: boolean };
@@ -22,7 +21,7 @@ const ELLIPSE_SAMPLES = 96;
  * outside the rect and the rect inside the ellipse. Empty when the band collapses.
  */
 export function annulusCommands(
-  shape: AnnulusShape,
+  shape: AnnulusRegionShape,
   semiAxes: { rx: number; ry: number },
   insetLocal: { x: number; y: number },
   toScreen: (x: number, y: number) => [number, number],
