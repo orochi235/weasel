@@ -54,10 +54,25 @@ export interface CaptureShots {
   drop(side: string): void;
   /** Drops every shot, the story having been edited. */
   clear(): void;
+  /** Whether it holds no shot and has no capture out: nothing a story edit could make stale. */
+  idle(): boolean;
+}
+
+/** What a caller hears from the shots as they change. */
+export interface CaptureShotsHooks {
+  /** A side kept a capture that landed, whoever asked for it: a lens showing the side can paint it now. */
+  kept?(side: string): void;
+  /** A shot or a capture out was added or let go of, so `idle` may answer otherwise. */
+  changed?(): void;
 }
 
 /** `attached` names the sides a lens is showing, whose shots are never dropped to make room. */
-export function createCaptureShots(client: CaptureClient, revision: () => number, attached: () => ReadonlySet<string>): CaptureShots {
+export function createCaptureShots(
+  client: CaptureClient,
+  revision: () => number,
+  attached: () => ReadonlySet<string>,
+  hooks: CaptureShotsHooks = {},
+): CaptureShots {
   const shots = new Map<string, Shot>();
   const out = new Set<Flight>();
   // The capture each side last asked for, while it is out: the only one the side will keep.
@@ -100,12 +115,10 @@ export function createCaptureShots(client: CaptureClient, revision: () => number
       shot.bitmap.close();
       return { reason: STORY_CHANGED };
     }
-    let kept = false;
-    for (const [side, wanted] of [...wants]) {
-      if (wanted !== flight) continue;
-      keep(side, shot);
-      kept = true;
-    }
+    const keepers = [...wants].filter(([, wanted]) => wanted === flight).map(([side]) => side);
+    for (const side of keepers) keep(side, shot);
+    for (const side of keepers) hooks.kept?.(side);
+    const kept = keepers.length > 0;
     // Its callers still read it now, whoever has moved on.
     if (!kept) setTimeout(() => letGo(shot), 0);
     return shot;
@@ -121,10 +134,12 @@ export function createCaptureShots(client: CaptureClient, revision: () => number
       } finally {
         out.delete(flight);
         for (const [side, wanted] of [...wants]) if (wanted === flight) wants.delete(side);
+        hooks.changed?.();
       }
     };
     const flight: Flight = { lensId, key, revision: at, done: run() };
     out.add(flight);
+    hooks.changed?.();
     return flight;
   };
   const flying = (lensId: string, key: string) => [...out].find((f) => isOf(f, lensId, key));
@@ -154,11 +169,14 @@ export function createCaptureShots(client: CaptureClient, revision: () => number
     drop(side) {
       wants.delete(side);
       evict(side);
+      hooks.changed?.();
     },
     clear() {
       const bitmaps = new Set([...shots.values()].map((s) => s.bitmap));
       shots.clear();
       for (const bitmap of bitmaps) bitmap.close();
+      hooks.changed?.();
     },
+    idle: () => shots.size === 0 && out.size === 0,
   };
 }

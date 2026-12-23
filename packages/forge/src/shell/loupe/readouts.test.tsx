@@ -1,10 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
+import { createEmitter } from '@weasel-js/registry';
 import type { LensCapture, LensIds, LensSettings, LensSource, LensSources } from '@weasel-js/labkit/loupe';
 import { LENS_DEFAULTS, LENS_REST_MS } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cssRulesOf } from '../../frame/cssVarUse';
+import { varRefs } from '../../frame/cssVarUse';
 import type { ForgeComparison } from './conditions';
-import { ContrastReadout, contrastAt, TokenReadout } from './readouts';
+import { colorAt } from './paintedColor';
+import { ContrastReadout, contrastAt, TokenReadout, UNDETERMINED } from './readouts';
 
 // jsdom has no canvas, so a capture's pixels come from this stand-in for `readBitmap`.
 const pixels = vi.hoisted(() => ({ image: null as ImageData | null }));
@@ -12,10 +14,10 @@ vi.mock('@weasel-js/labkit/loupe', async (original) => ({
   ...(await original<typeof import('@weasel-js/labkit/loupe')>()),
   readBitmap: () => pixels.image,
 }));
-// Counts the Token readout's reads of the page's stylesheets.
+// Counts the declarations the Token readout reads.
 vi.mock('../../frame/cssVarUse', async (original) => {
   const actual = await original<typeof import('../../frame/cssVarUse')>();
-  return { ...actual, cssRulesOf: vi.fn(actual.cssRulesOf) };
+  return { ...actual, varRefs: vi.fn(actual.varRefs) };
 });
 
 function el(html: string): Element {
@@ -100,6 +102,56 @@ describe('contrastAt over a Live source', () => {
   it('says it cannot read an unparseable background instead of calling it opaque', () => {
     const aim = el('<div style="background-color: lab(100 0 0)"><p data-aim style="color: black">Hi</p></div>');
     expect(contrastAt('live', at(aim))).not.toHaveProperty('ratio');
+  });
+
+  it.each([
+    ['the text’s own opacity', '<div style="background-color: white"><p data-aim style="color: black; opacity: 0.4">Hi</p></div>', 2.85],
+    [
+      'a group’s opacity, over the opaque background inside it as over the text',
+      '<div style="background-color: white"><div style="opacity: 0.5; background-color: black"><p data-aim style="color: white">Hi</p></div></div>',
+      // White on black, both at 50% over white: white on rgb(127.5, 127.5, 127.5).
+      3.98,
+    ],
+    [
+      'a visible child’s text on what is behind its hidden parent',
+      '<div style="background-color: white"><div style="visibility: hidden; background-color: black"><p data-aim style="visibility: visible; color: black">Hi</p></div></div>',
+      21,
+    ],
+    [
+      'text on an opaque background over an image',
+      '<div style="background-image: linear-gradient(red, blue)"><p data-aim style="color: black; background-color: white">Hi</p></div>',
+      21,
+    ],
+  ])('measures the colors as drawn: %s', (_name, html, ratio) => {
+    const got = contrastAt('live', at(el(html)));
+    expect('ratio' in got && got.ratio).toBeCloseTo(ratio, 1);
+  });
+
+  it.each([
+    ['a gradient over a background color', 'background-color: black; background-image: linear-gradient(white, white)'],
+    ['a background clipped short of the box', 'background-color: white; background-clip: text'],
+    ['a filter', 'background-color: white; filter: invert(1)'],
+    ['a blend mode', 'background-color: white; mix-blend-mode: difference'],
+  ])('gives no verdict where %s decides the color', (_name, style) => {
+    const aim = el(`<div style="background-color: white"><div style="${style}"><p data-aim style="color: white">Hi</p></div></div>`);
+    expect(contrastAt('live', at(aim))).toEqual({ unavailable: UNDETERMINED });
+  });
+
+  it('reads past an element faded out entirely, which a hit test still finds', () => {
+    const aim = el('<div style="background-color: white"><p data-aim style="color: black">Hi</p><div style="opacity: 0"><i>Off</i></div></div>');
+    const faded = document.querySelector('i') as Element;
+    const { within, point } = at(aim);
+    document.elementsFromPoint = () => [faded, aim];
+    expect(contrastAt('live', { within, point })).toMatchObject({ aaa: true });
+    expect(colorAt(point, within)?.element).toBe(aim);
+  });
+
+  it('names no background color of a hidden box', () => {
+    const aim = el(
+      '<div data-shown style="background-color: white"><div style="visibility: hidden; background-color: black"><div data-aim style="visibility: visible"></div></div></div>',
+    );
+    const { within, point } = at(aim);
+    expect(colorAt(point, within)?.element).toBe(document.querySelector('[data-shown]'));
   });
 
   it('counts 24px text, and 18.66px bold text, as large', () => {
@@ -360,8 +412,84 @@ describe('ContrastReadout over Pixels, as the lens changes', () => {
   });
 });
 
+describe('ContrastReadout over Pixels, while a new capture is on its way', () => {
+  /** A source whose first capture answers and whose later ones never do. */
+  const stalling = () => {
+    const listeners = createEmitter();
+    let asked = 0;
+    const source: LensSource<ForgeComparison> = {
+      ...liveSource(),
+      kind: 'pixels',
+      produces: 'pixels',
+      subscribe: listeners.subscribe,
+      capture: () => (asked++ === 0 ? Promise.resolve(capture()) : new Promise(() => {})),
+    };
+    return { source, edit: () => act(() => listeners.emit()) };
+  };
+  const readout = (sources: LensSources<ForgeComparison>, { x = 10, kind = 'pixels' }: { x?: number; kind?: 'live' | 'pixels' } = {}) => (
+    <ContrastReadout
+      lens={IDS}
+      settings={{ ...LENS_DEFAULTS, source: kind }}
+      sources={sources}
+      reticle={{ x, y: 10 }}
+      size={SIZE}
+      describe={String}
+      interior={null}
+    />
+  );
+  const shown = () => document.querySelector('.fg-lens-contrast')?.textContent ?? null;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    pixels.image = image(10, 10, () => [0, 0, 0]);
+    document.elementsFromPoint = () => [];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const first = async (sources: LensSources<ForgeComparison>) => {
+    const view = render(readout(sources));
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(shown()).toMatch(/^1\.00:1/);
+    return view;
+  };
+
+  it('shows nothing once the reticle has moved', async () => {
+    const { source } = stalling();
+    const { rerender } = await first({ pixels: source });
+    rerender(readout({ pixels: source }, { x: 11 }));
+    expect(shown()).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS * 4));
+    expect(shown()).toBeNull();
+  });
+
+  it('shows nothing once the story is edited', async () => {
+    const { source, edit } = stalling();
+    await first({ pixels: source });
+    edit();
+    expect(shown()).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS * 4));
+    expect(shown()).toBeNull();
+  });
+
+  it('shows nothing from before the lens went to Live and back, when it heard of no edit', async () => {
+    const { source, edit } = stalling();
+    const sources = { live: liveSource(), pixels: source };
+    const { rerender } = await first(sources);
+    rerender(readout(sources, { kind: 'live' }));
+    expect(shown()).toBe('No text under the aim');
+    edit();
+    rerender(readout(sources));
+    expect(shown()).toBeNull();
+    await act(async () => vi.advanceTimersByTimeAsync(LENS_REST_MS * 4));
+    expect(shown()).toBeNull();
+  });
+});
+
 describe('TokenReadout', () => {
-  it('reads the stylesheets once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
+  it('follows the chain once, not again on a re-render that changes nothing, and again once a sheet changes', async () => {
     const sheet = document.createElement('style');
     sheet.textContent = '.other { color: red; }';
     document.head.append(sheet);
@@ -380,7 +508,7 @@ describe('TokenReadout', () => {
       describe: String,
       interior: null,
     };
-    const reads = vi.mocked(cssRulesOf);
+    const reads = vi.mocked(varRefs);
     try {
       const { rerender } = render(<TokenReadout {...props} />);
       expect(await screen.findByText('color ← rgb(1, 2, 3)')).toBeTruthy();

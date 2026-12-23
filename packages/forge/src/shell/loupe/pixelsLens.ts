@@ -21,10 +21,10 @@ export interface PixelsShared {
  *  which a story can render in, or why none, with the trial there when it is one that cannot be captured. */
 export type Aimed = ({ hit: TrialHit } & Target) | { hit: TrialHit | null; reason: string };
 
-export function aim(shared: PixelsShared, request: Request, doc: Document): Aimed {
+export function aim(payloadFor: PayloadFor, request: Request, doc: Document): Aimed {
   const hit = trialAt(request.reticle, doc);
   if (!hit) return { hit: null, reason: NOTHING_UNDER };
-  const payload = shared.payloadFor(hit, request.dpr, request.conditions);
+  const payload = payloadFor(hit, request.dpr, request.conditions);
   if ('unavailable' in payload) return { hit, reason: unavailableText('pixels', payload.unavailable) };
   return { hit, payload, key: orderedKey(payload) };
 }
@@ -55,6 +55,8 @@ function blank(canvas: HTMLCanvasElement) {
 
 /** An attached Pixels lens side, which its source tells to look again and to drop what it shows. */
 export interface PixelsLens extends LensSourceHandle<ForgeComparison> {
+  /** Looks again at what lies under the reticle and what the side holds; a capture already waited for or on its way
+   *  stands. */
   measure(): void;
   revised(): void;
   /** The `sideOf` its request is now. */
@@ -126,7 +128,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   };
   const watchSize = createSizeWatcher(() => measure());
   const measure = () => {
-    const aimed = aim(shared, request, doc);
+    const aimed = aim(shared.payloadFor, request, doc);
     // A host too large to capture, or of no size, is watched for the resize that lets it be.
     watchSize(aimed.hit?.host ?? null);
     if ('reason' in aimed) {
@@ -152,7 +154,7 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   measure();
   // A window moved to a display of another density keeps the lens's CSS size, so nothing else would repaint it.
   const unwatchDensity = watchDevicePixelRatio(() => measure());
-  return {
+  const lens: PixelsLens = {
     measure,
     revised() {
       waiting = null;
@@ -174,4 +176,5 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
       onDetach();
     },
   };
+  return lens;
 }

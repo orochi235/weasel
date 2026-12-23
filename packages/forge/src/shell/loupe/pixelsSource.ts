@@ -32,12 +32,27 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
   const lenses = new Set<PixelsLens>();
   let unrevise: (() => void) | null = null;
   const remeasured = createEmitter<[]>();
-  const shots = createCaptureShots(client, opts.revision, () => new Set([...lenses].map((l) => l.side())));
-  const shared: PixelsShared = { payloadFor: opts.payloadFor, shots };
   const revised = () => {
     shots.clear();
     for (const lens of [...lenses]) lens.revised();
   };
+  /** Hears of story edits only while there is something an edit makes stale: a lens, a shot, or a capture out. */
+  const follow = () => {
+    if (lenses.size > 0 || !shots.idle()) {
+      unrevise ??= opts.subscribeRevision(revised);
+      return;
+    }
+    unrevise?.();
+    unrevise = null;
+  };
+  const shots = createCaptureShots(client, opts.revision, () => new Set([...lenses].map((l) => l.side())), {
+    // A capture taken for a side, by its lens or by a capture-only request, is painted by every lens showing the side.
+    kept(side) {
+      for (const lens of [...lenses]) if (lens.side() === side) lens.measure();
+    },
+    changed: () => follow(),
+  });
+  const shared: PixelsShared = { payloadFor: opts.payloadFor, shots };
 
   return {
     kind: 'pixels',
@@ -54,20 +69,18 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     },
     attach(slot, first) {
       client.poll();
-      unrevise ??= opts.subscribeRevision(revised);
       const lens = attachPixelsLens(slot, first, shared, () => {
         lenses.delete(lens);
         const side = lens.side();
         if (![...lenses].some((l) => l.side() === side)) shots.drop(side);
-        if (lenses.size > 0) return;
-        unrevise?.();
-        unrevise = null;
+        follow();
       });
       lenses.add(lens);
+      follow();
       return lens;
     },
     async capture(request): Promise<LensCapture | { reason: string }> {
-      const aimed = aim(shared, request, document);
+      const aimed = aim(opts.payloadFor, request, document);
       if ('reason' in aimed) return { reason: aimed.reason };
       const shot = await shots.take(request, aimed);
       if ('reason' in shot) return { reason: shot.reason };

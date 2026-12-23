@@ -44,6 +44,9 @@ function sameRequest(a: LiveRequest | null, b: LiveRequest): boolean {
 /** What changes a story's look without moving its DOM: a hover, a focus, a transition ending. */
 const LOOK_EVENTS = ['pointerover', 'pointerout', 'focusin', 'focusout', 'transitionend'] as const;
 
+/** Whether a mutation is only a readout's hit test marking what it reads, which changes nothing about the story. */
+const isProbe = (r: MutationRecord) => r.type === 'attributes' && r.attributeName === PROBE_ATTR;
+
 /** Calls `notify` whenever the element it is pointed at changes; pointing it at null stops it. */
 function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
   const observer =
@@ -51,7 +54,7 @@ function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
       ? null
       : new MutationObserver((records) => {
           // A readout's own probe is no change to the story: notified of it, the readout would read and probe again.
-          if (records.some((r) => r.attributeName !== PROBE_ATTR)) notify();
+          if (!records.every(isProbe)) notify();
         });
   let watched: HTMLElement | null = null;
   return (el) => {

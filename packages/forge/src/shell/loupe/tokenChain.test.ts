@@ -95,4 +95,11 @@ it('walks again when a sheet is edited through the CSSOM, with no DOM change and
   sheet.deleteRule(0);
   sheet.insertRule('.x { color: var(--wzl-ink) }', 0);
   expect(tokenChain(at)[0]?.declared).toBe('var(--wzl-ink)');
+  // One replaced between two that stand.
+  sheet.insertRule('.a { margin: 0 }', 0);
+  sheet.insertRule('.b { margin: 0 }', 2);
+  expect(tokenChain(at)[0]?.declared).toBe('var(--wzl-ink)');
+  sheet.deleteRule(1);
+  sheet.insertRule('.x { color: var(--wzl-link) }', 1);
+  expect(tokenChain(at)[0]?.declared).toBe('var(--wzl-link)');
 });

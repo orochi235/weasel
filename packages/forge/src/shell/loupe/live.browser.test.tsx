@@ -93,6 +93,10 @@ it('shows the patch under the reticle in a story scrolled inside its host', asyn
     if (!el) throw new Error('no copy yet');
     return el;
   });
+  // A copy fades in from opacity 0 once it is no longer pending, and a probe reads past what is not drawn yet.
+  const copy = copyMarker.closest('[data-fg-copy]')!;
+  await Promise.all(copy.getAnimations().map((a) => a.finished));
+  expect(getComputedStyle(copy).opacity).toBe('1');
   const layer = document.querySelector<HTMLElement>('.lk-lens-layer')!;
   const at = center(document.querySelector('.lk-lens-interior .lk-lens-cell')!);
   // The readouts' own probe, which stands the copy up for one look. Outside `waitFor`, which would re-run on the

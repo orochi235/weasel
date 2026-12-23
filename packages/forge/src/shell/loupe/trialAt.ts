@@ -32,14 +32,14 @@ export function trialAt(client: LoupePoint, doc: Document = document): TrialHit 
   for (const el of stackAt(client, doc)) {
     const host = el.closest<HTMLElement>('[data-fg-host]');
     if (!host || host.hasAttribute('data-fg-copy')) continue;
-    const { left, top, scale } = layoutBoxOf(host);
+    const { left, top, width, height, scale } = layoutBoxOf(host);
     return {
       trialId: host.dataset.fgHost ?? '',
       host,
       local: { x: (client.x - left) / scale.x, y: (client.y - top) / scale.y },
       scale: scale.x,
-      width: host.offsetWidth,
-      height: host.offsetHeight,
+      width,
+      height,
     };
   }
   return null;
