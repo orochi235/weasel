@@ -12,11 +12,12 @@ import { LABEL_DERIVE_POSE } from './label';
 import { labelScratchOf, labelUnder } from './labelDragLayer';
 import { LABEL_PLACEMENT, type DiagramLabel } from './labelTrait';
 import { estimatedWidth } from './rowMeasure';
+import { MIN_FONT_SIZE } from './rowStyle';
 import { diagramThemeOf, roleEdgeStyle, themeLabelStyle } from './theme/resolve';
 import type {} from './actionParamSchema';
 
-/** The face an edge label is set in: the diagram's, two sizes down. */
-export const labelStyleOf = (font: { fontFamily: string; fontSize: number }) => ({ ...font, fontSize: font.fontSize - 2 });
+/** The face an edge label is set in: the diagram's, two sizes down but no smaller than {@link MIN_FONT_SIZE}. */
+export const labelStyleOf = (font: { fontFamily: string; fontSize: number }) => ({ ...font, fontSize: Math.max(MIN_FONT_SIZE, font.fontSize - 2) });
 
 /** The diagram's face when the scene names none. */
 export const DEFAULT_FONT = { fontFamily: 'sans-serif', fontSize: 12 };

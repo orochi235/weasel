@@ -30,7 +30,7 @@ import { DEFAULT_FONT, labelSize, labelStyleOf } from './edgeLabel';
 import { grownBy } from './footprint';
 import { graphOf, labelFollowsLayout, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
 import { LABEL_PLACEMENT } from './labelTrait';
-import { asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
+import { MIN_FONT_SIZE, asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
 import { layoutOf } from './layoutAction';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutPlan } from './layout';
 import { markSpecs } from './marks';
@@ -176,7 +176,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
     }
   }
   const boxes = containerLayoutNodes(regions, { padding: pad, seed: (k) => ({ x: data.nodes.length + k, y: data.nodes.length + k }) });
-  const titleStyle = { ...font, fontSize: font.fontSize - 1 };
+  const titleStyle = { ...font, fontSize: Math.max(MIN_FONT_SIZE, font.fontSize - 1) };
   const clusters = resolveClusters(data.clusters ?? [], ids, new Set([...nodeIds].filter((id) => !boxes.hidden.has(id))), {
     padding: pad,
     gap: opts.gap ?? DEFAULT_BODY_GAP,

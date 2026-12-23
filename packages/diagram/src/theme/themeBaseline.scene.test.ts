@@ -34,6 +34,25 @@ const boxOf = (scene: Scene, id: string) => {
   return { width, height };
 };
 
+describe('a label font of 2 or less', () => {
+  it.each([2, 1])('sets built and rethemed labels and tags at one size (%i), and comes back from it', (size) => {
+    const small = labelSized(size);
+    const built = sceneIn(small);
+    const rethemed = sceneIn(night);
+    applyDiagramTheme(rethemed, small);
+    for (const id of [`${AB}/label`, TAG]) {
+      expect(sizeOf(built, id)).toBe(1);
+      expect(sizeOf(rethemed, id)).toBe(1);
+    }
+    applyDiagramTheme(built, night);
+    applyDiagramTheme(rethemed, night);
+    for (const id of [`${AB}/label`, TAG]) {
+      expect(sizeOf(built, id)).toBe(10);
+      expect(sizeOf(rethemed, id)).toBe(10);
+    }
+  });
+});
+
 describe('choosing a role for a split connector', () => {
   it('leaves its tags as they are, and a whole theme repaints them', () => {
     const scene = sceneIn(labelSized(14));

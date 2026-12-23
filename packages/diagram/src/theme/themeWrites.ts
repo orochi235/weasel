@@ -7,7 +7,8 @@ import { outlineOf, type NodeStyle, type OutlineKind } from '../dataTypes';
 import { laneMiddle, regionAxisOf } from '../containers/laneStack';
 import { deepEqual } from '@weasel-js/registry';
 import { edgeStrokeOf } from '../edgeStroke';
-import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelFont, themeRoleStyle } from './resolve';
+import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelStyle, themeRoleStyle } from './resolve';
+import { MIN_FONT_SIZE } from '../rowStyle';
 import type { BandField, DiagramTheme, FontField, LineField, StyleField } from './types';
 
 /** A scene node as {@link themeWrites} reads it. */
@@ -161,12 +162,12 @@ function paintText(data: Data, color: string | undefined, family: string, step: 
   const size = data.style?.fontSize;
   const owed = data[UNCLAMPED_FONT_SIZE];
   const want = step !== 0 && typeof size === 'number' ? (typeof owed === 'number' ? owed : size) + step : undefined;
-  const resized = want !== undefined ? { fontSize: Math.max(1, want) } : {};
+  const resized = want !== undefined ? { fontSize: Math.max(MIN_FONT_SIZE, want) } : {};
   const face = data.style !== undefined && (data.style.fontFamily !== family || 'fontSize' in resized)
     ? { ...data.style, fontFamily: family, ...resized } : undefined;
   if (fill === undefined && face === undefined) return null;
   const { [UNCLAMPED_FONT_SIZE]: _, ...rest } = data;
-  const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : want < 1 ? { [UNCLAMPED_FONT_SIZE]: want } : {};
+  const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
   return { ...rest, ...keep, ...(fill ? { fill } : {}), ...(face ? { style: face } : {}) };
 }
 
@@ -242,7 +243,7 @@ const ownerOf = (node: ThemedNode): string | null =>
 export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
   const out = new Map<string, unknown>();
   const step = from === undefined ? 0 : theme.font.size - from.font.size;
-  const labelStep = from === undefined ? 0 : themeLabelFont(theme).fontSize - themeLabelFont(from).fontSize;
+  const labelStep = from === undefined ? 0 : themeLabelStyle(theme).fontSize - themeLabelStyle(from).fontSize;
   const looks = new Map<string, Look | null>();
   const lookOf = (id: string): Look | null => {
     if (!looks.has(id)) {
