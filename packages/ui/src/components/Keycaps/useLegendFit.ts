@@ -54,7 +54,9 @@ export function useLegendFit(
   }, [ref, scale, id, label, wrap, spellings, look, fixed, registry, drawn]);
 
   const banked = !!scale;
-  if (!scale || !fixed || !fit || fit.for !== label) return { label, icon: legendIconIn(registry, label), banked, wrapped: label.includes('\n') };
+  // The key's options may have changed since `fit` was measured, with nothing to measure it again while it is hidden.
+  const allowed = fit?.for === label && forms.includes(fit.label) && (wrap || fit.label === label || !fit.label.includes('\n'));
+  if (!scale || !fixed || !fit || !allowed) return { label, icon: legendIconIn(registry, label), banked, wrapped: label.includes('\n') };
   const printed = { label: fit.label, icon: legendIconIn(registry, fit.label), banked };
   return fit.shared
     ? { ...printed, wrapped: false }
