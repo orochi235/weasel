@@ -104,6 +104,9 @@ export interface Chain {
   wrap(children: SvgNode[]): SvgNode[];
   /** Every transform above the content, its own parts included, at rest. */
   readonly inner: Affine;
+  /** How many of its parts a track moves, and how many of those scale or skew. */
+  readonly moves: number;
+  readonly scales: number;
   /** Set where a part that never moves cannot be inverted (a still scale of 0), so the content never shows. */
   readonly collapsed: boolean;
 }
@@ -122,6 +125,8 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
   let ctm = above;
   let still: Affine | null = null;
   let collapsed = false;
+  let moves = 0;
+  let scales = 0;
   const flush = () => {
     if (still && still.some((v, k) => v !== IDENTITY[k])) {
       if (!invertible(still)) collapsed = true;
@@ -145,6 +150,8 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     let own = MATRIX[part.type](opens ?? part.prop.rest);
     if (!invertible(own)) own = MATRIX[part.type](NEUTRAL[part.type]);
     groups.push({ id, transform: own });
+    moves++;
+    if (part.type === 'scale' || part.type === 'skewX') scales++;
     setOwn(ctx.transforms, id, { above: ctm, own, ...(part.type === 'motion' ? { moved: true } : {}) });
     ctm = multiply(ctm, own);
     if (track) tracks.push(track);
@@ -152,6 +159,8 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
   flush();
   return {
     inner: ctm,
+    moves,
+    scales,
     collapsed,
     wrap: (children) => groups.reduceRight<SvgNode[]>((inside, g) => [{ kind: 'group', ...g, children: inside }], children),
   };

@@ -9,7 +9,7 @@ export interface ReadCtx {
   readonly warn: Warn;
   /** The fields no vocabulary names, gathered for one warning at the end of the read. */
   readonly unread: Warnings;
-  /** Each leaf whose geometry or stroke width a track moves, by id. */
+  /** Each leaf whose geometry a track moves, by id. */
   readonly shapes: Record<string, AnimatedShape>;
   /** Each group whose transform a track moves, by id. */
   readonly transforms: Record<string, AnimatedTransform>;

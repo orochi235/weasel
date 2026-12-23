@@ -3,25 +3,33 @@
  * as the SVG paint and stroke its leaves take, with tracks for what moves. A style's tracks name
  * the style's id; every leaf it paints names the style in `animatedFrom`, so one track reaches them all.
  */
-import { lerp } from '@weasel-js/geom';
+import { invert, lerp, multiply, type Affine } from '@weasel-js/geom';
 import { rgbaToHex } from '@weasel-js/paint';
 import type { ClipTrack } from '@weasel-js/animator';
 import type { GradStop, Paint } from '@weasel-js/paint';
 import type { SvgAnimatedFrom, SvgPaint, SvgStroke } from '@weasel-js/svg';
+import { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from '@weasel-js/svg/internal';
 import type { ReadCtx } from './context';
 import { mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
 import type { RawGradientFill, RawGradientStroke, RawPaint, RawStroke } from './json';
 
-/** A paint item as read: what its leaves draw with, and what moves it. */
+/** What a group's content is drawn under: every transform above it, at rest, and how many of those a track moves, and scales or skews by. */
+export interface Frame {
+  readonly ctm: Affine;
+  readonly moves: number;
+  readonly scales: number;
+}
+
+/** A paint item as read: what it draws with where it is declared, and what moves it. */
 export interface Style {
   readonly id: string;
+  /** What the group declaring it is drawn under, in which Lottie lays its gradient and its stroke's lengths. */
+  readonly frame: Frame;
   readonly kind: 'fill' | 'stroke';
   readonly paint: SvgPaint;
   readonly stroke?: SvgStroke;
   readonly evenOdd: boolean;
   readonly animatedFrom?: SvgAnimatedFrom;
-  /** Whether a track moves its stroke width, which reaches only the first leaf it paints. */
-  readonly widthMoves: boolean;
 }
 
 const CAPS = { 1: 'butt', 2: 'round', 3: 'square' } as const;
@@ -86,8 +94,30 @@ function strokeOf(item: RawStroke | RawGradientStroke, paint: SvgPaint, width: P
   };
 }
 
-/** Paint item `item` read under id `id`, its tracks pushed to `tracks`. */
-export function readStyle(item: RawPaint, id: string, ctx: ReadCtx, tracks: ClipTrack[], what: string): Style {
+/** What `style` draws with over shapes under `frame`: its paint and stroke taken from the frame it is declared in, at
+ *  rest, into theirs. */
+export function drawnIn(style: Style, frame: Frame, ctx: ReadCtx, what: string): Pick<Style, 'paint' | 'stroke' | 'animatedFrom'> {
+  const { paint, stroke, animatedFrom, frame: own } = style;
+  const into = frame.ctm === own.ctm ? null : invert(frame.ctm);
+  const back = into && multiply(into, own.ctm);
+  const width = animatedFrom?.['stroke-width'];
+  // A stroke under an uneven scale or a skew is drawn in a frame of its own, in its shape's units.
+  const scale = isNonUniform(frame.ctm) ? (back ? uniformScaleOf(back) : 1) : uniformScaleOf(own.ctm);
+  const from = width ? { ...animatedFrom, 'stroke-width': { ...width, scale } } : animatedFrom;
+  const moved = paint.kind === 'gradient' ? frame.moves > own.moves : stroke !== undefined && frame.scales > own.scales;
+  if (moved) ctx.warn(`${what} paints shapes in a group that moves inside its own, and the import moves its ${paint.kind === 'gradient' ? 'gradient' : 'stroke width'} with them, from where it lies at first`);
+  if (!back) return { paint, stroke, animatedFrom: from };
+  if (stroke && isNonUniform(back)) ctx.warn(`${what} strokes shapes a group inside its own skews or scales unevenly; the import stretches the stroke with them`);
+  const said = (m: string): void => ctx.warn(`${what}: ${m}`);
+  return {
+    paint: paintThroughMatrix(paint, back, stroke ? undefined : said),
+    stroke: stroke && strokeThroughMatrix(stroke, back, said),
+    animatedFrom: from,
+  };
+}
+
+/** Paint item `item`, declared under `frame`, read under id `id`, its tracks pushed to `tracks`. */
+export function readStyle(item: RawPaint, id: string, frame: Frame, ctx: ReadCtx, tracks: ClipTrack[], what: string): Style {
   const kind = item.ty === 'fl' || item.ty === 'gf' ? 'fill' : 'stroke';
   const o = mapProp(readScalar(item.o, 100, ctx, `${what}'s opacity`), (v) => v / 100);
   const from: SvgAnimatedFrom = {};
@@ -110,11 +140,13 @@ export function readStyle(item: RawPaint, id: string, ctx: ReadCtx, tracks: Clip
   }
   const width = item.ty === 'st' || item.ty === 'gs' ? readScalar(item.w, 1, ctx, `${what}'s width`) : null;
   const widthTrack = width ? trackOf(`${id}.stroke-width`, width, ctx, `${what}'s width`) : null;
-  if (widthTrack) tracks.push(widthTrack);
+  if (width && widthTrack) {
+    tracks.push(widthTrack);
+    from['stroke-width'] = { id, value: width.rest };
+  }
   return {
-    id, kind, paint, evenOdd: (item.ty === 'fl' || item.ty === 'gf') && item.r === 2,
+    id, frame, kind, paint, evenOdd: (item.ty === 'fl' || item.ty === 'gf') && item.r === 2,
     ...(width && (item.ty === 'st' || item.ty === 'gs') ? { stroke: strokeOf(item, paint, width, ctx, what) } : {}),
     ...(Object.keys(from).length ? { animatedFrom: from } : {}),
-    widthMoves: widthTrack !== null,
   };
 }

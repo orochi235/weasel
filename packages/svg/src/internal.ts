@@ -11,4 +11,5 @@ export {
 export { keysThrough, SAMPLES } from './animate/keysThrough';
 export { trimEdgesOf, trimsByLength } from './animate/trim';
 export { shapePath } from './lowerLeaf';
+export { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 export { lerpPathData } from './smilPathData';
