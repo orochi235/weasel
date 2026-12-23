@@ -53,7 +53,7 @@ describe('encodeReadTexture', () => {
       },
     } as unknown as GPUCommandEncoder;
     const texture = { width: 1, height: 5 } as GPUTexture;
-    const read = encodeReadTexture(device, encoder, texture, 5, { x: -1, y: -1, width: 2, height: 6 });
+    const read = encodeReadTexture(device, encoder, texture, texture.width, 5, { x: -1, y: -1, width: 2, height: 6 });
     const pixels = await read();
     expect([...pixels.filter((_, index) => index % 4 === 0)]).toEqual([0, 0, 0, 5, 0, 4, 0, 3, 0, 2, 0, 1]);
     expect(buffers.size).toBe(maxBufferSize === 512 ? 3 : 1);
