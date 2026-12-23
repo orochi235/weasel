@@ -62,19 +62,9 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     mappings.abortPending();
     settleLost({ reason, message });
   };
-  const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
   const state = { failMaps: false, failPipelines: false, failModules: false };
   const mappings = fakeMappings(() => (isLost || state.failMaps ? 'lost' : null));
-  const events = new EventTarget();
-  const raise = (filter: GPUErrorFilter, error: GPUError): void => {
-    for (let i = scopes.length - 1; i >= 0; i--) {
-      const scope = scopes[i];
-      if (scope.filter !== filter) continue;
-      scope.error ??= error;
-      return;
-    }
-    events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
-  };
+  const { raise, ...errors } = fakeErrors();
 
   const buffer = (desc: GPUBufferDescriptor) => {
     const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: { ...desc }, destroyed: false };
@@ -137,17 +127,11 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       if (state.failPipelines || (desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
       return { getBindGroupLayout: () => ({}) };
     },
-    pushErrorScope: (filter: GPUErrorFilter) => { scopes.push({ filter, error: null }); },
-    popErrorScope: () => (scopes.length === 0
-      ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
-      : Promise.resolve(scopes.pop()?.error ?? null)),
+    ...errors,
     destroy: () => {
       mappings.unmapAll();
       lose('destroyed', 'destroyed');
     },
-    addEventListener: events.addEventListener.bind(events),
-    removeEventListener: events.removeEventListener.bind(events),
-    dispatchEvent: events.dispatchEvent.bind(events),
     createCommandEncoder: () => ({
       beginRenderPass: renderPass,
       copyTextureToBuffer() {}, copyTextureToTexture() {},
@@ -168,6 +152,26 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     set failPipelines(v) { state.failPipelines = v; },
     get failModules() { return state.failModules; },
     set failModules(v) { state.failModules = v; },
+  };
+}
+
+/** A device's error scopes, and the events for what no scope takes. */
+function fakeErrors() {
+  const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
+  const events = new EventTarget();
+  return {
+    raise(filter: GPUErrorFilter, error: GPUError): void {
+      const scope = scopes.filter((s) => s.filter === filter).at(-1);
+      if (scope) scope.error ??= error;
+      else events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
+    },
+    pushErrorScope: (filter: GPUErrorFilter): void => { scopes.push({ filter, error: null }); },
+    popErrorScope: (): Promise<GPUError | null> => (scopes.length === 0
+      ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
+      : Promise.resolve(scopes.pop()?.error ?? null)),
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
   };
 }
 
