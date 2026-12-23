@@ -49,7 +49,8 @@ export function rectOf(viewport: Viewport3d): ScreenRect {
 }
 
 export function viewProjectionOf(viewport: Viewport3d) {
-  return cameraViewProjection(viewport.camera, viewport.width / Math.max(1, viewport.height), viewport.up);
+  // A pane with no height has no aspect and nothing projects into it, so any finite one stands in.
+  return cameraViewProjection(viewport.camera, viewport.width / (viewport.height > 0 ? viewport.height : 1), viewport.up);
 }
 
 export function rayAt(viewport: Viewport3d, point: Point): Ray | null {

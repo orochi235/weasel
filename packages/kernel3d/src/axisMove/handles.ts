@@ -84,7 +84,7 @@ export function axisHandles<TData, TLayer extends string>(
   const lengthPx = opts.lengthPx ?? 80;
   const headPx = Math.min(opts.headPx ?? 14, lengthPx / 2);
   // A short step's screen rate, so the arrow is foreshortened as at its base rather than swollen by its tip's depth.
-  const step = (STEP * lengthPx * Math.max(0, depth) * 2 * Math.tan(vp.camera.fov / 2)) / Math.max(1, vp.height);
+  const step = (STEP * lengthPx * Math.max(0, depth) * 2 * Math.tan(vp.camera.fov / 2)) / vp.height;
   const out: AxisHandle[] = [];
   for (const axis of opts.axes ?? WORLD_AXES) {
     const near = projectPoint(add(center, scale(AXIS_DIRECTIONS[axis], step)), vp);
