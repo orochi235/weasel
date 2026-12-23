@@ -50,22 +50,24 @@ export function HistoryList({
   }));
   const scroller = useRef<HTMLDivElement>(null);
   const ids = entries.map((entry) => entry.id).join('\n');
+  const count = entries.length;
   useLayoutEffect(() => {
     const box = scroller.current;
     if (!box) return;
-    const reveal = (): void => {
-      // A row bounds the search as a history does: its label may hold anything, marked the same or not.
-      const row = ownMatches(box, `[data-row-index="${current}"]`, `[${HISTORY_ROOT}], [data-row-index]`)[0];
-      if (row) revealInBox(row, box);
-    };
+    // A row bounds the search as a history does: its label may hold anything, marked the same or not. An empty
+    // history has no rows, whatever its empty state holds.
+    const rows = count === 0 ? [] : ownMatches(box, '[data-row-index]', `[${HISTORY_ROOT}], [data-row-index]`);
+    const row = rows.find((r) => r.dataset.rowIndex === String(current));
+    if (!row) return;
+    const reveal = (): void => revealInBox(row, box);
     reveal();
     if (typeof ResizeObserver === 'undefined') return;
     // A pane that turns visible, or rows that wrap anew, move the row with no change to the entries.
     const observer = new ResizeObserver(reveal);
     observer.observe(box);
-    for (const child of box.children) observer.observe(child);
+    for (const r of rows) observer.observe(r);
     return () => observer.disconnect();
-  }, [current, ids]);
+  }, [current, ids, count]);
   return (
     <div ref={scroller} {...{ [HISTORY_ROOT]: '' }} className={className ? `${s.scroller} ${className}` : s.scroller}>
       <ItemList
