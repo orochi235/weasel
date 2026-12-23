@@ -262,16 +262,20 @@ Both throw on an unknown `modeId`, leaving the open mode as it was.
 
 ### Discarding without a journal
 
-A soft mode recording straight to `history` follows it from entry, and `discardMode` returns it to that point:
+A soft mode recording straight to `history` logs every step that changes the document from entry on: pushes,
+coalesced edits, undos, redos, and `goto`s, of entries from before the mode as well as its own. `discardMode` takes
+them back, newest first:
 
-- It undoes every entry pushed since entry and drops them from the redo stack, keeping entries from before the
-  mode that sit ahead of them to redo.
-- An entry from before the mode that the mode undid is brought back, by redo where it is still there, else by
-  applying its ops again.
-- When an edit coalesced into the entry on top at entry (a text edit joining its insert), that entry is replaced
-  by one whose undo returns where the original's did.
-- When a capped history evicted some of the mode's entries, which no undo reaches, one entry labeled `'Discard'`
-  takes them back, and the entries from before the mode that it undid are applied again.
+- By undo and redo, as far as those reach. In a branching history that includes a branch an entry was kept on.
+- An entry from before the mode that it undid and no redo reaches is applied again under its own label.
+- An edit that coalesced into the entry on top at entry (a text edit joining its insert) comes out of it: that entry
+  is replaced by one whose undo returns where the original's did.
+- Edits no undo reaches, because a capped history evicted them or `clear()` dropped them, are taken back by one entry
+  labeled `'Discard'`.
+
+The document always ends as it stood at entry. The redo stack does too, entries a push evicted being applied again
+and undone, unless a `'Discard'` entry was needed or the host called `dropRedo` itself. None of the mode's edits are left to
+redo or on a branch.
 
 ## React { .react }
 
@@ -484,7 +488,7 @@ while the active mode does not allow `anchors.edit`: a machine can leave the mod
 
 `packages/modes/package.json`; `packages/modes/src/`: `index.ts`, `react.ts`, `capabilities.ts`,
 `modeDefinition.ts`, `presets/default.ts`, `registry.ts`, `eligibility.ts`, `frozen.ts`, `machine.ts`,
-`historySession.ts`, `sessionEntries.ts`, `enterModeOn.ts`, `decorations.ts`, `scopingLayer.ts`, `useModeId.ts`,
+`historySession.ts`, `sessionLog.ts`, `redoAtEntry.ts`, `enterModeOn.ts`, `decorations.ts`, `scopingLayer.ts`, `useModeId.ts`,
 and `useModeMachine.ts`; `packages/core/src/domains/modes/modeLayers.ts` and `modeTriggers.ts`;
 `packages/core/src/canvas/SceneCanvas/props.ts`, `useCanvasTools.ts`, `useToolKeybindings.ts`,
 `useSceneRedrawSources.ts`, `useSceneCanvasPathEdit.ts`, and `pathEditHost.ts`;
