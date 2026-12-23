@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownProp } from './cascade';
+import { keyframesOf, ownProp } from './cascade';
 import { selectorText } from './cssScan';
 import { specificity, specificityFor } from './specificity';
 import { parseStylesheet } from './stylesheet';
@@ -71,6 +71,19 @@ describe('layer names', () => {
   it('opens one layer for a name and its escaped spelling', () => {
     expect(fill('@layer th\\65 me { rect { fill: #f00 } }')).toBe('#f00');
     expect(fill('@layer th\\65 me; @layer other { rect { fill: #0f0 } } @layer theme { rect { fill: #f00 } }')).toBe('#0f0');
+  });
+});
+
+describe('keyframes in layers', () => {
+  const body = (...sheets: string[]): string | undefined => keyframesOf(new DOMParser().parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg">${sheets.map((css) => `<style>${css}</style>`).join('')}</svg>`, 'image/svg+xml',
+  ), 'k')?.trim();
+
+  it('takes the definition in the highest layer, then the last', () => {
+    expect(body('@keyframes k { plain } @layer a { @keyframes k { a } }')).toBe('plain');
+    expect(body('@layer a, b; @layer b { @keyframes k { b } } @layer a { @keyframes k { a } }')).toBe('b');
+    expect(body('@layer a, b;', '@layer b { @keyframes k { b } }', '@layer a { @keyframes k { a } }')).toBe('b');
+    expect(body('@layer a { @keyframes k { first } @keyframes k { last } }')).toBe('last');
   });
 });
 

@@ -30,8 +30,9 @@ export interface StylesheetContext {
   readonly selector?: (selector: string) => boolean;
   /** Receives a notice for each `@import`, which is never fetched. */
   readonly onWarn?: (message: string) => void;
-  /** Receives each `@keyframes` block whose conditions hold: its name, unescaped, and its body without comments. */
-  readonly onKeyframes?: (name: string, body: string) => void;
+  /** Receives each `@keyframes` block whose conditions hold: its name, unescaped, its body without comments, and
+   *  the full name of the layer around it, as {@link StyleRule.layer}. */
+  readonly onKeyframes?: (name: string, body: string, layer: string) => void;
 }
 
 /**
@@ -182,7 +183,7 @@ function readBlock(text: string, from: number, to: number, layer: string, readin
     parseRuleList(reading, from, to, names.length ? state.layers.declare(layer, names[0]) : state.layers.declareAnonymous(layer));
   } else if (name === 'keyframes' || name === '-webkit-keyframes') {
     const keyframes = nameOf(rest);
-    if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)));
+    if (keyframes) ctx.onKeyframes?.(keyframes.value, stripComments(src.slice(from, to)), layer);
   } else if (name === 'container') {
     const outer = state.containers;
     state.containers = [...(outer ?? []), stripComments(rest)];
