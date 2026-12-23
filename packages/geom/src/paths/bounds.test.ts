@@ -3,6 +3,9 @@ import { boundsOfPath, drawnBoundsOf } from './bounds';
 import { PathBuilder, polygonFromPoints, rectPath } from './builder';
 import { PATH_C, PATH_M, PATH_L, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
+import { tessellate } from '../tessellate';
+import { withCorner } from './cornerSpec';
+import { measurePath } from './pathMeasure';
 
 describe('boundsOfPath', () => {
   it('returns the rect itself for RectPath (O(1) fast path)', () => {
@@ -95,5 +98,17 @@ describe('boundsOfPath and moves', () => {
 
   it('bounds a move closed at once as the dot it strokes', () => {
     expect(drawnBoundsOf(new PathBuilder().moveTo(5, 5).close().build())).toEqual({ kind: 'rect', x: 5, y: 5, width: 0, height: 0 });
+  });
+});
+
+describe('a cornered path far from 0 that asked for no origin', () => {
+  const far = () => withCorner(new PathBuilder().setOrigin(0, 0)
+    .moveTo(1e6, 1e6).lineTo(1e6 + 100, 1e6).lineTo(1e6 + 100, 1e6 + 100).lineTo(1e6, 1e6 + 100).close().build(), 1, { shape: 'round', radius: 10 });
+
+  it('bounds, measures, and fills where its points are', () => {
+    expect(boundsOfPath(far())).toEqual({ kind: 'rect', x: 1e6, y: 1e6, width: 100, height: 100 });
+    expect(measurePath(far())!.at(0).point).toEqual({ x: 1e6, y: 1e6 });
+    const mesh = tessellate(far());
+    expect(Math.min(...mesh.vertices) + (mesh.origin?.x ?? 0)).toBe(1e6);
   });
 });

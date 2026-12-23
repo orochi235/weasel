@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineSegment, type CubicSegment } from './cubicContours';
-import { outsideSide } from './contourSides';
+import { contourBordersNoFill, outsideSide } from './contourSides';
 
 const square = (s: number): CubicSegment[] =>
   [lineSegment(0, 0, s, 0), lineSegment(s, 0, s, s), lineSegment(s, s, 0, s), lineSegment(0, s, 0, 0)];
@@ -32,5 +32,20 @@ describe('outsideSide beside a nearby boundary', () => {
     const other = [lineSegment(40, -0.02, 60, -0.02), lineSegment(60, -0.02, 60, -0.005), lineSegment(60, -0.005, 40, -0.005), lineSegment(40, -0.005, 40, -0.02)];
     // Its longest edge runs +x along y = 0, so its outside lies to the right ([ty, -tx], toward y < 0).
     expect(outsideSide([thin, other], 0)).toBe(1);
+  });
+
+  it.each([0.01, 0.008])('finds the outside of a contour %s thick whose far probes all land in its neighbor', (h) => {
+    const thin = [lineSegment(0, 0, 1000, 0), lineSegment(1000, 0, 1000, h), lineSegment(1000, h, 0, h), lineSegment(0, h, 0, 0)];
+    const other = [lineSegment(400, -0.2, 600, -0.2), lineSegment(600, -0.2, 600, -0.005), lineSegment(600, -0.005, 400, -0.005), lineSegment(400, -0.005, 400, -0.2)];
+    expect(outsideSide([thin, other], 0)).toBe(1);
+  });
+});
+
+describe('contourBordersNoFill', () => {
+  it('reads the space beside the contour, not a neighbor a little way off', () => {
+    const there = lineSegment(0, 0, 1000, 0), back = lineSegment(1000, 0, 0, 0);
+    const other = [lineSegment(400, -0.2, 600, -0.2), lineSegment(600, -0.2, 600, -0.005), lineSegment(600, -0.005, 400, -0.005), lineSegment(400, -0.005, 400, -0.2)];
+    expect(contourBordersNoFill([[there, back], other], 0)).toBe(true);
+    expect(contourBordersNoFill([square(100), other], 0)).toBe(false);
   });
 });

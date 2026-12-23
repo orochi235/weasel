@@ -126,4 +126,26 @@ describe('writeAnchorField under a symmetry', () => {
       expect([set.anchors[0][0].outHandle, set.anchors[1][0].outHandle]).toEqual([{ x: -8, y: 5 }, { x: 12, y: 5 }]);
     }
   });
+
+  it('sets every selected handle to a typed position, one already there included', () => {
+    // Two strokes, each the other's mirror image about x = 0, walked the same way.
+    const set = {
+      anchors: [
+        [{ x: -10, y: 0, outHandle: { x: -4, y: 0 } }, { x: -10, y: 20, inHandle: { x: -4, y: 20 } }],
+        [{ x: 10, y: 0, outHandle: { x: 4, y: 0 } }, { x: 10, y: 20, inHandle: { x: 4, y: 20 } }],
+      ],
+      closed: [false, false],
+    };
+    const mirror = anchorSymmetry(set, [-1, 0, 0, 1, 0, 0])!;
+    expect(writeAnchorField(set, [0, 2], 'outX', { to: 4 }, [mirror])).toBe(true);
+    expect([set.anchors[0][0].outHandle, set.anchors[1][0].outHandle]).toEqual([{ x: 4, y: 0 }, { x: 4, y: 0 }]);
+  });
+
+  it('leaves every handle alone when a length is entered at the value it shows', () => {
+    const smooth = () => [{ x: 0, y: 0, inHandle: { x: 0, y: 6 }, outHandle: { x: 0, y: -3 } }, { x: 10, y: 0 }];
+    const set = { anchors: [smooth()], closed: [false] };
+    const identity = anchorSymmetry(set, [1, 0, 0, 1, 0, 0])!;
+    expect(writeAnchorField(set, [0], 'outLength', { to: 3 }, [identity])).toBe(false);
+    expect(set.anchors).toEqual([smooth()]);
+  });
 });

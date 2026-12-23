@@ -1,11 +1,11 @@
 # geom.paths.anchors: saturation
 
-Repeated blind reviews of the area `geom.paths.anchors` (8 files, 1506 lines) at the frozen commit
+Repeated blind reviews of the area `geom.paths.anchors` (9 files, 1506 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.17. `skulkr scour report geom.paths.anchors` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D25 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report geom.paths.anchors` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |       11 |   1 |       15 |   5 |   9 |       15.9 |    0.9 |     6.9% | $0.21 |    $0.03 |     1.9 |
 |   4 | codex  |       12 |   2 |       17 |   5 |   5 |       18.9 |    1.9 |     8.1% | $0.26 |    $0.04 |     2.5 |
 |   5 | codex  |       13 |   1 |       18 |   4 |   4 |       19.6 |    1.6 |     5.3% | $0.31 |    $0.06 |     2.2 |
+|   6 | codex  |        8 |   8 |       26 |  12 |   4 |       41.0 |   15.0 |    18.3% | $0.34 |    $0.05 |     1.6 |
+|   7 | codex  |        6 |   0 |       26 |   6 |  10 |       27.5 |    1.5 |     6.0% | $0.30 |    $0.07 |     1.1 |
+|   8 | codex  |        6 |   1 |       27 |   7 |   5 |       31.3 |    4.3 |     8.3% | $0.27 |    $0.07 |     1.0 |
+|   9 | codex  |        7 |   2 |       29 |   8 |   6 |       33.7 |    4.7 |     8.7% | $0.32 |    $0.08 |     1.3 |
+|  10 | codex  |        8 |   1 |       30 |   8 |   6 |       34.8 |    4.8 |     8.1% | $0.32 |    $0.09 |     1.2 |
 
 ## Estimates
 
@@ -28,7 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        10 |       23 |        5.0 |    3.2 |     8.4% |       – |
+| codex       | Chao2     |         5 |       12 |       15.2 |    3.2 |     9.1% |       – |
+| all sources | Chao2     |        15 |       35 |       10.0 |    6.7 |     9.6% |       – |
 
 ## Defects
 
@@ -59,3 +65,15 @@ Each source's column counts the occasions that found the defect.
 | D21 | writeAnchorField under syms applies a `by` handle entry twice when an anchor and its mirror image are both selected                              | packages/geom/src/paths/anchorFields.ts:93 (writeAnchorField)                     |     – |     0 | medium   |
 | D22 | bendSegmentSymmetric throws when a grip names a subpath past the end, where bendSegment returns false                                            | packages/geom/src/paths/anchorSymmetry.ts:213 (flatOf, via bendSegmentSymmetric)  |     – |     0 | low      |
 | D23 | anchorsToPath re-encodes far-moved anchors in float32 when `like` has no origin, losing precision                                                | packages/geom/src/paths/anchors.ts:178 (anchorsToPath)                            |     – |     0 | low      |
+| D24 | Segment picking discards a valid span when the closest span is excluded near its endpoint                                                        | packages/geom/src/paths/anchorEdits.ts:219 (segmentAt)                            |     6 |     5 | medium   |
+| D25 | A selected handle already at the typed value can be overwritten by a symmetry image                                                              | packages/geom/src/paths/anchorFields.ts:99 (writeAnchorField)                     |     6 |     5 | medium   |
+| D26 | Recreating coincident anchors can copy provenance from the wrong subpath                                                                         | packages/geom/src/paths/anchorOrigins.ts:234 (editAnchorSetTracked)               |     6 |     4 | medium   |
+| D27 | Scissors replaces the original closing endpoint's data with the start point's data                                                               | packages/geom/src/paths/anchorEdits.ts:314 (openSubpathAt)                        |     6 |     5 | medium   |
+| D28 | Reversal metadata is lost when surviving anchors are separated in the original walk                                                              | packages/geom/src/paths/anchorOrigins.ts:154 (runsBackward)                       |     6 |     1 | medium   |
+| D29 | Symmetric handle edits report a change when the projection leaves every handle in place                                                          | packages/geom/src/paths/anchorSymmetry.ts:185 (moveHandlesSymmetric)              |     6 |     5 | low      |
+| D30 | Reordering symmetric handle moves changes the target of an unselected handle                                                                     | packages/geom/src/paths/anchorSymmetry.ts:175 (moveHandlesSymmetric)              |     6 |     3 | medium   |
+| D31 | A newly added seam handle inherits an old encoding-only control point                                                                            | packages/geom/src/paths/anchorOrigins.ts:63 (heldBy)                              |     6 |     2 | medium   |
+| D32 | An explicit straight closing cubic loses its per-anchor endpoint values on an unrelated edit                                                     | packages/geom/src/paths/anchors.ts:142 (foldClosingCurve)                         |     8 |     1 | medium   |
+| D33 | Splitting a closing cubic blends the new anchor's per-anchor data toward the opening anchor's data instead of the closing endpoint's own         | packages/geom/src/paths/anchorOrigins.ts:121 (blended)                            |     9 |     2 | medium   |
+| D34 | Reversal loses handle provenance when an anchor's two handles have the same coordinates                                                          | packages/geom/src/paths/anchorOrigins.ts:224 (editAnchorSetTracked)               |     9 |     1 | medium   |
+| D35 | Reversing a closed cubic leaves the seam's start and end values on the wrong sides                                                               | packages/geom/src/paths/anchorOrigins.ts:261 (writeTrackedAnchors)                |    10 |     1 | medium   |

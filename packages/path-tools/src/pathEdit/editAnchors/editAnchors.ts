@@ -229,7 +229,8 @@ function moveHandle(scratch: EditAnchorsScratch, ctx: InvocationCtx, params: Edi
   const to = placeHandle(scratch.drags, locked.to, { locks });
   const alt = roleHeld(ctx, 'mirror.break');
   const move = scratch.symmetries.length > 0
-    ? (set: AnchorSet) => moveHandleSymmetric(set, scratch.anchorIndex, side, to.x, to.y, alt, scratch.symmetries)
+    // Answers nothing, so a handle dragged back to where it started still shows there.
+    ? (set: AnchorSet) => { moveHandleSymmetric(set, scratch.anchorIndex, side, to.x, to.y, alt, scratch.symmetries); }
     : (set: AnchorSet) => moveHandleTo(set, scratch.anchorIndex, side, to.x, to.y, alt);
   track(scratch, editAnchorSetTracked(scratch.originPose, move));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_C } from '../commands';
+import { PATH_C, PATH_L, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
 import { cornerCuts, cornerFrameAt, resolveCorners, resolveCornersWithSources } from './corners';
 import { withCorner } from './cornerSpec';
@@ -25,5 +25,18 @@ describe('a subpath closed by a line back to its start', () => {
   it('keeps the closing line\'s own source when another anchor is cut', () => {
     const { anchorSources } = resolveCornersWithSources(withCorner(closedByLine(), 1, { shape: 'round', radius: 10 }));
     expect([...anchorSources!]).toEqual([0, 1, 1, 2, 3, 4]);
+  });
+
+  it("gives a cut's points to the anchor whose spec it was cut by", () => {
+    const round = { shape: 'round', radius: 10 } as const;
+    const sources = (p: PolygonPath) => [...resolveCornersWithSources(p).anchorSources!];
+    expect(sources(withCorner(closedByLine(), 0, round))).toEqual([0, 1, 2, 3, 4, 0]);
+    expect(sources(withCorner(closedByLine(), 4, round))).toEqual([4, 1, 2, 3, 4, 4]);
+    // With no M, the start is numbered by no index, so only the closing line's end can hold its spec.
+    const implicit: PolygonPath = {
+      kind: 'polygon', commands: new Uint8Array([PATH_L, PATH_L, PATH_L, PATH_L, PATH_Z]),
+      coords: new Float32Array([100, 0, 100, 100, 0, 100, 0, 0]), fillRule: 'nonzero',
+    };
+    expect(sources(withCorner(implicit, 3, round))).toEqual([3, 0, 1, 2, 3, 3]);
   });
 });

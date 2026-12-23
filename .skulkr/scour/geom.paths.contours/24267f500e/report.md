@@ -1,11 +1,11 @@
 # geom.paths.contours: saturation
 
-Repeated blind reviews of the area `geom.paths.contours` (13 files, 1435 lines) at the frozen commit
+Repeated blind reviews of the area `geom.paths.contours` (15 files, 1435 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (16.0%). The next defect should cost about $0.19. `skulkr scour report geom.paths.contours` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D45 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.36. `skulkr scour report geom.paths.contours` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,6 +23,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | codex  |        9 |   6 |       29 |  11 |   9 |       34.6 |    5.6 |    13.2% | $0.53 |    $0.06 |     2.6 |
 |   7 | codex  |        9 |   3 |       32 |  11 |  10 |       37.2 |    5.2 |    11.7% | $0.60 |    $0.07 |     2.7 |
 |   8 | codex  |       11 |   6 |       38 |  15 |  10 |       47.8 |    9.8 |    15.2% | $0.58 |    $0.08 |     2.8 |
+|   9 | codex  |        3 |   3 |       41 |  18 |  10 |       55.4 |   14.4 |    18.4% | $0.34 |    $0.08 |     1.5 |
+|  10 | codex  |        7 |   4 |       45 |  19 |  13 |       57.5 |   12.5 |    17.7% | $0.41 |    $0.08 |     1.9 |
+|  11 | codex  |        4 |   1 |       46 |  20 |  10 |       64.2 |   18.2 |    18.7% | $0.38 |    $0.09 |     1.6 |
+|  12 | codex  |        5 |   0 |       46 |  18 |  12 |       58.4 |   12.4 |    15.7% | $0.37 |    $0.10 |     1.6 |
+|  13 | codex  |        5 |   1 |       47 |  18 |  12 |       59.5 |   12.5 |    15.1% | $0.33 |    $0.10 |     1.3 |
 
 ## Estimates
 
@@ -31,9 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         9 |       39 |       50.4 |   11.4 |    16.5% |       – |
-| claude      | Chao2     |         4 |        5 |        5.2 |    0.2 |     3.9% |       – |
-| all sources | Chao2     |        13 |       44 |        8.0 |   11.1 |    16.0% |       – |
+| codex       | Chao2     |         5 |        9 |       10.8 |    1.8 |     9.4% |       – |
+| all sources | Chao2     |        18 |       53 |       13.0 |   13.5 |    15.5% |       – |
 
 ## Defects
 
@@ -85,3 +89,12 @@ Each source's column counts the occasions that found the defect.
 | D42 | restoreCorners drops a corner spec stored on a closed contour's twin anchor                                                        | packages/geom/src/paths/cornerRestore.ts:239 (restoreCorners)                                                              |     – |     0 | low      |
 | D43 | outsideSide divides by a zero tangent, sending windingOf into a 2^40-deep recursion                                                | packages/geom/src/paths/contourSides.ts:52 (outsideSide)                                                                   |     – |     0 | medium   |
 | D44 | boundsOfPaths pulls the union out to (0, 0) whenever the set contains an empty path                                                | packages/geom/src/paths/boundsOfPaths.ts:18 (boundsOfPaths)                                                                |     – |     0 | low      |
+| D45 | Bending a shape edge that ends at a spine corner skips the corner join                                                             | packages/geom/src/paths/bendWarp.ts:121 (cutsOf)                                                                           |     9 |     5 | medium   |
+| D46 | Two crossings of a spine break inside one sample interval go undetected                                                            | packages/geom/src/paths/bendWarp.ts:116 (cutsOf)                                                                           |     9 |     4 | medium   |
+| D47 | Two distant probes can reverse the outside of a narrow contour                                                                     | packages/geom/src/paths/contourSides.ts:95 (filledSideAt)                                                                  |     9 |     5 | medium   |
+| D48 | An edge that touches a spine corner and turns back switches sides spuriously                                                       | packages/geom/src/paths/bendWarp.ts:131 (cutsOf)                                                                           |    10 |     2 | medium   |
+| D49 | Expanding corners can move a far-away path's bounds back near zero                                                                 | packages/geom/src/paths/bounds.ts:81 (drawnBoundsOf)                                                                       |    10 |     2 | medium   |
+| D50 | A drawn dot disappears when its path is bent                                                                                       | packages/geom/src/paths/bendAlongPath.ts:48 (bendAlongPath)                                                                |    10 |     3 | medium   |
+| D51 | A corner owned by a repeated closing anchor inherits the opening anchor's attributes                                               | packages/geom/src/paths/cornerSegments.ts:119 (closeContour)                                                               |    10 |     1 | medium   |
+| D52 | Bend corner joins misclassify both outside miters and inside crossings                                                             | packages/geom/src/paths/bendWarp.ts:176 (joinPieces)                                                                       |    11 |     1 | medium   |
+| D53 | Bending a smooth one-anchor loop makes its seam kink                                                                               | packages/geom/src/paths/bendSegment.ts:46 (bendSegment)                                                                    |    13 |     1 | low      |

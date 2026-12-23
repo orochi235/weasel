@@ -5,7 +5,7 @@
 import type { PolygonPath } from '../path';
 import { nearestOnCubic, nearestOnSegment, type CurveNearest } from '../nearest';
 import { isAnchorSmooth, isOneAnchorLoop, pathToAnchors, type PenAnchor } from './anchors';
-import { heldBy, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
+import { heldBy, pointOn, writeTrackedAnchors, type PointOrigin } from './anchorOrigins';
 import { fitTolerance, keepCorner } from './fitRun';
 import { arcRun, type ArcRun } from './arcRun';
 import { lerp } from '../scalar';
@@ -74,7 +74,7 @@ export function resamplePathTracked(
   const placements: (PointOrigin | null)[] = [];
   anchors.forEach((sub, s) => {
     const source = sources[s];
-    const point = (index: number) => source[index % sub.length].point;
+    const point = (index: number, side: 'leaving' | 'arriving') => pointOn(source[index % sub.length], side);
     const fallback = source.find((entry) => entry.point >= 0)?.point ?? source[0]?.closing ?? -1;
     const keep = (index: number) => {
       const entry = source[index % sub.length];
@@ -107,8 +107,8 @@ export function resamplePathTracked(
           keep(span.start + index);
           return;
         }
-        const left = point(span.start + index);
-        const right = point(span.start + index + 1);
+        const left = point(span.start + index, 'leaving');
+        const right = point(span.start + index + 1, 'arriving');
         const a = left >= 0 ? left : right >= 0 ? right : fallback;
         const b = right >= 0 ? right : a;
         held.push(undefined);

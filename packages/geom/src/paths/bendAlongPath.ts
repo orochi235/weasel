@@ -8,9 +8,9 @@
 import type { Path, PolygonPath } from '../path';
 import { cubicBounds } from '../curve';
 import { PathBuilder } from './builder';
-import { pathToCubicContours, type CubicSegment } from './cubicContours';
+import { pathToCubicContours, type CubicContour } from './cubicContours';
 import type { Point } from './cubicMath';
-import { bentPieces, bentPoint, joinPieces, type Bend } from './bendWarp';
+import { bentContour, joinPieces, type Bend } from './bendWarp';
 import { measurePath } from './pathMeasure';
 import { worldCoords } from './pathOrigin';
 import { schneiderFit } from './schneiderFit';
@@ -45,7 +45,7 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
   const tolerance = Math.max(opts.tolerance ?? 0.5, 1e-3);
   const measure = measurePath(spine, { flattenTolerance: tolerance / 4, keepCorners: true });
   if (measure === null || measure.length === 0) return null;
-  const contours = pathToCubicContours(shape);
+  const contours = pathToCubicContours(shape, { keepDots: true });
   if (contours.length === 0) return null;
 
   const box = boundsOf(contours);
@@ -62,17 +62,13 @@ export function bendAlongPath(shape: Path, spine: Path, opts: BendAlongPathOptio
   // curvature inside what the fit can see.
   const step = Math.max(tolerance * 4, 0.5);
   const b = PathBuilder.like(shape);
-  for (const { segs, closed } of contours) {
-    const start = bentPoint(bend, segs[0]!.c[0], segs[0]!.c[1]);
-    b.moveTo(start.x, start.y);
-    for (const seg of segs) appendBent(b, seg, bend, step, tolerance);
-    if (closed) b.close();
-  }
+  for (const contour of contours) appendBent(b, contour, bend, step, tolerance);
   return b.build();
 }
 
-/** The box round the contours the bend draws, so a point it leaves out, a lone move, moves nothing it draws. */
-function boundsOf(contours: readonly { segs: readonly CubicSegment[] }[]): { x: number; y: number; width: number; height: number } {
+/** The box round the contours the bend draws, dots included, so a point it leaves out, a lone move, moves nothing it
+ *  draws. */
+function boundsOf(contours: readonly CubicContour[]): { x: number; y: number; width: number; height: number } {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const { segs } of contours) {
     for (const { c } of segs) {
@@ -84,20 +80,33 @@ function boundsOf(contours: readonly { segs: readonly CubicSegment[] }[]): { x: 
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
-/** `seg` bent by `bend`, appended to `b`, whose pen is at its bent start. */
-function appendBent(b: PathBuilder, seg: CubicSegment, bend: Bend, step: number, tolerance: number): void {
-  const bent = bentPieces(seg, bend, step);
+/** `contour` bent by `bend`, appended to `b`. One that comes out with no length is a dot, drawn as a line to where it
+ *  is. */
+function appendBent(b: PathBuilder, contour: CubicContour, bend: Bend, step: number, tolerance: number): void {
+  const bent = bentContour(contour, bend, step);
   const bridges = joinPieces(bent);
-  let pen = bent.pieces[0]![0]!;
-  bent.pieces.forEach((piece, k) => {
-    if (k > 0) {
-      for (const p of [...bridges[k - 1]!, piece[0]!]) {
-        if (p.x !== pen.x || p.y !== pen.y) b.lineTo(p.x, p.y);
-        pen = p;
-      }
-    }
-    pen = appendFit(b, piece, tolerance) ?? pen;
+  const { pieces } = bent;
+  const start = pieces[0]![0]!;
+  let pen = start;
+  let drew = false;
+  const lineTo = (p: Point) => {
+    if (p.x === pen.x && p.y === pen.y) return;
+    b.lineTo(p.x, p.y);
+    pen = p;
+    drew = true;
+  };
+  b.moveTo(start.x, start.y);
+  pieces.forEach((piece, k) => {
+    const end = appendFit(b, piece, tolerance);
+    if (end) { pen = end; drew = true; }
+    const bridge = bridges[k];
+    if (!bridge) return;
+    bridge.forEach(lineTo);
+    // The close draws a closed contour's last line back to its start.
+    if (k + 1 < pieces.length) lineTo(pieces[k + 1]![0]!);
   });
+  if (!drew) b.lineTo(start.x, start.y);
+  if (contour.closed) b.close();
 }
 
 /** `points` fit to cubics within `tolerance` and appended to `b`, whose pen is at the first; the last point drawn. */

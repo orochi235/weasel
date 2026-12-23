@@ -96,7 +96,8 @@ export function writeAnchorField(
     const h = handleOf(a, side);
     if (!h) continue;
     const to = handleTarget(a, h, field.slice(side.length) as 'X' | 'Y' | 'Angle' | 'Length', entry);
-    if (to.x !== h.x || to.y !== h.y) targets.set(flat, to);
+    // Under symmetries a handle already at the value still goes in, so no image overrides it.
+    if (syms.length > 0 || to.x !== h.x || to.y !== h.y) targets.set(flat, to);
   }
   if (syms.length > 0) {
     // One pass, so a selected handle goes where it was sent whichever anchor's images are written first.

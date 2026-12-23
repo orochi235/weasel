@@ -55,7 +55,7 @@ export function outsideSide(contours: readonly (readonly CubicSegment[])[], i: n
   const probe = midpointProbe(seg);
   if (!probe) return null;
   const { mx, my, nx, ny } = probe;
-  const filled = filledSideAt((d) => windingOf(contours, mx + nx * d, my + ny * d) !== 0, longest * 1e-4);
+  const filled = filledSideAt((d) => windingOf(contours, mx + nx * d, my + ny * d) !== 0, longest * 1e-4, extentOf(segs));
   return filled === null ? null : filled === 1 ? -1 : 1;
 }
 
@@ -65,35 +65,38 @@ function midpointProbe(seg: CubicSegment) {
   let tx = mx - left.c[4], ty = my - left.c[5];
   if (tx === 0 && ty === 0) { tx = seg.c[6] - seg.c[0]; ty = seg.c[7] - seg.c[1]; }
   const length = Math.hypot(tx, ty);
-  return length > 0 ? { mx, my, nx: ty / length, ny: -tx / length, length } : null;
+  return length > 0 ? { mx, my, nx: ty / length, ny: -tx / length } : null;
 }
 
-/** Whether every usable midpoint of this contour has empty space on both sides. */
+/** Whether every usable midpoint of this contour has empty space right beside it on both sides. */
 export function contourBordersNoFill(contours: readonly (readonly CubicSegment[])[], i: number): boolean {
   const probes = contours[i].map(midpointProbe);
-  return probes.some((p) => p !== null) && probes.every((p) => {
-    if (!p) return true;
-    const { mx, my, nx, ny, length } = p;
-    for (let d = length * 1e-4; d > length * 1e-11; d /= 10) {
-      if (windingOf(contours, mx + nx * d, my + ny * d) || windingOf(contours, mx - nx * d, my - ny * d)) return false;
-    }
-    return true;
-  });
+  const d = nearestProbe(extentOf(contours[i]));
+  return probes.some((p) => p !== null) && probes.every((p) => !p
+    || (!windingOf(contours, p.mx + p.nx * d, p.my + p.ny * d) && !windingOf(contours, p.mx - p.nx * d, p.my - p.ny * d)));
 }
 
 /**
- * Which of two probes on opposite sides of a point the fill holds alone: `1` for the one `+d` along, `-1` for the
- * one `-d` along, `null` when they agree at every distance tried. Starts at `start` and shrinks tenfold down to a
- * millionth of it, so a boundary nearer than `start` (a thin hole, a shallow wedge's far edge) cannot reach both.
- * An answer stands once the next nearer pair does not reverse it: a farther pair can cross another boundary.
+ * Which of two probes on opposite sides of a boundary point the fill holds alone: `1` for the one `+d` along, `-1`
+ * for the one `-d` along, `null` when they agree at every distance tried. The nearest pair that differs decides, as a
+ * farther one can lie past another boundary. Distances grow tenfold up to `start` from the least that rounding of
+ * coordinates as large as `extent` leaves meaningful.
  */
-export function filledSideAt(filled: (d: number) => boolean, start: number): 1 | -1 | null {
-  let found: 1 | -1 | null = null;
-  for (let d = start; d >= start * 1e-6; d /= 10) {
-    const plus = filled(d);
-    const side = plus === filled(-d) ? null : plus ? 1 : -1;
-    if (found !== null && side !== -found) return found;
-    if (side !== null) found = side;
+export function filledSideAt(filled: (d: number) => boolean, start: number, extent: number): 1 | -1 | null {
+  for (let d = Math.max(nearestProbe(extent), start * 1e-12); d < start * 10; d *= 10) {
+    const at = Math.min(d, start);
+    const plus = filled(at);
+    if (plus !== filled(-at)) return plus ? 1 : -1;
   }
-  return found;
+  return null;
+}
+
+/** The least distance from a boundary that rounding cannot carry a probe across, among coordinates up to `extent`. */
+const nearestProbe = (extent: number): number => extent * 2 ** -44;
+
+/** The largest coordinate `segs` holds, by magnitude. */
+function extentOf(segs: readonly CubicSegment[]): number {
+  let extent = 0;
+  for (const { c } of segs) for (const v of c) extent = Math.max(extent, Math.abs(v));
+  return extent;
 }
