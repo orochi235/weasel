@@ -61,10 +61,10 @@ export function setGitCommand(data: GitGraphData, at: number, command: GitComman
 
 /**
  * `data` with command `at` turned into a command of `kind`, keeping the fields both kinds hold; a branch keeps a
- * checkout's name only where no branch has it, and a checkout a branch's only where one still does. What the new kind needs
- * and the old did not hold is filled in, from the history before it: a fresh name for a branch, the main branch to check
- * out, the latest other branch to merge, the latest commit on another branch to pick, one with
- * an id of its own first.
+ * checkout's name only where no branch has it, and a checkout a branch's only where one still does. What the new kind
+ * needs and the old did not hold is filled in, from the history before it: a fresh name for a branch, the main branch to
+ * check out, the latest other branch to merge, the latest commit on another branch to pick, one with an id of its own
+ * first.
  */
 export function setGitCommandKind(data: GitGraphData, at: number, kind: GitCommand['kind']): GitGraphData {
   const old = data.commands[at];
@@ -120,7 +120,7 @@ const TYPES: readonly GitCommitType[] = ['NORMAL', 'REVERSE', 'HIGHLIGHT'];
 
 /**
  * `data` with field `field` of command `at` set to `value`; `undefined` drops an optional field. A branch's new name
- * follows into the checkouts and merges after it, and a commit's new id into the cherry-picks naming it. Throws on a
+ * follows into the checkouts and merges after it, unless an earlier branch has the old name, and a commit's new id into the cherry-picks naming it. Throws on a
  * field its kind does not hold, a value of the wrong type, dropping a field the kind needs, or a branch name or commit
  * id another holds.
  */
@@ -141,7 +141,7 @@ export function setGitCommandField(data: GitGraphData, at: number, field: GitCom
   }
   const next = setGitCommand(data, at, withOptional(cmd as Record<string, unknown>, field, value) as GitCommand);
   if (cmd.kind === 'branch' && field === 'name') {
-    return cmd.name === mainOf(data) ? next : renameAfter(next, at, (c) => {
+    return branchMadeBefore(data, at, cmd.name) ? next : renameAfter(next, at, (c) => {
       if (c.kind === 'checkout' && c.name === cmd.name) return { ...c, name: value as string };
       if (c.kind === 'merge' && c.branch === cmd.name) return { ...c, branch: value as string };
       return c;

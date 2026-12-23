@@ -233,4 +233,14 @@ describe('gitgraph structure', () => {
     const twice: GitGraphData = { ...d, commands: [...d.commands, { kind: 'branch', name: 'feature' }] };
     expect(setGitCommandKind(twice, 4, 'checkout').commands[4]).toEqual({ kind: 'checkout', name: 'feature' });
   });
+
+  it('leaves checkouts and merges on the first branch of a name when a second is renamed', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit' }, { kind: 'branch', name: 'feature' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'branch', name: 'feature' }, { kind: 'checkout', name: 'main' }, { kind: 'merge', branch: 'feature' },
+    ] };
+    const renamed = setGitCommandField(d, 4, 'name', 'experiment');
+    expect(renamed.commands[6]).toEqual({ kind: 'merge', branch: 'feature' });
+    expect(replayGitGraph(renamed).error).toBeUndefined();
+  });
 });
