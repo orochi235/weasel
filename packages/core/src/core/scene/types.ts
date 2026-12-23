@@ -67,6 +67,9 @@ export type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip };
 
 /** A scene's undo history, as {@link Scene.history} answers it. */
 export interface SceneHistory extends History {
+  /** As {@link History.recordEntry}. Called inside an open `scene.batch`, the ops join that batch's entry, whose
+   *  label and options stand, and are taken back with it when it throws. */
+  recordEntry(...args: Parameters<History['recordEntry']>): void;
   /** Every journal opened on this history and not yet closed, suspended ones included, and the one the scene's
    *  active-journal accessor answers. `loadState` throws while there is one. */
   openJournals(): readonly Journal[];

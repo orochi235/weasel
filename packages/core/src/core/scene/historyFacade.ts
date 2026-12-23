@@ -8,7 +8,7 @@
  * version, so every member that mutates routes through the scene's own
  * wrappers and one `notify()`; reads forward to the engine.
  */
-import { HistoryRestoreError, type History, type Journal } from '@weasel-js/history';
+import { HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { dwarn } from 'debug/flag';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
@@ -32,6 +32,8 @@ export interface SceneHistoryEnv {
   restoring<T>(restore: () => T): T;
   notify(): void;
   refuseUntracked(verb: string): void;
+  /** Put already-applied ops in the open `batch`'s entry; false, taking none, outside one. */
+  joinApplied(ops: readonly Op[]): boolean;
   /** Run an op-driven edit with its arrivals settled into the same batch. */
   runArrivalEdit(ops: Op[], run: (ops: Op[]) => void): void;
   /** Run an edit applying ops, labeled `label` for the pose writes it reports. */
@@ -176,7 +178,9 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     goto: (n) => { methods.jumpToHistoryIndex(strictDepth(n, engine, env.activeJournal() !== null)); },
     // Stack-only: nothing applies, but what `canUndo()` answers changes.
     clear: stackOnly(clear),
-    recordEntry: stackOnly<Parameters<History['recordEntry']>>((ops, label, opts) => (journals.target() ?? engine).recordEntry(ops, label, opts)),
+    recordEntry: stackOnly((ops: Op[], label: string, opts?: RecordEntryOptions) => {
+      if (!env.joinApplied(ops)) (journals.target() ?? engine).recordEntry(ops, label, opts);
+    }),
     prune: dropping<[number]>((t) => engine.prune(t)),
     switchBranch: dropping<[number]>((id) => engine.switchBranch(id)),
     dropBranch: dropping<[number]>((id) => engine.dropBranch?.(id)),

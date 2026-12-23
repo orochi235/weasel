@@ -47,8 +47,6 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
   stamps: Map<number, number> = new Map(),
 ): TrialHistorySource {
   const arrivals = sceneArrivalsOf(scene);
-  // Inside a batch, a settings entry is applied as part of it, which joins it to the batch's entry.
-  let batching = 0;
   const clear = (): void => {
     arrivals.dropRestore();
     scene.history.clear();
@@ -64,22 +62,13 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     dropRedo: () => scene.history.dropRedo(),
     clear,
     subscribe: (listener) => scene.subscribe(listener),
-    record: (op, label) => {
-      if (batching > 0) scene.applyBatch([op], label, null);
-      else scene.history.recordEntry([op], label);
-    },
-    batch: (label, write, options = {}) => {
-      batching += 1;
-      try {
-        scene.batch(
-          label,
-          write,
-          options.coalesceKey === undefined ? {} : { coalesceKey: options.coalesceKey },
-        );
-      } finally {
-        batching -= 1;
-      }
-    },
+    record: (op, label) => scene.history.recordEntry([op], label),
+    batch: (label, write, options = {}) =>
+      scene.batch(
+        label,
+        write,
+        options.coalesceKey === undefined ? {} : { coalesceKey: options.coalesceKey },
+      ),
     // While a scene waits to load, the trial's state is already that scene, and the history here is the old one's.
     serialize: (): unknown =>
       arrivals.waiting()

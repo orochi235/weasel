@@ -29,7 +29,8 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       }));
     },
     recordEntry(ops, label, options) {
-      raw.recordEntry(ops, label, options);
+      // Only the journal edits go to now is where the batch's entry lands.
+      if (env.activeJournal() !== wrapped || !env.joinApplied(ops)) raw.recordEntry(ops, label, options);
       notify();
     },
     undo() {

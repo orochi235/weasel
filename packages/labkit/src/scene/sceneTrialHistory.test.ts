@@ -1,4 +1,11 @@
 import { createScene, type Op, type RectPose } from '@weasel-js/core';
+import {
+  createAddGuideOp,
+  createRemoveGuideOp,
+  createReplaceGuideOp,
+  type Guide,
+  type GuideStore,
+} from '@weasel-js/guides';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TRIAL_EDIT_OP, TRIAL_GUIDES_OP } from '../trial/trialEditOp';
 import { editStamp } from '../undo/editStamp';
@@ -186,4 +193,51 @@ describe('sceneTrialHistory', () => {
     expect(() => sceneTrialHistory(into).restore?.(renamed, () => null)).not.toThrow();
     expect(into.historyEntries()).toHaveLength(2);
   });
+});
+
+describe('guides edited inside a batch', () => {
+  const guide = (offset: number): Guide => ({ id: 'g', axis: 'x', offset });
+  function store(first: Guide[]): GuideStore {
+    let guides = first;
+    return {
+      getGuides: () => guides,
+      addGuide: (g, at = guides.length) => {
+        const i = guides.findIndex((h) => h.id === g.id);
+        guides = [...guides];
+        guides.splice(i < 0 ? at : i, i < 0 ? 0 : 1, g);
+      },
+      removeGuide: (id) => {
+        guides = guides.filter((g) => g.id !== id);
+      },
+    };
+  }
+
+  it.each([
+    ['added', [], [guide(80)], (s: GuideStore) => createAddGuideOp(s, guide(80))],
+    [
+      'moved',
+      [guide(80)],
+      [guide(140)],
+      (s: GuideStore) => createReplaceGuideOp(s, guide(80), guide(140)),
+    ],
+    ['removed', [guide(80)], [], (s: GuideStore) => createRemoveGuideOp(s, guide(80))],
+  ])(
+    'takes back and makes again a guide %s beside a scene edit, as one step',
+    (_how, was, now, op) => {
+      const scene = make();
+      const source = sceneTrialHistory(scene);
+      const guides = store(was);
+      source.batch?.('config.change', () => {
+        scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 1 } });
+        const step = op(guides);
+        step.apply(undefined);
+        source.record(step, 'guides.change');
+      });
+      expect(scene.historyEntries()).toHaveLength(1);
+      scene.undo();
+      expect([guides.getGuides(), scene.nodes.size]).toEqual([was, 0]);
+      scene.redo();
+      expect([guides.getGuides(), scene.nodes.size]).toEqual([now, 1]);
+    },
+  );
 });
