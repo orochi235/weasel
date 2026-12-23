@@ -34,6 +34,28 @@ describe('useActionsPropResolver', () => {
     warn.mockRestore();
   });
 
+  it('keeps the descriptors it registered when a render passes the same entries in a fresh literal', () => {
+    const run = (): void => {};
+    let reg: ActionsRegistry | null = null;
+    const sides = action('tool.sides', 'Adjust sides');
+    const tree = (label: string) => (
+      <ActionsProvider>
+        <Canvas
+          actions={{ 'tool.sides': { label }, own: { id: 'own', label: 'Own', invoker: { timing: 'immediate', run } } }}
+          late={sides} onReg={(r) => { reg = r; }}
+        />
+      </ActionsProvider>
+    );
+    const live = () => ['tool.sides', 'own'].map((key) => reg!.reflection!.entries().find((e) => e.key === key)!.live.value);
+    const out = render(tree('Sides'));
+    const before = live();
+    out.rerender(tree('Sides'));
+    expect(live()[0]).toBe(before[0]);
+    expect(live()[1]).toBe(before[1]);
+    out.rerender(tree('Corners'));
+    expect(live()[0]!.label).toBe('Corners');
+  });
+
   it('warns of a partial entry no action ever takes', () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

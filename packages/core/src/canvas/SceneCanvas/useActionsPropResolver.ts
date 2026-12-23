@@ -18,6 +18,7 @@ import { useEffect, useRef } from 'react';
 import type { ActionsProp } from '@weasel-js/routing';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
+import { deepEqual } from '@weasel-js/registry';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 
 /**
@@ -33,6 +34,7 @@ export function useActionsPropResolver(actions: ActionsProp | undefined, default
   const defaultsKey = defaults.join('\n');
   // Outlives the effect, which an inline `actions` literal re-runs every render.
   const warnedIds = useRef(new Set<string>()).current;
+  const built = useRef(new Map<string, Built>()).current;
 
   useEffect(() => {
     if (!reg) return;
@@ -46,7 +48,7 @@ export function useActionsPropResolver(actions: ActionsProp | undefined, default
       applying = true;
       try {
         release(applied);
-        applied = applyActionsProp(reg, prop, muted, warnedIds);
+        applied = applyActionsProp(reg, prop, muted, warnedIds, built);
         unmatched.ask(applied.missing);
       } finally {
         applying = false;
@@ -58,7 +60,7 @@ export function useActionsPropResolver(actions: ActionsProp | undefined, default
       if (!applying && isStale(reg, prop, applied)) apply();
     });
     return () => { off(); unmatched.cancel(); release(applied); };
-  }, [reg, actions, actionsRef, defaultsKey, defaultsRef, warnedIds]);
+  }, [reg, actions, actionsRef, defaultsKey, defaultsRef, warnedIds, built]);
 }
 
 /** How long the registry has to stay unchanged before a partial entry with nothing to merge onto warns: a
@@ -158,8 +160,22 @@ function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boo
   return false;
 }
 
+/** The descriptor last built for a slot, from its entry laid over `existing`. */
+interface Built { existing: Action | undefined; entry: Partial<Action>; action: Action }
+
+/** `entry` for `slotId` laid over `existing`: the descriptor built before while neither has changed, so an inline
+ *  literal saying the same thing, applied again each render, leaves the registration as it was. */
+function descriptorFor(built: Map<string, Built>, slotId: string, existing: Action | undefined, entry: Partial<Action>): Action {
+  const was = built.get(slotId);
+  if (was && was.existing === existing && deepEqual(was.entry, entry)) return was.action;
+  const action = (!existing && entry.id === slotId ? entry : { ...existing, ...entry, id: slotId }) as Action;
+  if (existing) builtOn.set(action, existing);
+  built.set(slotId, { existing, entry, action });
+  return action;
+}
+
 function applyActionsProp(
-  reg: ActionsRegistry, prop: ActionsProp, defaults: readonly string[], warnedIds: Set<string>,
+  reg: ActionsRegistry, prop: ActionsProp, defaults: readonly string[], warnedIds: Set<string>, built: Map<string, Built>,
 ): Applied {
   const releases: Array<() => void> = [];
   const live = new Map<string, Action>();
@@ -192,7 +208,7 @@ function applyActionsProp(
 
     if (!existing) {
       if (isFull(entry)) {
-        const own = (entry.id === slotId ? entry : { ...entry, id: slotId }) as Action;
+        const own = descriptorFor(built, slotId, undefined, entry);
         releases.push(reg.register(own));
         live.set(slotId, own);
       } else {
@@ -201,10 +217,7 @@ function applyActionsProp(
       continue;
     }
 
-    const { id: _drop, ...rest } = entry;
-    void _drop;
-    const merged: Action = { ...existing, ...rest };
-    builtOn.set(merged, existing);
+    const merged = descriptorFor(built, slotId, existing, entry);
     if (heldAt(reg, slotId, existing)) bases.set(slotId, existing);
     // No explicit restore: `register` stacks, so popping `merged` uncovers
     // the descriptor it displaced. Re-registering `existing` here would push

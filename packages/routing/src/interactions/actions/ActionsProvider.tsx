@@ -77,10 +77,16 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   }
 
   private resolve(id: string): Action | undefined {
+    const a = this.registrant(id);
+    return a && this.live(a);
+  }
+
+  /** The descriptor live for `id` here as it was registered, before any tuning or wrapping. */
+  private registrant(id: string): Action | undefined {
     for (const n of this.chain()) {
       if (n.muted.has(id)) return undefined;
       const a = n.actions.get(id);
-      if (a) return this.live(a);
+      if (a) return a;
     }
     return undefined;
   }
@@ -121,6 +127,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return createScopeOperationHost({
       deps: () => this.start().deps(),
       resolve: (id) => this.start().resolve(id),
+      registrant: (id) => this.start().registrant(id),
       tuningsOf: (id) => this.tuningsOf(id),
     });
   }

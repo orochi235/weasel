@@ -6619,3 +6619,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a root or a yoke resolves through the mounted canvas activated last, so when the active
   one unmounts the one used before it takes over, as it does for the keys, rather than the newest mounted. Using an
   outer canvas after one nested in it makes the outer one active.
+- 2026-12-23 (the fixer's call): a gesture held as the last operation can be adjusted only while the descriptor it
+  started from is still the one registered. An action registered under its id since, a rebuilt copy included, refuses the
+  adjustment and dismisses the panel; a retune does not. A command's rerun still runs whatever is live for the id.

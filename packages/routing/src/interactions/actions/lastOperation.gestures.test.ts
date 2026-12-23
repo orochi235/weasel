@@ -97,7 +97,7 @@ describe('adjusting a gesture', () => {
     const { node, registry, grow, send } = setup();
     let next = 3;
     const replayed: unknown[] = [];
-    registry.register(heldGrow(grow, { defaultBinding: { spec: { kind: 'keyHeld', key: 'k' }, opts: { params: () => ({ by: next, seed: next }) } } }, {
+    registry.register(heldGrow(grow, { defaultBinding: [{ spec: { kind: 'keyHeld', key: 'k' }, opts: { params: () => ({ by: next, seed: next }) } }] }, {
       onEnd: () => { grow(next++); },
       replay: (p) => { replayed.push(p); grow(byOf(p)); },
     }));
@@ -117,5 +117,18 @@ describe('adjusting a gesture', () => {
     send({ kind: 'keyHeld', phase: 'up', key: 'k' });
     expect(node.lastOperation.get()?.id).toBe('grow');
     expect(zoom).not.toHaveBeenCalled();
+  });
+
+  it('leaves an edit whose action was replaced under its id since, but not one only retuned', () => {
+    const { doc, history, node, registry, grow, send } = setup();
+    registry.register(heldGrow(grow));
+    hold(send);
+    registry.tune('grow', { params: { by: 2 } });
+    expect(node.lastOperation.adjust({ by: 5 })).toBe(true);
+    registry.register({ id: 'grow', label: 'Another', invoker: { timing: 'immediate', run: () => {} } });
+    expect(node.lastOperation.adjust({ by: 6 })).toBe(false);
+    expect(doc.width).toBe(5);
+    expect(history.undoDepth()).toBe(1);
+    expect(node.lastOperation.get()).toBeNull();
   });
 });

@@ -36,6 +36,7 @@ export function enabledFor(a: Action, deps: ActionDeps, params: Record<string, u
 export interface OperationScope {
   deps(): DepRegistry | null;
   resolve(id: string): Action | undefined;
+  registrant(id: string): Action | undefined;
   tuningsOf(id: string): ActionTuning[];
 }
 
@@ -54,6 +55,7 @@ export function createScopeOperationHost(scope: OperationScope): LastOperationHo
     takeSelection: () => scope.deps()?.get('selectionSnapshot')?.take() ?? null,
     paramsOf: (id, given) => tunedParams(scope.tuningsOf(id), given),
     admits,
+    registered: (id) => scope.registrant(id),
     rerun: (id, params) => {
       const a = scope.resolve(id);
       if (a?.invoker?.timing !== 'immediate' || !admits(id, params)) return false;

@@ -120,7 +120,9 @@ The rules that bite:
 - **A rerun that cannot run** returns `false` and dismisses. It cannot run when no action is registered for the
   id, the one there is no longer immediate (for a command), its `eligible` rule refuses, its `enabled` refuses, an
   immediate run answers `'pass'`, or the rerun throws (logged as `weasel last operation: rerunning "<id>" threw`).
-  A gesture's rerun is asked of `enabled` at the press's world point, view, and carried state; a command's, and a
+  A gesture's rerun also needs the very descriptor its handle came from still registered, retuned or not: one
+  registered under the id since, `useAction` given a new object included, does not answer for its predecessor's edit.
+  A gesture's rerun is asked of `enabled` at the press's world point (none for a key), view, and carried state; a command's, and a
   control's, at the point and view its params carry. A journal the failed rerun left open is canceled with its edits. If
   the rerun then left nothing on the history, the undone entry is redone and the selection put back as it was before the
   adjustment, so the scene is unchanged. A rerun that committed something and then threw leaves what it committed.
@@ -169,8 +171,8 @@ drag read what the panel set.
 The store lives at the root of the actions tree, so every nested `<ActionsProvider>` and every view's scope share
 one last operation. Each scope wraps the actions resolved through it with a host of its own, which reads the deps,
 tunings, and live descriptor the way `trigger` does there: from the scope itself, or for a scope that descends (a
-yoke), from its active leaf. A rerun therefore runs the descriptor live for the id now, which may differ from the
-one that first ran. `lastOperationOf(registry)` reaches the store from any registry of the tree.
+yoke), from its active leaf. A command's rerun therefore runs the descriptor live for the id now, which may differ
+from the one that first ran; a gesture's replays the handle it kept, only while its own descriptor is still the live one. `lastOperationOf(registry)` reaches the store from any registry of the tree.
 
 ## The selection snapshot
 

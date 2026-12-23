@@ -68,6 +68,9 @@ export interface LastOperationHost {
   /** Whether the action live for `id` here would run with `params`: one is registered, and neither its `eligible`
    *  rule nor `enabled` refuses, asked at `where` a gesture was offered, else at the point `params` carry. */
   admits(id: string, params: Record<string, unknown>, where?: GestureWhere): boolean;
+  /** The descriptor live for `id` here as it was registered, whose identity is its registration: a tuning leaves it,
+   *  and an action registered in its place is another. */
+  registered(id: string): Action | undefined;
   /** Hand `params`, which a panel change made `id`'s for the session, to each tuning of `id` that keeps them unbound
    *  to a run, and say whether any did. */
   keep(id: string, params: Readonly<Record<string, unknown>>): boolean;
@@ -264,6 +267,7 @@ export class LastOperationKeeper implements LastOperationStore {
     const start: OngoingInvoker['start'] = (ctx, opts) => {
       const history = this.busy ? null : host.history();
       const restore = history ? host.takeSelection() : null;
+      const registered = history ? host.registered(id) : undefined;
       // Read before `start`, which may open a journal of its own that lands on this stack as one entry.
       const stack = history ? editStackOf(history) : null;
       // Only an edit made inside the gesture's own start, onMove, onWheel, or onEnd is its own: a command run mid-drag is not.
@@ -319,7 +323,8 @@ export class LastOperationKeeper implements LastOperationStore {
         const op = { id, label: schema.name || label, schema, values };
         const rerun = (v: Record<string, unknown>) => {
           const again = withValues(resolved, v);
-          if (!host.admits(id, again, where)) return false;
+          // An action registered under the id since answers for its own runs, not for this handle's.
+          if (host.registered(id) !== registered || !host.admits(id, again, where)) return false;
           replay.call(handle, again);
           return true;
         };
