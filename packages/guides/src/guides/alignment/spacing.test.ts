@@ -215,6 +215,13 @@ describe('who a box is spaced from', () => {
     const blocked = [bx(0, 10, 0, 30), bx(100, 10, 60, 30), bx(50, 35, 60, 30), ...ref];
     expect(matchSpacing(bx(30, 48, 0, 100), blocked, tol(5), x('max'))).toEqual({ dx: 0, dy: 0, gapsX: [], gapsY: [] });
   });
+
+  it('a gap edited after a match changes no later match', () => {
+    const row = [bx(0, 10), bx(30, 10), bx(100, 10)];
+    const first = matchSpacing(bx(58, 10), row, tol(5));
+    first.gapsX[0]!.max = 25;
+    expect(matchSpacing(bx(58, 10), row, tol(5)).dx).toBe(2);
+  });
 });
 
 describe('neighbors tied within rounding', () => {

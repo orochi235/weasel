@@ -233,7 +233,8 @@ export function equalGaps(
       .sort((g, h) => g.min - h.min || g.at - h.at),
     (g) => g,
   );
-  return all.length < 2 ? [] : all;
+  // Copies: the reference gaps are the measured ones themselves, kept from one match to the next.
+  return all.length < 2 ? [] : all.map((g) => ({ ...g }));
 }
 
 /** The measured gaps a box at `bounds` can reproduce: all but those it
