@@ -430,6 +430,7 @@ interface HeadlessComponent<S, L, T, O> {
 | `envNumber(env, name, fallback)` | A unitless numeric token, else `fallback`. A length or a percentage falls back. |
 | `envFontWeight(env, name, fallback)` | A weight token, `normal` as 400 and `bold` as 700, else `fallback` (outside 1 to 1000, or `bolder` and `lighter`). |
 | `envFamily(env)` | `env.family()`, else the `--wzl-font-ui` token. |
+| `collapseLabelWhitespace(text)` | The text a label is measured as: each run of whitespace one space, with none at the ends. |
 | `centeredBaseline(boxHeight, lineHeight, extent)` | The baseline of a line centered in a box, by CSS's half-leading model. |
 | `offsetRect(r, dx, dy)` | `r` moved. |
 

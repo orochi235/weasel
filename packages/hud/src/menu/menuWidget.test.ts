@@ -6,7 +6,7 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
-import { menuTokens, measureBy } from './menu.fixture';
+import { THEME_METRICS as m, menuTokens, measureBy } from './menu.fixture';
 import { menuMeasureEnv } from './menuEnv';
 import { menuPanelMetrics, menuRowSpans } from '@weasel-js/ui-logic';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
@@ -69,6 +69,18 @@ describe('createMenuWidget links', () => {
   });
 });
 
+it("resolves and follows a link in the canvas's window", () => {
+  const assign = vi.fn();
+  const frame = { document: { baseURI: 'https://frame.test/app/' }, location: { assign } } as unknown as Window;
+  const w = createMenuWidget({
+    open: { ...open, source: 'keyboard', entries: [{ kind: 'item', key: 'docs', label: 'Docs', href: 'docs', run }] },
+    close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), canvasWindow: () => frame,
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
+  w.onKey!(keydown('Enter'));
+  expect(assign).toHaveBeenCalledExactlyOnceWith('https://frame.test/app/docs');
+});
+
 describe('createMenuWidget', () => {
   it('places its panel at the open point and claims every gesture', () => {
     const { w } = widget();
@@ -123,6 +135,15 @@ describe('createMenuWidget', () => {
   it('ignores a release with no press on it, as when the opening right-click lets go', () => {
     run.mockClear();
     const { w, close } = widget();
+    w.onPointer({ type: 'up', x: 110, y: 110, native: null });
+    expect(run).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it.each([['its padding', 1], ['a separator', m.padY + m.rowHeight + 1]])('runs no row on a release after a press on %s', (_, dy) => {
+    run.mockClear();
+    const { w, close } = widget();
+    w.onPointer({ type: 'down', x: 110, y: w.bounds.y + dy, native: null });
     w.onPointer({ type: 'up', x: 110, y: 110, native: null });
     expect(run).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
@@ -215,10 +236,12 @@ describe('createMenuWidget', () => {
         { kind: 'item', key: 'a', label: 'A', description: 'Does A', run },
         { kind: 'item', key: 'b', label: 'B', description: 'Does B', disabled: true, disabledReason: 'Not now', run },
         { kind: 'text', key: 't', label: 'T', value: 'x', disabled: true, disabledReason: 'Locked', set: () => {} },
+        { kind: 'color', key: 'ro', label: 'RO', value: '#000000', disabledReason: 'From the theme' },
         { kind: 'item', key: 'c', label: 'C', run },
       ],
     });
-    expect(w.accessibleTree!.read().children!.map((n) => n.description)).toEqual(['Does A', 'Not now', 'Locked', undefined]);
+    expect(w.accessibleTree!.read().children!.map((n) => n.description))
+      .toEqual(['Does A', 'Not now', 'Locked', 'From the theme', undefined]);
   });
 
   it('draws every color from a real theme as a concrete value', () => {

@@ -57,6 +57,9 @@ export interface MenuSubmenuEntry {
   grade?: Grade;
   /** Letter that opens this row from the keyboard, compared ignoring case. */
   access?: string;
+  /** The color row this submenu is the picker of. A redraw carries the color held for that row to the row, or the
+   *  picker, drawn in its place. */
+  edits?: MenuColorEntry;
   entries: readonly MenuEntry[];
 }
 

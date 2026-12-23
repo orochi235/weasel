@@ -34,6 +34,19 @@ describe('withColorPickers', () => {
     expect(new Set(picker.entries.map((e) => e.key)).size).toBe(picker.entries.length);
   });
 
+  it('checks one swatch when a palette color and its translucent twin both write the color held', () => {
+    const row = { ...fill('#ff000080'), alpha: true };
+    let held = '#ff000080';
+    const c = { colorValue: () => held, setColor: vi.fn() };
+    const picker = withColorPickers([row], ['#ff0000', '#ff000080'], () => c).entries[0] as MenuSubmenuEntry;
+    const checks = () => picker.entries.slice(0, 2).map((e) => (e as MenuItemEntry).checked);
+    expect(checks()).toEqual([true, false]);
+    held = '#ff000040';
+    expect(checks()).toEqual([true, false]);
+    held = '#00ff0080';
+    expect(checks()).toEqual([false, false]);
+  });
+
   it('checks no opaque swatch for a translucent color a picker without alpha holds', () => {
     const c = ctrl('#00000080');
     const picker = withColorPickers([fill('#00000080')], ['#000000', '#ffffff'], () => c).entries[0] as MenuSubmenuEntry;
@@ -162,5 +175,19 @@ describe('createMenuWidget: a color row', () => {
     expect(row.set).toHaveBeenCalledTimes(3);
     type(['End', 'Enter', 'z', 'Enter']);
     expect(hexRow().label).toBe('Hex: #ff0000');
+  });
+
+  it('keeps the color picked when a redraw brings the row back as it opened, writable or not', () => {
+    const { w, type } = widget([fill('#000000')]);
+    type(['ArrowDown', 'ArrowRight', 'ArrowDown', 'Enter']);
+    const label = () => w.accessibleTree!.read().children![0]!.label;
+    expect(label()).toBe('Fill: #1e88e5');
+    w.setEntries([fill('#000000')]);
+    expect(label()).toBe('Fill: #1e88e5');
+    w.setEntries([{ kind: 'color', key: 'fill', label: 'Fill', value: '#000000' }]);
+    expect(label()).toBe('Fill: #1e88e5');
+    expect(draws(w, '#1e88e5')).toBe(true);
+    w.setEntries([fill('#e53935')]);
+    expect(label()).toBe('Fill: #e53935');
   });
 });

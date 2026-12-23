@@ -57,19 +57,22 @@ export function withColorPickers(
   const picker = (e: MenuColorEntry): MenuEntry => {
     const now = () => c().colorValue(e);
     const alpha = e.alpha === true;
-    const rows: MenuEntry[] = distinctColors(palette, alpha).map((color) => {
-      const writes = (held: string | undefined) => hexColor(color, alpha, held) ?? color;
+    const colors = distinctColors(palette, alpha);
+    const written = (color: string, held: string | undefined) => hexColor(color, alpha, held) ?? color;
+    // The first swatch that would write the color held now, alpha included: a swatch without an alpha writes the one
+    // held, so two can write the same color.
+    const checked = (): string | undefined => {
+      const held = now();
+      return held === undefined ? undefined : colors.find((color) => sameColor(held, written(color, held)));
+    };
+    const rows: MenuEntry[] = colors.map((color) => {
       const row: MenuEntry = {
         kind: 'item', key: `${e.key}/${color}`, label: color, radio: true,
         keepOpen: true,
-        // Checked when choosing it would write the color held now, alpha included.
-        get checked() {
-          const held = now();
-          return held !== undefined && sameColor(held, writes(held));
-        },
-        run: () => c().setColor(e, writes(now())),
+        get checked() { return checked() === color; },
+        run: () => c().setColor(e, written(color, now())),
       };
-      swatches.set(row, () => writes(now()));
+      swatches.set(row, () => written(color, now()));
       return row;
     });
     const hex: MenuTextEntry = {
@@ -82,7 +85,7 @@ export function withColorPickers(
     };
     hexes.add(hex);
     const sub: MenuEntry = {
-      kind: 'submenu', key: e.key, label: e.label, ...(e.access ? { access: e.access } : {}),
+      kind: 'submenu', key: e.key, label: e.label, ...(e.access ? { access: e.access } : {}), edits: e,
       entries: [...rows, { kind: 'separator', key: `${e.key}/|` }, hex],
     };
     swatches.set(sub, now);

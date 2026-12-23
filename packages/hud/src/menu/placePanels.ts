@@ -89,8 +89,8 @@ export function createPlacer(opts: PlaceOptions): Placer {
         continue;
       }
       kept = false;
-      const box = measurePanel(entries, env, { ...UNBOUNDED, maxWidth: width }, opts.locale);
-      if (fontFamily !== null) fitRows(entries, box.layout, fontFamily, opts.measure);
+      const box = measurePanel(entries, env, { ...UNBOUNDED, maxWidth: width }, opts.locale, c.colorValue);
+      if (fontFamily !== null) fitRows(entries, box.layout, fontFamily, opts.measure, c.colorValue);
       const size = { width: box.width, height: Math.min(box.height, height) };
       let at: XY;
       if (level === 0) {

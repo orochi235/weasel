@@ -17,15 +17,16 @@ const NOWHERE: ReturnTo = { widget: null, visible: false };
  *  outside it closes the menu, as do focus leaving it, a wheel outside it, the
  *  window losing focus and a resize, all heard on the window of the canvas the
  *  hud is bound to. Closing while the menu holds focus gives focus back to the
- *  widget that held it when the menu opened, unless another widget took focus
+ *  widget that held it when the menu took it, unless another widget took focus
  *  meanwhile, and so does the detach this returns. */
 export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHostOptions = {}): () => void {
   const opts = { ...options, toCanvas: options.toCanvas ?? hud.toCanvas, canvasSize: options.canvasSize ?? hud.canvasSize };
   let widget: MenuWidget | null = null;
   let undismiss: (() => void) | null = null;
-  // The menu the widget draws, so a redraw of it (same `seq`) hands over entries rather than rebuilding.
+  // The menu the widget draws, so a redraw of it (same `seq`) hands over its entries and label rather than rebuilding.
   let seq = -1;
   let entries: readonly MenuEntry[] = [];
+  let label: string | undefined;
   let returnTo = NOWHERE;
   // A focused menu was taken down and nothing has taken its focus since: the next close gives it back.
   let owed = false;
@@ -62,13 +63,13 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
     // A canvas a transform flattens shows no menu, so none opens on it.
     if (!opts.toCanvas(open.client)) { host.close(); return; }
     const w = createMenuWidget({
-      ...opts, open,
+      ...opts, open, canvasWindow: hud.canvasWindow,
       close: () => { if (host.current()?.seq === open.seq) host.close(); },
       onChange: () => hud.requestRedraw(),
     });
     widget = w;
     seq = open.seq;
-    entries = open.entries;
+    ({ entries, label } = open);
     hud.add(w);
     undismiss = dismissOn(w);
     // A menu that cannot take focus could never be dismissed, so it does not open.
@@ -83,16 +84,23 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
   const step = () => {
     const open = host.current();
     if (open && widget && open.seq === seq) {
-      if (open.entries !== entries) { entries = open.entries; widget.setEntries(open.entries); }
+      if (open.entries !== entries || open.label !== label) {
+        ({ entries, label } = open);
+        widget.setEntries(entries, open);
+      }
       return;
     }
-    if (!widget && !owed) returnTo = { widget: hud.focused, visible: hud.focusVisible };
     if (widget && hud.focused === widget) owed = true;
     drop();
     if (again) return;
-    if (open) install(open);
-    else if (owed) giveBack();
-    else returnTo = NOWHERE;
+    if (!open) {
+      if (owed) giveBack();
+      else returnTo = NOWHERE;
+      return;
+    }
+    // Read once the last menu is down, since its last edit's setter can have moved focus.
+    if (!owed) returnTo = { widget: hud.focused, visible: hud.focusVisible };
+    install(open);
   };
   const sync = () => {
     if (syncing) { again = true; return; }
