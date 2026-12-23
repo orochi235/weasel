@@ -237,6 +237,11 @@ describe('cullDrawCommands', () => {
     expect(cullDrawCommands([text, shader], I, SCREEN, 1)).toEqual([text, shader]);
   });
 
+  it('drops empty sprite runs inside plain groups', () => {
+    const sprites = { kind: 'sprites', image: {}, sprites: new Float32Array() } as DrawCommand;
+    expect(cullDrawCommands([sprites, { kind: 'group', children: [sprites] }], I, SCREEN, 1)).toEqual([]);
+  });
+
   it('bounds images and sprite runs by their quads', () => {
     const image = { kind: 'image', image: {}, x: 900, y: 0, width: 10, height: 10 } as unknown as DrawCommand;
     const sprites = {

@@ -120,6 +120,6 @@ function holdsPoint(box: Box, m: GlMat3, x: number, y: number): boolean {
 /** True when `b` lies wholly outside `box`. A NaN on any side, or a `null` bound, keeps the command: one
  *  unknown axis says nothing about where the command paints, whatever the other says. */
 function boxMisses(b: ScreenBox | null, box: Box): boolean {
-  if (b === null || Number.isNaN(b.minX + b.maxX + b.minY + b.maxY)) return false;
+  if (b === null || Number.isNaN(b.minX) || Number.isNaN(b.maxX) || Number.isNaN(b.minY) || Number.isNaN(b.maxY)) return false;
   return b.maxX < box.minX || b.minX > box.maxX || b.maxY < box.minY || b.minY > box.maxY;
 }
