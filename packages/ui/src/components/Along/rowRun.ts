@@ -13,7 +13,7 @@ export interface RowRunOptions extends Omit<TrackRunOptions, 'direction'> {
  */
 export function rowRun(shape: TrackShape, direction: 'ltr' | 'rtl' = 'ltr', options: RowRunOptions = {}): TrackRun {
   const { from = 0, to = 1, ...run } = options;
-  const against = trackRun(shape, from, to, run).reversed;
+  const against = trackRun(shape, from, to, run).against;
   return trackRun(shape, from, to, { ...run, direction: against !== (direction === 'rtl') ? 'rtl' : 'ltr' });
 }
 
@@ -22,6 +22,6 @@ export function rowRun(shape: TrackShape, direction: 'ltr' | 'rtl' = 'ltr', opti
  *  inline direction it was made in, which is whether it runs against the shape. */
 export function screenDirection(run: TrackRun): 'ltr' | 'rtl' {
   const dx = run.at(1).point.x - run.at(0).point.x;
-  if (Math.abs(dx) <= 1e-6 * Math.max(1, run.length)) return run.reversed ? 'rtl' : 'ltr';
+  if (Math.abs(dx) <= 1e-6 * Math.max(1, run.length)) return run.against ? 'rtl' : 'ltr';
   return dx < 0 ? 'rtl' : 'ltr';
 }

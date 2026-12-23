@@ -186,3 +186,15 @@ describe('placeAlongRun', () => {
     });
   });
 });
+
+test('places items in shape order regardless of stretch endpoint order', () => {
+  for (const [start, end, first, second] of [[0, 100, 25, 35], [100, 0, 75, 65]] as const) {
+    const line = lineShape({ x: start, y: 0 }, { x: end, y: 0 });
+    for (const [from, to] of [[0.2, 0.8], [0.8, 0.2]] as const) {
+      const run = trackRun(line, from, to);
+      const places = placeAlongRun(run, [10, 10], { align: 'start', at: 0, order: 'track' });
+      expect(places[0]!.point.x).toBeCloseTo(first);
+      expect(places[1]!.point.x).toBeCloseTo(second);
+    }
+  }
+});

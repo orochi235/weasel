@@ -37,6 +37,8 @@ export interface TrackRun extends TrackShape {
   readonly flipped: boolean;
   /** True when reading order runs from `to` to `from`: against the shape's own direction where `from` is below `to`. */
   readonly reversed: boolean;
+  /** True when reading runs against the shape's direction. */
+  readonly against: boolean;
   /** The inline direction it reads in, from {@link TrackRunOptions.direction}. */
   readonly direction: 'ltr' | 'rtl';
   at(g: number, options?: TrackAtOptions): TrackPlace;
@@ -113,6 +115,7 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     to,
     flipped,
     reversed,
+    against,
     direction,
     at,
     toShape,

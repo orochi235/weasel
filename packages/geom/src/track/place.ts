@@ -6,7 +6,7 @@ import { wrapPositive } from '../angle';
 export type RunAlign = 'start' | 'center' | 'end';
 
 /** The order {@link placeAlongRun} lays items in: along the run's reading order, or from the end where the underlying
- *  shape's own direction starts. The two differ only on a run that is `reversed`. */
+ *  shape's own direction starts. The two differ only on a run that reads against the shape. */
 export type RunOrder = 'reading' | 'track';
 
 /** Where one item of a run falls: its center along the run, and how much of it lies past the run's ends. */
@@ -105,7 +105,7 @@ export interface RunPlace extends RunSpot, TrackPlace {}
 export function placeAlongRun(run: TrackRun, lengths: readonly number[], options: PlaceAlongRunOptions = {}): RunPlace[] {
   const { gap = 0, align = 'center', offset = 0, at, shift = 0, wrap = false, past = 'extend', order = 'reading' } = options;
   const { length } = run;
-  const mirror = order === 'track' && run.reversed;
+  const mirror = order === 'track' && run.against;
   const spots = runPlaces(lengths, gap, length, align, offset, at);
   const lap = wrap && run.closed && spots.length > 0 ? wrapWindow(spots[0]!, lengths[0]!, length) : null;
   return spots.map((spot, i) => {
