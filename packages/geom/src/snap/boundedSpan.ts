@@ -176,7 +176,7 @@ export function nearestInSpanOf(f: Flat, p: Vec, span: Span | undefined, limits:
 /** The point of `f` nearest `p` whose coordinates along `f.dirs` lie in
  *  `span`'s ranges: on a segment or a bounded face, where its bounds allow.
  *  A direction with no range is unbounded. With no `span`, `nearestOnFlat`. */
-export function nearestInSpan(f: Flat, p: Vec, span?: Span): Vec {
+export function nearestInSpan(f: Flat, p: Vec, span?: readonly (readonly [number, number])[]): Vec {
   if (!span) return nearestOnFlat(f, p);
   if (f.dirs.length === 1 && span[0]) return nearestOnSegment(f.at, f.dirs[0]!, p, span[0]);
   // Where the flat's own nearest point is in bounds, as it mostly is, there is nothing to search for.
