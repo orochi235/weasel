@@ -6,7 +6,8 @@
  * element also stops while that element is outside the viewport.
  *
  * A request made while suspended is held, not dropped, and re-armed when the
- * surface comes back — so a loop never needs to poll visibility itself.
+ * surface comes back — so a loop never needs to poll visibility itself. The same
+ * holds while a Suspense boundary hides the loop's component.
  */
 
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
@@ -40,6 +41,8 @@ export interface VisibleRafOptions {
    * Runs once when the loop leaves suspension, before the frame that follows
    * it. Where a loop that measures elapsed time drops the interval it spent
    * suspended — without it, an hour hidden arrives as one hour-long frame.
+   * It also runs, with no `onSuspend` before it, when a component that a Suspense
+   * boundary hid is shown again with a frame it was kept from running.
    */
   onResume?: () => void;
   /** Runs once as the loop goes into suspension, the counterpart of `onResume`: where a loop
@@ -95,6 +98,10 @@ export function useVisibleRafOnClock(
   const pendingRef = useRef(false);
   const suspendedRef = useRef(false);
   const aliveRef = useRef(false);
+  /** Whether the layout effects have been torn down: by an unmount, or by a hide that a later setup ends. */
+  const tornDownRef = useRef(false);
+  /** Whether a frame was held through a teardown, so the loop is owed an `onResume` though it never heard `onSuspend`. */
+  const heldRef = useRef(false);
   const handleRef = useRef<VisibleRaf | null>(null);
   const syncGateRef = useRef<() => void>(() => {});
   const { intersectingRef, syncObserver, syncRemoval, attach } = useRafTarget(optsRef, syncGateRef);
@@ -129,12 +136,14 @@ export function useVisibleRafOnClock(
     if (!isVisible()) {
       if (!suspendedRef.current) {
         suspendedRef.current = true;
+        heldRef.current = false;
         cancelRaf();
         optsRef.current.onSuspend?.();
       }
     } else {
-      if (suspendedRef.current) {
+      if (suspendedRef.current || heldRef.current) {
         suspendedRef.current = false;
+        heldRef.current = false;
         optsRef.current.onResume?.();
       }
     }
@@ -151,6 +160,8 @@ export function useVisibleRafOnClock(
 
   useLayoutEffect(() => {
     aliveRef.current = true;
+    if (tornDownRef.current && pendingRef.current) heldRef.current = true;
+    tornDownRef.current = false;
     syncGateRef.current = syncGate;
     const detach = attach(syncGate);
     syncGate();
@@ -159,8 +170,9 @@ export function useVisibleRafOnClock(
       listenTo(null);
       detach();
       cancelRaf();
-      pendingRef.current = false;
-      suspendedRef.current = false;
+      // The request and the suspension outlive this: a Suspense hide tears down too, and its reveal picks both up.
+      tornDownRef.current = true;
+      if (pendingRef.current) heldRef.current = true;
       syncRemoval(false);
     };
   }, [attach, cancelRaf, listenTo, syncGate, syncRemoval]);
