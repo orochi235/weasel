@@ -54,7 +54,7 @@ export function sceneTextDrafts<TData extends DefaultTextData, TLayer extends st
   return {
     draft: (id, draft) => {
       const scene = sceneRef.current;
-      if (scene.get(asNodeId(id)) === undefined) return;
+      if (scene.get(asNodeId(id)) === undefined || scene.isLocked(asNodeId(id))) return;
       if (held !== null && (held.id !== id || held.scene !== scene)) release(held.id);
       held ??= { id, scene, hold: scene.overrides.hold() };
       const opts = optsRef.current;

@@ -34,4 +34,22 @@ describe('useSceneTextEdit — scene swap', () => {
     expect(second.overrides.ids()).toEqual([]);
     expect(first.overrides.ids()).toEqual([]);
   });
+
+  it('drops an empty node from the scene it was edited in, not its namesake in the replacement', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const first = sceneWith('');
+    const second = sceneWith('');
+    const hook = renderHook(({ scene }) => useSceneTextEdit(scene, container, { dropEmpty: true }), { initialProps: { scene: first } });
+    act(() => hook.result.current.startEdit('t'));
+    const entries = second.historyEntries().length;
+    hook.rerender({ scene: second });
+    expect(hook.result.current.editingId).toBeNull();
+    expect(second.get(T)).toBeDefined();
+    expect(second.historyEntries()).toHaveLength(entries);
+    expect(first.get(T)).toBeUndefined();
+    act(() => hook.result.current.startEdit('t'));
+    act(() => hook.result.current.commitEdit());
+    expect(second.get(T)).toBeUndefined();
+  });
 });

@@ -4,9 +4,7 @@ import type { ScreenLength } from '@weasel-js/paint';
 import { timerScheduler } from '@weasel-js/ui-input';
 import { domToRuns } from './domRuns';
 import { seedDraft, type EditDraft } from './overlayDraft';
-import { holdForFaces, installSelectionStyle, openingRange } from './overlayOpen';
-import { selectOffsets } from './overlaySelection';
-import { selectionIn } from './ownDocument';
+import { holdForFaces, installSelectionStyle, moveCaret } from './overlayOpen';
 import { mountOverlayBoxes, placeOverlay, type OverlayBoxes } from './overlayPlace';
 import { applyOverlayStyle } from './overlayStyle';
 import type { TextEditClipRect, TextEditScreenPose, TextEditSelection } from './textEditTypes';
@@ -40,6 +38,8 @@ export interface EditOverlay {
   readonly draft: EditDraft;
   /** Put the overlay over the node where `frame` says it is now. */
   place(): void;
+  /** Focus the overlay and put its caret where `caret` says, scrolled into view. */
+  moveCaret(caret: number | 'all' | 'end'): void;
   /** Take the overlay and everything it installed down. */
   remove(): void;
 }
@@ -105,17 +105,15 @@ export function openEditOverlay(
   }
 
   if (!node.carried || node.carried.hadFocus) {
-    const range = openingRange(overlay, caret);
-    // Focus first, then place the caret: focusing an editable host itself
-    // moves the selection (jsdom collapses to the start; browsers vary).
-    boxes.scroller.focus();
-    const sel = selectionIn(overlay);
-    if (typeof caret === 'object' && caret.backward) selectOffsets(overlay, caret);
-    else { sel?.removeAllRanges(); sel?.addRange(range); }
+    moveCaret(overlay, caret, boxes.scroller.focus);
   }
 
   return {
     overlay, boxes, draft, place,
+    moveCaret(to) {
+      moveCaret(overlay, to, boxes.scroller.focus);
+      boxes.scroller.reveal();
+    },
     remove() {
       held = false;
       onLoad.current = null;

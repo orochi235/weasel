@@ -2414,6 +2414,7 @@
     "scenePaintedPoseOf": "function",
     "scenePickIds": "function",
     "scenePickSource": "function",
+    "scenePointQuery": "function",
     "scenePoseAdapter": "function",
     "scenePoseFrame": "function",
     "scenePoseTarget": "function",

@@ -7139,3 +7139,20 @@ Calls the lanes made without a ruling:
   is drawn in. `LensSourceRequest` and `LensSlotProps` gain a required `slotScale` for it, a breaking change; a
   `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
   (`labkit.loupe.lite~b1` D26).
+
+## Audit scour fix 1204 (2026-12-23): text on a canvas
+
+- 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and
+  focuses the overlay, keeping the draft and its undo history. With no `caret` it leaves the selection alone, rather
+  than selecting the whole text as an opening edit does (`text-tools~b1` D19).
+- 2026-12-23 (the fixer's call): a text edit ends when its node, a parent, or its layer locks or hides: a lock cancels
+  it, since a locked node takes no write, and a hide commits what was typed. Undoing a change so that the node hides
+  commits too, which drops the redo stack. Canceling on both was the alternative, and would lose typed text
+  (`text-tools~b1` D12, D21).
+- 2026-12-23 (the fixer's call): a double-click opens the text a pick finds under it: on a text's lines, past its box
+  included, inside its containers' clips. Blank space in a pickable text's box opens nothing, where the whole box did.
+  A `pickable: false` text still opens from anywhere in its box, as Stoat's labels do, but only where no text's lines
+  are under the point (`text-tools~b1` D20, D24).
+- 2026-12-23 (the fixer's call): the text editing overlay is cut by its containers' clips while typing, as the canvas
+  cuts the glyphs, so a caret can sit in text that does not show. Uncut while editing was the alternative, and showed
+  text the canvas hides. Text edited for a path effect that hides it is not cut (`text-tools~b1` D25).

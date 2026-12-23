@@ -97,8 +97,62 @@ describe('textHitAt on text sized in screen pixels', () => {
       systemLayers: [{ id: 'main' }],
       initial: [{ id: T, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 400, height: 120 }, data: px }],
     });
-    // At scale 2 each glyph is 15 wide, so x = 40 is past the end; at scale 1 it is in the i's left half.
-    expect(textHitAt(scene, READ, 40, 10, { scale: 2 })).toEqual({ id: 't', caret: 2 });
-    expect(textHitAt(scene, READ, 40, 10)).toEqual({ id: 't', caret: 1 });
+    // At scale 2 each glyph is 15 wide, so x = 28 is in the i's right half; at scale 1 it is in the H's.
+    expect(textHitAt(scene, READ, 28, 10, { scale: 2 })).toEqual({ id: 't', caret: 2 });
+    expect(textHitAt(scene, READ, 28, 10)).toEqual({ id: 't', caret: 1 });
+  });
+});
+
+describe('textHitAt among other nodes', () => {
+  const RECT = { x: 0, y: 0, width: 400, height: 120 };
+  const text = (id: string, pose: RectPose, more: object = {}) =>
+    ({ id: asNodeId(id), kind: 'mark' as const, layer: 'main' as const, pose, data: { ...TEXT, text: 'Hi' }, ...more });
+  // Two glyphs, 60 each: a text's line is 120 wide from its box's left.
+  async function sceneOf(initial: object[], layers: object[] = [{ id: 'main' }]) {
+    registerFontOutlines('bars', {}, new ArrayBuffer(4), { parser: () => BARS });
+    await loadTextOutlines(TEXT);
+    return createScene<unknown, 'main', RectPose>({ systemLayers: layers as never, initial: initial as never });
+  }
+  const at = (scene: Awaited<ReturnType<typeof sceneOf>>, x: number, y = 60) => textHitAt(scene, READ, x, y)?.id ?? null;
+
+  it("answers the text seen through the blank part of a wider text's box", async () => {
+    const scene = await sceneOf([text('low', { ...RECT, x: 200, width: 120 }), text('wide', RECT)]);
+    expect(at(scene, 50)).toBe('wide');
+    expect(at(scene, 250)).toBe('low');
+    expect(at(scene, 380)).toBeNull();
+  });
+
+  it("answers a line past its text's box", async () => {
+    const scene = await sceneOf([text('t', { ...RECT, width: 40 })]);
+    expect(textHitAt(scene, READ, 110, 60)).toEqual({ id: 't', caret: 2 });
+    const clipped = await sceneOf([text('t', { ...RECT, width: 40 }, { data: { ...TEXT, overflow: 'clip' } })]);
+    expect(at(clipped, 110)).toBeNull();
+  });
+
+  it('answers no text where an ancestor clips it, and the text under it there', async () => {
+    const clip = { id: asNodeId('g'), kind: 'group', layer: 'main', clip: 'outline', pose: { ...RECT, width: 70 }, data: null };
+    const scene = await sceneOf([text('low', RECT), clip, text('in', RECT, { parent: asNodeId('g') })]);
+    expect(at(scene, 50)).toBe('in');
+    expect(at(scene, 100)).toBe('low');
+  });
+
+  it("answers an unpickable label across its box, but not over another text's lines", async () => {
+    const scene = await sceneOf([text('low', { ...RECT, x: 200, width: 120 }), text('label', RECT, { pickable: false })]);
+    expect(at(scene, 50)).toBe('label');
+    expect(at(scene, 380)).toBe('label');
+    expect(at(scene, 250)).toBe('low');
+    expect(at(scene, 380, 200)).toBeNull();
+  });
+
+  it('answers an empty text across its box', async () => {
+    const scene = await sceneOf([text('t', RECT, { data: { ...TEXT, text: '' } })]);
+    expect(textHitAt(scene, READ, 300, 60)).toEqual({ id: 't', caret: 0 });
+  });
+
+  it('answers text on a parallax layer where the view draws it', async () => {
+    const scene = await sceneOf([text('t', RECT)], [{ id: 'main', parallax: { pan: 0 } }]);
+    const camera = { x: 1000, y: 0, scale: { x: 1, y: 1 } };
+    expect(textHitAt(scene, READ, 1100, 60, { camera })).toEqual({ id: 't', caret: 2 });
+    expect(textHitAt(scene, READ, 100, 60, { camera })).toBeNull();
   });
 });

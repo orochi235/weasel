@@ -83,6 +83,7 @@ export function placeOverlay(
   c.top = `${clip?.y ?? 0}px`;
   c.width = `${clip?.width ?? 0}px`;
   c.height = `${clip?.height ?? 0}px`;
+  c.clipPath = clip?.clipPath ?? '';
   const type = typeset(el, style, pose, tracking);
   const origin = { x: clip?.x ?? 0, y: clip?.y ?? 0 };
   if (pose.clip) placeScrolled(el, boxes.scroll, pose, pose.clip, origin, style, type, boxes.scroller);
