@@ -1,4 +1,4 @@
-import { type Path, mat3, type GlMat3, type Rect } from '@weasel-js/geom';
+import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { markerReach, widestStrokeWidth } from '@weasel-js/stroke';
 import {
@@ -198,16 +198,18 @@ export function pathBox(path: Path, stroke: Stroke | undefined, m: GlMat3): Scre
     minY = Math.min(path.y, path.y + path.height);
     maxY = Math.max(path.y, path.y + path.height);
   } else if (path.kind === 'polygon') {
-    const c = path.coords;
+    const resolved = resolveCorners(path);
+    const c = resolved.coords;
     if (c.length < 2) return EMPTY;
-    minX = maxX = c[0];
-    minY = maxY = c[1];
-    for (let i = 2; i + 1 < c.length; i += 2) {
+    const explicitStart = resolved.commands[0] === PATH_M;
+    minX = maxX = explicitStart ? c[0] : 0;
+    minY = maxY = explicitStart ? c[1] : 0;
+    for (let i = explicitStart ? 2 : 0; i + 1 < c.length; i += 2) {
       const x = c[i], y = c[i + 1];
       if (x < minX) minX = x; else if (x > maxX) maxX = x;
       if (y < minY) minY = y; else if (y > maxY) maxY = y;
     }
-    const o = path.origin;
+    const o = resolved.origin;
     if (o) {
       minX += o.x; maxX += o.x;
       minY += o.y; maxY += o.y;
