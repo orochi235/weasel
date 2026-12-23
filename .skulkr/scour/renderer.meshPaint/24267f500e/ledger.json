@@ -7,7 +7,8 @@
   "packages/renderer/src/meshPaint/index.ts",
   "packages/renderer/src/meshPaint/meshPaint.ts",
   "packages/renderer/src/meshPaint/meshShader.ts",
-  "packages/renderer/src/meshPaint/surface.ts"
+  "packages/renderer/src/meshPaint/surface.ts",
+  "packages/renderer/src/paintKindTypes.ts"
  ],
  "occasions": [
   {
@@ -65,6 +66,50 @@
    "at": "2026-12-06T00:59:59.008Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3810553,
+   "minutes": 1.7184333333333335,
+   "at": "2026-12-22T16:00:57.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3324323,
+   "minutes": 1.4009666666666667,
+   "at": "2026-12-22T16:02:23.983Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.35152890000000003,
+   "minutes": 1.4682666666666666,
+   "at": "2026-12-22T16:03:54.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.32160500000000003,
+   "minutes": 1.3203833333333332,
+   "at": "2026-12-22T16:05:19.306Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -339,7 +384,8 @@
    "severity": "low",
    "scenario": "Convert a gradient with red stops at 0 and 1 followed by a blue stop at 1. The ordinary ramp selects blue at 1, but the sole mesh band is red all the way to its right edge and the inverse stop conversion can no longer recover the blue stop.",
    "fix": [
-    "packages/renderer/src/meshPaint/bake.ts"
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/meshPaint/meshPaint.ts"
    ],
    "size": "design",
    "cause": "dropping zero-width gaps also drops endpoint color information",
@@ -347,12 +393,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    6
    ],
    "sources": {
     "codex": [
      3,
-     5
+     5,
+     6
     ]
    }
   },
@@ -500,6 +548,526 @@
      5
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "_resetPaintDrawKindsForTests leaves the programs of registered kinds in the program registry",
+   "where": "packages/renderer/src/paintKinds.ts:371 (_resetPaintDrawKindsForTests)",
+   "severity": "low",
+   "scenario": "a test registers kind `x` declaring program `p`, then calls the reset. `PROGRAMS_HELD` is cleared but `p` stays in `programSourceRegistry`. A later test registering kind `x` with different source for `p` throws `ExtensionConflictError`, because `heldByKind` no longer knows a kind holds `p`. Whether it throws depends on test order, unless every caller also resets the program registry.",
+   "size": "line",
+   "cause": "the reset drops the bookkeeping without running the releases",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D8",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A displaced loader's failed load rejects warmPaintKinds even though the live loader would load the kind",
+   "where": "packages/renderer/src/paintKinds.ts:303 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('x', L1)`; `warmPaintKinds(['x'])` starts L1's load. Before it settles, `registerPaintDrawKindLoader('x', L2)` overrides it. If L1 then resolves, the success handler sees it was displaced and chains `startLoad` onto L2, so the warm resolves once L2 lands. If L1 rejects instead, the rejection handler (`failed`) only logs and rethrows: the warm rejects, `console.error` reports a failure for a loader nothing uses any more, and L1's `started` keeps the rejection. So if L2 is later disposed and L1 uncovered, L1 is never tried again. The doc promises that a load the old loader finishes afterward is ignored, but this path decides displacement only on success.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displacement check only in the fulfilled branch",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D9",
+     "sightings": [
+      3,
+      16
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A paint-kind loader that throws synchronously escapes getPaintDrawKind on every lookup",
+   "where": "packages/renderer/src/paintKinds.ts:316 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', () => { throw new Error('x') })` (or any non-async loader that throws before returning a promise). `getPaintDrawKind('k')` calls `void startLoad(id).catch(() => {})`; `loader.load()` throws before `.then`, so the throw propagates out of `startLoad` and out of `getPaintDrawKind` into the painter/renderer, and `loader.started` is never set, so every later lookup (every frame) throws again. Should be caught as a failed load (`Promise.resolve().then(() => loader.load())`), logged once and cached like an async rejection.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "sync loader throw not wrapped in the promise",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D12",
+     "sightings": [
+      5,
+      9
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A second paint-kind loader declared after the first loader's kind has loaded is never called, contrary to its doc",
+   "where": "packages/renderer/src/paintKinds.ts:248 (registerPaintDrawKindLoader doc), :220 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup loads A and registers its draw half. Then `registerPaintDrawKindLoader('k', loadB)`. The doc says \"Declaring a second loader for an id overrides the first, whether or not the first has started or failed: the next lookup calls the new one\". But `getPaintDrawKind` finds A's entry in `KINDS` and never calls `startLoad`, and `warmPaintKinds(['k'])` skips it because `loader.has('k')` is true, so B never runs and A's draw half keeps drawing. Either the doc should say a landed first loader keeps its kind until disposed, or declaring B should drop the kind A registered.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "doc and lookup disagree on an override after a landed load",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D14",
+     "sightings": [
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "warmPaintKinds resolves without the kind registered when its loader is disposed while the load is in flight",
+   "where": "packages/renderer/src/paintKinds.ts:300 (startLoad)",
+   "severity": "low",
+   "scenario": "`warmPaintKinds(['k'])` starts loader L. Before L resolves, its disposer runs with no other loader for `'k'`. In the `then`, `LOADERS.get(id) !== loader`, `live` is undefined, and the callback returns `undefined`, so the warm promise fulfills. `warmPaintKinds` documents that it \"resolves once every kind is registered\" and rejects for a kind that is \"neither registered nor loadable\". Here `'k'` is neither, and the caller is told it is ready.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "displaced-loader branch treats \"no live loader\" as success",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D17",
+     "sightings": [
+      7,
+      8,
+      15
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "getPaintDrawKind never starts a loader whose `has` answers for its own registry when the kind's draw half is registered elsewhere",
+   "where": "packages/renderer/src/paintKinds.ts:250 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "`@weasel-js/paint-kinds` declares a loader for `'x'` with `has: (k) => KINDS.has(k)` over its own registry, and the draw half for `'x'` is registered directly with `registerPaintDrawKind`. `PaintDrawKindLoaderOptions.has` says \"a draw half registered elsewhere still loads it\", and `warmPaintKinds` does consult `loader.has`. But `getPaintDrawKind` starts a load only when `KINDS.get(id)` misses, so the first-use lookup never loads the full kind. Its paint-kinds half (its value conversion, etc.) stays absent until someone calls `warmPaintKinds`. The two paths answer \"does this kind need loading\" two different ways.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "line",
+   "cause": "lookup tests KINDS, not loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D20",
+     "sightings": [
+      11
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A paint-kind loader whose load fails while another loader displaces it is never retried after it becomes the live loader again",
+   "where": "packages/renderer/src/paintKinds.ts:296 (startLoad)",
+   "severity": "low",
+   "scenario": "`registerPaintDrawKindLoader('k', loadA)`. A lookup starts A's load. Then `registerPaintDrawKindLoader('k', loadB)` displaces A, and A's import rejects. When it succeeds while displaced, the `.then` branch clears `loader.started` so that A \"loads again should it be uncovered\". The rejection goes straight to `failed`, though: it logs `paint kind \"k\" failed to load` for a loader nobody is using, and `A.started` stays a rejected promise. Dispose B, and A is live again. Every `getPaintDrawKind('k')` and `warmPaintKinds(['k'])` gets that rejected promise back, so the kind never draws, although A was never asked to load while it was live. A `warmPaintKinds` started before the displacement also rejects, even though B (the live loader) loads fine. The success path and the failure path answer the displaced case two different ways.",
+   "size": "function",
+   "cause": "displaced check only on the fulfilled branch",
+   "confidence": "sure",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D22",
+     "sightings": [
+      13,
+      15
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "getPaintDrawKind starts a loader's load even when that loader's own `has` reports the kind is not needed",
+   "where": "packages/renderer/src/paintKinds.ts:228 (getPaintDrawKind)",
+   "severity": "low",
+   "scenario": "A package registers a loader with a custom `register`/`has` pair, which fills its own registry. `has('k')` returns true, but no draw half is in `KINDS`. Every lookup sees `!entry && LOADERS.has(id)` and calls `startLoad`, which runs `loader.load()`, importing the chunk. Only after that does it notice `loader.has(id)` and register nothing. `warmPaintKinds` asks the same question through `loader.has(id)` and skips the load. So whether the kind \"has landed\" gets two different answers on the two paths, and the loader runs although its docs say \"Whether the kind has landed, so needs no load\".",
+   "size": "line",
+   "cause": "lookup tests KINDS instead of loader.has",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.paints",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D23",
+     "sightings": [
+      16
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "renderer.paints",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Edge handles weld controls that belong to different curves",
+   "where": "packages/renderer/src/meshPaint/handles.ts:97 (meshHandles)",
+   "severity": "medium",
+   "scenario": "Two patches have the same edge endpoints and the same control next to one endpoint, but the other control differs so their edges bow differently. The common control becomes one handle and dragging it also changes the other curve. Controls should be shared only when both patches carry the same cubic edge.",
+   "fix": [
+    "packages/renderer/src/meshPaint/handles.ts"
+   ],
+   "size": "function",
+   "cause": "edge comparison omits the opposite control",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Dragging a tolerance-welded corner can pull apart its seam controls",
+   "where": "packages/renderer/src/meshPaint/handles.ts:146 (moveMeshHandle)",
+   "severity": "low",
+   "scenario": "Two patches have seam corners separated horizontally by half the handle tolerance and store identical seam controls. Dragging the welded corner snaps both copies to the same destination, but each copy carries its adjoining control by a different horizontal delta. The shared controls become distinct, so the seam curves diverge instead of staying joined.",
+   "fix": [
+    "packages/renderer/src/meshPaint/handles.ts"
+   ],
+   "size": "function",
+   "cause": "independent translation of shared controls",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Moving a retained corner handle can throw after a patch is removed",
+   "where": "packages/renderer/src/meshPaint/handles.ts:145 (moveMeshHandle)",
+   "severity": "medium",
+   "scenario": "A caller retains a corner handle from the second patch, then replaces the mesh with a one-patch version while an edit is open. Passing that handle and the current mesh throws on the missing patch, even though meshHandlePoints handles absent patches and moving a control with the same missing patch simply skips it.",
+   "fix": [
+    "packages/renderer/src/meshPaint/handles.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked references into the current topology",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Meshes converted from gradients ignore the requested interpolation space",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:170 (meshFromStops)",
+   "severity": "medium",
+   "scenario": "A caller uses the exported meshFromStops with an ordinary red-to-blue stop list and 'oklab', then draws the returned mesh. Its interpolate field is absent, so ensureBake blends in RGB and the midpoint differs from the source ramp. The returned mesh should carry the requested space.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "line",
+   "cause": "interpolation option dropped from the returned paint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Mesh-to-stop conversion reverses a hard break on backward patch edges",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:197 (meshStops)",
+   "severity": "medium",
+   "scenario": "Two neighboring rectangular patches walk their top edges right to left. The left patch is solid red and the right patch is solid blue. At the shared x, the blue patch contributes corner 1 and the red patch contributes corner 0. The tie sort places blue before red, so converting to a ramp blends toward blue on the left and starts from red on the right instead of preserving a red-to-blue break.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "function",
+   "cause": "boundary-walk index used as horizontal side",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A group color matrix gives the gaps between mesh patches a fill",
+   "where": "packages/renderer/src/meshPaint/meshShader.ts:56 (MESH_FRAG_SRC)",
+   "severity": "medium",
+   "scenario": "A shape has a mesh fill with two disjoint opaque patches. A group color matrix with positive alpha bias makes the empty gap between the patches visible, because its transparent bake texels go through the matrix as straight transparent black. The same uncovered shape outside the bake rectangle stays transparent. The mesh should cover the patches in both cases. The WGSL draw has the same behavior.",
+   "fix": [
+    "packages/renderer/src/meshPaint/bake.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/meshPaint.ts",
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "design",
+   "cause": "bake stores color alpha without separate patch coverage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A patch assembled before its controls are present passes the evaluation API's type check",
+   "where": "packages/renderer/src/meshPaint/surface.ts:30 (MeshPatch)",
+   "severity": "low",
+   "scenario": "A consumer builds a patch from its four corner positions and four colors, intending to generate edge controls in a later editing step. The incomplete object already satisfies MeshPatch, so it can reach evalPatch or patchBounds, where required boundary points are undefined and evaluation throws. The patch type should require the Coons or tensor control net, with incomplete data validated before evaluation.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded point array used for fixed-size control nets",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A paint kind with only one units converter typechecks but fails during registration",
+   "where": "packages/renderer/src/paintKindTypes.ts:100 (PaintDrawKind)",
+   "severity": "low",
+   "scenario": "A consumer implementing bounds-relative custom paint supplies toLocalUnits and omits toBoundsUnits. The public type accepts the declaration, but registerPaintDrawKind throws at runtime for that exact combination. The declared type should require both callbacks together, matching registration.",
+   "fix": [
+    "packages/renderer/src/paintKindTypes.ts",
+    "packages/paint-kinds/src/paintKindEntry.ts",
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "paired callbacks declared independently optional",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The mesh type guard narrows a checked Paint to never",
+   "where": "packages/renderer/src/meshPaint/meshPaint.ts:51 (isMeshGradientPaint)",
+   "severity": "medium",
+   "scenario": "Check a renderer Paint with isMeshGradientPaint and then access paint.patches in the true branch. TypeScript reduces Paint & MeshGradientPaint to never because the closed Paint discriminant has no mesh-gradient member. An ordinary consumer cannot use the narrowed fields and has to cast through unknown, as SceneGradientHandles already does after converting frames.",
+   "fix": [
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "design",
+   "cause": "predicate intersects incompatible discriminants",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Coincident tensor interior controls are welded into one draggable handle, so they cannot be moved independently",
+   "where": "packages/renderer/src/meshPaint/handles.ts:97 (meshHandles)",
+   "severity": "medium",
+   "scenario": "Overlay two tensor patches with different boundaries and an interior control at the same point. This is valid layered mesh geometry. The editor lists one handle for the two interior controls and dragging it reshapes both surfaces, although an interior control belongs only to its own patch and cannot form a seam.",
+   "size": "line",
+   "cause": "coincidence-based seam merging includes interior controls",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -518,8 +1086,28 @@
     "at": "2026-11-26T05:22:02.073Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 5384
  },
  "lines": 912,
- "firstArea": "renderer.part1_6"
+ "firstArea": "renderer.part1_6",
+ "reviewAt": "23de64dd1aba1931c14c81da60527fef2cd92f06",
+ "fixMoves": [
+  {
+   "run": 382,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "a9d7be3d1fc31529b449c89eca86cad7522825c7",
+   "to": "23de64dd1aba1931c14c81da60527fef2cd92f06",
+   "kept": 0.985,
+   "gained": 1
+  }
+ ]
 }

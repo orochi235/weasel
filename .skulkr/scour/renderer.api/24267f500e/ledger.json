@@ -73,6 +73,61 @@
    "at": "2026-12-20T04:49:52.982Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4271774,
+   "minutes": 1.8438166666666667,
+   "at": "2026-12-22T16:22:32.287Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4814039,
+   "minutes": 2.3448333333333333,
+   "at": "2026-12-22T16:24:56.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3469976,
+   "minutes": 1.2311166666666666,
+   "at": "2026-12-22T16:26:12.745Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.40734990000000004,
+   "minutes": 1.5825333333333333,
+   "at": "2026-12-22T16:27:50.498Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4187216,
+   "minutes": 1.6213166666666667,
+   "at": "2026-12-22T16:29:30.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -289,14 +344,16 @@
     2,
     3,
     5,
-    6
+    6,
+    9
    ],
    "sources": {
     "codex": [
      2,
      3,
      5,
-     6
+     6,
+     9
     ]
    }
   },
@@ -509,6 +566,239 @@
      6
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Program readiness ignores custom shaders that are still compiling",
+   "where": "packages/renderer/src/WeaselRenderer.ts:358 (programsReady)",
+   "severity": "medium",
+   "scenario": "After the built-in programs finish, register a WGSL shader on the renderer, then poll programsReady before drawing with it. This reports true while the new shader is compiling because ContextResources checks only its own programs. The same happens for an in-flight replacement held by CustomPrograms.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "function",
+   "cause": "readiness omits the custom program registry and pending replacements",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Changing a pixel tolerance in place leaves retained paths drawn at the old tolerance",
+   "where": "packages/renderer/src/WeaselRenderer.ts:220 (render)",
+   "severity": "medium",
+   "scenario": "Render an unchanged retained group containing curves with a tolerance object such as { px: 4 }. Change its px field to 0.25 and pass it to setFlattenTolerance again, as when updating a quality control. A normal path draw reads the new numeric tolerance, but the retained surface can still reuse its old faceted curves because sameStamp compares the same object reference.",
+   "size": "line",
+   "cause": "mutable tolerance object used as a cache stamp",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "registerProgram documents synchronous compile errors that WebGPU only reports later",
+   "where": "packages/renderer/src/WeaselRenderer.ts:140 (registerProgram)",
+   "severity": "medium",
+   "scenario": "Pass the handle for a WGSL program with a shader-body type error to registerProgram inside try/catch, following its public method comment. The WebGPU branch installs the program before compilation info resolves. The catch around registration does not receive the compile failure, which the backend can only report later.",
+   "size": "line",
+   "cause": "WebGL compile timing documented for a backend-independent method",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Shader command docs promise group color processing for WGSL modules that bypass it",
+   "where": "packages/renderer/src/DrawCommand.ts:312 (ShaderDrawCommand)",
+   "severity": "low",
+   "scenario": "Register a complete WGSL module with its own vertex and fragment entry points and a fragment returning opaque red. Draw its command in a plain group with alpha 0.5. The module is passed through unchanged, so its fragment output stays opaque unless the module implements the kit color operation itself. The command documentation promises that enclosing alpha and color matrix apply to whatever the shader writes.",
+   "size": "line",
+   "cause": "custom shader documentation omits the full-module WGSL contract",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The group composite documentation omits source-out from the operators that erase uncovered pixels",
+   "where": "packages/renderer/src/DrawCommand.ts:92 (GroupDrawCommand.composite)",
+   "severity": "low",
+   "scenario": "A layer uses `source-out` to place a small shape over a partially transparent backdrop. The documented list of operators that erase the surroundings omits this operator. Its destination factor is zero, and `effectsWindow` uses `leavesUncovered` to composite over the entire enclosing window. The API should tell callers that source-out erases the surroundings too.",
+   "size": "line",
+   "cause": "incomplete operator list",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Alternating paint and picking evicts each frame's effect buffers",
+   "where": "packages/renderer/src/WeaselRenderer.ts:297 (idFrame)",
+   "severity": "low",
+   "scenario": "An interactive canvas paints a blurred group each animation frame and asks for a pixel's id after each paint. The color frame uses color-only effect targets, and the id frame uses targets with id attachments. Both call `reclaim` on the same pool, which clears all used flags and deletes targets with flags still clear. Each pass therefore deletes the other pass's targets before their next use, forcing repeated render-target allocations even at a fixed size.",
+   "size": "function",
+   "cause": "shared pool aging across different frame kinds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Packed full-image sprites skip the mipmaps that equivalent image commands use",
+   "where": "packages/renderer/src/DrawCommand.ts:272 (SpritesDrawCommand)",
+   "severity": "medium",
+   "scenario": "With default image minification, draw an entire 512 × 512 checkerboard bitmap into a 64 × 64 quad. ImageDrawCommand generates and samples mipmaps, but packing the same source and destination into SpritesDrawCommand forces the no-mipmap sampler and can alias. The command promises the same picture as a run of image commands, while the renderer options explicitly specify the sprites exception.",
+   "size": "line",
+   "cause": "sprite equivalence documentation omits minification exception",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An ID query starts a canvas presentation pass on WebGPU",
+   "where": "packages/renderer/src/WeaselRenderer.ts:308 (idFrame)",
+   "severity": "low",
+   "scenario": "On a fresh WebGPU renderer, call renderIdsAsync before the first color render, or after a resize before redrawing. The finally block opens a canvas pass, which allocates new canvas color attachments and copies their pixels to the presentation texture. The ID-only call should leave the canvas alone and should not establish a color frame for readPixels.",
+   "size": "line",
+   "cause": "WebGL framebuffer rebinding performed through a WebGPU presentation pass",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Disposing the final WebGL renderer leaves a canvas restore listener attached",
+   "where": "packages/renderer/src/WeaselRenderer.ts:187 (dispose)",
+   "severity": "low",
+   "scenario": "Construct a renderer around a caller-owned canvas and context, then dispose it while the host keeps using the canvas. Its own context-loss watch detaches, but WebGLDevice's anonymous webglcontextrestored callback stays registered after its last renderer releases it and still refreshes extension state on restore. The dispose contract promises to detach context-loss listeners. The device is shared, so cleanup must happen at the last release and restore watching must resume on the next acquire.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "design",
+   "cause": "shared listener has no release lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Packed sprite documentation gives the wrong source origin for a mirrored cell",
+   "where": "packages/renderer/src/DrawCommand.ts:291 (SpritesDrawCommand)",
+   "severity": "medium",
+   "scenario": "Convert an atlas cell at x=16 with width=8 from an ImageDrawCommand with flipX to a packed sprite. Keeping the documented source origin and setting sw=-8 samples from x=16 back to x=8, the neighboring cell. drawSprites uses sx and sx+sw as endpoints, so the equivalent mirrored sprite must start at x=24. The same applies to sy and sh.",
+   "size": "line",
+   "cause": "signed extent origin undocumented",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rectangular ID reads on a collapsed renderer return NaN coordinates",
+   "where": "packages/renderer/src/WeaselRenderer.ts:293 (idFrame)",
+   "severity": "low",
+   "scenario": "Resize the canvas to zero CSS width while its container is collapsed, then call renderIdsAsync with the zero-size rect used for a point pick. The horizontal scale is 0/0. idReadRect propagates NaN into x and width, and Uint32Array coerces the resulting length to zero. The result should describe an empty drawing with finite coordinates and dimensions.",
+   "size": "line",
+   "cause": "scale divides by collapsed CSS dimension",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -531,13 +821,20 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "2ef2346663e8e5fe69bca0eed554a032a7335823",
  "fixMoves": [
   {
    "run": 710,
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
+   "changed": true
+  },
+  {
+   "run": 808,
+   "after": 6,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
    "changed": true
   }
  ],
@@ -547,7 +844,24 @@
    "from": "432cf0d9dc8c2c45aacdae253dfd5b6b77833d0d",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.989
+  },
+  {
+   "after": 6,
+   "from": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
+   "to": "2ef2346663e8e5fe69bca0eed554a032a7335823",
+   "kept": 1
   }
  ],
- "lines": 921
+ "lines": 921,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
+   "to": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
+   "changed": false
+  }
+ ]
 }
