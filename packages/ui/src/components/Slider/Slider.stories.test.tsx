@@ -1,6 +1,7 @@
 import { Profiler, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { stubRect } from './testing/stubRect';
 
 // The Playground writes its thumb count back through `useArgs`; a host component stands in for forge.
 let updateArgs: (patch: { thumbCount: number }) => void = () => {};
@@ -94,6 +95,44 @@ describe('Slider Playground story, its constraint switched', () => {
     fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
     rerender(<PlaygroundHost constraint="ordered" />);
     expect(screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')))).toEqual([0.5, 1, 1]);
+  });
+});
+
+describe('Slider Playground story, a thumb held or focused while its list changes', () => {
+  /** Presses the thumb at `index` on a 100 px rail, and answers a move of the pointer to a fraction of it. */
+  const press = (index: number) => {
+    const thumb = screen.getAllByRole('slider')[index]!;
+    stubRect(thumb.parentElement!, { left: 0, width: 100, right: 100 });
+    fireEvent.pointerDown(thumb, { clientX: values()[index]! * 100, clientY: 12, pointerId: 1, button: 0 });
+    return (to: number) => fireEvent.pointerMove(document, { clientX: to * 100, clientY: 12, pointerId: 1 });
+  };
+
+  it('keeps moving the held thumb after one is added before it', () => {
+    render(<PlaygroundHost />);
+    const moveTo = press(2);
+    moveTo(0.9);
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    moveTo(0.8);
+    expect(values()).toEqual([0, 0.25, 0.5, 0.8]);
+  });
+
+  it('keeps moving the held thumb after a switch to ordered moves it in the list', () => {
+    const { rerender } = render(<PlaygroundHost constraint="free" />);
+    fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
+    const moveTo = press(0);
+    moveTo(0.7);
+    rerender(<PlaygroundHost constraint="ordered" />);
+    expect(values()).toEqual([0.5, 0.7, 1]);
+    moveTo(0.8);
+    expect(values()).toEqual([0.5, 0.8, 1]);
+  });
+
+  it('keeps focus on the same thumb when one is added before it', () => {
+    render(<PlaygroundHost />);
+    screen.getAllByRole('slider')[1]!.focus();
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    expect(values()).toEqual([0, 0.25, 0.5, 1]);
+    expect(document.activeElement).toBe(screen.getAllByRole('slider')[2]);
   });
 });
 

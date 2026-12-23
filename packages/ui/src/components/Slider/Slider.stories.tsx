@@ -82,9 +82,13 @@ function keptTo(thumbs: Thumb[], { min, max, constraint, endless }: SliderContro
   return sameList(next, thumbs) ? thumbs : next;
 }
 
+let identified = 0;
+/** `thumb` with an id no other has had, so a drag and focus stay on it as the list around it changes. */
+const withId = (thumb: Thumb): Thumb => ({ ...thumb, id: `thumb-${++identified}` });
+
 /** A story's thumbs, kept to its controls as they are edited. */
 function useThumbs(initial: () => Thumb[], controls: SliderControls) {
-  const [thumbs, setThumbs] = useState<Thumb[]>(initial);
+  const [thumbs, setThumbs] = useState<Thumb[]>(() => initial().map(withId));
   const next = keptTo(thumbs, controls);
   if (next !== thumbs) setThumbs(next);
   return [next, setThumbs] as const;
@@ -393,7 +397,7 @@ function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number
   const value = (edges[at]! + edges[at + 1]!) / 2;
   const before = thumbs.findIndex((t) => t.value > value);
   const i = before < 0 ? thumbs.length : before;
-  return [...thumbs.slice(0, i), { value }, ...thumbs.slice(i)];
+  return [...thumbs.slice(0, i), withId({ value }), ...thumbs.slice(i)];
 }
 
 /** `count` of `thumbs`, added in the widest gaps or removed from the end, so dragging during a count change doesn't yank a
