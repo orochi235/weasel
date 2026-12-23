@@ -1,15 +1,16 @@
 /** What travels between the extension's parts, beyond core's own protocol messages. */
 import {
-  DEVTOOLS_ENVELOPE, isDevtoolsEnvelope, type DevtoolsEnvelope, type PageMessage, type PanelMessage,
+  DEVTOOLS_ENVELOPE, isDevtoolsEnvelope, type DevtoolsEnvelope, type PanelMessage, type ReceivedDevtoolsEnvelope,
 } from '@weasel-js/devtools/protocol';
 
 /** Whether a posted message's `data` is devtools traffic sent by `side`. */
-export function envelopeFrom(data: unknown, side: DevtoolsEnvelope['side']): data is DevtoolsEnvelope {
-  return isDevtoolsEnvelope(data) && data.side === side && typeof data.message === 'object' && data.message !== null;
+export function envelopeFrom(data: unknown, side: DevtoolsEnvelope['side']): data is ReceivedDevtoolsEnvelope {
+  return isDevtoolsEnvelope(data) && data.side === side;
 }
 
-export function wrap(side: DevtoolsEnvelope['side'], message: PageMessage | PanelMessage): DevtoolsEnvelope {
-  return { source: DEVTOOLS_ENVELOPE, side, message };
+/** `message` as a panel posts it to the page. */
+export function wrap(message: PanelMessage): DevtoolsEnvelope {
+  return { source: DEVTOOLS_ENVELOPE, side: 'panel', message };
 }
 
 /** The first message a panel port sends: which tab it inspects. */

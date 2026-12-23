@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { createScene, type NodeId } from '@weasel-js/core';
 import type { DevtoolsArea } from './protocol';
@@ -34,5 +34,54 @@ describe('a devtools root following its scene', () => {
     scene.remove(a as NodeId);
     expect(heard.filter((x) => x === 'scene')).toHaveLength(2);
     expect(scene.getSelection()).toEqual([]);
+  });
+});
+
+describe('a devtools root attaching to its source', () => {
+  /** A source that counts who listens to it, and runs `publish` as each subscription to its own changes is made. */
+  function counted(publish: (listener: (area: DevtoolsArea) => void) => void) {
+    let held = 0;
+    const hold = () => { held++; return () => { held--; }; };
+    const ring = { subscribe: hold };
+    const source = {
+      scene: () => null, trace: ring, coords: ring, history: ring,
+      subscribe: (listener: (area: DevtoolsArea) => void) => {
+        publish(listener);
+        return hold();
+      },
+    } as unknown as DevtoolsRootSource;
+    return { root: createDevtoolsRoot(source), held: () => held };
+  }
+
+  it('attaches once when a source that publishes as it is heard brings in another listener', () => {
+    const { root, held } = counted((listener) => listener('view'));
+    const offs: (() => void)[] = [];
+    const inner = vi.fn();
+    offs.push(root.subscribe(() => {
+      if (offs.length > 0) return;
+      root.subscribe(() => {})();
+      offs.push(root.subscribe(inner));
+    }));
+    expect(offs).toHaveLength(2);
+    expect(held()).toBe(4);
+    root.notify('view');
+    expect(inner).toHaveBeenCalledTimes(1);
+    for (const off of offs) off();
+    expect(held()).toBe(0);
+  });
+
+  it('holds nothing when a subscription throws, and attaches for the next listener', () => {
+    let broken = true;
+    const { root, held } = counted(() => { if (broken) throw new Error('not ready'); });
+    const refused = vi.fn();
+    expect(() => root.subscribe(refused)).toThrow('not ready');
+    expect(held()).toBe(0);
+    broken = false;
+    const off = root.subscribe(() => {});
+    expect(held()).toBe(4);
+    root.notify('view');
+    expect(refused).not.toHaveBeenCalled();
+    off();
+    expect(held()).toBe(0);
   });
 });

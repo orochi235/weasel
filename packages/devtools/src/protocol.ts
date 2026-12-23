@@ -9,7 +9,7 @@
 export { DEVTOOLS_PROTOCOL } from './page/protocol';
 export { isPageMessage, isPanelMessage } from './page/messageShape';
 export type {
-  DevtoolsActionEntry, DevtoolsArea, DevtoolsBinding, DevtoolsDepEntry, DevtoolsHistoryOp, DevtoolsHistoryRecord,
+  DevtoolsActionEntry, DevtoolsActionVariant, DevtoolsArea, DevtoolsBinding, DevtoolsDepEntry, DevtoolsHistoryOp, DevtoolsHistoryRecord,
   DevtoolsHistorySlice, DevtoolsNodeDetail, DevtoolsNodeSummary, DevtoolsOverlays, DevtoolsRegistry, DevtoolsRequest,
   DevtoolsResult, DevtoolsRootInfo, DevtoolsRootState, DevtoolsToolEntry, DevtoolsTraceSlice, PageMessage,
   PanelMessage,
@@ -18,6 +18,8 @@ export {
   DEVTOOLS_ENVELOPE, createInPageTransports, createWindowPageTransport, createWindowPanelTransport,
   isDevtoolsEnvelope,
 } from './page/transport';
-export type { DevtoolsEnvelope, DevtoolsTransport, PageTransport, PanelTransport } from './page/transport';
+export type {
+  DevtoolsEnvelope, DevtoolsTransport, PageTransport, PanelTransport, ReceivedDevtoolsEnvelope,
+} from './page/transport';
 export { escapeKey, serialize, serializedNumber, unescapeKey } from './page/serialize';
 export type { SerializeLimits, SerializedTag, SerializedValue } from './page/serialize';

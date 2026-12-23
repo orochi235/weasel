@@ -127,7 +127,7 @@ export interface DevtoolsToolEntry {
   icon: string | null;
   group: string | null;
   shortcut: string | null;
-  /** The key that holds it engaged while pressed. */
+  /** Every key that holds it engaged while pressed, joined with ` / `. */
   hotkey: string | null;
   hidden: boolean;
   cursor: SerializedValue;
@@ -138,6 +138,18 @@ export interface DevtoolsToolEntry {
   /** Names of the deps it registers. */
   deps: string[];
   hasOverlay: boolean;
+}
+
+/** One of the ways an action runs, as a menu or a palette lists it. */
+export interface DevtoolsActionVariant {
+  key: string;
+  label: string;
+  icon: string | null;
+  params: SerializedValue;
+  /** `true`, or the reason it is disabled, asked with `params`. Absent from a page that asked the action alone. */
+  enabled?: true | string;
+  /** Whether it reads as pressed, asked with `params`; null for an action with no pressed state. Absent as `enabled` is. */
+  active?: boolean | null;
 }
 
 /** A registered action. `enabled` and `active` are asked when the registry is read. */
@@ -152,10 +164,10 @@ export interface DevtoolsActionEntry {
   scope: 'hotkey' | 'ambient';
   invoker: 'immediate' | 'ongoing' | null;
   requires: string[];
-  variants: { key: string; label: string; icon: string | null; params: SerializedValue }[];
-  /** `true`, or the reason it is disabled. */
+  variants: DevtoolsActionVariant[];
+  /** `true`, or the reason it is disabled, asked with no params: a variant may answer differently. */
   enabled: true | string;
-  /** Null for an action with no pressed state. */
+  /** Asked with no params, as `enabled` is. Null for an action with no pressed state. */
   active: boolean | null;
   hasPreview: boolean;
   /** The eligibility rule, or null for always eligible. */

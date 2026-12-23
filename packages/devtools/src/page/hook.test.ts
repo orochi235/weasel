@@ -80,7 +80,7 @@ describe('the devtools hook', () => {
     await vi.waitFor(() => expect(a.state().status).toBe('connected'));
     const foreign = createWindowPanelTransport();
     const heard: PageMessage[] = [];
-    const stop = foreign.onMessage((m) => heard.push(m));
+    const stop = foreign.onMessage((m) => heard.push(m as PageMessage));
     foreign.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL + 1, session: 'foreign' });
     await vi.waitFor(() => expect(heard).toEqual([expect.objectContaining({ type: 'error', session: 'foreign', message: expect.stringMatching(/protocol mismatch/) })]));
     await expect(a.request(r.id, { type: 'get-state' })).resolves.toMatchObject({ activeTool: null });
@@ -94,7 +94,7 @@ describe('the devtools hook', () => {
     const off = hook.register(root());
     const panel = createWindowPanelTransport();
     const heard: PageMessage[] = [];
-    const stop = panel.onMessage((m) => heard.push(m));
+    const stop = panel.onMessage((m) => heard.push(m as PageMessage));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
@@ -111,7 +111,7 @@ describe('the devtools hook', () => {
     const off = hook.register(root());
     const panel = createWindowPanelTransport();
     const heard: PageMessage[] = [];
-    const stop = panel.onMessage((m) => heard.push(m));
+    const stop = panel.onMessage((m) => heard.push(m as PageMessage));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
@@ -128,7 +128,7 @@ describe('the devtools hook', () => {
     const off = hook.register(root());
     const panel = createWindowPanelTransport();
     const heard: PageMessage[] = [];
-    const stop = panel.onMessage((m) => heard.push(m));
+    const stop = panel.onMessage((m) => heard.push(m as PageMessage));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL + 1 });
@@ -148,7 +148,7 @@ describe('the devtools hook', () => {
     const off = hook.register(r);
     const panel = createWindowPanelTransport();
     const heard: PageMessage[] = [];
-    const stop = panel.onMessage((m) => heard.push(m));
+    const stop = panel.onMessage((m) => heard.push(m as PageMessage));
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL, session: 's' });
     panel.send({ type: 'highlight', protocol: DEVTOOLS_PROTOCOL, session: 's', requestId: 1, rootId: r.id, ids: ['a'] });
     await vi.waitFor(() => expect(heard).toHaveLength(2));
@@ -266,7 +266,7 @@ describe('the devtools hook', () => {
     const off = hook.register(root());
     const panel = createWindowPanelTransport();
     const sup = new Promise<PageMessage>((resolve) => {
-      const stop = panel.onMessage((m) => { stop(); resolve(m); });
+      const stop = panel.onMessage((m) => { stop(); resolve(m as PageMessage); });
     });
     panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
     expect(await sup).toMatchObject({ type: 'sup', roots: [{ label: 'c' }] });
@@ -282,7 +282,7 @@ describe('the devtools hook', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     const heard: PageMessage[] = [];
-    const stop = createWindowPanelTransport().onMessage((m) => heard.push(m));
+    const stop = createWindowPanelTransport().onMessage((m) => heard.push(m as PageMessage));
     const fromFrame = (message: unknown) => window.dispatchEvent(new MessageEvent('message', {
       data: { source: 'weasel-devtools', side: 'panel', message }, source: frame.contentWindow,
     }));

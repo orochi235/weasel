@@ -1,6 +1,7 @@
 /** A session's change notices: the roots it follows, and what changed in each since the last flush. */
 import { DEVTOOLS_PROTOCOL, type DevtoolsArea, type PageMessage } from './protocol';
 import type { DevtoolsRoot } from './root';
+import { runAll } from './teardown';
 
 /** Run `flush` once, soon. The hook's default waits for the next animation frame. */
 export type DevtoolsSchedule = (flush: () => void) => void;
@@ -8,6 +9,7 @@ export type DevtoolsSchedule = (flush: () => void) => void;
 export interface Notices {
   /** Trace this root and report its changes, until {@link Notices.unfollow}. */
   follow(root: DevtoolsRoot): void;
+  /** Never throws: what the root throws while letting go is reported. */
   unfollow(rootId: string): void;
   /** The roots followed now. */
   ids(): string[];
@@ -18,7 +20,8 @@ export function createNotices(
   schedule: DevtoolsSchedule,
   send: (m: PageMessage) => void,
 ): Notices {
-  const following = new Map<string, () => void>();
+  /** What lets go of each followed root, every step of it its own. */
+  const following = new Map<string, readonly (() => void)[]>();
   /** Each followed root's info as last announced: a canvas's label or dimension can change after it registers. */
   const announced = new Map<string, string>();
   const infoKey = (root: DevtoolsRoot): string => {
@@ -70,13 +73,14 @@ export function createNotices(
       const releaseHistory = root.source.history?.watch();
       const off = root.subscribe((area) => queue(root.id, area));
       const offInfo = root.subscribeInfo(() => queue(root.id));
-      following.set(root.id, () => { releaseTrace(); releaseCoords(); releaseHistory?.(); off(); offInfo(); });
+      following.set(root.id, [releaseTrace, releaseCoords, ...(releaseHistory ? [releaseHistory] : []), off, offInfo]);
     },
     unfollow(rootId) {
-      following.get(rootId)?.();
+      const releases = following.get(rootId) ?? [];
       following.delete(rootId);
       pending.delete(rootId);
       announced.delete(rootId);
+      runAll(releases);
     },
     ids: () => [...following.keys()],
   };

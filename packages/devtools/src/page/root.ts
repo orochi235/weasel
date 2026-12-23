@@ -101,18 +101,23 @@ export function createDevtoolsRoot(source: DevtoolsRootSource): DevtoolsRoot {
     });
   };
   const attach = (): void => {
-    const offs = [
-      source.trace.subscribe(() => notify('trace')),
-      source.coords.subscribe(() => notify('trace')),
-      source.history?.subscribe(() => notify('history')),
-      source.subscribe?.(notify),
-    ];
-    detach = () => {
-      for (const off of offs) off?.();
+    const offs: ((() => void) | undefined)[] = [];
+    // Set before any source code runs: a source that publishes as it is subscribed to can bring in another listener.
+    const release = detach = () => {
       detach = null;
+      for (const off of offs) off?.();
       followScene();
     };
-    followScene();
+    try {
+      offs.push(source.trace.subscribe(() => notify('trace')));
+      offs.push(source.coords.subscribe(() => notify('trace')));
+      offs.push(source.history?.subscribe(() => notify('history')));
+      offs.push(source.subscribe?.(notify));
+      followScene();
+    } catch (error) {
+      release();
+      throw error;
+    }
   };
 
   return {
@@ -125,7 +130,14 @@ export function createDevtoolsRoot(source: DevtoolsRootSource): DevtoolsRoot {
     subscribeInfo: (listener) => source.subscribeInfo?.(listener) ?? (() => {}),
     subscribe(listener) {
       const off = listeners.subscribe(listener);
-      if (!detach) attach();
+      if (!detach) {
+        try {
+          attach();
+        } catch (error) {
+          off();
+          throw error;
+        }
+      }
       return () => {
         off();
         if (listeners.size === 0) detach?.();

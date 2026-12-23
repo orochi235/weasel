@@ -4,7 +4,7 @@
  * opens another and says `yo` again, so the page starts a fresh session. A
  * transport another panel replaced goes for good.
  */
-import { DEVTOOLS_PROTOCOL, isPageMessage, type PageMessage, type PanelMessage, type PanelTransport } from '@weasel-js/devtools/protocol';
+import { DEVTOOLS_PROTOCOL, isPageMessage, type DevtoolsTransport, type PageMessage, type PanelMessage } from '@weasel-js/devtools/protocol';
 import { after, createEmitter } from '@weasel-js/registry';
 import type { PortLike } from '../browserApi';
 import { PORT_PANEL, isReplaced, type PanelHello } from '../envelope';
@@ -13,7 +13,7 @@ import { PORT_PANEL, isReplaced, type PanelHello } from '../envelope';
 export const RETRY_MS = 250;
 export const RETRY_MAX_MS = 30_000;
 
-export interface PortTransport extends PanelTransport {
+export interface PortTransport extends DevtoolsTransport<PanelMessage, PageMessage> {
   /** Disconnect for good. */
   close(): void;
 }

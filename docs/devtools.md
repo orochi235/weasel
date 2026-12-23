@@ -120,8 +120,8 @@ for older panels.
 Values a panel did not author — node data, poses, probes, trace records — pass through `serialize`.
 What JSON cannot say arrives as an object tagged with `$type`: functions `{ $type: 'function', name }`,
 typed arrays `{ $type, length }`, maps and sets `{ $type, size, entries }`, cycles `{ $type: 'cycle' }`.
-A plain object's own keys starting with `$` get one more `$`, and depth, length and string size are
-capped.
+A plain object's own keys starting with `$` get one more `$`, and its enumerable symbol keys arrive under
+`$symbols` as `[symbol, value]` pairs. Depth, length and string size are capped, keys and names included.
 
 ## Traces
 
@@ -138,8 +138,8 @@ contributions or `routing` change.
 
 | Field | Each item |
 |---|---|
-| `tools` | every entry the dispatcher assembles bindings from: `slot` is `tool` (switchable), `ambient` (always on) or `contribution` (brought by a `features` preset); label, icon name, group, shortcut, hotkey, hidden, cursor, eligibility, `bindings`, the ids of the actions it brings, the names of the deps it registers, whether it draws an overlay |
-| `actions` | id, label, icon name, group, tags, shortcut, `scope` (`hotkey` or `ambient`), invoker timing, `requires`, variants, `enabled` (`true` or the reason), `active` (null for no pressed state), whether it has a preview, its eligibility rule, and the bindings its `defaultBinding` declares |
+| `tools` | every entry the dispatcher assembles bindings from: `slot` is `tool` (switchable), `ambient` (always on) or `contribution` (brought by a `features` preset); label, icon name, group, shortcut, hotkey, hidden, cursor, eligibility, `bindings`, the ids of the actions it brings, the names of the deps it registers, whether it draws an overlay. An id held in several slots is listed once, as the entry that routes: the ambient one, else the preset's, else the tool |
+| `actions` | id, label, icon name, group, tags, shortcut, `scope` (`hotkey` or `ambient`), invoker timing, `requires`, `variants` (each with its params, and its own `enabled` and `active` for them), `enabled` (`true` or the reason) and `active` (null for no pressed state) as asked with no params, whether it has a preview, its eligibility rule, and the bindings its `defaultBinding` declares |
 | `deps` | each name the canvas's dep registry answers, how many scopes above the canvas's own its live source sits (`depth`), and how many sources are stacked under it there |
 | `routingKinds` | the node kinds a binding's `kind:` target can name, in classify order |
 
