@@ -162,7 +162,7 @@ export class WeaselRenderer {
   getTarget(): RenderTarget | null { return this.target; }
 
   /** Whether the backend reports a loss or WebGL restoration is still pending. */
-  isContextLost(): boolean { return this.loss?.lost === true || this.gpu.isContextLost(); }
+  isContextLost(): boolean { return this.loss?.lost === true || this.res.isLost || this.gpu.isContextLost(); }
 
   /** The GPU API this renderer draws with. */
   get backend(): RendererBackend { return this.gpu.language === 'wgsl' ? 'webgpu' : 'webgl2'; }

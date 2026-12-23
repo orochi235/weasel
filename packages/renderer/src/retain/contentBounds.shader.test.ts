@@ -1,7 +1,9 @@
 /** A retained group holding a custom shader is bounded by the shader's `bounds` when nothing can draw past them. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { mat3 } from '@weasel-js/geom';
-import type { ShaderDrawCommand } from '../DrawCommand';
+import { mat3, pathFromD } from '@weasel-js/geom';
+import type { CommandPaint } from '@weasel-js/paint';
+import { registerPaintDrawKind } from '../paintKinds';
+import type { DrawCommand, ShaderDrawCommand } from '../DrawCommand';
 import { _resetProgramRegistryForTests, registerProgram } from '../shaders/registerProgram';
 import { holdsRawFragShader } from '../paintedBounds';
 import { contentBounds } from './contentBounds';
@@ -90,4 +92,31 @@ it.each([
   const cmd = { ...shader('wgsl-base', '', FILL), program };
   expect(holdsRawFragShader([cmd])).toBe(true);
   expect(bound(cmd)).toEqual({ x: 0, y: 0, width: W, height: H });
+});
+
+it('rechecks a retained path when a registered paint starts reading raw fragment coordinates', () => {
+  const id = 'raw-position-paint';
+  const paint = { kind: id } as unknown as CommandPaint;
+  const cmds: DrawCommand[] = [{ kind: 'path', path: pathFromD('M 0 0 H 20 V 20 Z'), fill: { paint } }];
+  expect(holdsRawFragShader(cmds)).toBe(false);
+  const register = (position: string) => registerPaintDrawKind({
+    id, screenAnchored: true,
+    programs: { [id]: { glsl: { vert: 'void main() {}', frag: `
+      uniform vec2 u_fragOrigin;
+      out vec4 o;
+      void main() { o = vec4(${position}); }
+    ` } } },
+  });
+  const release = register('gl_FragCoord.x');
+  try {
+    expect(holdsRawFragShader(cmds)).toBe(true);
+  } finally {
+    release();
+  }
+  const releaseCorrected = register('gl_FragCoord.x - u_fragOrigin.x');
+  try {
+    expect(holdsRawFragShader(cmds)).toBe(false);
+  } finally {
+    releaseCorrected();
+  }
 });

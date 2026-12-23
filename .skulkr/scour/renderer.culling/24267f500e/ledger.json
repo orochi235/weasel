@@ -5,6 +5,7 @@
   "packages/renderer/src/contextResources.ts",
   "packages/renderer/src/cullDrawCommands.ts",
   "packages/renderer/src/cullTree.fixture.ts",
+  "packages/renderer/src/deviceScale.ts",
   "packages/renderer/src/draw.ts",
   "packages/renderer/src/drawBatch.ts",
   "packages/renderer/src/drawStream.ts",
@@ -99,6 +100,50 @@
    "at": "2026-12-07T01:53:30.913Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3700713,
+   "minutes": 1.5628666666666666,
+   "at": "2026-12-22T16:51:43.159Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.48287610000000003,
+   "minutes": 2.3632500000000003,
+   "at": "2026-12-22T16:54:08.440Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.40746380000000004,
+   "minutes": 1.815,
+   "at": "2026-12-22T16:55:59.538Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3633187,
+   "minutes": 1.4336666666666666,
+   "at": "2026-12-22T16:57:28.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -596,6 +641,181 @@
      8
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Rectangular ID reads can drop effects that reach the rectangle vertically",
+   "where": "packages/renderer/src/cullDrawCommands.ts:67 (cullOne)",
+   "severity": "medium",
+   "scenario": "Render a finite-reach effect on a canvas whose fractional CSS dimensions round to different horizontal and vertical device scales. In a rectangular ID read, when the horizontal scale is larger, a group just beyond the vertical edge can have its output reach the read window under the renderer's vertical scale. The cull uses the horizontal scale for both axes, so it can drop the group when the reach difference exceeds the one-pixel slack.",
+   "fix": [
+    "packages/renderer/src/draw/idRender.ts"
+   ],
+   "size": "function",
+   "cause": "one scalar for independently rounded axes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A failed GPU rebuild can leave a restored renderer using dead handles",
+   "where": "packages/renderer/src/contextResources.ts:162 (restore)",
+   "severity": "medium",
+   "scenario": "After context loss, the restored device fails to allocate the quad index buffer. The restore listener has already cleared the lost flag, and the rebuild keeps the previous generation's quad and batch because their replacements were never assigned. A subsequent render proceeds against the mixed generation and can use invalid objects.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/contextLoss.ts"
+   ],
+   "size": "design",
+   "cause": "restore publishes availability before GPU rebuild succeeds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The must-stay oracle treats rotated clip boxes as painted area",
+   "where": "packages/renderer/src/cullTree.fixture.ts:158 (paintsInside)",
+   "severity": "low",
+   "scenario": "The generator can rotate a rectangular clip into a diamond and place a child image and the view in a corner of the diamond's axis-aligned bounding box, wholly outside the diamond itself. The oracle declares the group must stay even though its clip prevents every image pixel from reaching the view. A cull that proves that exclusion would fail the oracle.",
+   "size": "function",
+   "cause": "clip hull replaced by its enclosing rectangle",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/cullDrawCommands.pbt.test.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Group culling bypasses the safeguard for fonts that are still loading",
+   "where": "packages/renderer/src/cullDrawCommands.ts:67 (cullOne)",
+   "severity": "medium",
+   "scenario": "A caller culls a retained heading while its webfont is still loading and keeps the resulting command list for rendering as the face arrives. Its fallback ink misses the view, but the loaded face's wider ink overlaps it. A standalone heading is kept by settledTextBox while its face is pending. Wrapping the same heading in a retain group makes the cull take commandBox's ordinary fallback text bounds and discard the heading before the face settles.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/textBounds.ts"
+   ],
+   "size": "function",
+   "cause": "whole-group query bypasses pending-face checks",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Degenerate image triangles can be declared visible by the test oracle",
+   "where": "packages/renderer/src/cullTree.fixture.ts:124 (triangleMeetsBox)",
+   "severity": "low",
+   "scenario": "The image generator can make a zero-width quad with positive height inside the view. Its two triangles collapse to line segments, which produce no filled fragments, but the separating-axis test returns true for an interior segment. The oracle would reject a cull that drops this empty image.",
+   "size": "line",
+   "cause": "triangle test accepts zero-area geometry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Empty paint bounds are treated as indeterminate",
+   "where": "packages/renderer/src/cullDrawCommands.ts:122 (boxMisses)",
+   "severity": "low",
+   "scenario": "A sprite stream with zero sprites gives paintedBox the empty sentinel, with positive infinite minima and negative infinite maxima. Summing its edges produces NaN, so the cull keeps the empty command and any plain branch containing it, although neither can paint the view. The same happens to an effects group with a known reach whose output bounds and clip are disjoint.",
+   "size": "function",
+   "cause": "NaN detection folds opposite infinity sentinels together",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Fading a blurred shadow changes the density of its interior",
+   "where": "packages/renderer/src/dropShadow.ts:86 (dropShadowCommand)",
+   "severity": "low",
+   "scenario": "Put an opaque-color shadow with seven surviving blur layers under a group with alpha 0.5, as when fading an overlay. The shadow command inherits the fade on every translucent layer. The center composites to about 0.79 opacity instead of 0.5, while a hard shadow under the same fade reaches 0.5. The command needs to build the falloff using the effective alpha or apply the fade to the completed shadow.",
+   "size": "function",
+   "cause": "inherited opacity applied before overlapping layers composite",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -614,8 +834,93 @@
     "at": "2026-11-26T05:22:02.073Z",
     "findings": 2
    }
-  ]
+  ],
+  "lines": 5384
  },
  "lines": 945,
- "firstArea": "renderer.part1_3"
+ "firstArea": "renderer.part1_3",
+ "reviewAt": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+ "fixMoves": [
+  {
+   "run": 379,
+   "after": 8,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "51bbf4bfb1c8baaf31be3a9fbfb69c7af65e140d",
+   "to": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
+   "kept": 0.946,
+   "gained": 1
+  }
+ ]
 }

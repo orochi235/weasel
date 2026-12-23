@@ -1,6 +1,6 @@
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
-import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
-import { markerReach, widestStrokeWidth } from '@weasel-js/stroke';
+import { DEFAULT_MITER_LIMIT, resolveScreenLength, type CommandStroke, type Paint, type Stroke } from '@weasel-js/paint';
+import { markerGeneration, markerOf, markerReach, widestStrokeWidth } from '@weasel-js/stroke';
 import {
   SPRITE_STRIDE, type DrawCommand, type ImageDrawCommand, type PathDrawCommand, type ShaderDrawCommand,
   type SpritesDrawCommand,
@@ -11,8 +11,9 @@ import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
 import { fragmentHasPositionInput } from './gpu/webgpu/wgslEntries';
 import { wgslReaderSource } from './gpu/webgpu/wgslLexical';
-import { getProgramSource, programSourceRegistry, type ShaderSource } from './shaders/registerProgram';
-import { textBox, textLayerBox } from './textBounds';
+import { getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
+import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
+import { paintDrawKindRegistry } from './paintKinds';
 import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
 
 /** An axis-aligned box in screen space, CSS pixels. */
@@ -146,8 +147,42 @@ function wgslRawFragPosition(wgsl: ShaderSource): boolean {
   return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection);
 }
 
+function programReadsRawPosition(src: ProgramSource | null, language?: 'glsl' | 'wgsl'): boolean {
+  return !!src && ((language !== 'wgsl' && !!src.glsl && glslRawFragPosition(src.glsl))
+    || (language !== 'glsl' && !!src.wgsl && wgslRawFragPosition(src.wgsl)));
+}
+
+export function paintReadsRawPosition(paint: Paint | undefined, language?: 'glsl' | 'wgsl'): boolean {
+  if (!paint?.kind) return false;
+  const programs = paintDrawKindRegistry.get(paint.kind)?.programs;
+  return !!programs && Object.values(programs).some((src) => programReadsRawPosition(src, language));
+}
+
+function markerReadsRawPosition(stroke: CommandStroke | undefined): boolean {
+  const raw = (paint: Paint | string | undefined): boolean =>
+    typeof paint !== 'string' && paintReadsRawPosition(paint);
+  return [stroke?.markerStart, stroke?.markerMid, stroke?.markerEnd].some((ref) => {
+    const marker = markerOf(ref);
+    return raw(marker?.fill) || (!!marker?.outline && raw(marker.outline.paint));
+  });
+}
+
+function commandPaintReadsRawPosition(cmd: DrawCommand): boolean {
+  switch (cmd.kind) {
+    case 'path':
+      return paintReadsRawPosition(cmd.fill?.paint) || paintReadsRawPosition(cmd.stroke?.paint)
+        || markerReadsRawPosition(cmd.stroke);
+    case 'text':
+      return cmd.runs.some((run) => paintReadsRawPosition(run.fill?.paint) || paintReadsRawPosition(run.stroke?.paint));
+    case 'text-layer':
+      return cmd.texts.some(commandPaintReadsRawPosition);
+    default:
+      return false;
+  }
+}
+
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
-interface FragmentMemo { holds: boolean; version: number; epoch: number }
+interface FragmentMemo { holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number }
 
 const rawFragMemos = new WeakMap<ProgramLookup, WeakMap<readonly DrawCommand[], FragmentMemo>>();
 
@@ -165,15 +200,18 @@ export function holdsRawFragShader(
     rawFragMemos.set(lookup, rawFragMemo);
   }
   const version = programSourceRegistry.getVersion();
+  const kinds = paintDrawKindRegistry.getVersion();
+  const markers = markerGeneration();
+  const refill = latestTextRefillIn(cmds);
   const known = rawFragMemo.get(cmds);
-  if (known?.version === version && known.epoch === epoch) return known.holds;
+  if (known?.version === version && known.epoch === epoch && known.kinds === kinds
+      && known.markers === markers && known.refill === refill) return known.holds;
   const holds = cmds.some((cmd) => {
     if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch);
-    if (cmd.kind !== 'shader') return false;
-    const src = lookup(cmd.program.id);
-    return !!src && ((!!src.glsl && glslRawFragPosition(src.glsl)) || (!!src.wgsl && wgslRawFragPosition(src.wgsl)));
+    if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id));
+    return commandPaintReadsRawPosition(cmd);
   });
-  rawFragMemo.set(cmds, { holds, version, epoch });
+  rawFragMemo.set(cmds, { holds, version, epoch, kinds, markers, refill });
   return holds;
 }
 

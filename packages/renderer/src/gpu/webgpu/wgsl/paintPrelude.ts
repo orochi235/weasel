@@ -24,6 +24,7 @@ struct PaintKit {
   weaselId: vec4f,
   weaselIdMap: vec4f,
   origin: vec2f,
+  fragOrigin: vec2f,
 }
 @group(0) @binding(0) var<uniform> kit: PaintKit;
 
@@ -55,6 +56,7 @@ export const PAINT_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_weaselId: 'weaselId',
   u_weaselIdMap: 'weaselIdMap',
   u_origin: 'origin',
+  u_fragOriginTop: 'fragOrigin',
 };
 
 /** The module a paint kind's WGSL compiles to: a whole module as it is, the

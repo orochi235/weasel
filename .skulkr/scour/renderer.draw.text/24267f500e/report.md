@@ -1,11 +1,11 @@
 # renderer.draw.text: saturation
 
-Repeated blind reviews of the area `renderer.draw.text` (5 files, 1265 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.draw.text` (6 files, 1265 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (15.7%). The next defect should cost about $0.24. `skulkr scour report renderer.draw.text` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: the next defect would cost about $0.40, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.40. `skulkr scour report renderer.draw.text` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        8 |   3 |       11 |   7 |   4 |       15.1 |    4.1 |    29.7% | $0.40 |    $0.07 |     2.5 |
 |   4 | codex  |        5 |   1 |       12 |   6 |   4 |       15.4 |    3.4 |    20.8% | $0.31 |    $0.09 |     1.8 |
 |   5 | codex  |        7 |   1 |       13 |   5 |   4 |       15.5 |    2.5 |    13.2% | $0.36 |    $0.11 |     1.9 |
+|   6 | codex  |        6 |   6 |       19 |  11 |   4 |       31.6 |   12.6 |    29.1% | $0.51 |    $0.10 |     2.4 |
+|   7 | codex  |        4 |   1 |       20 |   9 |   7 |       25.0 |    5.0 |    19.3% | $0.49 |    $0.12 |     1.9 |
+|   8 | codex  |        5 |   2 |       22 |   8 |   9 |       25.1 |    3.1 |    14.1% | $0.52 |    $0.13 |     2.2 |
+|   9 | codex  |        5 |   0 |       22 |   8 |   5 |       27.7 |    5.7 |    14.4% | $0.50 |    $0.16 |     2.2 |
 
 ## Estimates
 
@@ -28,9 +32,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       13 |       15.6 |    2.6 |    14.0% |       – |
-| claude      | Chao2     |         4 |        0 |        0.0 |    0.0 |     0.0% |       – |
-| all sources | Chao2     |        10 |       13 |        5.0 |    2.8 |    15.7% |       – |
+| codex       | Chao2     |         4 |        9 |       10.1 |    1.1 |    11.7% |       – |
+| all sources | Chao2     |        14 |       22 |        9.0 |    5.9 |    15.2% |       – |
 
 ## Defects
 
@@ -51,3 +54,12 @@ Each source's column counts the occasions that found the defect.
 | D11 | An intervening custom shader draw can leave a cached paint projection stale.                                              | packages/renderer/src/draw/uniforms.ts:170 (setProjAndModel)                                |     3 |     1 | medium   |
 | D12 | A shared custom program can retain the previous command's model matrix.                                                   | packages/renderer/src/draw/uniforms.ts:200 (setProjAndModel)                                |     4 |     2 | medium   |
 | D13 | Outlined text ignores per-anchor stroke colors.                                                                           | packages/renderer/src/draw/text.ts:103 (drawTextOutlineGroup)                               |     5 |     1 | medium   |
+| D14 | Triangle cutting can traverse millions of grid cells in candidate scans without charging any work to the cut budget.      | packages/renderer/src/draw/triangleCut.ts:169 (candidates)                                  |     6 |     3 | low      |
+| D15 | Picking (ID-only) frames alone retain every text layer ever uploaded.                                                     | packages/renderer/src/draw/textLayer.ts:126 (endIdFrame)                                    |     6 |     3 | medium   |
+| D16 | A zoomed text layer loses glyph placement precision far from the first line.                                              | packages/renderer/src/draw/textLayer.ts:309 (InstanceWriter.group)                          |     6 |     2 | medium   |
+| D17 | A colored aligned glyph stroke clips against neighboring glyphs.                                                          | packages/renderer/src/draw/text.ts:124 (drawAlignedGlyphStroke)                             |     6 |     3 | medium   |
+| D18 | Text strokes accept per-anchor colors but give no way to match them to varying glyph topology.                            | packages/renderer/src/draw/text.ts:103 (drawTextOutlineGroup)                               |     6 |     4 | medium   |
+| D19 | Wide custom-painted atlas text samples the scratch texture beyond the painted area.                                       | packages/renderer/src/draw/text.ts:313 (drawPaintedGlyphs)                                  |     6 |     3 | low      |
+| D20 | Outer triangle cuts can exhaust memory despite their work budget.                                                         | packages/renderer/src/draw/triangleCut.ts:54 (cutToTriangles)                               |     7 |     1 | low      |
+| D21 | Rebuilding a text layer during an ID frame loses the record that it belongs to the last color frame                       | packages/renderer/src/draw/textLayer.ts:103 (TextLayers.layerFor)                           |     8 |     1 | low      |
+| D22 | Fill preprocessing for triangle cuts is not charged to the cut work limit                                                 | packages/renderer/src/draw/triangleCut.ts:167 (candidates)                                  |     8 |     1 | low      |

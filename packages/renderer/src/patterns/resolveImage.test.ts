@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { noteTileDrawnAt } from '../draw/patternBatch';
+import type { DrawContext } from '../draw/drawContext';
+import { ownTextureIds } from '../textures/registerTexture';
 import { PATH_M as M, PATH_L as L, PATH_Z as Z, type PolygonPath } from '@weasel-js/geom';
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createGLRecorder } from '../testing/glRecorder';
@@ -111,6 +114,20 @@ function draw(paint: unknown) {
   return { rec, r };
 }
 
+it('reports the device-space lengths of axis-aligned and rotated pattern tiles', () => {
+  const drawnAt = vi.fn();
+  const release = ownTextureIds('raster-size-test:', { revive: () => {}, drawnAt });
+  const ctx = { widthCss: 100, heightCss: 100, deviceWidth: 200, deviceHeight: 300 } as DrawContext;
+  try {
+    noteTileDrawnAt(ctx, 'raster-size-test:tile', new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), 4, 5);
+    expect(drawnAt).toHaveBeenLastCalledWith('raster-size-test:tile', { width: 8, height: 15 });
+    noteTileDrawnAt(ctx, 'raster-size-test:tile', new Float64Array([0, 1, 0, -1, 0, 0, 0, 0, 1]), 4, 5);
+    expect(drawnAt).toHaveBeenLastCalledWith('raster-size-test:tile', { width: 12, height: 10 });
+  } finally {
+    release();
+  }
+});
+
 describe('drawing an image pattern', () => {
   beforeEach(() => {
     _resetImageCacheForTests();
@@ -131,6 +148,31 @@ describe('drawing an image pattern', () => {
     expect(textureRegistry.has(paint.texture.id)).toBe(false);
     expect(rec.calls.some((c) => c.name === 'texImage2D' && c.args.at(-1) === bitmap)).toBe(true);
     expect(rec.calls.some((c) => c.name === 'texParameteri' && c.args[2] === rec.gl.REPEAT)).toBe(true);
+  });
+
+  it('skips a runtime bitmap closed before its first pattern upload', () => {
+    const bitmap = { width: 8, height: 4 };
+    const paint = resolvePaintPattern({ kind: 'image', src: bitmapSrc(bitmap as ImageBitmap) });
+    bitmap.width = bitmap.height = 0;
+    const { rec, r } = draw(paint);
+    expect(rec.calls.some((c) => c.name === 'texImage2D' && c.args.at(-1) === bitmap)).toBe(false);
+    r.dispose();
+  });
+
+  it.each([false, true])('redraws a retained runtime pattern after close (stenciled: %s)', (stenciled) => {
+    const bitmap = { width: 8, height: 4 };
+    const paint = resolvePaintPattern({ kind: 'image', src: bitmapSrc(bitmap as ImageBitmap) });
+    const rec = createGLRecorder();
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+    const path = stenciled ? SQUARE : { ...SQUARE, commands: SQUARE.commands.slice(0, 5), coords: SQUARE.coords.slice(0, 8), fillRule: 'nonzero' as const };
+    const cmds: DrawCommand[] = [{ kind: 'group', retain: 'pattern', children: [{ kind: 'path', path, fill: { paint: paint as import('@weasel-js/paint').CommandPaint } }] }];
+    r.render(cmds);
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.composited).toBe(1);
+    bitmap.width = bitmap.height = 0;
+    r.render(cmds);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+    r.dispose();
   });
 
   it('asks for a vector picture rastered at the device pixels one tile spans', async () => {

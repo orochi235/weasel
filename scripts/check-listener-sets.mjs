@@ -30,6 +30,7 @@ const ALLOWED = new Map([
   ['packages/d3/src/pendingRemovals.ts', ['not subscribers: the cancels of the removals pending on a node, of which a join runs those held at its write, once the write has succeeded', 2]],
   ['packages/animator/src/target.ts', 'not subscribers: the stops of animations over many targets, run once when this one is stopped'],
   ['packages/core/src/domains/ingestion/contentHandlers.ts', ['not subscribers: the removals of the live registrations, all of them for the test reset and per id for a replacement to retire', 3]],
+  ['packages/renderer/src/images/bitmapHolds.ts', ['not subscribers: the bitmap closes waiting on one load, each run once when it settles and cleared', 2]],
   ['packages/storage/src/memory.ts', 'each subscriber is told in a microtask of its own, after checking it is still subscribed'],
   ['packages/audio/src/graph/fader.ts', 'not subscribers: the done callbacks of one fade, each called once when it ends; audio depends on no kit package'],
   ['packages/audio/src/testing/fakeAudioContext.ts', "a fake of a platform object, reproducing the platform's semantics rather than the kit's"],

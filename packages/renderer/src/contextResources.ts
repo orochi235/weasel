@@ -158,9 +158,22 @@ export class ContextResources {
   /** Rebuild everything after the context comes back, rethrowing after the last what a paint kind's release threw.
    *  What the lost one held is dropped, not deleted: its handles died with it. */
   restore(imageMinification: ImageMinification): void {
-    const gpu = this.gpu;
+    this.lost = true;
     const released = settle(() => this.paintResources.release());
+    try {
+      this.rebuild(imageMinification);
+    } catch (err) {
+      this.imageCache.abandon();
+      throw err;
+    }
     this.lost = false;
+    released();
+  }
+
+  get isLost(): boolean { return this.lost; }
+
+  private rebuild(imageMinification: ImageMinification): void {
+    const gpu = this.gpu;
     this.paintResources = createPaintResources();
     for (const lazy of this.lazyPrograms()) lazy.abandon();
     this.batchFill = createBatchFill(gpu);
@@ -176,7 +189,6 @@ export class ContextResources {
     this.drawBatch = new DrawBatch(gpu, this.batchFill);
     this.whiteTexture = createWhiteTexture(gpu);
     this.startFirstFrame();
-    released();
   }
 
   /** Stop answering for the images the lost context held, so a context that

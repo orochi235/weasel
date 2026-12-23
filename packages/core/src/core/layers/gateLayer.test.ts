@@ -143,7 +143,7 @@ it('forwards live accessors and methods on a class layer', () => {
     nested = false;
     get tilesWithin() { return this.nested; }
     draw() { return []; }
-    effects() { return [{ program: { id: this.id } }]; }
+    effects() { return [{ program: { id: this.id, effect: true as const } }]; }
   }
   const layer = new Source();
   const gated = gateLayer({ layer, visible: () => true });

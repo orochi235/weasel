@@ -3,6 +3,11 @@ import type { GpuTexture } from '../gpu/types';
 import type { TextureEntry } from '../textures/registerTexture';
 import type { DrawContext } from './drawContext';
 
+export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap): void {
+  ctx.imageCache.upload(bitmap, bitmap);
+  ctx.retainedBitmaps?.add(bitmap);
+}
+
 /**
  * Upload `entry`, the one `id` looked up, and return its texture sampled with
  * `wrap`: under `id` in the texture cache, or, for a weak entry, by its
@@ -16,7 +21,7 @@ export function uploadTexture(
     return ctx.textureCache.texture(id);
   }
   const key = entry.source;
-  ctx.imageCache.upload(key, key);
+  uploadBitmap(ctx, key as ImageBitmap);
   ctx.imageCache.setMagFilter(key, 'linear');
   ctx.imageCache.setMinFilter(key, false);
   ctx.imageCache.setWrap(key, wrap);

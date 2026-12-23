@@ -49,6 +49,7 @@ describe('dropShadowLayers', () => {
   it('builds a command whose layers stack to the alpha of its color', () => {
     const cmd = dropShadowCommand(BOX, 0, { x: 0, y: 0, blur: 8 }, 'rgba(0, 0, 0, 0.5)');
     if (cmd.kind !== 'group') throw new Error('expected a group');
+    expect(cmd.isolate).toBe(true);
     const alphas = cmd.children.map((c) => (c.kind === 'group' ? c.alpha ?? 1 : 1));
     const interior = 1 - alphas.reduce((left, a) => left * (1 - a * 0.5), 1);
     expect(interior).toBeCloseTo(0.5, 10);

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { vignette } from './builtins';
 
 describe('vignette', () => {
-  it('gives a hard edge a falloff of its own, which smoothstep needs to answer at all', () => {
+  it('preserves a hard edge at and below zero feather', () => {
     for (const feather of [0, -1]) {
       const [{ uniforms }] = vignette({ amount: 1, feather });
-      expect(uniforms!.u_feather).toBeGreaterThan(0);
+      expect(uniforms!.u_feather).toBe(0);
     }
   });
 });

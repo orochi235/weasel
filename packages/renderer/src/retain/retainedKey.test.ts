@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
-import type { ShaderProgramHandle } from '../shaders/registerProgram';
 import { keepKey, keyShift, sameKey, type RetainedKey } from './retainedKey';
 
 describe('keepKey', () => {
   it('keeps an effect uniform array that its owner rewrites in place, so the next key differs', () => {
     const tint = new Float32Array([0, 0, 0, 1]);
-    const program = { id: 'tint' } as ShaderProgramHandle;
+    const program = { id: 'tint', effect: true as const };
     const children: RetainedKey['children'] = [];
     const key = (): RetainedKey => ({
       children, transform: mat3.identity(), alpha: 1, colorMatrix: new Float32Array(20), viewMatrix: undefined, clips: [],
@@ -21,21 +20,21 @@ describe('keepKey', () => {
 
 describe('keepKey, an effect without uniforms', () => {
   it('keeps the program the effect ran, so swapping it on the same Effect differs', () => {
-    const effect = { program: { id: 'a' } as ShaderProgramHandle, reach: 0 };
+    const effect = { program: { id: 'a', effect: true as const }, reach: 0 };
     const children: RetainedKey['children'] = [];
     const key = (): RetainedKey => ({
       children, transform: mat3.identity(), alpha: 1, colorMatrix: new Float32Array(20), viewMatrix: undefined, clips: [],
       effects: [effect],
     });
     const kept = keepKey(key());
-    effect.program = { id: 'b' } as ShaderProgramHandle;
+    effect.program = { id: 'b', effect: true as const };
     expect(sameKey(kept, key())).toBe(false);
   });
 });
 
 describe('sameKey, effect uniforms', () => {
   it('differs when overlapping uniform writes come in another order', () => {
-    const program = { id: 'w' } as ShaderProgramHandle;
+    const program = { id: 'w', effect: true as const };
     const children: RetainedKey['children'] = [];
     const key = (uniforms: Record<string, number | Float32Array>): RetainedKey => ({
       children, transform: mat3.identity(), alpha: 1, colorMatrix: new Float32Array(20), viewMatrix: undefined, clips: [],

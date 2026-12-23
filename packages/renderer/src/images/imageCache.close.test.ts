@@ -87,11 +87,31 @@ describe('the image cache closes the bitmaps it drops', () => {
 
     getImageBitmap(SVG, { width: 1600, height: 1600 });
     releaseImage(SVG);
-    expect(sharp.closes).toBe(1);
+    // The raster in flight may yet answer with this same bitmap, so its close waits for that load.
+    expect(sharp.closes).toBe(0);
     const stale = counted(1600);
     asked[2]!.resolve(stale);
     await flush();
+    expect(sharp.closes).toBe(1);
     expect(stale.closes).toBe(1);
+  });
+
+  it('leaves open a bitmap two loads share when the first is released before it lands', async () => {
+    const first = deferred<ImageBitmap>(), second = deferred<ImageBitmap>();
+    __setImageLoaderForTests((src) => (src === 'one' ? first : second).promise);
+    getImageBitmap('one');
+    getImageBitmap('two');
+    releaseImage('one');
+    const shared = counted();
+    first.resolve(shared);
+    await flush();
+    expect(shared.closes).toBe(0);
+    second.resolve(shared);
+    await flush();
+    expect(getImageBitmap('two')).toBe(shared);
+    expect(shared.closes).toBe(0);
+    releaseImage('two');
+    expect(shared.closes).toBe(1);
   });
 
   it('closes an adopted bitmap another adoption replaces', () => {

@@ -9,13 +9,12 @@ import { getMesh } from './cache/cache';
 import { strokeMesh } from './cache/strokeMeshCache';
 import type { DrawCommand, GroupDrawCommand } from './DrawCommand';
 import { leavesUncovered } from './effects/compositeOp';
-import { pathBox, type ScreenBox } from './paintedBounds';
 import { resolveStrokeLengths, type StrokedPathCommand } from './strokeLengths';
 import { affine, anyPath, meshPoints, rectPath, spread, type tally, type Pt } from './pbt.fixture';
 
 const PAINT = { kind: 'solid' as const, color: '#000' };
 export const IMAGE = {} as ImageBitmap;
-const PROGRAM = { id: 'pbt-effect' } as never;
+const PROGRAM = { id: 'pbt-effect', effect: true as const };
 
 /** Center-aligned world strokes: what the ribbon cache builds is then exactly what draws. */
 const plainStroke = fc.record({
@@ -84,13 +83,8 @@ export const view: fc.Arbitrary<Rect> = fc.record({
 
 type Tri = readonly [Pt, Pt, Pt];
 
-/** Screen triangles `cmd` paints under `m`: the fill's or ribbon's triangles, an image's quad, and for a shader, which
- *  may paint anywhere, a point at the view's center. */
-function painted(cmd: DrawCommand, m: GlMat3, rect: Rect): Tri[] {
-  if (cmd.kind === 'shader') {
-    const c = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    return [[c, c, c]];
-  }
+/** Screen triangles `cmd` paints under `m`: the fill's or ribbon's triangles, or an image's quad. */
+function painted(cmd: DrawCommand, m: GlMat3): Tri[] {
   let pts: Pt[] = [];
   let indices: ArrayLike<number> = [];
   if (cmd.kind === 'path') {
@@ -112,67 +106,84 @@ function painted(cmd: DrawCommand, m: GlMat3, rect: Rect): Tri[] {
 }
 
 const E = 1e-3;
+type Polygon = readonly Pt[];
 
-/** `b` shrunk by `E` a side, so a meeting along an edge or within rounding claims nothing. */
-const shrunk = (b: ScreenBox): ScreenBox => ({ minX: b.minX + E, minY: b.minY + E, maxX: b.maxX - E, maxY: b.maxY - E });
-const isEmpty = (b: ScreenBox): boolean => !(b.maxX > b.minX && b.maxY > b.minY);
-const meet = (a: ScreenBox, b: ScreenBox): ScreenBox => ({
-  minX: Math.max(a.minX, b.minX), minY: Math.max(a.minY, b.minY), maxX: Math.min(a.maxX, b.maxX), maxY: Math.min(a.maxY, b.maxY),
-});
+function boxCorners(minX: number, minY: number, maxX: number, maxY: number): Polygon {
+  return [{ x: minX, y: minY }, { x: maxX, y: minY }, { x: maxX, y: maxY }, { x: minX, y: maxY }];
+}
 
-/** Whether triangle `t` and the open box `b` share a point: no axis of either separates them. */
-function triangleMeetsBox(t: Tri, b: ScreenBox): boolean {
-  if (isEmpty(b)) return false;
-  const xs = t.map((p) => p.x), ys = t.map((p) => p.y);
-  if (Math.max(...xs) <= b.minX || Math.min(...xs) >= b.maxX || Math.max(...ys) <= b.minY || Math.min(...ys) >= b.maxY) return false;
-  const corners = [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]] as const;
-  for (const [a, c] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]] as const) {
-    const nx = c.y - a.y, ny = a.x - c.x;
-    if (nx === 0 && ny === 0) continue;
-    const along = (x: number, y: number) => nx * x + ny * y;
-    const tri = t.map((p) => along(p.x, p.y));
-    const box = corners.map(([x, y]) => along(x, y));
-    if (Math.max(...tri) <= Math.min(...box) || Math.min(...tri) >= Math.max(...box)) return false;
+function side(a: Pt, b: Pt, p: Pt): number {
+  return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+}
+
+function area2(poly: Polygon): number {
+  let twice = 0;
+  for (let i = 2; i < poly.length; i++) twice += side(poly[0], poly[i - 1], poly[i]);
+  return twice;
+}
+
+function clipEdge(poly: Polygon, a: Pt, b: Pt, winding: number): Polygon {
+  const out: Pt[] = [];
+  let prev = poly[poly.length - 1];
+  for (const next of poly) {
+    const from = side(a, b, prev) * winding;
+    const to = side(a, b, next) * winding;
+    if ((from < 0) !== (to < 0)) {
+      const t = from / (from - to);
+      out.push({ x: prev.x + t * (next.x - prev.x), y: prev.y + t * (next.y - prev.y) });
+    }
+    if (to >= 0) out.push(next);
+    prev = next;
   }
-  return true;
+  return out;
 }
 
-/** What a command under these clips can paint into: `rect`, cut by the clips around the innermost effect and grown by
- *  how far effects spread it, then cut by every enclosing clip. Null where an effect's clips leave nothing of `rect`. */
-function reachable(rect: Rect, clips: ScreenBox[], grow: number, outer: ScreenBox[]): ScreenBox | null {
-  let region: ScreenBox = { minX: rect.x, minY: rect.y, maxX: rect.x + rect.width, maxY: rect.y + rect.height };
-  for (const c of outer) region = meet(region, c);
-  if (outer.length > 0 && isEmpty(shrunk(region))) return null;
-  let target: ScreenBox = { minX: region.minX - grow, minY: region.minY - grow, maxX: region.maxX + grow, maxY: region.maxY + grow };
-  for (const c of clips) target = meet(target, c);
-  return shrunk(target);
+function clipPolygon(poly: Polygon, clip: Polygon): Polygon {
+  const winding = Math.sign(area2(clip));
+  if (!winding) return [];
+  for (let i = 0; i < clip.length; i++) {
+    poly = clipEdge(poly, clip[i], clip[(i + 1) % clip.length], winding);
+  }
+  return poly;
 }
 
-/**
- * Whether something `cmd` paints lands inside `rect`, or within `grow` of it under an effect that spreads it. A
- * triangle counts only inside every enclosing clip's box, and what an effect spreads only inside the boxes of the clips
- * around that effect. A group whose composite clears or scales the destination where it paints nothing counts wherever
- * those boxes leave any of `rect`. A clip around an effects group bounds its output, never what is inside: this claims
- * less than the truth, never more.
- */
-function paintsInside(
-  cmd: DrawCommand, m: GlMat3, rect: Rect, dpr: number, clips: ScreenBox[] = [], grow = 0, outer: ScreenBox[] = [],
+const hasArea = (poly: Polygon): boolean => Math.abs(area2(poly)) > E * E;
+
+function reachable(rect: Rect, clips: Polygon[], grow: number, outer: Polygon[]): Polygon | null {
+  if (rect.width <= 2 * E || rect.height <= 2 * E) return [];
+  const view = boxCorners(rect.x + E, rect.y + E, rect.x + rect.width - E, rect.y + rect.height - E);
+  const region = outer.reduce(clipPolygon, view);
+  if (!hasArea(region)) return [];
+  if (grow === Infinity) return clips.length ? clips.slice(1).reduce(clipPolygon, clips[0]) : null;
+  if (!grow) return clips.reduce(clipPolygon, region);
+  const xs = region.map((p) => p.x), ys = region.map((p) => p.y);
+  const target = boxCorners(Math.min(...xs) - grow, Math.min(...ys) - grow, Math.max(...xs) + grow, Math.max(...ys) + grow);
+  return clips.reduce(clipPolygon, target);
+}
+
+export function paintsInside(
+  cmd: DrawCommand, m: GlMat3, rect: Rect, dpr: number, clips: Polygon[] = [], grow = 0, outer: Polygon[] = [],
 ): boolean {
   if (cmd.kind === 'group') {
     const inner = cmd.transform ? mat3.multiply(m, cmd.transform) : m;
-    const within = cmd.clip ? [...clips, pathBox(cmd.clip, undefined, inner)!] : clips;
+    const clip = cmd.clip;
+    const within = clip?.kind === 'rect' ? [...clips, boxCorners(clip.x, clip.y, clip.x + clip.width, clip.y + clip.height)
+      .map((p) => { const [x, y] = mat3.transformPoint(inner, p.x, p.y); return { x, y }; })] : clips;
     if (cmd.composite !== undefined && !leavesUncovered(cmd.composite)) {
       const target = reachable(rect, within, grow, outer);
-      if (target !== null && !isEmpty(target)) return true;
+      if (target === null || hasArea(target)) return true;
     }
     if (cmd.effects && cmd.effects.length > 0) {
       grow += cmd.effects.every((e) => e.reach !== undefined) ? cmd.effects.reduce((n, e) => n + e.reach!, 0) / dpr : Infinity;
-      outer = clips;
+      outer = within;
+      return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, [], grow, outer));
     }
     return cmd.children.some((c) => paintsInside(c, inner, rect, dpr, within, grow, outer));
   }
   const target = reachable(rect, clips, grow, outer);
-  return target !== null && painted(cmd, m, rect).some((t) => triangleMeetsBox(t, target));
+  if (target !== null && !hasArea(target)) return false;
+  if (cmd.kind === 'shader') return true;
+  return painted(cmd, m).some((tri) => hasArea(target === null ? tri : clipPolygon(tri, target)));
 }
 
 /** Check `out` is `cmds` with commands dropped and none reordered or changed, and that every command painting into

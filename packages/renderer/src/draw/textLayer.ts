@@ -65,7 +65,6 @@ interface Layer {
   outlineSize: number;
   touched: number;
   /** The `serial` of the last color frame that drew it; -1 for none. */
-  shown: number;
 }
 
 /** No outline tier: the layer draws from atlases, and stands aside where the tier would take a glyph. */
@@ -87,8 +86,7 @@ export class TextLayers {
   private corners: GpuBuffer<'vertex'> | null = null;
   private indices: GpuBuffer<'index'> | null = null;
   private serial = 0;
-  /** `serial` as the last `endFrame` found it, which marked what that color frame drew `shown` with it. */
-  private colorSerial = -1;
+  private readonly colorTexts = new Set<readonly TextDrawCommand[]>();
   /** The arrays a tile bake under way built layers for, freed as it ends; null outside a bake. */
   private bakeBuilt: Set<readonly TextDrawCommand[]> | null = null;
 
@@ -113,17 +111,18 @@ export class TextLayers {
 
   /** Free every layer no frame drew since the last call. */
   endFrame(): void {
+    this.colorTexts.clear();
     for (const [texts, layer] of this.layers) {
       if (layer.touched !== this.serial) this.drop(texts, layer);
-      else layer.shown = this.serial;
+      else this.colorTexts.add(texts);
     }
-    this.colorSerial = this.serial++;
+    this.serial++;
   }
 
   /** End an id frame: free every layer neither it nor the last color frame drew. */
   endIdFrame(): void {
     for (const [texts, layer] of this.layers) {
-      if (layer.touched !== this.serial && layer.shown !== this.colorSerial) this.drop(texts, layer);
+      if (layer.touched !== this.serial && !this.colorTexts.has(texts)) this.drop(texts, layer);
     }
     this.serial++;
   }
@@ -131,6 +130,7 @@ export class TextLayers {
   private drop(texts: readonly TextDrawCommand[], layer: Layer): void {
     this.free(layer);
     this.layers.delete(texts);
+    this.colorTexts.delete(texts);
   }
 
   /** Open a tile bake: a bake draws between frames, and what it builds no frame's `endFrame` would see go unused. */
@@ -142,8 +142,7 @@ export class TextLayers {
   endBake(): void {
     for (const texts of this.bakeBuilt ?? []) {
       const layer = this.layers.get(texts);
-      if (layer) this.free(layer);
-      this.layers.delete(texts);
+      if (layer) this.drop(texts, layer);
     }
     this.bakeBuilt = null;
   }
@@ -151,6 +150,7 @@ export class TextLayers {
   dispose(): void {
     for (const layer of this.layers.values()) this.free(layer);
     this.layers.clear();
+    this.colorTexts.clear();
     if (this.corners) this.gpu.deleteBuffer(this.corners);
     if (this.indices) this.gpu.deleteBuffer(this.indices);
     this.corners = this.indices = null;
@@ -159,6 +159,7 @@ export class TextLayers {
   /** Forget what a lost context took with it. */
   abandon(): void {
     this.layers.clear();
+    this.colorTexts.clear();
     this.corners = this.indices = null;
   }
 
@@ -180,7 +181,7 @@ export class TextLayers {
   private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string): Layer {
     const layer: Layer = {
       generation, complete: true, fallback: false,
-      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial, shown: -1,
+      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial,
     };
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];

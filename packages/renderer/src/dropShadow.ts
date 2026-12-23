@@ -85,6 +85,7 @@ export function dropShadowCommand(
   const fill = { paint: { kind: 'solid' as const, color } };
   return {
     kind: 'group',
+    ...(paths.length > 1 ? { isolate: true } : {}),
     children: paths.map((path, i): DrawCommand => {
       const cmd = { kind: 'path' as const, path, fill };
       return alphas[i] < 1 ? { kind: 'group', alpha: alphas[i], children: [cmd] } : cmd;

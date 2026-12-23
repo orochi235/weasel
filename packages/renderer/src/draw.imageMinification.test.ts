@@ -48,6 +48,25 @@ describe("imageMinification: 'auto'", () => {
     expect(mipmaps()).toBe(0);
   });
 
+  it.each([
+    ['shear', [1, 0, 0, 4, 1, 0, 0, 0, 1], 1],
+    ['rotation', [0, 1, 0, -1, 0, 0, 100, 0, 1], 0],
+    ['non-uniform scale', [0.25, 0, 0, 0, 2, 0, 0, 0, 1], 1],
+  ] as const)('measures the sampling footprint under %s', (_name, matrix, expected) => {
+    const { renderer, mipmaps } = setup();
+    renderer.render([{ kind: 'group', transform: new Float32Array(matrix), children: [image(bitmap(64), 64)] }]);
+    expect(mipmaps()).toBe(expected);
+  });
+
+  it('measures the entire source span when it overhangs the bitmap', () => {
+    const { renderer, mipmaps } = setup();
+    renderer.render([{
+      kind: 'image', image: bitmap(256), x: 0, y: 0, width: 200, height: 200,
+      source: { x: -128, y: 0, width: 512, height: 256 },
+    }]);
+    expect(mipmaps()).toBe(1);
+  });
+
   it('counts the group transform', () => {
     const { renderer, mipmaps } = setup();
     renderer.render([{
