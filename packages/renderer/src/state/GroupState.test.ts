@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GroupState, IDENTITY_COLOR_MATRIX } from './GroupState';
+import { IDENTITY_COLOR_MATRIX as PUBLIC_IDENTITY } from '../index';
 import { mat3 } from '@weasel-js/geom';
 
 describe('GroupState', () => {
@@ -7,6 +8,16 @@ describe('GroupState', () => {
     const s = new GroupState();
     expect(Array.from(s.transform)).toEqual(Array.from(mat3.identity()));
     expect(s.alpha).toBe(1);
+  });
+
+  it('starts at the identity color matrix whatever a consumer writes to the exported one', () => {
+    const identity = Array.from(PUBLIC_IDENTITY);
+    PUBLIC_IDENTITY[0] = 0;
+    try {
+      expect(Array.from(new GroupState().colorMatrix)).toEqual(identity);
+    } finally {
+      PUBLIC_IDENTITY[0] = 1;
+    }
   });
 
   it('push() composes transform and multiplies alpha', () => {
