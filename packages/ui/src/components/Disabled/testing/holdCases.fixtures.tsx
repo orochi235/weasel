@@ -30,7 +30,7 @@ function reachable(el: HTMLElement): boolean {
   return el.closest('[inert]') === null;
 }
 
-function run(subject: HoldSubject, wrap: (node: ReactNode) => ReactNode, own: HoldProps = {}): HeldMount {
+function run(subject: HoldSubject, wrap: Scope, own: HoldProps = {}): HeldMount {
   return subject((node) => { renderWithIcons(<>{wrap(node)}</>); }, own);
 }
 
@@ -38,11 +38,43 @@ const bare = (n: ReactNode) => n;
 
 const called = (m: HeldMount): string[] => Object.keys(m.calls).filter((name) => m.calls[name]!.mock.calls.length > 0);
 
-/** Tries every path, and expects none of the control's callbacks to have heard. */
-function expectRefused(m: HeldMount): void {
-  for (const path of Object.values(m.paths)) path();
-  expect(called(m)).toEqual([]);
-  expect(m.wrote?.() ?? false).toBe(false);
+type Scope = (node: ReactNode) => ReactNode;
+
+const describedOf = (m: HeldMount): HTMLElement[] => m.described?.() ?? m.targets();
+
+/** What a held control is measured against: the same one, unheld. */
+interface Baseline {
+  /** Whether focus reaches each target, by its place in `targets()`. */
+  reachable: boolean[];
+  described: number;
+  paths: string[];
+}
+
+function baselineOf(subject: HoldSubject): Baseline {
+  const m = run(subject, bare);
+  const baseline = { reachable: m.targets().map(reachable), described: describedOf(m).length, paths: Object.keys(m.paths) };
+  cleanup();
+  expect(baseline.reachable, 'no target takes focus').toContain(true);
+  expect(baseline.described, 'no target says the reason').toBeGreaterThan(0);
+  expect(baseline.paths.length, 'no path changes it').toBeGreaterThan(0);
+  return baseline;
+}
+
+/** Expects the control, held by `wrap` and `own`, to refuse each path tried alone, and hands back a fresh mount of it
+ *  with every target its unheld self has, each reachable as it was there, or none where `inReach` is false. */
+function heldMount(subject: HoldSubject, wrap: Scope, own: HoldProps, { inReach }: { inReach: boolean }): HeldMount {
+  const unheld = baselineOf(subject);
+  for (const path of unheld.paths) {
+    const m = run(subject, wrap, own);
+    m.paths[path]!();
+    expect(called(m), `the ${path} path reported a change`).toEqual([]);
+    expect(m.wrote?.() ?? false, `the ${path} path wrote a change`).toBe(false);
+    cleanup();
+  }
+  const m = run(subject, wrap, own);
+  expect(m.targets().map(reachable), 'which targets focus reaches').toEqual(unheld.reachable.map((was) => was && inReach));
+  expect(describedOf(m), 'the targets that say the reason').toHaveLength(unheld.described);
+  return m;
 }
 
 /**
@@ -60,53 +92,44 @@ export function describeHold(
   describe(`${name} held`, () => {
     it('unheld, is reachable and takes its input by each path alone', () => {
       const first = run(subject, bare);
-      expect(first.targets().length).toBeGreaterThan(0);
-      expect(first.targets().some(reachable)).toBe(true);
       for (const t of first.targets()) expect(t.hasAttribute('aria-disabled')).toBe(false);
-      const names = Object.keys(first.paths);
-      expect(names.length).toBeGreaterThan(0);
+      cleanup();
       const reached = new Set<string>();
-      for (const name of names) {
-        cleanup();
+      for (const name of baselineOf(subject).paths) {
         const m = run(subject, bare);
         m.paths[name]!();
         const heard = called(m);
         expect(heard.length > 0 || m.wrote?.() === true, `the ${name} path changed nothing`).toBe(true);
         for (const callback of heard) reached.add(callback);
+        cleanup();
       }
       expect([...reached].sort(), 'a callback no path reaches').toEqual(Object.keys(first.calls).sort());
     });
 
     it('disabled with no reason refuses its input and leaves the tab order', () => {
-      const m = run(subject, bare, { disabled: true });
-      expectRefused(m);
-      for (const t of m.targets()) expect(reachable(t)).toBe(false);
+      heldMount(subject, bare, { disabled: true }, { inReach: false });
     });
 
     it('disabled for a reason refuses its input, stays reachable, and says why', () => {
-      const m = run(subject, bare, { disabled: true, disabledReason: 'Nothing selected' });
-      expectRefused(m);
+      const m = heldMount(subject, bare, { disabled: true, disabledReason: 'Nothing selected' }, { inReach: true });
       if (ariaHeld) for (const t of m.targets()) expect(t.getAttribute('aria-disabled')).toBe('true');
-      expect(m.targets().some(reachable)).toBe(true);
-      const described = m.described?.() ?? m.targets();
+      const described = describedOf(m);
       for (const t of described) expect(t).toHaveAccessibleDescription('Nothing selected');
       act(() => described[0]!.focus());
       expect(screen.getByRole('tooltip').textContent).toBe('Nothing selected');
     });
 
     it('read-only refuses its input, stays reachable, and says why', () => {
-      const m = run(subject, (n) => <ReadOnly reason="Shared">{n}</ReadOnly>);
-      expectRefused(m);
-      expect(m.targets().some(reachable)).toBe(true);
+      const m = heldMount(subject, (n) => <ReadOnly reason="Shared">{n}</ReadOnly>, {}, { inReach: true });
       if (!readonlyRole) for (const t of m.targets()) expect(t.hasAttribute('aria-readonly')).toBe(false);
       else if (ariaHeld) for (const t of m.targets()) expect(t.getAttribute('aria-readonly')).toBe('true');
-      for (const t of m.described?.() ?? m.targets()) expect(t).toHaveAccessibleDescription('Shared');
+      for (const t of describedOf(m)) expect(t).toHaveAccessibleDescription('Shared');
     });
 
     it('nested scopes hold it, the nearest reason wins, and disabled={false} adds nothing', () => {
-      const m = run(subject, (n) => <Disabled reason="Locked"><Disabled reason="Busy">{n}</Disabled></Disabled>, { disabled: false });
-      expectRefused(m);
-      for (const t of m.described?.() ?? m.targets()) expect(t).toHaveAccessibleDescription('Busy');
+      const nested: Scope = (n) => <Disabled reason="Locked"><Disabled reason="Busy">{n}</Disabled></Disabled>;
+      const m = heldMount(subject, nested, { disabled: false }, { inReach: true });
+      for (const t of describedOf(m)) expect(t).toHaveAccessibleDescription('Busy');
     });
   });
 }
