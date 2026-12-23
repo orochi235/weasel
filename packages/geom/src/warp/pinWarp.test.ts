@@ -180,6 +180,21 @@ describe('pinWarpMap', () => {
     close(pinWarpMap(square(), pins)({ x: 0, y: 50 }), { x: 0, y: 65 }, 3);
   });
 
+  it('holds each pin on the outline at its own target, however close they are', () => {
+    const pins = [
+      [{ x: 1, y: 0 }, { x: 0, y: 0 }],
+      [{ x: 48.3, y: 0 }, { x: 48.4, y: 0 }],
+      [{ x: -10, y: 30 }, { x: -10, y: 30.5 }],
+    ];
+    const outline = [[{ x: 1, y: 0 }, { x: 0, y: 0 }], [{ x: 48.3, y: 0 }, { x: 48.4, y: 0 }], [{ x: 0, y: 30 }, { x: 0, y: 30.5 }]];
+    pins.forEach(([a, b], k) => {
+      const map = pinWarpMap(square(), [{ from: a, to: { x: a.x + 6, y: a.y - 4 } }, { from: b, to: b }]);
+      const [p, q] = outline[k];
+      close(map(p), { x: p.x + 6, y: p.y - 4 });
+      close(map(q), q);
+    });
+  });
+
   it('meshes the whole fill, and puts every pin at its target', () => {
     const pts = [[154, 100], [120, 114], [128, 187], [90, 130], [33, 149], [60, 100], [47, 62], [87, 60], [119, 42], [177, 44]];
     const b = new PathBuilder();
