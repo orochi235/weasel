@@ -17,7 +17,8 @@ import { actionSettingsParams, readActionSettings } from '../interactions/action
 import { createWarnOnce, isDev } from '@weasel-js/registry';
 import { sep, tidy, withReason } from './separators';
 import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valueRows';
-import type { MenuDef } from './types';
+import { partSeparators } from './pickMenu';
+import type { MenuDef, MergedMenuDef } from './types';
 import {
   fieldRows, listRows, mapRows, objectRows, paintRows, unionRows, type MenuAccess, type MenuDraw,
 } from './compoundRows';
@@ -57,7 +58,8 @@ export interface MenuCustomAt extends MenuAccess {
 type Ctx = {
   src: MenuSources;
   byId: Map<string, Action>;
-  root: PrefGroup;
+  /** The schemas drawn, each a contribution to the menu; an alias or a `field` in one may name a leaf of another. */
+  roots: readonly PrefGroup[];
   read?: PrefConditionReader;
   at?: Point;
   params?: Record<string, unknown>;
@@ -140,7 +142,7 @@ function settingsOf(
   const form: Ctx = {
     ...ctx,
     src: { ...ctx.src, values, onChange, over: settings.schema },
-    root: settings.schema,
+    roots: [settings.schema],
     read: (path, from) => (from === 'item' ? undefined : values(path)),
   };
   const entries = state ? rootRows(form, settings.schema) : [];
@@ -226,10 +228,14 @@ function rowsOf(ctx: Ctx, leaf: PrefLeaf, key: string, path: string, off: boolea
       return [{ kind: 'item', key, label: leaf.name, ...withAccess(leaf.access), disabled: true, run: noop }];
     case 'alias': {
       const alias = leaf as Parameters<typeof prefAliasTarget>[0];
-      const over = ctx.src.over ?? ctx.root;
-      const target = prefAliasTarget(alias, (p) => prefLeafAt(over, p));
+      const overs = ctx.src.over ? [ctx.src.over] : ctx.roots;
+      const holding = (p: string) => overs.find((over) => prefLeafAt(over, p) !== undefined);
+      const target = prefAliasTarget(alias, (p) => {
+        const over = holding(p);
+        return over && prefLeafAt(over, p);
+      });
       // The target's own conditions, and those of the groups it sits in, hold its alias too.
-      const theirs = target && prefStatusAt(over, target.path, holdsIn(ctx));
+      const theirs = target && prefStatusAt(holding(target.path)!, target.path, holdsIn(ctx));
       if (!target || !theirs!.shown) return [];
       return leafRows(ctx, prefAliasedLeaf(alias, target.leaf), key, target.path, off || !theirs!.enabled);
     }
@@ -263,7 +269,7 @@ function compound(ctx: Ctx, rows: (draw: MenuDraw) => MenuEntry[]): MenuEntry[] 
 function drawIn(ctx: Ctx, values: (path: string) => unknown): MenuDraw {
   const { onChange } = ctx.src;
   return {
-    root: ctx.src.over && !isPrefSection(ctx.src.over) ? ctx.src.over : ctx.root,
+    roots: ctx.src.over && !isPrefSection(ctx.src.over) ? [ctx.src.over] : ctx.roots,
     access: { values, ...(onChange ? { onChange } : {}) },
     leaf: (leaf, key, access, off, entry) => {
       const inner = through(ctx, access, entry);
@@ -353,24 +359,30 @@ export function resolveSchemaMenu(
   at?: Point,
   params?: Record<string, unknown>,
 ): MenuEntry[] {
-  const values = src.values;
-  const ctx: Ctx = {
-    src,
-    byId: new Map(src.actions().map((a) => [a.id, a])),
-    root: schema,
-    read: values ? (path, from) => (from === 'item' ? undefined : values(path)) : undefined,
-    at,
-    params,
-  };
-  return rootRows(ctx, schema);
+  return partsRows([schema], src, at, params);
 }
 
-/** Turn a declared menu into model entries; see {@link resolveSchemaMenu}. */
+/** Turn a menu into model entries; see {@link resolveSchemaMenu}. A merged menu's contributions are each drawn under
+ *  their own root's conditions, with a separator between those that show anything. */
 export function resolveMenu(
-  def: MenuDef,
+  def: MenuDef | MergedMenuDef,
   src: MenuSources,
   at?: Point,
   params?: Record<string, unknown>,
 ): MenuEntry[] {
-  return resolveSchemaMenu(def.menu, src, at, params);
+  return partsRows('parts' in def ? def.parts : [def.menu], src, at, params);
+}
+
+function partsRows(roots: readonly PrefGroup[], src: MenuSources, at?: Point, params?: Record<string, unknown>): MenuEntry[] {
+  const values = src.values;
+  const ctx: Ctx = {
+    src,
+    byId: new Map(src.actions().map((a) => [a.id, a])),
+    roots,
+    read: values ? (path, from) => (from === 'item' ? undefined : values(path)) : undefined,
+    at,
+    params,
+  };
+  const seps = partSeparators(roots);
+  return tidy(roots.flatMap((root, i) => (i === 0 ? rootRows(ctx, root) : [sep(seps[i - 1]!), ...rootRows(ctx, root)])));
 }

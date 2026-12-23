@@ -16,8 +16,8 @@ export interface MenuAccess {
 
 /** What a compound leaf draws its parts with. */
 export interface MenuDraw {
-  /** The schema a `field` leaf offers the fields of. */
-  root: PrefGroup;
+  /** The schemas a `field` leaf offers the fields of. */
+  roots: readonly PrefGroup[];
   access: MenuAccess;
   /** The rows of one leaf at `key`, inside the list or map entry at `entry` when given. */
   leaf(leaf: PrefLeaf, key: string, access: MenuAccess, off: boolean, entry?: string): MenuEntry[];
@@ -192,7 +192,7 @@ export function fieldRows(draw: MenuDraw, leaf: PrefField, key: string, path: st
   const held = draw.access.values(path);
   const { onChange } = draw.access;
   const rows: MenuEntry[] = [];
-  for (const [p, l] of prefLeaves(draw.root)) {
+  for (const [p, l] of draw.roots.flatMap((root) => [...prefLeaves(root)])) {
     if (p === path || !prefHoldsValue(l) || (leaf.kinds && !leaf.kinds.includes(l.kind))) continue;
     rows.push({
       kind: 'item', key: `${path}/${p}`, label: l.name || p, checked: held === p, radio: true,

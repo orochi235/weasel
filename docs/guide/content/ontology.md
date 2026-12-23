@@ -1343,8 +1343,8 @@ Written up: [Menus on a canvas](reference/05-input/21-menus-on-a-canvas.md).
 - **`menu.context`.** The context-menu gesture (a right-click, Ctrl-click on Apple platforms, or a
   long-press nothing handled), Shift+F10, and the ContextMenu key; `contextMenuAction`, `openContextMenu`.
 - **Menu definitions.** `MenuDef`, whose `menu` is a prefs group: rows naming registered actions, labels,
-  separators, aliases, and value, compound, and app-defined leaves. `MenuWhen`, `MenuHit`, `OwnedMenuDef`,
-  `mergeMenuDefs`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`; the `menus` field on a contribution's
+  separators, aliases, and value, compound, and app-defined leaves. `MenuWhen`, `MenuHit`, `OwnedMenuDef`, `MergedMenuDef`,
+  `mergeMenuDefs`, `mergedMenuSchema`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`; the `menus` field on a contribution's
   routing and a `ToolDef`.
 - **The host.** The `menuHost` dep (`createMenuHost`, `MenuHost`, `MenuOpenRequest`, `OpenMenu`,
   `useMenuHost`, `useMenus`); editing's `contextMenu` preset; the editor's `EDITOR_CONTEXT_MENUS`.

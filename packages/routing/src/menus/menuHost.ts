@@ -1,7 +1,7 @@
 import type { MenuEntry, MenuSide, MenuRect } from '@weasel-js/menu';
 import { mergeMenuDefs, pickMenu } from './pickMenu';
 import { resolveMenu, type MenuSources } from './resolveMenu';
-import type { MenuDef, MenuHit, OwnedMenuDef } from './types';
+import type { MenuDef, MenuHit, MergedMenuDef, OwnedMenuDef } from './types';
 import type { Point } from '@weasel-js/geom';
 import { createEmitter } from '@weasel-js/registry';
 
@@ -97,7 +97,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     emit();
   };
 
-  const pick = (req: MenuOpenRequest): MenuDef | undefined => {
+  const pick = (req: MenuOpenRequest): MergedMenuDef | undefined => {
     const live = mergeMenuDefs(defs, src.activeTool());
     return req.menu !== undefined ? live.find((d) => d.id === req.menu) : req.hit ? pickMenu(live, req.hit) : undefined;
   };
@@ -109,7 +109,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
   const resolveAgain = (id: string, req: MenuOpenRequest) => {
     const def = mergeMenuDefs(defs, src.activeTool()).find((d) => d.id === id);
     if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return undefined;
-    return { label: def.menu.name, entries: resolveMenu(def, src, req.world, req.params) };
+    return { label: def.name, entries: resolveMenu(def, src, req.world, req.params) };
   };
 
   /** Redraws the open menu when a def of its id comes or goes, closing it when nothing is left to show. */
@@ -148,7 +148,7 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
       }
       store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req) };
       store.open = {
-        seq: ++store.seq, label: def.menu.name, entries, client: req.client, world: req.world,
+        seq: ++store.seq, label: def.name, entries, client: req.client, world: req.world,
         ...(req.under ? { under: req.under } : {}),
         ...(req.side ? { side: req.side } : {}),
         ...(req.dir ? { dir: req.dir } : {}),

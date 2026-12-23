@@ -283,8 +283,8 @@ export {
 export { dlog, dwarn, isDebugEnabled } from './dlog';
 
 // ─── menus ────────────────────────────────────────────────────────────────
-export type { MenuDef, MenuWhen, MenuHit, OwnedMenuDef } from './menus/types';
-export { mergeMenuDefs, pickMenu } from './menus/pickMenu';
+export type { MenuDef, MenuWhen, MenuHit, MergedMenuDef, OwnedMenuDef } from './menus/types';
+export { mergeMenuDefs, mergedMenuSchema, pickMenu } from './menus/pickMenu';
 export { resolveMenu, resolveSchemaMenu } from './menus/resolveMenu';
 export { createMenuHost } from './menus/menuHost';
 export type { MenuHost, MenuOpenRequest, OpenMenu } from './menus/menuHost';
