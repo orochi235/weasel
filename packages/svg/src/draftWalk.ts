@@ -143,7 +143,7 @@ function visitMark<TData>(
   const inner = mark ? markTakes(n, own, takes, k * (own.opacity ?? 1)) : through;
   const at = w.drafts.length;
   const poses = [pose];
-  if (kids) poses.push(...visitMarkKids(w, kids, mark, under, k, inner));
+  if (kids) poses.push(...visitMarkKids(w, kids, mark, under, k, inner, more.length > 0));
   for (const c of more) poses.push(visitNode(w, c, under, k, inner));
   if (!mark && n.hidden) hideUnder(w, at, under);
   if (!empty) return unionAabb(poses);
@@ -153,13 +153,13 @@ function visitMark<TData>(
   return box;
 }
 
-/** Draft what a mark's inner `<g>` holds, under the mark. Its clip is the mark's; where the mark is left
- *  out, the `<g>` is a clipping group. */
+/** Draft what a mark's inner `<g>` holds, under the mark. Its clip is the mark's, but where the mark has `copies` or is left
+ *  out: a mark's clip cuts all it holds and a copy is drawn outside this one, so the `<g>` is then a clipping group. */
 function visitMarkKids<TData>(
-  w: DraftWalk<TData>, kids: SvgGroupNode, mark: MarkDraft<TData> | null, under: string | null, k: number, inner: Takes,
+  w: DraftWalk<TData>, kids: SvgGroupNode, mark: MarkDraft<TData> | null, under: string | null, k: number, inner: Takes, copies: boolean,
 ): (SvgDraftPose | null)[] {
   const kk = k * (kids.opacity ?? 1);
-  if (kids.clip && !kids.boolean && !mark) return [w.fades.under(kids, () => visitGroup(w, kids, null, under, kk, takesOf(kids, inner, kk)))];
+  if (kids.clip && !kids.boolean && (copies || !mark)) return [w.fades.under(kids, () => visitGroup(w, kids, null, under, kk, takesOf(kids, inner, kk)))];
   if (mark && kids.clip) mark.clip = 'outline';
   const at = w.drafts.length;
   const below = takesThrough(kids, inner, kk);

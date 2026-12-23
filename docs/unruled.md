@@ -1138,7 +1138,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-10-24: With `svgNodesFromKit`'s `mark` decorator, a mark with children is written as a
   `<g>` of its own element and one `<g>` of its children, even when it neither clips nor copies,
   so a reader never mistakes a clipped child group for the mark's clip. Copies follow as baked
-  groups and read back as further children of the mark. Draw tags that outer `<g>`
+  groups and read back as further children of the mark. 2026-12-23 (the fixer's call): a mark read
+  back with copies opens unclipped, its clipped children in a clipping group under it, because a
+  clip on the mark would also hide each copy drawn past its outline. Draw tags that outer `<g>`
   `wd:role="mark"`. A mark whose own element is itself a group (text with a background or a
   clip) is not tagged and still reopens as a group.
 
