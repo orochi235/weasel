@@ -727,4 +727,11 @@ describe('markdownOf', () => {
     expect(markdownOf(link('https://example.com/guide)'), linker)).toBe('[the guide](https://example.com/guide%29)');
     expect(markdownOf(link('https://example.com/a (b)'), linker)).toBe('[the guide](https://example.com/a%20%28b%29)');
   });
+
+  it("prints a link's label as its text, whatever brackets or backticks it holds", () => {
+    const linker = { index: { exportOf: new Map() }, href: undefined } as unknown as Parameters<typeof markdownOf>[1];
+    const tag = (kind: string, text: string) => markdownOf([{ kind: 'inline-tag', tag: kind, text, target: 'https://example.com' }], linker);
+    expect(tag('@linkplain', 'array[T')).toBe('[array\\[T](https://example.com)');
+    expect(tag('@link', 'a`b')).toBe('[``a`b``](https://example.com)');
+  });
 });

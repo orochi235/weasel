@@ -189,11 +189,19 @@ export function markdownOf(parts: readonly TdPart[] | undefined, linker: Linker)
 
 function inlineTag(part: TdPart, { index, href }: Linker): string {
   if (!part.tag?.startsWith('@link')) return part.text;
-  const label = part.tag === '@linkplain' ? part.text : `\`${part.text}\``;
+  const plain = part.tag === '@linkplain';
   const { target } = part;
   const exported = typeof target === 'number' ? index.exportOf.get(target) : undefined;
   const to = typeof target === 'string' ? target : exported && href?.(exported);
-  return to ? `[${label}](${linkAddress(to)})` : label;
+  if (!to) return plain ? part.text : codeSpan(part.text);
+  return `[${plain ? part.text.replace(/[\\[\]]/g, '\\$&') : codeSpan(part.text)}](${linkAddress(to)})`;
+}
+
+/** `text` as a markdown code span, fenced past its longest run of backticks and padded where an edge would join it. */
+function codeSpan(text: string): string {
+  const fence = '`'.repeat(Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length)) + 1);
+  const pad = /^`|`$/.test(text) || /^ .*[^ ].* $/s.test(text) ? ' ' : '';
+  return `${fence}${pad}${text}${pad}${fence}`;
 }
 
 /** `url` with its parentheses and whitespace percent-encoded, which would otherwise end a markdown link early. */
