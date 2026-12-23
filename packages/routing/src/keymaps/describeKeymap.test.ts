@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatShortcut, held, key } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
@@ -144,6 +144,13 @@ describe('keymapShortcuts', () => {
   it('follows an override of the leader', () => {
     const o = resolveBindingOverrides([{ 'keymap.loupe.leader': key('M') }]);
     expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut.key).toBe('M');
+  });
+
+  it('draws no leader key an override gave a phase registration drops', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const o = resolveBindingOverrides([{ 'keymap.loupe.leader': { ...key('M'), phase: 'engaged' } }]);
+    expect(keymapShortcuts(def, o).get('zoom')![0]!.leader?.[0]?.shortcut).toBeUndefined();
+    warn.mockRestore();
   });
 
   it('gives each variant of an action its own keys', () => {

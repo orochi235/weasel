@@ -6,7 +6,7 @@ import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, t
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
 import { bindingShortcuts, boundVariant, keycapsOf, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
-import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
+import { NO_OVERRIDES, overriddenBindings, overrideActionBindings, withoutOwnerChannel, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
 
@@ -131,9 +131,10 @@ export function describeKeymap(
   return { id: level.id, label: level.label, held: level.heldBy !== undefined, rows };
 }
 
-/** The chip of `def`'s leader under `overrides`, or `undefined` when no leader is a key. */
+/** The chip of `def`'s leader under `overrides`, or `undefined` when no leader the action registers is a key. */
 function leaderChipOf(def: KeymapDef, overrides: ResolvedBindingOverrides): ShortcutInput | undefined {
-  return overriddenBindings(actionBindings({ id: keymapLeaderId(def.id), defaultBinding: leaderBindings(def) }), null, overrides)
+  const open: Action = { id: keymapLeaderId(def.id), label: def.label, defaultBinding: leaderBindings(def) };
+  return actionBindings(withoutOwnerChannel(overrideActionBindings(open, overrides)))
     .map((b) => keySpecShortcut(b.spec))
     .find((c) => c !== undefined);
 }
