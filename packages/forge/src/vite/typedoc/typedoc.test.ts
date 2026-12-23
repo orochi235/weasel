@@ -680,6 +680,8 @@ describe('typeText', () => {
     const of = (setType: TdType): TdType => ({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [accessor(setType)] } });
     expect(typeText(of(wide))).toBe('{ get value(): number; set value(input: string | number) }');
     expect(typeText(of(num))).toBe('{ value: number }');
+    const { getSignature: _, ...setOnly } = accessor(num);
+    expect(typeText({ type: 'reflection', declaration: { id: 1, kind: 65536, name: '__type', children: [setOnly] } })).toBe('{ set value(input: number) }');
   });
 
   it('prints a construct signature with its new', () => {

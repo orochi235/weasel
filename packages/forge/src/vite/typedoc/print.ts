@@ -126,9 +126,9 @@ function memberText(member: TdReflection): string[] {
   if (get || set) {
     const [input] = set?.parameters ?? [];
     const type = get ? typeText(get.type) : typeText(input?.type);
-    if (get && set && typeText(input?.type) !== type) {
-      return [`get ${name}(): ${type}`, `set ${name}(${input?.name ?? 'value'}: ${typeText(input?.type)})`];
-    }
+    const setter = `set ${name}(${input?.name ?? 'value'}: ${typeText(input?.type)})`;
+    if (!get) return [setter];
+    if (set && typeText(input?.type) !== type) return [`get ${name}(): ${type}`, setter];
     return [`${get && !set ? 'readonly ' : ''}${name}${optional}: ${type}`];
   }
   return [`${member.flags?.isReadonly ? 'readonly ' : ''}${name}${optional}: ${typeText(member.type)}`];
