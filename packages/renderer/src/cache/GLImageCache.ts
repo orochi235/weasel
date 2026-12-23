@@ -107,7 +107,7 @@ export class GLImageCache {
   private readonly pendingDeletes: GpuTexture[] = [];
   /** Under `'auto'`, the sources whose mipmaps are built. */
   private mipped = new WeakSet<object>();
-  private readonly drawn: DrawnRecord;
+  private drawn: DrawnRecord;
   private offscreenDepth = 0;
   private readonly ref = new WeakRef(this);
 
@@ -161,7 +161,7 @@ export class GLImageCache {
    *  texture's source, which is the image cache's own bitmap for an image pattern. */
   noteDrawn(key: object): void {
     if (this.offscreenDepth === 0) {
-      live.add(this.ref);
+      this.reopen();
       this.drawn.at.set(key, this.drawn.frame);
     }
   }
@@ -205,6 +205,14 @@ export class GLImageCache {
     live.delete(this.ref);
   }
 
+  /** Answer the module-level queries again after a dispose. The draw history starts over: until then the old one
+   *  stays for a cache made in place of this one. */
+  private reopen(): void {
+    if (live.has(this.ref)) return;
+    live.add(this.ref);
+    this.drawn = { frame: 0, at: new WeakMap() };
+  }
+
   upload(key: object, source: TexSource): GpuTexture {
     const existing = this.map.get(key);
     if (existing) {
@@ -221,8 +229,7 @@ export class GLImageCache {
 
     this.map.set(key, tex);
     this.textures.add(tex);
-    // A disposed cache uploading again answers the module-level queries again.
-    live.add(this.ref);
+    this.reopen();
     this.finalizer.register(key, tex, key);
     this.noteDrawn(key);
     return tex;
