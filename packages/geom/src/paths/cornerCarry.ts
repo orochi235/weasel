@@ -29,7 +29,6 @@ export const flatAnchorIndices: (path: PolygonPath) => Int32Array = createPart((
       return;
     }
     const n = pathCommandCoordCount(cmd);
-    if (n === undefined) return;
     ex = coords[ci + n - 2]; ey = coords[ci + n - 1];
     curve = cmd === PATH_C || cmd === PATH_Q;
     if (cmd === PATH_M) { first = flat; sx = ex; sy = ey; count = 0; }

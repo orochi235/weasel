@@ -16,7 +16,7 @@ import { PATH_CMD_LENGTHS } from './index';
 /** One command of every code the table declares, with distinct nonzero coords. */
 function pathOverEveryCommand(): PolygonPath {
   const commands = Uint8Array.from(GEOM_PATH_CMD_LENGTHS, (_, code) => code);
-  const total = GEOM_PATH_CMD_LENGTHS.reduce<number>((a, b) => a + (b ?? 0), 0);
+  const total = GEOM_PATH_CMD_LENGTHS.reduce((a, b) => a + b, 0);
   const coords = Float32Array.from({ length: total }, (_, i) => i + 1);
   return { kind: 'polygon', commands, coords, fillRule: 'nonzero' };
 }

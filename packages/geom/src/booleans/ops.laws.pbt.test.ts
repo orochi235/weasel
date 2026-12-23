@@ -19,7 +19,7 @@ function expectWellFormed(p: PolygonPath): void {
     if (cmd === PATH_M) open = true;
     else expect({ i, cmd, open }).toEqual({ i, cmd, open: true });
     if (cmd === PATH_Z) open = false;
-    need += pathCommandCoordCount(cmd) ?? NaN;
+    need += pathCommandCoordCount(cmd);
   });
   expect(p.coords.length).toBe(need);
   expect(Array.from(p.coords).every(Number.isFinite)).toBe(true);
@@ -32,7 +32,7 @@ function curvedPerimeter(p: Path): number {
   let sum = 0, curved = false;
   forEachSegment(p.commands, p.coords, (cmd, ci, x, y) => {
     if (cmd === PATH_C || cmd === PATH_Q) curved = true;
-    const n = pathCommandCoordCount(cmd) ?? NaN;
+    const n = pathCommandCoordCount(cmd);
     for (let k = 0; k < n; k += 2) {
       sum += Math.hypot(p.coords[ci + k]! - x, p.coords[ci + k + 1]! - y);
       x = p.coords[ci + k]!; y = p.coords[ci + k + 1]!;

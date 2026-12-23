@@ -2,7 +2,7 @@
  * Draw commands as native `.lbx` objects: rectangles, open polylines, plain text boxes. Each mapper
  * returns undefined for a command it cannot state exactly, and the writer rasterizes that one.
  */
-import { mat3, PATH_L, PATH_M, pathCommandCoordCount, type PolygonPath, maxOf, minOf } from '@weasel-js/geom';
+import { mat3, PATH_CMD_LENGTHS, PATH_L, PATH_M, type PolygonPath, maxOf, minOf } from '@weasel-js/geom';
 import { placedMarkerCommands, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
 import { hasMarker, resolveScreenLength } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
@@ -62,10 +62,10 @@ function polylinePoints(path: PolygonPath): { x: number; y: number }[] | undefin
   const points: { x: number; y: number }[] = [];
   let at = 0;
   for (let i = 0; i < path.commands.length; i++) {
-    const code = i === 0 ? PATH_M : PATH_L;
-    if (path.commands[i] !== code) return undefined;
+    const code = path.commands[i]!;
+    if (code !== (i === 0 ? PATH_M : PATH_L)) return undefined;
     points.push({ x: path.coords[at]! + ox, y: path.coords[at + 1]! + oy });
-    at += pathCommandCoordCount(code);
+    at += PATH_CMD_LENGTHS[code]!;
   }
   return points.length >= 2 ? points : undefined;
 }
