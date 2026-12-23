@@ -42,7 +42,7 @@ describe('a handle dragged on a segment between two keys at one time', () => {
       selectedSegment: 1,
       drag: { kind: 'handle' as const, segment: 1, bezier },
     };
-    const next = withHandleAt(state, 1, 0, { x: 500, y: 5 });
+    const next = withHandleAt(state, 1, 0, { x: 500, y: 5 }, { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 });
     expect(next.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.4, 0.5, 0.6, 0.9] });
   });
 });

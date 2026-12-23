@@ -293,7 +293,7 @@ describe('createKeyframeLayer — segments', () => {
       selectedSegment: 1,
       drag: { kind: 'handle' as const, segment: 1, bezier: [0.2, 0.9, 0.3, 1] as const },
     };
-    const next = withHandleAt(state, 1, 0, { x: 500, y: 7 });
+    const next = withHandleAt(state, 1, 0, { x: 500, y: 7 }, { xMin: 0, xMax: 1000, yMin: 0, yMax: 10 });
     expect(next.drag).toEqual({ kind: 'handle', segment: 1, bezier: [0.5, 0.9, 0.3, 1] });
   });
 

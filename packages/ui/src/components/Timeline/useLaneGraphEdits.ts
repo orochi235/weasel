@@ -27,12 +27,16 @@ interface PressPlace {
   snapTimes: readonly number[];
 }
 
-/** The key an edit of the plot changed: its index before, and what it changed to. */
+/** The key an edit of the plot changed: its index before, and what it changed to. One object may stand at several
+ *  indexes, so it is the one whose removal leaves the keys the edit left alone, at its new index where several do. */
 function changedKey(before: readonly Keyframe<number>[], after: readonly Keyframe<number>[]): { index: number; to: Keyframe<number> } | null {
-  const [was, now] = [new Set(before), new Set(after)];
-  const to = after.find((k) => !was.has(k));
-  const index = before.findIndex((k) => !now.has(k));
-  return to && index !== -1 ? { index, to } : null;
+  const was = new Set(before);
+  const at = after.findIndex((k) => !was.has(k));
+  if (at === -1 || after.length !== before.length) return null;
+  const left = after.filter((_, i) => i !== at);
+  const leaves = (index: number): boolean => left.every((k, i) => k === before[i < index ? i : i + 1]);
+  const index = leaves(at) ? at : before.findIndex((k, i) => k !== left[i]);
+  return leaves(index) ? { index, to: after[at]! } : null;
 }
 
 const patchOf = (drag: KeyframeDrag): KeyPatch =>

@@ -4578,11 +4578,13 @@ Calls the lanes made without a ruling:
 - 2026-11-23 (the fixer's call): a `Timeline` drops its selected key or segment once the track it is on changes by an
   edit the timeline did not send (a key inserted, removed, or moved there, or another track now at its path), reporting
   `null` to `onSelectionChange`; a controlled `selection` so stranded selects nothing until another is given. A track
-  is told apart by its kind, label, and key times. Following the key to its new index, which an edit from outside
+  is told apart by its object, its key's object, or its callbacks where the new list still has them, and as a copy by
+  its kind, label, target, and key times, with the values of keys sharing a time. Following the key to its new index, which an edit from outside
   does not say, was the alternative.
 - 2026-11-23 (the fixer's call): a `Timeline` remembers which nested rows are open by each timeline's label down to
   the row (its kind for one with none, counted among same-named siblings of the same kind), so a track the consumer inserts or removes
-  beside it leaves it as it was, and renaming a nested timeline shuts it. Keying by index path, which shifted every
+  beside it leaves it as it was, and renaming a nested timeline shuts it. Deleting one shuts it too: one of its name added
+  later starts closed. Keying by index path, which shifted every
   later row's fold, was the alternative.
 
 ## Audit round seventy-eight (2026-11-23): audio
@@ -4827,6 +4829,10 @@ Calls the lanes made without a ruling:
   `viewTarget` goes on. Letting the move finish on the shared animator, writing a channel its starter no longer owns,
   was the alternative.
 ## Audit scour (2026-11-26): ui's Timeline
+
+- 2026-12-23 (the fixer's call): a `Timeline` key drag whose owner replaces the key with a copy carries on only while the
+  copy agrees with it in what the drag edits or in everything else, and ends with `onCancel` otherwise, and where the
+  track there now animates another target. Carrying on by index alone was the alternative, and edited another key.
 
 
 ## Scour round seven (2026-11-27): core's viewport
