@@ -79,4 +79,36 @@ describe('the callback gate', () => {
     gate.hold('disabled');
     expect(props().onChange).toBe(first.onChange);
   });
+
+  it.each([['returns', false], ['throws', true]])('completes a release whose own preview begins the hold and %s', async (_, throws) => {
+    const heard: unknown[] = [];
+    const gate = createCallbackGate();
+    const p = gate.callbacks({
+      onInput: (v: unknown) => {
+        heard.push(['input', v]);
+        gate.hold('disabled');
+        if (throws) throw new Error('limit');
+      },
+      onChange: (v: unknown) => { heard.push(['change', v]); },
+      onCancel: () => { heard.push(['cancel']); },
+    });
+    try { p.onInput(5); } catch { /* the caller's own */ }
+    p.onChange(5);
+    p.onChange(6);
+    expect(heard).toEqual([['input', 5], ['change', 5]]);
+  });
+
+  it('cancels a release that comes later than the preview that began the hold', async () => {
+    const heard: unknown[] = [];
+    const gate = createCallbackGate();
+    const p = gate.callbacks({
+      onInput: (v: unknown) => { heard.push(['input', v]); gate.hold('disabled'); },
+      onChange: (v: unknown) => { heard.push(['change', v]); },
+      onCancel: () => { heard.push(['cancel']); },
+    });
+    p.onInput(5);
+    await Promise.resolve();
+    p.onChange(5);
+    expect(heard).toEqual([['input', 5], ['cancel']]);
+  });
 });
