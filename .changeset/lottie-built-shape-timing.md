@@ -2,6 +2,8 @@
 '@weasel-js/lottie': patch
 ---
 
-A Lottie import draws a rectangle, ellipse, star, or joined path at each frame as its parameters' own keys say, through holds, per-axis easing, and a corner radius its size caps.
+A Lottie import draws a built or joined shape at each frame as its parameters' own keys say.
+
+That covers a held parameter, axes that ease apart, and a corner radius the size caps for part of a move.
 
 <!-- entry: fix visual -->

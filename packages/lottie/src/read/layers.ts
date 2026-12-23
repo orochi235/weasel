@@ -7,7 +7,7 @@
  * remap (`tm`) where it has one.
  */
 import type { ClipRemap, ClipTrack } from '@weasel-js/animator';
-import type { Affine } from '@weasel-js/geom';
+import { lerp, type Affine } from '@weasel-js/geom';
 import type { SvgNode } from '@weasel-js/svg';
 import { mintId, msOf, type ReadCtx } from './context';
 import { flattened, laneOf } from './flatten';
@@ -100,7 +100,7 @@ function remapRange({ rest, keys = [] }: Prop<number>): Span {
   const reached = keys.flatMap(({ value, ease: [ease] }, n) => {
     const from = keys[Math.max(0, n - 1)].value;
     const handles = typeof ease === 'object' && ease.bezier ? [ease.bezier[1], ease.bezier[3]] : [];
-    return [value, ...handles.map((y) => from + y * (value - from))];
+    return [value, ...handles.map((y) => lerp(from, value, y))];
   });
   return [Math.min(rest, ...reached), Math.max(rest, ...reached)];
 }

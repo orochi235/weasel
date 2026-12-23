@@ -2,6 +2,6 @@
 '@weasel-js/lottie': patch
 ---
 
-A Lottie import plays a stretched precomposition at its own time from its first shown frame, before its start time included, and one stretched below 0 backward.
+A Lottie import plays a precomposition stretched below 0 backward, and hides a stretched one's layers until their own in points.
 
 <!-- entry: fix visual -->
