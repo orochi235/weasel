@@ -250,4 +250,29 @@ describe('constrainPathsEdit', () => {
     expect(r.links).toEqual([{ constraint: { kind: 'horizontal', segment: [1, 3] }, satisfied: true }]);
     expect(pathAnchorPoints(r.items[1].path)).toEqual([{ x: 50, y: 20 }, { x: 0, y: 20 }]);
   });
+
+  /** A path of two anchors stored from `origin`, level but for `miss`. */
+  const level = (origin: [number, number], x: number, y: number, miss: number) =>
+    new PathBuilder().setOrigin(...origin).moveTo(x, y).lineTo(x + 10, y + miss).build() as PolygonPath;
+  const LEVEL: PathConstraint[] = [{ kind: 'horizontal', segment: [0, 1] }];
+
+  it('judges what an edit placed from the origin it was stored from', () => {
+    const r = constrainPathsEdit([{
+      before: level([0, 0], 0, 0, 0), after: level([0, 1e6], 0, 1e6, 0.05), constraints: LEVEL, locked: true,
+    }]);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(false);
+  });
+
+  it('keeps a constraint that held to its path\'s rounding when the whole path moves to a nearer origin', () => {
+    const before = level([0, 0], 0, 1e6, 0.0625);
+    const after = level([0, 0], 500, 0, 0.0625);
+    const near = level([400, 0], 500, 0, 0.0625);
+    for (const moved of [after, near]) {
+      const r = constrainPathsEdit([{ before, after: moved, constraints: LEVEL, locked: true }]);
+      expect(r.items[0].unsatisfied).toEqual([]);
+      expect(r.converged).toBe(true);
+      expect(r.items[0].path).toBe(moved);
+    }
+  });
 });

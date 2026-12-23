@@ -64,6 +64,8 @@ export interface SolveConstraintsOptions {
   float32?: boolean;
   /** See {@link UnsatisfiedConstraintsOptions.storedFrom}. */
   storedFrom?: readonly ({ x: number; y: number } | undefined)[];
+  /** See {@link UnsatisfiedConstraintsOptions.referenceFrom}. */
+  referenceFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /** What {@link solveConstraints} answers. */
@@ -222,10 +224,10 @@ function judge(
   opts: SolveConstraintsOptions,
   tolerance: number,
 ): number[] {
-  const { axisAngle, axisAngles, projections, float32, storedFrom } = opts;
+  const { axisAngle, axisAngles, projections, float32, storedFrom, referenceFrom } = opts;
   // A `fixed` anchor with no reference was kept where it is now, skipped or not.
   const reference = points.map((p, i) => opts.reference?.[i] ?? p);
-  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance, float32, storedFrom };
+  const judging: UnsatisfiedConstraintsOptions = { axisAngle, axisAngles, projections, reference, tolerance, float32, storedFrom, referenceFrom };
   return [...new Set([
     ...unsatisfiedConstraints(out, constraints, judging),
     ...collapsedBy(points, out, constraints, new Set(opts.skip ?? []), projections),

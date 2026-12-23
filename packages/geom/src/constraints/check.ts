@@ -3,9 +3,10 @@
  * hold only by collapsing what they measure.
  */
 
-import { constraintApplies, FLOAT32_EPSILON, pack, type ConstraintPoint } from './points';
+import { constraintApplies, pack, type ConstraintPoint } from './points';
 import { projectionKey, projectPoint, type ConstraintProjections } from './projection';
 import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
+import { storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
@@ -130,6 +131,11 @@ export interface UnsatisfiedConstraintsOptions {
    * rounding is sized from the offset stored rather than the coordinate it decodes to. Absent, `(0, 0)`.
    */
   storedFrom?: readonly ({ x: number; y: number } | undefined)[];
+  /**
+   * The same for each anchor's `reference`, where the points are an edit of a stored path. A constraint whose
+   * anchors all left their references by one translation is then allowed the rounding they had there as well.
+   */
+  referenceFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
 
 /**
@@ -151,20 +157,7 @@ export function unsatisfiedConstraints(
   const param = packed.length;
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
-  const n = points.length;
-  // How far storing coordinate `v` as a float32 can move it: a handle's offset rounds with its anchor.
-  const from = (anchor: number) => {
-    const o = opts.storedFrom?.[anchor >> 1];
-    return o ? (anchor % 2 === 0 ? o.x : o.y) : 0;
-  };
-  const magnitude = (v: number) => {
-    if (v < 2 * n) return Math.abs(x[v] - from(v));
-    const anchor = 2 * Math.floor((v - 2 * n) / 4) + (v % 2);
-    return Math.abs(x[anchor] - from(anchor)) + Math.abs(x[anchor] + x[v] - from(anchor));
-  };
-  const rounding = opts.float32 && param > 0
-    ? (k: number, v: number, d: number) => { if (v < param) slack[k] += Math.abs(d) * magnitude(v) * FLOAT32_EPSILON / 2; }
-    : undefined;
+  const roundingFor = opts.float32 && param > 0 ? storedRounding(points, x, opts) : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!constraintApplies(c, points)) {
@@ -179,7 +172,10 @@ export function unsatisfiedConstraints(
     }
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
     slack.fill(0);
-    writeResiduals(c, x, spaceOf(i), r, 0, rounding, param);
+    const rounding = roundingFor?.(c, opts.projections?.[i]);
+    writeResiduals(c, x, spaceOf(i), r, 0, rounding && ((k, v, d) => {
+      if (v < param) slack[k] += Math.abs(d) * rounding(v);
+    }), param);
     const rows = residualRows(c);
     if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
   });
