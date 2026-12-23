@@ -304,6 +304,14 @@ describe('writeLottie', () => {
     expect((itemsOf(layer.shapes[0], 'tm')[0] as LottieTrim).e).toMatchObject({ k: [{ t: 0, s: [0] }, { t: 60, s: [10] }] });
   });
 
+  it('sizes the canvas to what it writes, which no group clips', () => {
+    const box = path('a', 'M0 0 L100 0 L100 100 L0 100 Z', { stroke: undefined, fill: { kind: 'solid', color: '#ff0000' } } as Partial<SvgNode>);
+    const clipped = (x: number, ...children: SvgNode[]): SvgNode => ({ kind: 'group', clip: { kind: 'rect', x, y: 0, width: 25, height: 25 }, children });
+    for (const nodes of [[clipped(0, box)], [clipped(0, clipped(10, box))], [clipped(500, box)]]) {
+      expect(writeLottie(nodes, clipOf({}))).toMatchObject({ w: 100, h: 100 });
+    }
+  });
+
   it('frames the canvas by the viewBox it is given', () => {
     const anim = writeLottie([path('a', 'M10 10 L50 10')], clipOf({}), { viewBox: { x: 0, y: 0, width: 100, height: 50 } });
     expect(anim).toMatchObject({ w: 100, h: 50 });

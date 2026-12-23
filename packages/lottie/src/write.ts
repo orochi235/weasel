@@ -26,7 +26,7 @@ export interface WriteLottieOptions {
   fps?: number;
   /** Called once for each thing the animation cannot carry. */
   onWarn?: (message: string) => void;
-  /** The canvas, in the nodes' coordinates. Default: `svgBoundsOf(nodes)`. */
+  /** The canvas, in the nodes' coordinates. Default: `svgBoundsOf` of the nodes without their groups' clips, which are not written. */
   viewBox?: Rect;
 }
 
@@ -261,6 +261,10 @@ function warnClip(clip: Clip, written: readonly PlannedTrack[], warn: Warn): voi
   }
 }
 
+/** `nodes` less their groups' clips. */
+const unclipped = (nodes: readonly SvgNode[]): SvgNode[] =>
+  nodes.map((n) => (n.kind === 'group' ? { ...n, clip: undefined, children: unclipped(n.children) } : n));
+
 /**
  * `nodes` as a Lottie animation moved by `clip`, at `opts.fps` frames a second (default 60). Each
  * drawn path is a shape layer with its solid fill and stroke, the last drawn first, as Lottie draws
@@ -269,7 +273,8 @@ function warnClip(clip: Clip, written: readonly PlannedTrack[], warn: Warn): voi
  * so its stroke and trim follow it as SVG's do. A track
  * `<id>.opacity` keys the layer's opacity, and `<id>.trim.start` / `<id>.trim.end` (fractions of
  * the path by its stroke's own pace) a trim of its stroke; an edge with no track rests where the stroke's own trim
- * puts it. The clip's ranges are written as markers. The canvas is `opts.viewBox`, else `svgBoundsOf(nodes)`. Lottie players loop,
+ * puts it. The clip's ranges are written as markers. The canvas is `opts.viewBox`, else `svgBoundsOf`
+ * the nodes without their groups' clips, which are not written. Lottie players loop,
  * so a clip that does not loop warns; so does each track, paint or node this cannot write, through
  * `opts.onWarn`, once each.
  */
@@ -293,7 +298,7 @@ export function writeLottie(nodes: SvgNode[], clip: Clip, opts: WriteLottieOptio
     const props = byId.get(track.id) ?? byId.set(track.id, new Map()).get(track.id)!;
     props.set(track.prop, track);
   }
-  const box = opts.viewBox ?? svgBoundsOf(nodes);
+  const box = opts.viewBox ?? svgBoundsOf(unclipped(nodes));
   const op = Math.max(1, frameOf(plan.duration, fps));
   const origin: LottiePoint = [-box.x, -box.y];
   const leaves = leavesOf(nodes, warn);
