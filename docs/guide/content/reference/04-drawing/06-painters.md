@@ -304,9 +304,9 @@ The helpers the kit's painters and text-tools' are built from:
 | `paint` | The box's `background`, `edge`, and `shadow`, then the glyphs, cut to the box under `overflow: 'clip'`. Memoized with the layout scale, inherited paint, and the faces and layout engines as keys. |
 | `silhouette` | The whole box, with any line that runs out of it, when `background` resolves; otherwise the line boxes; either cut to the box under `overflow: 'clip'`. `null` with no background and no non-blank line. |
 | `overflowBounds` | The sum of the text's own advances, wrapped at its spaces, with a margin for shaping; `null` under `overflow: 'clip'` and for text that fits. A click or a marquee on a line past the box takes the node. |
-| `ink` | Always `filled`, since the silhouette is line boxes and not glyph ink; reach is the widest stroke's. |
+| `ink` | Always `filled`, since the silhouette is line boxes and not glyph ink; reach is the widest stroke's, and none under `overflow: 'clip'`. |
 | `bounds` | None: a text node is always painted, then its commands are culled by their glyphs. |
-| `drawnBounds` | With a stroke, the line boxes grown by it; joined with the shadow's box when there is one. Otherwise `null`. |
+| `drawnBounds` | With a stroke, the line boxes grown by it, unless `overflow: 'clip'` cuts it; joined with the shadow's box when there is one. Otherwise `null`. |
 | `outline`, `effectItems` | Glyph outlines, and grapheme clusters for a path effect. |
 | `geometryGeneration`, `silhouetteKey` | The faces and layout engines' generation; the layout scale for `{ px }` text. |
 | `snapsToBox`, `contentKeys` | `true`; every `data` field but its paint, and a sticky note's `minSize`. |

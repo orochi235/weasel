@@ -62,6 +62,14 @@ describe('kit:text drawn bounds', () => {
     expect(box).toEqual({ x: -2, y: -2, width: 402, height: 202 });
   });
 
+  it('is the pose box for a clipped node, whatever its stroke, and the shadow it casts past it', () => {
+    const data: TextNodeData = { text: 'ABABABAB', style: STYLE, stroke: { paint: RED, width: 10 }, overflow: 'clip' };
+    const tight = { x: 0, y: 0, width: 40, height: 20 };
+    expect(drawn(data, tight)).toEqual(tight);
+    const shadow = { x: 10, y: 20, blur: 8, alpha: 0.5 };
+    expect(drawn({ ...data, background: { paint: RED }, shadow }, tight)).toEqual({ x: 0, y: 0, width: 54, height: 44 });
+  });
+
   it('takes in the background\'s shadow', () => {
     const shadow = { x: 10, y: 20, blur: 8, alpha: 0.5 };
     const box = drawn({ text: 'AB', style: STYLE, background: { paint: RED }, shadow }, pose);
