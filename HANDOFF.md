@@ -24,6 +24,7 @@ session and just fucking do it that way", then "time how long it takes". The clo
 - **Batch 4** landed at ca16cc5870 (not pushed): 1171 diagram.offPage-b2, 1172 devtools.page.handlers-b2, 1173 editing.engine-b1.
 - **Batch 5** landed at 8d3b0fafbf (not pushed): 1174 ui.components.part4_3-b1, 1176 group-b1, 1177 text-dom.harness-b1.
 - **Batch 6** landed at 11e566a5e2 (not pushed): 1178 ui.components.TokenPanel.scale-b2, 1179 history-b1.
+- **Batch 7** landed at 57b14e84bc (not pushed): 1180 labkit.loupe.lens.chrome-b2-v, 1181 ui.components.Keycaps.legends-b1, 1182 forge.story-b1; recorded by `scour land --hand` at f33feed7de.
 - **Skulkr's records of hand landings** (e9eeb3714b): 45 fix runs whose branches `main` held read as open in skulkr, because a hand landing writes no record. Each run's state `record.json` now says `main merged <sha> by hand`, and their records, ledgers, and registry lines are committed, as skulkr's own landing would. After each batch lands, run `node ~/src/skulkr/bin/skulkr.mjs scour land --hand --config .skulkr/config.mjs` on `main` (skulkr 325baf8). It commits the records and fast-forwards `main` itself, and never pushes; `--dry` lists what it would record.
 - **Left out of batch 5: 1175 editing.booleans-b2.** It reworks paste cascades with its own `PasteRun` (`clipboard/pasteRun.ts`),
   against the `pasteAgainSource`/`rememberPaste` design already on `main` in `clipboardOps.ts` and `weaselJsonHandler.ts`.
