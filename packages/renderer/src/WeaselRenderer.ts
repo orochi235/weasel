@@ -179,7 +179,11 @@ export class WeaselRenderer {
     this.retained.releaseAll();
     this.tileTextures.releaseAll();
     this.paintScratch.release();
-    try { this.res.restore(this.imageMinification); } finally { this.programs.restore(); }
+    try {
+      this.res.restore(this.imageMinification);
+    } finally {
+      if (!this.res.isLost) this.programs.restore();
+    }
   }
 
   /** Free every GPU resource this renderer created and detach its
