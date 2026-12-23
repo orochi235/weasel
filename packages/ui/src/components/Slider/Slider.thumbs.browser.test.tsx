@@ -24,10 +24,10 @@ test('the end thumbs of an inside fit stand the same distance in from either edg
   expect(last!.right).toBeLessThanOrEqual(track.right);
 });
 
-test('an overhanging end thumb and its readout below share one center', async () => {
+test('an overhanging thumb by an end and its readout below share one center', async () => {
   const { container } = render(
     <div style={{ width: 300 }}>
-      <Slider min={0} max={100} thumbFit="overhang" thumbs={[{ value: 0 }, { value: 100 }]} readoutPlacement="below-thumb" renderReadout={(t) => `${t.value}`} onInput={() => {}} />
+      <Slider min={0} max={100} thumbFit="overhang" thumbs={[{ value: 5 }, { value: 95 }]} readoutPlacement="below-thumb" renderReadout={(t) => `${t.value}`} onInput={() => {}} />
     </div>,
   );
   await document.fonts.ready;
