@@ -118,9 +118,10 @@ A handle that answers `previewIds` has its displaced nodes drawn by `<SceneCanva
 
 ### Nodes a gesture would add
 
-`previewAdds` answers `ProposedNode`s: a `Scene.add` spec with its `id`, its pose in its parent's frame and of
-whatever type the scene's poses are. `index` is its place among the parent's children as `Scene.add` reads it, each
-proposed node going in in turn; without one it goes above them all. Its parent may be another proposed node.
+`previewAdds` answers `ProposedNode`s: a `Scene.add` spec with its `id` and any of its other fields (`hidden`,
+`clipFromPose`, `layout`, …), its pose in its parent's frame and of whatever type the scene's poses are. `index` is
+its place among the parent's children as `Scene.add` reads it, each proposed node going in in turn; without one it
+goes above them all. Its parent may be another proposed node.
 
 - **Where it draws.** In the gesture's own view it is part of the ghost: in its place among its siblings' ghosts,
   above the rest of the scene as every ghost is. Every other view of the scene, a `<SceneViewCanvas>` and a render
