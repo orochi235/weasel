@@ -292,6 +292,9 @@ type Rule = Selector | { all: readonly Rule[] } | { any: readonly Rule[] } | { n
   | { when: (ctx: RuleCtx) => boolean }
 ```
 
+A node is one form: a selector key beside an operator, or two operators, does not type-check. Require both with
+`{ all: [{ mode: 'normal' }, { any: [...] }] }`.
+
 Empty `all` is true (`ALWAYS`); empty `any` is false (`NEVER`). The keys of one `Selector` AND together:
 
 | `Selector` key | Passes when |
