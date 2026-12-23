@@ -51,7 +51,7 @@ What goes in, and how ELK reads it:
 | Diagram | ELK |
 | --- | --- |
 | A participant | A node of its own size, grown by its `margin`. |
-| A port an edge names | A fixed port where the diagram draws it, cast onto the node's outline. |
+| A port an edge names | A fixed port where the diagram draws it, cast onto the node's outline. A port with `sites` takes the place facing where its edge goes: ELK runs once with that end free to meet the node, then again with it fixed at the place the first run's route faces. A graph with no such port runs once. |
 | A cluster | A compound node, nested the way the clusters nest, padded by its `inset`. `minWidth` is its minimum width. |
 | An edge to or from a cluster | One edge to the compound node, not one per member. |
 | An edge label's room | An edge label of that size, its room centered on its wire. One with an `offset` gets room wide enough for the label that far off on either side. |

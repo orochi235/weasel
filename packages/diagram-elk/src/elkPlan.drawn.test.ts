@@ -1,10 +1,10 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import type { ElkNode } from 'elkjs/lib/elk-api.js';
 import { describe, expect, it } from 'vitest';
-import type { Graph, GraphNode } from '@weasel-js/diagram/layout';
+import { siteToward, type Graph, type GraphNode } from '@weasel-js/diagram/layout';
 import { elkPlan, type ElkPlan, type ElkRunner } from './elkPlan';
 import { graphOf, node } from './elkGraph.fixture';
-import { portPoints } from './toElk';
+import { portPoints, portSites } from './toElk';
 
 /** An ELK that puts each footprint at `at`, in the graph's node order, and routes every edge along `route`. */
 function laidAs(at: Vec2[], route: Vec2[]): ElkRunner {
@@ -91,5 +91,25 @@ describe('elkPlan routes as the applied plan draws them', () => {
     const route = plan.routes.get('ab')!;
     const b = { ...graph.node('b')!.bounds, ...plan.moves.get('b') };
     expect(route.slice(1).some((p, i) => crosses(route[i]!, p, b))).toBe(false);
+  });
+
+  it('an exit with two places leaves each edge by the one facing where it goes', async () => {
+    const ports = [{ id: 'in', at: { u: 0.25, v: 0 } }, { id: 'x', at: { u: 0.5, v: 0 }, sites: [{ u: 0.5, v: 1 }] }];
+    const graph = graphOf([node('s'), node('d', { ports }), node('l'), node('r')], [
+      { id: 'sd', from: 's', to: 'd', toPort: 'in' },
+      { id: 'dl', from: 'd', to: 'l', fromPort: 'x' },
+      { id: 'dr', from: 'd', to: 'r', fromPort: 'x' },
+      { id: 'ds', from: 'd', to: 's', fromPort: 'x' },
+    ]);
+    const plan = await elkPlan(graph);
+    const d = graph.node('d')!;
+    const sites = portSites(d, plan.moves.get('d') ?? d.bounds, 'x');
+    for (const id of ['dl', 'dr', 'ds']) {
+      const route = plan.routes.get(id)!;
+      expect(route[0], id).toEqual(siteToward(sites, route[1]!)!.point);
+      expect(square(route), id).toBe(true);
+    }
+    // Both targets sit in the rank below, so their edges leave by the bottom.
+    for (const id of ['dl', 'dr']) expect(plan.routes.get(id)![0], id).toEqual(sites[1]!.point);
   });
 });

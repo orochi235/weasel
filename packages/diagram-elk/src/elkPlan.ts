@@ -15,6 +15,7 @@ import {
   pinnedSet,
   plannerPlan,
   movesFrom,
+  siteToward,
   type Bounds,
   type Graph,
   type LayoutDirection,
@@ -28,7 +29,7 @@ import { nearestOnSegment } from '@weasel-js/geom';
 import type { ELK } from 'elkjs/lib/elk-api.js';
 import { fromElk, type ElkPlacement } from './fromElk';
 import { settledRoute, type RouteEnd } from './elkEnds';
-import { drawnEdges, portPoints, toElk, type DrawnEdge } from './toElk';
+import { drawnEdges, hasSites, portPoints, portSites, toElk, type DrawnEdge, type EndSites } from './toElk';
 
 /** Anything with ELK's `layout`: the bundled instance, or one on a worker. */
 export type ElkRunner = Pick<ELK, 'layout'>;
@@ -126,12 +127,43 @@ export async function elkPlan(graph: Graph, opts: ElkLayoutOptions = {}): Promis
   return (await plannerPlan({ plan: (laid) => elkPlanOf(laid, graph, opts) }, graph)) as ElkPlan;
 }
 
-/** {@link elkPlan} over `laid`, `graph` with each node at its footprint. */
+/** {@link elkPlan} over `laid`, `graph` with each node at its footprint. An edge end at a port with `sites` takes the
+ *  place facing where its route goes, which ELK cannot choose among: a first run routes it to the node, and a second
+ *  fixes it at the place that run picks. A graph with no such end runs once. */
 async function elkPlanOf(laid: Graph, graph: Graph, opts: ElkLayoutOptions): Promise<ElkPlan> {
-  const { root, index } = toElk(laid, elkRootOptions(opts));
+  const options = elkRootOptions(opts);
   const elk = opts.elk ?? (await defaultElk());
-  const placement = fromElk(await elk.layout(root), index);
+  const run = async (sites?: ReadonlyMap<string, EndSites>) => {
+    const { root, index } = toElk(laid, options, sites);
+    return fromElk(await elk.layout(root), index);
+  };
+  let placement = await run();
+  const sites = sitesFacing(laid, placement);
+  if (sites.size > 0) placement = await run(sites);
   return planFrom(laid, placement, opts, graph);
+}
+
+/** For each edge end at a port with `sites`, the place the diagram's rule picks for the route `placed` gives it: facing
+ *  its next point, or the first point past it some place faces, since a route ELK took to the node itself can leave
+ *  square to a face no place is on. */
+function sitesFacing(graph: Graph, placed: ElkPlacement): Map<string, EndSites> {
+  const out = new Map<string, EndSites>();
+  for (const edge of drawnEdges(graph)) {
+    const route = placed.routes.get(edge.id);
+    if (route === undefined || route.length < 2) continue;
+    const pick = (id: string, port: string | undefined, onward: readonly Vec2[]): number | undefined => {
+      const node = graph.node(id);
+      const at = placed.nodes.get(id);
+      if (node === undefined || at === undefined || port === undefined || !hasSites(node, port)) return undefined;
+      const sites = portSites(node, at, port);
+      const faced = (p: Vec2) => sites.some((s) => s.normal !== null && s.normal.x * (p.x - s.point.x) + s.normal.y * (p.y - s.point.y) > 0);
+      return sites.indexOf(siteToward(sites, onward.find(faced) ?? onward[0]!)!);
+    };
+    const from = pick(edge.from, edge.fromPort, route.slice(1));
+    const to = pick(edge.to, edge.toPort, route.slice(0, -1).reverse());
+    if (from !== undefined || to !== undefined) out.set(edge.id, { ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}) });
+  }
+  return out;
 }
 
 /** {@link elkPlan}'s moves alone. */
@@ -212,8 +244,8 @@ function drawnEnds(graph: Graph, real: Graph, moves: LayoutResult): (id: string,
     const at = moves.get(id) ?? laid.bounds;
     const m = node.margin;
     const topLeft = m === undefined ? { x: at.x, y: at.y } : { x: at.x + m.left, y: at.y + m.top };
-    const all = portPoints(node, topLeft);
-    return { box: { ...topLeft, width: node.bounds.width, height: node.bounds.height }, ports: port === undefined ? all : all.filter((p) => p.id === port) };
+    const ports = port === undefined ? portPoints(node, topLeft) : portSites(node, topLeft, port);
+    return { box: { ...topLeft, width: node.bounds.width, height: node.bounds.height }, ports };
   };
 }
 

@@ -102,6 +102,36 @@ export function portSitesOf<TPose>(
   return [placer.place(spec, spec.at, spec.normal), ...(spec.sites ?? []).map((at) => placer.place(spec, at, at.normal))];
 }
 
+/** Which of one port's places, as `portSitesOf` lists them, an edge whose next
+ *  point is `toward` meets it at: the one facing `toward` most directly. A
+ *  place counts only when it faces `toward` at all; with none that does, the
+ *  port sits at `at`, as a self-loop's does. */
+export function siteToward(sites: readonly Port[], toward: Vec2): Port | undefined {
+  const ahead = sites.filter((p) => p.normal !== null && p.normal.x * (toward.x - p.point.x) + p.normal.y * (toward.y - p.point.y) > 0);
+  return ahead.length > 0 ? facing(ahead, toward) : sites[0];
+}
+
+/** The port pointing at `toward` most directly, tie-broken toward the closer. */
+export function facing(ports: readonly Port[], toward: Vec2): Port | undefined {
+  let best: Port | undefined;
+  let bestScore = -Infinity;
+  for (const port of ports) {
+    const dx = toward.x - port.point.x;
+    const dy = toward.y - port.point.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // Alignment with the port's own facing, tie-broken toward the closer port.
+    const aim = port.normal === null
+      ? 0
+      : (port.normal.x * dx + port.normal.y * dy) / len;
+    const score = aim - len / 1e6;
+    if (score > bestScore) {
+      bestScore = score;
+      best = port;
+    }
+  }
+  return best;
+}
+
 /** A node's port specs, and how to put one at an anchor in world coordinates. */
 function placerOf<TPose>(
   node: DiagramNodeLike,

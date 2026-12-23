@@ -10,6 +10,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import {
   DEFAULT_PORTS,
+  portSitesOf,
   portsOf,
   type EdgeLabelRoom,
   type Graph,
@@ -44,6 +45,24 @@ export function portPoints(node: GraphNode, at: Vec2): Port[] {
   return portsOf({ id: node.id, kind: 'mark', data: null }, pose, { read: () => trait });
 }
 
+/** Each of a node's places for `port`, `at` first, as `portSitesOf` lists them, for a node whose top-left is `at`. */
+export function portSites(node: GraphNode, at: Vec2, port: string): Port[] {
+  const trait = { ports: node.ports ?? DEFAULT_PORTS, ...(node.outline !== undefined ? { outline: node.outline } : {}) };
+  const pose = { x: at.x, y: at.y, width: node.bounds.width, height: node.bounds.height };
+  return portSitesOf({ id: node.id, kind: 'mark', data: null }, pose, port, { read: () => trait });
+}
+
+/** Whether `port` on `node` may sit at more than one place. */
+export function hasSites(node: GraphNode | undefined, port: string | undefined): boolean {
+  return port !== undefined && (node?.ports ?? DEFAULT_PORTS).some((p) => p.id === port && (p.sites?.length ?? 0) > 0);
+}
+
+/** For an edge's ends at a port with `sites`, the index into `portSites` of the place each end takes. */
+export interface EndSites {
+  from?: number;
+  to?: number;
+}
+
 /** Each drawn edge once, in graph order, naming only the ports its node ends
  *  declare: a cluster has none, and a port a node does not declare is no port. */
 export function drawnEdges(graph: Graph): DrawnEdge[] {
@@ -71,8 +90,13 @@ export function drawnEdges(graph: Graph): DrawnEdge[] {
 }
 
 /** The ELK graph for `graph`, its root carrying `layoutOptions`. Throws on a graph naming two of its participants and
- *  clusters by one id. */
-export function toElk(graph: Graph, layoutOptions: Record<string, string>): { root: ElkNode; index: ElkIndex } {
+ *  clusters by one id. An end at a port with `sites` is fixed at the place `sites` gives it, and is left to meet the node
+ *  anywhere where it gives none. */
+export function toElk(
+  graph: Graph,
+  layoutOptions: Record<string, string>,
+  sites: ReadonlyMap<string, EndSites> = new Map(),
+): { root: ElkNode; index: ElkIndex } {
   const index: ElkIndex = { nodes: new Map(), clusters: new Map(), edges: new Map() };
   const clusters = graph.clusters ?? [];
   const elkIdOf = new Map<string, string>();
@@ -93,11 +117,19 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
   // An authored edge still ranks its ends, as `layered` ranks them. ELK has no edge that ranks without holding room in
   // the ranks it crosses, so it keeps that room too, where `layered` drops the edge's chain.
   const edges = drawnEdges(graph).filter((e) => elkIdOf.has(e.from) && elkIdOf.has(e.to));
-  const named = new Map<string, Set<string>>();
-  for (const e of edges) {
-    if (e.fromPort !== undefined) addTo(named, e.from, e.fromPort);
-    if (e.toPort !== undefined) addTo(named, e.to, e.toPort);
-  }
+  // Each node's fixed ports, one per port and place, since two edges at one port may take different places.
+  const named = new Map<string, Map<string, { port: string; site: number }>>();
+  const endOf = (e: DrawnEdge, side: 'from' | 'to'): string => {
+    const [id, port] = side === 'from' ? [e.from, e.fromPort] : [e.to, e.toPort];
+    const site = hasSites(graph.node(id), port) ? sites.get(e.id)?.[side] : 0;
+    if (port === undefined || site === undefined) return elkIdOf.get(id)!;
+    const elkPort = portId(elkIdOf.get(id)!, port, site);
+    let ports = named.get(id);
+    if (ports === undefined) named.set(id, (ports = new Map()));
+    ports.set(elkPort, { port, site });
+    return elkPort;
+  };
+  const ends = edges.map((e) => ({ source: endOf(e, 'from'), target: endOf(e, 'to') }));
 
   const leaves = new Map<string | undefined, ElkNode[]>();
   // A node or cluster naming a cluster the graph does not hold sits at the top level, as it would with no cluster named.
@@ -124,12 +156,10 @@ export function toElk(graph: Graph, layoutOptions: Record<string, string>): { ro
   const across = crossAxis(layoutOptions);
   const elkEdges: ElkExtendedEdge[] = edges.map((e, i) => {
     index.edges.set(`e${i}`, e);
-    const end = (id: string, port: string | undefined) =>
-      port !== undefined ? portId(elkIdOf.get(id)!, port) : elkIdOf.get(id)!;
     return {
       id: `e${i}`,
-      sources: [end(e.from, e.fromPort)],
-      targets: [end(e.to, e.toPort)],
+      sources: [ends[i]!.source],
+      targets: [ends[i]!.target],
       // ELK leaves a label with no text at the origin, unplaced, in some graphs; the text is never measured, since the
       // size is given. An authored route keeps its label where its author put it, so the ranks keep no room for one.
       ...(e.label !== undefined && !e.authored ? { labels: [{ id: `e${i}l`, text: e.id, ...labelRoom(e.label, across) }] } : {}),
@@ -164,12 +194,13 @@ function clusterParents(clusters: readonly GraphCluster[], known: (cluster: stri
   return out;
 }
 
-function leafOf(node: GraphNode, id: string, ports: ReadonlySet<string> | undefined): ElkNode {
+function leafOf(node: GraphNode, id: string, ports: ReadonlyMap<string, { port: string; site: number }> | undefined): ElkNode {
   const leaf: ElkNode = { id, width: node.bounds.width, height: node.bounds.height };
   if (ports === undefined) return leaf;
-  const elkPorts: ElkPort[] = portPoints(node, { x: 0, y: 0 })
-    .filter((p) => ports.has(p.id))
-    .map((p) => ({ id: portId(id, p.id), x: p.point.x, y: p.point.y, width: 0, height: 0 }));
+  const elkPorts: ElkPort[] = [...ports].map(([elkId, { port, site }]) => {
+    const { point } = portSites(node, { x: 0, y: 0 }, port)[site]!;
+    return { id: elkId, x: point.x, y: point.y, width: 0, height: 0 };
+  });
   return { ...leaf, ports: elkPorts, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } };
 }
 
@@ -254,14 +285,9 @@ export function minimumTransposed(options: Readonly<Record<string, string>>): bo
   return layeredIn(options) && enumOption(options, 'hierarchyHandling') === 'INCLUDE_CHILDREN' && (direction === 'DOWN' || direction === 'UP');
 }
 
-function portId(nodeElkId: string, port: string): string {
-  return `${nodeElkId}:${port}`;
-}
-
-function addTo(map: Map<string, Set<string>>, key: string, value: string): void {
-  const set = map.get(key);
-  if (set === undefined) map.set(key, new Set([value]));
-  else set.add(value);
+/** Unique whatever the port is called: the place after the last `@` is a number. */
+function portId(nodeElkId: string, port: string, site: number): string {
+  return `${nodeElkId}:${port}@${site}`;
 }
 
 function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
