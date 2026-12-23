@@ -1,4 +1,4 @@
-import { DEFAULT_MODES, type ModeDefinition, type ModeMachine, type ModeRegistry } from '@weasel-js/modes';
+import { DEFAULT_MODES, type ModeDefinition, type ModeMachine, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useModeMachine, type ModeMachineHost } from '@weasel-js/modes/react';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter } from '@weasel-js/registry';
@@ -22,7 +22,7 @@ export interface UsePathEditModeOptions extends MachinePathEditHostOptions {
  *  under them. */
 export interface PathEditMode {
   machine: ModeMachine;
-  modes: ModeRegistry;
+  modes: ReadonlyModeRegistry;
   pathEdit: PathEditStore;
 }
 

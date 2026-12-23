@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import { createScene, type RectPose } from '@weasel-js/core';
+import { createHistory, createScene, type RectPose } from '@weasel-js/core';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { sceneTrialHistory } from './sceneTrialHistory';
 import { type SceneTrialState, useTrialScene } from './useTrialScene';
 
 type State = SceneTrialState<{ n: number }, 'main', RectPose>;
@@ -64,4 +65,74 @@ describe('useTrialScene', () => {
       expect(result.current.state.scene).toBe(outside);
     },
   );
+
+  /** What another tab saves: a scene of `n` edits past the opening one, with the undo for them. */
+  function savedElsewhere(n: number) {
+    const other = create();
+    for (let i = 1; i <= n; i++)
+      other.add({ kind: 'mark', layer: 'main', data: { n: i }, pose: POSE });
+    return { scene: other.toJSON(), undo: sceneTrialHistory(other).serialize?.() };
+  }
+
+  /** A trial with one edit of its own and a journal open or suspended over it, as `outside` arrives. */
+  function arriveMidJournal(how: 'active' | 'suspended') {
+    const { result } = renderHook(useHarness);
+    const { scene } = result.current;
+    const source = sceneTrialHistory(scene);
+    act(() => {
+      scene.add({ kind: 'mark', layer: 'main', data: { n: 9 }, pose: POSE });
+    });
+    const journal = scene.history.beginJournal({ label: 'drag' });
+    act(() => {
+      scene.add({ kind: 'mark', layer: 'main', data: { n: 10 }, pose: POSE });
+    });
+    if (how === 'suspended') journal.suspend();
+    const outside = savedElsewhere(3);
+    act(() => result.current.setState({ scene: outside.scene }));
+    source.restore?.(outside.undo, () => null);
+    expect(scene.nodes.size).toBe(3);
+    return { result, scene, source, journal, outside };
+  }
+
+  it.each([
+    ['active', 'commit'],
+    ['active', 'cancel'],
+    ['suspended', 'commit'],
+    ['suspended', 'cancel'],
+  ] as const)(
+    'loads an outside scene with its own undo once a journal that was %s ends in a %s',
+    async (how, close) => {
+      const { result, scene, source, journal, outside } = arriveMidJournal(how);
+      expect(source.serialize?.()).toBe(outside.undo);
+      await act(async () => {
+        if (how === 'suspended') scene.history.resumeJournal(journal);
+        journal[close]();
+      });
+      expect(scene.nodes.size).toBe(4);
+      expect(result.current.state.scene).toBe(outside.scene);
+      expect(source.serialize?.()).toEqual(outside.undo);
+      act(() => void scene.undo());
+      expect(scene.nodes.size).toBe(3);
+    },
+  );
+
+  it('drops the undo waiting with an outside scene when a Reset arrives over it', async () => {
+    const { result, scene, source, journal } = arriveMidJournal('active');
+    act(() => result.current.setState({ scene: null }));
+    expect(source.serialize?.()).toBeUndefined();
+    await act(async () => journal.cancel());
+    expect(scene.nodes.size).toBe(1);
+    expect(scene.canUndo()).toBe(false);
+  });
+
+  it("waits on a journal the scene's accessor answers", async () => {
+    const { result } = renderHook(useHarness);
+    const { scene } = result.current;
+    const journal = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (journal.isActive() ? journal : null));
+    act(() => result.current.setState({ scene: savedElsewhere(2).scene }));
+    expect(scene.nodes.size).toBe(1);
+    await act(async () => journal.commit());
+    expect(scene.nodes.size).toBe(3);
+  });
 });

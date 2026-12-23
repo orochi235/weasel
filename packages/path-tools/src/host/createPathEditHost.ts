@@ -17,11 +17,15 @@ export interface PathEditStore extends PathEditHost {
   setEditablePath(read: ((id: string) => PolygonPath | null) | null): void;
 }
 
-/** The part of a mode registry (`@weasel-js/modes`' `ModeRegistry`) a path-edit host drives. */
-export interface PathEditModes {
+/** The part of a mode registry (`@weasel-js/modes`' `ReadonlyModeRegistry`) a path-edit host reads. */
+export interface PathEditModeReader {
   current(): { id: string };
-  setMode(id: string): void;
   subscribe(listener: () => void): () => void;
+}
+
+/** The part of a mode registry (`@weasel-js/modes`' `ModeRegistry`) a path-edit host drives. */
+export interface PathEditModes extends PathEditModeReader {
+  setMode(id: string): void;
 }
 
 /**
@@ -38,32 +42,41 @@ export interface PathEditModeTarget {
 }
 
 /** Options for {@link createPathEditHost}. */
-export interface PathEditHostOptions {
+export type PathEditHostOptions = {
   /** The path open at the start. Default none. Ignored with `target`. */
   id?: string | null;
   /** Flat indices of the anchors selected in it at the start. */
   anchors?: Iterable<number>;
-  /**
-   * Makes path edit a mode: a path counts as open only while `modes` is in `mode`, opening one
-   * enters it, and closing the open one leaves it for `exitMode`. A mode left some other way
-   * keeps its target, so coming back to it reopens the same path.
-   */
-  modes?: PathEditModes;
   /** The path-edit mode's id. Default `'path-edit'`, as `@weasel-js/modes`' `PATH_EDIT`. */
   mode?: string;
   /** Where closing the open path leaves the registry. Default `'normal'`. */
   exitMode?: string;
-  /** Takes the open path from a mode machine instead of holding it; it then enters and leaves
-   *  the mode itself. */
-  target?: PathEditModeTarget;
   /** Whether `id` has anchors to edit. The mode can sit on a node that has none, and then no
    *  path is open. Default every id. */
   editable?: (id: string) => boolean;
-}
+} & (
+  | {
+    /**
+     * Makes path edit a mode: a path counts as open only while `modes` is in `mode`, opening one
+     * enters it, and closing the open one leaves it for `exitMode`. A mode left some other way
+     * keeps its target, so coming back to it reopens the same path.
+     */
+    modes?: PathEditModes;
+    target?: undefined;
+  }
+  | {
+    /** Says when the machine is in `mode`; `target` is what enters and leaves it. */
+    modes?: PathEditModeReader;
+    /** Takes the open path from a mode machine instead of holding it; it then enters and leaves
+     *  the mode itself. */
+    target: PathEditModeTarget;
+  }
+);
 
 /** A path-edit host that owns its state, optionally as a mode on `opts.modes`. */
 export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStore {
   const { modes, mode = 'path-edit', exitMode = 'normal', target, editable } = opts;
+  const driven = opts.target ? undefined : opts.modes;
   let id = opts.id ?? null;
   let anchors: ReadonlySet<number> = new Set(opts.anchors ?? []);
   let read: ((id: string) => PolygonPath | null) | null = null;
@@ -82,8 +95,8 @@ export function createPathEditHost(opts: PathEditHostOptions = {}): PathEditStor
     const kept = id;
     id = next;
     try {
-      if (modes && next !== null) modes.setMode(mode);
-      else if (modes && wasOpen) modes.setMode(exitMode);
+      if (driven && next !== null) driven.setMode(mode);
+      else if (driven && wasOpen) driven.setMode(exitMode);
     } catch (err) {
       id = kept;
       throw err;

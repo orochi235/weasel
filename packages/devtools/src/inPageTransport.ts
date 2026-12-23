@@ -1,4 +1,6 @@
-import { DEVTOOLS_PROTOCOL, createInPageTransports, type PanelTransport } from './protocol';
+import {
+  DEVTOOLS_PROTOCOL, createInPageTransports, type DevtoolsTransport, type PageMessage, type PanelMessage,
+} from './protocol';
 import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
 
 /**
@@ -10,7 +12,9 @@ import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
  * and replaces nothing, as on the window.
  * Installs the hook when the page has none; with no hook (no `window`), a `yo` throws.
  */
-export function createInPagePanelTransport(hook: WeaselDevtoolsHook | null = installDevtoolsHook()): PanelTransport {
+export function createInPagePanelTransport(
+  hook: WeaselDevtoolsHook | null = installDevtoolsHook(),
+): DevtoolsTransport<PanelMessage, PageMessage> {
   const { page, panel } = createInPageTransports();
   let close: (() => void) | null = null;
   return {

@@ -8,13 +8,13 @@
  * version, so every member that mutates routes through the scene's own
  * wrappers and one `notify()`; reads forward to the engine.
  */
-import { HistoryRestoreError, type History, type Journal } from '@weasel-js/history';
+import { HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { dwarn } from 'debug/flag';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
 import { idsNamedBy } from './historyIds';
 import { createSceneJournals } from './sceneJournals';
-import type { Scene } from './types';
+import type { Scene, SceneHistory } from './types';
 
 /** What the facade needs from the scene it fronts. */
 export interface SceneHistoryEnv {
@@ -32,6 +32,8 @@ export interface SceneHistoryEnv {
   restoring<T>(restore: () => T): T;
   notify(): void;
   refuseUntracked(verb: string): void;
+  /** Put already-applied ops in the open `batch`'s entry; false, taking none, outside one. */
+  joinApplied(ops: readonly Op[]): boolean;
   /** Run an op-driven edit with its arrivals settled into the same batch. */
   runArrivalEdit(ops: Op[], run: (ops: Op[]) => void): void;
   /** Run an edit applying ops, labeled `label` for the pose writes it reports. */
@@ -73,18 +75,23 @@ function strictDepth(n: number, engine: Pick<History, 'undoDepth' | 'redoDepth'>
 }
 
 export interface SceneHistoryParts {
-  history: History;
+  history: SceneHistory;
   methods: SceneHistoryMethods;
   /** The innermost active journal opened through `history`, or null. */
   openJournal(): Journal | null;
   /** The journal edits go to now as the engine holds it, or null. */
   targetJournal(): Journal | null;
-  /** Whether a journal opened through `history` is not yet closed, suspended ones included. */
-  anyJournalOpen(): boolean;
   /** Whether a restored history adds or removes node `id`, so a minted id must pass over it. */
   namesNode(id: string): boolean;
   /** Empty the engine's stacks, and forget the ids a restored history named. */
   clear(): void;
+}
+
+/** Those of `named` an entry of `engine` can still bring back. */
+function stillNamed(named: Set<string>, engine: Pick<History, 'serialize'>): Set<string> {
+  if (named.size === 0) return named;
+  const still = idsNamedBy(engine.serialize());
+  return new Set([...named].filter((id) => still.has(id)));
 }
 
 export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
@@ -95,11 +102,10 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const clear = (): void => { engine.clear(); named = new Set(); };
   /** A stack change that drops entries: an id no remaining entry can bring back is free to mint again. */
   const dropping = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
+    const before = engine.getVersion();
     change(...args);
-    if (named.size > 0) {
-      const still = idsNamedBy(engine.serialize());
-      named = new Set([...named].filter((id) => still.has(id)));
-    }
+    if (engine.getVersion() === before) return;
+    named = stillNamed(named, engine);
     notify();
   };
 
@@ -163,7 +169,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     },
   };
 
-  const history: History = {
+  const history: SceneHistory = {
     // Mutating: applied ops re-enter the scene's own mutation methods.
     apply(op, label) {
       refuseUntracked('history.apply');
@@ -178,7 +184,9 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     goto: (n) => { methods.jumpToHistoryIndex(strictDepth(n, engine, env.activeJournal() !== null)); },
     // Stack-only: nothing applies, but what `canUndo()` answers changes.
     clear: stackOnly(clear),
-    recordEntry: stackOnly<Parameters<History['recordEntry']>>((ops, label, opts) => (journals.target() ?? engine).recordEntry(ops, label, opts)),
+    recordEntry: stackOnly((ops: Op[], label: string, opts?: RecordEntryOptions) => {
+      if (!env.joinApplied(ops)) (journals.target() ?? engine).recordEntry(ops, label, opts);
+    }),
     prune: dropping<[number]>((t) => engine.prune(t)),
     switchBranch: dropping<[number]>((id) => engine.switchBranch(id)),
     dropBranch: dropping<[number]>((id) => engine.dropBranch?.(id)),
@@ -204,7 +212,8 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     beginJournal: journals.begin,
     resumeJournal: journals.resume,
     activeJournal: () => env.activeJournal(),
+    openJournals: journals.unclosed,
   };
-  return { history, methods, openJournal: journals.innermost, targetJournal: journals.target, anyJournalOpen: () => journals.opened().length > 0,
+  return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,
     namesNode: (id) => named.has(id), clear };
 }

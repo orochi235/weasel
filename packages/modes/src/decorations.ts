@@ -1,5 +1,5 @@
 import { createEmitter, createReflectable } from '@weasel-js/registry';
-import type { ModeRegistry } from './registry';
+import type { ReadonlyModeRegistry } from './registry';
 
 /** Loose draw-command type — the kit's `DrawCommand` union shape is in
  *  `@weasel-js/renderer`. We keep this opaque to avoid a cross-package import in
@@ -12,7 +12,7 @@ export type ModeDecorationPainter = () => ModeDrawCommand[];
 
 /** Options for `createModeDecorations`. */
 export interface CreateModeDecorationsOptions {
-  registry: ModeRegistry;
+  registry: ReadonlyModeRegistry;
 }
 
 /** Per-mode decoration painters, keyed by mode id. Mode decorations are drawn

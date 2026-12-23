@@ -1,4 +1,5 @@
 import { asNodeId, createScene } from '@weasel-js/core';
+import * as presets from '@weasel-js/editing/presets';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
 import type { RenderContext } from '../instrument/types';
@@ -24,7 +25,7 @@ const create = () =>
 
 function Body({ ctx }: { ctx: RenderContext<State, Record<string, never>> }) {
   const scene = useTrialScene(ctx, create);
-  return <TrialSceneCanvas scene={scene} trial={ctx.trial} />;
+  return <TrialSceneCanvas features={[presets.draw]} scene={scene} trial={ctx.trial} />;
 }
 
 const sceneTrial = defineInstrument<State, Record<string, never>>({

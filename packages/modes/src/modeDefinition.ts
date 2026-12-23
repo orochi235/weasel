@@ -22,17 +22,16 @@ export function shortcutOn(shortcut: ModeShortcut | undefined, apple: boolean): 
 }
 
 /** How a mode is entered. */
-export interface ModeEntry {
-  readonly shortcut?: ModeShortcut;
+export type ModeEntry = { readonly shortcut?: ModeShortcut } & ({
   /** `'double-click-target'`: double-clicking a node enters the mode on that node. Which nodes is
    *  `targets`; `createModeTriggersContribution` in `@weasel-js/core` turns the pair into a canvas binding. */
-  readonly trigger?: 'double-click-target';
+  readonly trigger: 'double-click-target';
   /** The routing kinds a double-click enters this mode on — the `Hit.kind` vocabulary a
    *  binding's `kind:<k>` target reads, so `'path'` or an app's own `'group'`. A trigger with no
    *  targets binds nothing, for a mode whose entry follows something else (text-edit, which the
    *  edit opening enters). */
   readonly targets?: readonly string[];
-}
+} | { readonly trigger?: never; readonly targets?: never });
 
 /**
  * A mode: an app-level editing context that narrows which tools are usable and
@@ -67,9 +66,10 @@ export interface ModeDefinitionFields {
   readonly entry?: ModeEntry;
   /**
    * The tool the mode starts on. Entering the mode activates it and leaving
-   * restores the tool active at entry; the key that leaves the mode, pressed
-   * with another tool on, returns to it instead. Ignored where the canvas
-   * mounts no tool by that id.
+   * restores the tool active at entry. The mode's `exit` or `cancel` key,
+   * pressed with another tool on, returns to it instead; `discard` and
+   * `commit` leave the mode from any tool. Ignored where the canvas mounts no
+   * tool by that id.
    */
   readonly defaultTool?: string;
 }

@@ -9,7 +9,7 @@ export { defaultToolOf, eligibleForMode, modeLabel, shortcutOn } from './modeDef
 export type { LeavingShortcut, ModeDefinition, ModeDefinitionFields, ModeEntry, ModeShortcut, WorkspaceVisual } from './modeDefinition';
 export { DEFAULT_MODES, defaultModeById, NORMAL, PATH_EDIT, FREE_TRANSFORM, TEXT_EDIT, CROP } from './presets/default';
 export { activeModeOf, createModeRegistry, createActiveModeReader } from './registry';
-export type { ModeRegistry, CreateModeRegistryOptions, ActiveMode } from './registry';
+export type { ModeRegistry, ReadonlyModeRegistry, CreateModeRegistryOptions, ActiveMode } from './registry';
 export { createModeDecorations } from './decorations';
 export type { ModeDecorations, ModeDecorationPainter, CreateModeDecorationsOptions, ModeDrawCommand } from './decorations';
 export { isToolEligible, isContributionEligible } from './eligibility';

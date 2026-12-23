@@ -1,6 +1,6 @@
 // src/tools/useTools.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { dlog } from '../dlog';
 import type { AnyTool, Tool } from './types';
@@ -35,7 +35,7 @@ export interface UseToolsOptions<TOverlay = KernelOverlay> {
    *  as the mode is entered, and the tool it replaced comes back as the mode
    *  is left. The dev-time route-conflict check reads them too; without a
    *  registry it checks against the kit's `DEFAULT_MODES`. */
-  modes?: ModeRegistry;
+  modes?: ReadonlyModeRegistry;
   /** Whether the dispatcher these tools route through has a rule context (`getRuleCtx`); see
    *  `UseContributionsOptions.ruleContext`. Default: true. */
   ruleContext?: boolean;
@@ -46,6 +46,9 @@ export interface UseToolsOptions<TOverlay = KernelOverlay> {
 export interface ToolsApi<TOverlay = KernelOverlay> {
   /** Current active-slot tool id, or `null` when no tool is active. */
   active: string | null;
+  /** {@link active} as it is at the call: a `setActive` in the same event shows here before the render that moves
+   *  `active`. */
+  activeNow: () => string | null;
   /** Set the active-slot tool, or `null` to clear it. The gesture dispatcher
    *  watches the active tool and cancels any in-flight handle itself. */
   setActive: (id: string | null) => void;
@@ -299,9 +302,9 @@ export function useTools<TOverlay = KernelOverlay>(
 
   // Only a registry tool can be made active; an ambient one is always on.
   const activatable = useCallback((id: string): boolean => Object.hasOwn(slotted.registry, id), [slotted]);
-  const current = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
+  const activeNow = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
   const slot = useCallback((): object => toolNode?.owner() ?? activeRef, [toolNode, activeRef]);
-  useModeDefaultTool(opts.modes, { current, slot, initial: initialActive, setActive, has: activatable });
+  useModeDefaultTool(opts.modes, { current: activeNow, slot, initial: initialActive, setActive, has: activatable });
   const shortcuts = useToolShortcuts(useActionsRegistry(), slotted.registry);
 
   // Memoized: a consumer using `tools` as an effect dep loops infinitely on
@@ -312,6 +315,7 @@ export function useTools<TOverlay = KernelOverlay>(
   return useMemo(
     () => ({
       active,
+      activeNow,
       setActive,
       routed,
       routedNow,
@@ -324,6 +328,6 @@ export function useTools<TOverlay = KernelOverlay>(
       has,
       getActiveOverlays,
     }),
-    [active, setActive, routed, routedNow, hotkeyEngaged, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
+    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
   );
 }

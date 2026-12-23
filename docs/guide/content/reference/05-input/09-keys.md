@@ -120,6 +120,7 @@ Shortcuts are read from the bindings, never written down twice. The display form
 | `declaredToolShortcuts(tools)` | The keys tools declare in `keybinding`, before any override. |
 | `ToolsApi.shortcuts` | `toolShortcutsOf` kept current as bindings change, stable while they read the same (routing's internal `useToolShortcuts`). |
 | `describeShortcuts(actions, { tools, toolSets, overrides })` | A whole sheet: `tools` grouped by tool set (then `other`), `commands` grouped by `Action.group`, and `held` (tools on their hold key and `keyHeld` actions). A key with a required Ctrl or Meta is left out. |
+| `heldToolBindings(offhand, extra)` | The bindings that hold each tool on a key, by the tool id their params name: the `tool.offhand` action's own, then `extra`, such as those tools declare for it. |
 
 `<ShortcutSheet>` (`@weasel-js/ui`) draws a `describeShortcuts` result. `useShortcutSheetCommand(open, options)`
 registers `shortcuts.show` (`SHORTCUT_SHEET_ID`), bound by default to `SHORTCUT_SHEET_KEY`: Shift+/ with `code`

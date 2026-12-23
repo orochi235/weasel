@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { defaultToolOf, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
+import { defaultToolOf, type ModeDefinition, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 
@@ -43,7 +43,7 @@ interface Following {
 }
 
 const followingsOf = createPart((_slot: object) => createPart(
-  (_modes: ModeRegistry): Following => ({ entered: null, left: null, canvases: new Set() }),
+  (_modes: ReadonlyModeRegistry): Following => ({ entered: null, left: null, canvases: new Set() }),
 ));
 
 /** Make `id` active through a canvas that holds it. */
@@ -117,10 +117,10 @@ function resume(following: Following, mode: ModeDefinition, now: string | null):
  * its mode was entered is activated as it registers. Canvases sharing the active slot and `modes` follow as one, with
  * the tools of them all; the last to unmount, or to lose `modes`, leaves the mode it was in.
  */
-export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeDefaultToolTarget): void {
+export function useModeDefaultTool(modes: ReadonlyModeRegistry | undefined, tools: ModeDefaultToolTarget): void {
   const canvas = useLatest(tools);
   const { has, slot } = tools;
-  const ranFor = useRef<ModeRegistry | undefined>(undefined);
+  const ranFor = useRef<ReadonlyModeRegistry | undefined>(undefined);
   useEffect(() => {
     // StrictMode, or an `<Activity>` shown again, re-runs this for a canvas that never went: not a mode entered anew.
     const again = ranFor.current === modes;

@@ -1,4 +1,4 @@
-import { modeLabel, shortcutOn, type ModeDefinition, type ModeMachine, type ModeRegistry } from '@weasel-js/modes';
+import { modeLabel, shortcutOn, type ModeDefinition, type ModeMachine, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { isApplePlatform, key, type KeySpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
@@ -64,7 +64,7 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
  * return to that tool instead (`returnToModeDefault`), so the next press leaves.
  */
 export function createModeShortcutsContribution(
-  registry: ModeRegistry,
+  registry: ReadonlyModeRegistry,
   handlers: ModeShortcutHandlers,
 ): Contribution<never> {
   const actions: Action[] = [];

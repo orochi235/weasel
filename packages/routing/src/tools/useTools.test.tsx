@@ -232,6 +232,8 @@ describe('useTools routedNow', () => {
     expect(params()).toEqual({ size: 3 });
     act(() => {
       tools.setActive('brush');
+      expect(tools.activeNow()).toBe('brush');
+      expect(tools.active).toBe('pen');
       expect(tools.routedNow()).toBe('brush');
       expect(params()).toEqual({ size: 40 });
     });

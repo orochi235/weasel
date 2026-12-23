@@ -38,10 +38,24 @@ describe('History.dropBranch', () => {
     expect(history.branches().map((b) => b.label)).toEqual(['uno']);
   });
 
-  it('does nothing for an id no kept branch starts with', () => {
+  it('does nothing for an id no kept branch holds', () => {
     const { history } = replaced();
     const version = history.getVersion();
     history.dropBranch!(9999);
     expect(history.getVersion()).toBe(version);
+  });
+
+  it('cuts a kept branch at an entry partway along it', () => {
+    const history = createHistory({ v: 0 }, { branching: true });
+    for (const [i, label] of ['a', 'b', 'c'].entries()) history.applyOps([setOp(i, i + 1)], label);
+    const [, b] = history.entries().undo.map((e) => e.id);
+    history.goto(0);
+    history.applyOps([setOp(0, 9)], 'd');
+    const steps: HistoryStep[] = [];
+    history.observe((s) => steps.push(s));
+    history.dropBranch!(b!);
+    expect(steps.at(-1)).toMatchObject({ kind: 'drop', entries: [{ label: 'b' }, { label: 'c' }] });
+    history.undo();
+    expect(history.branches()).toMatchObject([{ label: 'a', length: 1 }, { label: 'd' }]);
   });
 });

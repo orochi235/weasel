@@ -3,12 +3,12 @@
  * on, when the canvas mounts it and the tool can be made active: a registry tool, never an ambient one. Absent with
  * no mode registry.
  */
-import { defaultToolOf, type ModeRegistry } from '@weasel-js/modes';
+import { defaultToolOf, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useLatest } from '@weasel-js/react';
 import { useDepSource } from '@weasel-js/routing/react';
 import type { ToolsApi } from 'tools/overlayBinding';
 
-export function useModeDefaultToolDepSource(modes: ModeRegistry | undefined, tools: Pick<ToolsApi, 'registry'>): void {
+export function useModeDefaultToolDepSource(modes: ReadonlyModeRegistry | undefined, tools: Pick<ToolsApi, 'registry'>): void {
   const ref = useLatest({ modes, tools });
   useDepSource('modeDefaultTool', () => {
     const { modes: m } = ref.current;

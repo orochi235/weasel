@@ -1,5 +1,5 @@
 import type { ToolsApi } from '@weasel-js/core';
-import type { ModeRegistry } from '@weasel-js/modes';
+import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import { useEffect, useRef } from 'react';
 import { usePref } from './prefs';
 
@@ -7,7 +7,7 @@ import { usePref } from './prefs';
  *  canvas has built its tools, then stores each tool the user switches to.
  *  Given `modes`, a tool picked inside a mode that names a default tool is not
  *  stored: leaving the mode puts back the tool it replaced. */
-export function useLastTool(tools: ToolsApi | null, modes?: ModeRegistry): void {
+export function useLastTool(tools: ToolsApi | null, modes?: ReadonlyModeRegistry): void {
   const [lastTool, setLastTool] = usePref('tools.lastTool');
   const restored = useRef(false);
   const active = tools?.active ?? null;

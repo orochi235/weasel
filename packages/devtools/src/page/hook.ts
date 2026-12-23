@@ -10,7 +10,7 @@ import type { DevtoolsRoot } from './root';
 import type { DevtoolsSchedule } from './notices';
 import { openSession, type SessionHost } from './session';
 import { createOverrides } from './overrides';
-import { createWindowPageTransport, isDevtoolsEnvelope, postedBy, type PageTransport } from './transport';
+import { createWindowPageTransport, fromThisWindow, isDevtoolsEnvelope, type PageTransport } from './transport';
 
 /** What `window.__weaselDevtools__` holds: the page's canvases, and the way a panel connects to them. */
 export interface WeaselDevtoolsHook {
@@ -105,10 +105,10 @@ function serveWindow(hook: WeaselDevtoolsHook): void {
   const out = createWindowPageTransport();
   let live: { session: string | undefined; deliver(m: unknown): void; close(reason?: string): void } | null = null;
   const open = (opening: PanelMessage): void => {
-    let listener: ((m: PanelMessage) => void) | null = null;
+    let listener: ((m: unknown) => void) | null = null;
     const conn = {
       session: opening.session,
-      deliver: (m: unknown) => listener?.(m as PanelMessage),
+      deliver: (m: unknown) => listener?.(m),
       close: (_reason?: string) => {},
     };
     // The session stops listening when it closes, on a `bye` as on a replacement; a later `yo` then opens anew.
@@ -126,8 +126,8 @@ function serveWindow(hook: WeaselDevtoolsHook): void {
     conn.close = hook.connect(transport, opening);
   };
   window.addEventListener('message', (e) => {
-    if (!postedBy(e, window) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel') return;
-    const m: unknown = e.data.message;
+    if (!fromThisWindow(e) || !isDevtoolsEnvelope(e.data) || e.data.side !== 'panel') return;
+    const m = e.data.message;
     if (!isPanelMessage(m) || m.type !== 'yo') {
       live?.deliver(m);
       return;

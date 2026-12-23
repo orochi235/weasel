@@ -18,6 +18,8 @@ export interface ForksEnv {
   logger: HistoryLogger;
 }
 
+const NONE: readonly Entry[] = [];
+
 function branchView(entries: readonly Entry[], current: boolean): HistoryBranch {
   const first = entries[0]!;
   return { id: first.id, label: first.label, timestamp: first.timestamp, length: entries.length, current };
@@ -42,6 +44,21 @@ function evictBranchesPast(forks: Map<number, Entry[][]>, limit: number, evict: 
     if (kept.length === 0) forks.delete(oldest!.at);
     evict(branch!);
   }
+}
+
+/** Take entry `id` and those after it out of the branch in `forks` holding it, and the branch itself once it is empty. */
+function cutBranch(forks: Map<number, Entry[][]>, id: number): Entry[] | undefined {
+  for (const [at, kept] of forks) {
+    for (const [i, branch] of kept.entries()) {
+      const k = branch.findIndex((e) => e.id === id);
+      if (k < 0) continue;
+      const cut = branch.splice(k);
+      if (k === 0) kept.splice(i, 1);
+      if (kept.length === 0) forks.delete(at);
+      return cut;
+    }
+  }
+  return undefined;
 }
 
 /** Report entries that just became permanently unreachable. A throwing
@@ -110,15 +127,20 @@ export function createForks(env: ForksEnv) {
   }
 
   /** Clear the redo stack after a push forking from `at`: kept as a branch
-   *  when branching, else dropped and reported. */
-  function retireRedo(at: number): void {
-    if (redoStack.length === 0) return;
+   *  when branching, else dropped and reported. Returns what it held, next redo first. */
+  function retireRedo(at: number): readonly Entry[] {
+    if (redoStack.length === 0) return NONE;
     const future = redoStack.splice(0);
-    if (!branching) return evict(future);
+    const retired = [...future].reverse();
+    if (!branching) {
+      evict(future);
+      return retired;
+    }
     const kept = forks.get(at);
     if (kept) kept.push(future.reverse());
     else forks.set(at, [future.reverse()]);
     evictBranchesPast(forks, branchLimit, evict);
+    return retired;
   }
 
   return {
@@ -164,18 +186,12 @@ export function createForks(env: ForksEnv) {
       evictBranchesPast(forks, branchLimit, evict);
       return chosen;
     },
-    /** Take the kept branch whose first entry is `id` out, wherever it forks from, evicting it with every branch
-     *  forking from it, and return it; `undefined` when no kept branch starts there. */
+    /** Take entry `id` and those after it out of the kept branch holding it, wherever that forks from, evicting them
+     *  with every branch forking from them, and return them; `undefined` when no kept branch holds it. */
     discard(id: number): Entry[] | undefined {
-      for (const [at, kept] of forks) {
-        const i = kept.findIndex((b) => b[0]!.id === id);
-        if (i < 0) continue;
-        const [branch] = kept.splice(i, 1);
-        if (kept.length === 0) forks.delete(at);
-        evict(branch!);
-        return branch;
-      }
-      return undefined;
+      const cut = cutBranch(forks, id);
+      if (cut) evict(cut);
+      return cut;
     },
     /** Drop every branch and lower the floor to the start; returns whether the branch map or floor changed. */
     reset(): boolean {

@@ -5,7 +5,7 @@
  * rebound and an unbound one is gone.
  */
 import type { IconSpec } from '@weasel-js/icons';
-import type { GestureSpec, ShortcutInput } from '@weasel-js/gestures';
+import type { GestureSpec, KeyHeldSpec, ShortcutInput } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings } from '../interactions/actions/binding';
@@ -118,17 +118,33 @@ function entryRow(item: ActionItem, shortcuts: readonly ShortcutInput[]): Shortc
   return { id: item.key, label: actionItemTitle(item), ...(item.icon ? { icon: item.icon } : {}), shortcuts };
 }
 
+/** A binding that holds a tool engaged while its key is down. */
+export interface HeldToolBinding {
+  spec: KeyHeldSpec;
+  opts?: BindingOptions<object>;
+}
+
+/** The held-key bindings that engage each tool, by the id of the tool each one's params name, whatever its own id:
+ *  those of `offhand` (the `tool.offhand` action), then those of `extra`, such as the ones tools declare for it. */
+export function heldToolBindings(
+  offhand: Action, extra: readonly { spec: GestureSpec; opts?: BindingOptions<object> }[] = [],
+): ReadonlyMap<string, readonly HeldToolBinding[]> {
+  const out = new Map<string, HeldToolBinding[]>();
+  for (const { spec, opts } of [...actionBindings(offhand), ...extra]) {
+    const { toolId } = boundParams(offhand, opts);
+    if (spec.kind !== 'keyHeld' || typeof toolId !== 'string') continue;
+    const held = out.get(toolId) ?? [];
+    out.set(toolId, held);
+    held.push({ spec, ...(opts ? { opts } : {}) });
+  }
+  return out;
+}
+
 /** A row per tool `offhand` holds on a key, its own or one `extra` binds to it, named for the tool. */
 function heldTools(offhand: Action, tools: Readonly<Record<string, ShortcutTool>>, extra: readonly KeyBinding[]): ShortcutRow[] {
-  const bindings = [...actionBindings(offhand), ...extra];
-  const ids = new Set<string>();
-  for (const b of bindings) {
-    const toolId = boundParams(offhand, b.opts).toolId;
-    if (typeof toolId === 'string') ids.add(toolId);
-  }
   const rows: ShortcutRow[] = [];
-  for (const toolId of ids) {
-    const shortcuts = bindingShortcuts(offhand, bindings, { toolId }, 'keyHeld');
+  for (const [toolId, bindings] of heldToolBindings(offhand, extra)) {
+    const shortcuts = bindingShortcuts(offhand, bindings);
     if (shortcuts.length === 0) continue;
     const tool = getOwn(tools, toolId);
     rows.push({ ...(tool ? toolRow(toolId, tool, shortcuts) : { label: toolId, shortcuts }), id: variantItemKey(offhand.id, toolId) });

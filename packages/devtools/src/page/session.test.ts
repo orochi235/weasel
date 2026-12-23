@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { createScene, type NodeId } from '@weasel-js/core';
 import type { CoordTraceEntry } from '@weasel-js/core';
@@ -225,6 +225,103 @@ describe('devtools session', () => {
     t.panel.send({ type: 'yo', protocol: P });
     expect(t.setOverride).toHaveBeenLastCalledWith(null);
     expect(t.heard.filter((m) => m.type === 'sup')).toHaveLength(2);
+  });
+
+  describe('answering a request that names a session', () => {
+    const errorTo = (session: string, message: RegExp) => ({ type: 'error', requestId: 7, session, message });
+    const getState = (t: ReturnType<typeof setup>, session: string, extra: object = {}) =>
+      t.panel.send({ type: 'get-state', protocol: P, requestId: 7, rootId: t.root.id, session, ...extra } as PanelMessage);
+    const greet = (t: ReturnType<typeof setup>, session: string) => t.panel.send({ type: 'yo', protocol: P, session });
+
+    it('refuses it to that session before any yo, malformed or not', () => {
+      const t = setup();
+      getState(t, 'early');
+      expect(t.heard.at(-1)).toMatchObject(errorTo('early', /yo/));
+      getState(t, 'early', { rootId: 3 });
+      expect(t.heard.at(-1)).toMatchObject(errorTo('early', /not a devtools request/));
+    });
+
+    it('ignores a malformed one meant for another session', () => {
+      const t = setup();
+      greet(t, 'a');
+      getState(t, 'b', { rootId: 3 });
+      expect(t.heard).toHaveLength(1);
+      getState(t, 'a', { rootId: 3 });
+      expect(t.heard.at(-1)).toMatchObject(errorTo('a', /not a devtools request/));
+    });
+
+    it.each([['answers', () => 1], ['throws', () => { throw new Error('late'); }]])(
+      'drops the reply when a new panel greets before the request %s', (_how, then) => {
+        const t = setup();
+        greet(t, 'a');
+        t.root.source.view = () => { greet(t, 'b'); return then(); };
+        getState(t, 'a');
+        expect(t.heard.map((m) => [m.type, m.session])).toEqual([['sup', 'a'], ['sup', 'b']]);
+      },
+    );
+
+    it('drops the reply when the session closes before the request answers', () => {
+      const t = setup();
+      greet(t, 'a');
+      t.probes.set('closes', () => { t.close(); });
+      getState(t, 'a');
+      expect(t.heard).toHaveLength(1);
+    });
+
+    it('greets only the later panel when clearing the last one brings it', () => {
+      const t = setup();
+      greet(t, 'a');
+      t.result({ type: 'highlight', ids: [t.leaf] });
+      t.setOverride.mockImplementationOnce(() => greet(t, 'c'));
+      greet(t, 'b');
+      expect(t.heard.filter((m) => m.type === 'sup').map((m) => m.session)).toEqual(['a', 'c']);
+    });
+  });
+
+  describe('with a root that throws while it lets go', () => {
+    /** Two overridden roots, the first refusing to be reset. */
+    function twoRoots() {
+      const t = setup();
+      const second = vi.fn();
+      const other = createDevtoolsRoot({ ...t.root.source, probes: undefined, setOverride: second });
+      t.hook.register(other);
+      t.panel.send({ type: 'yo', protocol: P });
+      t.result({ type: 'highlight', ids: [t.leaf] });
+      t.result({ type: 'highlight', ids: [t.leaf], rootId: other.id });
+      t.setOverride.mockImplementation(() => { throw new Error('disposed'); });
+      return { ...t, second };
+    }
+    const reported = vi.spyOn(console, 'error');
+    beforeEach(() => { reported.mockReset().mockImplementation(() => {}); });
+    afterAll(() => { reported.mockRestore(); });
+
+    it('still clears the other canvases when it closes', () => {
+      const t = twoRoots();
+      expect(() => t.close()).not.toThrow();
+      expect(t.second).toHaveBeenLastCalledWith(null);
+      expect(reported).toHaveBeenCalledTimes(1);
+      expect(t.trace.recording()).toBe(false);
+    });
+
+    it('still greets a new panel, over canvases cleared of the last one', () => {
+      const t = twoRoots();
+      t.panel.send({ type: 'yo', protocol: P, session: 'next' });
+      expect(t.second).toHaveBeenLastCalledWith(null);
+      expect(t.heard.at(-1)).toMatchObject({ type: 'sup', session: 'next' });
+    });
+
+    it('still drops overrides and its other watches when one watch will not end', () => {
+      const t = setup();
+      const watch = t.trace.watch;
+      t.trace.watch = () => { watch(); return () => { throw new Error('gone'); }; };
+      t.panel.send({ type: 'yo', protocol: P });
+      t.result({ type: 'highlight', ids: [t.leaf] });
+      expect(t.coords.recording()).toBe(true);
+      t.close();
+      expect(t.coords.recording()).toBe(false);
+      expect(t.setOverride).toHaveBeenLastCalledWith(null);
+      expect(reported).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('keeps the overrides of a panel whose own session says yo again', () => {

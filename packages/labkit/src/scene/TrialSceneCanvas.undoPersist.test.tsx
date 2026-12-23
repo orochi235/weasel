@@ -3,7 +3,7 @@
  * record, beside its marks', so Undo takes back the same steps in the same
  * order after a reload.
  */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createHistory, createScene, type Scene } from '@weasel-js/core';
 import { createAddGuideOp, type Guide, type GuideStore } from '@weasel-js/guides';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
@@ -208,6 +208,40 @@ describe('a scene trial reloaded after a guide was placed', () => {
     press('Undo');
     expect(nodes()).toBe(1);
     expect(undoButton()).toBeDisabled();
+  });
+});
+
+describe('a scene trial open in two tabs', () => {
+  it('keeps the undo that comes with each scene the other tab saves, in both', async () => {
+    const backing = new Map<string, unknown>();
+    const seed = await mount(backing);
+    seed.unmount();
+    await waitFor(() => expect(stored(backing)).toBeDefined());
+
+    const a = await mount(backing);
+    const sceneA = scene;
+    const b = await mount(backing);
+    const sceneB = scene;
+    const undoIn = (tab: typeof a) => within(tab.container).getByRole('button', { name: 'Undo' });
+    for (const n of [2, 3]) {
+      act(() => {
+        sceneA?.add({
+          kind: 'mark',
+          layer: 'main',
+          data: { kind: 'rect' },
+          pose: { x: 20 * n, y: 20, width: 10, height: 10 },
+        });
+      });
+      await waitFor(() => expect(sceneB?.nodes.size).toBe(n), { timeout: 3000 });
+      await waitFor(() => expect(undoIn(b)).toBeEnabled());
+    }
+    // Long enough for a write of B's to come back to A.
+    await act(() => new Promise((done) => setTimeout(done, 600)));
+    expect(sceneA?.historyEntries()).toHaveLength(2);
+    expect(sceneB?.historyEntries()).toHaveLength(2);
+    expect(undoIn(a)).toBeEnabled();
+    fireEvent.click(undoIn(b));
+    expect(sceneB?.nodes.size).toBe(2);
   });
 });
 

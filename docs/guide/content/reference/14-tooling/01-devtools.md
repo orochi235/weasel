@@ -142,21 +142,23 @@ interface DevtoolsTransport<Out, In> {
   send(message: Out): void;
   onMessage(listener: (message: In) => void): () => void;
 }
-type PageTransport = DevtoolsTransport<PageMessage, PanelMessage>;
-type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
+type PageTransport = DevtoolsTransport<PageMessage, unknown>;
+type PanelTransport = DevtoolsTransport<PanelMessage, unknown>;
 ```
 
 | Function | From | Carries |
 |---|---|---|
 | `createInPagePanelTransport(hook?)` | `@weasel-js/devtools` | A panel's end to this page's own hook, which it installs when there is none. Each `yo` opens a fresh session and a matching `bye` ends it, so a remounted panel reconnects. Two clients sharing one transport get one session, the later `yo`'s; the earlier hears itself replaced. With no hook, a `yo` throws. |
 | `createInPageTransports()` | `/protocol` | Both ends within one page, `{ page, panel }`. Delivery is a direct, synchronous call. |
-| `createWindowPageTransport(target?)` | `/protocol` | The page's end over `target.postMessage`; `target` defaults to `window`. |
-| `createWindowPanelTransport(target?)` | `/protocol` | The panel's end over `postMessage`, what a content script uses to reach the page. |
+| `createWindowPageTransport()` | `/protocol` | The page's end over `window.postMessage`. |
+| `createWindowPanelTransport()` | `/protocol` | The panel's end over `window.postMessage`, what a content script uses to reach the page. |
 
 A window transport wraps each message in a `DevtoolsEnvelope`, `{ source: DEVTOOLS_ENVELOPE, side, message }`, with
 `DEVTOOLS_ENVELOPE` `'weasel-devtools'` and `side` `'page'` or `'panel'`. Each end hears only the other side's
-envelopes, and only those posted by `target` itself, never another frame. `isDevtoolsEnvelope(data)` tests a posted
-`data`; `isPanelMessage` and `isPageMessage` test a message's shape before a field is read.
+envelopes, and only those posted from its own window, never another frame, so a panel for an iframe runs its
+transport inside that frame. `isDevtoolsEnvelope(data)` tests a posted
+`data`; a transport hands its listener the message unchecked, and `isPanelMessage` and `isPageMessage` test its shape before a
+field is read.
 
 **One panel per window.** An installed hook serves a single window-transport panel. A `yo` posted to the window
 opens it, and the panel before it hears "another devtools panel connected to this page in place of this one",
@@ -221,17 +223,20 @@ function serialize(value: unknown, limits?: SerializeLimits): SerializedValue;
 A node's `data` is the app's own type, so nothing assumes it is JSON-safe. Strings, finite numbers, booleans, `null`,
 and `undefined` arrive as themselves. Functions, non-finite numbers, bigints, symbols, dates, maps, sets, typed
 arrays, cycles, getters that threw, and nesting past the limit arrive as objects tagged by `$type`
-(`SerializedTag`). Any other object keeps its own keys, with `$class` naming its class. A plain object's own key
-starting with `$` gains one more `$` (`escapeKey`; `unescapeKey` undoes it and answers null for the serializer's own
+(`SerializedTag`). Any other object keeps its own keys, with `$class` naming its class, and a built-in adds the state
+it keeps elsewhere: a boxed primitive's `value`, the `entries` of a `URLSearchParams`, `Headers`, or `FormData`, and
+the fields of an error, a regular expression, a buffer, a `URL`, a `Blob`, a `File`, or a DOM geometry object. A plain
+object's own key starting with `$` gains one more `$` (`escapeKey`; `unescapeKey` undoes it and answers null for the serializer's own
 keys). `serializedNumber` reads a number or a tagged non-finite one back.
 
 | `SerializeLimits` | Default | Past it |
 |---|---|---|
 | `depth` | 6 | A `depth` tag. |
-| `items` | 100 | Entries cut, with a `more` tag or `$more` count. |
-| `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. |
+| `items` | 100 | Entries cut, with a `more` tag or `$more` count. A `more` tag has no `count` when only reading every entry would tell. |
+| `chars` | 1000 | The string cut, ending in `…`, never inside a surrogate pair. Keys, class and function names, symbol descriptions, and a bigint's digits count; keys that read the same once cut are numbered, `long…` and `long… (2)`. |
+| `values` | 10,000 | Across the whole call, each further array, map, set, or object written as a `cut` tag. |
 
-Trace records and frame stats are served at depth 12 with no item limit. A history op's args are summarized at depth
+Trace records and frame stats are served at depth 12 with no limit on items or values. A history op's args are summarized at depth
 4, 20 items, and 200 characters, and a history record keeps at most 50 entries and 50 ops per entry
 (`entryCount` and `opCount` give the full numbers).
 

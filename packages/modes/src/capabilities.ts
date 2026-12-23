@@ -14,7 +14,8 @@ export type CapabilityVerb = (typeof CAPABILITY_VERBS)[number];
 
 /** One thing a tool, contribution or action does, written `noun.verb`: `path.create`, `anchors.edit`. The
  *  noun is open, and an app's own takes its namespace (`stoat:link.create`); the verb is one of
- *  `CAPABILITY_VERBS`. */
+ *  `CAPABILITY_VERBS`. The type also admits a `*` noun (`*.create`), which only a {@link CapabilityPattern} may
+ *  have: registering a tool or contribution that carries one throws. */
 export type CapabilityTag = `${string}.${CapabilityVerb}`;
 
 /** What a mode's `allows` names: a tag, or a tag with `*` for its noun (`*.create`), its verb (`path.*`), or

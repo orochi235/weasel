@@ -41,6 +41,7 @@ export type {
   RegisteredOp,
   RemovedNode,
   Scene,
+  SceneHistory,
   SceneArrivalHandler,
   ScenePoseReports,
   SceneRegistry,

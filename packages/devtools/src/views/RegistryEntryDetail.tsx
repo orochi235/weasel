@@ -1,6 +1,6 @@
 /** One registry entry in full: a tool, an action, or a dep. */
 import type { ReactElement, ReactNode } from 'react';
-import type { DevtoolsActionEntry, DevtoolsDepEntry, DevtoolsRegistry, DevtoolsToolEntry } from '../protocol';
+import type { DevtoolsActionEntry, DevtoolsActionVariant, DevtoolsDepEntry, DevtoolsRegistry, DevtoolsToolEntry } from '../protocol';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
 import { Bindings } from './Bindings';
@@ -41,6 +41,29 @@ function ToolDetail({ tool }: { tool: DevtoolsToolEntry }): ReactElement {
   );
 }
 
+/** A variant's state, or nothing from a page that did not ask for it. */
+function variantState({ enabled, active }: DevtoolsActionVariant): string | null {
+  if (enabled === undefined) return null;
+  return `${enabled === true ? 'enabled' : enabled}${active ? ', active' : ''}`;
+}
+
+function Variants({ variants }: { variants: readonly DevtoolsActionVariant[] }): ReactElement | null {
+  if (!variants.length) return null;
+  return (
+    <DetailList title="Variants" layout="inline">
+      {variants.map((v) => (
+        <DetailRow
+          key={v.key}
+          label={<Code size="sm">{v.key}</Code>}
+          grade={v.enabled === undefined ? undefined : v.enabled === true ? 'success' : 'warn'}
+        >
+          {variantState(v)}
+        </DetailRow>
+      ))}
+    </DetailList>
+  );
+}
+
 function ActionDetail({ action }: { action: DevtoolsActionEntry }): ReactElement {
   return (
     <section className={s.detail} aria-label={`Action ${action.id}`}>
@@ -58,8 +81,8 @@ function ActionDetail({ action }: { action: DevtoolsActionEntry }): ReactElement
         <DetailRow label="Shortcut">{action.shortcut}</DetailRow>
         <DetailRow label="Requires">{codes(action.requires)}</DetailRow>
         <DetailRow label="Preview">{yesNo(action.hasPreview)}</DetailRow>
-        <DetailRow label="Variants">{codes(action.variants.map((v) => v.key))}</DetailRow>
       </DetailList>
+      <Variants variants={action.variants} />
       <Bindings bindings={action.bindings} />
       <h3 className={s.heading}>Eligible</h3>
       {action.eligible === null ? <p className={s.note}>Always.</p> : <ValueView value={action.eligible} label="Eligible" />}

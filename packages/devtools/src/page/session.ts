@@ -11,6 +11,7 @@ import {
 import { isPanelMessage } from './messageShape';
 import { describeThrown } from './serialize';
 import type { DevtoolsRoot } from './root';
+import { runAll } from './teardown';
 import type { LayOverride } from './overrides';
 import type { PageTransport } from './transport';
 
@@ -30,7 +31,8 @@ export interface SessionHost {
 export interface DevtoolsSession {
   /** Answer `message`, which may be anything posted to the page: one that is not a panel's message is refused. */
   receive(message: unknown): void;
-  /** End the session. With `reason`, a panel it greeted first hears it as an error about no request. */
+  /** End the session. With `reason`, a panel it greeted first hears it as an error about no request. A canvas that
+   *  throws while the session lets go of it is reported to `console.error`, and the rest are still let go. */
   close(reason?: string): void;
 }
 
@@ -47,13 +49,14 @@ function definedFlags(overlays: DevtoolsOverlays): DevtoolsOverlays {
   return Object.fromEntries(Object.entries(overlays).filter(([, on]) => on !== undefined));
 }
 
+const errorOf = (requestId: number | null, message: string): PageMessage =>
+  ({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
+
 /** `onClose` runs once, when the session closes: on the panel's `bye` or a call to `close`. */
 export function openSession(host: SessionHost, transport: PageTransport, onClose?: () => void): DevtoolsSession {
   // The `session` the panel's `yo` named, tagged on everything sent it so a panel sharing the channel ignores it.
   let tag: string | undefined;
   const send = (m: PageMessage): void => transport.send(tag === undefined ? m : { ...m, session: tag });
-  const fail = (requestId: number | null, message: string): void =>
-    send({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message });
 
   let greeted = false;
   let closed = false;
@@ -80,37 +83,28 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
     host.lay(root, me, next);
   };
 
+  /** Stop following `rootIds` and take away what the session laid over them. */
+  const release = (rootIds: readonly string[] = [...new Set([...notices.ids(), ...overrides.keys()])]): void =>
+    runAll(rootIds.flatMap((id) => [() => notices.unfollow(id), () => dropOverride(id)]));
+
   const offRoots = host.onRoots((event) => {
     if (!greeted) return;
     if ('added' in event) {
       notices.follow(event.added);
       send({ type: 'root-added', protocol: DEVTOOLS_PROTOCOL, root: event.added.info() });
     } else {
-      notices.unfollow(event.removed);
-      dropOverride(event.removed);
+      release([event.removed]);
       send({ type: 'root-removed', protocol: DEVTOOLS_PROTOCOL, rootId: event.removed });
     }
   });
 
-  const release = (): void => {
-    for (const rootId of notices.ids()) notices.unfollow(rootId);
-    for (const rootId of [...overrides.keys()]) dropOverride(rootId);
-  };
 
   const close = (reason?: string): void => {
     if (closed) return;
     closed = true;
-    try {
-      try {
-        offRoots();
-      } finally {
-        release();
-      }
-    } finally {
-      onClose?.();
-    }
+    runAll([offRoots, release, () => onClose?.()]);
     if (reason !== undefined && greeted) {
-      try { fail(null, reason); } catch { /* The transport may already be disconnected. */ }
+      try { send(errorOf(null, reason)); } catch { /* The transport may already be disconnected. */ }
     }
   };
 
@@ -118,8 +112,10 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
   // `yo` is a new panel instance, and whatever the one before laid over the canvas goes with it.
   const greet = (again: boolean): void => {
     if (!again) {
+      const greeting = me.seq = nextSeq++;
       release();
-      me.seq = nextSeq++;
+      // Letting go runs the app's code, which can greet a later panel or close the session.
+      if (closed || me.seq !== greeting) return;
       for (const root of host.roots()) notices.follow(root);
     }
     greeted = true;
@@ -129,20 +125,22 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
   return {
     receive(message) {
       if (closed || typeof message !== 'object' || message === null) return;
+      // An answer goes to the session its message names, whichever one the page serves by the time it is sent.
+      const { session: from } = message as { session?: unknown };
+      const named = typeof from === 'string' ? from : undefined;
+      const to = named ?? tag;
+      const reply = (m: PageMessage): void => transport.send(to === undefined ? m : { ...m, session: to });
+      const refuse = (requestId: number | null, text: string): void => reply(errorOf(requestId, text));
       if (!isPanelMessage(message)) {
+        if (greeted && tag !== undefined && to !== tag) return;
         const { requestId, type } = message as { requestId?: unknown; type?: unknown };
-        fail(Number.isSafeInteger(requestId) ? requestId as number : null, `not a devtools request: ${JSON.stringify(String(type))}`);
-        return;
+        return refuse(Number.isSafeInteger(requestId) ? requestId as number : null, `not a devtools request: ${JSON.stringify(String(type))}`);
       }
       const requestId = ('requestId' in message ? message.requestId : undefined) ?? null;
       if (message.protocol !== DEVTOOLS_PROTOCOL) {
-        // On a shared channel this may be another panel's; the refusal goes to the session it names, if any.
-        const from = (message as { session?: unknown }).session;
-        const to = typeof from === 'string' ? from : undefined;
-        if (greeted && tag !== undefined && to !== tag) return;
-        const text = `protocol mismatch: the page speaks ${DEVTOOLS_PROTOCOL}, the panel ${String(message.protocol)}`;
-        transport.send({ type: 'error', protocol: DEVTOOLS_PROTOCOL, requestId, message: text, ...(to === undefined ? {} : { session: to }) });
-        return;
+        // On a shared channel this may be another panel's, one that names no session included.
+        if (greeted && tag !== undefined && named !== tag) return;
+        return refuse(requestId, `protocol mismatch: the page speaks ${DEVTOOLS_PROTOCOL}, the panel ${String(message.protocol)}`);
       }
       if (message.type === 'yo') {
         const again = greeted && tag !== undefined && message.session === tag;
@@ -153,17 +151,21 @@ export function openSession(host: SessionHost, transport: PageTransport, onClose
         if (message.session !== tag) return;
         return close();
       }
-      if (!greeted) return fail(requestId, 'send yo before any request');
+      if (!greeted) return refuse(requestId, 'send yo before any request');
       if (message.session !== undefined && message.session !== tag) return;
       const root = host.root(message.rootId);
-      if (!root) return fail(requestId, `no root "${message.rootId}"`);
+      if (!root) return refuse(requestId, `no root "${message.rootId}"`);
+      // Answering runs the app's code, which can close this session or greet another panel: neither is owed the answer.
+      const greeting = me.seq;
+      const served = (): boolean => !closed && me.seq === greeting;
       let result: DevtoolsResult;
       try {
         result = answer(root, message, (change) => steer(root, change));
       } catch (err) {
-        return fail(requestId, err instanceof Error ? err.message : describeThrown(err));
+        if (served()) refuse(requestId, err instanceof Error ? err.message : describeThrown(err));
+        return;
       }
-      send({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId, result });
+      if (served()) reply({ type: 'result', protocol: DEVTOOLS_PROTOCOL, requestId: message.requestId, result });
     },
     close,
   };

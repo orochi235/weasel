@@ -1,4 +1,4 @@
-import { modeLabel, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
+import { modeLabel, type ModeDefinition, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { ActionDisabledReason, defineAction, type Action, type ActionDeps, type Contribution } from '@weasel-js/routing';
 import type { ImmediateParams } from '@weasel-js/routing';
 
@@ -32,7 +32,7 @@ export interface ModeTriggerHandlers {
  * The bindings ride the ambient tier: a tool that claims the double-click itself, the pen
  * finishing a stroke, keeps it.
  */
-export function createModeTriggersContribution(registry: ModeRegistry, handlers: ModeTriggerHandlers): Contribution<never> {
+export function createModeTriggersContribution(registry: ReadonlyModeRegistry, handlers: ModeTriggerHandlers): Contribution<never> {
   const actions: Action[] = [];
   const { enter } = handlers;
   if (enter) {

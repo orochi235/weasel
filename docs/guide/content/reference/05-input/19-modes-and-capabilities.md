@@ -95,7 +95,7 @@ selector takes concrete tags too. The registry throws on a mode whose `allows` h
 | `capabilitiesBarring(patterns)` | `(readonly CapabilityPattern[]) => AllowedCapabilities` | Every well-formed tag matching none of `patterns`, and the implicit ones always. |
 | `isCapabilityTag(value)`, `isCapabilityPattern(value)` | `(string) => boolean`, narrowing | Whether `value` parses as one. |
 | `nounOf(tag)`, `verbOf(tag)` | `(CapabilityTag) => string`, `CapabilityVerb` | The tag's halves: `stoat:link` and `create` for `stoat:link.create`. |
-| `checkCapabilities(tags, owner, wild?)` | `(readonly string[], string, boolean?) => void` | Throws on the first that is not a tag (with `wild`, a pattern), naming `owner`. `defineTool` and `createModeRegistry` call it. |
+| `checkCapabilities(tags, owner, wild?)` | `(readonly string[], string, boolean?) => void` | Throws on the first that is not a tag (with `wild`, a pattern), naming `owner`. `defineTool`, `createModeRegistry`, `useContributions`, and `useGestureDispatcher` call it, the last two on each contribution's `eligibility.capabilities`. |
 | `isShippedTag(value)` | `(string) => value is ShippedTag` | False for an app's own tag, which is still a valid `CapabilityTag`. |
 
 A tool declares tags as `ToolDef.capabilities`; `defineTool` checks them and moves them to
@@ -133,7 +133,7 @@ registerCapabilityNoun({ name: 'stoat:link', label: 'Links', description: 'Lines
 | `allows` | `CapabilityPattern[] \| { except: CapabilityPattern[] }` | required | What the mode allows beyond `IMPLICIT_CAPABILITIES`, as [patterns](#patterns): a list, which refuses every tag it matches none of, or `{ except }`, which allows every tag but those it matches, an app's own included. An implicit tag is never barred. |
 | `scoping` | `boolean` | required | When true, nodes outside the mode's target dim and stop taking pointer hits ([Scoping](#scoping)). |
 | `workspace` | `WorkspaceVisual` | none | The tint of the workspace around the page: `{ tint?, gradient?: 'top-down' | 'bottom-up', intensity? }`. |
-| `entry` | `ModeEntry` | none | `{ shortcut?, trigger?: 'double-click-target', targets?: readonly string[] }`. |
+| `entry` | `ModeEntry` | none | `{ shortcut?, trigger?: 'double-click-target', targets?: readonly string[] }`, where `targets` needs `trigger`. |
 | `exit` | `{ shortcut? }` | none | Leaves a soft mode, keeping its edits. |
 | `discard` | `{ shortcut? }` | none | Leaves a soft mode, taking its edits back. |
 | `commit` | `{ shortcut? }` | none | Ends a strict mode, keeping its edits. |
@@ -188,21 +188,21 @@ is registered: to change what a mode allows, register a changed copy.
 |---|---|
 | `current()` | The active `ModeDefinition`. |
 | `list()` | Every mode, in registration order. |
-| `setMode(id)` | Makes `id` active and bumps the version; the same mode again does nothing. Throws on an unknown id. |
+| `setMode(id)` | On a registry you made, not on a machine's. Makes `id` active and bumps the version; the same mode again does nothing. Throws on an unknown id. |
 | `byId(id)` | The mode; throws on an unknown id. |
 | `getVersion()` | A monotonic counter, for render-cache invalidation. |
 | `subscribe(listener)` | Notified on each change; returns the unsubscribe. |
 | `reflection` | A `Reflection<ModeDefinition>` named `'modes'`, keyed by id, sharing the registry's version. |
 
+Everything that only reads which mode is active takes a **`ReadonlyModeRegistry`**, a `ModeRegistry` without
+`setMode`, so a registry of your own and a machine's both fit.
+
 | Function | Signature | Returns |
 |---|---|---|
-| `isToolEligible(reg, tool)` | `(ModeRegistry, ToolLike) => boolean` | `eligibleForMode(reg.current(), tool.capabilities ?? [])`. `ToolLike` is `{ id, capabilities? }`: a `ToolDef` satisfies it. |
-| `isContributionEligible(reg, entry)` | `(ModeRegistry, ContributionLike) => boolean` | The same over `entry.eligibility?.capabilities`. `ContributionLike` is `{ id, eligibility?: { capabilities? } }`: an assembled `Tool` satisfies it. |
+| `isToolEligible(reg, tool)` | `(ReadonlyModeRegistry, ToolLike) => boolean` | `eligibleForMode` of the active mode and every tag `tool` claims, in `capabilities` or `eligibility.capabilities`. `ToolLike` is `{ id, capabilities?, eligibility?: { capabilities? } }`: a `ToolDef`, an assembled `Tool`, and a contribution all satisfy it. |
+| `isContributionEligible(reg, entry)` | `(ReadonlyModeRegistry, ContributionLike) => boolean` | The same answer. `ContributionLike` is `ToolLike`. |
 | `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`: the shape a canvas gates on. `allowedCapabilities` is an `AllowedCapabilities`, `{ has(tag) }`, compiled once from the mode's patterns, with no list to give. |
-| `createActiveModeReader(registry)` | `(ModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
-
-**Pass an assembled `Tool` to `isContributionEligible`, not `isToolEligible`.** A `Tool` keeps its tags under
-`eligibility`, so `isToolEligible` reads no tags from it and answers true in every mode.
+| `createActiveModeReader(registry)` | `(ReadonlyModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
 
 **No registry is not the same answer everywhere.** A contribution or tool gate with no registry allows every
 entry. A rule (an action's `eligible`, or a chrome rule) with no registry sees mode `'normal'` and
@@ -232,7 +232,7 @@ How a mode records its edits:
 
 | `ModeMachine` member | Behavior |
 |---|---|
-| `registry` | The machine's `ModeRegistry`; its active mode is the machine's. |
+| `registry` | The machine's modes as a `ReadonlyModeRegistry`: only entering and leaving a mode changes which is active. |
 | `getActiveJournal()` | The open mode's journal, or `null`, which it also is in a soft mode recording straight to `history`. |
 | `getActiveTargetId()` | The open mode's target, or `null`. |
 | `enterMode(id, { targetId? })` | Enters `id` on `targetId` (default `null`). `'normal'` does nothing. **Throws while any mode other than normal is open**, and on an unknown id. |
@@ -246,26 +246,33 @@ How a mode records its edits:
 
 Closing returns the registry to `'normal'` and clears the target. A mode is one at a time: to move from one soft
 mode to another, close the first. A detached machine records nothing, so `cancelMode` and `discardMode` take back
-no edit made before `attach`.
+no edit made before `attach`. While a journal commits or cancels, the history's listeners find `getActiveJournal()`
+null, so an edit one of them makes goes to `history`. When a journal cannot close (one opened inside it is still
+open), the call throws and leaves the mode, its journal, and the attachment as they were, to try again.
 
 `EnterModeArgs.targetId` is documented as required for a scoping mode, but the machine does not check it.
 
 `enterModeOn(machine, modeId, targetId)` puts the machine in `modeId` on `targetId` from wherever it is: already there on that target does
 nothing; any other soft mode, on this target or another, is exited first; an open strict mode keeps its
 transaction and nothing happens. `canEnterModeOn(machine, modeId, targetId)` says whether it would change anything.
+Both throw on an unknown `modeId`, leaving the open mode as it was.
 
 ### Discarding without a journal
 
-A soft mode recording straight to `history` follows it from entry, and `discardMode` returns it to that point:
+A soft mode recording straight to `history` logs every step that changes the document from entry on: pushes,
+coalesced edits, undos, redos, and `goto`s, of entries from before the mode as well as its own. `discardMode` takes
+them back, newest first:
 
-- It undoes every entry pushed since entry and drops them from the redo stack, keeping entries from before the
-  mode that sit ahead of them to redo.
-- An entry from before the mode that the mode undid is brought back, by redo where it is still there, else by
-  applying its ops again.
-- When an edit coalesced into the entry on top at entry (a text edit joining its insert), that entry is replaced
-  by one whose undo returns where the original's did.
-- When a capped history evicted some of the mode's entries, which no undo reaches, one entry labeled `'Discard'`
-  takes them back, and the entries from before the mode that it undid are applied again.
+- By undo and redo, as far as those reach. In a branching history that includes a branch an entry was kept on.
+- An entry from before the mode that it undid and no redo reaches is applied again under its own label.
+- An edit that coalesced into the entry on top at entry (a text edit joining its insert) comes out of it: that entry
+  is replaced by one whose undo returns where the original's did.
+- Edits no undo reaches, because a capped history evicted them or `clear()` dropped them, are taken back by one entry
+  labeled `'Discard'`.
+
+The document always ends as it stood at entry. The redo stack does too, entries a push evicted being applied again
+and undone, unless a `'Discard'` entry was needed or the host called `dropRedo` itself. None of the mode's edits are left to
+redo or on a branch.
 
 ## React { .react }
 
@@ -277,13 +284,14 @@ function useModeId(machine: ModeMachine): string
 ```
 
 `ModeMachineHost` is `{ history, setActiveJournalAccessor(fn | null) }`, which a scene is.
-`UseModeMachineOptions` is `CreateModeMachineOptions` without `history`.
+`UseModeMachineOptions` is `CreateModeMachineOptions` without `history` and `detached`: the hook attaches the
+machine while it is mounted.
 
 `useModeMachine` makes the machine detached, so a render may make it twice, and attaches it in an effect, where
 it also hands `host` an accessor so the scene's edits go to the open mode's journal. Unmounting detaches it,
 landing an open journal on the history as one entry, and clears the accessor. The machine is remade when `host`'s
 history or `opts.modes` changes, compared by identity: pass a stable array. `initial` and `initialTargetId` are
-read once, on first render; `journalSoftModes` is read as of the last render.
+read from the render that makes a machine, and changing them alone makes no new one; `journalSoftModes` is read as of the last render.
 
 `useModeId(machine)` returns the active mode's id and re-renders when it changes.
 
@@ -345,7 +353,7 @@ Wire it to `<SceneCanvas alphaFor>`, `isPointerInteractive`, and `redrawOn`. It 
 
 ### `<SceneCanvas modes>`
 
-`modes?: ModeRegistry`. Given one, the canvas:
+`modes?: ReadonlyModeRegistry`. Given one, the canvas:
 
 - gates every tool and contribution on the active mode's tags, for routing and for drawing overlays: an entry the
   mode bars has no live bindings and draws nothing;
@@ -366,7 +374,7 @@ editing. The canvas does not enter or leave modes: install the shortcut and trig
 ### Mode shortcuts
 
 ```ts
-function createModeShortcutsContribution(registry: ModeRegistry, handlers: ModeShortcutHandlers): Contribution<never>
+function createModeShortcutsContribution(registry: ReadonlyModeRegistry, handlers: ModeShortcutHandlers): Contribution<never>
 function createModeMachineShortcuts(machine: ModeMachine, opts?: { target?: (id) => string | null | undefined }): Contribution<never>
 function modeShortcutSpec(shortcut: string): KeySpec
 ```
@@ -411,7 +419,7 @@ is the key.
 ### Double-click triggers
 
 ```ts
-function createModeTriggersContribution(registry: ModeRegistry, handlers: ModeTriggerHandlers): Contribution<never>
+function createModeTriggersContribution(registry: ReadonlyModeRegistry, handlers: ModeTriggerHandlers): Contribution<never>
 ```
 
 An always-on contribution, id `'modes.triggers'`. For each mode whose `entry.trigger` is
@@ -478,7 +486,7 @@ while the active mode does not allow `anchors.edit`: a machine can leave the mod
 
 `packages/modes/package.json`; `packages/modes/src/`: `index.ts`, `react.ts`, `capabilities.ts`,
 `modeDefinition.ts`, `presets/default.ts`, `registry.ts`, `eligibility.ts`, `frozen.ts`, `machine.ts`,
-`historySession.ts`, `sessionEntries.ts`, `enterModeOn.ts`, `decorations.ts`, `scopingLayer.ts`, `useModeId.ts`,
+`historySession.ts`, `sessionLog.ts`, `redoAtEntry.ts`, `enterModeOn.ts`, `decorations.ts`, `scopingLayer.ts`, `useModeId.ts`,
 and `useModeMachine.ts`; `packages/core/src/domains/modes/modeLayers.ts` and `modeTriggers.ts`;
 `packages/core/src/canvas/SceneCanvas/props.ts`, `useCanvasTools.ts`, `useToolKeybindings.ts`,
 `useSceneRedrawSources.ts`, `useSceneCanvasPathEdit.ts`, and `pathEditHost.ts`;
