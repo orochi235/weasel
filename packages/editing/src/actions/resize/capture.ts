@@ -1,6 +1,6 @@
 import { operandMethods, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
-import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, shapeSources } from '@weasel-js/core';
+import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, allShapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import type { NodeId, Scene, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
 import type { ResizePolicy, PoseFrame, DrawnBoxes } from '@weasel-js/core/engine';
@@ -44,9 +44,9 @@ export function captureTargets(
   ids: readonly NodeId[],
   expandIds: (ids: string[]) => string[],
 ): { writeIds: NodeId[]; isGroupPath: boolean } | null {
-  // Each source taken on its own: a resize holds a written frame's contents where they draw, so a
-  // selected node in a selected frame is not carried by it and is written as a member of the box.
-  const expanded = [...new Set(expandIds([...ids]).flatMap((id) => shapeSources(scene, [id])))];
+  // A resize holds a written frame's contents where they draw, so a node in a written frame is not
+  // carried by it and is written as a member of the box.
+  const expanded = allShapeSources(scene, expandIds([...ids]));
   if (expanded.length === 0) return null;
   const isGroupPath =
     ids.length === 1 && (expanded.length !== 1 || expanded[0] !== (ids[0] as string));
@@ -136,11 +136,12 @@ export function captureBox(
   const rotation = framed?.rotation ?? 0;
   const transform = framed?.transform;
 
-  const fixedLocal = fixedCornerOf(bounds, anchor);
-  const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
   const extents = boxExtents(starts, bounds, lone);
+  const ink = outsetBox({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }, extents);
+  const fixedLocal = fixedCornerOf(ink, anchor);
+  const fixedWorld = localToWorld(boxFrame({ rotation, transform }, bounds), fixedLocal.x, fixedLocal.y);
   return {
-    box: { bounds, anchor, rotation, transform, fixedWorld, extents },
+    box: { bounds, ink, anchor, rotation, transform, fixedWorld, extents },
     ruleOrigin: outsetBox(framed ?? bounds, extents),
   };
 }

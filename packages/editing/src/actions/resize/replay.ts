@@ -1,4 +1,5 @@
 import type { ActionDeps, ResizeAnchor } from '@weasel-js/routing';
+import { outsetBox } from '@weasel-js/core';
 import type { Op, NodeId, Scene, Bounds } from '@weasel-js/core';
 import { resizeOps } from './commit';
 import { posesInBox } from './frame';
@@ -42,6 +43,6 @@ export function resizeSelectionOps(
   const captured = captureResize(scene, selected as NodeId[], anchor, deps, 'keep');
   if (!captured) return [];
   const { place } = captured;
-  const { previews } = posesInBox(place, boxInUnits(place.box.bounds, units), opts);
+  const { previews } = posesInBox(place, outsetBox(boxInUnits(place.box.bounds, units), place.box.extents), opts);
   return resizeOps({ ...place, geometryProjection: deps.geometryProjection }, previews, label);
 }

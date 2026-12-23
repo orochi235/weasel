@@ -3,10 +3,10 @@ import { operandMethods, nodeDescriptors, poseDescriptorOf, scenePoseFrame, type
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
-import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor, MinSize } from '@weasel-js/core';
+import type { Op, NodeId, Scene, Bounds, BoundsConstraint, GestureContext, ResizeAnchor } from '@weasel-js/core';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
-import { boxMinimum } from './minimum';
+import { boxMinimum, type ResizeMinimum } from './minimum';
 import { boxFrame } from './boxFrame';
 import { captureHeld, type HeldNode } from './held';
 
@@ -20,12 +20,14 @@ export interface ResizeBox {
   readonly rotation: number;
   /** A lone target's `transform`; none for a group. */
   readonly transform?: PoseLinear;
-  /** World position of the corner opposite the dragged one, which a resize
-   *  in a turned or skewed frame pins. */
+  /** `bounds` with its ink, in its own frame: the box the handles sit on, which
+   *  the drag moves the edges of. */
+  readonly ink: Bounds;
+  /** World position of the corner of `ink` opposite the dragged one, which a
+   *  resize in a turned or skewed frame pins. */
   readonly fixedWorld: { x: number; y: number };
-  /** How far the ink reaches past `bounds` in its own frame. The handles sit
-   *  on `bounds` grown by it, and the constraints see that box; the stroke
-   *  does not scale, so the same extents come off whatever box they return. */
+  /** How far the ink reaches past `bounds` in its own frame. The stroke does
+   *  not scale, so the same extents come off whatever box `ink` is taken to. */
   readonly extents: InkExtents;
 }
 
@@ -50,9 +52,9 @@ export interface ResizeSession {
   /** World reads and local writes over the scene's composition strategy. */
   readonly poseFrame: PoseFrame<unknown>;
   readonly view: unknown;
-  /** The smallest `box` may be resized to, from the written nodes' own
-   *  minimums: a floor under every constraint. `null` for none. */
-  readonly minimum: MinSize | null;
+  /** How small the resize may go, from the written nodes' own minimums: a
+   *  floor under every constraint. `null` for none. */
+  readonly minimum: ResizeMinimum | null;
   readonly constraints: readonly BoundsConstraint<Bounds>[];
   /** Reused across the drag; constraints mutate its `scratch`. */
   readonly gestureCtx: GestureContext<Bounds>;
