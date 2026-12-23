@@ -1,5 +1,5 @@
 import { messageOf } from '../../messageOf';
-import { contrastRatio, luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
+import { luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
 import { after } from '@weasel-js/registry';
 import {
   type LensCapture,
@@ -14,11 +14,13 @@ import {
 import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { revealVar } from '../cssVars/reveal';
 import type { ForgeComparison } from './conditions';
-import { backgroundOf, colorAt, tokenChain } from './tokenChain';
+import { colorAt, paintedText } from './paintedColor';
+import { tokenChain } from './tokenChain';
 import { trialAt } from './trialAt';
 
 export const NO_TEXT = 'No text under the aim';
 export const NO_BACKGROUND = 'No opaque background behind the text';
+export const UNDETERMINED = 'An image, clip, filter, mask, or blend decides the color here';
 export const unreadable = (color: string) => `Cannot read the color "${color}"`;
 export const NO_CAPTURE = 'No capture to read';
 export const OUTSIDE = 'The aim is outside the capture';
@@ -69,8 +71,8 @@ function ofPixels(capture: LensCapture | undefined, point: LoupePoint): Contrast
 
 /**
  * The contrast of what lies under a lens's aim. Over a Live source it is the
- * text drawn at `point` inside `within` against the first opaque background
- * from it up to `within`, found by the same hit test as the Token readout's;
+ * text drawn at `point` inside `within` against the background behind it, each
+ * as painted, found by the same hit test as the Token readout's;
  * over Pixels it is the pixel at `point`, in host px, against the most
  * distant color within two pixels of it in `capture`.
  */
@@ -79,15 +81,16 @@ export function contrastAt(
   at: { within?: HTMLElement; capture?: LensCapture; point: LoupePoint },
 ): ContrastReading {
   if (source === 'pixels') return ofPixels(at.capture, at.point);
-  const text = at.within ? colorAt(at.point, at.within) : null;
-  if (!text || text.property !== 'color') return { unavailable: NO_TEXT };
-  const style = getComputedStyle(text.element);
-  const background = backgroundOf(text.element, at.within);
-  if (background === null) return { unavailable: NO_BACKGROUND };
-  if ('unreadable' in background) return { unavailable: unreadable(background.unreadable) };
-  const ratio = contrastRatio(style.color, background.painted);
-  if (ratio === null) return { unavailable: unreadable(style.color) };
-  const large = isLarge(style);
+  const { within } = at;
+  const found = within ? colorAt(at.point, within) : null;
+  if (!within || found?.property !== 'color') return { unavailable: NO_TEXT };
+  const painted = paintedText(found.element, within);
+  if ('unreadable' in painted) return { unavailable: unreadable(painted.unreadable) };
+  if ('undetermined' in painted) return { unavailable: UNDETERMINED };
+  const { text, background } = painted;
+  if (background[3] < 1) return { unavailable: NO_BACKGROUND };
+  const ratio = luminanceContrast(relativeLuminance(text[0], text[1], text[2]), relativeLuminance(background[0], background[1], background[2]));
+  const large = isLarge(getComputedStyle(found.element));
   return { ratio, ...wcagLevels(ratio, large), large };
 }
 

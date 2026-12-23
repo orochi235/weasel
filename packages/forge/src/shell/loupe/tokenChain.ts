@@ -1,17 +1,7 @@
-import { rgbaToHex, tryParseColor } from '@weasel-js/core';
-import { type LoupePoint, probeUnderLens } from '@weasel-js/labkit/loupe';
 import { compareSpecificity, type Specificity, specificity, splitTopLevel } from '@weasel-js/svg';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { cssRulesOf, sheetsOf, varRefs } from '../../frame/cssVarUse';
-import './loupe.css';
-
-/** A color an element shows, and the property it shows it through. */
-export interface ColorAt {
-  element: Element;
-  property: 'color' | 'background-color';
-  /** The computed value. */
-  value: string;
-}
+import type { ColorAt } from './paintedColor';
 
 /** One declaration in a chain: what `property` is declared as, by which rule, on which element. */
 export interface ChainLink {
@@ -23,82 +13,6 @@ export interface ChainLink {
 
 /** The selector a link reports for a declaration in an element's `style` attribute. */
 export const INLINE = 'style attribute';
-
-/** Set on the element a color probe hit-tests inside, for as long as the hit test runs. */
-const PROBE_ATTR = 'data-fg-color-probe';
-
-/**
- * The topmost element under a client point inside `within`, `within` itself included. Inside a lens the layer takes
- * no pointer, so the hit test runs under labkit's `interior` probe, which stands the lens's interior up for it.
- */
-export function topmostIn(within: Element, client: LoupePoint): Element | undefined {
-  return probeUnderLens(within, 'interior', () => {
-    // Hit testing skips `pointer-events: none`, which still paints: loupe.css stands every element inside up meanwhile.
-    const held = within.hasAttribute(PROBE_ATTR);
-    within.setAttribute(PROBE_ATTR, '');
-    try {
-      return (within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []).find((el) => within.contains(el));
-    } finally {
-      if (!held) within.removeAttribute(PROBE_ATTR);
-    }
-  });
-}
-
-type Rgba = readonly [number, number, number, number];
-
-/** `top` laid over the opaque `under`, by `top`'s alpha. */
-const over = (top: Rgba, under: Rgba): Rgba => {
-  const a = top[3];
-  return [a * top[0] + (1 - a) * under[0], a * top[1] + (1 - a) * under[1], a * top[2] + (1 - a) * under[2], 1];
-};
-
-/**
- * The first opaque `background-color` from `el` up to `stop`, and `painted`, what shows there: every translucent
- * background between `el` and it laid over it. Null when none is opaque, or the unreadable color that stopped the walk.
- */
-export function backgroundOf(
-  el: Element,
-  stop?: Element,
-): { element: Element; color: string; painted: string } | { unreadable: string } | null {
-  const layers: Rgba[] = [];
-  for (let at: Element | null = el; at; at = at === stop ? null : at.parentElement) {
-    const color = getComputedStyle(at).backgroundColor;
-    if (color.trim() === '') continue;
-    const rgba = tryParseColor(color);
-    if (!rgba) return { unreadable: color };
-    if (rgba[3] === 1) return { element: at, color, painted: rgbaToHex(layers.reduceRight((under, top) => over(top, under), rgba)) };
-    if (rgba[3] > 0) layers.push(rgba);
-  }
-  return null;
-}
-
-const inside = (r: DOMRect, p: LoupePoint) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
-
-/** Whether one of `el`'s own text runs is drawn under the point: the text's range rects, not the element's box. */
-function textUnder(el: Element, client: LoupePoint): boolean {
-  const range = el.ownerDocument.createRange();
-  return Array.from(el.childNodes).some((n) => {
-    if (n.nodeType !== Node.TEXT_NODE || (n.textContent ?? '').trim() === '') return false;
-    range.selectNodeContents(n);
-    return Array.from(range.getClientRects()).some((r) => inside(r, client));
-  });
-}
-
-/**
- * The color under a client point inside `within`: the text's `color` where text is drawn there, else the
- * `background-color` of the first opaque box from the topmost element up to `within`. Null over nothing, or where
- * no box up to `within` is opaque. The element is found by hit-testing rather than `caretPositionFromPoint`, which
- * answers only for the topmost layer and so cannot see a story under a lens.
- */
-export function colorAt(client: LoupePoint, within: HTMLElement): ColorAt | null {
-  const el = topmostIn(within, client);
-  if (!el) return null;
-  if (textUnder(el, client)) return { element: el, property: 'color', value: getComputedStyle(el).color };
-  const bg = backgroundOf(el, within);
-  if (bg === null) return null;
-  if ('unreadable' in bg) return { element: el, property: 'background-color', value: bg.unreadable };
-  return { element: bg.element, property: 'background-color', value: bg.color };
-}
 
 const STYLE_RULE = 1;
 /** Longhands a chain is asked about, and the shorthands that can declare them: a shorthand holding a `var()` leaves its longhands empty in the CSSOM. */
