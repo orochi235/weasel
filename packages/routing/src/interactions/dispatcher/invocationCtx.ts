@@ -1,6 +1,7 @@
 /** Builds the `InvocationCtx` an action's invoker is handed for one event. */
 import type { ActionDeps, AffordanceHit, InvocationCtx, Point2 } from '../actions/invoker';
 import { resolveRoles } from '../actions/modifierRoles';
+import type { DispatcherContext } from './dispatcherApi';
 import type { GestureFacts } from './gestureFacts';
 import { arrivalOf, gatePointOf, worldPointOf } from './inputFacts';
 import type { InputEvent } from './matcher';
@@ -45,13 +46,14 @@ function pressDrag(
   };
 }
 
-type ToLocal = ((clientX: number, clientY: number) => Point2) | undefined;
+type ToLocal = DispatcherContext['toLocal'];
 
 // Both ends mapped now, so a host whose rect moved mid-drag still measures the pointer's travel.
-function localDelta(toLocal: ToLocal, fromX: number, fromY: number, toX: number, toY: number): Point2 {
+function localDelta(toLocal: ToLocal, fromX: number, fromY: number, toX: number, toY: number): Point2 | undefined {
   if (!toLocal) return { x: toX - fromX, y: toY - fromY };
   const a = toLocal(fromX, fromY);
   const b = toLocal(toX, toY);
+  if (!a || !b) return undefined;
   return { x: b.x - a.x, y: b.y - a.y };
 }
 
@@ -75,15 +77,15 @@ function pumpDrag(
   const hasClient =
     eventClientX !== undefined && eventClientY !== undefined
     && origin?.clientX !== undefined && origin?.clientY !== undefined;
+  const screenDelta = hasClient
+    ? localDelta(toLocal, origin!.clientX!, origin!.clientY!, eventClientX!, eventClientY!) ?? facts.screenDelta : undefined;
   return {
     world: { x: cx, y: cy },
     drag: {
       start: { x: ox, y: oy },
       current: { x: cx, y: cy },
       delta: { x: cx - ox, y: cy - oy },
-      ...(hasClient
-        ? { screenDelta: localDelta(toLocal, origin!.clientX!, origin!.clientY!, eventClientX!, eventClientY!) }
-        : {}),
+      ...(screenDelta ? { screenDelta } : {}),
       ...(points !== undefined ? { points } : {}),
     },
   };
@@ -140,7 +142,7 @@ export function buildInvocationCtx(
   deps: ActionDeps,
   viewId: string | null | undefined,
   facts: GestureFacts = {},
-  toLocal?: (clientX: number, clientY: number) => Point2,
+  toLocal?: ToLocal,
 ): InvocationCtx {
   const base: InvocationCtx = {
     world: worldPointOf(event) ?? { x: 0, y: 0 },

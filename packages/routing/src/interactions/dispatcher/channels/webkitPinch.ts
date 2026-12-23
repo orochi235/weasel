@@ -62,7 +62,7 @@ function pinchTarget(core: DispatchCore) {
   const { canvas, routeAt, toWorld, target } = core;
   // The view under the gesture's first sample stays pinned for every step.
   let pinView: SavedRoute | undefined;
-  /** One step of the pinch in the pinned view, or null once that view has closed. */
+  /** One step of the pinch in the pinned view, or null once that view has closed or where the point maps to nothing. */
   const eventOf = (e: Event, scale: number, rotation: number): InputEvent | null => {
     const g = e as Event & {
       clientX?: number; clientY?: number;
@@ -82,6 +82,7 @@ function pinchTarget(core: DispatchCore) {
     }
     const local = core.toViewLocal(cx, cy);
     const hitPoint = toWorld(cx, cy);
+    if (!local || !hitPoint) return null;
     const mods = {
       altKey: g.altKey === true, ctrlKey: g.ctrlKey === true,
       metaKey: g.metaKey === true, shiftKey: g.shiftKey === true,

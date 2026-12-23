@@ -133,9 +133,9 @@ export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from '
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';
 export type { ShortcutInput, FormatShortcutOptions, ShortcutLeaderStep, ShortcutParts } from './ui/formatShortcut';
-export { clientScaleOf } from './ui/clientScale';
+export { clientScaleOf, shownLayoutOf } from './ui/clientScale';
 export { isElement, isNode } from './ui/domNode';
-export type { ShownElement } from './ui/clientScale';
+export type { ShownElement, ShownLayout } from './ui/clientScale';
 export { fixedSeat, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
 export type { FixedSeat } from './ui/fixedSeat';
 

@@ -1,5 +1,5 @@
 /** What the dispatcher reads straight off an input event. */
-import type { BodyKind, BodyTarget, IngestItem } from '@weasel-js/gestures';
+import type { BodyKind, BodyTarget, CarriedItem, IngestItem } from '@weasel-js/gestures';
 import type { Action, Carried } from '../actions/action';
 import type { GestureBinding } from '../actions/binding';
 import type { PreviewParamsOf } from '../actions/defineAction';
@@ -130,14 +130,23 @@ export function immediateParams(
   return { ...carried(event), mods: modifierStateOf(event), ...resolved };
 }
 
+/** What an immediate action's params are built for: the action, its binding and the routed view. */
+type ParamsFor = { action: Action; binding: GestureBinding; viewId: string | null | undefined; apple: boolean };
+
 /**
- * Everything an immediate `action` bound by `binding` runs with for `event`, as its drop preview is shown
- * with too: {@link immediateParams}, the routed view's id, and the roles the action's modifiers hold.
+ * Everything an immediate `action` bound by `binding` runs with for `event`: {@link immediateParams}, the routed
+ * view's id, and the roles the action's modifiers hold. A drop's or a paste's items are only those that were read.
  */
 export function immediateRunParams(
-  event: InputEvent,
-  resolved: Record<string, unknown> | undefined,
-  run: { action: Action; binding: GestureBinding; viewId: string | null | undefined; apple: boolean },
+  event: InputEvent, resolved: Record<string, unknown> | undefined, run: ParamsFor,
+): PreviewParamsOf<ImmediateParams> & Record<string, unknown> {
+  return { ...previewParams(event, undefined, run), ...readItems(event), ...resolved };
+}
+
+/** What a drop's preview is shown with: what {@link immediateRunParams} gives the run, but with items still
+ *  pending as the drag reports them. */
+export function previewParams(
+  event: InputEvent, resolved: Record<string, unknown> | undefined, run: ParamsFor,
 ): PreviewParamsOf<ImmediateParams> & Record<string, unknown> {
   const mods = modifierStateOf(event);
   const keys = roleKeysOf(run.action.modifierRoles, run.binding.opts?.roles);
@@ -147,6 +156,15 @@ export function immediateRunParams(
     ...(keys ? { roles: resolveRoles(platformRoleKeys(keys, run.apple), mods, false) } : {}),
     ...resolved,
   };
+}
+
+const isRead = (item: CarriedItem): item is IngestItem => item.kind !== undefined;
+
+/** The items a drop or a paste brings that have contents, which are all a run gets. */
+function readItems(event: InputEvent): { items?: readonly IngestItem[] } {
+  if (event.kind !== 'drop' && event.kind !== 'paste') return {};
+  const items: readonly CarriedItem[] = event.items;
+  return { items: items.filter(isRead) };
 }
 
 type Landed = Extract<InputEvent, { kind: 'click' | 'doubleclick' | 'contextmenu' | 'pointerdown' | 'longpress' | 'hover' | 'carry' }>;

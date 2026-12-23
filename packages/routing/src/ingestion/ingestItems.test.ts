@@ -52,6 +52,15 @@ describe('a file item with a blank type', () => {
     const dropped = { items: [item(pdf)], files: [pdf] } as unknown as DataTransfer;
     expect(itemTypesFromDataTransfer(dropped)).toEqual([{ pending: 'file', mime: 'application/pdf' }]);
   });
+
+  it.each(['its item', 'the file list'])('has the MIME the drop gives it when %s reads as a file with no type', async (from) => {
+    const notes = new File(['x'], 'notes.txt');
+    const items = from === 'its item' ? [item(notes)] : [];
+    const dropped = { items, files: [notes] } as unknown as DataTransfer;
+    const [taken] = await itemsFromDataTransfer(dropped);
+    expect(taken!.mime).toBe('application/octet-stream');
+    expect(itemTypesFromDataTransfer(dropped)).toEqual([{ pending: 'file', mime: taken!.mime }]);
+  });
 });
 
 describe('a paste', () => {

@@ -244,15 +244,18 @@ function useDiagramApi(
     worldAt: (clientX, clientY) => {
       const canvas = canvasRef.current;
       if (canvas == null) return null;
-      const [x, y] = canvas.clientToWorld(clientX, clientY);
-      return { x, y };
+      const at = canvas.clientToWorld(clientX, clientY);
+      return at && { x: at[0], y: at[1] };
     },
     visible: () => {
       const canvas = canvasRef.current;
       const r = canvas?.element ? contentBoxOf(canvas.element) : undefined;
       if (canvas == null || r === undefined || r.width === 0 || r.height === 0) return null;
-      const [x0, y0] = canvas.clientToWorld(r.left, r.top);
-      const [x1, y1] = canvas.clientToWorld(r.left + r.width * r.scale.x, r.top + r.height * r.scale.y);
+      const from = canvas.clientToWorld(r.left, r.top);
+      const to = canvas.clientToWorld(r.left + r.width * r.scale.x, r.top + r.height * r.scale.y);
+      if (!from || !to) return null;
+      const [x0, y0] = from;
+      const [x1, y1] = to;
       return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
     },
     rectOf: (id) => {

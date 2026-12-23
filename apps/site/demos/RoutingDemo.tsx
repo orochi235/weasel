@@ -306,10 +306,11 @@ export function RoutingDemo() {
     const svg = e.currentTarget;
     svg.focus();
     const toWorld = (cx: number, cy: number) => {
-      const [x, y] = clientToCanvas(svg, cx, cy);
-      return { x: x - boardRef.current.pan.x, y: y - boardRef.current.pan.y };
+      const at = clientToCanvas(svg, cx, cy);
+      return at && { x: at[0] - boardRef.current.pan.x, y: at[1] - boardRef.current.pan.y };
     };
     const start = toWorld(e.clientX, e.clientY);
+    if (!start) return;
     const b = boardRef.current;
     const hit = boxAt(b, start.x, start.y);
     const selected = hit !== undefined && b.selected.includes(hit.id);
@@ -320,6 +321,7 @@ export function RoutingDemo() {
     const where = hit ? `box ${hit.id}${selected ? ' (selected)' : ''}` : 'empty';
     const pointerId = e.pointerId;
     let dragging = false;
+    let last = start;
 
     press.current = openPointerSession(svg, e, {
       onMove: (m) => {
@@ -332,10 +334,12 @@ export function RoutingDemo() {
           );
         }
         const p = toWorld(m.clientX, m.clientY);
+        if (!p) return;
+        last = p;
         pump({ kind: 'pointermove', ...modsOf(m), x: p.x, y: p.y, clientX: m.clientX, clientY: m.clientY, pointerId });
       },
       onEnd: (u) => {
-        const p = toWorld(u.clientX, u.clientY);
+        const p = toWorld(u.clientX, u.clientY) ?? last;
         if (dragging) {
           pump({ kind: 'pointerup', ...modsOf(u), x: p.x, y: p.y, clientX: u.clientX, clientY: u.clientY, pointerId });
         } else {

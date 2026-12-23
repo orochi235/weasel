@@ -89,7 +89,17 @@ a.row {
   color: var(--wzl-fg-muted);
 }
 
+/* A submenu row's shortcut and caret, sharing the trailing column. */
+.opens {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wzl-space-2);
+  min-width: 0;
+}
+
 .caret {
+  flex: none;
   justify-self: end;
   width: 10px;
   height: 10px;

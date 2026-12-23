@@ -105,7 +105,12 @@ export function feedMove(run: GestureRun, event: InputEvent & { kind: 'pointermo
   const handle = handles.get(gestureId);
   const record = recordOf(gestureId);
   if (!handle?.onMove) return 'unhandled';
-  const said = feed(gestureId, 'onMove', () => handle.onMove!(ctxFor(run, event, {}, record?.facts)));
+  const said = feed(gestureId, 'onMove', () => {
+    const ctx = ctxFor(run, event, {}, record?.facts);
+    // Kept for an ending the host can no longer map (`DispatcherContext.toLocal` answering null).
+    if (ctx.drag?.screenDelta && record) record.facts.screenDelta = ctx.drag.screenDelta;
+    return handle.onMove!(ctx);
+  });
   // The pass is the drag's that heard the move, not that of one its callback opened in the same slot.
   return said === 'pass' && record?.drag && recordOf(gestureId) === record ? 'pass' : 'handled';
 }

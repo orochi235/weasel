@@ -28,8 +28,9 @@ export interface CursorCoordsHudProps {
   viewRef: React.RefObject<View>;
   /** Client coords to world. Defaults to the canvas's rect and `viewRef`. A
    *  canvas whose routing converts some other way (a CSS transform, a 3D host)
-   *  passes that conversion, so the readout agrees with the picks. */
-  toWorld?: (clientX: number, clientY: number) => [number, number];
+   *  passes that conversion, so the readout agrees with the picks.
+   *  Null where the point maps nowhere, as while a transform flattens the canvas. */
+  toWorld?: (clientX: number, clientY: number) => [number, number] | null;
   /** Inset from the canvas's top-right corner, in px. Default 8 on both axes. */
   offset?: { top?: number; right?: number };
 }

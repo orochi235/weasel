@@ -27,7 +27,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   let unwatch: (() => void) | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let changed: (() => void) | null = null;
-  const measure = (target = el): boolean => {
+  const measure = (target: HTMLElement | null): boolean => {
     // The content box, as the observer watches it, and not the client rect: an ancestor transform shows the
     // element larger or smaller without resizing what it lays out or paints in.
     const rect = target ? contentBoxOf(target) : UNMEASURED;
@@ -37,8 +37,8 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   };
   const resized = (): void => {
     // A store update renders on a microtask, still inside the browser's resize loop; a task waits for it.
-    if (beforePaint) { if (measure()) changed?.(); }
-    else pending ??= setTimeout(() => { pending = undefined; if (measure()) changed?.(); }, 0);
+    if (beforePaint) { if (measure(el)) changed?.(); }
+    else pending ??= setTimeout(() => { pending = undefined; if (measure(el)) changed?.(); }, 0);
   };
   /** Watch whatever the ref holds now. Returns whether the size moved. */
   const follow = (): boolean => {
@@ -47,7 +47,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
     unwatch?.();
     el = next;
     unwatch = changed ? watchResize(el, resized) : undefined;
-    return measure();
+    return measure(el);
   };
   return {
     subscribe(onChange: () => void): () => void {
@@ -70,7 +70,7 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
         if (follow()) changed();
         return false;
       }
-      return containerRef.current !== null && measure(containerRef.current);
+      return measure(containerRef.current);
     },
     get: () => size,
   };

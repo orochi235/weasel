@@ -9,7 +9,8 @@ import type { View } from 'core/viewport/view';
 import { clientToWorld } from 'core/viewport/clientToWorld';
 import { useElementEffect } from '../input/useElementEffect';
 
-/** Where the pointer is, for a HUD; `world` is null while there is no canvas or view to convert through. */
+/** Where the pointer is, for a HUD; `world` is null while there is no canvas or view to convert through, or a transform
+ *  flattens the canvas. */
 export interface HudPointer {
   client: { x: number; y: number };
   world: { x: number; y: number } | null;
@@ -26,7 +27,7 @@ export interface HudPointer {
 export function useHudPointer(
   canvasRef: React.RefObject<HTMLElement | null>,
   viewRef: React.RefObject<View>,
-  toWorld: ((clientX: number, clientY: number) => [number, number]) | undefined,
+  toWorld: ((clientX: number, clientY: number) => [number, number] | null) | undefined,
   onPoint: (at: HudPointer) => void,
   version?: () => unknown,
 ): void {
@@ -71,15 +72,17 @@ export function useHudPointer(
 function pointerAt(
   canvas: HTMLElement | null,
   view: View | null | undefined,
-  toWorld: ((clientX: number, clientY: number) => [number, number]) | undefined,
+  toWorld: ((clientX: number, clientY: number) => [number, number] | null) | undefined,
   client: { x: number; y: number },
 ): HudPointer {
   if (!canvas || !view) return { client, world: null, inCanvas: false };
   const box = contentBoxOf(canvas);
-  const [lx, ly] = clientToCanvasRect(box, client.x, client.y);
+  const local = clientToCanvasRect(box, client.x, client.y);
+  const world = toWorld ? toWorld(client.x, client.y) : clientToWorld(client.x, client.y, box, view);
+  if (!local || !world) return { client, world: null, inCanvas: false };
+  const [lx, ly] = local;
   const inCanvas = lx >= 0 && lx <= box.width && ly >= 0 && ly <= box.height;
-  const [x, y] = toWorld?.(client.x, client.y) ?? clientToWorld(client.x, client.y, box, view);
-  return { client, world: { x, y }, inCanvas };
+  return { client, world: { x: world[0], y: world[1] }, inCanvas };
 }
 
 function samePointer(a: HudPointer, b: HudPointer): boolean {

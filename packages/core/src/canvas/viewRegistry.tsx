@@ -29,8 +29,8 @@ import { createViewIdClaims } from './viewIdClaims';
  */
 export interface SurfaceHandle {
   /** A client point in the surface's own world — the conversion the surface
-   *  itself makes, its `clientToWorld` override included. */
-  clientToWorld(clientX: number, clientY: number): [number, number];
+   *  itself makes, its `clientToWorld` override included. Null where it has none. */
+  clientToWorld(clientX: number, clientY: number): [number, number] | null;
   /** The outer camera. */
   view(): View;
   /** The canvas's CSS-pixel size. */
@@ -67,7 +67,7 @@ export interface SurfaceHandle {
 /**
  * A client point in the surface's CSS pixels, from its top-left: the surface's
  * own world point put back through its camera, so a `clientToWorld` override
- * reaches every view declared on it.
+ * reaches every view declared on it. Null where the surface maps no point.
  *
  * @internal
  */
@@ -75,10 +75,10 @@ export function surfaceLocal(
   surface: Pick<SurfaceHandle, 'clientToWorld' | 'view'> | null,
   clientX: number,
   clientY: number,
-): { x: number; y: number } {
+): { x: number; y: number } | null {
   if (!surface) return { x: clientX, y: clientY };
-  const [worldX, worldY] = surface.clientToWorld(clientX, clientY);
-  return viewWorldToScreen(surface.view(), { x: worldX, y: worldY });
+  const world = surface.clientToWorld(clientX, clientY);
+  return world && viewWorldToScreen(surface.view(), { x: world[0], y: world[1] });
 }
 
 /**

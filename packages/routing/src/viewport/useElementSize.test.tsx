@@ -50,4 +50,17 @@ describe('useElementSize', () => {
     act(() => rerender(<Sized beforePaint seen={(s) => sizes.push(s)} />));
     expect(sizes).not.toContainEqual({ width: 0, height: 0 });
   });
+
+  it('reads 0 × 0 when its element goes in the render that changes an option', () => {
+    function Gone({ shown, seen }: { shown: boolean; seen: (s: ElementSize) => void }): ReactNode {
+      const ref = useRef<HTMLDivElement>(null);
+      seen(useElementSize(ref, { beforePaint: !shown }));
+      return shown ? <div ref={ref} /> : null;
+    }
+    const sizes: ElementSize[] = [];
+    const { rerender } = render(<Gone shown seen={(s) => sizes.push(s)} />);
+    expect(sizes.at(-1)).toEqual({ width: 120, height: 80 });
+    rerender(<Gone shown={false} seen={(s) => sizes.push(s)} />);
+    expect(sizes.at(-1)).toEqual({ width: 0, height: 0 });
+  });
 });

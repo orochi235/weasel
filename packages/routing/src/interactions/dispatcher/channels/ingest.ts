@@ -49,6 +49,7 @@ export function ingestInput(core: DispatchCore): {
   const resolveDrag = (e: DragEvent, items: readonly CarriedItem[]) => {
     routeAt(null, e.clientX, e.clientY);
     const w = toWorld(e.clientX, e.clientY);
+    if (!w) return null;
     const event: Extract<InputEvent, { kind: 'drop' }> = {
       kind: 'drop', items,
       x: w.x, y: w.y, clientX: e.clientX, clientY: e.clientY,
@@ -67,11 +68,13 @@ export function ingestInput(core: DispatchCore): {
     const dt = e.dataTransfer;
     // A surface nested in this one took the drag; it is the drop target, not this one.
     if (!dt || !allowsCopy(dt) || eventTaken(e)) { dropOver(false); preview.end(); return; }
-    const { event, winner, ctx } = resolveDrag(e, itemTypesFromDataTransfer(dt));
+    const drag = resolveDrag(e, itemTypesFromDataTransfer(dt));
+    const winner = drag?.winner ?? null;
     dropOver(winner !== null);
     // Left alone, a drag no binding would take stays the page's: no copy
     // cursor, and no `drop` event here to swallow.
-    if (!winner) { preview.end(); return; }
+    if (!drag || !winner) { preview.end(); return; }
+    const { event, ctx } = drag;
     takeEvent(e);
     preview.show(event, winner, ctx);
     e.preventDefault();
@@ -115,9 +118,12 @@ export function ingestInput(core: DispatchCore): {
     let landed: Extract<InputEvent, { kind: 'drop' }>;
     try {
       const drop = captureDrop(dt);
-      const { event, winner } = resolveDrag(e, drop.items);
-      if (!winner) return;
+      const drag = resolveDrag(e, drop.items);
+      if (drag && !drag.winner) return;
       e.preventDefault();
+      // Dropped where it maps to nothing: it lands nowhere, but the browser must not open it in place of the page.
+      if (!drag) return;
+      const { event } = drag;
       takeEvent(e);
       dropView = core.saveRoute();
       landed = event;

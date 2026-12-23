@@ -58,9 +58,9 @@ export interface DispatcherContext {
   /**
    * Maps a client point to the surface's own pixels, for a host drawn under a
    * CSS transform. `InvocationCtx.drag.screenDelta` is measured through it, so
-   * a pan under a scaled ancestor moves with the pointer. Absent: client pixels.
+   * a pan under a scaled ancestor moves with the pointer, and stays as it last was where this answers null. Absent: client pixels.
    */
-  toLocal?: (clientX: number, clientY: number) => { x: number; y: number };
+  toLocal?: (clientX: number, clientY: number) => { x: number; y: number } | null;
   /** The keymaps open on this surface. Absent: none can open. */
   keymaps?: KeymapStack;
   /** Which bindings this pass of an input reaches while a keymap is open:

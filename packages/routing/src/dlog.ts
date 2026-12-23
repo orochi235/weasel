@@ -8,8 +8,8 @@
  *   localStorage.setItem('weasel.debug', '1')                 // legacy "all"
  *   localStorage.setItem('weasel.debug', 'false')             // off ('0', 'off', 'no' too)
  *
- * `weaseldraw.debug` is read too, after `weasel.debug`; an off value in the first
- * does not override the second, since an off key is skipped.
+ * `weaseldraw.debug` is read too, after `weasel.debug`; an off or blank value in the
+ * first does not override the second, since such a key is skipped.
  *
  * Each call site picks a stable namespace string. Off by default; the flag
  * is read once and cached per page session — reload to pick up a change.
@@ -46,11 +46,11 @@ function read(): Cached {
   try {
     if (typeof localStorage === 'undefined') return empty;
     for (const k of KEYS) {
-      const v = localStorage.getItem(k);
-      if (v == null || v === '' || OFF.has(v.trim().toLowerCase())) continue;
-      if (v === '1' || v === 'true' || v === '*') return { all: true, set: new Set() };
-      const set = new Set(v.split(/[\s,]+/).filter(Boolean));
-      return set.has('*') ? { all: true, set: new Set() } : { all: false, set };
+      const names = (localStorage.getItem(k) ?? '').split(/[\s,]+/).filter(Boolean);
+      const only = names.length === 1 ? names[0]!.toLowerCase() : undefined;
+      if (names.length === 0 || (only !== undefined && OFF.has(only))) continue;
+      if (only === '1' || only === 'true' || names.includes('*')) return { all: true, set: new Set() };
+      return { all: false, set: new Set(names) };
     }
     return empty;
   } catch {

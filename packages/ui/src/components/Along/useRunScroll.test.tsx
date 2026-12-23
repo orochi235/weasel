@@ -463,8 +463,8 @@ describe('useRunScroll', () => {
       const a = (deg * Math.PI) / 180;
       return { clientX: 50 + 50 * Math.sin(a), clientY: 50 - 50 * Math.cos(a) };
     };
-    const before = positionAt(frame, circle, onCircle(-2));
-    const after = positionAt(frame, circle, onCircle(2), before);
+    const before = positionAt(frame, circle, onCircle(-2))!;
+    const after = positionAt(frame, circle, onCircle(2), before)!;
     expect(Math.abs(after - before)).toBeCloseTo(circle.length * 4 / 360, 6);
   });
 

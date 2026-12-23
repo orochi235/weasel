@@ -1,6 +1,6 @@
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';
 import type { PrefGroup, PrefGroupAs } from '@weasel-js/prefs';
-import { mergeMenuDefs } from '@weasel-js/routing';
+import { mergedMenuSchema, mergeMenuDefs } from '@weasel-js/routing';
 import { bundlesAsset, type Asset, type AssetSet } from '@weasel-js/prefs/edit';
 import { DRAW_MENU_BAR } from '../menuBar';
 import { DRAW_MENUS } from '../menus';
@@ -35,7 +35,7 @@ const LIVE_MENUS = mergeMenuDefs([...EDITOR_CONTEXT_MENUS, ...DRAW_MENUS].map((d
 
 const menus: Asset[] = LIVE_MENUS.map((m) => {
   const label = getOwn(MENU_LABELS, m.id) ?? m.id;
-  return { id: `menu:${m.id}`, label, kind: 'layout', over: PREFS_ID, root: drawnAs(m.menu, 'menu', label) };
+  return { id: `menu:${m.id}`, label, kind: 'layout', over: PREFS_ID, root: drawnAs(mergedMenuSchema(m), 'menu', label) };
 });
 
 /** The app-defined leaf kinds the surface assets draw with their own code, which needs the running editor. */

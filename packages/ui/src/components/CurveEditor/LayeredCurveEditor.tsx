@@ -77,7 +77,7 @@ function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot:
   if (!plot || !isElement(e.target) || e.target === e.currentTarget) return null;
   const r = e.target.getBoundingClientRect();
   const at = plot.clientToPlot({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
-  return { plot: at, model: plot.plotToModel(at) };
+  return at && { plot: at, model: plot.plotToModel(at) };
 }
 
 /**

@@ -43,7 +43,7 @@ function route(
   const clientX = CANVAS.left + screen.x;
   const clientY = CANVAS.top + screen.y;
   const t = r.at(null, clientX, clientY);
-  return { id: t.id, point: t.world };
+  return { id: t.id, point: t.world! };
 }
 
 describe('routing through a viewport', () => {

@@ -19,6 +19,8 @@ export interface GestureFacts {
   readonly origin?: DragOrigin;
   /** The live accumulator: it grows with each move. */
   readonly points?: DragSample[];
+  /** How far the drag had moved in the surface's own px when it was last measured, for an ending that cannot be. */
+  screenDelta?: { x: number; y: number };
   readonly startSpread?: number;
   /** Degrees a multitouch gesture's fingers have turned since it began. */
   rotation?: number;

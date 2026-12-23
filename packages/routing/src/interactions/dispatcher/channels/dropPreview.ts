@@ -8,7 +8,7 @@ import type { Action } from '../../actions/action';
 import { createActionDeps } from '../../actions/buildDeps';
 import type { ActionDeps } from '../../actions/invoker';
 import type { DispatcherContext, ResolveOnlyResult } from '../dispatcherApi';
-import { immediateRunParams } from '../inputFacts';
+import { previewParams } from '../inputFacts';
 import type { InputEvent } from '../matcher';
 
 export interface DropPreview {
@@ -59,7 +59,7 @@ export function dropPreview(): DropPreview {
 
   const show: DropPreview['show'] = (event, winner, ctx) => {
     const { action } = winner;
-    const params = immediateRunParams(event, winner.params, { action, binding: winner.binding, viewId: ctx.viewId, apple: ctx.apple });
+    const params = previewParams(event, winner.params, { action, binding: winner.binding, viewId: ctx.viewId, apple: ctx.apple });
     const next: Shown = { action, params, deps: createActionDeps(action, ctx.depRegistry) };
     if (shown && sameShown(shown, next)) return;
     end();
