@@ -1,8 +1,9 @@
 /** The ongoing handles a dispatcher has in flight, keyed by gesture id. */
 import { cursorCss, type CursorSpec } from '@weasel-js/cursor';
 import { actionCursor, type Action } from '../actions/action';
-import type { OngoingHandle } from '../actions/invoker';
+import type { OngoingHandle, Point2 } from '../actions/invoker';
 import { isKeyHeldGestureId } from './gestureIds';
+import type { GestureRecord } from './gestureRecord';
 
 const EMPTY_ENGAGED: ReadonlySet<string> = new Set();
 
@@ -16,7 +17,7 @@ export interface InFlightGestures {
   /** Live: it changes as gestures open and end. */
   readonly handles: ReadonlyMap<string, OngoingHandle>;
   /**
-   * Put `handle` in flight. `ownerId` is the entry whose binding opened it,
+   * Put `handle` in flight, in a slot nothing holds. `ownerId` is the entry whose binding opened it,
    * `null` for an ambient action or a UI-driven handle. `false` when the handle left flight again while its
    * `subscribe` ran (a listener canceled it), which ended it already; a throw from `subscribe` after that is
    * logged. Otherwise throws what `subscribe` throws, the handle out of flight and not yet ended.
@@ -24,6 +25,11 @@ export interface InFlightGestures {
   open(gestureId: string, handle: OngoingHandle, ownerId: string | null, by?: OpenedBy): boolean;
   /** Whether the gesture in flight under `gestureId` was opened by an `over` binding. */
   openedOver(gestureId: string): boolean;
+  /** The record of the gesture in flight under `gestureId`: none for a UI control's handle. */
+  recordOf(gestureId: string): GestureRecord | undefined;
+  /** Whether the drag in flight under `gestureId` is still held by its threshold, and a move to client point `at`
+   *  would start its action. */
+  crossedBy(gestureId: string, at: Point2 | undefined): boolean;
   /** Take a gesture out of flight, returning its handle so the caller can end it. */
   take(gestureId: string): OngoingHandle | undefined;
   /** Take every gesture out of flight. */
@@ -48,14 +54,24 @@ export interface OpenedBy {
   over?: boolean;
   /** Whether the action has started: one held by its drag threshold shows no cursor of its own until it has. */
   started?(): boolean;
+  /** For an action held by its drag threshold: whether a move to a client point would start it. */
+  crossedBy?(at: Point2 | undefined): boolean;
+  /** The gesture's own record, in its slot before the handle is subscribed to. */
+  record?: GestureRecord;
+}
+
+/** One gesture in flight. */
+interface Slot {
+  handle: OngoingHandle;
+  ownerId: string | null;
+  by: OpenedBy;
+  off?: () => void;
 }
 
 /** In-flight handles, `changed` called when one of them says what it shows changed (`OngoingHandle.subscribe`). */
 export function createInFlightGestures(changed: () => void = () => {}): InFlightGestures {
   const handles = new Map<string, OngoingHandle>();
-  const owners = new Map<string, string | null>();
-  const openedBy = new Map<string, OpenedBy>();
-  const heard = new Map<string, () => void>();
+  const slots = new Map<string, Slot>();
 
   /** An unsubscribe is the handle's code, so a throw is logged rather than left to stop whatever was taking it
    *  out of flight. */
@@ -63,54 +79,46 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
     try { off?.(); }
     catch (err) { console.error(`weasel dispatcher: gesture "${gestureId}" threw on unsubscribe`, err); }
   };
-  const unhear = (gestureId: string): void => {
-    const off = heard.get(gestureId);
-    heard.delete(gestureId);
-    unsubscribe(gestureId, off);
-  };
-
-  /** Take `gestureId` out of every map, returning its unsubscribe for the caller to run once nothing is half-taken. */
+  /** Empty `gestureId`'s slot, returning its unsubscribe for the caller to run once nothing is half-taken. */
   const detach = (gestureId: string): (() => void) | undefined => {
-    const off = heard.get(gestureId);
+    const off = slots.get(gestureId)?.off;
     handles.delete(gestureId);
-    owners.delete(gestureId);
-    openedBy.delete(gestureId);
-    heard.delete(gestureId);
+    slots.delete(gestureId);
     return off;
   };
-  const forget = (gestureId: string): void => { unsubscribe(gestureId, detach(gestureId)); };
 
   return {
     handles,
-    open(gestureId, handle, ownerId, by) {
-      unhear(gestureId);
+    open(gestureId, handle, ownerId, by = {}) {
+      const slot: Slot = { handle, ownerId, by };
       handles.set(gestureId, handle);
-      owners.set(gestureId, ownerId);
-      if (by) openedBy.set(gestureId, by);
+      slots.set(gestureId, slot);
       if (!handle.subscribe) return true;
       let off: () => void;
       try {
         off = handle.subscribe(changed);
       } catch (err) {
-        if (handles.get(gestureId) !== handle) {
+        if (slots.get(gestureId) !== slot) {
           console.error(`weasel dispatcher: gesture "${gestureId}" threw on subscribe`, err);
           return false;
         }
-        forget(gestureId);
+        detach(gestureId);
         throw err;
       }
       // A listener the subscription told at once may have canceled it already.
-      if (handles.get(gestureId) !== handle) {
+      if (slots.get(gestureId) !== slot) {
         unsubscribe(gestureId, off);
         return false;
       }
-      heard.set(gestureId, off);
+      slot.off = off;
       return true;
     },
-    openedOver: (gestureId) => openedBy.get(gestureId)?.over === true,
+    openedOver: (gestureId) => slots.get(gestureId)?.by.over === true,
+    recordOf: (gestureId) => slots.get(gestureId)?.by.record,
+    crossedBy: (gestureId, at) => slots.get(gestureId)?.by.crossedBy?.(at) === true,
     take(gestureId) {
       const handle = handles.get(gestureId);
-      forget(gestureId);
+      unsubscribe(gestureId, detach(gestureId));
       return handle;
     },
     takeAll(keep) {
@@ -121,10 +129,10 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       return all;
     },
     engagedOwners() {
-      if (owners.size === 0) return EMPTY_ENGAGED;
+      if (slots.size === 0) return EMPTY_ENGAGED;
       const out = new Set<string>();
-      for (const [id, owner] of owners) {
-        if (owner != null) out.add(owner);
+      for (const [id, { ownerId }] of slots) {
+        if (ownerId != null) out.add(ownerId);
         else if (!isKeyHeldGestureId(id)) out.add(UNOWNED_CHANNEL);
       }
       return out;
@@ -135,8 +143,7 @@ export function createInFlightGestures(changed: () => void = () => {}): InFlight
       // began, not the one they began first. Map iteration is insertion order
       // and each gestureId is set exactly once, so the last entry is the newest.
       let cursor: CursorSpec | null = null;
-      for (const [id, handle] of handles) {
-        const { action, params, started } = openedBy.get(id) ?? {};
+      for (const { handle, by: { action, params, started } } of slots.values()) {
         if (started?.() === false) continue;
         const spec = handle.cursor?.() ?? action?.activeCursor ?? actionCursor(action, params?.());
         // The spec, not its CSS form: a painted glyph resolves to 'none', which

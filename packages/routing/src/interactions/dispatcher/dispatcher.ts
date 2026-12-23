@@ -27,12 +27,13 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Action } from '../actions/action';
 import { reportDeadClaim, type InputEvent } from './matcher';
 import { buildDispatchRecord } from './buildDispatchRecord';
-import { createGestureFacts } from './gestureFacts';
-import { endAllGestures, invokeAction, pumpGesture, settledInFlight, type GestureRun } from './gestureRun';
-import { handOff } from './handOff';
+import type { PassedOn } from './gestureRecord';
+import { endAllGestures, pumpGesture, type GestureRun } from './gestureRun';
+import { pumpDrag } from './handOff';
+import { invokeAction } from './startGesture';
 import { createInFlightGestures } from './inFlightGestures';
 import { createUiOngoing } from './uiOngoing';
-import { bindsInKeymap, explain, firesInKeymap, keymapSettledRecord, resolveAll, resolveOnly, unwalkedRecord } from './predict';
+import { bindsInKeymap, firesInKeymap, keymapSettledRecord, predictions } from './predict';
 import { createWalkMemo, rank, walk, type Attempt } from './walk';
 import { keymapRoutedOf, routeThroughKeymap, type KeymapRouted } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
@@ -86,7 +87,6 @@ export function createDispatcher(opts?: {
   getAction?: (id: string) => Action | undefined;
 }): Dispatcher {
   const inFlight = createInFlightGestures(() => notify());
-  const facts = createGestureFacts();
 
   /** Subscribers fired after every state mutation. Layers that read from
    *  `inFlight()` use this to know when to re-render. */
@@ -109,11 +109,10 @@ export function createDispatcher(opts?: {
   let routedToLocal: DispatcherContext['toLocal'];
 
   const run: GestureRun = {
-    inFlight, facts, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, opened: new Map(),
-    endings: 0,
+    inFlight, viewId: () => routedView, apple: () => routedApple, toLocal: () => routedToLocal, endings: 0,
   };
-  const invoking = (event: InputEvent, routed?: KeymapRouted): Attempt =>
-    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed);
+  const invoking = (event: InputEvent, routed?: KeymapRouted, taken?: PassedOn): Attempt =>
+    (match, action, deps, params) => invokeAction(run, event, match, action, deps, params, routed, taken);
 
   /** Route `event` under `ctx`'s view, platform and mapping, and restore the outer input's after, so a dispatch an
    *  action makes from inside another leaves the outer walk's later candidates their own. */
@@ -130,8 +129,10 @@ export function createDispatcher(opts?: {
   }
 
   function handleRouted(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled' {
+    if (event.kind === 'pointermove' || event.kind === 'pointerup') {
+      return pumpDrag(run, event, ctx, invoking, inFlight.engagedOwners);
+    }
     const pumped = pumpGesture(run, event, ctx.keyReach);
-    if (pumped === 'pass') return handOff(run, event, ctx, invoking, inFlight.engagedOwners);
     if (pumped !== undefined) return pumped;
 
     if (event.kind === 'hover') return hover(event, ctx);
@@ -200,18 +201,7 @@ export function createDispatcher(opts?: {
 
   return {
     handleInput: handleInputWithNotify,
-    resolveOnly: (event, ctx) => (settledInFlight(run, event, ctx.keyReach) !== undefined
-      ? null
-      : resolveOnly(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0)),
-    resolveAll: (event, ctx, resolveOpts) => (settledInFlight(run, event, ctx.keyReach) !== undefined
-      ? []
-      : resolveAll(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, resolveOpts)),
-    explain: (event, ctx, explainOpts) => {
-      const settled = settledInFlight(run, event, ctx.keyReach);
-      return settled !== undefined
-        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, settled)
-        : explain(event, ctx, inFlight.engagedOwners(), inFlight.handles.size > 0, explainOpts);
-    },
+    ...predictions(run),
     cancelAll: cancelAllWithNotify,
     inFlight: () => inFlight.handles,
     inFlightCursor: inFlight.cursor,

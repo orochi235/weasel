@@ -149,7 +149,8 @@ A started ongoing handle sits in flight under a **gesture id**, the slot later i
 
 - A `pointermove` goes to its slot's `onMove`; `pointerup` ends it with `'commit'`, `pointercancel` with
   `'cancel'`. A held key's release ends its gesture with `'commit'`, but only when the release's `KeyReach`
-  covers the binding that opened it. A repeat keydown of a held key is taken and runs nothing.
+  covers the binding that opened it. A repeat keydown of a held key runs nothing, and is
+  taken within that same reach.
 - A finger landing mid-gesture names another `multitouch-<n>` slot, so the gesture the hand left is canceled.
 - Starting an ongoing action in an occupied slot ends the occupant with `'commit'` first.
 - A handle's `onMove` returning `'pass'` hands the drag to the press's next candidate (`handOff`, [§5.7](07-ongoing-actions.md)).
@@ -318,7 +319,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
   context carries its own deps over the canvas's and its own `getRuleCtx`.
 - **Nested surfaces.** A press, wheel, or context menu activates the input scope of the innermost surface that
   runs its channel ([§5.10](10-input-scopes.md)); a wheel that landed in a nested surface reaches
-  this one only after that one leaves it, unless `wheelFirst`.
+  this one only after that one leaves it, unless `wheelFirst`, and activates this one's scope if it is handled here.
 
 ### Channels
 
@@ -437,7 +438,7 @@ From `@weasel-js/routing`'s root; none needs React.
 
 `packages/routing/package.json`, `src/index.ts`, `src/react.ts`, and `src/internal.ts`;
 `packages/routing/src/interactions/dispatcher/`: `dispatcher.ts`, `dispatcherApi.ts`, `ranking.ts`, `walk.ts`,
-`matcher.ts`, `predict.ts`, `handOff.ts`, `gestureRun.ts`, `gestureIds.ts`, `inFlightGestures.ts`,
+`matcher.ts`, `predict.ts`, `handOff.ts`, `startGesture.ts`, `gestureRun.ts`, `gestureRecord.ts`, `gestureIds.ts`, `inFlightGestures.ts`,
 `invokerFit.ts`, `deferredStart.ts`, `uiOngoing.ts`, `dispatchRecord.ts`, `dispatchTrace.ts`,
 `useGestureDispatcher.tsx`, `gestureDispatcherOptions.ts`, `attachInput.ts`, `dispatchCore.ts`,
 `trackDispatchers.ts`, `dispatcherWatch.ts`, `underPointer.ts`, `useKeyLease.ts`, `usePageActions.ts`, and

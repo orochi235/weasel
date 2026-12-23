@@ -127,7 +127,8 @@ its parent in all three trees.
 - **A root reads the one last used.** From above, a lookup starts at whichever of the two was activated last.
   An inner canvas resolves what it lacks from the outer one, then the root.
 - **Activation goes to the innermost surface.** A press, wheel, or context menu activates the scope of the
-  innermost surface that runs that channel ([§5.6](06-the-dispatcher.md)); a press on
+  innermost surface that runs that channel ([§5.6](06-the-dispatcher.md)), except that a wheel an outer surface
+  handles activates that one's; a press on
   the outer canvas, outside the inner one, activates the outer scope and takes the root's reads back from the inner.
 - **The inner canvas ranks its own deps.** The outer canvas's `children` render under `<DepRank rank={2}>`, but
   the inner canvas's scope starts its ranks afresh, so its presets still cover its own sources and its children

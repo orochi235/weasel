@@ -74,7 +74,8 @@ Rules that bite:
 - **`world` is a stand-in without a position.** A key, a multitouch, and a UI-driven call carry none, and get
   `{ x: 0, y: 0 }`. `gatePoint` is the point the action's `enabled` was asked at (a double-click's is its press),
   absent where it was asked with none.
-- **`drag.points`** is live and growing during `onMove`: read it there, never retain it.
+- **`drag.points`** is live and growing during `onMove`: read it there, never retain it. A release adds the point it
+  lifted at, where the last move had not reached it.
 - **`'pass'` counts only from a pointer drag** opened by a press. From a multitouch, carry, or UI-driven move it is
   ignored and the move counts as handled.
 
@@ -91,7 +92,8 @@ the press is a drag at all (`gestures.dragPx`, [§5.2](02-recognizing-and-matchi
   move. A `start` that returns an empty handle then passes the drag on, as it would have fallen through at the
   press.
 - A release short of the threshold ends a gesture whose `start` was never called. A release that first crosses it
-  starts the action, which hears the release as a move, with its point on the trail, and then `onEnd('commit')`.
+  is a move to that point and then a release: it starts the action, which hears the move and then `onEnd('commit')`.
+  An action that declines or passes there hands the drag to the next candidate, which commits it.
 - A drag whose input carries no client point (a programmatic one) starts at its first move.
 
 ## Previews { .react }
@@ -325,9 +327,9 @@ wants it.
 
 `packages/routing/src/interactions/actions/`: `invoker.ts`, `overlay.ts`, `useOngoingAction.ts`, `handleWith.ts`,
 `showPreview.ts`, `holdPreview.ts`, `bindingOpts.ts`, `tuning.ts`, and `lastOperation.ts` (the `replay` keeper);
-`packages/routing/src/interactions/dispatcher/`: `gestureRun.ts`, `handOff.ts`, `deferredStart.ts`,
-`inFlightGestures.ts`, `uiOngoing.ts`, `invocationCtx.ts` (`uiInvocationCtx`, `endingCtx`,
-`withReleaseSampled`), `dispatcherApi.ts`, `dispatcher.ts`, `attachInput.ts`, and `channels/pointer.ts`;
+`packages/routing/src/interactions/dispatcher/`: `startGesture.ts`, `gestureRun.ts`, `handOff.ts`, `deferredStart.ts`,
+`inFlightGestures.ts`, `uiOngoing.ts`, `invocationCtx.ts` (`uiInvocationCtx`, `endingCtx`),
+`dispatcherApi.ts`, `dispatcher.ts`, `attachInput.ts`, and `channels/pointer.ts`;
 `packages/routing/src/interactions/pointerSession/pointerSession.ts`; `packages/routing/src/interactions/handleDrag/handleDrag.ts`;
 `packages/routing/src/interactions/thresholdDrag/thresholdDrag.ts`; `packages/routing/src/eligibility/rule.ts` and
 `ruleCtx.ts`; `packages/routing/src/index.ts` and `react.ts`; `packages/gestures/src/recognizer/pointerRecognizer.ts`

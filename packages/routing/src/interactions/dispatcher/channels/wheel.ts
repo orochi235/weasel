@@ -56,6 +56,7 @@ export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => b
     // A claimed wheel neither scrolls the page nor reaches the canvas's other listeners
     // (a host's camera would zoom under a loupe); capture phase lets this run first.
     if (result === 'handled') {
+      core.activateHandled(e);
       e.preventDefault();
       e.stopImmediatePropagation();
     }

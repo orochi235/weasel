@@ -4,8 +4,9 @@
  * of the entries that own a gesture in flight, and `busy` whether any gesture is.
  */
 import { buildDispatchRecord } from './buildDispatchRecord';
-import type { DispatcherContext, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate } from './dispatcherApi';
+import type { Dispatcher, DispatcherContext, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate } from './dispatcherApi';
 import type { DispatchRecord } from './dispatchRecord';
+import { settledInFlight, type GestureRun } from './gestureRun';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
@@ -132,4 +133,25 @@ export function unwalkedRecord(
 ): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
   return buildDispatchRecord([{ r: rank(event, ctx, engaged, true), walked: none }], event, ctx, predicted, outcome);
+}
+
+/** A dispatcher's answers to what an input would do, with the gestures it has in flight. */
+export function predictions(run: GestureRun): Pick<Dispatcher, 'resolveOnly' | 'resolveAll' | 'explain'> {
+  const { inFlight } = run;
+  const busy = (): boolean => inFlight.handles.size > 0;
+  // What a gesture in flight takes is settled with no action run, before any keymap or walk.
+  return {
+    resolveOnly: (event, ctx) => (settledInFlight(run, event, ctx.keyReach) !== undefined
+      ? null
+      : resolveOnly(event, ctx, inFlight.engagedOwners(), busy())),
+    resolveAll: (event, ctx, opts) => (settledInFlight(run, event, ctx.keyReach) !== undefined
+      ? []
+      : resolveAll(event, ctx, inFlight.engagedOwners(), busy(), opts)),
+    explain: (event, ctx, opts) => {
+      const settled = settledInFlight(run, event, ctx.keyReach);
+      return settled !== undefined
+        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, settled)
+        : explain(event, ctx, inFlight.engagedOwners(), busy(), opts);
+    },
+  };
 }

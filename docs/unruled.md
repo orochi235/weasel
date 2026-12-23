@@ -6789,3 +6789,18 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
   subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
   begin inside `start` used to be committed in favor of the outer one.
+
+## Audit scour fix 1147 (2026-12-23): the gesture dispatcher
+
+- 2026-12-23 (the fixer's call): a release that first crosses a drag's threshold is a move to that point and then a
+  release. An action that declines or passes there hands the drag to the next candidate, which starts at the press,
+  hears the move, and commits. It used to end the drag, and a pass was ignored.
+- 2026-12-23 (the fixer's call): every pointer drag's trail ends at the point it lifted, with no stylus state unless a
+  move had reached that point. A drag already started hears no extra move for it.
+- 2026-12-23 (the fixer's call): a drag that a new press on its pointer replaces commits with its own last point, delta,
+  and trail. It used to commit at the new press with no travel.
+- 2026-12-23 (the fixer's call): a wheel activates the surface whose dispatcher handled it, wherever inside it landed: an
+  outer canvas that takes a nested wheel first, or once the nested one left it, gets the keys. They go to that
+  surface's first attached dispatcher with its keyboard on. With none, handling moves no keys, though a nested canvas
+  that left the wheel to it keeps those it took when the wheel reached it. A wheel nobody handles still activates the
+  innermost surface running the channel.

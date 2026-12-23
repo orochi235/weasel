@@ -141,7 +141,9 @@ export interface InvocationCtx<P = Record<string, unknown>> {
     affordance?: AffordanceHit;
     /**
      * Full pointermove history for the current drag, in world space, with
-     * per-sample stylus state when the browser reported it.
+     * per-sample stylus state when the browser reported it. On a release it
+     * ends at the point the pointer lifted, which has no stylus state of its
+     * own unless a move had reached it.
      * Available only during `onMove` and `onEnd` calls (not on `start`).
      *
      * During `onMove` this is the dispatcher's live accumulator, and it grows
