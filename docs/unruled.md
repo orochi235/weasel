@@ -7062,3 +7062,5 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): applying a theme gives a lane no fill, and drops one an earlier theme change gave it
   unless its `ownStyle` lists `'fill'`, so a rethemed pool matches one built in the theme. Painting lanes with their
   bodies' fills in the builder too was the alternative (`diagram.theme~b1` D7).
+- 2026-12-23 (the fixer's call): the shipped themes are frozen all the way down, so a write to one throws. A font object
+  for each was the alternative, and left a shipped theme open to change under every document naming it by id (D21).
