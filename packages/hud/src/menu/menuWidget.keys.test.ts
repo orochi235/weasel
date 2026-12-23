@@ -44,6 +44,17 @@ describe('createMenuWidget keys on a text row', () => {
     expect(set).toHaveBeenCalledExactlyOnceWith('abcx');
   });
 
+  it('gives Space to a search that it still finds a row for, starting no edit', () => {
+    const set = vi.fn(), run = vi.fn();
+    const { w } = widget([
+      { kind: 'text', key: 'fill', label: 'Fill color', value: '', set }, { kind: 'item', key: 'stop', label: 'F stop', run },
+    ]);
+    w.onKey!(keydown('f'));
+    w.onKey!(keydown(' '));
+    expect(w.textInput!.read()).toBeNull();
+    expect(w.accessibleTree!.read().children!.map((n) => n.active ?? false)).toEqual([false, true]);
+  });
+
   it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }])('a chord of Enter (%o) starts no edit', (mods) => {
     const set = vi.fn();
     const { w } = widget([textRow(set)]);

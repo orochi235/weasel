@@ -112,12 +112,8 @@ function menuKey(
   if (typing.key(mods.mod || mods.ctrl ? chordKey(evt) : evt.key, mods)) return true;
   // A key an edit lets through (copy, cut, paste) goes on to the platform, which fires the clipboard event.
   if (typing.current()) return false;
-  const level = c.stack().length - 1;
-  const at = c.stack()[level];
-  const row = at == null ? undefined : c.entriesAt(level)[at];
-  // Plain Enter and Space activate a row, as they do in the DOM menu; a chord activates none.
-  if (plain && (evt.key === 'Enter' || evt.key === ' ') && row?.kind === 'text') typing.start(row);
-  else if (plain) { c.key(evt.key, direction); moved(); }
+  // A chord activates no row, as in the DOM menu.
+  if (plain) { c.key(evt.key, direction); moved(); }
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
 }
@@ -145,6 +141,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let pickers = pick(opts.open.entries);
   const c = createMenuController({
     entries: pickers.entries, highlightFirst: opts.open.source === 'keyboard', onClose: opts.close,
+    onEdit: (level, index) => typing.start(c.entriesAt(level)[index]),
     onCarry: (carried) => { typing.follow((e) => carried.get(e)); pointer.carry(carried); },
   });
   const texts = pickerTexts({ unheld: (e) => pickers.unheld(e) }, () => c);
