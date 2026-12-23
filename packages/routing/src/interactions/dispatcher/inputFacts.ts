@@ -4,7 +4,7 @@ import type { Action, Carried } from '../actions/action';
 import type { GestureBinding } from '../actions/binding';
 import type { PreviewParamsOf } from '../actions/defineAction';
 import { platformRoleKeys, resolveRoles, roleKeysOf } from '../actions/modifierRoles';
-import type { WorldPoint } from '../actions/invoker';
+import type { InvocationCtx, WorldPoint } from '../actions/invoker';
 import type { ModifierState } from '../../vocabulary';
 import type { InputEvent } from './matcher';
 
@@ -21,6 +21,12 @@ export function modifierStateOf(e: {
   altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean;
 }): ModifierState {
   return { alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey };
+}
+
+/** Whether every live binding that matches `event` runs, where any other input goes to the first that takes it: a hover
+ *  claims nothing. */
+export function isBroadcast(event: InputEvent): boolean {
+  return event.kind === 'hover';
 }
 
 /** The world point an event landed on: `Action.enabled`'s position argument
@@ -60,6 +66,12 @@ export function gatePointOf(event: InputEvent): { x: number; y: number } | undef
 export function carriedBy(event: InputEvent): Carried | undefined {
   if (event.kind === 'carry') return { items: [], carry: { type: event.type, value: event.value } };
   return event.kind === 'drop' || event.kind === 'paste' ? { items: event.items } : undefined;
+}
+
+/** The items a drop or a paste brings, and which of the two it was: `InvocationCtx.arrival`, and `items` and `via` of
+ *  an immediate invoker's params. */
+export function arrivalOf(event: InputEvent & { kind: 'drop' | 'paste' }): NonNullable<InvocationCtx['arrival']> {
+  return { items: event.items, via: event.kind };
 }
 
 /**
@@ -188,9 +200,9 @@ function carried(event: InputEvent): PreviewParamsOf<ImmediateParams> {
     case 'carry':
       return { ...landed(event), carry: { type: event.type, value: event.value } };
     case 'drop':
-      return { items: event.items, via: event.kind, ...at(event), clientX: event.clientX, clientY: event.clientY };
+      return { ...arrivalOf(event), ...at(event), clientX: event.clientX, clientY: event.clientY };
     case 'paste':
-      return { items: event.items, via: event.kind, ...at(event) };
+      return { ...arrivalOf(event), ...at(event) };
     case 'key':
       return event.repeat ? { repeat: true } : {};
     default:

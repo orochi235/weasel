@@ -2,7 +2,7 @@
 import type { ActionDeps, AffordanceHit, InvocationCtx, Point2 } from '../actions/invoker';
 import { resolveRoles } from '../actions/modifierRoles';
 import type { GestureFacts } from './gestureFacts';
-import { gatePointOf, worldPointOf } from './inputFacts';
+import { arrivalOf, gatePointOf, worldPointOf } from './inputFacts';
 import type { InputEvent } from './matcher';
 
 /** A context for an invocation no pointer event drives, where world and
@@ -188,6 +188,8 @@ export function buildInvocationCtx(
     base.multiTouch = multiTouchOf(event, facts);
   } else if (event.kind === 'carry') {
     base.carry = { type: event.type, value: event.value };
+  } else if (event.kind === 'drop' || event.kind === 'paste') {
+    base.arrival = arrivalOf(event);
   }
   return base;
 }

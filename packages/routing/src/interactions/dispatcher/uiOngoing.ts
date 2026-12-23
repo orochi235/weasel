@@ -29,23 +29,24 @@ export function createUiOngoing(
   getAction: ((id: string) => Action | undefined) | undefined,
 ): UiOngoing {
   let seq = 0;
-  /** Bumped by each {@link UiOngoing.clear}, so a `start` that ended every UI handle is seen; an input-only teardown
-   *  (`cancelAll` with `keepUi`) leaves it, as it leaves a UI handle already in flight. */
-  let endings = 0;
-  /** actionId → that action's handle in flight and the deps it began with, so a second `begin` for the action
-   *  commits the first in its own scope. */
+  /** actionId → whichever begin of it is latest, from before its handle starts until that ends, and the deps it began
+   *  with. Written ahead of any code that can begin the action again, so such a begin finds the one it displaces, and
+   *  the displaced one, no longer named here, gives up. */
   const byAction = new Map<string, { gestureId: string; deps: ActionDeps }>();
+  const owns = (actionId: string, gestureId: string): boolean => byAction.get(actionId)?.gestureId === gestureId;
+  const release = (actionId: string, gestureId: string): void => {
+    if (owns(actionId, gestureId)) byAction.delete(actionId);
+  };
 
-  function commitPrior(actionId: string): void {
+  /** Give the action to `gestureId`, committing the handle in flight that had it, in that handle's own scope. */
+  function claim(actionId: string, gestureId: string, deps: ActionDeps): void {
     const prev = byAction.get(actionId);
-    if (prev === undefined) return;
+    byAction.set(actionId, { gestureId, deps });
     // Out of flight before its `onEnd` runs, as a gesture's is.
-    const prevHandle = inFlight.take(prev.gestureId);
-    byAction.delete(actionId);
-    if (prevHandle?.onEnd) {
-      try { prevHandle.onEnd(uiInvocationCtx(prev.deps), 'commit'); }
-      catch (e) { console.error(`weasel dispatcher: prior UI handle for "${actionId}" threw on auto-commit`, e); }
-    }
+    const prevHandle = prev && inFlight.take(prev.gestureId);
+    if (!prevHandle) return;
+    try { prevHandle.onEnd?.(uiInvocationCtx(prev.deps), 'commit'); }
+    catch (e) { console.error(`weasel dispatcher: prior UI handle for "${actionId}" threw on auto-commit`, e); }
     notify();
   }
 
@@ -69,8 +70,8 @@ export function createUiOngoing(
       end(reason) {
         if (!live()) { ended = true; return; }
         ended = true;
+        release(actionId, gestureId);
         inFlight.take(gestureId);
-        if (byAction.get(actionId)?.gestureId === gestureId) byAction.delete(actionId);
         if (handle.onEnd) {
           try { handle.onEnd(uiInvocationCtx(deps), reason); }
           catch (e) { console.error(`weasel dispatcher: action "${actionId}" threw on onEnd`, e); }
@@ -90,13 +91,15 @@ export function createUiOngoing(
       if (!action || !action.invoker || action.invoker.timing !== 'ongoing') {
         return null;
       }
-      const before = endings;
-      commitPrior(actionId);
-      // The prior handle's commit ended every UI handle, this one's start among them.
-      if (endings !== before) return null;
-      if (admit && !admit()) return null;
-
       const gestureId = uiGestureId(actionId, ++seq);
+      claim(actionId, gestureId, deps);
+      // The prior handle's end began the action again, or ended every UI handle.
+      if (!owns(actionId, gestureId)) return null;
+      if (admit && !admit()) {
+        release(actionId, gestureId);
+        return null;
+      }
+
       let handle: OngoingHandle;
       try {
         // Params go through both `ctx.params` (the UI-driven channel) and
@@ -105,17 +108,15 @@ export function createUiOngoing(
         handle = action.invoker.start(uiInvocationCtx(deps, params ?? {}), { params });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on start`, e);
+        release(actionId, gestureId);
         return null;
       }
-      if (isEmptyOngoingHandle(handle)) return null;
-      if (endings !== before) {
-        // `start` ended every UI handle, and nothing would end what it returned.
-        cancelQuietly(actionId, handle, deps);
+      if (isEmptyOngoingHandle(handle)) {
+        release(actionId, gestureId);
         return null;
       }
-      // One handle per action: one a reentrant `begin` opened during `start` is committed, not orphaned.
-      commitPrior(actionId);
-      if (endings !== before) {
+      if (!owns(actionId, gestureId)) {
+        // `start` began the action again or ended every UI handle, and nothing would end what it returned.
         cancelQuietly(actionId, handle, deps);
         return null;
       }
@@ -125,18 +126,15 @@ export function createUiOngoing(
         open = inFlight.open(gestureId, handle, null, { action, params: () => params });
       } catch (e) {
         console.error(`weasel dispatcher: action "${actionId}" threw on subscribe`, e);
+        release(actionId, gestureId);
         cancelQuietly(actionId, handle, deps);
         return null;
       }
-      // A listener its subscription told at once canceled it, and ended it.
+      // A listener its subscription told at once canceled it or began the action again, and ended it.
       if (!open) return null;
-      byAction.set(actionId, { gestureId, deps });
       notify();
       return control(actionId, gestureId, handle, deps);
     },
-    clear: () => {
-      byAction.clear();
-      endings++;
-    },
+    clear: () => { byAction.clear(); },
   };
 }

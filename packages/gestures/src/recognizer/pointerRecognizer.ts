@@ -9,7 +9,7 @@
 import type { EventModifiers, InputEvent, PointerButton } from '../ui/inputEvent';
 import { pastDragThreshold } from '../ui/dragThreshold';
 import { composeClick, type ClickMemory, type ClickObserver, type ReleaseOutcome } from './click';
-import { createLongPressHold, type HeldPress, type RecognizerClock } from './longPressHold';
+import { canLongPress, createLongPressHold, type HeldPress, type RecognizerClock } from './longPressHold';
 import {
   createMultiTouchEpisode, multiTouchGeometry, type EpisodeFinger, type MultiTouchEpisode, type MultiTouchGeometry, type Point,
 } from './multiTouch';
@@ -241,7 +241,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
         sink.dispatch({ ...ev, stage: 'press' });
         if (sink.pressInFlight?.(s.pointerId)) rec.buffered = clicks.last = null;
       }
-      if ((s.pointerType === 'touch' || s.pointerType === 'pen') && held.size === 1) {
+      if (canLongPress(s.pointerType) && held.size === 1) {
         rec.holdType = s.pointerType;
         if (rec.buffered) {
           hold.arm(

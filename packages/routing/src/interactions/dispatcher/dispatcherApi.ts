@@ -135,17 +135,21 @@ export interface ResolveOnlyResult {
  *
  * Verdicts:
  *  - `would-fire`  — eligible, `enabled()` passed, and nothing above it fired.
- *    At most one candidate per call carries this.
+ *    At most one candidate per call carries this, except for a hover, which
+ *    runs every binding that matches it: each that would run does.
  *  - `ineligible`  — the action's `eligible` rule evaluated false against the
  *    live `RuleCtx`. `reason` is the rule, serialized.
  *  - `disabled`    — `enabled()` returned a disabled reason, carried verbatim.
+ *  - `cannot-run`  — `enabled()` passed, but the action's invoker does not run
+ *    on this input: `wrong-stage` for a carry stage its timing does not run at,
+ *    `misbound` for an ongoing action on a hover, which has no press to own.
  *  - `shadowed`    — outranked, for one of two reasons: something above it
  *    already fired, which by default is reported over its own `eligible`
  *    rule and leaves `enabled()` unasked, or it is a repeat binding of the
  *    action that itself won higher in the list (several bindings may point
  *    at one action, and the dispatcher tries each variant, an action with
  *    its params, at most once). A repeat of an action that was
- *    already judged `ineligible` or `disabled` is NOT shadowed — it inherits
+ *    already judged `ineligible`, `disabled`, or `cannot-run` is NOT shadowed — it inherits
  *    that action's verdict, since that is the reason it doesn't fire.
  */
 export interface ResolvedCandidate {
@@ -161,6 +165,7 @@ export interface ResolvedCandidate {
     | { kind: 'would-fire' }
     | { kind: 'ineligible'; reason: string }
     | { kind: 'disabled'; reason: string }
+    | { kind: 'cannot-run'; reason: 'wrong-stage' | 'misbound' }
     | { kind: 'shadowed' };
 }
 
@@ -186,7 +191,8 @@ export interface ResolveAllOptions {
  * For each event it matches the bindings in scope, drops those a claim bars or
  * eligibility rules out, ranks the rest (a binding naming the routed view, then
  * scope tier: hotkey, active tool, ambient; then specificity), and walks them
- * asking each action's `enabled` gate, invoking the first survivor. Ongoing
+ * asking each action's `enabled` gate, invoking the first survivor, or for a hover
+ * every one. Ongoing
  * actions — anything that runs across a drag — are kept in flight here and
  * pumped with subsequent moves until the gesture ends.
  */
@@ -204,7 +210,9 @@ export interface Dispatcher {
    * first candidate `handleInput`'s walk would fire, or `null` when the event
    * would go unhandled. Pure query: no invoker runs, no in-flight state
    * changes, no trace-log entry. An open keymap routes it as a dispatch
-   * would, without closing the keymap or noting the input.
+   * would, without closing the keymap or noting the input. `null` too for an
+   * event a gesture in flight takes, or one that only ends a gesture: a
+   * dispatch asks no binding.
    *
    * Known divergence from a real dispatch: an ongoing invoker that matches
    * but returns an empty handle at `start()` (runtime bail) makes the real
@@ -226,9 +234,10 @@ export interface Dispatcher {
    * than given a verdict; `explain` lists those in its record's `dropped`, filter `'claim'`.
    * Pure query, and it shares `resolveOnly`'s known divergence from a real
    * dispatch. An input an open keymap withholds (a key it swallows, a press
-   * kept for the click it binds) lists none.
+   * kept for the click it binds) lists none, nor does one a gesture in flight
+   * takes or one that only ends a gesture.
    *
-   * `resolveOnly` is the first `would-fire` entry of this list.
+   * `resolveOnly` is the first `would-fire` entry of this list, and the only one but for a hover.
    *
    * By default everything below the winner is `shadowed` without being asked
    * — see {@link ResolveAllOptions.evaluateShadowed}.
@@ -310,7 +319,9 @@ export interface Dispatcher {
    * handle in the in-flight map so `inFlight()` reports it.
    *
    * Returns `null` if `actionId` is unknown, the action's invoker is not
-   * ongoing, or `start` returned an empty handle.
+   * ongoing, or `start` returned an empty handle. `null` too when the action
+   * was begun again while this was starting it: the later begin keeps the
+   * action, and what this one started is ended.
    *
    * If a UI-driven handle for the same `actionId` is already in flight,
    * it is committed (`end('commit')`) before the new one starts.

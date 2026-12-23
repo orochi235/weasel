@@ -6777,3 +6777,15 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): Chapter 11's Save refuses while a journal is open, saying `Finish the color edit first`,
   as `loadState` and `jumpToHistoryIndex` do. Committing the journal first was the alternative; it would end the user's
   edit from another control. Core's `encodeSceneDocument` still writes a scene whose journal is open.
+## Audit scour fix 1138 (2026-12-23): dispatch prediction and press ownership
+
+- 2026-12-23 (the fixer's call): `resolveAll` gives an action whose invoker does not run on the input a verdict of its
+  own, `cannot-run` with `reason` `'wrong-stage'` or `'misbound'`, and a dispatch record's walk names a carry stage an
+  action does not run at `wrong-stage`. Both used to read as outranked or as an empty handle.
+- 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
+  may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
+- 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
+  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+- 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
+  subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
+  begin inside `start` used to be committed in favor of the outer one.

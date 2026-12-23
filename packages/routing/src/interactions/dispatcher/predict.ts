@@ -9,13 +9,13 @@ import type { DispatchRecord } from './dispatchRecord';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
-import { createWalkMemo, rank, verdictsOf, walk } from './walk';
+import { verdictsOf } from './verdicts';
+import { createWalkMemo, gateBar, paramsOfMatch, rank, walk } from './walk';
 
-/** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
- *  registered and eligible. */
+/** Whether a binding of the innermost open keymap matches `event` whose gate its walk would ask, whatever the gate says. */
 export function bindsInKeymap(event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>): boolean {
   const r = rank(event, { ...ctx, keymapPass: 'only' }, engaged, false);
-  return r.ordered.some((m) => r.actionMap.has(m.binding.actionId) && r.eligible(m));
+  return r.ordered.some((m) => gateBar(r, m, () => paramsOfMatch(m)) === null);
 }
 
 /** Whether a binding of the innermost open keymap would fire on `event`: its walk, gates asked, finds a winner. */
@@ -32,7 +32,7 @@ interface Pass {
 }
 
 /** How a dispatch of `event` would route: the pass whose candidates it reaches, `null` when the keymap settled it
- *  without walking any or withheld it from those walked; every pass walked, in order; and the outcome it would report. */
+ *  without walking any or withheld it from the ones outside; every pass walked, in order; and the outcome it would report. */
 interface Route {
   pass: Pass | null;
   walked: readonly Pass[];
@@ -68,10 +68,9 @@ function routed(
     return { pass, walked, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
   }
   const pass = walked.at(-1) ?? null;
-  // The input reaches the candidates of the pass it ended on only when that pass's verdict is the outcome: a
-  // keymap that swallows a key, keeps a press for a click, or closes on Escape withholds it.
-  const reached = pass !== null && outcome === (pass.walked.winner ? 'handled' : 'unhandled')
-    && (outcome === 'handled' || pass.ctx.keymapPass === 'none');
+  // A keymap that swallows a key, keeps a press for a click, or closes on Escape withholds the input from the bindings
+  // outside it, and so walks no pass over them.
+  const reached = pass !== null && (pass.ctx.keymapPass === 'none' || pass.walked.winner !== null);
   return { pass: reached ? pass : null, walked, outcome };
 }
 

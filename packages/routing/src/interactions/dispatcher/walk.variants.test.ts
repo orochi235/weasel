@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
+import type { ImmediateInvoker } from '../actions/invoker';
 import type { BindingOptions } from '../actions/bindingOpts';
 import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
@@ -105,6 +106,34 @@ describe('two drag bindings of one action with the same params', () => {
     };
     expect(createDispatcher().handleInput(press, makeCtx({ actions: makeRegistry([action]) }))).toBe('unhandled');
     expect(start).toHaveBeenCalledOnce();
+  });
+});
+
+describe('two bindings of one immediate action with other roles', () => {
+  const placing = (run: ImmediateInvoker['run'], spec: { kind: 'click' } | { kind: 'hover' }): Action => ({
+    id: 'place', label: 'place',
+    modifierRoles: { center: { label: 'From center', keys: ['alt'] } },
+    defaultBinding: [
+      { spec: { ...spec, mods: { shift: 'optional' } } },
+      { spec: { ...spec, mods: { shift: 'optional' } }, opts: { roles: { center: ['shift'] } } },
+    ],
+    invoker: { timing: 'immediate', run },
+  });
+  const at = (kind: 'click' | 'hover'): InputEvent => ({ ...press, kind, shiftKey: true }) as InputEvent;
+  const centered = (p: unknown): boolean | undefined => (p as { roles?: Record<string, boolean> }).roles?.center;
+
+  it('runs the second when the first passes under its own', () => {
+    const run = vi.fn<ImmediateInvoker['run']>((_deps, p) => (centered(p) ? undefined : 'pass'));
+    const ctx = makeCtx({ actions: makeRegistry([placing(run, { kind: 'click' })]) });
+    expect(createDispatcher().handleInput(at('click'), ctx)).toBe('handled');
+    expect(run.mock.calls.map(([, p]) => centered(p))).toEqual([false, true]);
+  });
+
+  it('runs once for a hover, which goes on past what it ran', () => {
+    const run = vi.fn<ImmediateInvoker['run']>();
+    const ctx = makeCtx({ actions: makeRegistry([placing(run, { kind: 'hover' })]) });
+    expect(createDispatcher().handleInput(at('hover'), ctx)).toBe('handled');
+    expect(run.mock.calls.map(([, p]) => centered(p))).toEqual([false]);
   });
 });
 

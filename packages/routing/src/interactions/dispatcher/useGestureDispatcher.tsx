@@ -134,13 +134,13 @@ export function useDispatcherIn(opts: UseGestureDispatcherOptions, activeTool: D
     onSwitch: () => endOutgoingTool(allDispatchers(), registryRef.current),
   });
 
-  useKeyLease(actions, enabled && keyboard !== false, canvasRef);
+  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
+  useKeyLease(actions, enabled && keyboard !== false, canvasRef, surfaceSwaps);
   useEffect(() => {
     if (enabled && claimKeys) actions.activate({ keys: keyboard !== false });
   }, [enabled, claimKeys, keyboard, actions]);
 
   const keysWindow = keysOf?.ownerDocument.defaultView;
-  const [surfaceSwaps, takeSurface] = useElementSwaps(canvasRef);
   // biome-ignore lint/correctness/useExhaustiveDependencies: surfaceSwaps is the signal that the element moved; `takeSurface` reads it
   useEffect(() => {
     const surface = takeSurface();

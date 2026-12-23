@@ -103,11 +103,12 @@ Each ranked candidate gets one `WalkStep`:
 
 | `WalkStep.kind` | When |
 |---|---|
-| `'fired'` | Its gate passed and it ran. Ends the walk. |
+| `'fired'` | Its gate passed and it ran. Ends the walk, except a hover's, which runs every binding that matches. |
 | `'would-fire'` | Predicted records only: it would run. An ongoing action here may still decline at `start()` for real. |
 | `'declined'` | `enabled()` returned a reason, carried as `reason`. |
 | `'empty-handle'` | An ongoing `start()` returned an empty handle, or an immediate `run()` returned `'pass'`. The walk goes on ([§5.7](07-ongoing-actions.md)). |
-| `'misbound'` | Predicted records only: an ongoing action bound to a hover, which has no press to own. Logged once per action when a real hover reaches it; the walk goes on. |
+| `'wrong-stage'` | A carry stage the action's timing does not run at ("Carries", below). The walk goes on. |
+| `'misbound'` | An ongoing action bound to a hover, which has no press to own. Logged once per action when a real hover reaches it; the walk goes on. |
 | `'duplicate'` | A variant already judged higher up ("Variants", below). |
 | `'no-such-action'` | The binding names an id no action registers. Warned once per id; the walk goes on. |
 | `'not-asked'` | Below the winner and never asked. |
@@ -118,9 +119,9 @@ Rules that bite:
 - **Deps are built before the gate**, through `createActionDeps`, and the winner's invoker reuses the same bag.
 - **Variants.** Each action is asked once per variant, by its binding's resolved params
   ([§5.5](05-bindings.md#options)), across every pass of one input. A second binding of a variant whose gate
-  declined, or of an immediate one that ran, is a `'duplicate'`. An ongoing action that passed its gate may be
-  started again under a binding with other `behaviors`, `roles`, `dragThresholdPx`, or `over`, since its `start`
-  may decline under one binding's options and accept another's; its gate is not asked again.
+  declined, or that fired, is a `'duplicate'`. An action that passed its gate and declined to run may be run again
+  under a binding that hands it something else: other `behaviors`, `roles`, `dragThresholdPx`, or `over` for an
+  ongoing one, other `roles` for an immediate one. Its gate is not asked again.
 - **Thunked params below a winner stay unread** (`'not-asked'`), since they may read state the winner changed.
 - **A throw is contained.** A throw from `run`, `start`, `subscribe`, `onMove`, `onWheel`, or `onEnd` is logged
   with `console.error`; the input counts as handled and nothing is left in flight.
@@ -179,8 +180,8 @@ call's `DispatcherContext`, so the dispatcher holds no state but its gestures in
 | `getActiveAction()` | `{ kind, id }` | The newest gesture's `OngoingHandle.kind` and gesture id; `null`s with none. |
 | `beginUiOngoing(actionId, deps, params?, action?, admit?)` | `UiOngoingControl | null` | Start an ongoing action from a UI control (a slider) rather than a gesture. |
 
-`beginUiOngoing` returns `null` for an unknown id, an action that is not ongoing, an empty handle, or `admit()`
-answering `false`. A UI handle already in flight for the same action is committed first, and `admit` is asked
+`beginUiOngoing` returns `null` for an unknown id, an action that is not ongoing, an empty handle, `admit()`
+answering `false`, or a begin of the same action from inside this one, which keeps the action. A UI handle already in flight for the same action is committed first, and `admit` is asked
 after that commit. The `UiOngoingControl` it returns has `gestureId`, `active`, `update(params?)` (calls
 `onMove` with a context rebuilt from the params), and `end(reason)`, which is idempotent; both do nothing once
 `active` is false.
@@ -212,15 +213,17 @@ builds its own.
 ## Prediction
 
 `resolveOnly`, `resolveAll`, and `explain` rank and walk exactly as `handleInput` does, through any open keymap,
-with no invoker run, no in-flight change, and no trace entry. A press of a key already held is taken with no action run, so `resolveOnly` answers `null` and
-`resolveAll` an empty list.
+with no invoker run, no in-flight change, and no trace entry. Input a gesture in flight takes (a held key pressed again, a
+carry's or a multitouch's next step) or that only ends one (a release, a multitouch `end`, a carry's `'leave'`) asks no
+binding, so `resolveOnly` answers `null` and `resolveAll` an empty list.
 
 | `ResolvedCandidate.verdict` | Meaning |
 |---|---|
-| `'would-fire'` | Eligible, `enabled()` passed, nothing above it fired. At most one per call. |
+| `'would-fire'` | Eligible, `enabled()` passed, nothing above it fired. At most one per call, except for a hover, which runs every binding that matches. |
 | `'ineligible'` | Its `eligible` rule is false; `reason` is the rule as text. |
 | `'disabled'` | `enabled()` returned `reason`. |
-| `'shadowed'` | Below the winner, unasked; or a repeat binding of the winner. A repeat of an ineligible or disabled variant inherits that verdict instead. |
+| `'cannot-run'` | Its gate passed, but its invoker does not run on this input; `reason` is `'wrong-stage'` or `'misbound'`, as in the walk. |
+| `'shadowed'` | Below the winner, unasked; or a repeat binding of the winner. A repeat of a variant with one of the three verdicts above inherits that verdict instead. |
 
 A `ResolvedCandidate` also carries `actionId`, `action`, `binding`, `scope`, `ownerId`, and the `specificity`
 tuple. A `ResolveOnlyResult` is the winner's `actionId`, `action`, `binding`, `scope`, `ownerId`, and resolved

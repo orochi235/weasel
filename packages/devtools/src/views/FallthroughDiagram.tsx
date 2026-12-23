@@ -26,6 +26,7 @@ function walkLabel(w: WalkStep): ReactNode {
     case 'would-fire': return 'would fire';
     case 'declined': return <>declined: {w.reason}</>;
     case 'empty-handle': return 'empty handle';
+    case 'wrong-stage': return 'wrong stage';
     case 'misbound': return 'misbound';
     case 'duplicate': return 'duplicate';
     case 'no-such-action': return 'no such action';

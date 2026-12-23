@@ -204,8 +204,11 @@ function verdictClass(kind: ResolvedCandidate['verdict']['kind']): string {
   return own.blocked;
 }
 
+const CANNOT_RUN = { 'wrong-stage': 'wrong stage of the carry', misbound: 'an ongoing action on a hover' } as const;
+
 function verdictText(verdict: ResolvedCandidate['verdict']): string {
   if (verdict.kind === 'would-fire') return 'fires';
   if (verdict.kind === 'shadowed') return 'shadowed';
+  if (verdict.kind === 'cannot-run') return `cannot run: ${CANNOT_RUN[verdict.reason]}`;
   return `${verdict.kind}: ${verdict.reason}`;
 }
