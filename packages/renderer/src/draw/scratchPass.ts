@@ -2,7 +2,7 @@ import type { Paint } from '@weasel-js/paint';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { GpuPassDesc, GpuRect, GpuTexture } from '../gpu/types';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import type { ScreenBox } from '../paintedBounds';
+import { paintReadsRawPosition, type ScreenBox } from '../paintedBounds';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { setProjAndModel } from './uniforms';
@@ -56,6 +56,7 @@ export function drawScratchPaint(
   if (!(px1 > px0 && py1 > py0)) return;
   const maxSide = ctx.imageCache.maxTextureSide;
   const pass = ctx.renderTarget?.pass ?? ctx.canvasPass;
+  const raw = paintReadsRawPosition(fill, ctx.gpu.language);
   const tiled = px1 - px0 > maxSide || py1 - py0 > maxSide;
   try {
     for (let y = py0; y < py1; y += maxSide) {
@@ -63,7 +64,7 @@ export function drawScratchPaint(
         const tile = { x, y, width: Math.min(maxSide, px1 - x), height: Math.min(maxSide, py1 - y) };
         const drawPass = tiled && pass ? passForTile(pass, win, tile, !!ctx.renderTarget) : pass;
         if (drawPass === null) continue;
-        const painted = renderPaintTile(ctx, fill, tile, rx, ry, drawPass);
+        const painted = renderPaintTile(ctx, fill, tile, rx, ry, drawPass, raw, deviceH);
         if (painted) draw(painted);
       }
     }
@@ -87,21 +88,29 @@ function passForTile(pass: GpuPassDesc, win: GpuRect, tile: GpuRect, offscreen: 
 }
 
 function renderPaintTile(
-  ctx: DrawContext, fill: Paint, tile: GpuRect, rx: number, ry: number, pass: GpuPassDesc | undefined,
+  ctx: DrawContext, fill: Paint, tile: GpuRect, rx: number, ry: number,
+  pass: GpuPassDesc | undefined, raw: boolean, deviceHeight: number,
 ): ScratchPaint | null {
   const { x: px0, y: py0, width: pw, height: ph } = tile;
   // The region in screen px, and the two matrices a kind's vertex stage
   // multiplies: the unit quad onto it, and it onto the whole of clip space.
   const x0 = px0 / rx, y0 = py0 / ry, w = pw / rx, h = ph / ry;
   const model = new Float32Array([w, 0, 0, 0, h, 0, x0, y0, 1]);
-  const proj = new Float32Array([2 / w, 0, 0, 0, 2 / h, 0, -1 - (2 * x0) / w, -1 - (2 * y0) / h, 1]);
+  const proj = new Float32Array([2 / w, 0, 0, 0, -2 / h, 0, -1 - (2 * x0) / w, 1 + (2 * y0) / h, 1]);
 
   const gpu = ctx.gpu;
-  const target = ctx.paintScratch!.acquire(pw, ph);
+  const placement = scratchPlacement(ctx, tile, raw, deviceHeight);
+  if (!placement) return null;
+  const target = ctx.paintScratch!.acquire(placement.width, placement.height);
+  const x = placement.x;
+  const y = gpu.language === 'wgsl' && raw ? target.height - placement.y - ph : placement.y;
+  const viewport = { x, y, width: pw, height: ph };
   gpu.endPass();
-  gpu.beginPass({ target: target.target, viewport: { x: 0, y: 0, width: pw, height: ph }, clear: { color: true } });
+  gpu.beginPass({ target: target.target, viewport, clear: { color: true } });
 
-  const prog = bindPaintKind(ctx, fill, model, proj);
+  const prog = bindPaintKind(ctx, fill, model, proj, {
+    x: x - px0, y: y + py0 + ph - deviceHeight, height: target.height,
+  });
   if (prog) {
     const quad = ctx.meshCache.uploadRecurring(UNIT_QUAD);
     drawTriangles(ctx, prog, quad.geometry, UNIT_QUAD.indices.length, UNBLENDED);
@@ -114,10 +123,23 @@ function renderPaintTile(
     texture: target.target.color!,
     uvFromScreen: new Float32Array([
       rx / target.width, 0, 0,
-      0, ry / target.height, 0,
-      -px0 / target.width, -py0 / target.height, 1,
+      0, -ry / target.height, 0,
+      (x - px0) / target.width, (y + py0 + ph) / target.height, 1,
     ]),
   };
+}
+
+function scratchPlacement(ctx: DrawContext, tile: GpuRect, raw: boolean, deviceHeight: number): GpuRect | null {
+  if (!raw) return { x: 0, y: 0, width: tile.width, height: tile.height };
+  const [ox, oy] = (ctx.renderTarget ? ctx.renderTarget.fragOrigin : ctx.fragOrigin) ?? [0, 0];
+  const size = ctx.renderTarget?.pass.target ?? ctx.gpu.canvasSize();
+  const x = ox + tile.x;
+  const y = ctx.gpu.language === 'wgsl' ? size.height - oy - deviceHeight + tile.y
+    : oy + deviceHeight - tile.y - tile.height;
+  const width = x + tile.width, height = y + tile.height;
+  const limit = ctx.imageCache.maxTextureSide;
+  if (width > limit || height > limit) return null;
+  return { x, y, width, height };
 }
 
 /** Bind the glyph program to sample `painted` as its paint. */

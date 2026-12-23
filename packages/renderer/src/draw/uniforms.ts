@@ -231,3 +231,17 @@ export function setSolidPaintUniforms(
   setColorUniform(ctx, prog, r, g, b, a * (opacity ?? 1));
   setAlphaUniform(ctx, prog, ctx.state.alpha);
 }
+
+export function setFragmentOrigin(
+  ctx: DrawContext, program: ShaderProgram, origin?: { x: number; y: number; height: number },
+): void {
+  const bottom = program.has('u_fragOrigin');
+  const top = program.has('u_fragOriginTop');
+  if (!bottom && !top) return;
+  const [x, y] = origin ? [origin.x, origin.y] : (ctx.renderTarget ? ctx.renderTarget.fragOrigin : ctx.fragOrigin) ?? [0, 0];
+  if (bottom) program.set2f('u_fragOrigin', x, y);
+  if (top) {
+    const height = origin?.height ?? ctx.renderTarget?.pass.target?.height ?? ctx.gpu.canvasSize().height;
+    program.set2f('u_fragOriginTop', x, height - y - (ctx.deviceHeight ?? 0));
+  }
+}

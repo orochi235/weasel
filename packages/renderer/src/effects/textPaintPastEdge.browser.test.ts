@@ -97,16 +97,20 @@ describe('texture-painted text past the edge, inside a blurred group', () => {
   });
 });
 
-it('samples a custom paint across scratch tiles under the same clip', () => {
-  function frame(limit: number): Uint8Array {
+it.each([
+  ['tiled', 'v_screen.x', 47],
+  ['raw fragment coordinates', 'gl_FragCoord.x', 256],
+  ['corrected fragment coordinates', 'gl_FragCoord.x - u_fragOrigin.x', 47],
+] as const)('keeps custom paint aligned under a clip with %s', (_name, position, limit) => {
+  function frame(kind: string, textureLimit: number): Uint8Array {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
     canvas.height = 48;
     const gl = canvas.getContext('webgl2', { stencil: true })!;
     const getParameter = gl.getParameter.bind(gl);
-    gl.getParameter = (name) => name === gl.MAX_TEXTURE_SIZE ? limit : getParameter(name);
+    gl.getParameter = (name) => name === gl.MAX_TEXTURE_SIZE ? textureLimit : getParameter(name);
     const r = new WeaselRenderer({ gl, width: canvas.width, height: canvas.height, dpr: 1 });
-    const cmd = text({ kind: 'wide-stripes' } as unknown as Paint);
+    const cmd = text({ kind } as unknown as Paint);
     if (cmd.kind !== 'text') throw new Error('Expected text');
     r.render([{
       kind: 'group', clip: pathFromD('M 12 0 H 118 V 36 H 12 Z'),
@@ -117,19 +121,24 @@ it('samples a custom paint across scratch tiles under the same clip', () => {
     r.dispose();
     return pixels;
   }
-  const release = registerPaintDrawKind({
-    id: 'wide-stripes',
-    programs: { 'wide-stripes': { glsl: {
+  const register = (kind: string, x: string) => registerPaintDrawKind({
+    id: kind,
+    programs: { [kind]: { glsl: {
       vert: SCREEN_VERT,
-      frag: GREEN_ABOVE_FRAG.replace('v_screen.y < 0.0', 'mod(floor(v_screen.x), 7.0) < 3.0'),
+      frag: GREEN_ABOVE_FRAG
+        .replace('in vec2 v_screen;', 'in vec2 v_screen; uniform vec2 u_fragOrigin;')
+        .replace('v_screen.y < 0.0', `mod(floor(${x}), 7.0) < 3.0`),
     } } },
-    bind: () => ({ program: 'wide-stripes' }),
+    bind: () => ({ program: kind }),
   });
+  const releaseReference = register('reference-stripes', 'v_screen.x');
+  const releaseTest = register('test-stripes', position);
   try {
-    const whole = frame(256);
+    const whole = frame('reference-stripes', 256);
     expect(whole.some((value) => value !== 0)).toBe(true);
-    expect(frame(47)).toEqual(whole);
+    expect(frame('test-stripes', limit)).toEqual(whole);
   } finally {
-    release();
+    releaseTest();
+    releaseReference();
   }
 });

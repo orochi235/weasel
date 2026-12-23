@@ -113,7 +113,9 @@ export interface PaintDrawKind {
    * paints by drawing a quad over its glyphs' screen box into an offscreen
    * buffer and masking that with glyph coverage, so a paint must come from
    * `v_world` through `spaceInverse`, not from where `a_position` happens to
-   * lie.
+   * lie. For device-pixel coordinates relative to the renderer, subtract
+   * `u_fragOrigin` (vec2) from GLSL's `gl_FragCoord.xy`, or `kit.fragOrigin`
+   * from WGSL's `PaintVaryings.position.xy`.
    */
   bind?(ctx: PaintBindContext, fill: Paint): PaintBinding | null;
   /** Bounds frame → the frame the node is painted in. */
@@ -136,7 +138,7 @@ export interface PaintDrawKind {
    * its own is compiled as it is.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
-  /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, GLSL's `gl_FragCoord`), so its output
+  /** The fragment reads its screen position (WGSL's `PaintVaryings.screen`, or fragment coordinates corrected as described by `bind`), so its output
    *  cannot move with a pan, whatever its `units`: a retained group painting with it is drawn again instead. */
   screenAnchored?: boolean;
 }

@@ -6537,3 +6537,7 @@ Calls the lanes made without a ruling:
 ## Aligned glyph strokes
 
 - 2026-12-22 (maintainer ruling): Each aligned glyph stroke clips against its own glyph outline, including when vertex colors paint the ribbon.
+
+## Registered paint fragment coordinates
+
+- 2026-12-22 (maintainer ruling): Registered paints can subtract the renderer's fragment origin to keep their screen position across offscreen passes. Paints that read raw fragment coordinates bypass retained tiles and use the destination's pixel coordinates when painted through atlas text.
