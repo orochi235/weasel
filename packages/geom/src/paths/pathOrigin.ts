@@ -158,16 +158,24 @@ const sameOrigin = (a: Origin, b: Origin): boolean =>
 function joinedOrigin(parts: readonly PolygonPath[], nk: number): Origin {
   const first = parts[0]?.origin;
   const fx = first?.x ?? 0, fy = first?.y ?? 0;
-  const world = new Float64Array(nk);
-  let at = 0, fits = true;
+  // A part opening with a drawing command starts at its own origin, which the joined path stores in an `M`.
+  const starts = parts.filter(startsAtOrigin);
+  const world = new Float64Array(nk + 2 * starts.length);
+  let at = 0;
   for (const p of parts) {
     const w = worldCoords(p);
     world.set(w, at); at += w.length;
-    for (let i = 0; i + 1 < w.length && fits; i += 2) {
-      if (!(Math.abs(w[i] - fx) < ORIGIN_THRESHOLD && Math.abs(w[i + 1] - fy) < ORIGIN_THRESHOLD)) fits = false;
-    }
   }
-  return fits ? first : originFor(world);
+  for (const p of starts) { world[at++] = p.origin?.x ?? 0; world[at++] = p.origin?.y ?? 0; }
+  for (let i = 0; i + 1 < world.length; i += 2) {
+    if (!(Math.abs(world[i] - fx) < ORIGIN_THRESHOLD && Math.abs(world[i + 1] - fy) < ORIGIN_THRESHOLD)) return originFor(world);
+  }
+  return first;
+}
+
+function startsAtOrigin(p: PolygonPath): boolean {
+  for (let i = 0; i < p.commands.length; i++) if (p.commands[i] !== PATH_Z) return p.commands[i] !== PATH_M;
+  return false;
 }
 
 function joinedCorners(parts: readonly PolygonPath[], leads: readonly Lead[], joined: PolygonPath): (CornerSpec | null)[] | undefined {

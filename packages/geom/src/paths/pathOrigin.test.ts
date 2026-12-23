@@ -104,3 +104,14 @@ it('takes the open fill rule from an open contour that draws a segment', () => {
   const triangle = { ...new PathBuilder().moveTo(0, 0).lineTo(5, 0).lineTo(5, 5).build(), openFill: 'close' } as const;
   expect(joinPaths([dot, triangle]).openFill).toBe('close');
 });
+
+it('picks the joined origin to hold the start of a part that opens with a drawing command', () => {
+  const near = new PathBuilder().moveTo(0, 0).lineTo(1, 0).build();
+  const implicit: PolygonPath = {
+    kind: 'polygon', commands: new Uint8Array([PATH_L]), coords: new Float32Array([-1_000_000, 0]),
+    fillRule: 'nonzero', origin: { x: 1_000_000.03125, y: 0 },
+  };
+  const w = worldCoords(joinPaths([near, implicit]));
+  expect(w[4]).toBeCloseTo(1_000_000.03125, 6);
+  expect(w[6]).toBeCloseTo(0.03125, 6);
+});
