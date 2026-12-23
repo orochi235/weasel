@@ -7,7 +7,7 @@ import {
   DEFAULT_FILL_COLOR, DEFAULT_STROKE_COLOR, paintAlpha, paintWithAlpha, paintWithColor, type Paint, type PaintSlot,
 } from '@weasel-js/paint';
 import { batchToolOptions, createToolOptionValues, SHARED_TOOL_OPTIONS, type ToolOptionValues } from '@weasel-js/routing';
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { toolOptionPaint } from '../tools/shared/styleOptions';
 
 /** A paint a new shape takes, as a node holds one: `null` is none. */
@@ -91,9 +91,8 @@ const slotOr = (pair: Partial<ActivePaintPair> | undefined, slot: PaintSlot, fal
   return paint === undefined ? fallback : paint;
 };
 
-/** Active paints over `values`' shared `fill` and `stroke`, with the focus held beside them. */
-export function createActivePaints(options: CreateActivePaintsOptions = {}): ActivePaints {
-  const values = options.values ?? createToolOptionValues();
+/** The paints `values` holds, falling back to where they start, the defaults, and the seed that writes the start. */
+function slotSources(values: ToolOptionValues, options: CreateActivePaintsOptions) {
   const given = options.defaults;
   const defaults = (): ActivePaintPair => {
     const pair = typeof given === 'function' ? given() : given;
@@ -116,14 +115,44 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
       if (held.stroke === undefined) values.set(SHARED_TOOL_OPTIONS, 'stroke', start.stroke);
     });
   };
-  if (options.seed !== false) seed();
-  let focused: PaintSlot = options.focus ?? 'fill';
-  const focusChanged = createEmitter();
-
   const paints = (): ActivePaintPair => {
     const held = values.get(SHARED_TOOL_OPTIONS);
     return { fill: heldOr(held.fill, start.fill), stroke: heldOr(held.stroke, start.stroke) };
   };
+  return { defaults, seed, paints };
+}
+
+/** A subscription to `values` and the focus that tells `listener` of a write of both paints once, after it ends. */
+function subscribeTo(
+  values: ToolOptionValues,
+  events: { wrote: Emitter; focusChanged: Emitter },
+  writing: () => boolean,
+  heard: () => void,
+  listener: () => void,
+): () => void {
+  let missed = false;
+  const offValues = values.subscribe(() => {
+    heard();
+    if (writing()) missed = true;
+    else listener();
+  });
+  const offWrote = events.wrote.subscribe(() => {
+    if (!missed) return;
+    missed = false;
+    listener();
+  });
+  const offFocus = events.focusChanged.subscribe(listener);
+  return () => { offValues(); offWrote(); offFocus(); };
+}
+
+/** Active paints over `values`' shared `fill` and `stroke`, with the focus held beside them. */
+export function createActivePaints(options: CreateActivePaintsOptions = {}): ActivePaints {
+  const values = options.values ?? createToolOptionValues();
+  const { defaults, seed, paints } = slotSources(values, options);
+  if (options.seed !== false) seed();
+  let focused: PaintSlot = options.focus ?? 'fill';
+  const focusChanged = createEmitter();
+
   // A write of both paints is two sets, which a store with no `batch` tells of each; a subscriber here hears it
   // once, after the second.
   let writing = false;
@@ -187,21 +216,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
 
   return {
     get,
-    subscribe(listener) {
-      let missed = false;
-      const offValues = values.subscribe(() => {
-        heard();
-        if (writing) missed = true;
-        else listener();
-      });
-      const offWrote = wrote.subscribe(() => {
-        if (!missed) return;
-        missed = false;
-        listener();
-      });
-      const offFocus = focusChanged.subscribe(listener);
-      return () => { offValues(); offWrote(); offFocus(); };
-    },
+    subscribe: (listener) => subscribeTo(values, { wrote, focusChanged }, () => writing, heard, listener),
     setFill: (paint) => { setSlot('fill', spelled(paint)); },
     setStroke: (paint) => { setSlot('stroke', spelled(paint)); },
     setFocused: (paint) => { setSlot(focused, spelled(paint)); },
