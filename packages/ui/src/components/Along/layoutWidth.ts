@@ -44,10 +44,23 @@ export function gapPx(el: HTMLElement, vertical = false): number {
   return lengthPx(vertical ? style.rowGap : style.columnGap, () => contentLength(el, vertical));
 }
 
-/** The px `el`'s `max-inline-size` caps it at, a percentage being of the content width of the box it is laid out in:
- *  `Infinity` with none. */
+/** Wider than any cap a page sets, and within what every engine can lay out. */
+const UNCAPPED = 1_000_000;
+
+/**
+ * The px `el`'s `max-inline-size` caps it at, in the box its `box-sizing` names: `Infinity` with none, or with a
+ * percentage of nothing definite. A cap with a percentage in it is read by laying `el` out wider than any cap and
+ * putting its inline style back, so a caller lays the page out again before an observer reads it.
+ */
 export function capPx(el: HTMLElement): number {
-  const value = getComputedStyle(el).maxInlineSize;
-  if (value === '' || value === 'none') return Number.POSITIVE_INFINITY;
-  return lengthPx(value, () => (el.parentElement ? contentLength(el.parentElement) : 0));
+  const style = getComputedStyle(el);
+  const cap = style.maxInlineSize;
+  if (!cap.includes('%')) return cap.endsWith('px') ? cssPx(cap) : Number.POSITIVE_INFINITY;
+  const had = el.getAttribute('style');
+  const probe = { 'inline-size': `${UNCAPPED}px`, 'min-inline-size': '0', flex: 'none', transition: 'none' };
+  for (const [name, value] of Object.entries(probe)) el.style.setProperty(name, value, 'important');
+  const width = cssPx(style.inlineSize);
+  if (had === null) el.removeAttribute('style');
+  else el.style.cssText = had;
+  return width > 0 && width < UNCAPPED ? width : Number.POSITIVE_INFINITY;
 }

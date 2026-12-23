@@ -46,3 +46,23 @@ it('turns no field that fits a vertical bar capped at a percentage of its host',
   expect(container.querySelector('input')!.getBoundingClientRect().width).toBeGreaterThan(40);
   expect(container.querySelector('[data-turned]')).toBeNull();
 });
+
+it.each(['100%', 'calc(100% - 8px)'])('turns a field by a cap of %s as the host narrows and widens', async (cap) => {
+  const { container } = renderWithIcons(
+    <div data-testid="host" style={{ width: 300, display: 'flex', alignItems: 'flex-start' }}>
+      <Bar label="Tools" orientation="vertical" className="capped"><BarField kind="string" name="Name" value="a" onChange={() => {}} /></Bar>
+      <style>{`.capped.capped[data-orientation] { max-inline-size: ${cap}; } .capped input[type='text'] { inline-size: 150px !important; }`}</style>
+    </div>,
+  );
+  const bar = screen.getByRole('toolbar');
+  const style = bar.getAttribute('style');
+  const turned = () => container.querySelector('[data-turned]') !== null;
+  const settle = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await settle();
+  expect(turned()).toBe(false);
+  screen.getByTestId('host').style.width = '80px';
+  await expect.poll(turned).toBe(true);
+  screen.getByTestId('host').style.width = '300px';
+  await expect.poll(turned).toBe(false);
+  expect(bar.getAttribute('style')).toBe(style);
+});
