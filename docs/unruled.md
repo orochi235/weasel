@@ -6482,3 +6482,7 @@ Calls the lanes made without a ruling:
   announcement payload when the database cannot confirm it was the alternative.
 - 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
   writes a separate copy at each reference, so reading it back loses the shared identity.
+
+## Effect reach in culling
+
+- 2026-12-22 (the fixer's call): `cullDrawCommands` accepts per-axis device scales so effect reach follows independently rounded buffer dimensions. A numeric scale still applies to both axes.

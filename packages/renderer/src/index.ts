@@ -145,3 +145,4 @@ export { loadImageBitmap, type ImageLoader } from './images/imageLoader';
 
 /** @internal */
 export { bitmapNameGeneration } from './images/bitmapNames';
+export type { DeviceScale } from './deviceScale';

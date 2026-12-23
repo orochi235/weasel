@@ -64,7 +64,7 @@ export function drawIdFrame(
   const kept = spec.exclude && spec.exclude.size > 0 ? withoutPickIds(commands, spec.exclude) : commands;
   const { scaleX = spec.dpr, scaleY = spec.dpr } = spec;
   const readCss = { x: read.x / scaleX, y: read.y / scaleY, width: read.width / scaleX, height: read.height / scaleY };
-  const culled = spec.rect ? cullDrawCommands(kept, mat3.identity(), readCss, scaleX) : kept;
+  const culled = spec.rect ? cullDrawCommands(kept, mat3.identity(), readCss, { x: scaleX, y: scaleY }) : kept;
   const borrowed = targets.acquire(width, height, true);
   const { target } = borrowed;
   const glRead = { x: read.x, y: height - read.y - read.height, width: read.width, height: read.height };

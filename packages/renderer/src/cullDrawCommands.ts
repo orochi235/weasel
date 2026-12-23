@@ -1,4 +1,5 @@
 import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
+import type { DeviceScale } from './deviceScale';
 import type { DrawCommand } from './DrawCommand';
 import { isOwnComposite } from './effects/compositeOp';
 import { commandBox, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
@@ -12,7 +13,7 @@ export const CULL_SLACK_PX = 1;
  * `cmds` without the commands that cannot put a pixel inside `rect`, where
  * `transform` maps the commands' space to screen space — `viewToMat3(view)`
  * for a world-space layer — and `dpr` is the device pixels to the screen
- * pixel the commands will be drawn at.
+ * pixel the commands will be drawn at, either uniform or per axis.
  *
  * Conservative by construction: a command is dropped only when a bound that
  * encloses everything it can paint misses `rect`. Paths are bounded by their
@@ -37,14 +38,14 @@ export function cullDrawCommands(
   cmds: DrawCommand[],
   transform: GlMat3,
   rect: Rect,
-  dpr: number,
+  dpr: DeviceScale,
 ): DrawCommand[] {
   return cullList(cmds, transform, slackBox(rect), dpr);
 }
 
 type Box = ScreenBox;
 
-function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: number): DrawCommand[] {
+function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: DeviceScale): DrawCommand[] {
   let out: DrawCommand[] | null = null;
   for (let i = 0; i < cmds.length; i++) {
     const cmd = cmds[i];
@@ -59,7 +60,7 @@ function cullList(cmds: DrawCommand[], m: GlMat3, box: Box, dpr: number): DrawCo
   return out ?? cmds;
 }
 
-function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number): DrawCommand | null {
+function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: DeviceScale): DrawCommand | null {
   switch (cmd.kind) {
     case 'group': {
       if (isOwnComposite(cmd.composite)) return cmd;
