@@ -58,6 +58,72 @@
    "at": "2026-12-20T05:05:52.914Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.39538949999999995,
+   "minutes": 1.6736666666666666,
+   "at": "2026-12-22T16:31:54.991Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.361815,
+   "minutes": 1.3913,
+   "at": "2026-12-22T16:33:20.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3174393,
+   "minutes": 1.2198833333333332,
+   "at": "2026-12-22T16:34:37.930Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.43750140000000004,
+   "minutes": 1.8705833333333333,
+   "at": "2026-12-22T16:36:32.856Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.45222300000000004,
+   "minutes": 1.8987666666666667,
+   "at": "2026-12-22T16:38:30.881Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4624422,
+   "minutes": 1.8430666666666669,
+   "at": "2026-12-22T16:40:24.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -832,6 +898,385 @@
      4
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Disposing one registration of a paint kind drops shader ownership for a second registration of the same entry",
+   "where": "packages/renderer/src/paintKinds.ts:91 (registerPaintDrawKind)",
+   "severity": "medium",
+   "scenario": "Register draw entry A twice with the same object, then override it with entry B of the same kind using a different shader ID. Dispose one A registration while B is live. A's shader hold is released even though the other A registration is still stacked. Another kind can now claim A's shader ID with incompatible source. Disposing B then exposes A and throws while restoring its shader, leaving A live with the other kind's program.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "shader holds are keyed by entry identity while registrations have separate lifetimes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Warming a replaced paint-kind loader still waits on the displaced loader's request",
+   "where": "packages/renderer/src/paintKinds.ts:205 (startLoad)",
+   "severity": "medium",
+   "scenario": "Start warming a paint kind whose lazy import is slow or pending indefinitely. Replace its loader with an already available module and call getPaintDrawKind to start that one. The replacement registers and draws, but the original warmPaintKinds promise remains pending until the displaced import settles because handOn runs only in that import's settlement callbacks. A caller gating its first frame on warming can hang after the kind is ready.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "warm-up waiters follow an individual import promise",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Paint kind registration types admit a conversion pair that registration rejects at runtime",
+   "where": "packages/renderer/src/paintKinds.ts:77 (registerPaintDrawKind)",
+   "severity": "low",
+   "scenario": "An extension author adds toLocalUnits to a valid draw kind and calls registerPaintDrawKind with the resulting object. The declaration accepts it because each conversion is optional independently, but registration throws for the missing toBoundsUnits. The declared input should require both conversions or neither.",
+   "fix": [
+    "packages/renderer/src/paintKindTypes.ts"
+   ],
+   "size": "design",
+   "cause": "dependent callbacks declared independently optional",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Shader bounds can describe a replacement program the renderer failed to compile rather than the one it draws",
+   "where": "packages/renderer/src/paintedBounds.ts:78 (shaderBox)",
+   "severity": "medium",
+   "scenario": "Draw a shader with a custom GLSL vertex stage that spreads the quad outside cmd.bounds. Hot-replace it with a default-vertex program whose fragment has a compile error. CustomPrograms can keep drawing the old vertices, but shaderBox reads the latest registered source and returns the narrower cmd.bounds. A containing effects group can crop those working pixels or be culled before it draws.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/retain/contentBounds.ts"
+   ],
+   "size": "design",
+   "cause": "bounds read registered source while drawing can use a compiled predecessor",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "One corrected fragment position read masks a raw position read in the same shader, so the shader is not detected as reading raw positions",
+   "where": "packages/renderer/src/paintedBounds.ts:94 (glslRawFragPosition), packages/renderer/src/paintedBounds.ts:101 (wgslRawFragPosition)",
+   "severity": "medium",
+   "scenario": "In a shader with a default vertex stage, use gl_FragCoord.xy - u_fragOrigin to position a motif and gl_FragCoord.y independently for a scanline in its color. The origin token makes the shader pass holdsRawFragShader, so a retained group can draw it into a shifted scratch viewport and shift or restart the scanlines. The wrapped WGSL check has the same issue when in.position and kit.fragOrigin are used for one calculation but in.position is also used raw.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "design",
+   "cause": "origin reference anywhere in the fragment is treated as correcting every position use",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A built-in pattern factory (hatch, crosshatch, dots, chunks) can generate a different pattern kind from its name",
+   "where": "packages/renderer/src/patterns/patterns-builtin.ts:39 (hatch), packages/renderer/src/patterns/patterns-builtin.ts:51 (crosshatch), packages/renderer/src/patterns/patterns-builtin.ts:63 (dots), packages/renderer/src/patterns/patterns-builtin.ts:83 (chunks)",
+   "severity": "low",
+   "scenario": "A pattern picker passes its current dots TilePatternSpec as shared color and size options to hatch to preview switching the current pattern. That call typechecks through structural compatibility. Spreading the options after the factory's kind overwrites hatch with dots and gives the picker a dot texture in the hatch slot.",
+   "fix": [
+    "packages/renderer/src/patterns/patterns-builtin.ts"
+   ],
+   "size": "line",
+   "cause": "factory discriminator can be overwritten by the option spread",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A displaced paint kind blocks sharing the live override's shader",
+   "where": "packages/renderer/src/paintKinds.ts:39 (holdPrograms)",
+   "severity": "medium",
+   "scenario": "Register kind A with shader P, then override A with shader P using different source. Register kind B with the same P source as the live override. The scan still compares B with the displaced A's source and throws, even though replacing P invalidated the displaced source's hold and B agrees with the live shader.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "conflict checks treat displaced program releases as live holds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Disposing a paint override can restore the kind with the wrong shader",
+   "where": "packages/renderer/src/paintKinds.ts:93 (registerPaintDrawKind)",
+   "severity": "medium",
+   "scenario": "Register kind A with shader P, override A with different source for P, then register that exact override source through registerProgram. Sharing the current source succeeds. Disposing the override uncovers A before holdPrograms tries to restore P. The independent source holder makes that restore throw, leaving A live with the override shader and the disposer marked done.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts",
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "design",
+   "cause": "kind stack changes before shader restoration is validated",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A warm-up drops a valid fallback result when an overlapping registration disappears",
+   "where": "packages/renderer/src/paintKinds.ts:222 (land)",
+   "severity": "low",
+   "scenario": "Start warming a lazy paint kind, temporarily register a direct draw kind under the same ID while its import is pending, then dispose the temporary kind as warm-up completes. The load result is discarded when the temporary registration is observed, and the warm-up resolves even if the temporary registration is disposed before the awaiting caller resumes. Its first draw starts another asynchronous load and is blank.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "successful warm-up can rely on a transient competing registration",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Scratch growth can exceed the device limit after the requested region was clamped",
+   "where": "packages/renderer/src/paintScratch.ts:35 (PaintScratch.acquire)",
+   "severity": "low",
+   "scenario": "Construct a WebGPU renderer with a device requested at a texture dimension limit of 5000. A registered paint on atlas text covering 4500 device pixels fits within the limit and passes the clamp in renderPaintToScratch. PaintScratch rounds the width to 8192, which WebGPU rejects, so the text cannot sample a valid paint buffer.",
+   "fix": [
+    "packages/renderer/src/paintScratch.ts"
+   ],
+   "size": "function",
+   "cause": "power-of-two rounding after the device-limit clamp",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Retained bounds trust shader command bounds even when the command overrides the quad's bounds",
+   "where": "packages/renderer/src/paintedBounds.ts:79 (shaderBox)",
+   "severity": "low",
+   "scenario": "Draw a default-vertex shader with command bounds at (0, 0, 20, 20) and a type-correct `uniforms: { u_bounds: [100, 100, 40, 40] }`. drawShader writes the uniforms map after setting the command bounds, so the direct quad lands at (100, 100). Bounds-based retention allocates around (0, 0), cropping the quad. The API needs one authoritative bounds value for the draw and its bounds calculation.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/draw/customShader.ts"
+   ],
+   "size": "design",
+   "cause": "bounds calculation ignores a later kit-uniform write",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Warming multiple paint kinds can throw synchronously when one kind's loader changes the registry during the warm-up",
+   "where": "packages/renderer/src/paintKinds.ts:194 (startLoad)",
+   "severity": "low",
+   "scenario": "Warm two registered lazy kinds together. The first loader synchronously disposes the second loader in its setup before returning its import promise, as can happen when initialization replaces a plugin. warmPaintKinds has already collected the second id, so its map reads an absent loader and dereferences started. The call should reject its returned promise for the lost kind or use a replacement that has registered in the meantime.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "pending ids are validated before earlier loader callbacks run",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Whitespace in a WGSL shader can hide its use of raw fragment coordinates, so it is not detected as reading raw positions",
+   "where": "packages/renderer/src/paintedBounds.ts:101 (wgslRawFragPosition)",
+   "severity": "low",
+   "scenario": "A registered WGSL fragment uses `in. /* device pixel */ position.x` for a stripe pattern and has no origin correction. The shader accepts that member access, but stripping the comment leaves whitespace after the dot, so the bounds and retention checks both miss the position read. A retained surface can then restart the stripes at its tile origin. The same shader spelled with an adjacent dot and member name bypasses retention.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "line",
+   "cause": "member-access regex requires adjacent tokens",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Path bounds omit the implicit start point of a polygon, so the path is under-bounded",
+   "where": "packages/renderer/src/paintedBounds.ts:181 (pathBox)",
+   "severity": "medium",
+   "scenario": "Build a path with `new PathBuilder().lineTo(100, 100).lineTo(150, 100).close().build()` and fill it. The builder accepts the initial line and the renderer traces it from (0, 0), as covered by the implicit-start geometry tests. The polygon bounds use only stored coordinates and start at (100, 100), so a viewport covering (0, 0) through (50, 50) can cull visible portions of the triangle. Retained surfaces and group clips can also use the undersized box.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "coordinate hull ignores the initial pen when the first segment has no move",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A warm-up can resolve without the live loader's kind when a synchronous registration callback replaces its loader while the load is landing",
+   "where": "packages/renderer/src/paintKinds.ts:223 (land)",
+   "severity": "medium",
+   "scenario": "A host subscribes to paintDrawKindRegistry to switch implementations when a kind first becomes available. During warmPaintKinds, the subscriber installs a replacement loader as soon as the first loader registers its kind. land sees the displacement and drops the first kind but returns successfully without handing off to the replacement. The warm-up resolves with the kind absent and its replacement still cold.",
+   "size": "function",
+   "cause": "loader displacement during registration drops the kind without continuing warm-up",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Path bounds under-cover a large notch at an acute corner, so it can be cut off",
+   "where": "packages/renderer/src/paintedBounds.ts:181 (pathBox)",
+   "severity": "medium",
+   "scenario": "Apply a notch with radius 80 at the (0,0) tip of a triangle whose other vertices are (100,-20) and (100,20). With no other corner cuts, both setbacks fit their edges. Corner expansion passes through the point across the cut, at x about 157, but pathBox scans the bare coordinates and reports maxX 100. The visible stroke beyond x=100 can be culled when panning or clipped by a retained surface.",
+   "size": "function",
+   "cause": "bounds scan unexpanded anchors while tessellation expands corner specs",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1014,14 +1459,29 @@
   "lines": 3785
  },
  "firstArea": "renderer.part2_1",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "7d3756de06709090503ae6f14cd9872bab1c93ea",
  "drifts": [
   {
    "after": 0,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.915
+  },
+  {
+   "after": 4,
+   "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "to": "7d3756de06709090503ae6f14cd9872bab1c93ea",
+   "kept": 1
   }
  ],
- "lines": 997
+ "lines": 997,
+ "fixMoves": [
+  {
+   "run": 803,
+   "after": 4,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "changed": true
+  }
+ ]
 }
