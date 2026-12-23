@@ -76,8 +76,8 @@ export function pathContainsPoint(
   if (path.kind === 'rect') {
     return rectContainsPoint(path, x, y);
   }
-  let crossings = 0;
   let winding = 0;
+  let rays: { angle: number; change: number }[] | undefined;
   for (const sub of closedSubpaths(path, opts)) {
     const n = sub.length;
     for (let i = 0; i < n; i += 2) {
@@ -85,15 +85,35 @@ export function pathContainsPoint(
       const ay = sub[i + 1], by = sub[j + 1];
       if ((y < ay && y < by) || (y > ay && y > by)) continue;
       const ax = sub[i], bx = sub[j];
-      // On the outline is in the shape, as on a rect's edge is.
-      if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) && (x - ax) * (x - bx) <= 0) return true;
+      if ((bx - ax) * (y - ay) === (by - ay) * (x - ax) && (x - ax) * (x - bx) <= 0) {
+        rays ??= [];
+        addWindingRay(rays, bx - x, by - y, 1);
+        addWindingRay(rays, ax - x, ay - y, -1);
+        continue;
+      }
       if ((ay > y) === (by > y)) continue;
       if (x >= lerp(ax, bx, (y - ay) / (by - ay))) continue;
-      crossings++;
       winding += ay <= y ? 1 : -1;
     }
   }
-  return path.fillRule === 'evenodd' ? (crossings & 1) === 1 : winding !== 0;
+  const filled = (w: number): boolean => path.fillRule === 'evenodd' ? (w & 1) === 1 : w !== 0;
+  if (filled(winding)) return true;
+  if (!rays) return false;
+  // The half-open ray cast starts just above the positive x-axis.
+  rays.sort((a, b) => a.angle - b.angle);
+  for (let i = 0; i < rays.length;) {
+    const angle = rays[i].angle;
+    do winding += rays[i++].change;
+    while (i < rays.length && rays[i].angle === angle);
+    if (filled(winding)) return true;
+  }
+  return false;
+}
+
+function addWindingRay(rays: { angle: number; change: number }[], x: number, y: number, change: number): void {
+  if (x === 0 && y === 0) return;
+  const angle = Math.atan2(y, x);
+  rays.push({ angle: angle > 0 ? angle : angle + 2 * Math.PI, change });
 }
 
 /**

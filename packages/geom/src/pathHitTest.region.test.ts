@@ -141,3 +141,10 @@ it('a region crossing the flattened quadratic bulge meets the fill', () => {
   const path = pathFromD('M0 0Q5 0.625 10 0V-5H0Z');
   expect(pathIntersectsRect(path, { x: -1, y: 0.2, width: 12, height: 0.2 })).toBe(true);
 });
+
+it('a canceled contour contributes no closed fill', () => {
+  const path = { ...pathFromD('M0 0H10V10H0Z M0 0H10V10H0Z'), fillRule: 'evenodd' as const };
+  expect(pathContainsPoint(path, 0, 5)).toBe(false);
+  expect(pathContainsPoint(path, 0, 0)).toBe(false);
+  expect(pathIntersectsRect(path, { x: -2, y: 4, width: 2, height: 2 })).toBe(false);
+});
