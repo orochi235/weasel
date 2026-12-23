@@ -9,7 +9,8 @@
  * drawn over it as geometry (`clipWindow`), so in places it covers ground
  * twice. An opaque solid stroke cannot show that and draws straight. Any
  * other — translucent, vertex-colored, or in a paint but a solid — marks what
- * it covers in the stencil and then paints its untrimmed ribbon there once;
+ * it covers in the stencil and then paints there once: its untrimmed ribbon,
+ * or with vertex colors, which differ by segment, the clipped one again;
  * where a turn's quads overlap, the earlier segment paints, so vertex colors
  * there are that segment's rather than split at the bisector. A stroke built
  * in a stretched view's metric is clipped in that metric's measure. A stroke
@@ -57,13 +58,17 @@ export function drawClippedTrim(
   if (window === null) return true;
 
   flushForOwnDraw(ctx);
-  const prog = variants.trimmedRibbon();
+  const colors = stroke.vertexColors && stroke.vertexColors.length > 0 ? stroke.vertexColors : undefined;
+  const prog = variants.trimmedRibbon(colors !== undefined);
   const location = prog.attribute('a_trim');
   if (location === undefined) return true;
   const handle = ctx.meshCache.uploadRecurring(ribbon.mesh, { location, size: 3, data: ribbon.trim });
-  const colors = stroke.vertexColors && stroke.vertexColors.length > 0 ? stroke.vertexColors : undefined;
   const paint = stroke.paint;
-  if (colors === undefined && (paint.kind === undefined || paint.kind === 'solid') && opaque(ctx, paint)) {
+  if (colors !== undefined) {
+    atMeshOrigin(ctx, ribbon.mesh.origin, () => markAndCoverColored(ctx, prog, handle, window, paint, colors));
+    return true;
+  }
+  if ((paint.kind === undefined || paint.kind === 'solid') && opaque(ctx, paint)) {
     atMeshOrigin(ctx, ribbon.mesh.origin, () => {
       setProjAndModel(ctx, prog);
       setSolidPaintUniforms(ctx, prog, paint.color, paint.opacity);
@@ -73,16 +78,32 @@ export function drawClippedTrim(
     if (window.ends) drawEnds(window.ends);
     return true;
   }
-  atMeshOrigin(ctx, ribbon.mesh.origin, () => markAndCover(ctx, prog, ribbon, handle, window, paint, colors));
+  atMeshOrigin(ctx, ribbon.mesh.origin, () => markAndCover(ctx, prog, ribbon, handle, window, paint));
   return true;
 }
 
 /** Draw what `window` shows of the ribbon, each range clipped to its own lengths. */
-function drawRanges(ctx: DrawContext, prog: ShaderProgram, handle: GLMeshHandle, window: ClipWindow, options: DrawOptions): void {
+function drawRanges(
+  ctx: DrawContext, prog: ShaderProgram, { geometry }: Pick<GLMeshHandle, 'geometry'>, window: ClipWindow, options: DrawOptions,
+): void {
   for (const { firstIndex, indexCount, from, to } of window.ranges) {
     prog.set2f('u_trim', from, to);
-    drawTriangles(ctx, prog, handle.geometry, indexCount, { ...options, firstIndex });
+    drawTriangles(ctx, prog, geometry, indexCount, { ...options, firstIndex });
   }
+}
+
+/** Mark on stencil bit 0 what the clipped ribbon and its ends cover. Returns the ends, uploaded. */
+function markTrim(
+  ctx: DrawContext, prog: ShaderProgram, body: Pick<GLMeshHandle, 'geometry'>, window: ClipWindow,
+): GLMeshHandle | null {
+  const mark = { stencil: trimMark(ctx.clipDepth), colorWrite: false };
+  setProjAndModel(ctx, prog);
+  drawRanges(ctx, prog, body, window, mark);
+  if (!window.ends) return null;
+  const ends = ctx.meshCache.uploadTransient(window.ends);
+  setProjAndModel(ctx, ctx.pathFill);
+  drawTriangles(ctx, ctx.pathFill, ends.geometry, ends.indexCount, mark);
+  return ends;
 }
 
 /**
@@ -94,30 +115,10 @@ function drawRanges(ctx: DrawContext, prog: ShaderProgram, handle: GLMeshHandle,
  */
 function markAndCover(
   ctx: DrawContext, prog: ShaderProgram, ribbon: ClipRibbon, handle: GLMeshHandle, window: ClipWindow,
-  paint: CommandPaint, colors: number[] | undefined,
+  paint: CommandPaint,
 ): void {
-  const mark = trimMark(ctx.clipDepth);
-  setProjAndModel(ctx, prog);
-  drawRanges(ctx, prog, handle, window, { stencil: mark, colorWrite: false });
-  const ends = window.ends ? ctx.meshCache.uploadTransient(window.ends) : null;
-  if (ends) {
-    setProjAndModel(ctx, ctx.pathFill);
-    drawTriangles(ctx, ctx.pathFill, ends.geometry, ends.indexCount, { stencil: mark, colorWrite: false });
-  }
+  const ends = markTrim(ctx, prog, handle, window);
   const cover = parityPaint(ctx.clipDepth);
-  if (colors !== undefined) {
-    const vc = ctx.pathFillVColor;
-    setProjAndModel(ctx, vc);
-    const base = vertexColorBase(paint);
-    setSolidPaintUniforms(ctx, vc, base.color, base.opacity);
-    setColorMatrixUniforms(ctx, vc);
-    for (const h of ends ? [handle, ends] : [handle]) {
-      const colored = withVertexColors(ctx, vc, colors, h);
-      drawTriangles(ctx, vc, colored.geometry, h.indexCount, { stencil: cover });
-      releaseVertexColors(ctx, colored);
-    }
-    return;
-  }
   const painted = bindPathFillByKind(ctx, paint);
   if (painted === null) {
     endParityMask(ctx);
@@ -129,6 +130,35 @@ function markAndCover(
   drawTriangles(ctx, painted, body.geometry, body.indexCount, { stencil: cover });
   if (ends) drawTriangles(ctx, painted, ends.geometry, ends.indexCount, { stencil: cover });
   if (!kit) endParityMask(ctx);
+}
+
+/**
+ * `markAndCover` with a color per vertex. Only what the trim shows may color
+ * a pixel, so the cover is the clipped ribbon again, by the program and the
+ * geometry that marked it.
+ */
+function markAndCoverColored(
+  ctx: DrawContext, prog: ShaderProgram, handle: GLMeshHandle, window: ClipWindow, paint: CommandPaint, colors: number[],
+): void {
+  const trim = prog.attribute('a_trim')!;
+  const body = withVertexColors(ctx, prog, colors, handle, { location: trim, components: 3 });
+  const ends = markTrim(ctx, prog, body, window);
+  const stencil = parityPaint(ctx.clipDepth);
+  const base = vertexColorBase(paint);
+  const bind = (program: ShaderProgram): void => {
+    setProjAndModel(ctx, program);
+    setSolidPaintUniforms(ctx, program, base.color, base.opacity);
+    setColorMatrixUniforms(ctx, program);
+  };
+  bind(prog);
+  drawRanges(ctx, prog, body, window, { stencil });
+  releaseVertexColors(ctx, body);
+  if (!ends) return;
+  const vc = ctx.pathFillVColor;
+  bind(vc);
+  const colored = withVertexColors(ctx, vc, colors, ends);
+  drawTriangles(ctx, vc, colored.geometry, ends.indexCount, { stencil });
+  releaseVertexColors(ctx, colored);
 }
 
 /** The ribbon's mesh as an object of its own, uploaded without the trim's attribute. */

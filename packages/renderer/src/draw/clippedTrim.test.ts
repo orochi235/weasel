@@ -5,6 +5,7 @@ import { dispatch } from '../draw';
 import { registerPaintDrawKind } from '../paintKinds';
 import { VERT_SRC } from '../shaders/pathFill';
 import { createRecorderCtx } from '../testing/recorderCtx';
+import { glProgramHandle } from '../gpu/webgl/GlProgram';
 
 /** Longer than a batch run takes, so the stroke draws from its clipped ribbon. */
 const zigzag = polylineFromPoints(Array.from({ length: 1200 }, (_, k) => ({ x: k, y: (k % 2) * 3 })));
@@ -47,5 +48,15 @@ describe('a stroke drawn from its clipped ribbon', () => {
     expect(body[0].locations).toEqual([0]);
     const clear = calls.findIndex((c, i) => i > all[all.length - 1].at && c.name === 'clear' && c.args[0] === gl.STENCIL_BUFFER_BIT);
     expect(clear).toBeGreaterThan(0);
+  });
+
+  it('colors per vertex through the clip, so what the trim hides paints nothing', () => {
+    const { ctx, calls } = createRecorderCtx();
+    const vertexColors = Array.from({ length: 1200 }, (_, k) => [k % 2, 0, 0, 1]).flat();
+    dispatch(ctx, stroke({ paint: { color: '#fff' }, vertexColors }));
+    const clipped = glProgramHandle(ctx.batchVariants!.trimmedRibbon(true));
+    const ribbon = draws(calls).filter((d) => d.locations.includes(1) && d.locations.length === 3);
+    expect(ribbon).toHaveLength(2);
+    for (const d of ribbon) expect(d.program).toBe(clipped);
   });
 });

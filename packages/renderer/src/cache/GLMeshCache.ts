@@ -8,6 +8,8 @@ export interface GLMeshHandle {
    *  the indices: what a draw adding an attribute of its own builds on. */
   readonly vertices: GpuBuffer<'vertex'>;
   readonly indices: GpuBuffer<'index'>;
+  /** The buffer of the {@link MeshAttribute} it was uploaded with. */
+  readonly extra?: GpuBuffer<'vertex'>;
   readonly indexCount: number;
   readonly requiresStencil: boolean;
   readonly anchorA?: Uint32Array;
@@ -215,6 +217,7 @@ export class GLMeshCache {
           geometry,
           vertices: vbo,
           indices: ibo,
+          extra,
           indexCount: mesh.indices.length,
           requiresStencil: mesh.requiresStencil ?? false,
           anchorA: mesh.anchorA,

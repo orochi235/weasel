@@ -49,8 +49,9 @@ describe('per-vertex color buffer lifetime', () => {
     'a %s draws its colors through a geometry of its own, freed with its buffer',
     (_name, cmd) => {
       const { ctx, calls } = createRecorderCtx();
-      const colorLoc = ctx.pathFillVColor.attribute('a_vertexColor');
-      const program = glProgramHandle(ctx.pathFillVColor);
+      const drawn = _name === 'fill' ? ctx.pathFillVColor : ctx.batchVariants!.trimmedRibbon(true);
+      const colorLoc = drawn.attribute('a_vertexColor');
+      const program = glProgramHandle(drawn);
       dispatch(ctx, cmd);
 
       let bound: unknown = null;

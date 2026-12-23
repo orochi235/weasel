@@ -38,14 +38,14 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
     try {
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
-      let used = 0;
+      const used = new Set<unknown>();
       const select = gl.useProgram.bind(gl);
-      const trimmed = glProgramHandle(variants.trimmedRibbon());
-      gl.useProgram = (p) => { if (p === trimmed) used++; select(p); };
+      const trimmed = [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored)));
+      gl.useProgram = (p) => { if (trimmed.includes(p!)) used.add(p); select(p); };
       r.render(commands);
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { px, programs: used };
+      return { px, programs: used.size };
     } finally {
       r.dispose();
     }
