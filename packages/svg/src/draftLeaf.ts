@@ -10,7 +10,7 @@ import { boundsOfPath, INHERIT, type ImageNodeData, type Path } from '@weasel-js
 import { INITIAL_TEXT_FILL } from './readPaint';
 import { fillDataFromSvg, fillInBoxFrame, runInBoxFrame, strokeDataFromSvg, strokeInBoxFrame } from './draftPaint';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
-import { storedFramedOf } from './framedPath';
+import { boxContentIn, storedFramedOf } from './framedPath';
 import type { FadeWalk } from './draftFades';
 import { nodeMarksOf } from './sceneMetaNode';
 import { fieldsOf } from './sceneMetaFields';
@@ -125,10 +125,11 @@ export function containerPaint(
   };
 }
 
-/** A painted group's box as its `background` and `border`. */
-export function boxPaint(box: SvgPathNode, at: SvgDraftBounds, k: number): SvgKitLeafData {
-  const fill = fillDataFromSvg(box.fill, at);
-  const stroke = strokeDataFromSvg(box.stroke, at);
+/** A painted group's box as the `background` and `border` of the group at `at`. */
+export function boxPaint(box: SvgPathNode, at: SvgDraftPose, k: number): SvgKitLeafData {
+  const content = boxContentIn(box, at);
+  const fill = fillDataFromSvg(content.fill, at);
+  const stroke = strokeDataFromSvg(content.stroke, at);
   return { ...(fill ? { background: { paint: fadeFill(fill, k) } } : {}), ...(stroke ? { border: fadeStroke(stroke, k) } : {}) };
 }
 

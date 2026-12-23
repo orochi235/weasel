@@ -9,9 +9,10 @@
  * coordinates (`withFrame`, `framedContentOf`). A scene node draws in its pose's frame
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
-import { boundsOfPath, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
+import { boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
 import { invert, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
 import { isNonUniform, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import type { SvgDraftPose } from './draftPose';
 import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
 /** A path's frame as a pose holds it: a turn, and the linear rest inside it. */
@@ -102,4 +103,12 @@ export function storedFramedOf(node: SvgPathNode): (PathContent & PathFrame) | n
   const frame = node.frame && pathFrameOf(node.frame);
   const to = frame && storedFrameOf(node.path, node.frame!);
   return to ? { ...contentThrough(node, to, backScaleOf(node.frame!)), ...frame } : null;
+}
+
+/** The box a text or a group paints, `node`, as `pose` holds it: its content in the frame `pose` draws in where
+ *  that skews or scales, else `node` as it is, which carries a turn as its `rotation`. */
+export function boxContentIn(node: SvgPathNode, pose: SvgDraftPose): PathContent {
+  const frame = poseLinearOf(pose) ? poseFrameOf(pose) : null;
+  const back = frame && invert(frame);
+  return back ? contentThrough(node, back, backScaleOf(frame)) : node;
 }
