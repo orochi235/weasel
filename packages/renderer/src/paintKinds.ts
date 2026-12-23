@@ -113,7 +113,7 @@ function paintProgramSource(src: ProgramSource): ProgramSource {
 export function getPaintDrawKind(kind: string | undefined): PaintDrawKind | undefined {
   const id = kind ?? 'solid';
   const loader = LOADERS.get(id);
-  if (loader && !loader.has(id)) void startLoad(id).catch(() => {});
+  if (loader && !loader.has(id)) void startLoad(id)?.catch(() => {});
   return KINDS.get(id);
 }
 
@@ -197,27 +197,28 @@ function leaveLoader(loader: Loader): void {
   drop?.();
 }
 
-function startLoad(id: string): Promise<void> {
-  const loader = LOADERS.get(id)!;
+function startLoad(id: string): Promise<void> | undefined {
+  const loader = LOADERS.get(id);
+  if (!loader) return undefined;
   if (loader.started) return loader.started;
+  const from = generation;
   let pending: Promise<PaintDrawKind>;
   try {
     pending = loader.load();
   } catch (err) {
     pending = Promise.reject(err);
   }
-  const from = generation;
   const done: Promise<void> = pending.then(
     (entry) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader && loader.started === done ? land(id, loader, entry) : handOn(id);
+      if (LOADERS.get(id) === loader && loader.started === done) land(id, loader, entry);
     },
     (err: unknown) => {
       if (from !== generation) return;
-      return LOADERS.get(id) === loader && loader.started === done ? failed(id, err) : handOn(id);
+      if (LOADERS.get(id) === loader && loader.started === done) failed(id, err);
     },
   );
-  loader.started = done;
+  if (LOADERS.get(id) === loader && from === generation) loader.started = done;
   return done;
 }
 
@@ -240,12 +241,34 @@ function land(id: string, loader: Loader, entry: PaintDrawKind): void {
   }
 }
 
-/** A load that settled after its loader was displaced or disposed, whatever its outcome: the live loader answers
- *  instead, and this one loads again should it be uncovered. */
-function handOn(id: string): Promise<void> | void {
-  const live = LOADERS.get(id);
-  if (live) return live.has(id) ? undefined : startLoad(id);
-  if (!KINDS.has(id)) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
+function kindReady(id: string, loader = LOADERS.get(id)): boolean {
+  return loader ? loader.has(id) : KINDS.has(id);
+}
+
+async function waitForKind(id: string): Promise<void> {
+  for (;;) {
+    const loader = LOADERS.get(id);
+    if (kindReady(id, loader)) return;
+    if (!loader) throw new Error(`weasel: paint kind "${id}" lost its loader while loading.`);
+
+    let unsubscribe: () => void = () => {};
+    const changed = new Promise<void>((resolve) => {
+      unsubscribe = LOADERS.subscribe(() => {
+        if (LOADERS.get(id) !== loader) resolve();
+      });
+    });
+    const started = startLoad(id);
+    try {
+      await Promise.race([started, changed]);
+    } catch (err) {
+      if (LOADERS.get(id) === loader && loader.started === started) throw err;
+    } finally {
+      unsubscribe();
+    }
+    if (LOADERS.get(id) === loader && loader.started === started && !kindReady(id, loader)) {
+      throw new Error(`weasel: the loader for paint kind "${id}" did not register it.`);
+    }
+  }
 }
 
 /** Is `id` registered, or declared with a loader? */
@@ -262,20 +285,16 @@ export function isPaintKindKnown(id: string): boolean {
  * as loaded. Rejects when a load fails, or for a kind that is neither
  * registered nor loadable.
  */
-export function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
-  const ids = kinds ?? LOADERS.entries().map((e) => e.key);
-  const pending: string[] = [];
+export async function warmPaintKinds(kinds?: readonly string[]): Promise<void> {
+  const ids = [...new Set(kinds ?? LOADERS.entries().map((e) => e.key))];
   for (const id of ids) {
-    const loader = LOADERS.get(id);
-    if (loader ? loader.has(id) : KINDS.has(id)) continue;
-    if (!loader) {
-      return Promise.reject(new Error(
-        `weasel warmPaintKinds: "${id}" is neither registered nor loadable.`,
-      ));
+    if (!kindReady(id) && !LOADERS.has(id)) {
+      throw new Error(`weasel warmPaintKinds: "${id}" is neither registered nor loadable.`);
     }
-    pending.push(id);
   }
-  return Promise.all(pending.map(startLoad)).then(() => undefined);
+  while (!ids.every((id) => kindReady(id))) {
+    await Promise.all(ids.map(waitForKind));
+  }
 }
 
 /** @internal Test helper — do not call from product code. */

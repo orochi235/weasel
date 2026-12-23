@@ -166,3 +166,47 @@ describe('registerPaintDrawKindLoader, edge cases', () => {
       .not.toThrow();
   });
 });
+
+it('warms the replacement of a loader that never settles', async () => {
+  registerPaintDrawKindLoader('slow', never, { fallback: true });
+  const warming = warmPaintKinds(['slow']);
+  const kind = { id: 'slow' };
+  registerPaintDrawKindLoader('slow', async () => kind);
+  await warming;
+  expect(getPaintDrawKind('slow')).toBe(kind);
+}, 500);
+
+it('rejects when another loader synchronously removes a kind before it starts', async () => {
+  const off = registerPaintDrawKindLoader('gone', never);
+  registerPaintDrawKindLoader('first', async () => {
+    off();
+    return { id: 'first' };
+  });
+  await expect(warmPaintKinds(['first', 'gone'])).rejects.toThrow('lost its loader');
+});
+
+it('warms a replacement installed while registering a loaded kind', async () => {
+  const replacement = { id: 'swap' };
+  registerPaintDrawKindLoader('swap', async () => ({ id: 'swap' }), {
+    fallback: true,
+    register(entry) {
+      const drop = registerPaintDrawKind(entry);
+      registerPaintDrawKindLoader('swap', async () => replacement);
+      return drop;
+    },
+  });
+  await warmPaintKinds(['swap']);
+  expect(getPaintDrawKind('swap')).toBe(replacement);
+});
+
+it('rechecks a temporary registration that disappears while another kind loads', async () => {
+  const kind = { id: 'temporary' };
+  registerPaintDrawKindLoader(kind.id, async () => kind);
+  const off = registerPaintDrawKind({ id: kind.id });
+  registerPaintDrawKindLoader('other', async () => {
+    off();
+    return { id: 'other' };
+  });
+  await warmPaintKinds([kind.id, 'other']);
+  expect(getPaintDrawKind(kind.id)).toBe(kind);
+});
