@@ -235,7 +235,12 @@ describe('neighbors tied within rounding', () => {
   });
 
   it('counts the box\'s own gap to each', () => {
-    expect(equalGaps(a, 'x', 'both', 30, [b, c], []).map((g) => g.at)).toEqual([20, 80]);
+    const targets = [b, c, bx(0, 100, 300, 10), bx(130, 50, 300, 10)];
+    expect(equalGaps(a, 'x', 'both', 30, targets, measureGapSpans(targets, 'x')).map((g) => g.at)).toEqual([20, 80, 305]);
+  });
+
+  it('does not count them as equal spacing with nothing else that size', () => {
+    expect(equalGaps(a, 'x', 'both', 30, [b, c], [])).toEqual([]);
   });
 });
 

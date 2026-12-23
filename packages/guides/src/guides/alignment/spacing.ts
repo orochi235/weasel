@@ -224,17 +224,18 @@ export function equalGaps(
   measured: readonly MeasuredGap[],
 ): SpacingGap[] {
   const own = (side: Side) => neighborGaps(b, axis, side, targets).map((m) => m.gap).filter((g) => isSize(g, size));
-  const gaps = { before: own('before'), after: own('after') };
-  // Equal to nothing the moved side has, the other gaps would mark a spacing the gesture did not make.
-  if (sidesOf(edge).every((side) => gaps[side].length === 0)) return [];
-  // A box sitting exactly on a target has that target's gaps as its own: one gap, not two.
-  const all = distinctGaps(
-    [...referenceGaps(b, measured).filter((g) => isSize(g, size)), ...gaps.before, ...gaps.after]
-      .sort((g, h) => g.min - h.min || g.at - h.at),
-    (g) => g,
-  );
-  // Copies: the reference gaps are the measured ones themselves, kept from one match to the next.
-  return all.length < 2 ? [] : all.map((g) => ({ ...g }));
+  const before = own('before');
+  const after = own('after');
+  const refs = referenceGaps(b, measured).filter((g) => isSize(g, size));
+  // A box sitting exactly on a target has that target's gaps as its own, and one beside two targets tied for nearest
+  // has a gap to each: neither spaces it equally with anything.
+  const matched = (side: Side): boolean => {
+    const [mine, rest] = side === 'before' ? [before, after] : [after, before];
+    return mine.length > 0 && [...refs, ...rest].some((g) => !mine.some((m) => sameGap(m, g)));
+  };
+  if (!sidesOf(edge).some(matched)) return [];
+  // Copies: `refs` are the measured gaps themselves, kept from one match to the next.
+  return distinctGaps([...refs, ...before, ...after].sort((g, h) => g.min - h.min || g.at - h.at), (g) => g).map((g) => ({ ...g }));
 }
 
 /** The measured gaps a box at `bounds` can reproduce: all but those it
