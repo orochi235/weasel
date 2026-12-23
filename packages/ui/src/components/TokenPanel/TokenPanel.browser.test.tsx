@@ -45,6 +45,19 @@ test('a long scale name ellipsizes before the reset rather than running under it
   expect(textEnd).toBeLessThanOrEqual(scale.getByRole('button', { name: `Reset ${group}` }).getBoundingClientRect().left + 0.5);
 });
 
+test('a scale draws its thumbs as dots centered on the track', () => {
+  renderWithIcons(
+    <TokenPanel tokens={[8, 16, 32].map((n) => ({ name: `--s-${n}`, type: 'dimension', group: 's', value: `${n}px` }))} onChange={() => {}} />,
+  );
+  const thumb = screen.getByRole('slider', { name: '--s-16' });
+  const box = thumb.getBoundingClientRect();
+  const track = thumb.closest('[data-slider-track]')!.getBoundingClientRect();
+  const size = parseFloat(getComputedStyle(thumb).getPropertyValue('--wzl-slider-thumb-size'));
+  expect([box.width, box.height]).toEqual([size, size]);
+  expect(getComputedStyle(thumb).borderRadius).toBe('50%');
+  expect(box.top + box.height / 2).toBeCloseTo(track.top + track.height / 2, 1);
+});
+
 test('a token overridden to an empty value draws its name as overridden', () => {
   renderWithIcons(
     <TokenPanel

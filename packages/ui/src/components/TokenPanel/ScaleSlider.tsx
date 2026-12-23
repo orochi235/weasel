@@ -7,8 +7,8 @@ import { NUMBER_FORMAT, type OnTokenChange, type TokenEntry, type TokenScale } f
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import { type StepThumb, useScaleEdits } from './useScaleEdits';
 
-/** A plain thumb: the token's name labels it for a screen reader, and its readout shows the step. */
-const BARE = { render: () => null };
+/** A plain dot: the token's name labels it for a screen reader, and its readout shows the step. */
+const BARE = { render: () => null, box: 'dot' } as const;
 
 /**
  * A scale's steps as thumbs on one track. The track is logarithmic: a scale grows by ratios, so equal ratios
@@ -66,7 +66,7 @@ export function ScaleSlider({
         min={min}
         max={max}
         keyStep={edits.keyStep}
-        thumbShape="dot" trackHeight="var(--wzl-slider-track-h)" thumbSize="var(--wzl-slider-thumb-size)"
+        trackHeight="var(--wzl-slider-track-h)" thumbSize="var(--wzl-slider-thumb-size)"
         readoutPlacement="below-thumb"
         renderReadout={(_, i) => (
           <span className={own.readout} data-overridden={tokens[i]?.overridden ? '' : undefined}>

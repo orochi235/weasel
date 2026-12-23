@@ -5,6 +5,7 @@ export type {
   SliderRegionCtx,
   SliderStop,
   Thumb,
+  ThumbBox,
   ThumbShape,
   ThumbRenderCtx,
   BoundsCtx,

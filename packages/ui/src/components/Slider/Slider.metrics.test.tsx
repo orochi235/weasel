@@ -34,4 +34,14 @@ describe('Slider metrics', () => {
     expect(notched).toContain(s.notched);
     expect(notched).not.toContain(s.dot);
   });
+
+  it('draws a custom render in the box it names, a tab where it names none', () => {
+    const custom = (box?: 'dot') => rootOf(render(<Slider {...base} thumbShape={{ render: () => 'x', box }} />).container);
+    const [dot, tab] = [custom('dot'), custom()];
+    expect(dot.className.split(' ')).toContain(s.dotThumbs);
+    expect(dot.querySelector('[role="slider"]')!.className.split(' ')).toContain(s.dot);
+    expect(dot.querySelector('[role="slider"]')).toHaveTextContent('x');
+    expect(tab.className.split(' ')).not.toContain(s.dotThumbs);
+    expect(tab.querySelector('[role="slider"]')!.className.split(' ')).not.toContain(s.dot);
+  });
 });
