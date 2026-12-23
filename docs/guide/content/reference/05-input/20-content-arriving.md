@@ -96,13 +96,17 @@ type IngestItem =
 
 An item is fully owned: string contents are read before dispatch, so it is safe past the DOM event.
 
+While a drag hovers, a drop event's items are `PendingIngestItem`s (`{ pending: 'file' | 'string', mime }`) with
+nothing to read. So a `DropEvent`'s `items`, the `carried` items `Action.enabled` is asked with, and the `items` an
+`Action.preview` gets are `DropItem`s, `IngestItem | PendingIngestItem`. An action's `run` always gets `IngestItem`s.
+
 | Name | Signature | Rule |
 |---|---|---|
 | `itemsFromDataTransfer(dt)` | `(DataTransfer) => Promise<IngestItem[]>` | A drop's items. Call it synchronously inside the `drop` handler: it starts every `getAsString` at once. Files come first, in source order, then strings. Reads `dt.files` when `items` lists no file. |
 | `itemsFromClipboardData(cd)` | `(DataTransfer) => IngestItem[]` | A paste's items, synchronously: files, then string flavors in `INGEST_STRING_MIMES` order, then admitted ones in admission order. A listed flavor is kept even when its text is empty. |
 | `itemsFromFiles(files)` | `(File[]) => IngestItem[]` | `File`s as items, with MIMEs normalized as above. |
-| `itemTypesFromDataTransfer(dt)` | `(DataTransfer) => readonly IngestItem[]` | A drag still in flight: one item per flavor with a kind and a MIME and no `file` or `text`. Never read contents off these. |
-| `pendingKindOf(item)` | `(IngestItem) => 'file' | 'string' | undefined` | Which kind a pending item is; `undefined` for a materialized one, which has `kind`. |
+| `itemTypesFromDataTransfer(dt)` | `(DataTransfer) => readonly PendingIngestItem[]` | A drag still in flight: one item per flavor, with `pending` (`'file'` or `'string'`) and a MIME and no `file` or `text`. |
+| `pendingKindOf(item)` | `(DropItem) => 'file' | 'string' | undefined` | Which kind a pending item is; `undefined` for a materialized one, which has `kind`. |
 | `INGEST_STRING_MIMES` | `ReadonlySet<string>` | `text/plain`, `text/html`, `text/uri-list`: the string flavors always kept. |
 | `admitIngestMime(mime)` | `(string) => () => void` | Keep string flavors of `mime` too, until the returned release runs. Counted: the flavor stays while any admission is unreleased. |
 

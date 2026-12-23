@@ -344,13 +344,26 @@ export interface MultiTouchTapEvent extends EventModifiers {
  * no runtime DOM dependency.
  */
 export type IngestItem =
-  | { kind: 'file'; mime: string; file: File }
-  | { kind: 'string'; mime: string; text: string };
+  | { kind: 'file'; mime: string; file: File; pending?: undefined }
+  | { kind: 'string'; mime: string; text: string; pending?: undefined };
+
+/** What a drag still in flight says of one item: whether it is a file or a
+ *  string, and its MIME. No `file` or `text` until the drop. */
+export interface PendingIngestItem {
+  readonly pending: 'file' | 'string';
+  readonly mime: string;
+  readonly kind?: undefined;
+}
+
+/** One item of a drop: read, or still pending while the drag hovers. `kind` is set only on a read one,
+ *  and `pending` only on a pending one. */
+export type DropItem = IngestItem | PendingIngestItem;
 
 /** External content dropped onto the canvas (OS drag-and-drop). */
 export interface DropEvent extends EventModifiers {
   kind: 'drop';
-  items: readonly IngestItem[];
+  /** Pending while a hovering drag asks what its drop would do; read by the time a drop runs its action. */
+  items: readonly DropItem[];
   /** World-space drop point (post view transform). */
   x?: number;
   y?: number;

@@ -5,7 +5,7 @@
  * it, at a size that reads the same at every zoom.
  */
 import { rectPath, type Rect } from '@weasel-js/geom';
-import { pendingKindOf, type ActionDeps, type IngestItem } from '@weasel-js/routing';
+import type { ActionDeps, DropItem, PreviewParamsOf } from '@weasel-js/routing';
 import { couldClaim, type ContentHandlerEntry, type IngestCtx } from '@weasel-js/core';
 import { arrivalBounds } from '@weasel-js/core';
 import type { IngestParams } from '@weasel-js/core';
@@ -22,12 +22,12 @@ const GHOST_FRACTION = 1 / 6;
  * file the drag carries.
  */
 export function ghostBounds(
-  items: readonly IngestItem[],
+  items: readonly DropItem[],
   at: Pick<IngestCtx, 'point' | 'viewportWorldRect' | 'worldPerPx'>,
   handlers?: readonly ContentHandlerEntry[],
 ): Rect[] {
   const claimable = items.filter((item) => couldClaim([item], handlers));
-  const kindOf = (item: IngestItem) => pendingKindOf(item) ?? item.kind;
+  const kindOf = (item: DropItem) => item.pending ?? item.kind;
   const files = claimable.filter((item) => kindOf(item) === 'file');
   const hasString = claimable.some((item) => kindOf(item) === 'string');
   const view = at.viewportWorldRect();
@@ -45,7 +45,7 @@ export function ghostBounds(
  */
 export function previewIngest(
   deps: ActionDeps,
-  params: Readonly<Partial<IngestParams>> | undefined,
+  params: Readonly<PreviewParamsOf<Partial<IngestParams>>> | undefined,
   handlers?: readonly ContentHandlerEntry[],
 ): (() => void) | undefined {
   const items = params?.items;

@@ -73,6 +73,8 @@ export type {
   BodyClassification,
   DoubleClickBody,
   IngestItem,
+  PendingIngestItem,
+  DropItem,
   KeyEvent,
   KeyHeldEvent,
   WheelEvent,

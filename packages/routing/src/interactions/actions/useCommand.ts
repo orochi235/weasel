@@ -7,7 +7,7 @@ import type { ActionUnavailable } from './action';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
 import type { ActionParamsOf } from './actionIds';
-import { defineAction, type ActionOf, type ActionSettingsOf, type ActionVariantOf } from './defineAction';
+import { defineAction, type ActionOf, type ActionSettingsOf, type ActionVariantOf, type PreviewParamsOf } from './defineAction';
 import { useAction } from './ActionsProvider';
 
 /** What a command offers besides its id, label and callback, its params typed `P`: its id's `ActionParamSchema`
@@ -20,7 +20,7 @@ export interface CommandOptions<P = Record<string, unknown>> {
   active?: (params?: Readonly<Partial<P>>) => boolean;
   /** Show what running it with `params` would do, and change nothing; returns what takes that down. Read each
    *  time it is asked. See `Action.preview`. */
-  preview?: (params?: Readonly<Partial<P>>) => (() => void) | void;
+  preview?: (params?: Readonly<PreviewParamsOf<Partial<P>>>) => (() => void) | void;
   /** A form of the settings it changes: `read` gives the values now, and each change runs it with the params
    *  the change makes. `read` and `params` are read each time they are asked. See `Action.settings`. */
   settings?: CommandSettings<P>;

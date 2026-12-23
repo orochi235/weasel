@@ -151,7 +151,7 @@ export type {
   ActionParamsOf, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
 } from './interactions/actions/actionIds';
 export { defineAction } from './interactions/actions/defineAction';
-export type { ActionOf, ActionSettingsOf, ActionVariantOf } from './interactions/actions/defineAction';
+export type { ActionOf, ActionSettingsOf, ActionVariantOf, PreviewParamsOf } from './interactions/actions/defineAction';
 export { checkActive, checkEnabled } from './interactions/actions/actionEnabled';
 export type { ActionEnabledResult } from './interactions/actions/actionEnabled';
 export { createActionDeps } from './interactions/actions/buildDeps';
@@ -273,9 +273,9 @@ export { scratchKey, getScratch, setScratch, deleteScratch } from './interaction
 export type { ScratchKey, ScratchStore } from './interactions/scratchKey';
 export {
   INGEST_STRING_MIMES, admitIngestMime, itemsFromFiles, itemsFromDataTransfer, itemTypesFromDataTransfer, itemsFromClipboardData,
-  pendingKindOf, type PendingIngestItem,
+  pendingKindOf,
 } from './ingestion/ingestItems';
-export type { IngestItem } from '@weasel-js/gestures';
+export type { DropItem, IngestItem, PendingIngestItem } from '@weasel-js/gestures';
 export {
   canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
   type ShownScroller,

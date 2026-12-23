@@ -92,7 +92,7 @@ DOM event. `@weasel-js/routing` builds them:
 | `itemsFromDataTransfer(dt)` | A drop's items, as a `Promise`. Call it during the `drop` event; it starts every string read at once. Files first in source order, then strings. |
 | `itemsFromClipboardData(cd)` | A paste's items, synchronously. A flavor the clipboard lists is kept even when its text is empty. |
 | `itemsFromFiles(files)` | `File`s from a picker. |
-| `itemTypesFromDataTransfer(dt)` | What a drag still in flight carries, kind and MIME only (`PendingIngestItem`), typed as `IngestItem` so a spec can be asked about it. Never read `file` or `text` off one. A file whose type the browser withholds is `UNKNOWN_MIME`. |
+| `itemTypesFromDataTransfer(dt)` | What a drag still in flight carries, kind and MIME only (`PendingIngestItem`). A drop event's `items` are `DropItem`s, `IngestItem \| PendingIngestItem`, so a spec can be asked about either: check `kind` or `pending` before reading `file` or `text`. A withheld file the browser does not name is `UNKNOWN_MIME`. |
 | `pendingKindOf(item)` | `'file'` or `'string'` for a pending item; `undefined` for a read one. |
 | `admitIngestMime(mime)` | Keep string flavors of `mime` beside `INGEST_STRING_MIMES` (`text/plain`, `text/html`, `text/uri-list`). Returns a release; counted, so the flavor stays while any admission is unreleased. |
 

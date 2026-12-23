@@ -1,5 +1,5 @@
 /** What the dispatcher reads straight off an input event. */
-import type { BodyKind, BodyTarget, IngestItem } from '@weasel-js/gestures';
+import type { BodyKind, BodyTarget, DropItem, IngestItem } from '@weasel-js/gestures';
 import type { Action, Carried } from '../actions/action';
 import type { GestureBinding } from '../actions/binding';
 import { platformRoleKeys, resolveRoles, roleKeysOf } from '../actions/modifierRoles';
@@ -114,25 +114,45 @@ export function immediateParams(
   event: InputEvent,
   resolved: Record<string, unknown> | undefined,
 ): ImmediateParams & Record<string, unknown> {
-  return { ...carried(event), mods: modifierStateOf(event), ...resolved };
+  return { ...carried(event), ...readItems(event), mods: modifierStateOf(event), ...resolved };
 }
 
+/** What an immediate action's params are built for: the action, its binding and the routed view. */
+type ParamsFor = { action: Action; binding: GestureBinding; viewId: string | null | undefined; apple: boolean };
+
 /**
- * Everything an immediate `action` bound by `binding` runs with for `event`, as its drop preview is shown
- * with too: {@link immediateParams}, the routed view's id, and the roles the action's modifiers hold.
+ * Everything an immediate `action` bound by `binding` runs with for `event`:
+ * {@link immediateParams}, the routed view's id, and the roles the action's modifiers hold.
  */
 export function immediateRunParams(
-  event: InputEvent,
-  resolved: Record<string, unknown> | undefined,
-  run: { action: Action; binding: GestureBinding; viewId: string | null | undefined; apple: boolean },
+  event: InputEvent, resolved: Record<string, unknown> | undefined, run: ParamsFor,
 ): ImmediateParams & Record<string, unknown> {
+  return { ...carried(event), ...readItems(event), ...around(event, run), ...resolved };
+}
+
+/** What a drop's preview is shown with: what {@link immediateRunParams} gives the run, but for items still pending. */
+export function previewParams(
+  event: InputEvent, resolved: Record<string, unknown> | undefined, run: ParamsFor,
+): Omit<ImmediateParams, 'items'> & { items?: readonly DropItem[] } & Record<string, unknown> {
+  return { ...carried(event), ...(event.kind === 'drop' ? { items: event.items } : readItems(event)), ...around(event, run), ...resolved };
+}
+
+const isRead = (item: DropItem): item is IngestItem => item.pending === undefined;
+
+/** The items a drop or a paste brings that have contents, which are all a run gets. */
+function readItems(event: InputEvent): Pick<ImmediateParams, 'items'> {
+  if (event.kind !== 'drop' && event.kind !== 'paste') return {};
+  const items: readonly DropItem[] = event.items;
+  return { items: items.every(isRead) ? items : items.filter(isRead) };
+}
+
+function around(event: InputEvent, run: ParamsFor): ImmediateParams {
   const mods = modifierStateOf(event);
   const keys = roleKeysOf(run.action.modifierRoles, run.binding.opts?.roles);
   return {
-    ...carried(event), mods,
+    mods,
     ...(run.viewId !== undefined ? { viewId: run.viewId } : {}),
     ...(keys ? { roles: resolveRoles(platformRoleKeys(keys, run.apple), mods, false) } : {}),
-    ...resolved,
   };
 }
 
@@ -152,6 +172,7 @@ function under(event: Landed | Extract<InputEvent, { kind: 'wheel' | 'pinch' }>)
   return { affordance: event.affordance, bodyTarget: event.bodyTarget, bodyKind: event.bodyKind };
 }
 
+/** What `event` carries but its items. */
 function carried(event: InputEvent): ImmediateParams {
   switch (event.kind) {
     case 'wheel':
@@ -187,9 +208,9 @@ function carried(event: InputEvent): ImmediateParams {
     case 'carry':
       return { ...landed(event), carry: { type: event.type, value: event.value } };
     case 'drop':
-      return { items: event.items, via: event.kind, ...at(event), clientX: event.clientX, clientY: event.clientY };
+      return { via: event.kind, ...at(event), clientX: event.clientX, clientY: event.clientY };
     case 'paste':
-      return { items: event.items, via: event.kind, ...at(event) };
+      return { via: event.kind, ...at(event) };
     case 'key':
       return event.repeat ? { repeat: true } : {};
     default:

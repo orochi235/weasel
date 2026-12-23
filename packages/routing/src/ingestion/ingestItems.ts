@@ -17,10 +17,10 @@
  * `INGEST_STRING_MIMES` order: text/plain, text/html, text/uri-list, then
  * the admitted ones in the order they were first admitted.
  */
-import { mimeEssence, UNKNOWN_MIME, type IngestItem } from '@weasel-js/gestures';
+import { mimeEssence, UNKNOWN_MIME, type DropItem, type IngestItem, type PendingIngestItem } from '@weasel-js/gestures';
 import { createHolds } from '@weasel-js/registry';
 
-export type { IngestItem };
+export type { DropItem, IngestItem, PendingIngestItem };
 
 /** The string flavors the kit always keeps. Any other is dropped at
  *  materialization unless {@link admitIngestMime} has admitted it. */
@@ -66,7 +66,7 @@ function readableFiles(dt: DataTransfer): File[] {
 }
 
 /** Capture the readable files and string flavors while the drop event is live. */
-export function captureDrop(dt: DataTransfer): { items: readonly IngestItem[]; read: () => Promise<IngestItem[]> } {
+export function captureDrop(dt: DataTransfer): { items: readonly DropItem[]; read: () => Promise<IngestItem[]> } {
   const strings: { mime: string; item: DataTransferItem }[] = [];
   for (const item of Array.from(dt.items ?? [])) {
     if (item.kind !== 'string') continue;
@@ -77,7 +77,7 @@ export function captureDrop(dt: DataTransfer): { items: readonly IngestItem[]; r
   const ready = itemsFromFiles(readableFiles(dt));
   const pending = strings.map(({ mime }): PendingIngestItem => ({ pending: 'string', mime }));
   return {
-    items: [...ready, ...pending as unknown as IngestItem[]],
+    items: [...ready, ...pending],
     read: () => {
       const reads = strings.map(({ mime, item }) => new Promise<IngestItem>((resolve) => {
         item.getAsString((text) => { resolve({ kind: 'string', mime, text }); });
@@ -92,13 +92,6 @@ export function itemsFromDataTransfer(dt: DataTransfer): Promise<IngestItem[]> {
   return captureDrop(dt).read();
 }
 
-/** What a drag still in flight says of one item: whether it is a file or a
- *  string, and its MIME. No `file` or `text` until the drop. */
-export interface PendingIngestItem {
-  readonly pending: 'file' | 'string';
-  readonly mime: string;
-}
-
 /** A withheld file's MIME as the browser names it, or `''` for one it does not name yet. */
 function namedMime(type: string): string {
   const mime = mimeEssence(type);
@@ -107,15 +100,14 @@ function namedMime(type: string): string {
 
 /**
  * What a drag still in flight says it carries: one item per flavor, kind and
- * MIME only. A browser withholds contents until the drop, so nothing may read
- * `file` or `text` off these; they exist to ask which bindings would match and
- * to preview what the drop would make. Each is typed `IngestItem` so a drop
- * spec can be asked about it; {@link pendingKindOf} tells them apart.
+ * MIME only. A browser withholds contents until the drop, so these have none;
+ * they exist to ask which bindings would match and to preview what the drop
+ * would make.
  * A file the drag withholds and does not name (Firefox reports
  * `application/x-moz-file`, others only a `Files` type) is `UNKNOWN_MIME`. A
  * readable file has the MIME {@link itemsFromFiles} gives it, `application/octet-stream` when it has no type.
  */
-export function itemTypesFromDataTransfer(dt: DataTransfer): readonly IngestItem[] {
+export function itemTypesFromDataTransfer(dt: DataTransfer): readonly PendingIngestItem[] {
   const pending: PendingIngestItem[] = [];
   const file = (mime: string) => { pending.push({ pending: 'file', mime }); };
   const readable = itemsFromFiles(readableFiles(dt));
@@ -130,13 +122,13 @@ export function itemTypesFromDataTransfer(dt: DataTransfer): readonly IngestItem
   }
   for (const { mime } of readable) file(mime);
   if (!pending.some((p) => p.pending === 'file') && Array.from(dt.types ?? []).includes('Files')) file(UNKNOWN_MIME);
-  return pending as unknown as IngestItem[];
+  return pending;
 }
 
 /** Whether an item from {@link itemTypesFromDataTransfer} is a file or a
  *  string; undefined for a materialized item, which has its `kind`. */
-export function pendingKindOf(item: IngestItem): PendingIngestItem['pending'] | undefined {
-  return (item as unknown as Partial<PendingIngestItem>).pending;
+export function pendingKindOf(item: DropItem): PendingIngestItem['pending'] | undefined {
+  return item.pending;
 }
 
 /** Each string flavor `cd` offers, by its normalized MIME, as the type it offers it under; the first offered wins.

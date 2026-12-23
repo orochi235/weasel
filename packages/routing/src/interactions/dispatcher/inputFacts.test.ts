@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { immediateParams, immediateRunParams } from './inputFacts';
+import type { InputEvent } from './matcher';
+import { immediateParams, immediateRunParams, previewParams } from './inputFacts';
 
 it('gives a contextmenu its client point and body kind', () => {
   const p = immediateParams({
@@ -77,4 +78,15 @@ it.each(['click', 'doubleclick'] as const)('gives a %s the point its press lande
     shiftKey: false, altKey: false, metaKey: false, ctrlKey: false,
   } as never, undefined);
   expect(p).toMatchObject({ world: { x: 3, y: 4 }, press: { x: 1, y: 2 } });
+});
+
+it('previews a drop with its pending items, and runs one with only those that were read', () => {
+  const read = { kind: 'string' as const, mime: 'text/plain', text: 'x' };
+  const pending = { pending: 'file' as const, mime: 'image/png' };
+  const drop: InputEvent = { kind: 'drop', items: [pending, read], shiftKey: false, altKey: false, metaKey: false, ctrlKey: false };
+  const on = {
+    action: { id: 'take', label: 'Take' }, binding: { spec: { kind: 'drop' as const }, actionId: 'take' }, viewId: null, apple: false,
+  };
+  expect(previewParams(drop, undefined, on).items).toEqual([pending, read]);
+  expect(immediateRunParams(drop, undefined, on).items).toEqual([read]);
 });

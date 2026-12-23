@@ -12,13 +12,13 @@ import type { ActionSettings } from './actionSettings';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import type { BindingSource } from './binding';
 import type { DepName } from '../../index';
-import type { IngestItem } from '@weasel-js/gestures';
+import type { DropItem } from '@weasel-js/gestures';
 import type { Grade } from '@weasel-js/registry';
 
 /** What content being routed brings to `Action.enabled`: a drop's or a
- *  paste's items, or a carry's payload with no items. */
+ *  paste's items, pending while a drag hovers, or a carry's payload with no items. */
 export interface Carried {
-  items: readonly IngestItem[];
+  items: readonly DropItem[];
   carry?: { type: string; value: unknown };
 }
 
@@ -208,7 +208,8 @@ export interface ActionDispatch extends BindingSource {
    * while its button is hovered or focused, through
    * `ActionsRegistry.preview`, and calls what this returns when that ends.
    * Asked only while `enabled` says yes, with the deps and params `run`
-   * would get. Omitted = the action has nothing to show.
+   * would get, but that a hovering drag's `items` are pending (`PendingIngestItem`).
+   * Omitted = the action has nothing to show.
    */
   preview?: (deps: ActionDeps, params?: Record<string, unknown>) => (() => void) | void;
   /**
