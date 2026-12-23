@@ -210,6 +210,7 @@ export class CustomPrograms {
    *  context's program; and a compile that failed before the loss is tried
    *  again, as the loss may be why it failed. */
   restore(): void {
+    this.invalidate();
     for (const id of [...this.pending.keys()]) this.discardPending(id);
     this.declined.clear();
     for (const id of [...this.registry.keys()]) {
