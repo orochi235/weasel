@@ -1,6 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
-import { _journalAccessInternal, createHistory, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
+import { closeScope, openScope } from './writeLog';
+import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
 
 const RESUMERS = new WeakMap<Journal, () => void>();
 /** A journal opened inside another, to the one it was opened in. */
@@ -13,18 +14,23 @@ export function _refuseWhileActiveInternal(active: Journal | null, except?: Jour
   }
 }
 
-/** What each journal is made of: the history it was opened on, the one holding its own entries, a
- *  subscription hearing every edit made in it or in a journal opened inside it, and one hearing it close. */
-const PARTS = new WeakMap<Journal, {
-  owner: History; inner: History; edits: (listener: () => void) => () => void; closed: (listener: () => void) => () => void;
-}>();
+interface Parts {
+  /** The history it was opened on. */
+  owner: History;
+  /** The history holding its own entries. */
+  inner: History;
+  /** The journals opened inside it and not yet closed, in the order they were opened. */
+  children: Set<Journal>;
+  /** Close it as canceled, along with its entries, and answer what tells its listeners. */
+  end(): () => void;
+}
 
-/** Hear `inner`'s steps and the edits made in the journals opened in it, which `inside` subscribes to. */
-function editsOf(inner: History, inside: (listener: () => void) => () => void) {
-  return (listener: () => void) => {
-    const offOwn = inner.observe(listener), offInside = inside(listener);
-    return () => { offOwn(); offInside(); };
-  };
+const PARTS = new WeakMap<Journal, Parts>();
+
+/** `j`, then every journal still open inside it, each after the one it was opened in. */
+function openWithin(j: Journal): Parts[] {
+  const parts = PARTS.get(j)!;
+  return [parts, ...[...parts.children].flatMap(openWithin)];
 }
 
 /** The journal open inside `j` now, which applies and undoes in its place, or null. Not part of the public API. */
@@ -125,66 +131,46 @@ export interface Journal {
    *  when that one carries the key and its run is still open, keeping that entry's label. Throws while a
    *  journal opened inside this one is still active or suspended. */
   commit(label?: string): void;
-  /** Cancels every journal still open inside this one, suspended ones included, the one that
-   *  edited last first, each after undoing this journal's own edits made since. */
+  /** Takes back every edit made in this journal or in one opened inside it since it opened, newest first, and closes
+   *  it along with the journals still open inside it, suspended ones included. When an op throws, the edits taken back
+   *  are made again and every one of those journals stays open as it was. */
   cancel(): void;
   /** Throws while a journal opened inside this one is active. */
   suspend(): void;
   isActive(): boolean;
 }
 
-/** The journals opened inside one, each dropped as it closes. `depth` reads the enclosing
- *  journal's undo depth, noted at each child's latest edit, its own journals' edits included;
- *  `steps` hears the enclosing journal's own steps. */
-export function createChildren(depth: () => number = () => 0, steps?: History['observe']) {
-  const children: Journal[] = [];
-  const edited = createEmitter();
-  /** When each child last changed the adapter, counted in opens and edits, and the depth to return to before
-   *  cancelling it: the depth then, lowered below each entry the enclosing journal has pushed or changed since. */
-  const lastEdit = new Map<Journal, { at: number; depth: number }>();
-  let edits = 0;
-  const touched = (child: Journal) => lastEdit.set(child, { at: ++edits, depth: depth() });
-  steps?.((step) => {
-    if (step.kind !== 'push' && step.kind !== 'coalesce') return;
-    const below = depth() - 1;
-    for (const noted of lastEdit.values()) noted.depth = Math.min(noted.depth, below);
-  });
-  const openChildren = (): Journal[] => children.slice();
+/** A journal's methods over its own entries, which `inner` holds: those that change them ask `requireActive` first. */
+function entryMethods(inner: History, requireActive: () => void): Pick<
+  Journal, 'applyOps' | 'recordEntry' | 'undo' | 'redo' | 'dropRedo' | 'canUndo' | 'canRedo' | 'entries' | 'seal' | 'observe'
+> {
   return {
-    adopt(child: Journal): void {
-      children.push(child);
-      touched(child);
-      const unobserve = (PARTS.get(child)?.edits ?? child.observe)(() => {
-        touched(child);
-        edited.emit();
-      });
-      const onClosed = PARTS.get(child)?.closed ?? ((l: () => void) => child.subscribe(() => { if (!RESUMERS.has(child)) l(); }));
-      const unclosed = onClosed(() => {
-        unobserve();
-        unclosed();
-        children.splice(children.indexOf(child), 1);
-        lastEdit.delete(child);
-      });
+    applyOps(ops, label) {
+      requireActive();
+      inner.applyOps(ops, label);
     },
-    openChildren,
-    /** Hear each edit made in a child, or in a journal opened inside one. */
-    edits: edited.subscribe,
-    /** The open ones, latest edit first, each with the enclosing journal's depth at that edit. Edits
-     *  interleaved between suspended siblings cannot be unwound exactly in any order. */
-    latestFirst: (): { child: Journal; depth: number }[] => openChildren()
-      .map((child) => ({ child, ...lastEdit.get(child)! }))
-      .sort((x, y) => y.at - x.at),
+    recordEntry(ops, label, options) {
+      requireActive();
+      inner.recordEntry(ops, label, options);
+    },
+    undo() {
+      requireActive();
+      inner.undo();
+    },
+    redo() {
+      requireActive();
+      inner.redo();
+    },
+    dropRedo() {
+      requireActive();
+      inner.dropRedo();
+    },
+    canUndo: () => inner.canUndo(),
+    canRedo: () => inner.canRedo(),
+    entries: () => inner.entries(),
+    seal: () => inner.seal(),
+    observe: (listener) => inner.observe(listener),
   };
-}
-
-/** Cancel each journal open inside one whose own entries `inner` holds, after returning `inner` to the depth
- *  noted for it. */
-function cancelInside(inner: History, open: { child: Journal; depth: number }[]): void {
-  for (const { child, depth } of open) {
-    _journalAccessInternal(inner).returnTo(depth);
-    if (!child.isActive()) RESUMERS.get(child)!();
-    child.cancel();
-  }
 }
 
 /** Internal factory used by `createHistory`'s `beginJournal` method.
@@ -198,10 +184,11 @@ export function createJournalInternal(
   onState?: (state: 'active' | 'suspended' | 'closed') => void,
   inherited: Pick<CreateHistoryOptions, 'coalesceWindowMs' | 'now' | 'debug' | 'selection'> = {},
 ): Journal {
-  const inner = createHistory(adapter, {
+  const writes = openScope(_journalAccessInternal(parent).writes);
+  const inner = _createHistoryInternal(adapter, {
     ...inherited,
     ...(opts.coalesceWindowMs !== undefined ? { coalesceWindowMs: opts.coalesceWindowMs } : {}),
-  });
+  }, writes);
   const selection = inherited.selection;
   let version = 0;
   const changed = createEmitter();
@@ -218,80 +205,56 @@ export function createJournalInternal(
   type State = 'active' | 'suspended' | 'closed';
   let state: State = 'active';
   const targetId = opts.targetId;
-  const { adopt, openChildren, latestFirst, edits } = createChildren(() => inner.undoDepth(), inner.observe);
-
-  const closed = createEmitter();
-  const close = () => { state = 'closed'; RESUMERS.delete(journal); closed.emit(); onState?.('closed'); };
+  const children = new Set<Journal>();
+  const close = () => {
+    state = 'closed';
+    RESUMERS.delete(journal);
+    const enclosing = ENCLOSING.get(journal);
+    if (enclosing) PARTS.get(enclosing)?.children.delete(journal);
+    onState?.('closed');
+  };
+  const requireActive = () => { if (state !== 'active') throw new Error('Journal is not active'); };
   const journal: Journal = {
     targetId,
     forkedAtEntryId,
 
-    applyOps(ops: Op[], label: string): void {
-      if (state !== 'active') throw new Error('Journal is not active');
-      inner.applyOps(ops, label);
-    },
-    recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
-      if (state === 'active') inner.recordEntry(ops, label, options);
-      else throw new Error('Journal is not active');
-    },
-    undo(): void {
-      if (state !== 'active') throw new Error('Journal is not active');
-      inner.undo();
-    },
-    redo(): void {
-      if (state !== 'active') throw new Error('Journal is not active');
-      inner.redo();
-    },
-    dropRedo(): void {
-      if (state !== 'active') throw new Error('Journal is not active');
-      inner.dropRedo();
-    },
-    canUndo(): boolean {
-      return inner.canUndo();
-    },
-    canRedo(): boolean {
-      return inner.canRedo();
-    },
-    entries() {
-      return inner.entries();
-    },
-    seal(): void {
-      inner.seal();
-    },
-    observe: (listener) => inner.observe(listener),
+    ...entryMethods(inner, requireActive),
     beginJournal(nested: BeginJournalOptions): Journal {
-      if (state !== 'active') throw new Error('Journal is not active');
+      requireActive();
       const child = inner.beginJournal(nested);
       ENCLOSING.set(child, journal);
-      adopt(child);
+      children.add(child);
       return child;
     },
     getVersion: () => version,
     subscribe: changed.subscribe,
     commit(label: string = opts.label): void {
-      if (state !== 'active') throw new Error('Journal is not active');
+      requireActive();
       // Its ops are applied but recorded nowhere this commit reads.
-      if (openChildren().length > 0) throw new Error('A journal inside this one is still active or suspended — commit or cancel it first');
+      if (children.size > 0) throw new Error('A journal inside this one is still active or suspended — commit or cancel it first');
       // Coalescing splits an entry in two: the forward half is the latest
       // push, the base half the first, and undo inverts the base.
       // A session made only of one keyed run carries its key, so it continues that run on the parent.
-      const { forwardOps, baseOps, coalesceKey } = _journalAccessInternal(inner).appliedOps();
+      const { coalesceKey, ...halves } = _journalAccessInternal(inner).appliedOps();
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
-      _journalAccessInternal(parent).record(forwardOps, baseOps, label, { selectionBefore, coalesceKey });
+      closeScope(writes);
+      _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey });
       bump();
     },
     cancel(): void {
-      if (state !== 'active') throw new Error('Journal is not active');
-      cancelInside(inner, latestFirst());
-      inner.goto(0);
-      close();
-      bump();
+      requireActive();
+      const open = openWithin(journal);
+      const selected = open.map((parts) => _journalAccessInternal(parts.inner).selectionBefore()).find((ids) => ids !== undefined);
+      _journalAccessInternal(inner).takeBack(selected);
+      // Innermost first, and none heard of until all have closed: a listener may edit the history around them.
+      const tell = open.reverse().map((parts) => parts.end());
+      for (const each of tell) each();
     },
     suspend(): void {
-      if (state !== 'active') throw new Error('Journal is not active');
+      requireActive();
       // It would go on writing to the adapter while the history counts no journal open.
-      if (openChildren().some((c) => c.isActive())) throw new Error('A journal inside this one is still active — commit, cancel, or suspend it first');
+      if ([...children].some((c) => c.isActive())) throw new Error('A journal inside this one is still active — commit, cancel, or suspend it first');
       inner.seal();
       state = 'suspended';
       onState?.('suspended');
@@ -302,7 +265,15 @@ export function createJournalInternal(
     },
   };
 
-  PARTS.set(journal, { owner: parent, inner, edits: editsOf(inner, edits), closed: closed.subscribe });
+  PARTS.set(journal, {
+    owner: parent,
+    inner,
+    children,
+    end() {
+      close();
+      return _journalAccessInternal(inner).end();
+    },
+  });
   RESUMERS.set(journal, () => {
     if (state !== 'suspended') throw new Error('Journal is not suspended');
     state = 'active';

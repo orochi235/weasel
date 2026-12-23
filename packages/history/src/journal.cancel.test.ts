@@ -158,3 +158,87 @@ describe('Journal.cancel with a journal opened two deep', () => {
     expect(box.x).toBe('a');
   });
 });
+
+describe('Journal.cancel over edits a journal inside it interleaved with its own', () => {
+  interface Cells { x: number; y: number }
+  const set = (key: keyof Cells, from: number, to: number): Op =>
+    ({ apply(a: Cells) { a[key] = to; }, invert: () => set(key, to, from) });
+  const open = () => {
+    const cells: Cells = { x: 0, y: 0 };
+    const h = createHistory(cells);
+    return { cells, h, outer: h.beginJournal({ label: 'outer' }) };
+  };
+
+  it('takes back a journal that edited on both sides of its own edit', () => {
+    const { cells, h, outer } = open();
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([set('x', 0, 1)], '1');
+    child.suspend();
+    outer.applyOps([set('x', 1, 2)], '2');
+    h.resumeJournal(child);
+    child.applyOps([set('x', 2, 3)], '3');
+
+    outer.cancel();
+    expect(cells.x).toBe(0);
+  });
+
+  it('takes back an edit it had undone before retiring its redo', () => {
+    const { cells, outer } = open();
+    outer.applyOps([set('x', 0, 1)], '1');
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([set('x', 1, 2)], '2');
+    child.suspend();
+    outer.undo();
+    outer.applyOps([set('y', 0, 1)], 'y');
+
+    outer.cancel();
+    expect(cells).toEqual({ x: 0, y: 0 });
+  });
+
+  it('reads no edit in a dropped redo', () => {
+    const { cells, h, outer } = open();
+    const a = outer.beginJournal({ label: 'a' });
+    a.applyOps([set('x', 0, 1)], '1');
+    a.applyOps([set('y', 0, 1)], 'y');
+    a.undo();
+    a.suspend();
+    const b = outer.beginJournal({ label: 'b' });
+    b.applyOps([set('x', 1, 2)], '2');
+    b.suspend();
+    h.resumeJournal(a);
+    a.dropRedo();
+    a.suspend();
+
+    outer.cancel();
+    expect(cells.x).toBe(0);
+  });
+
+  it('tells listeners only once every journal has closed, none of them made active on the way', () => {
+    const { cells, h, outer } = open();
+    const a = outer.beginJournal({ label: 'a' });
+    a.applyOps([set('x', 0, 1)], 'x');
+    a.suspend();
+    const b = outer.beginJournal({ label: 'b' });
+    b.applyOps([set('y', 0, 1)], 'y');
+    b.suspend();
+    h.resumeJournal(a);
+    const heard: unknown[] = [];
+    for (const j of [a, b, outer]) j.subscribe(() => heard.push([a, b, outer].map((o) => o.isActive()), h.activeJournal?.(), { ...cells }));
+
+    outer.cancel();
+    const closed = [[false, false, false], null, { x: 0, y: 0 }];
+    expect(heard).toEqual([...closed, ...closed, ...closed]);
+  });
+
+  it('restores the selection it opened its first entry under', () => {
+    let ids: readonly string[] = ['start'];
+    const h = createHistory({ x: 0, y: 0 }, { selection: { get: () => ids, set: (next) => { ids = next; } } });
+    const outer = h.beginJournal({ label: 'outer' });
+    outer.applyOps([set('x', 0, 1)], 'x');
+    ids = ['moved'];
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([set('y', 0, 1)], 'y');
+    outer.cancel();
+    expect(ids).toEqual(['start']);
+  });
+});

@@ -11,6 +11,34 @@ const isOptional = (v: unknown, ok: (v: unknown) => boolean): boolean => v === u
 const isIdList = (v: unknown): boolean => Array.isArray(v) && v.every((s) => typeof s === 'string');
 const isOps = (v: unknown): boolean => Array.isArray(v) && v.every((o) => isPlainObject(o) && typeof o.name === 'string');
 
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+
+/** Whether `pairs` names, for each of `forward` ops, null or a base op of `base` that no other names. */
+function isPairing(pairs: unknown, forward: number, base: number): boolean {
+  if (!Array.isArray(pairs) || pairs.length !== forward) return false;
+  const seen = new Set<unknown>();
+  for (const j of pairs as unknown[]) {
+    if (j === null) continue;
+    if (!isCount(j) || j >= base || seen.has(j)) return false;
+    seen.add(j);
+  }
+  return true;
+}
+
+function runsFault(runs: unknown, forwardOps: number, baseOps: number): string | null {
+  if (!Array.isArray(runs)) return 'has `runs` that are not a list';
+  let forward = 0;
+  let base = 0;
+  for (const run of runs as unknown[]) {
+    if (!isPlainObject(run) || !isCount(run.forward) || !isCount(run.base)) return 'has a run without whole `forward` and `base` counts';
+    if (run.pairs === undefined ? run.forward !== run.base : !isPairing(run.pairs, run.forward, run.base)) return 'has a run whose `pairs` do not match its ops';
+    if (!isOptional(run.repeated, (v) => v === true)) return 'has a run with a `repeated` that is not true';
+    forward += run.forward;
+    base += run.base;
+  }
+  return forward === forwardOps && base === baseOps ? null : 'has `runs` that do not add up to its ops';
+}
+
 function entryFault(e: unknown): string | null {
   if (!isPlainObject(e)) return 'is not an object';
   if (!isId(e.id)) return 'has no integer `id` from 0 to 2^52';
@@ -20,6 +48,7 @@ function entryFault(e: unknown): string | null {
   if (!isOptional(e.timestamp, Number.isFinite)) return 'has a `timestamp` that is not a finite number';
   if (!isOptional(e.pushes, (n) => Number.isSafeInteger(n) && (n as number) >= 1)) return 'has a `pushes` that is not a positive integer';
   if (!isOptional(e.selectionBefore, isIdList) || !isOptional(e.selectionAfter, isIdList)) return 'has a selection that is not a list of ids';
+  if (e.runs !== undefined) return runsFault(e.runs, (e.forwardOps as unknown[]).length, (e.baseOps as unknown[]).length);
   return null;
 }
 
