@@ -71,8 +71,8 @@ and `style` only with `setStyle`. A word made bold with `setText` alone sends no
 
 Rules of the session:
 
-- **`startEdit` on another id commits the open edit first.** On the id already open it does nothing, the caret
-  option included. `onEnd` for the edit closing runs before `onStart` for the one opening, from the call itself.
+- **`startEdit` on another id commits the open edit first.** On the id already open it moves
+  the selection where `opts.caret` says and focuses the overlay, or does nothing without one. `onEnd` for the edit closing runs before `onStart` for the one opening, from the call itself.
   An edit that the commit's callbacks (its write, or `onEnd`) open stays open, and the id asked for does not open.
 - **A commit that changes nothing writes nothing**: what the writers given would save, less the caret holder, equals
   what the overlay opened with.

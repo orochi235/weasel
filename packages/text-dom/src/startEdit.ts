@@ -9,6 +9,8 @@ export interface StartEditHost {
   readonly liveIdRef: { readonly current: string | null };
   readonly liveSessionRef: { readonly current: number };
   readonly initialCaretRef: { current: number | 'all' | 'end' };
+  /** Moves the caret of the mounted overlay, and the session it was mounted for. Null with none mounted. */
+  readonly moveCaretRef: { readonly current: { session: number; move(caret: number | 'all' | 'end'): void } | null };
   readonly draftRef: { current: EditDraft | null };
   readonly commit: () => void;
   readonly setEditingId: (id: string | null) => void;
@@ -16,9 +18,15 @@ export interface StartEditHost {
 
 /** `startEdit` for the edits `host` holds. */
 export function useStartEdit(host: StartEditHost): (id: string, opts?: StartEditOptions) => void {
-  const { liveIdRef, liveSessionRef, initialCaretRef, draftRef, commit, setEditingId } = host;
+  const { liveIdRef, liveSessionRef, initialCaretRef, moveCaretRef, draftRef, commit, setEditingId } = host;
   return useCallback((id, opts) => {
-    if (liveIdRef.current === id) return;
+    if (liveIdRef.current === id) {
+      if (opts?.caret === undefined) return;
+      const open = moveCaretRef.current;
+      if (open?.session === liveSessionRef.current) open.move(opts.caret);
+      else initialCaretRef.current = opts.caret;
+      return;
+    }
     if (liveIdRef.current !== null) {
       const closing = liveSessionRef.current;
       commit();
@@ -29,5 +37,5 @@ export function useStartEdit(host: StartEditHost): (id: string, opts?: StartEdit
     initialCaretRef.current = opts?.caret ?? 'all';
     draftRef.current = null;
     setEditingId(id);
-  }, [liveIdRef, liveSessionRef, initialCaretRef, draftRef, commit, setEditingId]);
+  }, [liveIdRef, liveSessionRef, initialCaretRef, moveCaretRef, draftRef, commit, setEditingId]);
 }

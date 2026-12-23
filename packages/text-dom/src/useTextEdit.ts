@@ -25,7 +25,7 @@ import type { OverlayHistory } from './overlayHistory';
 import { listenToOverlay } from './overlayListeners';
 import { usePublishedRange } from './publishedRange';
 import { useSelectionStyling } from './selectionStyling';
-import { useStartEdit } from './startEdit';
+import { useStartEdit, type StartEditHost } from './startEdit';
 import { TEXT_EDIT_FONT_HOLD } from './textEditTypes';
 import type { UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
 
@@ -46,6 +46,7 @@ export function useTextEdit(
   const { nodeStyle, nodeStyleRef, baseRef, holdNodeStyle, styleOf, inheritedOf, restyleNode, placeRef } = useHeldNodeStyle(optsRef, publishing);
   const follow = useOverlayFollow();
   const initialCaretRef = useRef<number | 'all' | 'end'>('all');
+  const moveCaretRef = useRef<StartEditHost['moveCaretRef']['current']>(null);
   const draftRef = useRef<EditDraft | null>(null);
   const { pendingStyle, pendingRef, pendingAtRef, armPending, dropPending, pendingAt } = usePendingStyle(publishing);
   const historyRef = useRef<OverlayHistory | null>(null);
@@ -60,7 +61,7 @@ export function useTextEdit(
     liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle, setEditingId,
   });
 
-  const startEdit = useStartEdit({ liveIdRef, liveSessionRef, initialCaretRef, draftRef, commit, setEditingId });
+  const startEdit = useStartEdit({ liveIdRef, liveSessionRef, initialCaretRef, moveCaretRef, draftRef, commit, setEditingId });
 
   const isEditing = useCallback((id: string) => editingId === id, [editingId]);
 
@@ -95,6 +96,7 @@ export function useTextEdit(
     overlayRef.current = overlay;
     focusRef.current = boxes.scroller.focus;
     placeRef.current = place;
+    moveCaretRef.current = { session, move: (caret) => { opened.moveCaret(caret); syncSelection(); } };
     // Publish now rather than on the `selectionchange` task — a control mounted
     // alongside the editor would otherwise render one frame with no selection.
     if (carried && !carried.hadFocus) {
@@ -131,7 +133,7 @@ export function useTextEdit(
       stopFollowing();
       stopListening();
       placeRef.current = () => {};
-      focusRef.current = null;
+      focusRef.current = moveCaretRef.current = null;
       opened.remove();
       overlayRef.current = null;
       historyRef.current = null;

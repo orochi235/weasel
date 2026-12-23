@@ -7056,3 +7056,9 @@ Calls the lanes made without a ruling:
   Delete after it removes its hidden members too, as it does for a pressed group. A group with no children is selected.
 - 2026-12-23 (the fixer's call): an Alt-drag clone makes no copies when a locked parent or layer would refuse them, as
   Duplicate, now disabled with `Locked`, does not.
+
+## Audit scour fix 1204 (2026-12-23): text on a canvas
+
+- 2026-12-23 (the fixer's call): `startEdit` on the node already being edited moves the caret where `caret` says and
+  focuses the overlay, keeping the draft and its undo history. With no `caret` it leaves the selection alone, rather
+  than selecting the whole text as an opening edit does (`text-tools~b1` D19).

@@ -5,7 +5,8 @@ import { resolveRunFace } from '@weasel-js/text';
 import { cssFontFamily, cssFontFamilyLoading } from '@weasel-js/font';
 import { parsesAsColor } from '@weasel-js/paint';
 import { charOffsetToDomPosition } from './domRuns';
-import { docOf } from './ownDocument';
+import { docOf, selectionIn } from './ownDocument';
+import { selectOffsets } from './overlaySelection';
 import type { TextEditSelection } from './textEditTypes';
 
 /**
@@ -64,6 +65,18 @@ export function openingRange(overlay: HTMLElement, caret: number | 'all' | 'end'
   if (at) range.setStart(at.node, at.offset);
   range.collapse(true);
   return range;
+}
+
+/** Focus `overlay` and put its selection where `caret` says. */
+export function moveCaret(overlay: HTMLElement, caret: number | 'all' | 'end' | TextEditSelection, focus: () => void): void {
+  const range = openingRange(overlay, caret);
+  // Focus first, then place the caret: focusing an editable host itself
+  // moves the selection (jsdom collapses to the start; browsers vary).
+  focus();
+  if (typeof caret === 'object' && caret.backward) return selectOffsets(overlay, caret);
+  const sel = selectionIn(overlay);
+  sel?.removeAllRanges();
+  sel?.addRange(range);
 }
 
 /**

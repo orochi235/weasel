@@ -250,7 +250,8 @@ export const TEXT_EDIT_FONT_HOLD = 100;
 export interface StartEditOptions {
   /** Where to place the caret on edit start. Number = caret offset (0..text.length);
    *  `'end'` places it after the last character; `'all'` selects the whole text (default).
-   *  Ignored when the id is the one already being edited. */
+   *  On the id already being edited, a caret given moves the selection there and
+   *  focuses the overlay; with none given, the selection stays where it is. */
   caret?: number | 'all' | 'end';
 }
 
@@ -258,7 +259,8 @@ export interface StartEditOptions {
 export interface UseTextEditReturn {
   editingId: string | null;
   /** Open an edit of `id`, committing the one open on another id first. An edit that commit's callbacks open stays
-   *  open, and `id` does not. On the id already being edited it does nothing, its caret option included. */
+   *  open, and `id` does not. On the id already being edited it moves the caret where `opts.caret` says, and
+   *  does nothing without one: the edit is not reopened. */
   startEdit: (id: string, opts?: StartEditOptions) => void;
   cancelEdit: () => void;
   /** End the edit and write it. An edit that leaves the text, the runs, and
