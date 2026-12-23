@@ -67,7 +67,11 @@ export function heldBy(path: PolygonPath, set: AnchorSet): Held[][] {
       const point = a.x - 1;
       const stored = point >= 0 && !claimed.has(point);
       claimed.add(point);
-      const held: Held = { point: stored ? point : -1, in: pointOf(a.inHandle), out: pointOf(a.outHandle), sub: s, idx: i };
+      // The real walk drops the controls of a closing edge written out straight; no index points coincide to show it.
+      const { inHandle, outHandle } = set.anchors[s][i];
+      const held: Held = {
+        point: stored ? point : -1, in: inHandle && pointOf(a.inHandle), out: outHandle && pointOf(a.outHandle), sub: s, idx: i,
+      };
       return i === 0 && closing !== undefined ? { ...held, closing } : held;
     });
   });

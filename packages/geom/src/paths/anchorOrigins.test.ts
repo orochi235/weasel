@@ -3,7 +3,7 @@ import { PATH_L } from '../commands';
 import type { PolygonPath } from '../path';
 import { countPathAnchors } from './anchors';
 import { PathBuilder } from './builder';
-import { deleteAnchorsAt, insertAnchorOnSegment, openSubpathAt, translateAnchorBy } from './anchorEdits';
+import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from './anchorEdits';
 import { anchorPointIndices, editAnchorSetTracked, remapPointValues } from './anchorOrigins';
 import { anchorOriginsOf, remapAnchorValues } from './anchorValues';
 import { pathFromD } from './pathFromD';
@@ -171,5 +171,16 @@ describe('a closing curve drawn straight', () => {
     const moved = editAnchorSetTracked(drawn, (set) => translateAnchorBy(set, 1, 5, 0))!.path;
     expect([...moved.commands]).toEqual([...drawn.commands]);
     expect(anchorsCarried(drawn, (set) => translateAnchorBy(set, 1, 5, 0))).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('a closing edge written out as a curve', () => {
+  it("gives a handle newly pulled out beside it its anchor's value, not that of the control the edge was written with", () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(0, 10, 10, 10, 10, 0).close().build();
+    // Anchor, out handle, in handle, anchor, then the closing edge: its two controls and the first anchor again.
+    const seamed = editAnchorSetTracked(loop, (set) => translateAnchorBy(set, 1, -10, 0))!.path;
+    expect(seamed.coords).toHaveLength(14);
+    expect(carried(seamed, (set) => moveHandleTo(set, 0, 'in', -5, -5, false))).toEqual([0, 1, 2, 3, 3, 0, 6]);
+    expect(carried(seamed, (set) => moveHandleTo(set, 1, 'out', 5, -5, false))).toEqual([0, 1, 2, 3, 3, 6, 6]);
   });
 });
