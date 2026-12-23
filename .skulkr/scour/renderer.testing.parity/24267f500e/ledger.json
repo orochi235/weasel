@@ -130,6 +130,72 @@
    "at": "2026-12-22T16:21:24.006Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3740982,
+   "minutes": 1.7577,
+   "at": "2026-12-23T04:08:04.557Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3655582,
+   "minutes": 1.6328833333333335,
+   "at": "2026-12-23T04:09:50.985Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.37105720000000003,
+   "minutes": 1.5519,
+   "at": "2026-12-23T04:11:28.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3302954,
+   "minutes": 1.1803333333333332,
+   "at": "2026-12-23T04:12:41.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.327092,
+   "minutes": 1.21715,
+   "at": "2026-12-23T04:13:56.807Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.34713940000000004,
+   "minutes": 1.36685,
+   "at": "2026-12-23T04:15:28.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -892,6 +958,484 @@
      11
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Fake render-pass calls can report offsets written after encoding",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:93 (renderPass)",
+   "severity": "medium",
+   "scenario": "A test drives two setBindGroup calls with the same dynamic-offset array, updating its first offset between draws to select the next uniform block. Both logged calls show the second offset, although the first command consumed the first offset when encoded.",
+   "size": "function",
+   "cause": "mutable argument references retained in the call log",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Fake textures omit the sample count and mip count from their handles",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:79 (texture)",
+   "severity": "low",
+   "scenario": "A test creates a four-sample attachment or a texture with a mip chain and inspects the GPUTexture passed to a consumer. Its sampleCount and mipLevelCount are undefined instead of the descriptor values. Even the one-sample, one-level defaults are missing. The renderer creates both multisampled attachments and mipmapped textures.",
+   "size": "function",
+   "cause": "incomplete descriptor projection",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A newly allocated WebGL texture reports live before its first bind",
+   "where": "packages/renderer/src/testing/glRecorder.ts:288 (createGLRecorder)",
+   "severity": "low",
+   "scenario": "A test allocates a texture and checks isTexture before binding it to a target. The recorder answers true immediately, whereas WebGL answers false through the first bind. This hides differences in sequences that use isTexture to decide whether a handle is usable.",
+   "size": "function",
+   "cause": "allocation treated as first binding",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Recorded GL upload arguments can change after the upload",
+   "where": "packages/renderer/src/testing/glRecorder.ts:206 (snapshot)",
+   "severity": "low",
+   "scenario": "The renderer's buffer-writing path accepts an ArrayBufferView and forwards it to bufferSubData. A test that uses a DataView over reusable staging bytes and rewrites them for its next upload sees the later bytes in the first recorded call. The first call should retain the bytes present at upload time.",
+   "size": "function",
+   "cause": "DataView excluded from upload snapshots",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A throwing paint disposer strands the other parity backend",
+   "where": "packages/renderer/src/testing/parityHarness.ts:147 (disposeBackend), packages/renderer/src/testing/parityHarness.ts:191 (closeBackends)",
+   "severity": "medium",
+   "scenario": "A parity case uses a registered paint whose resource-release hook throws. ContextResources frees its own parts and rethrows through the WebGL renderer's dispose. The pair has already been removed from opened, so the GPU renderer and WebGL context escape teardown, and the loop stops before disposing later pairs. A second close cannot recover the removed pair. Teardown should attempt every disposal before surfacing the error.",
+   "size": "function",
+   "cause": "fail-fast disposal after removing the tracked pair",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A scoped validation failure can disappear from the parity report",
+   "where": "packages/renderer/src/testing/parityHarness.ts:92 (takeErrors)",
+   "severity": "low",
+   "scenario": "A parity case calls scoped with a label containing CopyTextureForBrowser to identify an operation under test. Any validation failure from that scope inherits the label and is silently discarded by takeErrors, so report can pass when the pixels agree. The browser-presentation exception should apply only to the known browser diagnostic.",
+   "size": "function",
+   "cause": "substring suppression applied to all diagnostics",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The GPU gate accepts software rasterizers other than SwiftShader",
+   "where": "packages/renderer/src/testing/parityHarness.ts:108 (requireGpu)",
+   "severity": "low",
+   "scenario": "On a Linux browser using Mesa's llvmpipe for WebGL and a hardware WebGPU adapter, neither name contains SwiftShader. The parity test proceeds with a CPU rasterizer on one side, although requireGpu promises to skip unless both backends have a GPU.",
+   "size": "function",
+   "cause": "one software rasterizer name used as the hardware test",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The fake device cannot supply the adapter information the parity harness reads",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:99 (fakeGpuDevice)",
+   "severity": "low",
+   "scenario": "Use the fake-backed navigator and recorded GL context already used by parityHarness.test.ts to exercise rasterizers or requireGpu. The harness gets a device successfully, then throws reading vendor from undefined adapterInfo, before it can decide whether to skip.",
+   "size": "line",
+   "cause": "missing device metadata",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Fake buffer readback ignores mapped subranges",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:69 (fakeGpuDevice)",
+   "severity": "low",
+   "scenario": "Use the fake for a padded staging buffer and read its first pixel with getMappedRange(0, 4), as mipmaps.browser.test.ts does. The fake returns the entire padded allocation, so copying that range produces extra bytes and a test can pass despite incorrect range handling.",
+   "size": "function",
+   "cause": "mapping and range arguments discarded",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The GL recorder keeps old textures valid after a simulated context restore",
+   "where": "packages/renderer/src/testing/glRecorder.ts:256 (createGLRecorder)",
+   "severity": "medium",
+   "scenario": "After a frame allocates the transparent fallback texture, dispatch context loss and restoration on the recorder canvas as WeaselRenderer.test.ts does. The next WebGLDevice.beginFrame sees isTexture return true for the old handle and keeps it. A restored real context invalidates that handle and the device recreates the fallback when needed.",
+   "size": "function",
+   "cause": "texture liveness survives context loss",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The GL recorder reports no current program after useProgram",
+   "where": "packages/renderer/src/testing/glRecorder.ts:335 (createGLRecorder)",
+   "severity": "low",
+   "scenario": "Port the CURRENT_PROGRAM check in shaderUniforms.browser.test.ts to the recorder. After useProgram switches from one linked program to another, getParameter(CURRENT_PROGRAM) is undefined for both. A check that the renderer switched programs fails even if it made the correct calls.",
+   "size": "function",
+   "cause": "program binding state omitted",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/glRecorder.test.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A failed readback leaves validation errors for the next parity test",
+   "where": "packages/renderer/src/testing/parityHarness.ts:114 (scoped)",
+   "severity": "medium",
+   "scenario": "A frame issues an invalid texture copy and mapAsync rejects. scoped queues the validation message and throws the mapping error, so the failed test never calls report. The parity suite's afterEach calls closeBackends, which leaves the queue intact. The next frame can match pixel for pixel and still fail report with the previous frame's error.",
+   "size": "design",
+   "cause": "all operations share a queue drained only by reports",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/parityHarness.test.ts",
+    "packages/renderer/src/testing/parityHarness.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "The parity device leaves its error listener attached after losing the device",
+   "where": "packages/renderer/src/testing/parityHarness.ts:81 (openDevice)",
+   "severity": "low",
+   "scenario": "Keep the first device returned by parityDevice, trigger device loss, and request a second one as parityHarness.test.ts does. The old device still holds the harness listener and can supply errors to takeErrors on the new device. This can be exercised with the retained fake device's dispatchEvent after loss.",
+   "size": "function",
+   "cause": "loss clears the cache without removing the listener",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Parity cleanup unconfigures a successfully built WebGPU canvas twice",
+   "where": "packages/renderer/src/testing/parityHarness.ts:152 (disposeBackend)",
+   "severity": "low",
+   "scenario": "Calling closeBackends after a normal open, or after the build scope rejects with both renderers constructed, calls gpu.dispose(). WebGPU target release already unconfigures the context. The harness then obtains the context and unconfigures it again, so teardown issues two calls for one configured surface.",
+   "size": "line",
+   "cause": "harness repeats renderer-owned context teardown",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The fake device reports success for a readback mapping that teardown interrupts while it is pending",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:69 (fakeGpuDevice)",
+   "severity": "medium",
+   "scenario": "Start a readback with renderEach, then destroy the device or the staging buffer before awaiting the readback. The fake already resolved mapAsync, so the continuation reads bytes and succeeds. A real outstanding mapping can be aborted by teardown and must reject.",
+   "size": "function",
+   "cause": "mapping has no pending state",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Rendering a frame with an already closed backend pair reconfigures its disposed GPU canvas",
+   "where": "packages/renderer/src/testing/parityHarness.ts:284 (renderFrame)",
+   "severity": "medium",
+   "scenario": "Keep the Backends result, call closeBackends, then call renderEach with that result. Both renderer render calls ignore disposal, but the harness configures the WebGPU canvas again before checking the drawing buffer sizes. The pair has already been removed from opened, so another closeBackends cannot undo the configuration. A closed pair should reject before touching either context.",
+   "size": "function",
+   "cause": "frame rendering bypasses backend lifetime tracking",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/testing/parityHarness.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Software WebGL passes the hardware parity gate when its renderer name is masked",
+   "where": "packages/renderer/src/testing/parityHarness.ts:108 (requireGpu)",
+   "severity": "low",
+   "scenario": "Run parity with hardware WebGPU and SwiftShader WebGL in a browser that withholds WEBGL_debug_renderer_info. A generic gl.RENDERER string contains no SwiftShader marker, so both backend names pass the gate even though the WebGL edges are rasterized by software.",
+   "size": "function",
+   "cause": "a masked renderer name is accepted as hardware evidence",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The fake GPU drops the descriptor passed to every render pass, so tests cannot see it",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:123 (fakeGpuDevice)",
+   "severity": "medium",
+   "scenario": "A renderer test encodes two passes against different color attachments, or changes an attachment from load to clear. The fake produces the same pass log if the commands inside the passes are identical, because it discards both beginRenderPass descriptors. A test cannot verify which attachment a pass targeted or whether the pass was configured to clear it.",
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.test.ts"
+   ],
+   "size": "function",
+   "cause": "pass factory ignores the encoder call arguments",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Fake readback buffers allow reads before mapping and after unmapping",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:69 (fakeGpuDevice)",
+   "severity": "medium",
+   "scenario": "A test using the fake to exercise the map/read/unmap sequence in wgpuTargets.ts can pass if a refactor drops the await on mapAsync or moves unmap above getMappedRange. getMappedRange returns the backing bytes in every state, whereas real WebGPU rejects access outside an active mapping. Even failMaps cannot detect a premature read through getMappedRange.",
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.test.ts",
+    "packages/renderer/src/testing/fakeGpuDevice.ts"
+   ],
+   "size": "function",
+   "cause": "buffer has bytes but no mapping state",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The fake buffer lets mapAsync succeed a second time while it is already mapped",
+   "where": "packages/renderer/src/testing/fakeGpuDevice.ts:69 (fakeGpuDevice)",
+   "severity": "low",
+   "scenario": "Extend the parity readback lifecycle test to check a staging buffer after unmap, or retry mapAsync while the initial read is pending. Both operations succeed in the fake. WebGPU rejects a second map while pending or mapped and throws when accessing an unmapped range.",
+   "fix": [
+    "packages/renderer/src/testing/fakeGpuDevice.ts"
+   ],
+   "size": "function",
+   "cause": "missing mapping state",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Raw frame readback does not surface GPU validation errors, so a transparency test can pass after a validation failure",
+   "where": "packages/renderer/src/testing/parityHarness.ts:273 (renderEach)",
+   "severity": "medium",
+   "scenario": "Run the run-breaking-paint transparency test in parity.browser.test.ts with a WebGPU pipeline regression that emits a validation error and leaves its draw absent. A zero readback satisfies the test's all-zero assertion. scoped stores the error in the module queue, and renderEach returns the bytes without checking it. This test never calls report.",
+   "fix": [
+    "packages/renderer/src/testing/parityHarness.ts",
+    "packages/renderer/src/gpu/webgpu/parity.browser.test.ts"
+   ],
+   "size": "function",
+   "cause": "raw readback bypasses validation verdict",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The parity gate admits WebGL and WebGPU backends running on different hardware rasterizers",
+   "where": "packages/renderer/src/testing/parityHarness.ts:108 (requireGpu)",
+   "severity": "low",
+   "scenario": "On a dual-GPU machine where the WebGL context and the default WebGPU adapter land on different hardware, both names can lack SwiftShader. The parity cases then apply the same-GPU pixel expectations to different rasterizers, despite the harness requiring one GPU.",
+   "fix": [
+    "packages/renderer/src/testing/parityHarness.ts"
+   ],
+   "size": "design",
+   "cause": "hardware presence check stands in for adapter matching",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -914,7 +1458,7 @@
   "lines": 1347
  },
  "firstArea": "renderer.testing_1",
- "reviewAt": "807cd06803f896593ec8b841a561dc002e43c49f",
+ "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
  "fixMoves": [
   {
    "run": 765,
@@ -929,6 +1473,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
    "changed": true
+  },
+  {
+   "run": 1035,
+   "after": 11,
+   "from": "807cd06803f896593ec8b841a561dc002e43c49f",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "changed": true
   }
  ],
  "drifts": [
@@ -942,6 +1493,12 @@
    "after": 6,
    "from": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
    "to": "807cd06803f896593ec8b841a561dc002e43c49f",
+   "kept": 1
+  },
+  {
+   "after": 11,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
    "kept": 1
   }
  ],
@@ -972,6 +1529,33 @@
    "after": 6,
    "from": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
    "to": "6ed6475ca698832f4dcb2806c27c4d25f3030b34",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "changed": false
   }
  ]

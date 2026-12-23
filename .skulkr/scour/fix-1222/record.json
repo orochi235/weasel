@@ -1,0 +1,354 @@
+{
+ "run": 1222,
+ "areas": [
+  {
+   "area": "ui.components.Timeline.state",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c1d674b6d8928f16025d984cf0e431bd96daadb9",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/timelineState.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/keyPart.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Timeline/keyPart.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/keyPart.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/keyPart.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/useTrackEdits.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/useTrackEdits.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/useTrackEdits.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/lanes.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/lanes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] a new nested lane inherits a deleted lane's open state (scour): fixed f9a9ce77d2, ba7d11b2a3. When an owner copies its tracks and deletes one while inserting another of the same name in one render, the new track still takes the old one's open state. The two can't be told apart, and an existing test needs copied tracks to stay open.",
+       "sha": "f9a9ce77d2"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] a later outside edit revives a previously sent reading (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] swapping two same-shaped lanes retargets the selection (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] a controlled key selection reappears after its row is folded (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] dropping a segment reveals the previous key again (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] reordering equal-time events redirects the selection (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] duplicate-time readings equate 1 and \"1\" (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] replacing the dragged track mid-drag redirects the edit (scour): fixed 6b7467cdbd",
+       "sha": "6b7467cdbd"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] replacing the dragged key in place commits the drag to its replacement (scour): fixed 6b7467cdbd. The rule for when a drag carries on with a copied key is recorded in `docs/unruled.md`.",
+       "sha": "6b7467cdbd"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] a drag jumps to a shared key on another lane, and a nudge moves the wrong one of two shared keys (scour): fixed 6b7467cdbd",
+       "sha": "6b7467cdbd"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] an easing drag undoes an outside reorder of tied keys (scour): fixed 4a58b31936; its test is in 6b7467cdbd",
+       "sha": "4a58b31936"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] declining a move after live previews loses the original selection (scour): fixed eec63fb01f",
+       "sha": "eec63fb01f"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] a finished drag retains its press-time track list (scour): fixed 924dd696ab, e7c9d781f0. No permanent test: a throwaway test that read the mounted component's state found the drag's edit held during the drag and gone after the release and a new track list. I deleted it.",
+       "sha": "924dd696ab"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] inserting during a held drag calls the seed callback (scour): fixed edc776ddbc",
+       "sha": "edc776ddbc"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] one nested track object in several places swaps fold state (scour): fixed f9a9ce77d2, ba7d11b2a3",
+       "sha": "f9a9ce77d2"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] an endless timeline's ruler ends before a finite nested repeat (scour): fixed 952a94b6e6. A nested loop that never ends but is cut by its `window` now also extends the ruler to that cut, since its bar is drawn that far.",
+       "sha": "952a94b6e6"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1222-ui.components.Timeline.state-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 368,
+       "total": 368
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.4883726,
+     "minutes": 17.452133333333332
+    },
+    {
+     "n": 2,
+     "on": "aa2a69113080198616c81f745b7953389c1d2fb6",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/TimelineInspector.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/TimelineInspector.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/LaneMarks.tsx",
+        "packages/ui/src/components/Timeline/LaneGraph.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/useKeyDrag.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/useLaneGraphEdits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] a late inspector edit lands on a key whose lane is folded away (scour): fixed a88e7bbe79. The edit now checks live that the key's row is drawn. A key still on screen takes a late edit even after another key is selected.",
+       "sha": "a88e7bbe79"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] an old key editor writes tracks after the Timeline unmounts (scour): fixed a88e7bbe79, with the same check and commit as D49.",
+       "sha": "a88e7bbe79"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] a key on a nested window's exclusive out point is drawn as playable (scour): fixed dc970ecb3f. The dope sheet and the graph now read one played range, and each end of it says whether it is left out. Under a timeline played backward, the out point is the low end.",
+       "sha": "dc970ecb3f"
+      },
+      {
+       "id": "D57",
+       "verdict": "not a defect",
+       "line": "- [D57] folding an ancestor transfers a descendant's open state to its sibling (scour): not a defect (no longer applies). 35ade393c0 and 1e66ba45e9 made fold records cover the whole track tree, closed rows included. I ran the reported scenario in a throwaway test: swapping the two \"Clip\" children while the parent was closed left the right one open. Removing the open child and then adding another \"Clip\" while closed left the new one shut.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] moving a key over a zero-width window retimes it to the window's origin (scour): fixed aa64e425e6. The graph broke the same rule when its window emptied partway through a key or handle drag, and that is fixed in the same commit. The handle case has no test of its own.",
+       "sha": "aa64e425e6"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "- [D46] a graph edit loses the key's index when an unchanged entry shares its object (scour): not a defect (no longer applies). dc4238391f made `changedKey` and the key lookup work by occurrence. A throwaway test nudged each of two slots sharing one object, up and sideways: each nudge reached the owner and changed exactly one slot, and an upward nudge changed the slot that was pressed.",
+       "sha": null
+      }
+     ],
+     "commits": 3,
+     "branch": "scour1222-ui.components.Timeline.state-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 368,
+       "total": 368
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.930664,
+     "minutes": 5.480783333333333
+    }
+   ]
+  }
+ ],
+ "commit": "c1d674b6d8928f16025d984cf0e431bd96daadb9",
+ "on": "main",
+ "started": "2026-12-23T22:00:21.739Z",
+ "ready": "scour1222-ui.components.Timeline.state-b2-v",
+ "finished": "2026-12-23T22:41:49.008Z",
+ "landing": "main merged fa131d1746 by hand",
+ "landedAt": "2026-12-23T22:41:48.000Z"
+}
