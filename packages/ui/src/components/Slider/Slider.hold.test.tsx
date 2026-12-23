@@ -173,3 +173,30 @@ describe('Slider becoming held mid-drag', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Slider with no edit callbacks', () => {
+  const Detents = () => <Slider aria-label="Rate" {...useDetents({ items: [0, 50, 100], value: 50 })} />;
+  it.each([
+    ['given thumbs', (more: Partial<SliderProps>) => <Slider aria-label="Level" min={0} max={100} thumbs={[{ value: 50 }]} {...more} />],
+    ['over detents', () => <Detents />],
+  ])('leaves presses, keys, and menus to the page, %s', (_, ui) => {
+    const more = { keyStep: vi.fn(() => 1), onAddThumb: vi.fn(() => null), onRemoveThumb: vi.fn(() => true) };
+    render(ui(more));
+    const thumb = screen.getByRole('slider');
+    const now = () => thumb.getAttribute('aria-valuenow');
+    const drawn = now();
+    stubRect(thumb.parentElement!, { left: 0, width: 200 });
+    for (const pressed of [thumb.parentElement!, thumb]) {
+      expect(fireEvent.pointerDown(pressed, { clientX: 100, clientY: 12, button: 0 })).toBe(true);
+      fireEvent.pointerMove(document, { clientX: 180, clientY: 12 });
+      expect(now()).toBe(drawn);
+      expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(true);
+      fireEvent.pointerUp(document, { clientX: 180, clientY: 12 });
+    }
+    expect(fireEvent.keyDown(thumb, { key: 'ArrowRight' })).toBe(true);
+    expect(fireEvent.contextMenu(thumb, { button: 2 })).toBe(true);
+    for (const asked of Object.values(more)) expect(asked).not.toHaveBeenCalled();
+    expect(thumb.getAttribute('tabindex')).toBe('0');
+    expect(thumb.hasAttribute('aria-disabled')).toBe(false);
+  });
+});

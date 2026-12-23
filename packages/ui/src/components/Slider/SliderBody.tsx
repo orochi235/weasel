@@ -12,6 +12,7 @@ import { SliderBand } from './SliderBand';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
 import { READOUT } from './stops';
+import { dragSpanOf } from './thumbDrags';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
 import { thumbBoxOf, type SliderProps, type Thumb } from './types';
@@ -41,10 +42,10 @@ export function SliderBody<T extends Thumb = Thumb>(
     range?: readonly [number, number];
   },
 ): ReactElement {
-  const { props, hold, edits } = useSliderEdits<T, typeof given>(given);
-  const { thumbs, step, constraint, className, renderReadout, display } = props;
+  const { props, hold, refuses, edits } = useSliderEdits<T, typeof given>(given);
+  const { thumbs, step, className, renderReadout, display } = props;
   const span = useSpan(props);
-  const { stopList, stops, min, max } = span;
+  const { stopList, stops } = span;
   const strict = props.snap === 'strict' && stops.length > 0;
 
   // The track on a line, the root on a curve: what holds the thumbs.
@@ -68,7 +69,8 @@ export function SliderBody<T extends Thumb = Thumb>(
   });
   const scale = useScale(span, strict, step, { scale: props.scale, stopSnapPx: props.stopSnapPx, range: props.range });
   const { valueToFraction } = scale;
-  const { dragged, regions, onThumbPointerDown, onThumbContextMenu, keyDown } = useSliderInput<T>({ props, edits, hold, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
+  const dragSpan = dragSpanOf({ props, span, scale });
+  const { dragged, regions, onThumbPointerDown, onThumbContextMenu, keyDown } = useSliderInput<T>({ props, edits, refuses, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
 
   const placement = props.readoutPlacement ?? 'none';
   const locale = useFieldLocale();
@@ -101,7 +103,7 @@ export function SliderBody<T extends Thumb = Thumb>(
           shape={thumb.shape ?? props.thumbShape}
           fraction={valueToFraction(thumb.value)}
           geometry={geometry}
-          limits={reachOf(thumbs, i, { min, max, step, ordered: constraint === 'ordered' })}
+          limits={reachOf(thumbs, i, dragSpan)}
           own={props}
           hold={hold.thumb}
           display={display}

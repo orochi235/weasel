@@ -31,7 +31,7 @@ export interface SliderThumbProps<T extends Thumb> {
   box: { width: number; height: number };
   elRef: (el: HTMLDivElement | null) => void;
   onPointerDown: (e: ReactPointerEvent) => void;
-  onKeyDown: (e: ReactKeyboardEvent) => void;
+  onKeyDown: ((e: ReactKeyboardEvent) => void) | undefined;
   onContextMenu: (e: ReactMouseEvent) => void;
 }
 

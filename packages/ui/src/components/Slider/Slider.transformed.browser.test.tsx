@@ -34,6 +34,24 @@ for (const transform of ['rotate(90deg)', 'rotate(-35deg) scale(0.75)', 'scale(0
   });
 }
 
+for (const transform of ['none', 'rotate(90deg)', 'scale(0.75)']) {
+  test(`with a rail of fractional width under transform ${transform}, a press at its drawn high end reads the maximum`, () => {
+    const onInput = vi.fn();
+    const { container } = render(
+      <div style={{ width: 99.6, margin: 160, transform }}>
+        <Slider min={0} max={100} thumbFit="overhang" thumbs={[{ value: 10 }]} onInput={onInput} />
+      </div>,
+    );
+    const rail = container.querySelector<HTMLElement>('[data-slider-rail]')!;
+    expect(Number.parseFloat(getComputedStyle(rail).width)).toBeCloseTo(99.6, 1);
+    const p = railPoint(rail, 1);
+    const opts = { clientX: p.x, clientY: p.y, button: 0, bubbles: true, pointerId: 1 };
+    rail.dispatchEvent(new PointerEvent('pointerdown', opts));
+    document.dispatchEvent(new PointerEvent('pointerup', opts));
+    expect(onInput.mock.calls.at(-1)![0][0].value).toBeCloseTo(100, 1);
+  });
+}
+
 test('under a rotate(90deg) ancestor readouts far apart along the rail share one row', () => {
   const { container } = render(
     <div style={{ width: 300, margin: 160, transform: 'rotate(90deg)' }}>

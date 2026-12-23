@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
@@ -17,7 +17,7 @@ export interface SliderHold {
   access: ControlAccess;
   /** The slider's callbacks, refused as it is held. */
   callbacks: HeldCallbacks;
-  /** Disabled or read-only: no drag, key step, or press starts. */
+  /** Disabled or read-only. */
   refuses: boolean;
   /** Spread onto each thumb. A thumb held with no reason leaves the tab order. */
   thumb: ThumbHoldAttrs;
@@ -25,11 +25,7 @@ export interface SliderHold {
   held: 'disabled' | 'readOnly' | undefined;
   /** Follows the slider with its reason's description and tooltip. */
   wrap(node: ReactNode): ReactElement;
-  /** The thumbs' key handlers, or, held, ones that step nothing. */
-  keys(live: (index: number) => (e: KeyboardEvent) => void): (index: number) => (e: KeyboardEvent) => void;
 }
-
-const ignore = (): void => {};
 
 /** A slider's hold, from its own props and the scopes around it. */
 export function useSliderHold(own: HoldProps): SliderHold {
@@ -43,6 +39,5 @@ export function useSliderHold(own: HoldProps): SliderHold {
     thumb,
     held: hold.held,
     wrap: hold.wrap,
-    keys: (live) => (refuses ? () => ignore : live),
   };
 }

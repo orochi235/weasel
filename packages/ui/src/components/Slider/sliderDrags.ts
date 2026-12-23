@@ -20,7 +20,7 @@ export const BAND_ATTR = 'data-slider-band';
 export interface SliderPress<T extends Thumb> {
   props: SliderProps<T>;
   edits: ControlEdits<readonly T[]>;
-  /** Disabled or read-only: no press is taken. */
+  /** Held, or with no edit callbacks: no press is taken. */
   refuses: boolean;
   span: ReturnType<typeof useSpan>;
   scale: ReturnType<typeof useScale>;
