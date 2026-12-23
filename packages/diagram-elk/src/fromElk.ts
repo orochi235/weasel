@@ -57,10 +57,12 @@ function placedAt(shape: { x?: number; y?: number }): Vec2 | undefined {
 /** An edge's sections from source to target, following the links between them, which ELK need not list in that
  *  order. Sections the links do not chain follow in the order ELK lists them. */
 function sectionOrder(sections: readonly ElkEdgeSection[]): ElkEdgeSection[] {
-  const byId = new Map(sections.map((s) => [s.id, s]));
-  const first = sections.find((s) => !(s.incomingSections ?? []).some((id) => byId.has(id)));
+  // ELK may give a link from one side only, so a link is read from whichever of its two sections names it.
+  const follows = (a: ElkEdgeSection, b: ElkEdgeSection) =>
+    a !== b && ((a.outgoingSections ?? []).includes(b.id) || (b.incomingSections ?? []).includes(a.id));
+  const first = sections.find((s) => !sections.some((p) => follows(p, s)));
   const out: ElkEdgeSection[] = [];
-  for (let at = first; at !== undefined && !out.includes(at); at = byId.get(at.outgoingSections?.[0] ?? '')) out.push(at);
+  for (let at = first; at !== undefined && !out.includes(at); at = sections.find((s) => follows(at!, s))) out.push(at);
   return [...out, ...sections.filter((s) => !out.includes(s))];
 }
 

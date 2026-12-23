@@ -24,6 +24,26 @@ describe('fromElk', () => {
     expect(fromElk(laid, index).routes.get('ab')).toEqual([p(40, 40), p(40, 70), p(40, 100), p(40, 200)]);
   });
 
+  it('follows links that sections give only as incoming', () => {
+    const { index } = toElk(graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b' }]), {});
+    const p = (x: number, y: number) => ({ x, y });
+    const laid: ElkNode = {
+      id: 'root',
+      children: [{ id: 'n0', x: 0, y: 0 }, { id: 'n1', x: 0, y: 300 }],
+      edges: [{
+        id: 'e0',
+        sources: ['n0'],
+        targets: ['n1'],
+        sections: [
+          { id: 'C', startPoint: p(40, 200), endPoint: p(40, 300), incomingSections: ['B'] },
+          { id: 'B', startPoint: p(40, 100), endPoint: p(40, 200), incomingSections: ['A'] },
+          { id: 'A', startPoint: p(40, 40), endPoint: p(40, 100) },
+        ],
+      }],
+    };
+    expect(fromElk(laid, index).routes.get('ab')).toEqual([p(40, 40), p(40, 100), p(40, 200), p(40, 300)]);
+  });
+
   it('leaves out a label ELK did not place', () => {
     const graph = graphOf([node('a'), node('b')], [{ id: 'ab', from: 'a', to: 'b', label: { width: 30, height: 12 } }]);
     const { root, index } = toElk(graph, {});
