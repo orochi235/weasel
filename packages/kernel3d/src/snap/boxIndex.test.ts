@@ -127,3 +127,42 @@ describe('snap sources through the box index', () => {
     expect(want.length).toBeGreaterThan(0);
   });
 });
+
+describe('snap boxes of a hidden node', () => {
+  const EVERYWHERE = [[-1e3, -1e3, -1e3, 1e3, 1e3, 1e3]];
+  type L = 'solids' | 'frames';
+  function framed() {
+    const scene = createScene<object, L, Pose3>({
+      composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'frames' }, { id: 'solids' }],
+    });
+    const add = (x: number, layer: L, parent?: NodeId) => scene.add({
+      kind: parent ? 'mark' : 'group', layer, pose: pose3({ x, y: 0, z: 0 }), data: {}, ...(parent ? { parent } : {}),
+    });
+    const frame = add(0, 'frames');
+    const child = add(5, 'solids', frame);
+    const w: World3d<object, L> = { scene, viewport: () => ({ camera: createCamera({}), width: 800, height: 600 }), bounds: (n) => aabbOfPose(n.pose) };
+    // Asked twice, so both the scan and the index answer.
+    const xs = () => {
+      const [scan, indexed] = [snapBoxes(w, [], EVERYWHERE), snapBoxes(w, [], EVERYWHERE)];
+      expect(indexed).toEqual(scan);
+      return scan.map((b) => (b.min.x + b.max.x) / 2);
+    };
+    return { scene, frame, child, xs };
+  }
+
+  it('are not offered, whether its own flag, its parent, or its layer hides it, and are once it shows again', () => {
+    const { scene, frame, child, xs } = framed();
+    expect(xs()).toEqual([0, 5]);
+    scene.setHidden(child, true);
+    expect(xs()).toEqual([0]);
+    scene.setHidden(child, false);
+    scene.setHidden(frame, true);
+    expect(xs()).toEqual([]);
+    scene.setHidden(frame, false);
+    scene.setLayerVisible('frames', false);
+    // A layer hides only the nodes on it, so the child on another still shows.
+    expect(xs()).toEqual([5]);
+    scene.setLayerVisible('frames', true);
+    expect(xs()).toEqual([0, 5]);
+  });
+});

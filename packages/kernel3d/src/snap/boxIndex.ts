@@ -3,12 +3,13 @@
  *  the world's `bounds`: `NodeBounds` is a function of the node alone, and a
  *  move's overrides leave the version alone, so one index serves every frame
  *  of a drag. The first query at a new key scans and records it; the second
- *  builds; both give the same answer. A node that occupies nothing is no target. */
+ *  builds; both give the same answer. A node that occupies nothing, or that is not drawn, is no target. */
 
 import type { NodeId } from '@weasel-js/routing';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { createBvh, createSettledCache, type BoxN, type Bvh, type SettledCache } from '@weasel-js/geom/nd';
 import { createPart } from '@weasel-js/registry';
+import { DRAWS_SELF, nodeGates } from '@weasel-js/core';
 import { boxIndexable, withDescendants, worldBoxes, type Node3d, type World3d } from '../world';
 
 interface Built {
@@ -32,10 +33,18 @@ function nodesOf<TData, TLayer extends string>(world: World3d<TData, TLayer>): r
   return world.scene.renderOrderNodes() as readonly Node3d<TData, TLayer>[];
 }
 
+/** Each node's world box, `null` for one that occupies nothing or does not draw itself: hidden by its own flag, an
+ *  ancestor's, or its layer, or consumed by an ancestor. */
+function boxesOf<TData, TLayer extends string>(world: World3d<TData, TLayer>): (node: Node3d<TData, TLayer>) => Aabb | null {
+  const gates = nodeGates(world.scene);
+  const boxOf = worldBoxes(world, 'document');
+  return (node) => ((gates.parts(node) & DRAWS_SELF) === 0 ? null : boxOf(node));
+}
+
 function build<TData, TLayer extends string>(world: World3d<TData, TLayer>): Built {
   builds++;
   const nodes = nodesOf(world);
-  const boxes = nodes.map(worldBoxes(world, 'document'));
+  const boxes = nodes.map(boxesOf(world));
   const entries: [number, number[]][] = [];
   const always: number[] = [];
   boxes.forEach((box, i) => {
@@ -76,7 +85,7 @@ function meets({ min, max }: Aabb, q: BoxN): boolean {
 }
 
 /**
- * Each node's world box, in render order, leaving out `exclude` and
+ * The world box of each node that draws, in render order, leaving out `exclude` and
  * everything under it, which a move of `exclude` carries along, and every
  * box that meets none of the boxes in `near`
  * (`[minX, minY, minZ, maxX, maxY, maxZ]`, rounded outward). A box the index
@@ -92,7 +101,7 @@ export function snapBoxes<TData, TLayer extends string>(
   const testable = near.every((b) => Array.prototype.every.call(b, (v: number) => !Number.isNaN(v)));
   const index = testable ? current(world) : null;
   if (index === null) {
-    const boxOf = worldBoxes(world, 'document');
+    const boxOf = boxesOf(world);
     const out: Aabb[] = [];
     for (const node of nodesOf(world)) {
       const box = excluded.has(node.id) ? null : boxOf(node);
