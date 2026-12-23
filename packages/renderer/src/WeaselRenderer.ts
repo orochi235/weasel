@@ -282,7 +282,11 @@ export class WeaselRenderer {
   }
 
   /** The canvas's pixels in `rect`, device px from its top-left, as the last
-   *  frame left them: RGBA, premultiplied, rows top-down. */
+   *  frame left them: RGBA, premultiplied, rows top-down. On a WebGL context the
+   *  caller made without `preserveDrawingBuffer: true` that holds only until the
+   *  browser presents the frame, and a later read can answer transparent black;
+   *  core's `CANVAS_CONTEXT_ATTRIBUTES` preserves it, as a context the renderer
+   *  opens itself does. */
   readPixels(rect: Rect): Promise<Uint8Array> { return readPixels(this.gpu, rect); }
 
   /** `readPixels` answered at once. Throws on WebGPU, which reads back only through `readPixels`. */

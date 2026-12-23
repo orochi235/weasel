@@ -90,6 +90,9 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 
 - **`readPixels` takes device pixels.** `rect` must be whole numbers inside the canvas; anything else throws a
   `RangeError`.
+- **On a WebGL context you made without `preserveDrawingBuffer: true`, read before the browser presents the
+  frame.** A later read can answer transparent black. Core's `CANVAS_CONTEXT_ATTRIBUTES` has the settings to
+  open one with, and a context the renderer opens itself preserves its buffer.
 - **`RenderTarget`** is `{ origin, clear? }`. `origin` is the top-left in CSS pixels from the buffer's top-left;
   the size is the renderer's own. `clear` (default `true`) clears color and stencil inside the rect first. Pass
   `false` only when the caller clears the whole buffer for every renderer sharing it: a frame that clears
