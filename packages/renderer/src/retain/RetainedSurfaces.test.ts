@@ -226,7 +226,7 @@ describe('RetainedSurfaces, bitmaps a surface was drawn from', () => {
     const k = key();
     const bitmap = { width: 8, height: 8 };
     store.beginFrame([]);
-    store.reserve('a', W, H, { x: 0, y: 0, width: 8, height: 8 })!.commit(k, [bitmap as ImageBitmap]);
+    store.reserve('a', W, H, { x: 0, y: 0, width: 8, height: 8 })!.commit(k, { bitmaps: new Set([bitmap as ImageBitmap]), registered: new Set() });
     store.endFrame();
     store.beginFrame([]);
     expect(store.lookup('a', W, H, k)).toMatchObject({ kind: 'kept' });
