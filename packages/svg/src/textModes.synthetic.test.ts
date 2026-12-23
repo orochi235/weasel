@@ -85,7 +85,7 @@ describe('the automatic viewBox of live text written without a layout', () => {
   it('frames overflowing bottom- and center-aligned lines at the top, where they are written', async () => {
     const top: SvgTextNode = { ...italic('IH\nIH'), height: 20 };
     await warmSvg([top]);
-    for (const verticalAlign of ['bottom', 'middle'] as const) {
+    for (const verticalAlign of ['bottom', 'center'] as const) {
       expect(viewBox({ ...top, verticalAlign })).toEqual(viewBox(top));
     }
   });
