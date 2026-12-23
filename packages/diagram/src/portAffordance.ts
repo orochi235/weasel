@@ -144,6 +144,35 @@ function withPaint(paint: AffordanceRegion['paint']): { paint?: NonNullable<Affo
   return paint === undefined ? {} : { paint };
 }
 
+/** Every participant's port, with its region once one is asked for and that region in the theme's look. */
+interface PortAt<TPose> {
+  participant: ParticipantPose<TPose>; port: Port; region?: AffordanceRegion;
+  /** The region in the theme's look, and the look it was made in. */
+  themed?: { look: PortLook; region: AffordanceRegion };
+}
+
+/** `participants`' ports, gated by nothing that reads the chrome state, held while the source's generation and the
+ *  outline table they are cast onto hold, so painting reads no ports; and a hit index over them under the same key.
+ *  A source with no generation is read afresh and has no index. */
+function heldPorts<TPose>(participants: ParticipantSource<TPose>, portOpts: Parameters<typeof portsOf>[2]) {
+  const source = participants.generation;
+  const generation = source && ((): readonly unknown[] => [...source(), outlineRegistry.getVersion()]);
+  const allPorts = (): PortAt<TPose>[] => {
+    const at: PortAt<TPose>[] = [];
+    for (const participant of participants()) {
+      for (const port of portsOf(participant.node, participant.pose, portOpts)) at.push({ participant, port });
+    }
+    return at;
+  };
+  const held = createSettledCache<PortAt<TPose>[]>({ reads: 1 });
+  const portsAt = (key: readonly unknown[]): PortAt<TPose>[] => held.read(key, allPorts) ?? allPorts();
+  const index = keyedIndex(generation ?? (() => undefined), () => {
+    const at = portsAt(generation!());
+    return { at, boxes: boxIndex(at.map(({ port: { point: p } }) => [p.x, p.y, p.x, p.y] as const)) };
+  });
+  return { generation, portsAt, index };
+}
+
 /**
  * The affordance. Compose it into a layer with `composeAffordanceLayer` and
  * register that, in a contribution's `layers` or with `registerLayer`, the
@@ -209,38 +238,16 @@ export function createPortAffordance<TPose>(
     offersPorts(participant, state) && (opts.shows === undefined || opts.shows(participant.node, state));
   const showsPort = (port: Port): boolean => opts.showsPort === undefined || opts.showsPort(port);
 
-  // Every participant's ports, gated by nothing that reads the chrome state, each with its region
-  // once one is asked for. Held while the source's generation holds, so painting reads no ports.
-  type PortAt = {
-    participant: ParticipantPose<TPose>; port: Port; region?: AffordanceRegion;
-    /** The region in the theme's look, and the look it was made in. */
-    themed?: { look: PortLook; region: AffordanceRegion };
-  };
-  // Ports are cast onto outlines, so a registration shadowing one in use moves them with no scene edit.
-  const sourceGeneration = participants.generation;
-  const generation = sourceGeneration && ((): readonly unknown[] => [...sourceGeneration(), outlineRegistry.getVersion()]);
-  const allPorts = (): PortAt[] => {
-    const at: PortAt[] = [];
-    for (const participant of participants()) {
-      for (const port of portsOf(participant.node, participant.pose, portOpts)) at.push({ participant, port });
-    }
-    return at;
-  };
-  const held = createSettledCache<PortAt[]>({ reads: 1 });
-  const portsAt = (key: readonly unknown[]): PortAt[] => held.read(key, allPorts) ?? allPorts();
+  const { generation, portsAt, index } = heldPorts(participants, portOpts);
   // A fill function may read state the generation does not cover, a theme's mode say, so its
   // answer is asked at each paint rather than held with the port's place.
-  const regionAt = (entry: PortAt, look: PortLook | undefined): AffordanceRegion => {
+  const regionAt = (entry: PortAt<TPose>, look: PortLook | undefined): AffordanceRegion => {
     const base = (entry.region ??= regionOf(entry.participant.node, entry.port));
     if (fillIsLive) return { ...base, ...withPaint(paintOf(entry.port)) };
     if (look === undefined) return base;
     if (entry.themed?.look !== look) entry.themed = { look, region: { ...base, ...withPaint(paintOf(entry.port, look)) } };
     return entry.themed.region;
   };
-  const index = keyedIndex(generation ?? (() => undefined), () => {
-    const at = portsAt(generation!());
-    return { at, boxes: boxIndex(at.map(({ port: { point: p } }) => [p.x, p.y, p.x, p.y] as const)) };
-  });
 
   const regions = (state: ChromeState): readonly AffordanceRegion[] => {
     const out: AffordanceRegion[] = [];
