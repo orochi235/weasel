@@ -1,0 +1,188 @@
+{
+ "run": 1205,
+ "areas": [
+  {
+   "area": "path-tools.constraintLinks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinks.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinks.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinks.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinks.ts",
+        "packages/geom/src/constraints/pathsEdit.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintsExtension.ts",
+        "packages/path-tools/src/constraints/constraintGlyphs.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintsExtension.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintsExtension.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintsExtension.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintMarkLayout.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintMarkLayout.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/linkAnchor.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- `[D32]` link node can claim a polygon pose while carrying a rectangle (scour): fixed 73cfbb7150",
+       "sha": "73cfbb7150"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- `[D25]` editing a path silently changes which anchor a locked link names (scour): fixed 44abced2ee. The edit is now refused. The call is recorded in `docs/unruled.md`.",
+       "sha": "44abced2ee"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- `[D26]` on-path link holds on a segment that does not exist (scour): fixed 8db6e290f9. The new geom check `unsatisfiedPathConstraints` also covers a path's own `onPath`.",
+       "sha": "8db6e290f9"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- `[D24]` feasible length left broken on a linked path (scour): fixed a902afe81c",
+       "sha": "a902afe81c"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- `[D31]` equal-length ticks cross a curve's chord (scour): fixed 9c634270fa. This also covers the marks of broken links, through a new optional `BrokenConstraintLink.segments`.",
+       "sha": "9c634270fa"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- `[D30]` `setConstraints` reports success without storing the list (scour): fixed abe0a443ca. It now checks that the extension is present, then reads the stored list back. The constrain and unconstrain actions use the same extension check. Delete Constraint is enabled only when the mark's extension can delete it.",
+       "sha": "abe0a443ca"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- `[D33]` open filled polygons skip the fill test (scour): fixed 0485d507d4. A fill of `'inherit'` still counts as none, because path edit's target does not carry the inherited paint.",
+       "sha": "0485d507d4"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- `[D27]` rounding overestimated on rebased paths (scour): fixed 8db6e290f9",
+       "sha": "8db6e290f9"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "- `[D22]` second mark on a short segment lands beyond the shape (scour): fixed 9c634270fa",
+       "sha": "9c634270fa"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "- `[D23]` marks on one corner fold back onto a taken slot (scour): fixed 9c634270fa",
+       "sha": "9c634270fa"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- `[D28]` segment link target typechecks with one endpoint (scour): fixed c557c42502",
+       "sha": "c557c42502"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1205-path-tools.constraintLinks-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5607,
+       "total": 5607
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.2699949999999998,
+     "minutes": 24.337683333333334
+    }
+   ]
+  }
+ ],
+ "commit": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+ "on": "main",
+ "started": "2026-12-23T21:05:36.802Z",
+ "ready": "scour1205-path-tools.constraintLinks-b1",
+ "finished": "2026-12-23T21:30:02.866Z",
+ "landing": "main merged 27ed6a9fd9 by hand",
+ "landedAt": "2026-12-23T21:29:59.000Z"
+}

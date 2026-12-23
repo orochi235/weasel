@@ -1,0 +1,408 @@
+{
+ "run": 1203,
+ "areas": [
+  {
+   "area": "storage",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+     "defects": [
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts",
+        "packages/storage/src/json.ts",
+        "packages/storage/src/urlHashAdapter.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/webStorage.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts",
+        "packages/storage/src/firstRead.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/firstRead.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/writeQueue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "- [D93] a write over an anchor drops the preceding fragment's records (scour): fixed 2c8cff3b9b. The replay call is recorded in `docs/unruled.md`.",
+       "sha": "2c8cff3b9b"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "- [D89] an early URL hash subscriber makes a later one miss a foreign key (scour): fixed 2c8cff3b9b. A callback that throws no longer stops the others either.",
+       "sha": "2c8cff3b9b"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "- [D72] a queued hashchange resurrects a deleted record (scour): fixed 2c8cff3b9b. One order stays ambiguous: hrefs that repeat within one undelivered run of navigations (anchor, records, same anchor), because the events carry only URLs.",
+       "sha": "2c8cff3b9b"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] a Web Storage subscriber throws once storage is refused (scour): fixed d0d6bcc054",
+       "sha": "d0d6bcc054"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] JSON loss warnings stay keyed after another writer clears the store (scour): fixed 76a00cd280",
+       "sha": "76a00cd280"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] a peer notification reports the adapter's own later write (scour): fixed d0d6bcc054. This departs from the ruling in one place: a skipped event for a key that is now gone keeps that key known. Otherwise a peer's set followed by its `clear()` would never report the deletion.",
+       "sha": "d0d6bcc054"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] opening a cache misses the only notice of a committed edit (scour): fixed 8fc786db70",
+       "sha": "8fc786db70"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] first-read recovery applies a stale notice over a newer value (scour): fixed 8fc786db70",
+       "sha": "8fc786db70"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "- [D94] closing an unread cache lets its first read land (scour): fixed 2a3df29fd6",
+       "sha": "2a3df29fd6"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "- [D97] sync and async opening disagree when the subscription fails (scour): fixed 8fc786db70",
+       "sha": "8fc786db70"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] an adapter callback enqueues writes after close starts (scour): fixed 2a3df29fd6",
+       "sha": "2a3df29fd6"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] repeated debounce expirations chain behind a stuck write (scour): fixed 88397d7f36. A throwaway test counted 0 promise handlers added over 200 expirations; the same test could not run on the old code, where its spy overflowed the stack. The kept test pins only the single follow-up batch.",
+       "sha": "88397d7f36"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] flush reports success while an earlier write stays queued (scour): fixed 88397d7f36",
+       "sha": "88397d7f36"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "- [D98] a second flush finishes before the retry a closing batch took (scour): fixed 88397d7f36",
+       "sha": "88397d7f36"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "- [D81] a failed close keeps unsent payloads (scour): fixed 88397d7f36. The dropped values were checked with a throwaway test; the kept test pins `pending`.",
+       "sha": "88397d7f36"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "- [D90] a flush waiter fails after a superseding write lands (scour): fixed 88397d7f36",
+       "sha": "88397d7f36"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1203-storage-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1401,
+       "total": 1401
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.8614379999999993,
+     "minutes": 21.819883333333333
+    },
+    {
+     "n": 2,
+     "on": "1a97bb163603541d3bc703ab5ffccdf16ead83f4",
+     "defects": [
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/cloneEqual.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/indexedDb.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/indexedDb.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/indexedDb.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/fileIO.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/fileIO.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/remote.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/remote.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] `cloneEqual` rejects an unchanged DOMException (scour): fixed c2a791feff. Also covers ImageData, FileList, and the DOM geometry types. The real browser objects are tested only in the new `cloneEqual.browser.test.ts`, which has not run.",
+       "sha": "c2a791feff"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] clone equality checks own keys rather than enumerable ones (scour): fixed 58f46ac447",
+       "sha": "58f46ac447"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] clone equality ignores key order (scour): fixed 58f46ac447. Recorded in `docs/unruled.md`.",
+       "sha": "58f46ac447"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] IndexedDB lists foreign non-string keys as records (scour): fixed 0e4d1c9169",
+       "sha": "0e4d1c9169"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] IndexedDB reports a committed write as failed when announcing it throws (scour): fixed 3bf36a2469",
+       "sha": "3bf36a2469"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] an IndexedDB adapter hears its own value as a foreign change (scour): fixed e33fbd6ade. Two limits on this:",
+       "sha": "e33fbd6ade"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] download names keep Windows device names (scour): fixed ee15e187ad",
+       "sha": "ee15e187ad"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] two file picks in one click leave a promise pending (scour): fixed b49a504e8c. Recorded in `docs/unruled.md`.",
+       "sha": "b49a504e8c"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] a remote batch reports a stale value after a newer local edit (scour): fixed da51f57c0c. b75b4efcd0 then moved the check into a helper; it carries no `Defect:` trailer.",
+       "sha": "da51f57c0c"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] failed read-backs with `retryMs: false` keep contested names (scour): fixed 2d2c36bd1e",
+       "sha": "2d2c36bd1e"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1203-storage-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1401,
+       "total": 1401
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.1492788,
+     "minutes": 10.811966666666667
+    }
+   ]
+  }
+ ],
+ "commit": "cdffe89283fb6a53a42973fd0cbfcd95d205fa21",
+ "on": "main",
+ "started": "2026-12-23T20:48:51.252Z",
+ "ready": "scour1203-storage-b2-v",
+ "finished": "2026-12-23T21:42:43.659Z",
+ "landing": "main merged 8da2e8a05c by hand",
+ "landedAt": "2026-12-23T21:42:43.000Z"
+}

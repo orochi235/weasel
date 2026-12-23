@@ -3,6 +3,7 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/path-tools/src/constraints/constraintLinks.ts",
+  "packages/path-tools/src/constraints/constraintMarkLayout.ts",
   "packages/path-tools/src/constraints/constraintsExtension.ts",
   "packages/path-tools/src/constraints/linkAnchor.ts",
   "packages/path-tools/src/constraints/pathConstraints.ts",
@@ -65,6 +66,50 @@
    "at": "2026-12-05T22:57:26.816Z",
    "matcher": "gpt-6.2-sol",
    "findings": 11
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4152496,
+   "minutes": 2.1041,
+   "at": "2026-12-23T02:03:48.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.36992990000000003,
+   "minutes": 1.6387666666666667,
+   "at": "2026-12-23T02:05:32.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.48642050000000003,
+   "minutes": 2.291,
+   "at": "2026-12-23T02:07:54.737Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3886395,
+   "minutes": 1.7613666666666667,
+   "at": "2026-12-23T02:09:43.530Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -583,6 +628,298 @@
      5
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A second mark on a short segment can land beyond the shape.",
+   "where": "packages/path-tools/src/constraints/constraintMarkLayout.ts:73 (frameOf)",
+   "severity": "medium",
+   "scenario": "Put horizontal and fixed-length constraints on a 30-pixel top edge of a rectangle. The second mark is centered 20 pixels past the midpoint, 5 pixels beyond the right edge, where neither normal points into the fill. The dimension mark extends outside the rectangle despite available space along its edge.",
+   "size": "function",
+   "cause": "unbounded segment slot offset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/constraints/constraintMarkLayout.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Marks on the same corner can fold back onto an occupied slot.",
+   "where": "packages/path-tools/src/constraints/constraintMarkLayout.ts:178 (markStrokes)",
+   "severity": "medium",
+   "scenario": "At the top-left corner of a large square, put a fixed constraint first and a coincident constraint second, both on that anchor, then a tangent constraint third. The third direction is opposite the first, so the inside test flips it back onto the first direction. Their strokes meet at the center of the fixed pin's back stroke, defeating separate picking at that point.",
+   "size": "function",
+   "cause": "inward reflection reuses occupied directions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/constraints/constraintMarkLayout.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Adding a feasible length constraint can leave it broken on a linked path.",
+   "where": "packages/path-tools/src/constraints/constraintsExtension.ts:54 (finishedList)",
+   "severity": "medium",
+   "scenario": "On an open 20-unit segment, tie one endpoint by a coincident link to another node and lock that other node. Set the segment's length to 40. The local length solve moves both endpoints. The linked solve restores the tied endpoint but skips the new length because it failed on the committed 20-unit path. The final check then stores the length on the unchanged path, although moving just the free endpoint would satisfy both constraints.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintLinks.ts",
+    "packages/geom/src/constraints/pathsEdit.ts"
+   ],
+   "size": "design",
+   "cause": "replacement constraints use the skip rule for previously broken constraints",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Editing a path can silently change which anchor a locked link refers to.",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:189 (finishLinkedEdit)",
+   "severity": "medium",
+   "scenario": "Create a coincidence link to a path's last anchor, lock the link's annotation layer, and insert an anchor earlier on that path. The solver renumbers the link to keep the same endpoint, but the locked-link guard drops that update while committing the insertion. The stored link now names a different anchor. The edit needs to preserve the link's reference or be refused.",
+   "size": "function",
+   "cause": "topology edit commits without required link remapping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/constraints/constraintLinks.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "An on-path link can report success for a segment that does not exist.",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:254 (linkHolds)",
+   "severity": "medium",
+   "scenario": "Use the public link-node constructor to tie an anchor at the center of a square to its diagonal via the square's opposite anchors. The residual draws a virtual segment between the indexed points and reports that the link holds. The geometry solver checks actual adjacency on edit and drops the same link. Conflict reporting should flag the absent segment immediately.",
+   "size": "function",
+   "cause": "residual check omits path topology",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Add and remove constraint checks overestimate rounding error on rebased paths.",
+   "where": "packages/path-tools/src/constraints/pathConstraints.ts:42 (conflictsIn)",
+   "severity": "low",
+   "scenario": "Use a path with storage origin x = 100000000 and local segment endpoints at x = 0 and 20. A length constraint of 21 fails by one unit, but computing float32 slack from the world coordinates yields over 11 units of slack, hiding the conflict. Link checks already pass storage origins to the same residual checker.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintsExtension.ts"
+   ],
+   "size": "function",
+   "cause": "stored origin omitted from float32 checks and cache key",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A segment link target can typecheck with only one endpoint.",
+   "where": "packages/path-tools/src/constraints/linkAnchor.ts:66 (LinkTarget)",
+   "severity": "low",
+   "scenario": "Call the exported linkConstraint helper with a target shaped as { id: 'p', at: { x: 0, y: 0 }, kind: 'onPath', anchors: [0] }. The declared type accepts it, and the generated segment ends in NaN. The target type should require two indices for onPath and one for coincident.",
+   "size": "design",
+   "cause": "kind and anchor tuple arity are independent",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/constraints/linkAnchor.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Drape measures reach at the outer camera zoom on parallax layers.",
+   "where": "packages/path-tools/src/drape/drape.ts:43 (drapeDrag)",
+   "severity": "medium",
+   "scenario": "Drape a path in a parallax plane drawn at half the outer camera's scale. The drag-start hook passes the outer scale even though the anchors are in plane coordinates. A neighbor 60 screen pixels along the path is measured at 120 pixels and receives zero weight for a 100-pixel radius.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/editAnchors/editAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "outer view scale paired with plane coordinates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Setting constraints can report success without storing the list.",
+   "where": "packages/path-tools/src/constraints/constraintsExtension.ts:73 (setConstraints)",
+   "severity": "medium",
+   "scenario": "Call the exported helper with a SceneCanvas edit-anchors dep whose extension list omits createConstraintsExtension. Pass a horizontal constraint for a segment that is already horizontal. The dep exposes store, so the guard passes, but applyEdit runs without the finishEdit hook that consumes replacing. The list is absent from node data even though the helper returns [].",
+   "size": "function",
+   "cause": "store capability used as a proxy for extension registration",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Equal-length ticks can appear across a curved segment's chord instead of its stroke.",
+   "where": "packages/path-tools/src/constraints/constraintMarkLayout.ts:131 (segmentMark)",
+   "severity": "low",
+   "scenario": "Apply equal length to two curved segments with control handles that bow far from the midpoint of their endpoints. The ticks cross the straight chord at its midpoint, potentially in empty canvas far from the path, so the marks do not identify the strokes to which the constraint applies.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintsExtension.ts",
+    "packages/path-tools/src/constraints/constraintGlyphs.ts"
+   ],
+   "size": "design",
+   "cause": "segment layout receives anchor positions without curve geometry",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A link node can claim to have a polygon pose while carrying a rectangle",
+   "where": "packages/path-tools/src/constraints/constraintLinks.ts:90 (constraintLinkNode)",
+   "severity": "low",
+   "scenario": "A typed polygon-pose scene caller uses constraintLinkNode<PolygonPath> without supplying pose, as the signature permits. The resulting spec advertises a PolygonPath, but the default is a RectPose with no commands or coords. A consumer of the resulting node that reads its declared polygon pose can fail. The rectangle default should only be available with a compatible pose type.",
+   "fix": [
+    "packages/path-tools/src/constraints/constraintLinks.ts"
+   ],
+   "size": "design",
+   "cause": "optional generic pose with an unconditional rectangle default",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Open filled polygons skip the fill test for mark placement",
+   "where": "packages/path-tools/src/constraints/constraintsExtension.ts:107 (screenFillOf)",
+   "severity": "medium",
+   "scenario": "Import a filled concave SVG polygon path specified with M and L commands and no Z. Fill hit testing implicitly closes the subpath. On a concave edge where the anchor centroid is on the exterior side, the extension places the mark outside the rendered fill because it sees no Z and disables its fill test. The same outline written with Z picks the interior side.",
+   "size": "function",
+   "cause": "explicit close required for implicitly closed fill",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -601,17 +938,25 @@
     "at": "2026-11-26T05:15:55.863Z",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 4262
  },
  "lines": 850,
  "firstArea": "path-tools.part1_2",
- "reviewAt": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+ "reviewAt": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
  "fixMoves": [
   {
    "run": 392,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "b41d0593672dee42afbe2e065c350266ce2167ab",
+   "changed": true
+  },
+  {
+   "run": 704,
+   "after": 5,
+   "from": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
+   "to": "85fcabed4a6f0cb16ff07a230cd3c565303ab25f",
    "changed": true
   }
  ],
@@ -624,6 +969,15 @@
    "from": "b41d0593672dee42afbe2e065c350266ce2167ab",
    "to": "514c53bbef9d30fe48667bb00ea4f9de00b28f00",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "85fcabed4a6f0cb16ff07a230cd3c565303ab25f",
+   "to": "a0e7fb6e20a01f9f1f8c74e456274f1cc8b550d1",
+   "kept": 0.989,
+   "gained": 1
   }
  ]
 }

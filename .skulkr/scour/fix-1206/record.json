@@ -1,0 +1,216 @@
+{
+ "run": 1206,
+ "areas": [
+  {
+   "area": "labkit.loupe.lite",
+   "ledgerCommit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts",
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts",
+        "packages/labkit/src/loupe/lite/useHostMoves.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLoupe.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/liteSeat.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts",
+        "packages/labkit/src/loupe/lite/useLiteSlot.ts",
+        "packages/labkit/src/loupe/sources/pixelSource.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/useLitePlacement.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lite/LiteLoupe.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a routed pick reads a neighboring region's source (scour): fixed 30df2ffcb2",
+       "sha": "30df2ffcb2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] scrolling moves an open hover lens off its still pointer (scour): fixed be6bbe9d96. Recorded in `docs/unruled.md`; the scroll test that expected the old behavior now expects the lens to stay on the pointer.",
+       "sha": "be6bbe9d96"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a shown lens survives removal of its host (scour): fixed be6bbe9d96",
+       "sha": "be6bbe9d96"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] color subscribers keep the last color when the loupe closes (scour): fixed db5c718b3d",
+       "sha": "db5c718b3d"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] frame-driven color changes don't update `LoupeState.color` (scour): fixed 59844c78e8",
+       "sha": "59844c78e8"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] a changed `sample` callback leaves the old color (scour): fixed db5c718b3d",
+       "sha": "db5c718b3d"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] programmatic picks accept points clipped out of the lens (scour): fixed 3ce118001e. Clicks and the returned `pick` now share one shape check.",
+       "sha": "3ce118001e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "- [D24] a paint-contained ancestor that is no portal host still clips the lens (scour): fixed c9567dcacb. A themed host whose `overflow: hidden` doesn't clip a fixed box now keeps the lens; the existing test was updated, and the call is in `docs/unruled.md`.",
+       "sha": "c9567dcacb"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "- [D25] the walk for an unclipped host stops at a shadow root (scour): fixed c9567dcacb",
+       "sha": "c9567dcacb"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a theme change leaves a still loupe in its old theme (scour): fixed f5e6c0e039",
+       "sha": "f5e6c0e039"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] a scaled portal changes the magnification relative to the eyedropper (scour): fixed 2071c51b0b, with its type export in 70d3958739. This is a breaking change with a `major` changeset: `LensSourceRequest` and `LensSlotProps` gain a required `slotScale`. Recorded in `docs/unruled.md`.",
+       "sha": "2071c51b0b"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] replacing the tracked element keeps the old hover (scour): fixed be6bbe9d96",
+       "sha": "be6bbe9d96"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a hollow routed loupe keeps reporting the previous region (scour): fixed be6bbe9d96",
+       "sha": "be6bbe9d96"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1206-labkit.loupe.lite-b1",
+     "verify": {
+      "ok": true,
+      "files": 77,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4481,
+       "total": 4481
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 4.434640999999999,
+     "minutes": 28.302583333333335
+    }
+   ]
+  }
+ ],
+ "commit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+ "on": "main",
+ "started": "2026-12-23T21:22:08.860Z",
+ "ready": "scour1206-labkit.loupe.lite-b1",
+ "finished": "2026-12-23T21:50:29.543Z",
+ "landing": "main merged 4e55ab82f8 by hand",
+ "landedAt": "2026-12-23T21:50:28.000Z"
+}
