@@ -6917,3 +6917,6 @@ Calls the lanes made without a ruling:
   save: everything with `onChange`, else `runs` only with `setRuns` and `style` only with `setStyle`. With `setText`
   alone, bolding a word still shows in the overlay but sends no draft and writes nothing. Declining the styling was the
   alternative.
+- 2026-12-23 (the fixer's call): when `startEdit` on another node commits the open edit and that commit's callbacks open
+  an edit of their own, theirs stays open and the outer call opens nothing, as a standalone commit already behaves.
+  The outer call winning was the alternative, and closed the callback's edit before it ever had an overlay.

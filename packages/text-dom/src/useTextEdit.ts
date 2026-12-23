@@ -57,7 +57,7 @@ export function useTextEdit(
     liveIdRef, liveSessionRef, overlayRef, draftRef, nodeStyleRef, optsRef, takeCarry, putCarry, holdNodeStyle, setEditingId,
   });
 
-  const startEdit = useStartEdit({ liveIdRef, initialCaretRef, draftRef, commit, setEditingId });
+  const startEdit = useStartEdit({ liveIdRef, liveSessionRef, initialCaretRef, draftRef, commit, setEditingId });
 
   const isEditing = useCallback((id: string) => editingId === id, [editingId]);
 

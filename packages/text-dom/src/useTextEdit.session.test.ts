@@ -157,17 +157,16 @@ it('keeps an edit retryable when a rejected write blurs the overlay', () => {
 });
 
 it('skips the start notification when an end callback closes the incoming edit', () => {
-  const h = makeHarness({ a: 'one', b: 'two', c: 'three' });
+  const h = makeHarness({ a: 'one', b: 'two' });
   const started: string[] = [];
   h.opts.onStart = (id) => started.push(id);
-  h.opts.onEnd = (id) => {
-    if (id === 'a') result.current.startEdit('c');
-    if (id === 'c') result.current.cancelEdit();
-  };
+  h.opts.onChange = () => result.current.startEdit('b');
+  h.opts.onEnd = (id) => { if (id === 'a') result.current.cancelEdit(); };
   const { result } = renderHook(() => useTextEdit(h.opts));
   act(() => result.current.startEdit('a'));
-  act(() => result.current.startEdit('b'));
-  expect(started).toEqual(['a', 'c']);
+  getOverlay(h.container)!.textContent = 'changed';
+  act(() => result.current.commitEdit());
+  expect(started).toEqual(['a']);
   expect(result.current.editingId).toBeNull();
 });
 

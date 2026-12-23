@@ -257,6 +257,8 @@ export interface UseTextEditReturn {
   /** End the edit and write it. An edit that leaves the text, the runs, and
    *  the node's style as it found them, or changes only what no writer given
    *  saves, writes nothing. */
+  /** Open an edit of `id`, committing the one open on another id first. An edit that commit's callbacks open stays
+   *  open, and `id` does not. On the id already being edited it does nothing, its caret option included. */
   commitEdit: () => void;
   isEditing: (id: string) => boolean;
   /**

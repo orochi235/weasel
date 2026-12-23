@@ -73,8 +73,9 @@ Rules of the session:
 
 - **`startEdit` on another id commits the open edit first.** On the id already open it does nothing, the caret
   option included. `onEnd` for the edit closing runs before `onStart` for the one opening, from the call itself.
-- **A commit that changes nothing writes nothing**: the overlay's runs, less the caret holder, equal what it opened
-  with, and no node style is held.
+  An edit that the commit's callbacks (its write, or `onEnd`) open stays open, and the id asked for does not open.
+- **A commit that changes nothing writes nothing**: what the writers given would save, less the caret holder, equals
+  what the overlay opened with.
 - **A commit whose write throws leaves the edit open**, its draft and held style restored, and rethrows. A write that
   opens another edit leaves that edit open.
 - **`selection` survives focus leaving the overlay.** A DOM selection outside the overlay is what clicking a styling
@@ -314,7 +315,7 @@ are tested by `nodeType` rather than `instanceof`.
 ## Read from
 
 In `packages/text-dom`: `package.json`, `README.md`, and in `src/`: `index.ts`, `useTextEdit.ts`, `textEditTypes.ts`,
-`editSession.ts`, `editEnd.ts`, `editOverlay.ts`, `overlayOpen.ts`, `overlayPlace.ts`, `overlayFrame.ts`,
+`editSession.ts`, `startEdit.ts`, `editEnd.ts`, `editOverlay.ts`, `overlayOpen.ts`, `overlayPlace.ts`, `overlayFrame.ts`,
 `overlayFollow.ts`, `overlayScroll.ts`, `overlayStyle.ts`, `overlayBaseline.ts`, `overlayLines.ts`,
 `overlayBreaks.ts`, `overlayDirection.ts`, the head of `overlaySmallCaps.ts`, `overlaySeed.ts`, `overlayDraft.ts`,
 `overlayTyping.ts`, `overlayEdits.ts`, `overlayHistory.ts`, `overlaySelection.ts`, `overlayListeners.ts`,
