@@ -47,7 +47,7 @@ export function GroupTabs({ tabs, picked, onPick, className }: GroupTabsProps) {
       <TabList aria-label="Groups">
         {tabs.map((t) => <Tab key={t.id} {...t.attrs} id={t.id}>{offTitle(t.name, t.disabled === true)}</Tab>)}
       </TabList>
-      <TabPanel {...open.panelAttrs} id={open.id}>{open.content}</TabPanel>
+      <TabPanel key={open.id} {...open.panelAttrs} id={open.id}>{open.content}</TabPanel>
     </Tabs>
   );
 }

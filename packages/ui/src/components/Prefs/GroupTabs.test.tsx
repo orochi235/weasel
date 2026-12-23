@@ -25,4 +25,15 @@ describe('GroupTabs', () => {
     expect(screen.getByRole('tab', { name: 'Tab b' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel')).toHaveTextContent('b rows');
   });
+
+  it("starts each tab's rows fresh, so one tab's drafts never show in another", () => {
+    function Draft() {
+      const [text, setText] = useState('');
+      return <input value={text} onChange={(e) => setText(e.target.value)} />;
+    }
+    render(<GroupTabs tabs={[tab('a', { content: <Draft /> }), tab('b', { content: <Draft /> })]} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'half typed' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Tab b' }));
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
 });
