@@ -251,6 +251,7 @@ The tests set the view to 100%, so a world unit is a CSS pixel, and drive the ca
 Stoat's own move, a drag held mid-way shows Start gone from its place and adds nothing to the history, and the
 release adds one "Move" entry and paints Start where it landed. Escape mid-drag puts Start back and adds nothing.
 The kit's move takes an unselected box in one drag, as one entry, and its resize handle, dragged past the
-minimum, leaves Start 60 by 40. They read pixels because a preview exists only in what is painted, never in the
+minimum, leaves Start 60 by 40. The last two shrink the window and find the panels, the log, and the whole page still in
+reach. They read pixels because a preview exists only in what is painted, never in the
 document, and they run in a real browser because the canvas needs WebGL and the dispatcher measures real pointer
 events against the canvas's rect.
