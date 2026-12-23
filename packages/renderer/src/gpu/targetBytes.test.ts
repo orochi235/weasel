@@ -30,3 +30,47 @@ describe('a mipmapped render target', () => {
     expect(target.bytes).toBe(CHAIN_TEXELS * 4 + 16 * 8 * 4);
   });
 });
+
+describe('WebGL render target allocation', () => {
+  it.each([[2, false, 4], [2, true, 8], [16, true, 8]])(
+    'allocates a shared supported count for %i requested samples with stencil %s',
+    (samples, stencil, allocated) => {
+      const { gl, calls } = createGLRecorder();
+      gl.getInternalformatParameter = (_, format) =>
+        new Int32Array(format === gl.RGBA8 ? [8, 4] : [8, 2]);
+      gl.getRenderbufferParameter = () => allocated;
+      const target = new WebGLDevice(gl).createTarget({ width: 4, height: 4, samples, stencil });
+      const allocations = calls.filter(({ name }) => name === 'renderbufferStorageMultisample');
+      expect(allocations.map(({ args }) => args[1])).toEqual(stencil ? [allocated, allocated] : [allocated]);
+      expect(target.samples).toBe(allocated);
+      expect(target.bytes).toBe(4 * 4 * allocated * (stencil ? 8 : 4));
+    },
+  );
+
+  it('reports the sample count returned by the allocated renderbuffer', () => {
+    const { gl } = createGLRecorder();
+    gl.getRenderbufferParameter = () => 4;
+    const target = new WebGLDevice(gl).createTarget({ width: 4, height: 4, samples: 2 });
+    expect(target.samples).toBe(4);
+    expect(target.bytes).toBe(4 * 4 * 4 * 4);
+  });
+
+  it('releases every attachment when a framebuffer is incomplete', () => {
+    const { gl, calls } = createGLRecorder();
+    gl.checkFramebufferStatus = () => 0x8cd6;
+    const gpu = new WebGLDevice(gl);
+    expect(() => gpu.createTarget({ width: 4, height: 4, ids: true, stencil: true })).toThrow(/incomplete framebuffer/);
+    const names = calls.map(({ name }) => name);
+    expect(names.filter((name) => name === 'deleteTexture')).toHaveLength(2);
+    expect(names).toContain('deleteRenderbuffer');
+    expect(names).toContain('deleteFramebuffer');
+    expect(gl.getParameter(gl.FRAMEBUFFER_BINDING)).toBeNull();
+  });
+
+  it('allows target creation while the context is lost', () => {
+    const { gl } = createGLRecorder();
+    gl.checkFramebufferStatus = () => 0;
+    gl.isContextLost = () => true;
+    expect(() => new WebGLDevice(gl).createTarget({ width: 4, height: 4 })).not.toThrow();
+  });
+});

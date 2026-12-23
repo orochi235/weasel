@@ -1,0 +1,298 @@
+{
+ "run": 1102,
+ "areas": [
+  {
+   "area": "renderer.gpu.webgl",
+   "ledgerCommit": "a23eac7745b9839f2cef1e397b58c43074594553",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6e17761649255d7f8d70afedf3994fb63ac9a1d2",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/textureWrite.ts",
+        "packages/renderer/src/gpu/webgl/glResources.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glCache.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glCache.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/bitmapCanvas.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Shared-context color output disabled (scour) | fixed 443a6ad69e",
+       "sha": "443a6ad69e"
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] Context restore listener survives disposal (scour) | not a defect (no longer applies). The last release removes the listener, and the next retain reinstalls it.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Stale pick attachment mipmaps (scour) | fixed 4a161d71ab",
+       "sha": "4a161d71ab"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Disabled canvas read buffer (scour) | fixed 443a6ad69e",
+       "sha": "443a6ad69e"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Deferred lookup aliases caller data (scour) | fixed 56fcb57c87",
+       "sha": "56fcb57c87"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Optimized-out sampler array slots throw (scour) | fixed 40ffa2c210",
+       "sha": "40ffa2c210"
+      },
+      {
+       "id": "D16",
+       "verdict": "not a defect",
+       "line": "[D16] Sampler writes bypass lookup (scour) | not a defect (no longer applies). Both backends already filter unrequested names. Explicit GLSL reflection discovers writable uniforms by design.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Sampler aliases allocate separate units (scour) | fixed 40ffa2c210, 103088711d",
+       "sha": "40ffa2c210"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Packed uploads reject non-byte views (scour) | fixed 1a3c9a46b9",
+       "sha": "1a3c9a46b9"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Texture sampling aliases caller options (scour) | fixed 350b185099",
+       "sha": "350b185099"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Rejected uploads change tracked dimensions (scour) | fixed 1a3c9a46b9",
+       "sha": "1a3c9a46b9"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Stale pick draw-buffer routing (scour) | fixed 443a6ad69e",
+       "sha": "443a6ad69e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Deleted current program stays bound (scour) | fixed 03e06b2a68",
+       "sha": "03e06b2a68"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Explicit pick output reported absent (scour) | fixed 7e76db9a06",
+       "sha": "7e76db9a06"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Numeric writes override sampler units (scour) | fixed 40ffa2c210",
+       "sha": "40ffa2c210"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Cross-window bitmap skips alpha conversion (scour) | fixed cbd7381ddf",
+       "sha": "cbd7381ddf"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1102-renderer.gpu.webgl-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 780,
+       "total": 780
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6182831000000001,
+     "minutes": 5.6532333333333336
+    },
+    {
+     "n": 2,
+     "on": "83b53f904542f630fd1cac3d91c34d49ca2d4173",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Multisample storage accounting (scour) | fixed 5b97e0ba2e",
+       "sha": "5b97e0ba2e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Incomplete framebuffer creation (scour) | fixed 5b97e0ba2e",
+       "sha": "5b97e0ba2e"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour1102-renderer.gpu.webgl-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 780,
+       "total": 780
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 0.6195693,
+     "minutes": 4.13555
+    }
+   ]
+  }
+ ],
+ "commit": "6e17761649255d7f8d70afedf3994fb63ac9a1d2",
+ "on": "main",
+ "started": "2026-12-23T02:57:01.679Z"
+}
