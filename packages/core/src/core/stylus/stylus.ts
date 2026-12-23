@@ -121,7 +121,8 @@ export interface CoalescedCtx {
  * Iterate coalesced sub-events of a `pointermove`, yielding a
  * `PointerSample` per sub-event with world coords already derived. When
  * `getCoalescedEvents` is unavailable or returns an empty list, the parent
- * event itself is yielded once.
+ * event itself is yielded once. A sub-event `canvasRect` maps no point for,
+ * as while a transform flattens the canvas, is skipped.
  */
 export function forEachCoalesced(
   event: PointerEvent,
@@ -135,15 +136,16 @@ export function forEachCoalesced(
   const sub = typeof get === 'function' ? get.call(event) : [];
   const list = sub.length > 0 ? sub : [event];
   for (const e of list) {
-    const [screenX, screenY] = clientToCanvasRect(ctx.canvasRect, e.clientX, e.clientY);
-    const [worldX, worldY] = clientToWorld(e.clientX, e.clientY, ctx.canvasRect, ctx.view);
+    const screen = clientToCanvasRect(ctx.canvasRect, e.clientX, e.clientY);
+    const world = clientToWorld(e.clientX, e.clientY, ctx.canvasRect, ctx.view);
+    if (!screen || !world) continue;
     cb({
       clientX: e.clientX,
       clientY: e.clientY,
-      screenX,
-      screenY,
-      worldX,
-      worldY,
+      screenX: screen[0],
+      screenY: screen[1],
+      worldX: world[0],
+      worldY: world[1],
       stylus: getStylusData(e),
       event: e,
     });

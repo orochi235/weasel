@@ -95,9 +95,9 @@ const BASE: RuleCtx = {
 };
 
 function dimsOf(r: Rule, into = new Set<Dim>()): Set<Dim> {
-  if ('all' in r) r.all.forEach((x) => dimsOf(x, into));
-  else if ('any' in r) r.any.forEach((x) => dimsOf(x, into));
-  else if ('not' in r) dimsOf(r.not, into);
+  if (r.all) r.all.forEach((x) => dimsOf(x, into));
+  else if (r.any) r.any.forEach((x) => dimsOf(x, into));
+  else if (r.not) dimsOf(r.not, into);
   else for (const k of Object.keys(r) as (keyof Selector)[]) for (const d of DIMS_OF[k]) into.add(d);
   return into;
 }

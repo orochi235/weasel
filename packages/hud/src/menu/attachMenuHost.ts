@@ -53,12 +53,14 @@ export function attachMenuHost(hud: Hud, host: MenuHost, options: AttachMenuHost
   const dismissOn = (w: MenuWidget) => attachMenuDismiss<MouseEvent>(hud.canvasWindow() ?? window, {
     outside: (e) => {
       const p = opts.toCanvas({ x: e.clientX, y: e.clientY });
-      return !w.hitTest(p.x, p.y);
+      return !p || !w.hitTest(p.x, p.y);
     },
     close: () => { if (widget === w) host.close(); },
   });
 
   const install = (open: OpenMenu) => {
+    // A canvas a transform flattens shows no menu, so none opens on it.
+    if (!opts.toCanvas(open.client)) { host.close(); return; }
     const w = createMenuWidget({
       ...opts, open,
       close: () => { if (host.current()?.seq === open.seq) host.close(); },

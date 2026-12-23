@@ -4,18 +4,19 @@
  * of the entries that own a gesture in flight, and `busy` whether any gesture is.
  */
 import { buildDispatchRecord } from './buildDispatchRecord';
-import type { DispatcherContext, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate } from './dispatcherApi';
+import type { Dispatcher, DispatcherContext, ResolveAllOptions, ResolveOnlyResult, ResolvedCandidate } from './dispatcherApi';
 import type { DispatchRecord } from './dispatchRecord';
+import { settledInFlight, type GestureRun } from './gestureRun';
 import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
-import { createWalkMemo, rank, verdictsOf, walk } from './walk';
+import { verdictsOf } from './verdicts';
+import { createWalkMemo, gateBar, paramsOfMatch, rank, walk } from './walk';
 
-/** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
- *  registered and eligible. */
+/** Whether a binding of the innermost open keymap matches `event` whose gate its walk would ask, whatever the gate says. */
 export function bindsInKeymap(event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>): boolean {
   const r = rank(event, { ...ctx, keymapPass: 'only' }, engaged, false);
-  return r.ordered.some((m) => r.actionMap.has(m.binding.actionId) && r.eligible(m));
+  return r.ordered.some((m) => gateBar(r, m, () => paramsOfMatch(m)) === null);
 }
 
 /** Whether a binding of the innermost open keymap would fire on `event`: its walk, gates asked, finds a winner. */
@@ -32,7 +33,7 @@ interface Pass {
 }
 
 /** How a dispatch of `event` would route: the pass whose candidates it reaches, `null` when the keymap settled it
- *  without walking any or withheld it from those walked; every pass walked, in order; and the outcome it would report. */
+ *  without walking any or withheld it from the ones outside; every pass walked, in order; and the outcome it would report. */
 interface Route {
   pass: Pass | null;
   walked: readonly Pass[];
@@ -68,10 +69,9 @@ function routed(
     return { pass, walked, outcome: pass.walked.winner ? 'handled' : 'unhandled' };
   }
   const pass = walked.at(-1) ?? null;
-  // The input reaches the candidates of the pass it ended on only when that pass's verdict is the outcome: a
-  // keymap that swallows a key, keeps a press for a click, or closes on Escape withholds it.
-  const reached = pass !== null && outcome === (pass.walked.winner ? 'handled' : 'unhandled')
-    && (outcome === 'handled' || pass.ctx.keymapPass === 'none');
+  // A keymap that swallows a key, keeps a press for a click, or closes on Escape withholds the input from the bindings
+  // outside it, and so walks no pass over them.
+  const reached = pass !== null && (pass.ctx.keymapPass === 'none' || pass.walked.winner !== null);
   return { pass: reached ? pass : null, walked, outcome };
 }
 
@@ -133,4 +133,25 @@ export function unwalkedRecord(
 ): DispatchRecord {
   const none: Walked = { steps: [], stop: 'exhausted', winner: null };
   return buildDispatchRecord([{ r: rank(event, ctx, engaged, true), walked: none }], event, ctx, predicted, outcome);
+}
+
+/** A dispatcher's answers to what an input would do, with the gestures it has in flight. */
+export function predictions(run: GestureRun): Pick<Dispatcher, 'resolveOnly' | 'resolveAll' | 'explain'> {
+  const { inFlight } = run;
+  const busy = (): boolean => inFlight.handles.size > 0;
+  // What a gesture in flight takes is settled with no action run, before any keymap or walk.
+  return {
+    resolveOnly: (event, ctx) => (settledInFlight(run, event, ctx.keyReach) !== undefined
+      ? null
+      : resolveOnly(event, ctx, inFlight.engagedOwners(), busy())),
+    resolveAll: (event, ctx, opts) => (settledInFlight(run, event, ctx.keyReach) !== undefined
+      ? []
+      : resolveAll(event, ctx, inFlight.engagedOwners(), busy(), opts)),
+    explain: (event, ctx, opts) => {
+      const settled = settledInFlight(run, event, ctx.keyReach);
+      return settled !== undefined
+        ? unwalkedRecord(event, ctx, inFlight.engagedOwners(), true, settled)
+        : explain(event, ctx, inFlight.engagedOwners(), busy(), opts);
+    },
+  };
 }

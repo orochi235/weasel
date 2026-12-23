@@ -3,7 +3,7 @@ import type { HudAccessibleNode } from '../widget';
 import { shortcutOf } from './panelCommands';
 
 /** A row's name: a value row's label and the value it holds now, a color picker's label and its color, and an item's
- *  label and the shortcut drawn beside it. */
+ *  or a submenu's label and the shortcut drawn beside it. */
 function labelOf(c: MenuController, e: MenuRowEntry, swatchOf?: (e: MenuEntry) => string | undefined, locale?: string): string {
   if (e.kind === 'number') return `${e.label}: ${menuNumberText(c.numberValue(e), e, locale)}`;
   if (e.kind === 'color') return `${e.label}: ${e.value ?? '—'}`;

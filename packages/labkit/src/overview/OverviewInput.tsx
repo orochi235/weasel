@@ -79,8 +79,10 @@ function OverviewDispatch({ boxRef, fit, camera, viewId }: OverviewInputProps) {
   }, [registry]);
 
   const clientToLocal = useMemo(
-    () => (cx: number, cy: number) =>
-      viewScreenToWorld(fitRef.current, clientToHost(hostBox(boxRef.current), cx, cy)),
+    () => (cx: number, cy: number) => {
+      const local = clientToHost(hostBox(boxRef.current), cx, cy);
+      return local && viewScreenToWorld(fitRef.current, local);
+    },
     [boxRef, fitRef],
   );
 

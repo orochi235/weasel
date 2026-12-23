@@ -14,9 +14,9 @@ describe('ScopeNode.leaf', () => {
     expect(root.leaf()).toBe(canvas);
   });
 
-  const mounted = (parent: Node, descends = false): Node & { leave: () => void } => {
+  const mounted = (parent: Node, descends = false): Node & { unmount: () => void } => {
     const n = new Node(parent, descends);
-    return Object.assign(n, { leave: n.mount() });
+    return Object.assign(n, { unmount: n.mount() });
   };
 
   it('falls back to the canvas activated before the one that left, not to the newest mounted', () => {
@@ -25,7 +25,7 @@ describe('ScopeNode.leaf', () => {
     mounted(root);
     a.activate();
     b.activate();
-    b.leave();
+    b.unmount();
     expect(root.leaf()).toBe(a);
   });
 
@@ -37,7 +37,7 @@ describe('ScopeNode.leaf', () => {
     const b = mounted(root);
     a.activate();
     b.activate();
-    b.leave();
+    b.unmount();
     expect(root.leaf()).toBe(a);
   });
 

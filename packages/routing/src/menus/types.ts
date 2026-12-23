@@ -26,3 +26,12 @@ export interface OwnedMenuDef {
   def: MenuDef;
   owner: string | null;
 }
+
+/** The menu one id's live contributions make (`mergeMenuDefs`). */
+export interface MergedMenuDef {
+  id: string;
+  when?: MenuWhen;
+  name: string;
+  /** Each contribution's schema, in order: its root's `showIf` and `enableIf` hold for its own rows and no other's. */
+  parts: readonly PrefGroup[];
+}

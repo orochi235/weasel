@@ -33,6 +33,20 @@ describe('a pointer pinned to a view', () => {
     core.routeAt(1, 100, 0);
     expect(core.routedView()).toBe('B');
   });
+
+  it('stays with the root it went down in, and out of the resolver, when the host adds views before its release', () => {
+    const added = resolver('A', 'A');
+    let views: { targets: () => { id: string }[]; resolver: ViewIdResolver } | undefined;
+    const core = createDispatchCore({ canvas: null, views: () => views } as unknown as DispatchCoreSources);
+    core.routeDown(1, 0, 0);
+    views = { targets: () => [{ id: 'A' }], resolver: added };
+    core.routeAt(1, 100, 0);
+    expect(core.routedView()).toBeNull();
+    core.routeRelease(1);
+    expect(added.end).not.toHaveBeenCalled();
+    core.routeAt(1, 100, 0);
+    expect(core.routedView()).toBe('A');
+  });
 });
 
 describe('a context taken for one view', () => {

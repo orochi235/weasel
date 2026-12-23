@@ -90,10 +90,6 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   measured; it used to hold the whole drag and never start.
 - 2026-12-06 (my call, scour fix 313): `createTraceRing` and `createDispatchTrace` throw a `RangeError` for a limit
   that is not a finite number of zero or more (`NaN`, `Infinity`, a negative), rather than keeping every entry.
-- 2026-12-06 (my call, scour fix 260): the route-conflict check reads an `affordance:` target as meeting no body or
-  kind target, for ties and hotkey shadows alike. Whether a body lies under a layer's handle, and whether the layer's
-  claim bars body bindings for that gesture, are known only at dispatch; reading them as meeting reported the diagram
-  waypoint and edge-label double-clicks against the path edit mode's `kind:path` trigger in the kit sweep.
 - 2026-11-27 (my call, scour fix 17): a press, a wheel or a right-click activates the scope of the innermost surface
   whose dispatcher runs that channel, the one that handles it, and only with none the innermost surface it landed in.
   A press in a nested surface with its pointer channel off now activates the canvas around it, which runs the press.
@@ -5741,7 +5737,7 @@ Calls the lanes made without a ruling:
   intersection of every action's params, since an inlined one stopped checking union ids and a private alias failed
   `check:unnameable` (routing.interactions.actions.bindings D10, 8074684812).
 - 2026-12-10 (the fixer's call, minor changeset): `Dispatcher.beginUiOngoing` takes an optional `admit` callback
-  (routing.interactions.actions.bindings D21, 3ee26059b7).
+  (routing.interactions.actions.bindings D21, 3ee26059b7). What it answers changed on 2026-12-23, below.
 - 2026-12-10 (the fixer's call): a held shortcut's run params, and a direct shortcut's through `immediateRunParams`,
   carry `viewId: null` when no view is routed (routing.interactions.actions.bindings D9, fea6083448).
 
@@ -6807,6 +6803,60 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): Chapter 11's Save refuses while a journal is open, saying `Finish the color edit first`,
   as `loadState` and `jumpToHistoryIndex` do. Committing the journal first was the alternative; it would end the user's
   edit from another control. Core's `encodeSceneDocument` still writes a scene whose journal is open.
+## Audit scour fix 1138 (2026-12-23): dispatch prediction and press ownership
+
+- 2026-12-23 (the fixer's call): `resolveAll` gives an action whose invoker does not run on the input a verdict of its
+  own, `cannot-run` with `reason` `'wrong-stage'` or `'misbound'`, and a dispatch record's walk names a carry stage an
+  action does not run at `wrong-stage`. Both used to read as outranked or as an empty handle.
+- 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
+  may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
+- 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
+  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+- 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
+  subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
+  begin inside `start` used to be committed in favor of the outer one.
+
+## Audit scour fix 1147 (2026-12-23): the gesture dispatcher
+
+- 2026-12-23 (the fixer's call): a release that first crosses a drag's threshold is a move to that point and then a
+  release. An action that declines or passes there hands the drag to the next candidate, which starts at the press,
+  hears the move, and commits. It used to end the drag, and a pass was ignored.
+- 2026-12-23 (the fixer's call): every pointer drag's trail ends at the point it lifted, with no stylus state unless a
+  move had reached that point. A drag already started hears no extra move for it.
+- 2026-12-23 (the fixer's call): a drag that a new press on its pointer replaces commits with its own last point, delta,
+  and trail. It used to commit at the new press with no travel.
+- 2026-12-23 (the fixer's call): a wheel activates the surface whose dispatcher handled it, wherever inside it landed: an
+  outer canvas that takes a nested wheel first, or once the nested one left it, gets the keys. They go to that
+  surface's first attached dispatcher with its keyboard on. With none, handling moves no keys, though a nested canvas
+  that left the wheel to it keeps those it took when the wheel reached it. A wheel nobody handles still activates the
+  innermost surface running the channel.
+
+## Audit scour fix 1149 (2026-12-23): route conflict reflection
+
+- 2026-12-23 (the fixer's call): `ToolScopes.ruleContext`, also an option on `useContributions` and `useTools`, says
+  whether the dispatcher has a `getRuleCtx`. It defaults to true, as `<SceneCanvas>` mounts one. False, the route
+  conflict check reads no `eligible` rule and no capability, and ties a gated binding with an ungated one.
+- 2026-12-23 (the fixer's call): a hotkey action and a held tool that tie on some presses, and meet on another where the
+  tool is the active one, report both the tie and the shadow, since they are different presses with different outcomes.
+  A shadow is left out only when every press the pair shares is one the tie was found on.
+
+## Audit scour fix 1146 (2026-12-23): routing's actions and bindings
+
+- 2026-12-23 (the fixer's call, major changeset): `Dispatcher.beginUiOngoing`'s `admit` answers the action and deps to
+  start, or `null`, where it answered a boolean. When the prior handle's commit makes another scope active, the edit
+  begins there, on that scope's dispatcher (routing.interactions.actions.bindings D36, D37).
+- 2026-12-23 (the fixer's call, minor changeset): outside dispatch, an `eligible` rule is asked in the view the run's
+  params name, as `enabled` already was; with none named, the rule context is read as published
+  (routing.interactions.actions.bindings D46).
+- 2026-12-23 (the fixer's call): an action item's key escapes `:` as `~1` and `~` as `~0` in its variant's part, as a
+  JSON pointer does `/`, so the last colon parts id from variant. A saved key naming a variant whose own key holds
+  either character no longer resolves (routing.interactions.actions.bindings D47).
+- 2026-12-23 (the fixer's call, minor changeset): a shortcut list adds a chip for a keycap only a spec's `code` names,
+  and gestures exports `usKeyNameOf` and `isLayoutKey` for it. Beside a listed non-ASCII character, a letter or
+  punctuation `code` adds none: it is read as where that character sits (routing.interactions.actions.bindings D43).
+- 2026-12-23 (the fixer's call, major changeset): `Action` and `CommandOptions` are unions admitting `variants` or
+  `settings`, not both, and an `actions` prop entry giving one drops the other from the action it overrides
+  (routing.interactions.actions.bindings D40).
 
 ## Audit scour fix 1139 (2026-12-23): geom's corners and crossings
 

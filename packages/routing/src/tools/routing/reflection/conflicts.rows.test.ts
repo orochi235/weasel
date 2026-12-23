@@ -44,6 +44,18 @@ describe('findConflicts — drops one event can pass both of', () => {
   });
 });
 
+describe('findConflicts — a carry brings one item', () => {
+  it('leaves carries of disjoint types apart, since no one item passes both', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'carry', types: ['image/png'] })]), tool('b', [bind({ kind: 'carry', types: ['text/plain'] })])]);
+    expect(c).toEqual([]);
+  });
+
+  it('flags carries one type passes both of', () => {
+    const c = findConflicts([tool('a', [bind({ kind: 'carry', types: ['image/*'] })]), tool('b', [bind({ kind: 'carry', types: ['text/plain', 'image/png'] })])]);
+    expect(c.map((x) => x.ownerIds.join(','))).toEqual(['a,b']);
+  });
+});
+
 describe('findScopedConflicts — rules belong to actions, not ids', () => {
   it('reads a tool sharing an action\'s id as always eligible', () => {
     const esc = { kind: 'key', key: 'Escape' };

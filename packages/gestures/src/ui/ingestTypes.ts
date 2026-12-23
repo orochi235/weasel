@@ -38,3 +38,11 @@ export function matchIngestTypes(
   if (!types || types.length === 0) return true;
   return items.some((it) => it.mime === UNKNOWN_MIME || types.some((g) => mimeMatchesGlob(it.mime, g)));
 }
+
+/** Whether one item's MIME can pass both glob lists, as it must for a carry, which brings a single item, to fire two
+ *  specs. Two globs meet where either matches the other read as a MIME (`image/*` meets `image/png`). An empty or omitted
+ *  list meets any. */
+export function ingestTypesMeet(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  if (!a || a.length === 0 || !b || b.length === 0) return true;
+  return a.some((g) => b.some((h) => mimeMatchesGlob(g, h) || mimeMatchesGlob(h, g)));
+}

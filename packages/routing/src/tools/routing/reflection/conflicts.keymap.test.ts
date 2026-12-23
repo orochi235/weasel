@@ -20,4 +20,11 @@ describe('findScopedConflicts with keymaps', () => {
   it('still flags a keymap colliding with itself', () => {
     expect(findScopedConflicts({ registry: [], ambient: [keymap('loupe', [keyL('a'), keyL('b')])] })).toHaveLength(1);
   });
+
+  it('does not flag two plain Escape bindings, which the router takes before the keymap to cancel or close', () => {
+    const esc = (actionId: string, mods?: object) => ({ spec: { kind: 'key', key: 'Escape', ...(mods ? { mods } : {}) }, actionId });
+    expect(findScopedConflicts({ registry: [], ambient: [keymap('loupe', [esc('a'), esc('b')])] })).toEqual([]);
+    expect(findScopedConflicts({ registry: [], ambient: [keymap('loupe', [esc('a', { shift: 'optional' }), esc('b', { alt: 'optional' })])] })).toEqual([]);
+    expect(findScopedConflicts({ registry: [], ambient: [keymap('loupe', [esc('a', { shift: true }), esc('b', { shift: true })])] })).toHaveLength(1);
+  });
 });

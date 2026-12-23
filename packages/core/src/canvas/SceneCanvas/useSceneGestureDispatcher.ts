@@ -247,9 +247,11 @@ export function useSceneGestureDispatcher(inputs: SceneGestureDispatcherInputs):
 
   // Through the handle, so a `clientToWorld` override on the canvas applies.
   const clampWorldRef = useLatest(inputs.clampWorld);
-  const clientToWorld = useCallback((clientX: number, clientY: number): { x: number; y: number } => {
+  const clientToWorld = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
     const api = canvasApiRef.current;
-    const [x, y] = api ? api.clientToWorld(clientX, clientY) : [clientX, clientY];
+    const at = api ? api.clientToWorld(clientX, clientY) : [clientX, clientY] as const;
+    if (!at) return null;
+    const [x, y] = at;
     const world = clampWorldRef.current?.({ x, y }) ?? { x, y };
     const ring = coords();
     if (ring) traceConversion(ring, clientX, clientY, api ? canvasRef.current : null, viewRef?.current, world);

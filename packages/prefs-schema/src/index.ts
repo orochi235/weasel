@@ -46,6 +46,7 @@ export {
   ROOT_PREF_STATUS,
   prefJudge,
   prefReader,
+  prefOwnerAt,
   prefStatusAt,
   prefStatusIn,
   prefSectionPath,

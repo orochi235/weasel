@@ -104,9 +104,11 @@ export function clientSize(el: HTMLElement | null | undefined): ViewportSize | n
   return r && r.width > 0 && r.height > 0 ? { width: r.width, height: r.height } : null;
 }
 
-/** A client point as layout px from the box's top-left. */
-export function clientToHost(box: HostBox | null, cx: number, cy: number): Point {
-  if (!box) return { x: cx, y: cy };
+/** A client point as layout px from the box's top-left, or `null` with no box to map into. */
+export function clientToHost(box: HostBox, cx: number, cy: number): Point;
+export function clientToHost(box: HostBox | null, cx: number, cy: number): Point | null;
+export function clientToHost(box: HostBox | null, cx: number, cy: number): Point | null {
+  if (!box) return null;
   return { x: (cx - box.left) / box.scaleX, y: (cy - box.top) / box.scaleY };
 }
 

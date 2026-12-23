@@ -37,18 +37,30 @@ export interface Selector {
   canHover?: boolean;
 }
 
+/** The rule forms that are not a selector, by the one key each is written with. */
+export interface RuleOperators {
+  all: readonly Rule[];
+  any: readonly Rule[];
+  not: Rule;
+  when: (ctx: RuleCtx) => boolean;
+}
+
 /**
  * Composable visibility/eligibility rule. Trees of `all`/`any`/`not` nodes
  * over `Selector` leaves. `when` is the escape hatch — its closure is
  * opaque to introspection and should be avoided when a declarative form
  * exists. Empty `all` is true; empty `any` is false.
+ *
+ * A node is one form. To require a selector and an operator together, put
+ * both in an `all`: `{ all: [{ mode: 'normal' }, { any: [...] }] }`.
  */
 export type Rule =
-  | Selector
-  | { all: readonly Rule[] }
-  | { any: readonly Rule[] }
-  | { not: Rule }
-  | { when: (ctx: RuleCtx) => boolean };
+  | (Selector & { [P in keyof RuleOperators]?: never })
+  | {
+      [K in keyof RuleOperators]: Pick<RuleOperators, K> & {
+        [P in Exclude<keyof RuleOperators, K> | keyof Selector]?: never;
+      };
+    }[keyof RuleOperators];
 
 /** Constant rules. Kept here so they have a single source. */
 export const ALWAYS: Rule = { all: [] };
@@ -56,16 +68,16 @@ export const ALWAYS: Rule = { all: [] };
 export const NEVER: Rule = { any: [] };
 
 export function isAllRule(r: Rule): r is { all: readonly Rule[] } {
-  return typeof r === 'object' && r !== null && 'all' in r;
+  return r?.all !== undefined;
 }
 export function isAnyRule(r: Rule): r is { any: readonly Rule[] } {
-  return typeof r === 'object' && r !== null && 'any' in r;
+  return r?.any !== undefined;
 }
 export function isNotRule(r: Rule): r is { not: Rule } {
-  return typeof r === 'object' && r !== null && 'not' in r;
+  return r?.not !== undefined;
 }
 export function isWhenRule(r: Rule): r is { when: (ctx: RuleCtx) => boolean } {
-  return typeof r === 'object' && r !== null && 'when' in r;
+  return r?.when !== undefined;
 }
 export function isSelector(r: Rule): r is Selector {
   return !isAllRule(r) && !isAnyRule(r) && !isNotRule(r) && !isWhenRule(r);
@@ -146,7 +158,7 @@ function describeValue(value: unknown, depth: number, joiner = '+'): string {
 }
 
 function describeSelector(s: Selector, depth: number): string {
-  const keys = Object.keys(s) as Array<keyof Selector>;
+  const keys = (Object.keys(s) as Array<keyof Selector>).filter((k) => s[k] !== undefined);
   // An empty selector matches every context — `evaluateSelector` has no test
   // to fail. `*` says that the way a CSS reader expects.
   if (keys.length === 0) return '*';

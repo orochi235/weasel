@@ -7,7 +7,7 @@ import * as fc from 'fast-check';
 import type { MenuEntry } from '@weasel-js/menu';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
-import { mergeMenuDefs, pickMenu } from './pickMenu';
+import { mergedMenuSchema, mergeMenuDefs, pickMenu } from './pickMenu';
 import { tidy, withReason } from './separators';
 import type { MenuDef, MenuHit, MenuWhen, OwnedMenuDef } from './types';
 
@@ -112,14 +112,15 @@ describe('mergeMenuDefs', () => {
       expect(merged.map((m) => m.id)).toEqual([...new Set(live.map((d) => d.def.id))]);
       for (const m of merged) {
         const parts = live.filter((d) => d.def.id === m.id);
-        const own = Object.entries(m.menu.children);
-        expect(Object.getPrototypeOf(m.menu.children)).toBe(Object.prototype);
+        const schema = mergedMenuSchema(m);
+        const own = Object.entries(schema.children);
+        expect(Object.getPrototypeOf(schema.children)).toBe(Object.prototype);
         const rows = own.filter(([, n]) => (n as { kind: string }).kind !== 'separator').map(([, n]) => n);
         expect(rows).toEqual(parts.flatMap((p) => Object.values(p.def.menu.children)));
         expect(own.length - rows.length).toBe(parts.length - 1);
         if (parts.length > 1) t.hit('merged');
         // Every part's children keep their keys.
-        for (const p of parts) for (const [k, n] of Object.entries(p.def.menu.children)) expect(m.menu.children[k]).toBe(n);
+        for (const p of parts) for (const [k, n] of Object.entries(p.def.menu.children)) expect(schema.children[k]).toBe(n);
         expect(m.when).toEqual(parts.find((p) => p.def.when)?.def.when);
         if (parts.length > 1 && Object.keys(parts[0]!.def.menu.children).some((k) => k.startsWith('~sep'))) t.hit('sep key taken');
       }

@@ -12,6 +12,9 @@ const settings: Action['settings'] = {
 };
 const actions: Action[] = [
   { id: 'tune', label: 'Tune', icon: toIconRef('test:generic')!, invoker: immediate, settings },
+  { id: 'flip', label: 'Flip', icon: toIconRef('test:generic')!, invoker: immediate, variants: [
+    { key: 'h', label: 'Across', icon: toIconRef('test:h')!, params: { axis: 'h' } }, { key: 'v', label: 'Down', params: { axis: 'v' } },
+  ] },
   { id: 'snap', label: 'Snap', invoker: immediate, active: () => true },
   { id: 'a', label: 'A', group: 'g', invoker: immediate },
   { id: 'b', label: 'B', group: 'g', invoker: immediate },
@@ -40,6 +43,27 @@ describe('an action leaf', () => {
     expect(rows({ on, off }, src).map((r) => (r as { checked?: boolean }).checked)).toEqual([true, false]);
     expect(rows({ snap: pref.action('snap') }, src)[0]).toMatchObject({ checked: true });
     expect(rows({ snap: pref.action('snap', { activeIf: { path: 'on', is: false } }) }, src)[0]).toMatchObject({ checked: false });
+  });
+});
+
+describe('what an action leaf says over its action', () => {
+  const icon = toIconRef('test:here')!;
+  const said = { icon, shortcut: 'F5', access: 'q', grade: 'danger', activeIf: { path: 'on', is: true } } as const;
+  const src = sources({ values: (p) => (p === 'on' ? true : undefined), onChange: () => {} });
+
+  it.each([
+    ['one item', 'cut', [{ kind: 'item', icon, shortcut: 'F5', access: 'q', grade: 'danger', checked: true }]],
+    ['a settings submenu', 'tune', [{ kind: 'submenu', icon, shortcut: 'F5', access: 'q', grade: 'danger' }]],
+    ['a row per variant', 'flip', [
+      { kind: 'item', icon: toIconRef('test:h')!, grade: 'danger', checked: true },
+      { kind: 'item', icon: toIconRef('test:generic')!, grade: 'danger', checked: true },
+    ]],
+  ])('reaches %s', (_, action, expected) => {
+    const drawn = rows({ row: pref.action(action, said) }, src).map((row) => {
+      const { key: _k, label: _l, run: _r, disabled: _d, entries: _e, ...shown } = row as unknown as Record<string, unknown>;
+      return shown;
+    });
+    expect(drawn).toEqual(expected);
   });
 });
 

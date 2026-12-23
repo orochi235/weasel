@@ -40,7 +40,7 @@ export interface MinimapInputOptions {
  *  main camera through `rootView`. The minimap's own camera is its `view`, as a
  *  `<CanvasView>`'s is on a surface, so the same actions run in either host.
  *  Returns the client → world map it routes by. */
-export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: number) => { x: number; y: number } {
+export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: number) => { x: number; y: number } | null {
   const { canvasRef, zoom } = opts;
   const mainViewRef = useLatest(opts.mainView);
   const mainViewDimsRef = useLatest(opts.mainViewDims);
@@ -91,12 +91,15 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
     return () => { for (const u of off) u(); };
   }, [actions, zoomOn, zoomRef]);
 
-  /** Client point → the minimap's drawing space, `size`, which a CSS rule can stretch the element away from. */
+  /** Client point → the minimap's drawing space, `size`, which a CSS rule can stretch the element away from.
+   *  Null while a transform flattens the minimap. */
   const clientToLocal = useCallback((cx: number, cy: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return { x: cx, y: cy };
     const box = contentBoxOf(canvas);
-    const [x, y] = clientToCanvasRect(box, cx, cy);
+    const at = clientToCanvasRect(box, cx, cy);
+    if (!at) return null;
+    const [x, y] = at;
     const { width, height } = sizeRef.current;
     return {
       x: box.width > 0 && width > 0 ? x * (width / box.width) : x,
@@ -106,7 +109,8 @@ export function useMinimapInput(opts: MinimapInputOptions): (cx: number, cy: num
 
   /** Client point → world, through the fit camera. */
   const clientToWorld = useCallback((cx: number, cy: number) => {
-    return viewScreenToWorld(fitViewRef.current, clientToLocal(cx, cy));
+    const at = clientToLocal(cx, cy);
+    return at && viewScreenToWorld(fitViewRef.current, at);
   }, [clientToLocal, fitViewRef]);
 
   const affordanceAt = useCallback((at: { x: number; y: number }) => {

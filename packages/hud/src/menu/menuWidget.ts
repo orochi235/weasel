@@ -28,8 +28,9 @@ export interface MenuWidgetOptions {
   open: OpenMenu;
   /** The menu is done: an item was chosen, or it was dismissed. */
   close(): void;
-  /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. */
-  toCanvas(client: Point): Point;
+  /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. Null where it maps nowhere: the menu
+   *  then opens at the canvas's corner, or without the box it opened under. */
+  toCanvas(client: Point): Point | null;
   canvasSize(): { width: number; height: number };
   /** How a run of text lays out in the family the hud draws with: what sizes the panels and places a caret.
    *  Defaults to {@link textLine}, the layout the text is drawn with. */
@@ -47,10 +48,10 @@ export interface MenuWidgetOptions {
   onChange(): void;
 }
 
-function underOnCanvas(r: MenuRect, toCanvas: (client: Point) => Point): MenuRect {
+function underOnCanvas(r: MenuRect, toCanvas: (client: Point) => Point | null): MenuRect | null {
   const a = toCanvas({ x: r.x, y: r.y });
   const b = toCanvas({ x: r.x + r.width, y: r.y + r.height });
-  return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+  return a && b && { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 }
 
 /** The box around every panel. */
@@ -164,9 +165,10 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     entries: pickers.entries, highlightFirst: opts.open.source === 'keyboard', onClose: opts.close,
   });
   const texts = pickerTexts({ unheld: (e) => pickers.unheld(e) }, () => c);
+  const under = opts.open.under && underOnCanvas(opts.open.under, opts.toCanvas);
   const place = createPlacer({
-    anchor: opts.toCanvas(opts.open.client),
-    ...(opts.open.under ? { under: underOnCanvas(opts.open.under, opts.toCanvas) } : {}),
+    anchor: opts.toCanvas(opts.open.client) ?? { x: 0, y: 0 },
+    ...(under ? { under } : {}),
     ...(opts.open.side ? { side: opts.open.side } : {}),
     canvasSize: opts.canvasSize,
     measure, locale,

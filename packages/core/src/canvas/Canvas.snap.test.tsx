@@ -98,7 +98,7 @@ describe('Canvas view snapping', () => {
     const view = ref.current!.getView();
     expect(moving[0]!.at).not.toEqual(Array.from(viewToMat3(view)));
     expect(view.x).toBeCloseTo(-0.3, 12);
-    expect(ref.current!.clientToWorld(10, 10)[0]).toBeCloseTo(10 - 0.3, 12);
+    expect(ref.current!.clientToWorld(10, 10)![0]).toBeCloseTo(10 - 0.3, 12);
     hitView = null;
     act(() => { ref.current!.hitTestExtras(10, 10); });
     expect(hitView).toEqual(view);

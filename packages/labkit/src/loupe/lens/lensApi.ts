@@ -32,10 +32,17 @@ const samePose = (a: RectPose, b: RectPose): boolean =>
 /** Each new lens's body sits this far further along than the last, so lenses added in a row do not stack. */
 const STAGGER = 24;
 
-/** A client point in the scene's px: in `frame`'s px, then back through the camera the scene is drawn by. */
-function clientToScene(frame: HTMLElement, view: View | undefined, client: LoupePoint): LoupePoint {
-  const [x, y] = clientToCanvas(frame, client.x, client.y);
-  return view ? viewScreenToWorld(view, { x, y }) : { x, y };
+/** A client point in the scene's px: in `frame`'s px, then back through the camera the scene is drawn by. Null while a
+ *  transform flattens `frame`. */
+function clientToScene(
+  frame: HTMLElement,
+  view: View | undefined,
+  client: LoupePoint,
+): LoupePoint | null {
+  const at = clientToCanvas(frame, client.x, client.y);
+  if (!at) return null;
+  const p = { x: at[0], y: at[1] };
+  return view ? viewScreenToWorld(view, p) : p;
 }
 
 /** A scene point in client px: through the camera to `frame`'s px, then out to the client. */
@@ -57,13 +64,14 @@ interface Region {
   bottom: number;
 }
 
-function regionOf(body: HTMLElement, frame: HTMLElement, view: View | undefined): Region {
+function regionOf(body: HTMLElement, frame: HTMLElement, view: View | undefined): Region | null {
   const box: LayoutBox = layoutBoxOf(body);
   const a = clientToScene(frame, view, { x: box.left, y: box.top });
   const b = clientToScene(frame, view, {
     x: box.left + box.width * box.scale.x,
     y: box.top + box.height * box.scale.y,
   });
+  if (!a || !b) return null;
   return {
     left: Math.min(a.x, b.x),
     top: Math.min(a.y, b.y),
@@ -198,7 +206,7 @@ function createFollowHolds<C>(
   scene: LensScene<C>,
   attachment: LensAttachment | undefined,
   frameOf: () => HTMLElement | null,
-  toScene: (client: LoupePoint, frame: HTMLElement) => LoupePoint,
+  toScene: (client: LoupePoint, frame: HTMLElement) => LoupePoint | null,
 ) {
   // Each held lens, and the aim it was held under: the hold is on the node that aim moves. The pointer is kept in
   // client px, so a camera move re-projects a pointer that has not moved.
@@ -245,7 +253,8 @@ function createFollowHolds<C>(
   const hold = (lensId: string) => {
     const held = holds.get(lensId);
     const frame = frameOf();
-    const aimed = held && frame && aimAt(scene, lensId, toScene(held.client, frame));
+    const at = held && frame && toScene(held.client, frame);
+    const aimed = at && aimAt(scene, lensId, at);
     if (!held || !aimed) return;
     // Against this hold's own pose, not the folded one: another writer's matching pose would leave it unpublished.
     if (held.set?.id === aimed.id && samePose(held.set.pose, aimed.pose)) return;
@@ -255,7 +264,8 @@ function createFollowHolds<C>(
   return {
     follow(lensId: string, client: LoupePoint) {
       const frame = frameOf();
-      if (disposed || !frame || aimAt(scene, lensId, toScene(client, frame)) === null) return;
+      const at = !disposed && frame ? toScene(client, frame) : null;
+      if (at === null || aimAt(scene, lensId, at) === null) return;
       const held = holds.get(lensId);
       if (held) held.client = client;
       else
@@ -317,10 +327,12 @@ export function createLensApi<C>(scene: LensScene<C>, refs: LensApiRefs<C>): Len
       const count = lensesOf(scene).length;
       if (disposed || !body || !frame || count >= MAX_LENSES) return null;
       const region = regionOf(body, frame, refs.attachment?.view());
+      if (!region) return null;
       const client = at ?? refs.pointer.current;
       const reticle = client
         ? toScene(client, frame)
         : { x: (region.left + region.right) / 2, y: (region.top + region.bottom) / 2 };
+      if (!reticle) return null;
       const lensId = mint();
       apply(addLensOps(scene, lensId, { body: bodyBeside(reticle, region, count), reticle }));
       refs.focus.current = lensId;

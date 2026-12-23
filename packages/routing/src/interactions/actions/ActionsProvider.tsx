@@ -20,7 +20,7 @@ import {
 } from './depRegistry';
 import type { ActionDeps } from './invoker';
 import { dynamicActionId, type ActionParamsOf, type InvokeParams } from './actionIds';
-import type { Dispatcher } from '../dispatcher/dispatcher';
+import type { Dispatcher, UiOngoingStart } from '../dispatcher/dispatcher';
 import { validateActionBindings, validateActionId, validateActionDefaultBinding, type ActionsRegistry, type UiOngoingControl } from './registry';
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { MenuHostContext } from '../../menus/MenuHostContext';
@@ -31,8 +31,9 @@ import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, t
 import { LastOperationKeeper, type LastOperationHost } from './lastOperation';
 import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
-import { eligibleNow } from '../dispatcher/ranking';
+import { eligibleNow, inView } from '../dispatcher/ranking';
 import { createScopeOperationHost, depsFor, enabledFor } from './scopeOperationHost';
+import { viewOf } from './runParams';
 
 /** @internal Provided by `<ActionsProvider>`, `<InputScope>` and `<Yoke>`. */
 export const ActionsContext = createContext<ActionsRegistry | null>(null);
@@ -57,8 +58,6 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   private readonly dispatchers = createClaims<Dispatcher>();
   private cache: { version: number; leaf: ActionsNode; list: readonly Action[] } | null = null;
   private host: MenuHost | null = null;
-  /** Called on `activate`, so a scope's dep and tool nodes move with it. */
-  readonly onActivate: (() => void)[] = [];
   /** The tree's last operation, kept at its root. */
   readonly lastOperation: LastOperationKeeper;
   private opHost: LastOperationHost | null = null;
@@ -100,7 +99,11 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     this.holding.add(a.id);
     try {
       const held = this.resolve(target);
-      return held ? this.tuned(holdingLive(a, held, () => this.resolve(target))) : undefined;
+      if (!held) return undefined;
+      return this.tuned(holdingLive(a, held, {
+        resolve: () => this.resolve(target),
+        scopeFor: (viewId) => ({ depsOf: (it) => depsFor(it, this.deps()), ruleCtx: () => inView(this.deps()?.get('ruleCtx')?.(), viewId) }),
+      }));
     } finally {
       this.holding.delete(a.id);
     }
@@ -184,9 +187,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return depsFor(a, this.start().deps());
   }
 
-  /** Whether `a`'s `eligible` rule lets it run in the active scope now, read through its `ruleCtx` dep. */
-  eligibleNow(a: Action): boolean {
-    return eligibleNow(a, this.start().deps()?.get('ruleCtx'));
+  /** Whether `a`'s `eligible` rule lets it run in the active scope now, in the view `viewId` where given, read through
+   *  its `ruleCtx` dep. */
+  eligibleNow(a: Action, viewId?: string | null): boolean {
+    return eligibleNow(a, this.start().deps()?.get('ruleCtx'), viewId);
   }
 
   /** This scope's view of its tree's menu host, made by the root on first ask: the tree's menus, with rows that
@@ -196,7 +200,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     const src = {
       actions: () => this.registry.list(),
       depsFor: (a: Action) => this.depsOf(a),
-      eligible: (a: Action) => this.eligibleNow(a),
+      eligible: (a: Action, viewId?: string | null) => this.eligibleNow(a, viewId),
       trigger: (id: string, params?: Record<string, unknown>) => this.registry.trigger(dynamicActionId(id), params),
       begin: (id: string, params?: Record<string, unknown>) => this.registry.begin(dynamicActionId(id), params),
       activeTool: () => this.start().deps()?.get('activeTool')?.active ?? null,
@@ -219,6 +223,16 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return null;
   }
 
+  /** What a `begin` of `id` starts now, and the dispatcher it starts on; `null` where it may not. */
+  private admission(id: string, params: Record<string, unknown> | undefined): (UiOngoingStart & { dispatcher: Dispatcher }) | null {
+    const leaf = this.start();
+    const action = leaf.resolve(id);
+    const dispatcher = leaf.dispatcher();
+    if (!dispatcher || action?.invoker?.timing !== 'ongoing' || !leaf.eligibleNow(action, viewOf(params))) return null;
+    const deps = leaf.depsOf(action);
+    return enabledFor(action, deps, params) ? { action, deps, dispatcher } : null;
+  }
+
   override mount(): () => void {
     const leave = super.mount();
     return () => {
@@ -230,8 +244,6 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
 
   override activate(opts?: { keys?: boolean }): void {
     if (opts?.keys !== false) takeKeys(this);
-    // Deps and tools move first, so an actions subscriber reading them sees the canvas whose actions it was told of.
-    for (const f of this.onActivate) f();
     super.activate();
   }
 
@@ -258,7 +270,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      if (!a?.invoker || a.invoker.timing !== 'immediate' || !leaf.eligibleNow(a)) return false;
+      if (!a?.invoker || a.invoker.timing !== 'immediate' || !leaf.eligibleNow(a, viewOf(params))) return false;
       const deps = leaf.depsOf(a);
       if (!enabledFor(a, deps, params)) return false;
       try {
@@ -273,21 +285,25 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
       const a = leaf.resolve(id);
-      return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, (it, deps) => enabledFor(it, deps, params));
+      return showPreview(a && leaf.eligibleNow(a, viewOf(params)) ? a : undefined, (it) => leaf.depsOf(it), params, (it, deps) => enabledFor(it, deps, params));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),
     begin: <Id extends string>(id: Id, params?: InvokeParams<Id>) => {
-      const leaf = this.start();
-      const a = leaf.resolve(id);
-      const disp = leaf.dispatcher();
-      if (!a || !disp || !leaf.eligibleNow(a)) return null;
       const given = params as Record<string, unknown> | undefined;
-      const deps = leaf.depsOf(a);
-      if (!enabledFor(a, deps, given)) return null;
-      // Asked again once the action's prior handle has committed, against what that commit left.
-      const admit = (): boolean => leaf.eligibleNow(a) && enabledFor(a, leaf.depsOf(a), given);
-      return disp.beginUiOngoing(id, deps, given, a, admit) as UiOngoingControl<InvokeParams<Id>> | null;
+      const first = this.admission(id, given);
+      if (!first) return null;
+      let moved = false;
+      // Resolved afresh once the action's prior handle has committed, against what that commit left.
+      const admit = (): UiOngoingStart | null => {
+        const now = this.admission(id, given);
+        moved = now !== null && now.dispatcher !== first.dispatcher;
+        return moved ? null : now;
+      };
+      const control = first.dispatcher.beginUiOngoing(id, first.deps, given, first.action, admit);
+      // That commit made another scope the active one, whose dispatcher runs the edit.
+      if (moved) return this.registry.begin(id, params);
+      return control as UiOngoingControl<InvokeParams<Id>> | null;
     },
     activate: (opts?: { keys?: boolean }) => this.activate(opts),
     isActive: () => this.isActive(),

@@ -8,8 +8,8 @@ import { underPointer, type UnderPointer } from '../underPointer';
 
 export type Hover = EventModifiers & { clientX: number; clientY: number };
 
-/** What was found under the pointer at a point, and the view it was routed to. */
-type Facts = { at: Hover; where: UnderPointer; view: SavedRoute };
+/** What was found under the pointer at a point, where that maps to in the world, and the view it was routed to. */
+type Facts = { at: Hover; world: { x: number; y: number }; where: UnderPointer; view: SavedRoute };
 
 const whereOf = ({ affordance, bodyTarget, bodyKind }: UnderPointer): HoverWhere => ({
   ...(affordance !== undefined ? { affordance } : {}),
@@ -28,7 +28,11 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
   /** The last hover dispatched, whose view is owed the hover-off for it. */
   let owed: Facts | null = null;
 
-  const factsAt = (at: Hover): Facts => ({ at, where: underPointer(target(), at, toWorld(at.clientX, at.clientY)), view: core.saveRoute() });
+  /** What is under the pointer at `at`, or null where the point maps to nothing in the world. */
+  const factsAt = (at: Hover): Facts | null => {
+    const world = toWorld(at.clientX, at.clientY);
+    return world && { at, world, where: underPointer(target(), at, world), view: core.saveRoute() };
+  };
 
   /** Send the hover-off owed, if any, for a pointer now at `now`, holding its modifiers: from where `to` found it, in the
    *  same view, or else where the hover did. `crossed` for another view on the surface. A view that closed hears none. */
@@ -41,7 +45,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     if (!core.restoreRoute(off.view)) return;
     try {
       const { clientX, clientY } = last.at;
-      const w = toWorld(clientX, clientY);
+      const w = toWorld(clientX, clientY) ?? last.world;
       dispatch({
         kind: 'hover', off: true, ...how, x: w.x, y: w.y, clientX, clientY,
         ...last.where, altKey: now.altKey, ctrlKey: now.ctrlKey, metaKey: now.metaKey, shiftKey: now.shiftKey,
@@ -62,9 +66,10 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     /** Report a hover at `at`. */
     hover(at: Hover): void {
       const next = factsAt(at);
+      if (!next) return;
       // Crossing into another view leaves the last one, which hears its hover-off; the new one hovers from nothing.
       if (owed && !sameRoute(owed.view, next.view)) settle(at, null, { crossed: true });
-      const w = toWorld(at.clientX, at.clientY);
+      const w = next.world;
       const from = sample && sameRoute(sample.view, next.view) ? { from: whereOf(sample.where) } : {};
       const held = pointersHeld() > 0 ? { held: true } : {};
       sample = owed = next;
@@ -77,6 +82,7 @@ export function hoverReports(core: Core, pointersHeld: () => number) {
     released(at: Hover): void {
       if (!stale) return;
       const next = factsAt(at);
+      if (!next) return;
       // Let go in another view: the one it last hovered in hears its hover-off, as a hover crossing into it would send.
       if (owed && !sameRoute(owed.view, next.view)) settle(at, null, { crossed: true });
       sample = next;

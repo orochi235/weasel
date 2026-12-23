@@ -55,7 +55,7 @@ Fields on the rows, all optional except `label` and, on value rows, `value`:
 | `access` | every row | The access letter, compared ignoring case. |
 | `description` | item, submenu | What the row does, shown as a hint. |
 | `grade` | item, submenu | A `Grade`: `'danger'` for a row that destroys something, drawn in its grade's color. |
-| `shortcut` | item | `ShortcutInput` drawn as chips, or a string printed as written. |
+| `shortcut` | item, submenu | `ShortcutInput` drawn as chips, or a string printed as written. |
 | `checked` | item | `undefined` for a row with no on/off state. |
 | `radio` | item | `true` for a checked row that is one of a set held by exactly one, as an enum's options are. |
 | `href` | item | Where choosing the row goes; see `withLinks`. |

@@ -4,6 +4,7 @@ import type { CapabilityTag } from '@weasel-js/modes';
 import { buildRuleCtx, type RuleCtx } from '../../eligibility';
 import type { Action } from './action';
 import { ActionsNode } from './ActionsProvider';
+import { dynamicActionId } from './actionIds';
 import { createDepRegistry } from './depNode';
 import { ActionDisabledReason } from './action';
 import { createDispatcher } from '../dispatcher/dispatcher';
@@ -79,5 +80,48 @@ describe("an action's eligible rule outside dispatch", () => {
     const { node, start } = fading(ctxAllowing('scene.edit'), true);
     expect(node.registry.begin('test.fade')).not.toBeNull();
     expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in the view its params name', () => {
+    const base = ctxAllowing('scene.edit');
+    const setup = (timing: 'immediate' | 'ongoing') => {
+      const deps = createDepRegistry();
+      deps.register('ruleCtx', () => () => base);
+      const node = new ActionsNode(null, true, () => deps);
+      node.registry.setDispatcher(createDispatcher());
+      node.registry.register({
+        id: 'test.map', label: 'Map', eligible: { when: (ctx) => ctx.viewId === 'minimap' },
+        preview: () => { shown(); return () => {}; },
+        invoker: timing === 'immediate' ? { timing, run: () => {} } : { timing, start: () => ({ onEnd: () => {} }) },
+      });
+      return node;
+    };
+    const shown = vi.fn();
+    const map = dynamicActionId('test.map');
+    const minimap = { viewId: 'minimap' };
+
+    it('is asked by trigger, preview and begin', () => {
+      const now = setup('immediate').registry;
+      expect([now.trigger(map, minimap), now.trigger(map, { viewId: null }), now.trigger(map)]).toEqual([true, false, false]);
+      now.preview(map);
+      expect(shown).not.toHaveBeenCalled();
+      now.preview(map, minimap);
+      expect(shown).toHaveBeenCalledTimes(1);
+      const held = setup('ongoing').registry;
+      expect(held.begin(map)).toBeNull();
+      expect(held.begin(map, minimap)).not.toBeNull();
+      expect(held.begin(map, minimap)).not.toBeNull();
+    });
+
+    it('is asked by a menu row opened with them', () => {
+      const host = setup('immediate').menuHost();
+      host.define({ id: 'm', menu: { name: '', children: { map: pref.action('test.map') } } });
+      const disabled = (params?: Record<string, unknown>) => {
+        host.open({ menu: 'm', client: { x: 0, y: 0 }, ...(params ? { params } : {}) });
+        const row = host.current()?.entries[0];
+        return row?.kind === 'item' ? row.disabled : undefined;
+      };
+      expect([disabled(minimap), disabled()]).toEqual([false, true]);
+    });
   });
 });

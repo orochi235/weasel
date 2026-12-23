@@ -60,6 +60,7 @@ export {
   prefSectionPath,
   prefShownReader,
   prefDecodedValue,
+  prefOwnerAt,
   prefStatusAt,
   prefStatusIn,
   prefStatusUnder,
