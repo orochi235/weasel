@@ -215,10 +215,12 @@ describe('createMenuWidget', () => {
         { kind: 'item', key: 'a', label: 'A', description: 'Does A', run },
         { kind: 'item', key: 'b', label: 'B', description: 'Does B', disabled: true, disabledReason: 'Not now', run },
         { kind: 'text', key: 't', label: 'T', value: 'x', disabled: true, disabledReason: 'Locked', set: () => {} },
+        { kind: 'color', key: 'ro', label: 'RO', value: '#000000', disabledReason: 'From the theme' },
         { kind: 'item', key: 'c', label: 'C', run },
       ],
     });
-    expect(w.accessibleTree!.read().children!.map((n) => n.description)).toEqual(['Does A', 'Not now', 'Locked', undefined]);
+    expect(w.accessibleTree!.read().children!.map((n) => n.description))
+      .toEqual(['Does A', 'Not now', 'Locked', 'From the theme', undefined]);
   });
 
   it('draws every color from a real theme as a concrete value', () => {
