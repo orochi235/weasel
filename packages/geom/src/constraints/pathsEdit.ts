@@ -5,11 +5,10 @@
  */
 
 import type { PolygonPath } from '../path';
-import { anchorPointIndices, type PointOrigin } from '../paths/anchorOrigins';
+import type { PointOrigin } from '../paths/anchorOrigins';
 import { unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './check';
-import {
-  anchorsBefore, pathAnchorPoints, remapConstraintsJoining, segmentBetween, withAnchorPoints,
-} from './pathConstraints';
+import { anchorsBefore, nextAnchors, pathAnchorPoints, withAnchorPoints } from './pathConstraints';
+import { anchorsTurned, remapThrough } from './remap';
 import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
 import type { ConstraintProjection } from './residuals';
 import { solveConstraints } from './solve';
@@ -115,26 +114,18 @@ function handlesMoved(
 
 const starts = (counts: readonly number[]) => counts.reduce<number[]>((acc, n, i) => [...acc, acc[i] + n], [0]);
 
-/**
- * Link anchor `a`, numbered over `paths` with `counts`, as a global index, given each item's `offsets`;
- * undefined for every anchor of a link naming a path that is not one of the items. `seen`, when given,
- * collects the place in `paths` each global index was reached through, in the order they were asked for.
- */
-function linkToGlobal(link: PathLink, counts: readonly number[], offsets: readonly number[], seen?: Map<number, number[]>) {
-  if (!link.paths.every((p) => Number.isInteger(p) && p >= 0 && p < counts.length)) return () => undefined;
+/** Where link anchor `a`, numbered over `link.paths` with `counts` anchors each, sits: its place in `paths`, and
+ *  its anchor there. Undefined for every anchor of a link naming a path that is not one of the items. */
+function linkAnchorAt(link: PathLink, counts: readonly number[], a: number): { place: number; anchor: number } | undefined {
+  if (!link.paths.every((p) => Number.isInteger(p) && p >= 0 && p < counts.length)) return undefined;
   const local = starts(link.paths.map((p) => counts[p]));
-  return (a: number): number | undefined => {
-    for (let k = 0; k < link.paths.length; k++) {
-      if (!(a >= local[k] && a < local[k + 1])) continue;
-      const g = offsets[link.paths[k]] + a - local[k];
-      const at = seen?.get(g);
-      if (at) at.push(k);
-      else seen?.set(g, [k]);
-      return g;
-    }
-    return undefined;
-  };
+  const place = link.paths.findIndex((_, k) => a >= local[k] && a < local[k + 1]);
+  return place < 0 ? undefined : { place, anchor: a - local[place] };
 }
+
+/** {@link nextAnchors} of every path, numbered over them all from `offsets`. */
+const runsOf = (paths: readonly PolygonPath[], offsets: readonly number[]): number[] =>
+  paths.flatMap((path, i) => nextAnchors(path).map((next) => (next < 0 ? -1 : offsets[i] + next)));
 
 /** Global index `g` as an item and its anchor there. */
 function itemOf(g: number, offsets: readonly number[]): { item: number; anchor: number } {
@@ -199,11 +190,14 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     }
   });
   const ownCount = all.length;
-  // Where in its `paths` each link reached an anchor, so a path it lists twice keeps each anchor's place.
-  const reached = links.map(() => new Map<number, number[]>());
-  links.forEach((link, l) => {
-    all.push(mapConstraintAnchors(link.constraint, linkToGlobal(link, was.map((p) => p.length), wasStart, reached[l]))
-      ?? { kind: 'fixed', anchor: -1 });
+  // For each link, the place in its `paths` each anchor it names was reached through: a path it lists twice has two.
+  const wasCounts = was.map((p) => p.length);
+  const places = links.map((link) => constraintAnchors(link.constraint).map((a) => linkAnchorAt(link, wasCounts, a)?.place ?? -1));
+  links.forEach((link) => {
+    all.push(mapConstraintAnchors(link.constraint, (a) => {
+      const at = linkAnchorAt(link, wasCounts, a);
+      return at && wasStart[link.paths[at.place]] + at.anchor;
+    }) ?? { kind: 'fixed', anchor: -1 });
     angles.push(0);
   });
 
@@ -211,23 +205,14 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const nowAll = now.flat();
   const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
   const broken = new Set(unsatisfiedConstraints(wasAll, all, { axisAngles: angles, projections: projectionsOf(all, all.map((_, i) => i), wasStart, ownCount, links), float32: true, storedFrom: wasFrom }));
-  // An `onPath` whose segment the edit split or broke has no segment left to hold its anchor on;
-  // one whose subpath the edit turned round reads its segment the way the path now runs it.
-  const segmentAt = (ga: number, gb: number) => {
-    const [a, b] = [itemOf(ga, nowStart), itemOf(gb, nowStart)];
-    return a.item === b.item ? segmentBetween(items[a.item].after, a.anchor, b.anchor) : null;
-  };
-  const remapped = remapConstraintsJoining(all, wasAnchor, (a, b) => segmentAt(a, b) !== null);
-  const turned = items.flatMap((it, i) => anchorsTurned(it, now[i].length));
-  const oriented = remapped.constraints.map((c): PathConstraint | null => {
-    if (c.kind !== 'onPath') return c;
-    const [a, b] = turned[c.segment[0]] && turned[c.segment[1]] ? [c.segment[1], c.segment[0]] : c.segment;
-    const run = segmentAt(a, b);
-    const base = nowStart[itemOf(a, nowStart).item];
-    return run && { ...c, segment: [run[0] + base, run[1] + base] };
+  const remapped = remapThrough(all, {
+    wasAnchor,
+    turned: items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false))),
+    nextBefore: runsOf(items.map((it) => it.before), wasStart),
+    nextAfter: runsOf(items.map((it) => it.after), nowStart),
   });
-  const kept = oriented.filter((c): c is PathConstraint => c !== null);
-  const from = remapped.from.filter((_, i) => oriented[i] !== null);
+  const kept = remapped.map((r) => r.constraint);
+  const from = remapped.map((r) => r.from);
   const skip = from.flatMap((old, i) => (broken.has(old) ? [i] : []));
   const reference = wasAnchor.map((old) => (old === undefined ? undefined : wasAll[old]));
   // A path the edit left alone gives way only when the edited ones cannot, but an anchor held
@@ -279,57 +264,21 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
     if (k === undefined) return;
     const c = kept[k];
     if (old < ownCount) {
-      const { item } = itemOf(constraintFirstAnchor(all[old]), wasStart);
+      const { item } = itemOf(constraintAnchors(all[old])[0], wasStart);
       const out = outItems[item];
       if (failing.has(k)) out.unsatisfied.push(out.constraints.length);
       out.constraints.push(mapConstraintAnchors(c, (g) => g - nowStart[item])!);
       return;
     }
-    const toLocal = linkToLocal(links[old - ownCount], now.map((p) => p.length), nowStart, wasAnchor, reached[old - ownCount]);
-    outLinks[old - ownCount] = { constraint: mapConstraintAnchors(c, toLocal), satisfied: !failing.has(k) };
+    const link = links[old - ownCount];
+    const local = starts(link.paths.map((p) => now[p].length));
+    const placeOf = remapped[k].slots.map((slot) => places[old - ownCount][slot]);
+    outLinks[old - ownCount] = {
+      constraint: mapConstraintAnchors(c, (g, slot) => local[placeOf[slot]] + g - nowStart[link.paths[placeOf[slot]]]),
+      satisfied: !failing.has(k),
+    };
   });
   return { items: outItems, links: outLinks, converged: solved.converged };
-}
-
-/**
- * Global anchor `g` after the edit numbered over `link.paths` again, at the place in them `reached` says
- * it was reached through before the edit, or else its item's first place there.
- */
-function linkToLocal(
-  link: PathLink,
-  counts: readonly number[],
-  offsets: readonly number[],
-  wasAnchor: readonly (number | undefined)[],
-  reached: ReadonlyMap<number, number[]>,
-) {
-  const local = starts(link.paths.map((p) => counts[p]));
-  return (g: number): number | undefined => {
-    const { item, anchor } = itemOf(g, offsets);
-    const was = wasAnchor[g];
-    const at = was === undefined ? undefined : reached.get(was)?.shift();
-    const k = at !== undefined && link.paths[at] === item ? at : link.paths.indexOf(item);
-    return k < 0 ? undefined : local[k] + anchor;
-  };
-}
-
-/** For each anchor of `it.after`, whether its subpath now runs the other way through it. */
-function anchorsTurned(it: PathsEditItem, count: number): boolean[] {
-  const { origins } = it;
-  if (!origins) return Array<boolean>(count).fill(false);
-  return anchorPointIndices(it.after).map((point) => origins[point]?.reversed === true);
-}
-
-function constraintFirstAnchor(c: PathConstraint): number {
-  switch (c.kind) {
-    case 'fixed':
-    case 'tangent':
-    case 'onPath': return c.anchor;
-    case 'horizontal':
-    case 'vertical':
-    case 'length': return c.segment[0];
-    case 'coincident': return c.anchors[0];
-    default: return c.segments[0][0];
-  }
 }
 
 /**
