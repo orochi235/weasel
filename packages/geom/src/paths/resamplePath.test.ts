@@ -169,6 +169,16 @@ it('carries the weight of the moveto a subpath restarts at after a Z', () => {
   expect(remapPointValues([10, 20, 30], origins)).toEqual([10, 20, 10, 20, 30]);
 });
 
+it('approaches a reversal inside a curve the way the curve does', () => {
+  // M0 0 C10 0 10 0 0 0 turns back at x = 7.5, where the middle station lands.
+  const out = resamplePath(polygon('M0 0 C10 0 10 0 0 0'), { count: 3 });
+  const [, , out1, , in1, , mid, , out2, , in2] = Array.from(out.coords);
+  expect(mid).toBeCloseTo(7.5, 6);
+  expect(in1).toBeLessThan(mid);
+  expect(in1).toBeCloseTo(out2, 6);
+  expect(out1).toBeCloseTo(in2, 6);
+});
+
 it('retains fixed corners beyond the spacing budget', () => {
   const points = Array.from({ length: 10_001 }, (_, i) => `${i} ${i % 2}`);
   const source = polygon(`M${points.join(' L')}`);
