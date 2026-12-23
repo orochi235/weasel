@@ -49,7 +49,9 @@ export function addBox(scene: StoatScene): void {
 const boxesOf = (scene: StoatScene) => scene.renderOrderNodes().filter((node) => node.data.role === 'box');
 
 export function canRecolor(scene: StoatScene): true | string {
-  return !boxesOf(scene).some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+  const boxes = boxesOf(scene);
+  if (boxes.length < 2) return 'At least two boxes are needed';
+  return !boxes.some(({ id }) => scene.isLocked(id)) || 'A box is locked';
 }
 
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
