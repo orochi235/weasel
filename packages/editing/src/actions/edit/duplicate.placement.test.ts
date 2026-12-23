@@ -1,0 +1,67 @@
+/** Where copies land and what stops them: the copy leading the rest, the geometry its data holds, and locks. */
+import { describe, expect, it } from 'vitest';
+import { createScene, PATH_GEOMETRY_PROJECTION, RECT_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
+import { asNodeId, moveNodesOps, type NodeId, type RectPose } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
+import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/routing';
+import { cloneAction } from '../clone/action';
+import { makeBooleanGroup } from '../pathfinder/booleanGroupAction';
+import { transformAgainAction } from '../transformAgain/action';
+import { duplicateAction } from './duplicate';
+
+type Data = { path?: Path };
+const box = (x: number, y: number, rotation = 0): RectPose => ({ x, y, width: 4, height: 10, ...(rotation ? { rotation } : {}) });
+const rectAt = ({ x, y, width, height }: RectPose): Path => ({ kind: 'rect', x, y, width, height });
+
+function rig() {
+  const scene = createScene<Data, 'main' | 'top', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+  /** A mark whose data holds its outline where its pose is. */
+  const mark = (pose: RectPose, parent?: NodeId) =>
+    scene.add({ kind: 'mark', layer: 'main', pose, data: { path: rectAt(pose) }, ...(parent ? { parent } : {}) });
+  let selected: string[] = [];
+  const operands = { get: () => selected, set: (next: readonly string[]) => { selected = [...next]; } };
+  const deps: Record<string, unknown> = { scene, operands, geometryProjection: PATH_GEOMETRY_PROJECTION };
+  const select = (...ids: string[]) => { selected = ids; };
+  const run = (action: typeof duplicateAction) => (action.invoker as ImmediateInvoker).run(deps as never, undefined as never);
+  const node = (id: string) => scene.get(asNodeId(id))!;
+  const count = () => scene.nodes.size;
+  const pathAt = (data: unknown) => { const { x, y } = (data as { path: { x: number; y: number } }).path; return { x, y }; };
+  const expectAgrees = (id: string) => {
+    const { pose, data } = node(id);
+    const at = pathAt(data);
+    expect(at.x).toBeCloseTo(pose.x, 6);
+    expect(at.y).toBeCloseTo(pose.y, 6);
+  };
+  const clone = (dx: number, dy: number, end = true) => {
+    const at = (x: number, y: number) => ({
+      world: { x, y }, screen: { x, y }, modifiers: { alt: true, ctrl: false, meta: false, shift: false }, deps,
+      drag: { start: { x: 0, y: 0 }, current: { x, y }, delta: { x, y } },
+    }) as unknown as InvocationCtx;
+    const handle = (cloneAction.invoker as OngoingInvoker).start(at(0, 0), undefined as never);
+    handle.onMove!(at(dx, dy));
+    if (end) handle.onEnd!(at(dx, dy), 'commit');
+    return handle;
+  };
+  return { scene, mark, deps, select, run, node, count, pathAt, expectAgrees, clone, selected: () => selected };
+}
+
+describe('which copy leads', () => {
+  it('is the first selected, as in a move, whatever the paint order', () => {
+    const t = rig();
+    const back = t.mark(box(1, 0));
+    const front = t.mark(box(2, 0));
+    // As a camera does: how far a pose moves depends on where it is, unless a lead says.
+    t.deps.poseDescriptor = {
+      ...RECT_POSE_DESCRIPTOR,
+      translate: (p: RectPose, dx: number, _dy: number, lead?: { from: RectPose; to: RectPose }) =>
+        ({ ...p, x: p.x + (lead ? lead.to.x - lead.from.x : dx * p.x) }),
+    };
+    t.select(front, back);
+    const moved = moveNodesOps(t.scene as never, [front, back], { dx: 12, dy: 12 }, t.deps as never)
+      .filter((op) => op.name === 'transform').map((op) => (op.args as { to: RectPose }).to.x);
+    t.run(duplicateAction);
+    const copies = t.selected().map((id) => t.node(id).pose.x);
+    expect(copies.sort()).toEqual(moved.sort());
+  });
+});
+

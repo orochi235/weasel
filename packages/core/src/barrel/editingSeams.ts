@@ -9,7 +9,7 @@ export { bringForward, bringToFront, sendBackward, sendToBack } from '../core/op
 export { sameValue } from '../core/scene/sameValue';
 export { cancelAllAction } from '../interactions/actions/defaults/cancelAll';
 export { finiteThroughout } from '../interactions/actions/finiteFrame';
-export { moveEachOps, moveLead, translateLead } from '../interactions/actions/moveNodes';
+export { leadingTarget, moveEachOps, moveLead, translateLead } from '../interactions/actions/moveNodes';
 export { poseDescriptorOf } from '../interactions/actions/poseDescriptorDep';
 export { poseFrame } from '../interactions/actions/poseFrame';
 export { allShapeSources, shapeSources, uncarried } from '../interactions/actions/selectionSubtree';
@@ -84,7 +84,7 @@ export { translateNodeOps } from '../interactions/actions/moveNodes';
 export { carryPose, invertPlane, planeOf } from '../interactions/actions/planeInput';
 export { pointerStateOf } from '../interactions/actions/pointerState';
 export { boundsOffset } from '../interactions/actions/poseDescriptorDep';
-export { moveSources, translateTargets } from '../interactions/actions/selectionSubtree';
+export { moveSources, subtreeIds, translateTargets } from '../interactions/actions/selectionSubtree';
 export { transformFinisher, createTransformPreview } from '../interactions/actions/transformFinish';
 export type { TransformFinisher, TransformPreview } from '../interactions/actions/transformFinish';
 export { gestureReaders } from '../interactions/gestures/shared/screenTolerance';

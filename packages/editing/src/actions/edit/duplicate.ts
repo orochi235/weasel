@@ -1,12 +1,11 @@
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
+import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
 import { isFiniteNumber } from '@weasel-js/registry';
 import { EDIT_GROUP } from '../../actionGroups';
-
 
 const offsetLeaf = (name: string, axis: string) => pref.number(name, DUPLICATE_OFFSET, {
   description: `How far the copies land from the originals ${axis}, in world units.`, min: -500, max: 500, step: 1,
@@ -42,18 +41,18 @@ export function copySelection(
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
   const frame = scenePoseFrame(scene);
   // As a drag moves them: a child is left to its frame, unless its group is not one, as a boolean group isn't.
-  const moved = new Set(translateTargets(scene, frame, ids));
-  // The first copy leads the rest, as the first node of a move does.
-  let lead = given;
+  const targets = translateTargets(scene, frame, ids);
+  const moved = new Set(targets);
+  const first = leadingTarget(ids, targets);
+  const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
   const { ops, copies } = copyOps(
     scene,
     ids,
     (id, node) => {
-      if (!moved.has(id)) return node.pose;
-      const d = descriptorOf(id);
-      lead ??= translateLead(frame, d, id, dx, dy);
-      const l = storedDelta(frame, d, id, dx, dy);
-      return l === null ? node.pose : translatePoseViaDescriptor(node.pose, l.dx, l.dy, d, leadUnder(frame.pc, frame.parentWorld(id), lead));
+      const l = moved.has(id) ? storedDelta(frame, descriptorOf(id), id, dx, dy) : null;
+      if (l === null) return node.pose;
+      const under = lead && leadUnder(frame.pc, frame.parentWorld(id), lead);
+      return translatePoseViaDescriptor(node.pose, l.dx, l.dy, descriptorOf(id), under);
     },
     label,
   );
@@ -67,7 +66,7 @@ export function copySelection(
  * space whatever frame it is stored in, as one
  * undoable batch labeled `label`, and select the copies. Where `(dx, dy)`
  * is a different world step for each pose, as under a 3D camera, every copy
- * takes the first one's. Returns the copies'
+ * takes the first selected one's. Returns the copies'
  * ids, or null when nothing was copied or the scene refused the copies.
  */
 export function duplicateSelection(
