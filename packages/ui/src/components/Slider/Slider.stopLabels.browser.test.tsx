@@ -113,3 +113,30 @@ test('a slider nested in a region takes none of the outer one\'s label room, thu
   expect(drawn('alone').room).toBe('0px');
   expect(drawn('nested')).toEqual(drawn('alone'));
 });
+
+test.each([
+  ['the minimum', 0, 'Use the system default'],
+  ['the maximum', 1, 'Use the system default'],
+  ['the minimum, in one long word', 0, 'Systemvoreinstellungen'],
+])('a label for %s wider than the track wraps inside it', async (_, value, label) => {
+  const { container } = render(
+    <div style={{ width: 80 }}>
+      <Slider min={0} max={1} stops={[{ value, label }]} thumbs={[{ value: 0.5 }]} readoutPlacement="below-thumb" onInput={() => {}} />
+    </div>,
+  );
+  await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(r));
+  const track = container.querySelector('[data-slider-track]')!.getBoundingClientRect();
+  const el = container.querySelector<HTMLElement>('[data-slider-stop-label]')!;
+  const box = el.getBoundingClientRect();
+  expect(box.left).toBeGreaterThanOrEqual(track.left - 0.5);
+  expect(box.right).toBeLessThanOrEqual(track.right + 0.5);
+  expect(el.scrollWidth).toBeLessThanOrEqual(el.offsetWidth);
+  expect(box.bottom).toBeLessThanOrEqual(container.querySelector('[data-readout="below"]')!.getBoundingClientRect().top + 0.5);
+});
+
+test('a label narrower than the track stays on one line at either end', async () => {
+  const { labelRects } = await layout(['Follow the system', 'b', 'c', 'Follow the system']);
+  expect(labelRects[0].height).toBeCloseTo(labelRects[1].height, 1);
+  expect(labelRects[3].height).toBeCloseTo(labelRects[1].height, 1);
+});

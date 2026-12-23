@@ -247,7 +247,12 @@
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   position: absolute;
   transform: translateX(-50%);
-  white-space: nowrap;
+  /* One line until it is as wide as the track, then wrapped. `max-content`, or a label near the right end would
+   * wrap at the room left beside it. */
+  width: max-content;
+  max-width: calc(100% + 2 * var(--rp-thumb-inset));
+  white-space: normal;
+  overflow-wrap: break-word;
   font-size: var(--wzl-font-size-xs);
   line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-subtle);
@@ -360,6 +365,8 @@
 
 /* Down the run's normal, past the band: outside the circle on a bottom arc. Its near edge there, however many lines. */
 .curved .stopLabel {
+  max-width: none;
+  white-space: nowrap;
   transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
 }
 
