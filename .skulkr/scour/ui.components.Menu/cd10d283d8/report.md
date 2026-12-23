@@ -1,11 +1,11 @@
 # ui.components.Menu: saturation
 
-Repeated blind reviews of the area `ui.components.Menu` (17 files, 1004 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Menu` (18 files, 1004 lines) at the frozen commit
 `cd10d283d8`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.10. `skulkr scour report ui.components.Menu` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D65 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.13. `skulkr scour report ui.components.Menu` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,6 +33,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  16 | codex  |       12 |   7 |       55 |  30 |  11 |       93.4 |   38.4 |    27.8% | $0.47 |    $0.17 |     2.3 |
 |  17 | codex  |       10 |   4 |       59 |  32 |  12 |       99.2 |   40.2 |    27.1% | $0.41 |    $0.17 |     1.8 |
 |  18 | codex  |       10 |   3 |       62 |  33 |  12 |      104.9 |   42.9 |    25.7% | $0.38 |    $0.16 |     1.5 |
+|  19 | codex  |        7 |   7 |       69 |  40 |  12 |      132.2 |   63.2 |    29.8% | $0.35 |    $0.15 |     1.4 |
+|  20 | codex  |        8 |   3 |       72 |  38 |  17 |      112.3 |   40.3 |    26.3% | $0.41 |    $0.15 |     1.8 |
+|  21 | codex  |        8 |   2 |       74 |  37 |  17 |      112.3 |   38.3 |    24.2% | $0.35 |    $0.15 |     1.3 |
+|  22 | codex  |        9 |   3 |       77 |  39 |  15 |      125.4 |   48.4 |    24.3% | $0.36 |    $0.15 |     1.7 |
+|  23 | codex  |        8 |   4 |       81 |  43 |  15 |      140.0 |   59.0 |    25.4% | $0.40 |    $0.15 |     2.0 |
 
 ## Estimates
 
@@ -41,9 +46,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       25 |       40.7 |   15.7 |    24.7% |       – |
-| all sources    | Chao2     |        18 |       62 |       18.0 |  672.0 |    91.6% |       – |
-| claude × codex | Chapman   |         – |       62 |      734.0 |  672.0 |        – |       0 |
+| codex          | Chao2     |         5 |       20 |       48.8 |   28.8 |    27.0% |       – |
+| all sources    | Chao2     |        23 |       81 |       23.0 |  938.0 |    92.1% |       – |
+| claude × codex | Chapman   |         – |       81 |     1019.0 |  938.0 |        – |       0 |
 
 ## Defects
 
@@ -108,8 +113,27 @@ Each source's column counts the occasions that found the defect.
 | D55 | Pressing a row inside a closed shadow root is treated as an outside press                                                                          | packages/ui/src/components/Menu/useDismiss.ts:19 (useDismiss)                                                                                               |    16 |      0 |     1 | medium   |
 | D56 | Removing the focused value row during a redraw drops keyboard focus                                                                                | packages/ui/src/components/Menu/ContextMenuHost.tsx:145 (Panels)                                                                                            |    17 |      0 |     1 | medium   |
 | D57 | A wide menu leaves its rightmost controls outside a magnified viewport                                                                             | packages/ui/src/components/Menu/MenuPanel.tsx:163 (usePlacement)                                                                                            |    17 |      0 |     1 | medium   |
-| D58 | Closing a button menu can steal focus from an outside control                                                                                      | packages/ui/src/components/Menu/useMenuTrigger.tsx:54 (close)                                                                                               |    17 |      0 |     1 | medium   |
+| D58 | Closing a button menu can steal focus from an outside control                                                                                      | packages/ui/src/components/Menu/useMenuTrigger.tsx:54 (close)                                                                                               |    17 |      0 |     2 | medium   |
 | D59 | Top-level context menus have no accessible name                                                                                                    | packages/ui/src/components/Menu/ContextMenuHost.tsx:30 (ContextMenuHost)                                                                                    |    17 |      0 |     1 | low      |
 | D60 | Focus restoration when a context menu closes can take focus away from a different menu                                                             | packages/ui/src/components/Menu/ContextMenuHost.tsx:47 (useReturnFocus)                                                                                     |    18 |      0 |     1 | medium   |
 | D61 | An open button menu keeps stale anchor geometry after a layout change moves its button without a scroll                                            | packages/ui/src/components/Menu/useMenuTrigger.tsx:74 (useMenuTrigger)                                                                                      |    18 |      0 |     1 | medium   |
 | D62 | A portaled menu can take a reading direction opposite to its trigger's                                                                             | packages/ui/src/components/Menu/MenuPanel.tsx:171 (usePlacement)                                                                                            |    18 |      0 |     1 | medium   |
+| D63 | An open button menu becomes an empty popup when its entries disappear                                                                              | packages/ui/src/components/Menu/useMenuTrigger.tsx:40 (useMenuTrigger)                                                                                      |    19 |      0 |     4 | medium   |
+| D64 | Closing a menu inside a closed shadow root can strand focus                                                                                        | packages/ui/src/components/Menu/menuDom.ts:26 (canReturnMenuFocus)                                                                                          |    19 |      0 |     4 | medium   |
+| D65 | A menubar drag release cannot activate a row inside a closed shadow root                                                                           | packages/ui/src/components/Menu/ContextMenuHost.tsx:163 (Panels)                                                                                            |    19 |      0 |     5 | medium   |
+| D66 | A trigger in a separate window supplies the wrong coordinates for an explicitly portaled menu                                                      | packages/ui/src/components/Menu/usePanelPlacement.ts:20 (usePanelPlacement)                                                                                 |    19 |      0 |     4 | medium   |
+| D67 | The closed-shadow dismissal fallback drops a real outside press if the menu rerenders first                                                        | packages/ui/src/components/Menu/useDismiss.ts:33 (useDismiss)                                                                                               |    19 |      0 |     1 | low      |
+| D68 | Two simultaneous menus in different windows can leave a context-menu trigger without keyboard detection                                            | packages/ui/src/components/Menu/useContextMenu.ts:17 (useContextMenu)                                                                                       |    19 |      0 |     4 | medium   |
+| D69 | A pointer release with Shift held opens the wrong browsing context                                                                                 | packages/ui/src/components/Menu/MenuPanel.tsx:120 (MenuPanel)                                                                                               |    19 |      0 |     2 | low      |
+| D70 | Focus that was inside a closed shadow root is lost when a context menu closes                                                                      | packages/ui/src/components/Menu/ContextMenuHost.tsx:46 (useReturnFocus)                                                                                     |    20 |      0 |     4 | medium   |
+| D71 | A panel portaled across a root boundary loses the accessible name of a button labelled by another element                                          | packages/ui/src/components/Menu/MenuPanel.tsx:71 (MenuPanel)                                                                                                |    20 |      0 |     2 | medium   |
+| D72 | A context menu portaled into a popout leaves focus behind when dismissed                                                                           | packages/ui/src/components/Menu/ContextMenuHost.tsx:52 (giveBack)                                                                                           |    20 |      0 |     1 | medium   |
+| D73 | Focusing a link row directly blocks menu keyboard navigation                                                                                       | packages/ui/src/components/Menu/MenuPanel.tsx:143 (panelKey)                                                                                                |    21 |      0 |     1 | low      |
+| D74 | Attached number units can be clipped at the panel boundary                                                                                         | packages/ui/src/components/Menu/Menu.module.css:131 (.unitAttached)                                                                                         |    21 |      0 |     1 | low      |
+| D75 | Pressing outside the menu in its trigger's document does not dismiss a menu portaled into another document                                         | packages/ui/src/components/Menu/useDismiss.ts:22 (useDismiss)                                                                                               |    22 |      0 |     1 | medium   |
+| D76 | Switching menu bar titles can rearm a pointer that has already been released                                                                       | packages/ui/src/components/Menu/ContextMenuHost.tsx:87 (OpenPanels)                                                                                         |    22 |      0 |     1 | medium   |
+| D77 | A malformed link throws during menu activation                                                                                                     | packages/ui/src/components/Menu/menuDom.ts:32 (navigateMenuLink)                                                                                            |    22 |      0 |     1 | low      |
+| D78 | Releasing a drag on a menu link row with a modifier held bypasses the entry's normal activation                                                    | packages/ui/src/components/Menu/MenuPanel.tsx:119 (MenuPanel)                                                                                               |    23 |      0 |     1 | low      |
+| D79 | A row replaced at the highlighted index can stay scrolled out of view                                                                              | packages/ui/src/components/Menu/MenuPanel.tsx:63 (MenuPanel)                                                                                                |    23 |      0 |     1 | low      |
+| D80 | A MenuButton that becomes disabled while its menu is open leaves focus with no destination when the menu closes                                    | packages/ui/src/components/Menu/useMenuTrigger.tsx:55 (useMenuTrigger)                                                                                      |    23 |      0 |     1 | low      |
+| D81 | Pressing a trigger inside a closed shadow root is treated as an outside press when its menu is portaled out of that root                           | packages/ui/src/components/Menu/useDismiss.ts:22 (useDismiss)                                                                                               |    23 |      0 |     1 | medium   |
