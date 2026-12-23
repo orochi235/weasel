@@ -26,7 +26,7 @@ import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
 import { isAnimationLonghandInvalid } from './cssTiming';
 import { isQuietAttribute } from './attributes';
-import { SHORTHANDS } from './shorthands';
+import { longhandsOf } from './shorthands';
 import { tagOf } from './svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
@@ -176,12 +176,15 @@ const cascadeOf = createPart((el: Element): Cascade => {
     below = new Map(out);
   };
   const take = (prop: string, value: string, written: string): void => {
-    const longhands = SHORTHANDS.get(prop)?.(value);
-    if (longhands) {
-      for (const [longhand, part] of longhands) take(longhand, part, written);
+    const longhands = longhandsOf(prop, value);
+    if (longhands === null) {
+      sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }
-    if (longhands === null || isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
+    for (const [longhand, part] of longhands) takeLonghand(longhand, part, written);
+  };
+  const takeLonghand = (prop: string, value: string, written: string): void => {
+    if (isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
       sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }

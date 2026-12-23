@@ -4,9 +4,11 @@
  * could parse it — the answer decides whether the guarded rules apply here.
  */
 
+import { hasOwnKey } from '@weasel-js/registry';
 import { ConditionSyntaxError, evaluateCondition } from './condition';
-import { parseDeclaration } from './cssScan';
-import { isDeclarationHonored } from './properties';
+import { parseDeclaration, splitTopLevel, stripComments } from './cssScan';
+import { CSS_WIDE_KEYWORDS, isDeclarationHonored, READ_PROPERTIES } from './properties';
+import { longhandsOf } from './shorthands';
 
 /** Options for evaluating a `@supports` condition. */
 export interface SupportsOptions {
@@ -21,15 +23,33 @@ export interface SupportsOptions {
  */
 export function evaluateSupports(condition: string, opts: SupportsOptions = {}): boolean {
   try {
-    return evaluateCondition(condition, {
-      paren: (inner) => {
-        const d = parseDeclaration(inner);
-        return d != null && isDeclarationHonored(d.prop, d.value);
-      },
+    return evaluateCondition(stripComments(condition), {
+      paren: isHonoredDeclaration,
       fn: (name, args) => name === 'selector' && (opts.selector?.(args) ?? false),
     }) === true;
   } catch (e) {
     if (e instanceof ConditionSyntaxError) return false;
     throw e;
   }
+}
+
+/** A shorthand's longhand this parser does not read, at the value the shorthand resets it to when left out. */
+const UNREAD_RESETS: ReadonlyMap<string, string> = new Map([['font-stretch', 'normal'], ['line-height', 'normal']]);
+
+/** Whether a longhand `prop` this parser does not read is only reset, to its initial value or by a CSS-wide keyword. */
+function onlyResets(prop: string, value: string): boolean {
+  const reset = UNREAD_RESETS.get(prop);
+  const word = value.trim().toLowerCase();
+  return reset !== undefined && !hasOwnKey(READ_PROPERTIES, prop) && (word === reset || CSS_WIDE_KEYWORDS.has(word));
+}
+
+/**
+ * Whether `text` is exactly one declaration the cascade would apply: every longhand it sets honored, apart from one
+ * this parser does not read that it {@link onlyResets}.
+ */
+function isHonoredDeclaration(text: string): boolean {
+  if (splitTopLevel(text, ';').length !== 1) return false;
+  const d = parseDeclaration(text);
+  const longhands = d && longhandsOf(d.prop, d.value);
+  return longhands != null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || onlyResets(prop, value));
 }
