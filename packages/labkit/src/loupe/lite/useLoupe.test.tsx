@@ -412,6 +412,25 @@ describe('useLoupe', () => {
     expect(hex).toBe(`#${Math.round(100 + 100 / 6)}`);
   });
 
+  it('picks nothing at a point its shape clips out of the lens', () => {
+    const onPick = vi.fn();
+    let loupe!: LoupeState;
+    render(
+      <Harness
+        sample={() => '#ff0000'}
+        onPick={onPick}
+        seen={(l) => {
+          loupe = l;
+        }}
+      />,
+    );
+    move(100, 100);
+    expect(loupe.pick({ x: 10, y: 10 })).toBeNull();
+    expect(onPick).not.toHaveBeenCalled();
+    expect(loupe.pick({ x: 40, y: 40 })).toBe('#ff0000');
+    expect(loupe.pick()).toBe('#ff0000');
+  });
+
   it('still aims after a mount / unmount / remount', () => {
     // What StrictMode does to every effect. The model is created once and
     // `dispose` is one-way, so tearing it down on the first unmount left a

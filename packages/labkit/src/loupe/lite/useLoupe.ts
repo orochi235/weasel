@@ -57,7 +57,8 @@ export interface LoupeState {
   setFactor: (factor: number) => void;
   /** Sample the aim again, for pixels that changed under a still aim. */
   resample: () => void;
-  /** Sample what the lens shows at a point inside it. */
+  /** Sample what the lens shows at a point inside it, or at the aim given none. `null`, reporting nothing, for a point
+   *  outside the lens as drawn. */
   pick: (p?: LoupePoint) => string | null;
   /** What `<LoupeGestures>` drives the lens through. Stable for the life of
    *  the hook, so registering the actions on it does not churn. */
@@ -153,6 +154,27 @@ function useCurrentColor(
   useEffect(() => {
     model.resample();
   }, [visible, sample, subscribeResample, model]);
+}
+
+/** The one pick through the lens, a gesture's or a caller's: `holds` says whether the lens as drawn covers a host point,
+ *  and `pick` takes nothing at a point it does not. */
+function useLensPick(
+  model: LoupeModel,
+  shown: () => boolean,
+  lensRef: { readonly current: LoupeLens },
+  host: () => HTMLElement | null,
+) {
+  const hostLatest = useLatest(host);
+  const holds = useCallback(
+    (p: LoupePoint): boolean =>
+      shown() && insideLens(lensRef.current, p, squareRadiusOf(hostLatest.current())),
+    [shown, lensRef, hostLatest],
+  );
+  const pick = useCallback(
+    (p?: LoupePoint): string | null => (p && !holds(p) ? null : model.pick(p)),
+    [holds, model],
+  );
+  return { holds, pick };
 }
 
 /** Whether the hook's host has unmounted. The model holds no resources, and `dispose` is one-way, so unmounting only
@@ -258,6 +280,8 @@ export function useLoupe({
   useLensReport(options.onLens, visible ? lens : null);
   useCurrentColor(model, visible, { sample, subscribeResample });
 
+  const { holds, pick } = useLensPick(model, shown, lensRef, () => hostRef.current);
+
   const wheelRateRef = useLatest(useKitSetting('loupe.wheelRate') ?? LOUPE_WHEEL_RATE);
   const inputRef = useRef<LoupeInputApi | null>(null);
   inputRef.current ??= createHostLoupeInput(pointer, {
@@ -269,8 +293,7 @@ export function useLoupe({
     pickAtPointer: (client) => {
       const host = hostRefRef.current.current;
       const at = hostPointOf(host, client ? { ...pointer, client: clientOf(client) } : pointer);
-      if (at && shown() && insideLens(lensRef.current, at, squareRadiusOf(host)))
-        modelRef.current?.pick(at);
+      if (at && holds(at)) pick(at);
       else if (at) void dropperRef.current?.pick(at);
     },
   });
@@ -285,7 +308,7 @@ export function useLoupe({
     setMode: model.setMode,
     setFactor: model.setFactor,
     resample: model.resample,
-    pick: model.pick,
+    pick,
     input: inputRef.current,
   };
 }
