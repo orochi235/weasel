@@ -187,3 +187,13 @@ describe('agreement with the flattened pieces on random shapes', () => {
     });
   }
 });
+
+it('requests merge keys only for visible sources', () => {
+  const requested: number[] = [];
+  const result = curveMerge([circle(0, 0, 2), circle(0, 0, 5)], (i) => {
+    requested.push(i);
+    return i;
+  });
+  expect(result?.map((piece) => piece.sources)).toEqual([[1]]);
+  expect(requested).toEqual([1]);
+});

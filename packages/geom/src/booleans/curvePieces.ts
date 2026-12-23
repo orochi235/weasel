@@ -38,20 +38,22 @@ export function curveMerge(paths: readonly Path[], keyOf: (index: number) => unk
   const visible = cut && shown(cut);
   if (!cut || !visible) return null;
   const groupIds = new Map<unknown, number>();
-  const groupOf = paths.map((_, i) => {
+  const groupOf = new Map<number, number>();
+  const visibleSources = [...visible.keys()].sort((a, b) => a - b);
+  for (const i of visibleSources) {
     const key = strictKey(keyOf(i));
     let g = groupIds.get(key);
     if (g === undefined) { g = groupIds.size; groupIds.set(key, g); }
-    return g;
-  });
+    groupOf.set(i, g);
+  }
   const regions = curveRegions(cut, (inside) => {
     const top = topmost(inside);
-    return top < 0 ? -1 : groupOf[top];
+    return groupOf.get(top) ?? -1;
   });
   if (!regions) return null;
   const pieces: CurvePiece[] = [];
   for (const [g, loops] of regions) {
-    const sources = [...visible.keys()].filter((i) => groupOf[i] === g).sort((a, b) => a - b);
+    const sources = visibleSources.filter((i) => groupOf.get(i) === g);
     pieces.push({ path: writeLoops(loops, cut.clockwise[sources[0]]), sources });
   }
   return pieces.sort((a, b) => a.sources[a.sources.length - 1] - b.sources[b.sources.length - 1]);
