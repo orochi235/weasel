@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
-const { default: meta, Playground, RegionsOnALogScale } = await import('./Slider.stories');
+const { default: meta, ActiveRangeHatch, EndlessEnd, Pair, Playground, RegionsOnALogScale, Single } = await import('./Slider.stories');
 
 /** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
 function PlaygroundHost(controls: Record<string, unknown> = {}) {
@@ -15,6 +15,33 @@ function PlaygroundHost(controls: Record<string, unknown> = {}) {
   const args = { ...meta.args, ...Playground.args, ...controls, thumbCount } as never;
   return Playground.render!(args, {} as never);
 }
+
+const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
+
+/** `story` drawn with its own args and `controls` over them. */
+const drawn = (story: typeof Single, controls: Record<string, unknown> = {}) => <>{story.render!({ ...meta.args, ...story.args, ...controls } as never, {} as never)}</>;
+
+describe('Slider stories, their controls edited', () => {
+  it('keeps a thumb inside a range shrunk under it', () => {
+    const { rerender } = render(drawn(Single));
+    rerender(drawn(Single, { max: 0.2 }));
+    expect(values()).toEqual([0.2]);
+  });
+
+  it.each([['Pair', Pair], ['ActiveRangeHatch', ActiveRangeHatch]] as const)('puts the thumbs of %s that crossed while free in value order when switched to ordered', (_, story) => {
+    const { rerender } = render(drawn(story, { constraint: 'free' }));
+    fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
+    expect(values()).toEqual([1, 0.75]);
+    rerender(drawn(story, { constraint: 'ordered' }));
+    expect(values()).toEqual([0.75, 1]);
+  });
+
+  it('leaves a thumb at the endless end at infinity', () => {
+    const { rerender } = render(drawn(EndlessEnd));
+    rerender(drawn(EndlessEnd, { max: 1000 }));
+    expect(screen.getByText('never')).toBeTruthy();
+  });
+});
 
 describe('Slider Playground story', () => {
   it('never commits a thumb count the slider has not caught up with', () => {
@@ -51,8 +78,6 @@ describe('Slider Playground story', () => {
 });
 
 describe('Slider Playground story, its range edited', () => {
-  const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')));
-
   it('keeps its thumbs, and any it adds, inside a range shrunk under them', () => {
     const { rerender } = render(<PlaygroundHost />);
     rerender(<PlaygroundHost max={0.2} />);

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useArgs } from '@weasel-js/forge/preview-api';
-import { withInfinity, unit } from '@weasel-js/quantity';
+import { sameList } from '@weasel-js/react';
+import { endlessAt, withInfinity, unit } from '@weasel-js/quantity';
 import { Along } from '@weasel-js/ui/components/Along';
 import { logScale } from '@weasel-js/scale';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
@@ -66,8 +67,31 @@ const meta: Meta<typeof Slider> = {
 export default meta;
 type Story = StoryObj<typeof Slider>;
 
-function Wrapper({ initial, ...rest }: { initial: Thumb[] } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
+type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless'>;
+
+/** `thumbs` kept to a story's controls: each inside `min`–`max`, or at infinity past an endless end, and in value order
+ *  under `ordered`. The same list when nothing changes. */
+function keptTo(thumbs: Thumb[], { min, max, constraint, endless }: SliderControls): Thumb[] {
+  const lo = endlessAt(endless, -1) ? -Infinity : min;
+  const hi = endlessAt(endless, 1) ? Infinity : max;
+  let next = thumbs.map((t) => {
+    const value = t.value === lo || t.value === hi ? t.value : clamp(t.value, min, max);
+    return value === t.value ? t : { ...t, value };
+  });
+  if (constraint === 'ordered') next = next.sort((a, b) => a.value - b.value);
+  return sameList(next, thumbs) ? thumbs : next;
+}
+
+/** A story's thumbs, kept to its controls as they are edited. */
+function useThumbs(initial: () => Thumb[], controls: SliderControls) {
   const [thumbs, setThumbs] = useState<Thumb[]>(initial);
+  const next = keptTo(thumbs, controls);
+  if (next !== thumbs) setThumbs(next);
+  return [next, setThumbs] as const;
+}
+
+function Wrapper({ initial, ...rest }: { initial: Thumb[] } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
+  const [thumbs, setThumbs] = useThumbs(() => initial, rest);
   return <Slider {...rest} thumbs={thumbs} onInput={setThumbs} />;
 }
 
@@ -230,10 +254,10 @@ export const ThumbFit: Story = {
 };
 
 function ActiveRangeHatchStory({ args }: { args: Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' | 'renderTrack'> }) {
-  const [thumbs, setThumbs] = useState<Thumb[]>([
+  const [thumbs, setThumbs] = useThumbs(() => [
     { value: 0.3, shape: 'notched' },
     { value: 0.75, shape: 'notched' },
-  ]);
+  ], args);
   const activeRange: [number, number] = [thumbs[0].value, thumbs[1].value];
   return (
     <Slider
@@ -302,7 +326,7 @@ type CurvedStoryArgs = Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput' |
 const FIXED_DOMAIN = { min: { table: { disable: true } }, max: { table: { disable: true } } } as never;
 
 function ZoomAlongALensRimStory({ args }: { args: CurvedStoryArgs }) {
-  const [thumbs, setThumbs] = useState<Thumb[]>([{ value: 4 }]);
+  const [thumbs, setThumbs] = useThumbs(() => [{ value: 4 }], args);
   return (
     <div className={st.lens}>
       <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
@@ -320,7 +344,7 @@ export const ZoomAlongALensRim: Story = {
 };
 
 function HueAlongADialStory({ args }: { args: CurvedStoryArgs }) {
-  const [thumbs, setThumbs] = useState<Thumb[]>([{ value: 0.2 }, { value: 0.65 }]);
+  const [thumbs, setThumbs] = useThumbs(() => [{ value: 0.2 }, { value: 0.65 }], args);
   const hue = paintGradientTrack({ gradient: (t) => oklchDegToHex(0.7, 0.18, t * 360), samples: 24, activeRange: [thumbs[0]!.value, thumbs[1]!.value] });
   return (
     <div className={st.lens}>
@@ -367,17 +391,12 @@ function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number
   return [...thumbs.slice(0, i), { value }, ...thumbs.slice(i)];
 }
 
-/** `thumbs` kept to the Playground's controls: each inside `min`–`max`, in value order under `ordered`, then `count` of
- *  them, added in the widest gaps or removed from the end, so dragging during a count change doesn't yank a different
- *  thumb. */
-function thumbsFor(thumbs: readonly Thumb[], { count, min, max, ordered }: { count: number; min: number; max: number; ordered: boolean }): Thumb[] {
-  let next = thumbs.map((t) => {
-    const value = clamp(t.value, min, max);
-    return value === t.value ? t : { ...t, value };
-  });
-  if (ordered && next.some((t, i) => i > 0 && t.value < next[i - 1]!.value)) next = [...next].sort((a, b) => a.value - b.value);
+/** `count` of `thumbs`, added in the widest gaps or removed from the end, so dragging during a count change doesn't yank a
+ *  different thumb. */
+function countedTo(thumbs: Thumb[], count: number, min: number, max: number): Thumb[] {
+  let next = thumbs;
   while (next.length < count) next = withThumbInWidestGap(next, min, max);
-  return next.slice(0, count);
+  return next.length > count ? next.slice(0, count) : next;
 }
 
 function PlaygroundView({
@@ -388,11 +407,10 @@ function PlaygroundView({
   thumbCount: number;
   setCount: (n: number) => void;
 } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
-  const [thumbs, setThumbs] = useState<Thumb[]>(() =>
-    evenlySpacedThumbs(thumbCount, sliderArgs.min, sliderArgs.max),
-  );
-  const next = thumbsFor(thumbs, { count: thumbCount, min: sliderArgs.min, max: sliderArgs.max, ordered: sliderArgs.constraint === 'ordered' });
-  if (next.length !== thumbs.length || next.some((t, i) => t !== thumbs[i])) setThumbs(next);
+  const { min, max } = sliderArgs;
+  const [kept, setThumbs] = useThumbs(() => evenlySpacedThumbs(thumbCount, min, max), sliderArgs);
+  const thumbs = countedTo(kept, thumbCount, min, max);
+  if (thumbs !== kept) setThumbs(thumbs);
   return (
     <div className={st.stack}>
       <Slider {...sliderArgs} thumbs={thumbs} onInput={setThumbs} />
