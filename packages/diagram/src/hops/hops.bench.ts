@@ -22,7 +22,10 @@ const PITCH = 180;
 const CASES = 2;
 
 const fmt = (v: number) => v.toFixed(2).padStart(7);
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+const median = (xs: number[]) => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  return (sorted[(xs.length - 1) >> 1]! + sorted[xs.length >> 1]!) / 2;
+};
 
 /** 200 shapes on a jittered grid and 300 connectors between near pairs, most of them crossing others. */
 function build(seed: number): BenchScene {
