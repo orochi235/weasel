@@ -140,7 +140,7 @@ export function readStyle(item: RawPaint, id: string, frame: Frame, ctx: ReadCtx
   const opacity = trackOf(`${id}.${kind}-opacity`, o, ctx, `${what}'s opacity`);
   if (opacity) {
     tracks.push(opacity);
-    from[`${kind}-opacity`] = { id, value: o.rest };
+    from[`${kind}-opacity`] = { id, value: o.rest, alpha: 1 };
   }
   const width = item.ty === 'st' || item.ty === 'gs' ? readScalar(item.w, 1, ctx, `${what}'s width`) : null;
   const widthTrack = width ? trackOf(`${id}.stroke-width`, width, ctx, `${what}'s width`) : null;

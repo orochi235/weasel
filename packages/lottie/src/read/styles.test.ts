@@ -71,3 +71,17 @@ describe('a paint of an enclosing group', () => {
     expect(readLottie(anim([slides, INK, RED])).warnings).toEqual([]);
   });
 });
+
+describe('a paint fading in', () => {
+  it('comes up from nothing to its full strength, a solid, a stroke and a gradient alike', () => {
+    const o = keyed([0], [100]);
+    const alphas = (ms: number, paint: object) => shownAt(anim([RECT, paint]), ms).map((d) => (d.fill ?? d.stroke)!.paint.opacity ?? 1);
+    for (const paint of [{ ...RED, o }, { ...INK, o }, { ...BLEND, o }]) {
+      expect(alphas(0, paint)[0]).toBeCloseTo(0, 6);
+      expect(alphas(500, paint)[0]).toBeCloseTo(0.5, 6);
+    }
+    expect(alphas(500, { ...RED, o: keyed([40], [80]) })[0]).toBeCloseTo(0.6, 6);
+    // Its color moving too.
+    expect(alphas(500, { ...RED, o, c: keyed([1, 0, 0, 1], [0, 0, 1, 1]) })[0]).toBeCloseTo(0.5, 6);
+  });
+});
