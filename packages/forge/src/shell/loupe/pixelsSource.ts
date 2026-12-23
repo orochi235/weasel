@@ -142,7 +142,10 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
         if (newest.get(side) !== request) setTimeout(() => bitmap.close(), 0);
         else keep(side, shot, request);
       }
-      return { bitmap: shot.bitmap, dpr: aimed.payload.dpr, box: aimed.payload.box, at: aimed.hit.local };
+      const { bitmap } = shot;
+      const { dpr } = shot.payload;
+      // The screenshot rounds a fractional host box out to whole px, each still 1 / dpr of a host px.
+      return { bitmap, dpr, box: { width: bitmap.width / dpr, height: bitmap.height / dpr }, at: aimed.hit.local };
     },
     remeasure() {
       for (const lens of [...lenses]) lens.measure();

@@ -34,6 +34,7 @@ export interface LensSourceRequest<C> {
 export interface LensCapture {
   bitmap: ImageBitmap;
   dpr: number;
+  /** What the bitmap covers, in host px: more than the host's own box where the capture rounded that out. */
   box: { width: number; height: number };
   /** The reticle in host px. */
   at: LoupePoint;

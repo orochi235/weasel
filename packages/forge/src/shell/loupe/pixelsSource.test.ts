@@ -72,6 +72,22 @@ describe('createPixelsSource', () => {
     expect(posts.map((p) => JSON.stringify(p.body.config))).toEqual(['{"list":{"x":1,"y":2}}', '{"list":{"y":2,"x":1}}']);
   });
 
+  it('answers a capture of a fractional host with the box its bitmap covers, so each pixel spans 1 / dpr', async () => {
+    hosts();
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 642, height: 202, close() {} }));
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({
+      base: '/',
+      payloadFor: () => ({ ...payload('s'), box: { width: 320.25, height: 100.5 }, dpr: 2 }),
+      fetch,
+      ...revisions(),
+    });
+    const got = source.capture!(request(50));
+    await settle();
+    posts[0]!.answer();
+    expect(await got).toMatchObject({ dpr: 2, box: { width: 321, height: 101 } });
+  });
+
   it('drops its last image on a revision bump', async () => {
     vi.useFakeTimers();
     hosts();
