@@ -2,14 +2,16 @@ import type { GLCall } from './glRecorder';
 
 const ARRAY_BUFFER = 0x8892;
 
+type RecordedStride = number | null;
+
 interface RecordedUpload {
   readonly buffer: object | null;
   readonly data: Float32Array;
-  stride: number | undefined;
+  stride: RecordedStride | undefined;
 }
 
 const uploads = new WeakMap<object, RecordedUpload>();
-const draws = new WeakMap<object, { program: unknown; buffers: ReadonlyMap<object, number> }>();
+const draws = new WeakMap<object, { program: unknown; buffers: ReadonlyMap<object, RecordedStride> }>();
 
 export const recordedUpload = (call: object): RecordedUpload | undefined => uploads.get(call);
 export const recordedDraw = (call: object): ReturnType<typeof draws.get> => draws.get(call);
@@ -18,14 +20,21 @@ export function recordVertexState() {
   let buffer: object | null = null;
   let program: unknown = null;
   let vao: object | null = null;
-  const defaultLayout = new Map<number, { buffer: object; stride: number }>();
+  type Layout = { pointers: Map<number, { buffer: object; stride: number }>; enabled: Set<number> };
+  const newLayout = (): Layout => ({ pointers: new Map(), enabled: new Set() });
+  const defaultLayout = newLayout();
   const layouts = new WeakMap<object, typeof defaultLayout>();
   let pending = new WeakMap<object, RecordedUpload[]>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
 
-  const boundBuffers = () => {
-    const buffers = new Map<object, number>();
-    for (const attribute of layout().values()) buffers.set(attribute.buffer, attribute.stride);
+  const boundBuffers = (enabledOnly = false) => {
+    const buffers = new Map<object, RecordedStride>();
+    const { pointers, enabled } = layout();
+    for (const [index, { buffer: handle, stride }] of pointers) {
+      if (enabledOnly && !enabled.has(index)) continue;
+      const prior = buffers.get(handle);
+      buffers.set(handle, prior === undefined || prior === stride ? stride : null);
+    }
     return buffers;
   };
 
@@ -45,17 +54,26 @@ export function recordVertexState() {
           break;
         case 'bindVertexArray':
           vao = args[0] as object | null;
-          if (vao && !layouts.has(vao)) layouts.set(vao, new Map());
+          if (vao && !layouts.has(vao)) layouts.set(vao, newLayout());
           break;
         case 'deleteVertexArray':
           if (vao === args[0]) vao = null;
           layouts.delete(args[0] as object);
           break;
+        case 'enableVertexAttribArray':
+          layout().enabled.add(args[0] as number);
+          break;
+        case 'disableVertexAttribArray':
+          layout().enabled.delete(args[0] as number);
+          break;
         case 'vertexAttribPointer': {
           if (!buffer) break;
           const stride = (args[4] as number) / Float32Array.BYTES_PER_ELEMENT || (args[1] as number);
-          layout().set(args[0] as number, { buffer, stride });
-          for (const upload of pending.get(buffer) ?? []) upload.stride ??= boundBuffers().get(buffer);
+          layout().pointers.set(args[0] as number, { buffer, stride });
+          const current = boundBuffers().get(buffer);
+          for (const upload of pending.get(buffer) ?? []) {
+            if (upload.stride === undefined || current === null) upload.stride = current;
+          }
           break;
         }
         case 'bufferData':
@@ -78,7 +96,7 @@ export function recordVertexState() {
         case 'drawArrays':
         case 'drawElementsInstanced':
         case 'drawArraysInstanced': {
-          const buffers = boundBuffers();
+          const buffers = boundBuffers(true);
           for (const [handle, stride] of buffers) {
             for (const upload of pending.get(handle) ?? []) upload.stride = stride;
             pending.delete(handle);

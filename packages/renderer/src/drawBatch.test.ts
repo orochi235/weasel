@@ -1044,10 +1044,12 @@ it('keeps batch uploads pending across a draw from another buffer', () => {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.useProgram(glProgramHandle(ctx.pathFill));
+  gl.enableVertexAttribArray(0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   gl.bindVertexArray(batch);
   gl.useProgram(glProgramHandle(ctx.batchFill));
+  gl.enableVertexAttribArray(0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   expect(stagedVertices(ctx, calls)).toEqual(vertices);
 });
