@@ -207,9 +207,10 @@ export function createSnap3dDep<TData, TLayer extends string>(
  * it answers with the default local box, which is the looser of the two.
  *
  * `remapBounds` and `fromBounds` take a screen rectangle, which names a pose
- * only once something supplies a depth. Both resolve it against the plane
- * through the pose they were handed, facing the camera, so nothing they
- * produce changes depth. Where the camera casts no rays, as in a pane with no
+ * only once something supplies a depth: the one the pose they were handed
+ * has, measured to its position. Each answers the pose at that depth whose
+ * screen box is the rectangle asked for, as nearly as a uniform resize or an
+ * unrotated box can be. Where the camera casts no rays, as in a pane with no
  * area, they and `translate` answer the pose they were handed; the descriptor
  * `forGesture` gives one gesture casts through the last camera that did.
  */
@@ -261,10 +262,7 @@ function descriptorsOver<TData, TLayer extends string>(
 
       remapBounds(pose, src, dst) {
         const vp = castable();
-        if (!vp) return pose;
-        const solid = worldBox(pose);
-        const box = projectAabbToScreen(solid, viewProjectionOf(vp), rectOf(vp));
-        return box ? remappedPose(vp, solid, box, pose, src, dst) : pose;
+        return vp ? remappedPose(vp, worldBox, pose, src, dst) : pose;
       },
 
       fromBounds(bounds, template) {

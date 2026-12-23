@@ -8,6 +8,7 @@
  */
 import type { PolygonPath } from '../path';
 import { anchorsToPath, pathToAnchors, type PenAnchor } from './anchors';
+import type { Point } from './cubicMath';
 import { eulerCubicError, eulerSegmentCubic, subEulerSegment, type EulerSegment } from './eulerSpiral';
 import { solveSpiro, type SpiroKind, type SpiroPoint } from './spiro';
 
@@ -177,14 +178,35 @@ export function spiroControlPath(contours: readonly SpiroContour[]): PolygonPath
   );
 }
 
-const key = (x: number, y: number): string => `${Math.round(x * 1e3)},${Math.round(y * 1e3)}`;
+/** How far an anchor may sit from an old point and still be it: what rounding to a path's float32 coords can move one. */
+const SAME_PLACE = 1e-3;
+
+/** For each of `anchors`, the point of `old` it is, or undefined: the nearest pairs within {@link SAME_PLACE} first,
+ *  in order where they tie, so no point is taken by an anchor while another sits closer to it. */
+function matchPoints(anchors: readonly Point[], old: readonly SpiroPoint[]): (SpiroPoint | undefined)[] {
+  const pairs: { a: number; p: number; d: number }[] = [];
+  anchors.forEach((anchor, a) => old.forEach((point, p) => {
+    const d = Math.hypot(anchor.x - point.x, anchor.y - point.y);
+    if (d <= SAME_PLACE) pairs.push({ a, p, d });
+  }));
+  pairs.sort((x, y) => x.d - y.d);
+  const matched = new Array<SpiroPoint | undefined>(anchors.length).fill(undefined);
+  const claimed = new Set<number>();
+  for (const { a, p } of pairs) {
+    if (matched[a] || claimed.has(p)) continue;
+    matched[a] = old[p];
+    claimed.add(p);
+  }
+  return matched;
+}
 
 /**
  * Read an edited control path back as contours: every anchor is a point.
  * Kinds follow from `before`, the contours the edit started from: point for
- * point when the count is unchanged, else by position, anchors at a place several
- * points shared taking their kinds in order, and an anchor that lands nowhere a
- * point was taking `fallback`. Handles are ignored.
+ * point when the count is unchanged, else by position, each old point giving its
+ * kind to one anchor and points at one place giving theirs in order. An anchor
+ * left without a point, an extra one at a shared place included, takes
+ * `fallback`. Handles are ignored.
  */
 export function spiroContoursFromControl(
   control: PolygonPath,
@@ -193,28 +215,11 @@ export function spiroContoursFromControl(
 ): SpiroContour[] {
   const { anchors, closed } = pathToAnchors(control);
   const old = before.flatMap((c) => c.points);
-  const count = anchors.reduce((n, sub) => n + sub.length, 0);
-  const byPlace = new Map<string, SpiroKind[]>();
-  for (const p of old) {
-    const k = key(p.x, p.y);
-    byPlace.set(k, [...(byPlace.get(k) ?? []), p.kind]);
-  }
-  const taken = new Map<string, number>();
-  const kindAt = (x: number, y: number): SpiroKind => {
-    const k = key(x, y);
-    const kinds = byPlace.get(k);
-    if (!kinds) return fallback;
-    const n = taken.get(k) ?? 0;
-    taken.set(k, n + 1);
-    return kinds[Math.min(n, kinds.length - 1)];
-  };
+  const flat = anchors.flat();
+  const matched = flat.length === old.length ? old : matchPoints(flat, old);
   let i = 0;
   return anchors.map((sub, s) => ({
     closed: closed[s],
-    points: sub.map((a) => {
-      const kind = count === old.length ? old[i].kind : kindAt(a.x, a.y);
-      i++;
-      return { x: a.x, y: a.y, kind };
-    }),
+    points: sub.map((a) => ({ x: a.x, y: a.y, kind: matched[i++]?.kind ?? fallback })),
   }));
 }

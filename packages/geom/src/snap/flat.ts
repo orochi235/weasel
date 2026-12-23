@@ -20,17 +20,20 @@ export interface Flat {
  *  verdicts part, so this sits two decades clear. */
 const RANK_TOL = 1e-6;
 
-function dotv(a: Vec, b: Vec): number {
+/** The dot product of two vectors of one length. */
+export function dotv(a: Vec, b: Vec): number {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += a[i] * b[i];
   return s;
 }
 
-function normv(a: Vec): number {
+/** A vector's length, by its square. */
+export function normv(a: Vec): number {
   return Math.sqrt(dotv(a, a));
 }
 
-function isFiniteVec(a: Vec): boolean {
+/** Whether every component is finite. */
+export function isFiniteVec(a: Vec): boolean {
   return a.every(Number.isFinite);
 }
 
@@ -66,7 +69,7 @@ export function orthonormalize(vecs: readonly Vec[], start: readonly Vec[] = [])
 }
 
 /** An orthonormal basis of the orthogonal complement of the orthonormal `basis` in R^n. */
-function complement(basis: readonly Vec[], n: number): number[][] {
+export function complement(basis: readonly Vec[], n: number): number[][] {
   const axes: number[][] = [];
   for (let i = 0; i < n; i++) axes.push(Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
   return orthonormalize(axes, basis);
@@ -86,59 +89,6 @@ export function nearestOnFlat(f: Flat, p: Vec): Vec {
     for (let i = 0; i < out.length; i++) out[i] += k * q[i];
   }
   return out;
-}
-
-/** The point of `f` nearest `p` whose coordinates along `f.dirs` lie in
- *  `span`'s ranges: on a segment or a bounded face, where its bounds allow.
- *  A direction with no range is unbounded. With no `span`, `nearestOnFlat`. */
-export function nearestInSpan(f: Flat, p: Vec, span?: readonly (readonly [number, number])[]): Vec {
-  if (!span) return nearestOnFlat(f, p);
-  const k = f.dirs.length;
-  const rel = p.map((x, i) => x - f.at[i]);
-  let best: Vec | null = null;
-  let bestGap = Infinity;
-  // Each coordinate free, at its low bound, or at its high bound: one of these is the optimum.
-  for (let code = 0; code < 3 ** k; code++) {
-    const u = boundedCase(f.dirs, rel, span, code);
-    if (!u) continue;
-    const out = f.at.slice();
-    f.dirs.forEach((d, j) => { for (let i = 0; i < out.length; i++) out[i] += u[j] * d[i]; });
-    const gap = Math.hypot(...out.map((v, i) => v - p[i]));
-    if (gap < bestGap || !best) {
-      best = out;
-      bestGap = gap;
-      if (code === 0) break;
-    }
-  }
-  return best ?? nearestOnFlat(f, p);
-}
-
-/** The coordinates `code` picks, base 3 per direction (0 free, 1 low bound,
- *  2 high bound), its free ones solved by least squares against what the
- *  fixed ones leave; null when a free one leaves its range or `code` bounds
- *  a direction with no range. */
-function boundedCase(dirs: readonly Vec[], rel: Vec, span: readonly (readonly [number, number])[], code: number): number[] | null {
-  const u = new Array<number>(dirs.length).fill(0);
-  const free: number[] = [];
-  const rest = rel.slice();
-  for (let j = 0, c = code; j < dirs.length; j++, c = Math.floor(c / 3)) {
-    const r = span[j];
-    const pick = c % 3;
-    if (pick === 0) {
-      free.push(j);
-      continue;
-    }
-    if (!r) return null;
-    u[j] = r[pick - 1];
-    for (let i = 0; i < rest.length; i++) rest[i] -= u[j] * dirs[j][i];
-  }
-  const x = solveLeastSquares(free.map((j) => dirs[j]), rest);
-  for (const [n, j] of free.entries()) {
-    const r = span[j];
-    if (r && !(x[n] >= r[0] && x[n] <= r[1])) return null;
-    u[j] = x[n];
-  }
-  return u;
 }
 
 /**

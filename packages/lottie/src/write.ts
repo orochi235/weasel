@@ -8,8 +8,10 @@ import { dashPattern, tryParseColor } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
 import { framedContentOf, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
-  createWarnOnce, nodeKindsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, type Frame, type PlannedTrack, type Warn,
+  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, type Frame, type PlannedTrack,
+  type Warn,
 } from '@weasel-js/svg/internal';
+import { crossingsIn, SAME, sideIn } from './crossings';
 import { scalarOf } from './keyframes';
 import { lottieShapesOf } from './shape';
 import type {
@@ -24,7 +26,7 @@ export interface WriteLottieOptions {
   fps?: number;
   /** Called once for each thing the animation cannot carry. */
   onWarn?: (message: string) => void;
-  /** The canvas, in the nodes' coordinates. Default: `svgBoundsOf(nodes)`. */
+  /** The canvas, in the nodes' coordinates. Default: `svgBoundsOf` of the nodes without their groups' clips, which are not written. */
   viewBox?: Rect;
 }
 
@@ -95,8 +97,12 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
   });
 }
 
-/** Path `node` under `ctm` as a leaf: in root coordinates where `ctm` keeps its shape, else placed by it. */
+/** Whether `ctm` flattens what it draws to a line or a point, of which SVG draws nothing. */
+const collapses = ([a, b, c, d]: Affine): boolean => !(Math.abs(a * d - b * c) > 1e-12 * (a * a + b * b + c * c + d * d));
+
+/** Path `node` under `ctm` as a leaf: in root coordinates where `ctm` keeps its shape, else placed by it; none where `ctm` collapses it. */
 function leafOf(node: SvgPathNode, ctm: Affine, opacity: number): Leaf[] {
+  if (collapses(ctm)) return [];
   let path = node.path;
   if (node.rotation) {
     const b = boundsOfPath(path);
@@ -118,21 +124,16 @@ function colorOf(paint: SvgPaint, alpha: number, what: string, warn: Warn): { c:
   return { c: held([r, g, b, 1]), o: held(a * (paint.opacity ?? 1) * alpha * 100) };
 }
 
-/** How much `ctm` scales a width: the square root of its area scale, exact where it scales evenly. */
-function widthScaleOf([a, b, c, d]: Affine): number {
-  return Math.sqrt(Math.abs(a * d - b * c));
-}
-
 /**
  * What a length of `leaf`'s stroke, its width or a dash, is multiplied by as written: into root units where its path is in
  * them, else left in its own, which its group scales.
  */
 function lengthScaleOf(stroke: SvgStroke, { ctm, placed }: Leaf, label: string, warn: Warn): number {
-  if (typeof stroke.width === 'number') return placed ? 1 : widthScaleOf(ctm);
+  if (typeof stroke.width === 'number') return placed ? 1 : uniformScaleOf(ctm);
   warn(`${label}'s stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation`);
   if (!placed) return 1;
   warn(`${label}'s stroke keeps its width on screen under an uneven scale; it is written at the mean scale, which its group scales unevenly`);
-  return 1 / widthScaleOf(ctm);
+  return 1 / uniformScaleOf(ctm);
 }
 
 /** The `dash` of a stroke as Lottie lists it, each length times `scale`. An odd list is written twice over, as SVG repeats it. */
@@ -180,13 +181,14 @@ function edgeOf(track: PlannedTrack | undefined, rest: number): (t: number) => n
   const { still, frames } = track;
   if (still) return () => still.value as number;
   const keyed = { kind: 'sampled', keys: frames.map(({ t, value, easing }) => ({ t, value, easing })) } as SampledTrack<number>;
-  return (t) => sampleTrack(keyed, t) as number;
+  const built = new Map();
+  return (t) => sampleTrack(keyed, t, built) as number;
 }
 
 /**
  * A trim as Lottie's `tm`. lottie-web swaps `s` and `e` where `s > e`, drawing the span between
  * them where SVG draws nothing, so a trim that never moves and is empty is written as `s = e`, and
- * one whose edges cross at a frame Lottie draws warns.
+ * one whose edges cross while it plays, between two frames included, warns.
  */
 function trimOf(
   edges: [start: PlannedTrack | undefined, end: PlannedTrack | undefined], rest: readonly [number, number], label: string,
@@ -199,8 +201,11 @@ function trimOf(
     return { ty: 'tm', s: held(Math.min(startAt(0) * 100, e)), e: held(e), o: held(0), m: 2 };
   }
   const drawn = Array.from({ length: Math.ceil(op) + 1 }, (_, k) => (k * 1000) / fps);
-  const times = [...edges.flatMap((track) => track?.frames.map((f) => f.t) ?? []), ...drawn];
-  if (times.some((t) => startAt(t) > endAt(t))) {
+  const keyed = [...new Set(edges.flatMap((track) => track?.frames.map((f) => f.t) ?? []))].sort((a, b) => a - b);
+  const gap = (t: number): number => endAt(t) - startAt(t);
+  const passes = [...keyed, ...drawn].some((t) => gap(t) < -SAME)
+    || keyed.slice(1).some((t, n) => sideIn(gap, keyed[n], t) < 0 || crossingsIn(gap, keyed[n], t).length > 0);
+  if (passes) {
     warn(`${label}'s trim start passes its end while it plays; Lottie draws the span between them there, where SVG draws nothing`);
   }
   return { ty: 'tm', s: percentOf(start, rest[0] * 100, fps), e: percentOf(end, rest[1] * 100, fps), o: held(0), m: 2 };
@@ -223,7 +228,9 @@ function layerOf(leaf: Leaf, tracks: Map<string, PlannedTrack>, ctx: { fps: numb
   const tr: LottieShapeItem = leaf.placed ?? { ty: 'tr', ...transformOf([0, 0], held(100)) };
   const start = tracks.get('trim.start');
   const end = tracks.get('trim.end');
-  if (!node.stroke && (start || end)) warn(strokelessTrimWarning(label));
+  if (!stroke && (start || end)) {
+    warn(node.stroke ? `${label}'s trim tracks move a stroke this writer does not write; they are skipped` : strokelessTrimWarning(label));
+  }
   const groups: LottieGroup[] = [];
   if (stroke && (start || end || node.stroke?.trim)) {
     const rest = trimEdgesOf(node);
@@ -254,6 +261,10 @@ function warnClip(clip: Clip, written: readonly PlannedTrack[], warn: Warn): voi
   }
 }
 
+/** `nodes` less their groups' clips. */
+const unclipped = (nodes: readonly SvgNode[]): SvgNode[] =>
+  nodes.map((n) => (n.kind === 'group' ? { ...n, clip: undefined, children: unclipped(n.children) } : n));
+
 /**
  * `nodes` as a Lottie animation moved by `clip`, at `opts.fps` frames a second (default 60). Each
  * drawn path is a shape layer with its solid fill and stroke, the last drawn first, as Lottie draws
@@ -261,15 +272,17 @@ function warnClip(clip: Clip, written: readonly PlannedTrack[], warn: Warn): voi
  * transform that scales unevenly or skews, which its group carries over the path's own coordinates
  * so its stroke and trim follow it as SVG's do. A track
  * `<id>.opacity` keys the layer's opacity, and `<id>.trim.start` / `<id>.trim.end` (fractions of
- * the path's length) a trim of its stroke; an edge with no track rests where the stroke's own trim
- * puts it. The clip's ranges are written as markers. The canvas is `opts.viewBox`, else `svgBoundsOf(nodes)`. Lottie players loop,
+ * the path by its stroke's own pace) a trim of its stroke; an edge with no track rests where the stroke's own trim
+ * puts it. The clip's ranges are written as markers. The canvas is `opts.viewBox`, else `svgBoundsOf`
+ * the nodes without their groups' clips, which are not written. Lottie players loop,
  * so a clip that does not loop warns; so does each track, paint or node this cannot write, through
  * `opts.onWarn`, once each.
  */
 export function writeLottie(nodes: SvgNode[], clip: Clip, opts: WriteLottieOptions = {}): LottieAnimation {
   const fps = opts.fps ?? 60;
   const warn = createWarnOnce(opts.onWarn);
-  const plan = planClip(clip, nodeKindsIn(nodes), 'Lottie', warn);
+  const paths = pathsIn(nodes);
+  const plan = planClip(trimsByLength(clip, (id) => paths.get(id)), nodeKindsIn(nodes), 'Lottie', warn);
   warnClip(clip, plan.tracks, warn);
   if (plan.passes !== Infinity) {
     const times = plan.passes === 1 ? 'once' : `${plan.passes} times`;
@@ -285,7 +298,7 @@ export function writeLottie(nodes: SvgNode[], clip: Clip, opts: WriteLottieOptio
     const props = byId.get(track.id) ?? byId.set(track.id, new Map()).get(track.id)!;
     props.set(track.prop, track);
   }
-  const box = opts.viewBox ?? svgBoundsOf(nodes);
+  const box = opts.viewBox ?? svgBoundsOf(unclipped(nodes));
   const op = Math.max(1, frameOf(plan.duration, fps));
   const origin: LottiePoint = [-box.x, -box.y];
   const leaves = leavesOf(nodes, warn);

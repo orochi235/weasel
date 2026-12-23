@@ -71,6 +71,23 @@ const UNIT_AXES: Record<'x' | 'y' | 'z', Vec3> = {
 
 type PerAxis = Record<'x' | 'y' | 'z', number>;
 
+/** Whether `now`, `pose`'s world box over `local`, has no extent along `axis` but the rounding a rotation leaves of its
+ *  others: local axes with none lie mostly along it. A box that is only thin has one, however small. */
+function collapsedAlong(pose: Pose3, local: Aabb, now: Aabb, axis: 'x' | 'y' | 'z'): boolean {
+  const was = now.max[axis] - now.min[axis];
+  if (was === 0) return true;
+  let flat = 0;
+  for (const i of AXES) {
+    if (pose.scale[i] !== 0 && local.max[i] !== local.min[i]) continue;
+    flat += quatRotate(pose.rotation, UNIT_AXES[i])[axis] ** 2;
+  }
+  if (!(flat > 0.5)) return false;
+  let size = 0;
+  for (const a of AXES) size += now.max[a] - now.min[a];
+  for (const i of AXES) size += Math.abs(pose.scale[i]) * (Math.abs(local.min[i]) + Math.abs(local.max[i]));
+  return was <= 4 * Number.EPSILON * (size + Math.abs(now.min[axis]) + Math.abs(now.max[axis]));
+}
+
 /** `pose`'s scale with each world axis's ratio in `k` carried to its local axes, each local axis taking the ratios
  *  of the world axes it lies along, weighted by how much of it lies along each. A local axis scaled to nothing has
  *  no ratio to take: it takes the extent `grow` asks of those world axes, over its extent in `local`. */
@@ -103,15 +120,16 @@ function scaledAlong(pose: Pose3, k: PerAxis, grow: PerAxis, local: Aabb): Vec3 
  */
 export function withAabb(pose: Pose3, box: Aabb, local: Aabb = UNIT_CUBE): Pose3 {
   const now = aabbOfPose(pose, local);
+  const flat = (axis: 'x' | 'y' | 'z') => collapsedAlong(pose, local, now, axis);
+  const collapsed = { x: flat('x'), y: flat('y'), z: flat('z') };
   const ratio = (axis: 'x' | 'y' | 'z'): number => {
-    const was = now.max[axis] - now.min[axis];
-    const to = box.max[axis] - box.min[axis];
     // A box moved by adding to both corners comes back a rounding off its old extent.
-    return was === 0 || sameExtent(now, box, axis) ? 1 : to / was;
+    if (collapsed[axis] || sameExtent(now, box, axis)) return 1;
+    return (box.max[axis] - box.min[axis]) / (now.max[axis] - now.min[axis]);
   };
   // An axis the box had no extent along has no ratio; what is asked of it is grown from nothing.
   const grown = (axis: 'x' | 'y' | 'z'): number =>
-    now.max[axis] === now.min[axis] && !sameExtent(now, box, axis) ? box.max[axis] - box.min[axis] : 0;
+    collapsed[axis] && !sameExtent(now, box, axis) ? box.max[axis] - box.min[axis] : 0;
   const k = { x: ratio('x'), y: ratio('y'), z: ratio('z') };
   const grow = { x: grown('x'), y: grown('y'), z: grown('z') };
   const mid = (b: Aabb, axis: 'x' | 'y' | 'z') => b.min[axis] + (b.max[axis] - b.min[axis]) / 2;

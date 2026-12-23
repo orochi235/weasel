@@ -176,6 +176,10 @@ describe('writeLottie', () => {
         'a.trim.start': [{ t: 0, value: 0.2 }],
         'a.trim.end': [{ t: 0, value: 0.2 }, { t: 1000, value: 0.6 }],
       }],
+      'a start that eases ahead of its end inside one frame': [path('a'), {
+        'a.trim.start': [{ t: 101, value: 0.2 }, { t: 110, value: 0.6, easing: { bezier: [0, 1, 0, 1] } }],
+        'a.trim.end': [{ t: 101, value: 0.2 }, { t: 110, value: 0.6 }],
+      }],
     };
     const warned = Object.entries(cases).map(([name, [node, tracks]]) => {
       const warnings: string[] = [];
@@ -187,6 +191,7 @@ describe('writeLottie', () => {
       ['an own start above a tracked end', crossing],
       ['an end that dips below a held start mid-span', crossing],
       ['edges that never cross', []],
+      ['a start that eases ahead of its end inside one frame', crossing],
     ]);
   });
 
@@ -276,6 +281,35 @@ describe('writeLottie', () => {
     const warnings: string[] = [];
     writeLottie([path('a')], clipOf({ 'a.stroke-width': [{ t: 0, value: 1 }, { t: 1000, value: 2 }] }), { onWarn: (m) => warnings.push(m) });
     expect(warnings).toEqual(['a.stroke-width moves stroke-width, which Lottie cannot animate on a path; it is skipped']);
+  });
+
+  it('skips trim tracks with a stroke it does not write, saying so', () => {
+    const warnings: string[] = [];
+    const paint = { kind: 'gradient', paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [], units: 'world' } };
+    writeLottie([path('a', 'M0 0 L10 0 L10 10 Z', { stroke: { paint, width: 2 } } as Partial<SvgNode>)], clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toContain("#a's trim tracks move a stroke this writer does not write; they are skipped");
+  });
+
+  it('writes no layer for a path its transform flattens, whatever its stroke', () => {
+    const under = (transform: Affine, width: number | { px: number }): SvgNode =>
+      ({ kind: 'group', transform, children: [path('a', 'M0 0 L10 0 L10 10 Z', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width } } as Partial<SvgNode>)] });
+    for (const transform of [[0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 5, 5]] as Affine[]) {
+      for (const width of [2, { px: 2 }]) expect(writeLottie([under(transform, width)], clipOf({}), AT_ORIGIN).layers).toEqual([]);
+    }
+  });
+
+  it('keys a trim paced by anchor where it is along the path\'s length', () => {
+    const anchored = path('a', 'M0 0 L10 0 L100 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 2, trim: { pace: 'anchor' } } } as Partial<SvgNode>);
+    const [layer] = writeLottie([anchored], clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5 }] })).layers;
+    expect((itemsOf(layer.shapes[0], 'tm')[0] as LottieTrim).e).toMatchObject({ k: [{ t: 0, s: [0] }, { t: 60, s: [10] }] });
+  });
+
+  it('sizes the canvas to what it writes, which no group clips', () => {
+    const box = path('a', 'M0 0 L100 0 L100 100 L0 100 Z', { stroke: undefined, fill: { kind: 'solid', color: '#ff0000' } } as Partial<SvgNode>);
+    const clipped = (x: number, ...children: SvgNode[]): SvgNode => ({ kind: 'group', clip: { kind: 'rect', x, y: 0, width: 25, height: 25 }, children });
+    for (const nodes of [[clipped(0, box)], [clipped(0, clipped(10, box))], [clipped(500, box)]]) {
+      expect(writeLottie(nodes, clipOf({}))).toMatchObject({ w: 100, h: 100 });
+    }
   });
 
   it('frames the canvas by the viewBox it is given', () => {

@@ -100,7 +100,7 @@ const INHERITED_SAMPLES: Readonly<Record<keyof typeof UNREAD_INHERITED, KeySampl
   'paint-order': { changes: ['stroke', 'markers stroke fill'], same: ['normal', 'fill', 'fill stroke markers', 'fill markers stroke'], given: { fill: 'red', stroke: 'blue' } },
   'color-interpolation': word('linearRGB', 'sRGB', 'auto'), 'image-rendering': { changes: ['pixelated', 'optimizeSpeed'], same: ['auto', 'optimizeQuality'] },
   'word-spacing': { changes: ['3px'], same: ['normal', '0', '0px'] }, 'font-stretch': word('condensed', 'normal', '100%'), 'font-size-adjust': word('0.5', 'none'),
-  'font-kerning': word('none-at-all', 'auto', 'normal'), 'kerning': word('2', 'auto', '0'), 'font-feature-settings': word('\'liga\' 0', 'normal'),
+  'font-kerning': word('none-at-all', 'auto', 'normal'), 'kerning': { changes: ['2', '0'], same: ['auto'] }, 'font-feature-settings': word('\'liga\' 0', 'normal'),
   'font-variation-settings': word('\'wght\' 300', 'normal'), 'font-variant-ligatures': word('no-common-ligatures', 'normal'), 'font-variant-numeric': word('oldstyle-nums', 'normal'),
   'font-variant-east-asian': word('ruby', 'normal'), 'font-variant-alternates': word('historical-forms', 'normal'), 'font-variant-position': word('sub', 'normal'),
   'text-shadow': word('1px 1px red', 'none'), 'writing-mode': word('vertical-rl', 'horizontal-tb', 'lr-tb'), 'glyph-orientation-horizontal': word('90deg', '0deg', '0'),
@@ -118,6 +118,27 @@ describe('the SVG reader reports an inherited property where it is lost', () => 
   it.each(LEAVES)('set on %s, and on the root around it', (kind) => {
     const table = { vocabulary: vocabulary(on(kind), { unset }), samples: INHERITED_SAMPLES };
     expect(sweepVocabulary({ ...table, read: (p) => ON[kind](styled(p)) })).toEqual([]);
+  });
+
+  it.each([
+    ['a stroke of no width', 'rect', 'stroke="blue" stroke-width="0"', false],
+    ['a stroke of no width in ems', 'rect', 'stroke="blue" stroke-width="0em"', false],
+    ['a stroke no opacity shows', 'rect', 'stroke="blue" stroke-opacity="0"', false],
+    ['a transparent stroke', 'rect', 'stroke="transparent"', false],
+    ['a stroke of a transparent current color', 'rect', 'stroke="currentColor" color="transparent"', false],
+    ['a fill no opacity shows', 'rect', 'stroke="blue" fill-opacity="0%"', false],
+    ['a transparent fill', 'rect', 'stroke="blue" fill="#f000"', false],
+    ['a line, which has nothing to fill', 'line', 'x2="9" stroke="blue"', false],
+    ['a faint stroke', 'rect', 'stroke="blue" stroke-opacity="0.1" stroke-width="0.5"', true],
+    ['a gradient', 'rect', 'stroke="url(#g)"', true],
+    ['the default fill', 'path', 'd="M0 0H9V9" stroke="blue"', true],
+  ])('of paint-order, with %s', (_what, tag, set, lost) => {
+    expect(doc(`<${tag} width="9" height="9" paint-order="stroke" ${set}/>`).warnings.filter((w) => w.startsWith('paint-order'))).toHaveLength(lost ? 1 : 0);
+  });
+
+  it('of paint-order on a line with a head, painted before its stroke', () => {
+    const head = '<marker id="m"><path d="M0 0L1 1L0 2Z"/></marker><line x2="9" stroke="blue" marker-end="url(#m)" paint-order="markers"/>';
+    expect(doc(head).warnings.filter((w) => w.startsWith('paint-order'))).toHaveLength(1);
   });
 
   it('and says nothing of one no element under it draws with', () => {

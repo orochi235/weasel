@@ -15,6 +15,20 @@ describe('quadrant targets', () => {
     expect(mid).toEqual([0, 5e-7]);
   });
 
+  it('keeps all four points of a thin outline wherever it lies', () => {
+    for (const x of [-50, 1e6]) {
+      const thin = createPathSnapIndex([{ kind: 'rect', x, y: -0.00025, width: 100, height: 0.0005 }]);
+      const at = thin.targets('quadrant').map((t) => [t.x - x, t.y]).sort(([a, b], [c, d]) => a! - c! || b! - d!);
+      expect(at).toEqual([[0, 0], [50, -0.00025], [50, 0.00025], [100, 0]]);
+    }
+  });
+
+  it('reports a center the outline passes through once', () => {
+    const bowtie = createPathSnapIndex([pathFromD('M0 0 L20 20 L20 0 L0 20 Z')]);
+    const middle = bowtie.targets('quadrant').filter((t) => Math.hypot(t.x - 10, t.y - 10) < 1e-6);
+    expect(middle).toHaveLength(1);
+  });
+
   it('finds the crossings of an outline that crosses its centerline 200,000 times without comparing each pair', () => {
     const n = 200_000;
     let d = 'M0 -1';

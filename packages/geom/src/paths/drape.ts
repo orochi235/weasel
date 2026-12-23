@@ -12,7 +12,7 @@ import type { PenAnchor } from './anchors';
 import { cubicPointAt, type Point } from './cubicMath';
 import { lerpPoint } from '../points2';
 import { lerp } from '../scalar';
-import { drapeGeometry } from './drapeGeometry';
+import { drapeGeometry, type DrawnSegment } from './drapeGeometry';
 
 /** How influence fades from 1 at a selected anchor to 0 at the radius:
  *  `smooth` eases out and in, `linear` falls evenly, `sharp` drops fast and
@@ -40,8 +40,9 @@ export interface SegmentMeasure {
    *  parameter `i / (lengths.length - 1)`. For cut corners, the outgoing half-cut,
    *  trimmed run, and incoming half-cut each occupy one third of that range. */
   lengths: Float64Array;
-  /** Whether this segment was measured in three parts. */
-  cutParts?: boolean;
+  /** For a segment measured in three parts, where its trimmed run starts and ends in the parameter of the segment
+   *  before its corners are cut. */
+  cutSpan?: readonly [number, number];
 }
 
 /** Arc lengths along one subpath, as {@link measureAnchorPath} takes them. */
@@ -90,9 +91,36 @@ function isStraight(c: readonly Point[]): boolean {
   return c[1].x === c[0].x && c[1].y === c[0].y && c[2].x === c[3].x && c[2].y === c[3].y;
 }
 
-function sampleParts(parts: readonly ((t: number) => Point)[], t: number): Point {
+/** `x` between the ends of `[a, b]` as a fraction, 0 where they meet. */
+const within = (x: number, a: number, b: number): number => (b > a ? (x - a) / (b - a) : 0);
+
+/** The point a third-by-third parameter `t` names on a cut segment (`SegmentMeasure.lengths`). */
+function sampleParts({ parts }: DrawnSegment, t: number): Point {
   const part = Math.min(2, Math.floor(t * 3));
   return parts[part]!(t * 3 - part);
+}
+
+/** The point drawn for parameter `u` of the segment before its corners are cut: one a cut removes is
+ *  drawn as far along that half-cut as `u` is along what it removes. */
+function drawnAt({ parts, span: [from, to] }: DrawnSegment, u: number): Point {
+  if (u < from) return parts[0](within(u, 0, from));
+  return u > to ? parts[2](within(u, to, 1)) : parts[1](within(u, from, to));
+}
+
+/** The parameter, before corners are cut, that parameter `t` of a measured segment stands for. */
+function bareParam(cutSpan: SegmentMeasure['cutSpan'], t: number): number {
+  if (!cutSpan) return t;
+  const [from, to] = cutSpan;
+  if (t <= 1 / 3) return lerp(0, from, 3 * t);
+  return t < 2 / 3 ? lerp(from, to, 3 * t - 1) : lerp(to, 1, 3 * t - 2);
+}
+
+/** The parameter of a measured segment that stands for `u`, its parameter before corners are cut. */
+function measuredParam(cutSpan: SegmentMeasure['cutSpan'], u: number): number {
+  if (!cutSpan) return u;
+  const [from, to] = cutSpan;
+  if (u < from) return within(u, 0, from) / 3;
+  return u > to ? (2 + within(u, to, 1)) / 3 : (1 + within(u, from, to)) / 3;
 }
 
 /** Measure the arc length along every subpath of `set`. */
@@ -127,7 +155,7 @@ export function measureAnchorPath(set: AnchorSet, opts: MeasureAnchorPathOptions
         lengths[k] = run;
         prev = p;
       }
-      segments.push(parts ? { lengths, cutParts: true } : { lengths });
+      segments.push(parts ? { lengths, cutSpan: parts.span } : { lengths });
     }
     // An open subpath's last anchor ends the last segment.
     if (!closed && sub.length > 0) at[sub.length - 1] = run;
@@ -215,9 +243,10 @@ export function drapeBand(
       const straight = isStraight(c);
       const bare = (t: number): Point => straight ? lerpPoint(c[0], c[3], t) : cubicPointAt(c[0], c[1], c[2], c[3], t);
       const parts = drawn?.[s]?.[i];
+      // What was measured and what is drawn now may be cut differently; the segment before its cuts is common to both.
       const at = (t: number): Point => {
-        if (parts) return sampleParts(parts, seg.cutParts ? t : (1 + t) / 3);
-        return bare(seg.cutParts ? Math.max(0, Math.min(1, 3 * t - 1)) : t);
+        const u = bareParam(seg.cutSpan, t);
+        return parts ? drawnAt(parts, u) : bare(u);
       };
       const lo = seg.lengths[0]!, hi = seg.lengths.at(-1)!;
       while (interval < reach.length && reach[interval]![1] <= lo) interval++;
@@ -225,7 +254,7 @@ export function drapeBand(
       for (let k = interval; k < reach.length && reach[k]![0] < hi; k++) {
         edges.push(...reach[k]!);
       }
-      const ts = bandParams(seg.lengths, edges, straight && !parts);
+      const ts = bandParams(seg, edges, straight, parts);
       for (let j = 1; j < ts.length; j++) {
         const len = lengthAt(seg.lengths, (ts[j - 1]! + ts[j]!) / 2);
         while (interval < reach.length && reach[interval]![1] <= len) interval++;
@@ -271,12 +300,20 @@ function reachIntervals(sub: AnchorSubpathMeasure, sources: readonly number[], r
 }
 
 /** The parameters a band is drawn through on one segment: its ends, every reach edge inside it, and enough
- *  steps between to follow the curve drawn now, which the measured segment may have been straight for. */
-function bandParams(lengths: Float64Array, edges: readonly number[], straight: boolean): number[] {
+ *  steps between to follow the curve and the cuts drawn now, which the measured segment may not have had. */
+function bandParams({ lengths, cutSpan }: SegmentMeasure, edges: readonly number[], straight: boolean, drawn: DrawnSegment | undefined): number[] {
   const steps = lengths.length - 1;
   const n = straight ? 1 : Math.max(steps, DEFAULT_SAMPLES);
   const ts: number[] = [];
   for (let k = 0; k <= n; k++) ts.push(k / n);
+  if (drawn) {
+    const [from, to] = drawn.span;
+    for (let k = 0; k <= DEFAULT_SAMPLES; k++) {
+      const f = k / DEFAULT_SAMPLES;
+      if (from > 0) ts.push(measuredParam(cutSpan, from * f));
+      if (to < 1) ts.push(measuredParam(cutSpan, lerp(to, 1, f)));
+    }
+  }
   const lo = lengths[0]!, hi = lengths[steps]!;
   for (const e of edges) if (e > lo && e < hi) ts.push(paramAtLength(lengths, e));
   ts.sort((a, b) => a - b);

@@ -140,7 +140,7 @@ describe('createSnap3dDep: a 3D move', () => {
     });
   });
 
-  it('snaps min-x to another box\'s min-x plane and leaves depth free', () => {
+  it('snaps min-x to another box\'s min-x plane, at the depth that moves it least on screen', () => {
     const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 }), pose3({ x: 0.04, y: 0.5, z: -5 })]);
     const snap = createSnap3dDep(world, { sources: [alignPlaneSource(world)] });
     const move = moveOf(world, ids[0]!);
@@ -151,8 +151,17 @@ describe('createSnap3dDep: a 3D move', () => {
     const snapped = move.landed(out.point);
     const raw = move.landed(pointer);
     expect(aabbOfPose(snapped).min.x).toBeCloseTo(-0.46, 6);
-    expect(snapped.position.z).toBeCloseTo(raw.position.z, 6);
     expect(snapped.position.y).toBe(0.5);
+    const vp = world.viewport();
+    /** The least any point of the raw box's min-x side moves on screen when its center lands at depth `z`. */
+    const least = (z: number) => Math.min(...[-0.5, 0, 0.5].flatMap((dy) => [-0.5, 0, 0.5].map((dz) => {
+      const a = projectPoint({ x: aabbOfPose(raw).min.x, y: 0.5 + dy, z: raw.position.z + dz }, vp)!;
+      const b = projectPoint({ x: -0.46, y: 0.5 + dy, z: z + dz }, vp)!;
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    })));
+    for (const off of [-0.02, 0.02, raw.position.z - snapped.position.z]) {
+      expect(least(snapped.position.z)).toBeLessThan(least(snapped.position.z + off));
+    }
   });
 
   it('still snaps, with nothing NaN, looking straight down', () => {
@@ -210,6 +219,49 @@ describe('createSnap3dDep: a 3D move', () => {
     }] }).begin({ gesture: 'point', press }).at(press, FREE).held;
     expect(held(19.9)).toBe(true);
     expect(held(20.1)).toBe(false);
+  });
+
+  it('moves a tall solid whose middle is above the horizon, by translate and a snap session alike', () => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0, target: { x: 0, y: 1, z: 0 } }));
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0, z: 0 })], vp);
+    world.bounds = ({ pose }) => aabbOfPose(pose, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 6, z: 0.5 } });
+    const id = ids[0]!;
+    const press = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+    const pointer = projectPoint({ x: 1.02, y: 0, z: 0 }, vp)!;
+    const node = world.scene.get(id)!;
+    const translate = (p: Point, landing?: unknown) =>
+      createPoseDescriptor(world).forNode!(node).translate!(node.pose, p.x - press.x, p.y - press.y, undefined, landing as never).position;
+    expect(translate(pointer).x).toBeCloseTo(1.02, 9);
+
+    const session = createSnap3dDep(world, { sources: [groundGridSource({ world, step: 0.5 })] }).begin({ gesture: 'move', ids: [id], press });
+    const free = session.at(pointer, { suspend: true, constrain: false });
+    expect(translate(free.point).x).toBeCloseTo(translate(free.point, free.landing).x, 9);
+    expect(translate(free.point).x).toBeCloseTo(1.02, 9);
+    const out = session.at(pointer, FREE);
+    expect(out.held).toBe(true);
+    expect(translate(out.point).x).toBeCloseTo(1, 6);
+    expect(translate(out.point, out.landing).x).toBe(1);
+  });
+
+  it('never picks a landing past the far plane, though a target anchored past it may hold one before it', () => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0.3, target: { x: 0, y: 0, z: 0 }, far: 14 }));
+    const { world } = worldOf([], vp);
+    const run = (locus: { at: number[]; dirs: number[][] }, at: Vec3) => {
+      const source: SnapSource<Vec3> = {
+        id: 'probe', roles: ['pointer'], reachPx: Infinity,
+        *collect(q) {
+          for (const p of q.probes) {
+            yield { probe: p.id, locus: { at: { x: locus.at[0]!, y: locus.at[1]!, z: locus.at[2]! }, dirs: locus.dirs.map(([x, y, z]) => ({ x: x!, y: y!, z: z! })) } };
+          }
+        },
+      };
+      const press = projectPoint(at, vp)!;
+      return createSnap3dDep(world, { sources: [source] }).begin({ gesture: 'point', press }).at(press, FREE);
+    };
+    const probe = { x: 0, y: 0, z: -3 };
+    expect(run({ at: [0, 0, -3.5], dirs: [] }, probe).held).toBe(true);
+    expect(run({ at: [0, 0, -5], dirs: [] }, probe).held).toBe(false);
+    expect(run({ at: [0.2, 0, -60], dirs: [[0, 0, 1]] }, probe).held).toBe(true);
   });
 
   /** A source offering the subject's center one target. */
@@ -292,9 +344,20 @@ describe('createSnap3dDep: a 3D move', () => {
     const move = moveOf(world, ids[0]!);
     const begin = () => snap.begin({ gesture: 'move', ids: [ids[0]!], press: move.press, constrain: 'axis' });
 
-    const locked = move.landed(begin().at(move.pointerFor({ x: 1.2, y: 0, z: 0.3 }), { suspend: false, constrain: true }).point);
-    expect(locked.position.x).toBeCloseTo(1.2, 6);
+    const pulled = move.pointerFor({ x: 1.2, y: 0, z: 0.3 });
+    const locked = move.landed(begin().at(pulled, { suspend: false, constrain: true }).point);
     expect(locked.position.z).toBeCloseTo(0, 6);
+    // It lands at the point of the axis that keeps the box's first corner nearest, on screen, to where the pointer pulls it.
+    const vp = world.viewport();
+    const gap = (x: number) => {
+      const [a, b] = [projectPoint({ x: 0.7, y: 0, z: -0.2 }, vp)!, projectPoint({ x: x - 0.5, y: 0, z: -0.5 }, vp)!];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    for (const off of [-0.02, 0.02]) expect(gap(locked.position.x)).toBeLessThan(gap(locked.position.x + off));
+    // Ctrl drops the targets and leaves it there.
+    const free = move.landed(begin().at(pulled, { suspend: true, constrain: true }).point);
+    expect(free.position.x).toBeCloseTo(locked.position.x, 9);
+    expect(free.position.z).toBeCloseTo(0, 6);
 
     const near = move.pointerFor({ x: 2.02, y: 0, z: 0.015 });
     const out = begin().at(near, { suspend: true, constrain: false });

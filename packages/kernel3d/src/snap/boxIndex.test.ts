@@ -126,6 +126,28 @@ describe('snap sources through the box index', () => {
     expect(snapBoxIndexBuildCount()).toBe(before + 1);
     expect(want.length).toBeGreaterThan(0);
   });
+
+  it('reads the boxes of a scene put in place of another at the same version', () => {
+    const w = world(3);
+    const near = [[-20, -20, -20, 20, 20, 20]];
+    snapBoxes(w, [], near);
+    snapBoxes(w, [], near);
+    const other = world(4);
+    w.scene = other.scene;
+    expect(w.scene.getVersion()).toBe(world(3).scene.getVersion());
+    expect(snapBoxes(w, [], near)).toEqual(snapBoxes(other, [], near));
+  });
+
+  it('leaves out what a refilled exclusion list holds now', () => {
+    const w = world(3);
+    const near = [[-20, -20, -20, 20, 20, 20]];
+    const [a, b] = w.scene.renderOrderNodes().map((n) => n.id) as [NodeId, NodeId];
+    const exclude = [a];
+    snapBoxes(w, exclude, near);
+    exclude[0] = b;
+    expect(snapBoxes(w, exclude, near)).toEqual(snapBoxes(w, [b], near));
+    expect(snapBoxes(w, exclude, near)).not.toEqual(snapBoxes(w, [a], near));
+  });
 });
 
 describe('snap boxes of a hidden node', () => {

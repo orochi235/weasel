@@ -124,6 +124,28 @@ describe('withAabb', () => {
     expect(aabbOfPose(to, { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } })).toEqual(box);
   });
 
+  it.each([
+    ['x', { x: 1, y: 0, z: 0 }], ['y', { x: 0, y: 1, z: 0 }], ['z', { x: 0, y: 0, z: 1 }],
+  ] as const)('resizes a zero scale turned a quarter about %s to the extent asked, near the origin and far', (_name, about) => {
+    for (const quarter of [Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      for (const position of [{ x: 0, y: 0, z: 0 }, { x: 1e6 + 0.3, y: -3e5, z: 7e5 }]) {
+        for (const flat of ['x', 'y', 'z'] as const) {
+          const full = { ...pose3(position, { x: 2, y: 3, z: 4 }), rotation: quatFromAxisAngle(about, quarter) };
+          const want = aabbOfPose(full);
+          const got = withAabb({ ...full, scale: { ...full.scale, [flat]: 0 } }, want);
+          for (const axis of ['x', 'y', 'z'] as const) expect(got.scale[axis]).toBeCloseTo(full.scale[axis], 8);
+        }
+      }
+    }
+  });
+
+  it('scales a turned box that is thin but not flat by its ratio', () => {
+    const thin = { ...pose3({ x: 0, y: 0, z: 0 }, { x: 1e-9, y: 1, z: 1 }), rotation: quatFromAxisAngle({ x: 0, y: 0, z: 1 }, Math.PI / 2) };
+    const now = aabbOfPose(thin);
+    const got = withAabb(thin, { min: { ...now.min, y: now.min.y * 2 }, max: { ...now.max, y: now.max.y * 2 } });
+    expect(got.scale.x / thin.scale.x).toBeCloseTo(2, 6);
+  });
+
   it('keeps the scale exactly when a box far from the origin only moves', () => {
     const pose = pose3({ x: 1048575.5, y: -1048575.5, z: 7e5 });
     let moved = pose;

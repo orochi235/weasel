@@ -23,7 +23,7 @@ async function unpacked(svg: string): Promise<Inserted[]> {
     point: { x: 400, y: 300 },
     viewportWorldRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
     applyOps: (ops: Op[]) => nodes.push(...ops.map((op) => (op.args as { node: Inserted }).node)),
-    scene: { layers: [{ id: 'main' }], mintId: () => `svg-${minted++}`, composition: RIGID_POSE_COMPOSITION },
+    scene: { layers: [{ id: 'main' }], mintId: () => `svg-${minted++}`, composition: RIGID_POSE_COMPOSITION, registry: {} },
   } as unknown as IngestCtx;
   await unpackSvgFiles([new File([svg], 'a.svg', { type: 'image/svg+xml' })], c);
   return nodes;

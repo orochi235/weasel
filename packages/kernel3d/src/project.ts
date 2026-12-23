@@ -49,7 +49,8 @@ export function rectOf(viewport: Viewport3d): ScreenRect {
 }
 
 export function viewProjectionOf(viewport: Viewport3d) {
-  return cameraViewProjection(viewport.camera, viewport.width / Math.max(1, viewport.height), viewport.up);
+  // A pane with no height has no aspect and nothing projects into it, so any finite one stands in.
+  return cameraViewProjection(viewport.camera, viewport.width / (viewport.height > 0 ? viewport.height : 1), viewport.up);
 }
 
 export function rayAt(viewport: Viewport3d, point: Point): Ray | null {
@@ -82,9 +83,14 @@ export function projectThrough(p: Vec3, viewProjection: Mat4, rect: ScreenRect):
 /** Where `p` draws in the viewport when the camera draws it at all: as `projectPoint`, and null past the far plane
  *  too, as `projectAabbToScreen` and `projectSegment` clip. */
 export function projectDrawn(p: Vec3, viewport: Viewport3d): Point | null {
-  if (!(viewport.width > 0 && viewport.height > 0)) return null;
-  const clip = transformPoint4(viewProjectionOf(viewport), p);
-  return inDepth(clip) ? clipToScreen(clip, rectOf(viewport)) : null;
+  return projectDrawnThrough(p, viewProjectionOf(viewport), rectOf(viewport));
+}
+
+/** `projectDrawn` through a view-projection already worked out, for many points under one camera. */
+export function projectDrawnThrough(p: Vec3, viewProjection: Mat4, rect: ScreenRect): Point | null {
+  if (!(rect.width > 0 && rect.height > 0)) return null;
+  const clip = transformPoint4(viewProjection, p);
+  return inDepth(clip) ? clipToScreen(clip, rect) : null;
 }
 
 /** The part of the segment `a`→`b` the camera draws, on screen: clipped at the

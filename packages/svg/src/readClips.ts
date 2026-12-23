@@ -2,6 +2,7 @@
 
 import { type Path, transformPath } from '@weasel-js/core';
 import { pathIntersect } from '@weasel-js/geom/booleans';
+import { atFragment } from './fragment';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode } from './types';
 import { multiply } from './transform';
 import { transformOf } from './cssGeometry';
@@ -134,7 +135,7 @@ function namedClip(
     onWarn(`clip-path="${raw}" is not a url(#id) reference; the clip is dropped`);
     return undefined;
   }
-  const path = lookup(ref.id);
+  const path = atFragment(ref.id, lookup);
   if (!path) {
     onWarn(`clip-path references #${ref.id}, which no <clipPath> in the document defines`);
     return undefined;

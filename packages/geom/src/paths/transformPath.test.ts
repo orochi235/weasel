@@ -65,6 +65,17 @@ describe('transformPath', () => {
     expect(transformPath(rectPath(2 ** 54, 0, 4, 1), [-1, 0, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: -(2 ** 54) - 4, y: 0, width: 4, height: 1 });
   });
 
+  it('maps the position of a rect with no extent across a shear by the whole map', () => {
+    expect(transformPath(rectPath(10, 20, 30, 0), [1, 0, 2, 1, 0, 0])).toEqual({ kind: 'rect', x: 50, y: 20, width: 30, height: 0 });
+    expect(transformPath(rectPath(10, 20, 0, 30), [1, 2, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: 10, y: 40, width: 0, height: 30 });
+  });
+
+  it('moves a far-out rect as far as a shear too small to slant it does', () => {
+    const out = transformPath(rectPath(0, 1e8, 10, 10), [1, 5e-10, -5e-10, 1, 0, 0]);
+    expect(out.kind).toBe('rect');
+    expect(boundsOfPath(out).x).toBeCloseTo(-0.05, 9);
+  });
+
   it('maps a promoted rect\'s corners before rounding them to the path\'s float32 coords', () => {
     const out = transformPath(rectPath(8192.0001, 0, 1, 1), [1, 0, 1, 1, -8192, 0]) as PolygonPath;
     expect(out.origin).toBeUndefined();

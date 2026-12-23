@@ -152,6 +152,10 @@ export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (messa
   return mapped as Paint;
 }
 
+/** `paint`'s gradient or pattern through `m`; a paint of any other kind as it is. `box` answers the painted
+ *  shape's bounds before `m`, asked only where a `'bounds'` paint's fractions cannot follow `m`; without it
+ *  such a paint is left as it is. `scale` is `m`'s uniform scale, or a closer one where the caller knows it.
+ *  `onWarn` hears what the mapped paint could not hold. */
 export function paintThroughMatrix(
   paint: SvgPaint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
 ): SvgPaint {

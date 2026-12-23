@@ -126,6 +126,23 @@ describe.each(Object.entries(LENSES))('createSnapReach3d under a %s camera', (_k
     }
   });
 
+  it('stops at the near and far planes, however far it reaches on screen', () => {
+    const camera = createCamera({ distance: 10, near: 1, far: 20 });
+    for (const px of [PX, Infinity]) {
+      const reach = createSnapReach3d(lensOf(camera), [{ x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }], px);
+      const probe = probeAt({ x: 0, y: 0, z: 0 });
+      expect(reach.inReach(probe, { x: 0, y: 0, z: 8.9 })).toBe(true);
+      expect(reach.inReach(probe, { x: 0, y: 0, z: 9.1 })).toBe(false);
+      expect(reach.inReach(probe, { x: 0, y: 0, z: 11 })).toBe(false);
+      expect(reach.inReach(probe, { x: 0, y: 0, z: -9.9 })).toBe(true);
+      expect(reach.inReach(probe, { x: 0, y: 0, z: -10.1 })).toBe(false);
+      const past = probeAt({ x: 0, y: 0, z: -10.1 });
+      expect(reach.inReach(past, past.at)).toBe(false);
+      // A long target the planes cut through still has a part to land on.
+      expect(reach.inReach(probe, { min: { x: 0, y: 0, z: -500 }, max: { x: 0, y: 0, z: 500 } })).toBe(true);
+    }
+  });
+
   it('reaches nothing from a probe nearer than the near plane, and nothing behind the camera', () => {
     const camera = createCamera({ distance: 10, near: 1 });
     const reach = createSnapReach3d(lensOf(camera), GROUND, PX);

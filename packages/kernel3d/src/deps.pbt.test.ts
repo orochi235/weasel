@@ -1,17 +1,18 @@
 /**
  * The 3D pose descriptor: a screen drag carries the point under a node's anchor with the pointer on the node's own
- * level, at its height, as far as the camera draws that level; an identity remap changes nothing and any remap keeps the depth; and a screen box read back
- * as a pose sits at its template's depth, its outline across the view plane there that box, or inside one too thin for any
- * outline to be.
+ * level, at its height, as far as the camera draws that level; an identity remap changes nothing and any remap keeps the
+ * depth, wherever the node's box stands about its origin; and a screen box read back as a pose sits at its template's
+ * depth and draws as that box, or where none does, has it for an outline across the view plane there, or sits inside one
+ * too thin for any outline to be.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
-import { dot, intersectRayPlane, len, normalize, pointOnRay, sub, add, type Vec3 } from '@weasel-js/geom/3d';
+import { dot, intersectRayPlane, len, normalize, pointOnRay, sub, add, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraBasis, cameraEye, createCamera } from './camera';
 import { createPoseDescriptor } from './deps';
 import { isFinite3, maxDiff3, pose, runs, tally, timeoutFor, v3, viewport } from './pbt.fixture';
-import type { Pose3 } from './pose3';
+import { UNIT_CUBE, aabbOfPose, type Pose3 } from './pose3';
 import { castOntoPlane, projectPoint, rayAt, type Viewport3d } from './project';
 import type { World3d } from './world';
 
@@ -94,8 +95,10 @@ describe('createPoseDescriptor, property', () => {
 
   it('changes nothing under an identity remap, and keeps the depth under any', async () => {
     const rect = fc.record({ x: d, y: d, width: fc.double({ min: 0, max: 500, noNaN: true }), height: fc.double({ min: 0, max: 500, noNaN: true }) });
-    await fc.assert(fc.property(posed, rect, rect, ({ vp, p }, src, dst) => {
-      const desc = createPoseDescriptor(worldOf(vp));
+    const local = fc.constantFrom<Aabb>(UNIT_CUBE, { min: { x: -0.5, y: 0, z: 1 }, max: { x: 0.5, y: 2, z: 1.5 } });
+    await fc.assert(fc.property(posed, rect, rect, local, ({ vp, p }, src, dst, own) => {
+      const world: World3d<object, 'solids'> = { ...worldOf(vp), bounds: (node) => aabbOfPose(node.pose, own) };
+      const desc = createPoseDescriptor(world).forNode!({ kind: 'mark', layer: 'solids', pose: p, data: {} } as never);
       const same = desc.remapBounds!(p, src, src);
       expect(maxDiff3(same.position, p.position)).toBe(0);
       expect(same.scale).toEqual(p.scale);
@@ -109,7 +112,7 @@ describe('createPoseDescriptor, property', () => {
     }), runs(RUNS));
   }, T);
 
-  it('reads a screen box as a pose at its template\'s depth whose outline there is the box, or fits in one no outline can be', async () => {
+  it('reads a screen box as a pose at its template\'s depth that draws as the box, or whose outline there is or fits in it', async () => {
     const seen = tally();
     const frac = fc.double({ min: 0.05, max: 0.95, noNaN: true });
     await fc.assert(fc.property(posed, frac, frac, frac, frac, ({ vp, p }, a, b, c, e) => {
@@ -128,6 +131,11 @@ describe('createPoseDescriptor, property', () => {
       const depth = depthOf(vp, p.position);
       expect(Math.abs(depthOf(vp, out.position) - depth)).toBeLessThanOrEqual(1e-9 * (1 + depth + Math.abs(out.position.x) + Math.abs(out.position.y) + Math.abs(out.position.z)));
       const tol = 1e-6 * (1 + vp.width + vp.height + Math.abs(ox) + Math.abs(oy));
+      const drawn = desc.getBounds(out);
+      if ((['x', 'y', 'width', 'height'] as const).every((side) => Math.abs(drawn[side] - bounds[side]) <= tol)) {
+        seen.count('drawn');
+        return;
+      }
       const middle = projectPoint(out.position, vp)!;
       expect(Math.abs(middle.x - (bounds.x + bounds.width / 2))).toBeLessThanOrEqual(tol);
       expect(Math.abs(middle.y - (bounds.y + bounds.height / 2))).toBeLessThanOrEqual(tol);
@@ -147,9 +155,8 @@ describe('createPoseDescriptor, property', () => {
       }
       expect(Math.abs(across - w)).toBeLessThanOrEqual(slack);
       expect(Math.abs(down - h)).toBeLessThanOrEqual(slack);
-      seen.count('covered');
     }), runs(RUNS));
     seen.atLeast('read', 100);
-    seen.atLeast('covered', 50);
+    seen.atLeast('drawn', 50);
   }, T);
 });

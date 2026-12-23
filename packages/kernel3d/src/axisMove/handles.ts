@@ -87,7 +87,7 @@ export function axisHandles<TData, TLayer extends string>(
   const across = dot(sight, basis.right) / depth;
   const above = dot(sight, basis.up) / depth;
   // An arrow's world length over the center's depth.
-  const reach = (lengthPx * 2 * Math.tan(vp.camera.fov / 2)) / Math.max(1, vp.height);
+  const reach = (lengthPx * 2 * Math.tan(vp.camera.fov / 2)) / (vp.height > 0 ? vp.height : 1);
   const out: AxisHandle[] = [];
   for (const axis of opts.axes ?? WORLD_AXES) {
     const dir = AXIS_DIRECTIONS[axis];

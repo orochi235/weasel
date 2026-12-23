@@ -3,7 +3,7 @@
  * path runs the other way through it there: the search behind `anchorSymmetry`.
  */
 import { transformPoint, type Affine } from '../affine';
-import { anchorAt, anchorCount, type AnchorSet } from './anchorEdits';
+import type { AnchorSet } from './anchorEdits';
 import type { PenAnchor } from './anchors';
 import { cornerShapeK } from './cornerShape';
 import type { CornerSpec } from './cornerSpec';
@@ -37,20 +37,6 @@ export function nextFlat(set: AnchorSet, flat: number): number {
   return -1;
 }
 
-/** Flat index of the anchor before `flat` along its subpath, or -1 at an open start. */
-function prevFlat(set: AnchorSet, flat: number): number {
-  let start = 0;
-  for (let sub = 0; sub < set.anchors.length; sub++) {
-    const len = set.anchors[sub].length;
-    if (flat < start + len) {
-      if (flat > start) return flat - 1;
-      return set.closed[sub] ? start + len - 1 : -1;
-    }
-    start += len;
-  }
-  return -1;
-}
-
 /** Whether the corner cut at `a` lands on the one cut at `b` under `m`: the
  *  same shape, its setback scaled as `m` scales lengths. A zero radius cuts nothing. */
 function cornerLands(m: Affine, a: CornerSpec | undefined, b: CornerSpec | undefined, tol: number): boolean {
@@ -61,121 +47,137 @@ function cornerLands(m: Affine, a: CornerSpec | undefined, b: CornerSpec | undef
   return cornerShapeK(ca.shape) === cornerShapeK(cb.shape) && Math.abs(ca.radius * scale - cb.radius) <= tol;
 }
 
-/** Whether `a`'s handles land on `b`'s under `m`, side for side or, with `flip`, swapped. */
-function handlesLand(m: Affine, a: PenAnchor, b: PenAnchor, flip: boolean, tol: number): boolean {
-  const i = image(m, a.inHandle);
-  const o = image(m, a.outHandle);
-  return flip ? near(i, b.outHandle, tol) && near(o, b.inHandle, tol) : near(i, b.inHandle, tol) && near(o, b.outHandle, tol);
+/** An anchor as `m` lands it, with the corner it has before: `cornerLands` scales that itself. */
+interface Landed {
+  at: Point;
+  inHandle: Point | undefined;
+  outHandle: Point | undefined;
+  corner: CornerSpec | undefined;
 }
 
-/** Whether `a`, its point landing at `at`, can land on `b` under `m`: its point, its corner, and its handles one way or the other. */
-function canLand(m: Affine, a: PenAnchor, at: Point, b: PenAnchor, tol: number): boolean {
-  return near(at, b, tol) && cornerLands(m, a.corner, b.corner, tol)
-    && (handlesLand(m, a, b, false, tol) || handlesLand(m, a, b, true, tol));
+/** One subpath, `first` the flat index of its first anchor. */
+interface Subpath {
+  first: number;
+  closed: boolean;
+  anchors: readonly PenAnchor[];
+  landed: readonly Landed[];
 }
 
-/** How the segment from `i` to the anchor after it lands under `m`, given each end's partner:
- *  along the partners' segment the same way, the other way, or both. Null when `i` starts no segment. */
-function segmentLanding(
-  set: AnchorSet, m: Affine, partners: readonly number[], i: number, tol: number,
-): { forward: boolean; backward: boolean } | null {
-  const n = nextFlat(set, i);
-  if (n < 0) return null;
-  const a = anchorAt(set, i)!, b = anchorAt(set, n)!;
-  const pa = anchorAt(set, partners[i])!, pb = anchorAt(set, partners[n])!;
-  const out = image(m, a.outHandle), into = image(m, b.inHandle);
-  return {
-    forward: nextFlat(set, partners[i]) === partners[n] && near(out, pa.outHandle, tol) && near(into, pb.inHandle, tol),
-    backward: nextFlat(set, partners[n]) === partners[i] && near(out, pa.inHandle, tol) && near(into, pb.outHandle, tol),
-  };
+/** How a subpath runs along the one it lands on: its first anchor on anchor `offset`, the rest following it,
+ *  or with `flip` running the other way. */
+interface Alignment {
+  offset: number;
+  flip: boolean;
+}
+
+/** The anchor of a `count`-anchor subpath that anchor `i` lands on under `how`. */
+function partnerOf({ offset, flip }: Alignment, i: number, count: number): number {
+  return (flip ? offset - i + count : offset + i) % count;
+}
+
+function subpathsOf(set: AnchorSet, m: Affine): Subpath[] {
+  const out: Subpath[] = [];
+  let first = 0;
+  set.anchors.forEach((anchors, sub) => {
+    if (anchors.length > 0) {
+      const landed = anchors.map((a) => ({ at: image(m, a), inHandle: image(m, a.inHandle), outHandle: image(m, a.outHandle), corner: a.corner }));
+      out.push({ first, closed: set.closed[sub], anchors, landed });
+    }
+    first += anchors.length;
+  });
+  return out;
+}
+
+/** Whether every anchor of `a` lands under `how` on one of `b`: its point, its corner, and its handles, swapped where the
+ *  subpath runs the other way. Every segment then lands on the segment between its ends' partners. */
+function lands(m: Affine, a: Subpath, b: Subpath, how: Alignment, tol: number): boolean {
+  const n = a.anchors.length;
+  for (let i = 0; i < n; i++) {
+    const from = a.landed[i], to = b.anchors[partnerOf(how, i, n)];
+    if (!near(from.at, to, tol) || !cornerLands(m, from.corner, to.corner, tol)) return false;
+    if (!near(from.inHandle, how.flip ? to.outHandle : to.inHandle, tol)) return false;
+    if (!near(from.outHandle, how.flip ? to.inHandle : to.outHandle, tol)) return false;
+  }
+  return true;
+}
+
+/** The way `a` lands on `b` that gives its anchors the lowest partners in turn, the same direction where the two tie, or null. */
+function alignmentOf(m: Affine, a: Subpath, b: Subpath, tol: number): Alignment | null {
+  const n = a.anchors.length;
+  if (b.anchors.length !== n || a.closed !== b.closed) return null;
+  // An open subpath lands end on end.
+  const offsets = a.closed ? n : 1;
+  for (let k = 0; k < offsets; k++) {
+    const backwardLower = partnerOf({ offset: k, flip: true }, 1, n) < partnerOf({ offset: k, flip: false }, 1, n);
+    for (const flip of a.closed && backwardLower ? [true, false] : [false, true]) {
+      const how = { offset: !a.closed && flip ? n - 1 : k, flip };
+      if (lands(m, a, b, how, tol)) return how;
+    }
+  }
+  return null;
 }
 
 /**
- * Each anchor's flip, read from how its segments land: one that lands only the other way
- * along its image means the path runs backward through both its ends. An anchor whose
- * segments land both ways, or that has none, falls back to its own handles, side for side
- * first. Null when its segments disagree or its handles do not land the way they say.
+ * A distinct target for each source, from the targets each can take, or null when there is none. A source whose targets
+ * are all taken moves an earlier one on to another of its own (augmenting paths).
  */
-function flipsOf(set: AnchorSet, m: Affine, partners: readonly number[], tol: number): boolean[] | null {
-  const votes: (boolean | undefined)[] = [];
-  const vote = (i: number, flip: boolean): boolean => {
-    if (votes[i] === !flip) return false;
-    votes[i] = flip;
-    return true;
-  };
-  for (let i = 0; i < partners.length; i++) {
-    const how = segmentLanding(set, m, partners, i, tol);
-    if (!how || how.forward === how.backward) continue;
-    const n = nextFlat(set, i);
-    if (!vote(i, how.backward) || !vote(n, how.backward)) return null;
+function assignDistinct(options: readonly (readonly number[])[]): number[] | null {
+  const targetOf: number[] = [];
+  const sourceOf = new Map<number, number>();
+  for (let source = 0; source < options.length; source++) {
+    const reachedFrom = new Map<number, number>();
+    const queue = [source];
+    let free = -1;
+    for (let q = 0; q < queue.length && free < 0; q++) {
+      for (const target of options[queue[q]]) {
+        if (reachedFrom.has(target)) continue;
+        reachedFrom.set(target, queue[q]);
+        const holder = sourceOf.get(target);
+        if (holder === undefined) { free = target; break; }
+        queue.push(holder);
+      }
+    }
+    if (free < 0) return null;
+    for (let target = free; ;) {
+      const taker = reachedFrom.get(target)!;
+      const given = targetOf[taker];
+      targetOf[taker] = target;
+      sourceOf.set(target, taker);
+      if (taker === source) break;
+      target = given;
+    }
   }
-  const flips: boolean[] = [];
-  for (let i = 0; i < partners.length; i++) {
-    const a = anchorAt(set, i)!, b = anchorAt(set, partners[i])!;
-    const flip = votes[i] ?? !handlesLand(m, a, b, false, tol);
-    if (!handlesLand(m, a, b, flip, tol)) return null;
-    flips.push(flip);
-  }
-  return flips;
+  return targetOf;
 }
 
 /**
  * A pairing that makes `set` its own image under `m`, or null when there is none: each
- * anchor lands on a distinct anchor, and every segment on a segment. Where several anchors
- * sit at one image, as where subpaths meet, the search backs up and tries the next.
+ * anchor lands on a distinct anchor, and every segment on a segment. Neighbors land on
+ * neighbors, so each subpath lands whole on one of the same length and closedness.
  */
 export function pairAnchors(set: AnchorSet, m: Affine, tol: number): { partners: number[]; flips: boolean[] } | null {
-  const n = anchorCount(set);
-  const flat = set.anchors.flat();
-  const candidates: number[][] = [];
-  for (let i = 0; i < n; i++) {
-    const a = flat[i];
-    const at = image(m, a);
-    const found: number[] = [];
-    for (let j = 0; j < n; j++) if (canLand(m, a, at, flat[j], tol)) found.push(j);
-    if (found.length === 0) return null;
-    candidates.push(found);
+  const subpaths = subpathsOf(set, m);
+  const ways: Map<number, Alignment>[] = [];
+  for (const a of subpaths) {
+    const onto = new Map<number, Alignment>();
+    subpaths.forEach((b, k) => {
+      const how = alignmentOf(m, a, b, tol);
+      if (how) onto.set(k, how);
+    });
+    if (onto.size === 0) return null;
+    ways.push(onto);
   }
-  const partners: number[] = new Array<number>(n).fill(-1);
-  const taken = new Set<number>();
-  const lands = (i: number): boolean => {
-    const how = segmentLanding(set, m, partners, i, tol);
-    return !how || how.forward || how.backward;
-  };
-  // Each segment is checked once both its ends are paired; anchors are paired in flat order.
-  const fits = (i: number): boolean => {
-    const next = nextFlat(set, i);
-    const prev = prevFlat(set, i);
-    return (next < 0 || partners[next] < 0 || lands(i)) && (prev < 0 || partners[prev] < 0 || lands(prev));
-  };
-  // Depth-first over `tried[i]`, the candidate of `i` to try next, without recursion: a path can hold more anchors than the stack.
-  const tried = new Array<number>(n).fill(0);
-  let i = 0;
-  while (i >= 0) {
-    if (i === n) {
-      const flips = flipsOf(set, m, partners, tol);
-      if (flips) return { partners, flips };
-      i--;
+  const targets = assignDistinct(ways.map((onto) => [...onto.keys()]));
+  if (!targets) return null;
+  const partners: number[] = [];
+  const flips: boolean[] = [];
+  subpaths.forEach((a, k) => {
+    const how = ways[k].get(targets[k])!;
+    const n = a.anchors.length;
+    for (let i = 0; i < n; i++) {
+      partners.push(subpaths[targets[k]].first + partnerOf(how, i, n));
+      flips.push(how.flip);
     }
-    if (partners[i] >= 0) {
-      taken.delete(partners[i]);
-      partners[i] = -1;
-    }
-    let placed = false;
-    while (!placed && tried[i] < candidates[i].length) {
-      const j = candidates[i][tried[i]++];
-      if (taken.has(j)) continue;
-      partners[i] = j;
-      if (fits(i)) placed = true;
-      else partners[i] = -1;
-    }
-    if (placed) {
-      taken.add(partners[i]);
-      i++;
-    } else {
-      tried[i] = 0;
-      i--;
-    }
-  }
-  return null;
+  });
+  return { partners, flips };
 }

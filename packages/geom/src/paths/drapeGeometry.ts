@@ -6,7 +6,13 @@ import type { Point } from './cubicMath';
 import { lerp } from '../scalar';
 
 type Sampler = (t: number) => Point;
-type DrawnSegment = [Sampler, Sampler, Sampler];
+
+/** A segment as drawn between its anchors' cuts: the outgoing half-cut, the trimmed run, and the incoming half-cut, each
+ *  sampled from 0 to 1. `span` is where the run starts and ends in the bare segment's parameter. */
+export interface DrawnSegment {
+  parts: [Sampler, Sampler, Sampler];
+  span: [number, number];
+}
 
 function cutSamplers(cut: Pick<CornerCut, 'start' | 'pieces'> | null, anchor: Point): [Sampler, Sampler] {
   if (!cut || cut.pieces.length === 0) return [() => anchor, () => anchor];
@@ -29,7 +35,7 @@ function cutSamplers(cut: Pick<CornerCut, 'start' | 'pieces'> | null, anchor: Po
   return [(t) => at(t / 2), (t) => at((t + 1) / 2)];
 }
 
-/** Each segment runs through the outgoing half-cut, its trimmed run, and the incoming half-cut. */
+/** Every segment of `set` as its corners leave it, or null when it has none. */
 export function drapeGeometry(set: AnchorSet): DrawnSegment[][] | null {
   if (!set.anchors.some((sub) => sub.some((anchor) => (anchor.corner?.radius ?? 0) > 0))) return null;
   const contours = cornerContourGeometry(anchorsToPath(set.anchors, set.closed));
@@ -40,11 +46,11 @@ export function drapeGeometry(set: AnchorSet): DrawnSegment[][] | null {
     const halves = anchors.map((anchor, i) => cutSamplers(corners[i] ?? null, anchor));
     const segments: DrawnSegment[] = runs.map(({ seg, span }, i) => {
       const next = (i + 1) % anchors.length;
-      return [halves[i]![1], (t) => pointAt(seg, lerp(span[0], span[1], t)), halves[next]![0]];
+      return { parts: [halves[i]![1], (t) => pointAt(seg, lerp(span[0], span[1], t)), halves[next]![0]], span };
     });
     if (closingAlias) {
       const atSeam = () => halves[0]![0](1);
-      segments.push([atSeam, atSeam, atSeam]);
+      segments.push({ parts: [atSeam, atSeam, atSeam], span: [0, 1] });
     }
     return segments;
   });

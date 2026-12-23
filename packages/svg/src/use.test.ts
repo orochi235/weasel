@@ -178,6 +178,58 @@ describe('<use>', () => {
     expect((out.nodes[0] as SvgPathNode).path).toMatchObject({ width: 50 });
   });
 
+  it.each<[string, string, string, { width: number; height: number }]>([
+    ['a symbol by the <use>\'s size', '<symbol id="s"><rect width="100%" height="100%"/></symbol>', 'width="40" height="20"', { width: 40, height: 20 }],
+    ['a symbol by its own size', '<symbol id="s" width="30" height="10"><rect width="100%" height="100%"/></symbol>', '', { width: 30, height: 10 }],
+    ['a symbol by the <use>\'s size over its own', '<symbol id="s" width="30" height="10"><rect width="100%" height="100%"/></symbol>', 'width="40"', { width: 40, height: 10 }],
+    ['a symbol by a percentage of the viewport the <use> is in', '<symbol id="s"><rect width="100%" height="100%"/></symbol>', 'width="50%" height="auto"', { width: 200, height: 200 }],
+    ['an <svg> by the <use>\'s size over its own', '<svg id="s" width="30" height="10"><rect width="100%" height="100%"/></svg>', 'width="40"', { width: 40, height: 10 }],
+  ])('resolves a percentage in an instance of %s', (_what, target, size, box) => {
+    const out = parseSvg(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><defs>${target}</defs><use href="#s" ${size}/></svg>`,
+    );
+    expect((out.nodes[0] as SvgPathNode).path).toMatchObject(box);
+  });
+
+  /** `<defs>` of `target`, whose undrawn part is a tenth of the budget, then twenty references to it and one to a rect. */
+  const heavy = (target: (inert: string) => string): string => `<defs>${target('<rect/>'.repeat(USE_ELEMENT_BUDGET / 10))}<rect id="seen" width="1" height="1"/></defs>`
+    + `${'<use href="#t"/>'.repeat(20)}<use href="#seen"/>`;
+
+  it.each<[string, (inert: string) => string, number]>([
+    ['a hidden target', (inert) => `<g id="t" display="none">${inert}</g>`, 1],
+    ['the <defs> of a symbol', (inert) => `<symbol id="t"><defs>${inert}</defs><rect width="1" height="1"/></symbol>`, 21],
+    ['a hidden group in a target', (inert) => `<g id="t"><g style="display:none">${inert}</g></g>`, 21],
+    ['what a <switch> passes over', (inert) => `<switch id="t"><rect width="1" height="1"/><g>${inert}</g></switch>`, 21],
+  ])('spends none of the budget on %s', (_what, target, drawn) => {
+    const out = parse(heavy(target));
+    expect(out.warnings).toEqual([]);
+    expect(out.nodes).toHaveLength(drawn);
+  }, 20_000);
+
+  it('spends the budget on a hidden target that is kept', () => {
+    const out = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${heavy((inert) => `<g id="t" display="none">${inert}</g>`)}</svg>`, { keepHidden: true });
+    expect(out.warnings).toEqual([expect.stringContaining(`more than ${USE_ELEMENT_BUDGET} elements`)]);
+  }, 20_000);
+
+  it('places a transform-origin in the stroke box each copy draws, by the stroke it takes from its <use>', () => {
+    const out = parse('<defs><rect id="r" width="20" height="10" style="transform-box:stroke-box;transform-origin:0% 0%;transform:rotate(90deg)"/></defs>'
+      + '<use href="#r" stroke="black" stroke-width="10"/><use href="#r" stroke="black" stroke-width="2"/><use href="#r"/>');
+    // A quarter turn about (-o, -o) carries the rect's 0..10 rows to x = -2o-10..-2o.
+    expect(out.nodes.map((n) => { const b = boundsOfPath((n as SvgPathNode).path); return b.x + b.width; })).toEqual([-10, -2, 0].map((x) => expect.closeTo(x)));
+  });
+
+  it('places a transform-origin in the viewport its copy is drawn in', () => {
+    const out = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><rect id="r" width="10" height="10" style="transform-origin:100% 0;transform:rotate(180deg)"/></defs>'
+      + '<svg viewBox="0 0 100 100"><use href="#r"/></svg></svg>');
+    const [n] = out.nodes;
+    expect(boundsOfPath((n as SvgPathNode).path).x).toBeCloseTo(190);
+  });
+
+  it('takes white space and language from its <use>', () => {
+    const out = parse('<defs><text id="t">a  b</text></defs><use href="#t" xml:space="preserve" xml:lang="sr"/>');
+    expect(out.nodes[0]).toMatchObject({ text: 'a  b', style: { lang: 'sr' } });
+  });
+
   it('refuses every reference after the budget runs out without counting what its target holds', () => {
     const count = vi.spyOn(Element.prototype, 'getElementsByTagName');
     try {

@@ -47,9 +47,13 @@ interface FoundFace {
   embedding: FaceEmbedding | null;
 }
 
+/** The face text requested in `requested` renders in, whose outlines it is written as. */
+export const renderedFace = (requested: TextFace): TextFace =>
+  cachedFontVariant(requested.family, requested.weight, requested.style).resolved;
+
 /** The face a requested one renders in, and its embedding once its outlines have loaded. */
 function embeddingOf(requested: TextFace): FoundFace {
-  const face = cachedFontVariant(requested.family, requested.weight, requested.style).resolved;
+  const face = renderedFace(requested);
   const outline = outlineFace(face.family, face.weight, face.style)
     ?? outlineFace(requested.family, requested.weight, requested.style);
   return { requested, face, embedding: outline?.embedding?.() ?? null };

@@ -4,10 +4,11 @@ import type { LottieBezier, LottiePoint } from './types';
 
 /**
  * `path` as Lottie beziers, one per subpath, every segment a cubic: a quadratic is raised to one,
- * and a straight segment has zero tangents. A closed subpath's closing edge is the bezier's own.
+ * and a straight segment has zero tangents. A closed subpath's closing edge is the bezier's own. A
+ * drawn subpath of no length is kept, since a round or square cap draws a dot there.
  */
 export function lottieShapesOf(path: Path): LottieBezier[] {
-  return pathToCubicContours(path).map(({ segs, closed }) => {
+  return pathToCubicContours(path, { keepDots: true }).map(({ segs, closed }) => {
     const n = segs.length;
     const v: LottiePoint[] = segs.map(({ c }) => [num(c[0]), num(c[1])]);
     if (!closed) v.push([num(segs[n - 1].c[6]), num(segs[n - 1].c[7])]);

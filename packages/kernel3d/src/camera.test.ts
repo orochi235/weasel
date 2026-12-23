@@ -15,6 +15,7 @@ import {
   type Camera3d,
 } from './camera';
 import { normalize, sub, transformPoint4, type Vec3 } from '@weasel-js/geom/3d';
+import { viewProjectionOf } from './project';
 import { rayThroughScreenPoint } from './screen';
 
 const RECT = { x: 0, y: 0, width: 800, height: 600 };
@@ -237,5 +238,10 @@ describe('cameraFrame', () => {
     const log = { ...cam, depth: 'log' as const, near: 0.1, far: 1e7 };
     expect(cameraLogDepth(log)).toEqual({ knee: 1000, far: 1e7 });
     expect(cameraFrame(log, aspect).logDepth).toEqual(cameraLogDepth(log));
+  });
+
+  it('is what a pane under a pixel tall projects through', () => {
+    const pane = { camera: cam, width: 100, height: 0.5 };
+    expect(viewProjectionOf(pane)).toEqual(cameraViewProjection(cam, pane.width / pane.height));
   });
 });

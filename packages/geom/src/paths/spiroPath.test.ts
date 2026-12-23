@@ -160,4 +160,21 @@ describe('spiroContoursFromControl', () => {
     const kinds = spiroContoursFromControl(grown, before, 'right').map((c) => c.points.map((p) => p.kind));
     expect(kinds).toEqual([['corner', 'smooth'], ['smooth', 'left', 'right']]);
   });
+
+  const kindsOf = (points: SpiroPoint[], before: SpiroPoint[], fallback?: SpiroKind) => {
+    const control = spiroControlPath([{ points, closed: false }]);
+    return spiroContoursFromControl(control, [{ points: before, closed: false }], fallback)[0].points.map((p) => p.kind);
+  };
+
+  it('keeps the kind of a point whose near neighbor was deleted', () => {
+    const before = [...pts('corner', [0, 0]), ...pts('smooth', [0.0004, 0], [50, 0])];
+    expect(kindsOf(before.slice(1), before)).toEqual(['smooth', 'smooth']);
+    expect(kindsOf([before[0], before[2]], before)).toEqual(['corner', 'smooth']);
+  });
+
+  it('gives an anchor added on top of a point the fallback kind', () => {
+    const before = [...pts('smooth', [0, 0]), ...pts('right', [50, 0]), ...pts('smooth', [100, 0])];
+    const added = [before[0], before[1], before[1], before[2]];
+    expect(kindsOf(added, before, 'corner')).toEqual(['smooth', 'right', 'corner', 'smooth']);
+  });
 });

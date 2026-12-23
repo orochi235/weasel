@@ -44,17 +44,18 @@ function drawnIds(nodes: readonly SvgNode[], out = new Set<string>()): boolean {
   return any;
 }
 
-/** How many leaves `nodes` hold; warns of each group fading more than one, which an import fades leaf by leaf. */
-function leafCount(nodes: readonly SvgNode[], warn: (m: string) => void): number {
+/** How many leaves `nodes` hold; warns of each group fading more than one, which an import fades leaf by leaf, but for
+ *  one the read itself faded out until its first frame. */
+function leafCount(nodes: readonly SvgNode[], ctx: ReadCtx): number {
   let n = 0;
   for (const node of nodes) {
     if (node.kind !== 'group') {
       n++;
       continue;
     }
-    const under = leafCount(node.children, warn);
-    if (node.opacity !== undefined && under > 1) {
-      warn(`"${node.id}" fades as a whole in Lottie, and the import fades each path under it, so where they overlap they show through each other`);
+    const under = leafCount(node.children, ctx);
+    if (node.opacity !== undefined && under > 1 && !ctx.concealed.has(node.id ?? '')) {
+      ctx.warn(`"${node.id}" fades as a whole in Lottie, and the import fades each path under it, so where they overlap they show through each other`);
     }
     n += under;
   }
@@ -120,7 +121,7 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
   const comp = compOf({ layers: raw.layers ?? [], assets, prefix: '', bounds: [ip, op], span: [ip, op], depth: 0 }, [...IDENTITY], ctx);
   // Keys are on the composition's frames; the clip starts at its in point.
   const tracks: ClipTrack[] = ip === 0 ? comp.tracks : [{ kind: 'timeline', at: -msOf(ip, fr), timeline: { tracks: comp.tracks } }];
-  leafCount(comp.nodes, warn);
+  leafCount(comp.nodes, ctx);
   const ranges = rangesOf(raw, ip, ctx);
   for (const message of ctx.unread.all()) warn(message);
   const drawn = new Set<string>();
