@@ -34,7 +34,7 @@ export type ElkRunner = Pick<ELK, 'layout'>;
 
 /** {@link elkPlan}'s options: the diagram's own, read as ELK's nearest
  *  equivalents, and a way through to everything else ELK takes. */
-export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' | 'chainSide'> {
+export interface ElkLayoutOptions extends Omit<LayoutOptions, 'order' | 'chain' | 'chainSide' | 'grid'> {
   /** The ELK to run on. Default: elkjs's bundled build, loaded on first use
    *  and run on the calling thread. Pass one built on `elk-worker` to keep a
    *  large layout off it. */
