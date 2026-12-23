@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
 import { renderHook, act } from '@testing-library/react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { animateOnSetPose } from './animateOnSetPose';
+import { animateOnSetPose, type AnimateOnSetPoseOptions } from './animateOnSetPose';
 import type { Op } from 'core/ops/types';
 
 interface RectPose { x: number; y: number; width: number; height: number }
@@ -212,4 +212,12 @@ describe('animateOnSetPose over a class-based adapter', () => {
     act(() => clock.advance(100));
     expect(store.getPose('a').x).toBeCloseTo(100, 1);
   });
+});
+
+it('takes a spring or a duration, not both', () => {
+  const duration: AnimateOnSetPoseOptions<RectPose> = { ms: 100 };
+  const spring: AnimateOnSetPoseOptions<RectPose> = { spring: { stiffness: 100 } };
+  // @ts-expect-error a spring has no duration
+  const both: AnimateOnSetPoseOptions<RectPose> = { ms: 100, spring: { stiffness: 100 } };
+  expect([duration, spring, both]).toHaveLength(3);
 });

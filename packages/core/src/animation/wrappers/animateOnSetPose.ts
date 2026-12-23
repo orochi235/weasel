@@ -5,18 +5,26 @@ import { overlayAdapter } from './overlayAdapter';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Animator, KeyEasing, SpringPresetName } from '@weasel-js/animator';
 
-/** Options for `animateOnSetPose`. */
-export interface AnimateOnSetPoseOptions<TPose> {
-  /** Default: a 200ms tween with easeOutQuad, or none under `prefers-reduced-motion`. */
-  ms?: number;
-  easing?: KeyEasing;
-  /** Use a spring instead of a duration tween. Mutually exclusive with ms/easing. */
-  spring?: {
-    preset?: SpringPresetName;
-    stiffness?: number;
-    damping?: number;
-    mass?: number;
-  };
+/** Options for `animateOnSetPose`: a tween of `ms` and `easing`, or a `spring`, which takes neither. */
+export type AnimateOnSetPoseOptions<TPose> = (
+  | {
+    /** Default: a 200ms tween with easeOutQuad, or none under `prefers-reduced-motion`. */
+    ms?: number;
+    easing?: KeyEasing;
+    spring?: never;
+  }
+  | {
+    /** Use a spring instead of a duration tween. */
+    spring: {
+      preset?: SpringPresetName;
+      stiffness?: number;
+      damping?: number;
+      mass?: number;
+    };
+    ms?: never;
+    easing?: never;
+  }
+) & {
   geometry?: PoseDescriptor<TPose>;
   /** Predicate: return false to skip animation and write through immediately. */
   shouldAnimate?: (id: string, from: TPose, to: TPose) => boolean;
@@ -27,7 +35,7 @@ export interface AnimateOnSetPoseOptions<TPose> {
   gestureScope?: ReadonlySet<string>;
   /** Op label for the recorded transform op. Default: `'animate'`. */
   opLabel?: string;
-}
+};
 
 /**
  * Wrap an adapter so every `setPose` animates to the new pose instead of
