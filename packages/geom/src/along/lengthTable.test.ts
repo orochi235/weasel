@@ -169,6 +169,12 @@ describe('lengthTable', () => {
     expect(lengthAtAnchor(lengthTable([flattened, { points: line, closed: false }], 2), 2.5)).toBe(15);
   });
 
+  it('puts the anchor dropped from a closed point at its length', () => {
+    const t = pathLengthTable(pathFromD('M0 0 L0 0 Z M0 0 L5 0'));
+    expect(lengthAtAnchor(t, 1)).toBe(0);
+    expect(lengthAtAnchor(t, 3)).toBe(5);
+  });
+
   it("refuses an edit to a table's runs", () => {
     const [run] = openL().runs;
     // @ts-expect-error A table's lengths are measured from its runs once.

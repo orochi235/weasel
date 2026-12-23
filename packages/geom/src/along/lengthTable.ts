@@ -297,7 +297,7 @@ function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number
   }
   // A last anchor dropped as a duplicate of the first point ends the closing edge's drawn part.
   const dropped = closingAnchorOf(run, n);
-  if (dropped !== undefined) { ids.push(dropped); lens.push(c[n]); }
+  if (dropped !== undefined) { ids.push(dropped); lens.push(c[c.length - 1]); }
   return { ids, lens };
 }
 
