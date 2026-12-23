@@ -70,8 +70,20 @@ describe('writeScreenLengths', () => {
   });
 
   it.each([
+    { name: 'a wide shaft cut inside the head', width: 10, lenRatio: 4, points: [v(16, 60), v(16), v(0)], base: 28 },
+    // The run crosses the cutoff, turns back inside it, and leaves the triangle's side before it reaches the base.
+    { name: 'a loop beside the head', width: 2, lenRatio: 20, points: [v(40, 0), v(19, 0), v(12, 14), v(18.5, 0), v(0)], base: null },
+  ])('stops the shaft at the base where running on would show it past the head: $name', ({ width, lenRatio, points, base }) => {
+    const rows = measured([{ ...arrow(points), width, head: { ...HEAD, lenRatio } }], ortho(1));
+    const row = rows.at(-1)!;
+    expect(row[0]).toBeCloseTo(20);
+    if (base !== null) expect(row[3]).toBeCloseTo(base);
+    expect(row[4]).toBe(row[3]);
+  });
+
+  it.each([
     { name: 'a retraced vertical leg', points: [v(0, -30), v(0, 8), v(0)], length: 16, base: 32, cut: 30.4 },
-    { name: 'a right angle', points: [v(-30), v(0), v(0, 6)], length: 10, base: 14, cut: 6 + Math.sqrt(45) },
+    { name: 'a right angle', points: [v(-30), v(0), v(0, 6)], length: 10, base: 14, cut: 14 },
     { name: 'a horizontal reversal', points: [v(-20), v(8.5), v(1)], length: 16, base: 31, cut: 29.4 },
     { name: 'a tight coil', points: [v(0), v(4), v(4, 3), v(0, 3), v(0)], length: 5, base: 7, cut: 3 + Math.sqrt(11.25) },
     { name: 'a cutoff outside a narrow triangle', aspect: 0.2, points: [v(-30), v(0), v(0, 15)], length: 16,

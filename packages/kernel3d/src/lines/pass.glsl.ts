@@ -1,5 +1,5 @@
 import { LOG_DEPTH_GLSL } from '../logDepth';
-import { HEAD_OVERDRAW } from './head';
+import { HEAD_OVERDRAW, MITER_LIMIT } from './head';
 import { ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP } from './pack';
 
 /**
@@ -30,8 +30,7 @@ uniform mat4 u_viewProjection;
 uniform vec2 u_halfViewport;
 out vec4 v_color;
 const float OVERDRAW = ${HEAD_OVERDRAW.toFixed(3)};
-/* How far a bisector may stretch before the corner is let go for a bevel; a hairpin would run to infinity. */
-const float MITER_LIMIT = 4.0;
+const float MITER_LIMIT = ${MITER_LIMIT.toFixed(1)};
 const vec4 CULLED = vec4(0.0, 0.0, 2.0, 1.0);
 
 vec2 screenOf(vec4 c) { return c.xy / c.w * u_halfViewport; }

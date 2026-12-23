@@ -641,7 +641,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   holds the drawn box to the mesh only for ellipses at least 8 px across.
 - 2026-12-22 (the fixer's call): kernel3d places the arrowhead base and shaft cutoff at the first crossings of
   their straight screen distances from the tip. The shaft stops at the base if the cutoff lies outside the
-  triangle. Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
+  triangle, or if the shaft between the two would show past the triangle at its full width (2026-12-23, scour fix
+  1143). Heads across bends shift to meet the path, and a tightly coiled run or a share above 1 can shrink
   the head to the visible tip piece's reach.
 - 2026-12-07 (my call, scour fix 322): kernel3d's line pass and `layoutLine` draw no head shorter than half a pixel
   (`HEAD_MIN_PX`), and its shaft runs to the end. A last segment foreshortened to nearly nothing leaves the cap such a
