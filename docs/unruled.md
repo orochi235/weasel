@@ -6895,3 +6895,12 @@ Calls the lanes made without a ruling:
   since they were resolved, answering `noop` with `operands-changed`: each source is resolved again with the options
   it was read with, and its path and paint compared by value. Recomputing the pieces was not open, since the caller
   cut them; committing them anyway would overwrite the edit.
+
+## Audit scour fix 1175 (2026-12-23): editing's active paints
+
+- 2026-12-23 (the fixer's call, scour fix 1175): `ActivePaintsProvider` reads `initialFill`, `initialStroke`, and
+  `initialFocus` once, on mount, and reads `defaults` each time a reset or the none toggle uses it; its paints are
+  new only when `paints` or `values` is. It writes the starting paints into `values` in a layout effect, so a render
+  that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
+  `seed: false`.
+
