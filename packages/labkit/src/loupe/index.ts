@@ -107,6 +107,7 @@ export type {
   LensCapture,
   LensDescribeContext,
   LensResolution,
+  LensSampler,
   LensSlotProps,
   LensSource,
   LensSourceBase,

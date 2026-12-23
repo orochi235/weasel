@@ -3,6 +3,7 @@ import type { LensSourceKind, LoupePoint } from '../lens/lensTypes';
 import type { Remeasurable } from '../lens/useLensRemeasure';
 import type {
   LensCapture,
+  LensSampler,
   LensSource,
   LensSourceHandle,
   LensSourceRequest,
@@ -50,8 +51,8 @@ interface RoutedCell<C> {
 
 /**
  * A source of `kind` that hands each lens cell to whichever region lies under its reticle, and to `fallback` over
- * none: so a lab's lenses show each trial through the source the trial declared. Its label, sample and capture
- * follow the region chosen. `remeasure` routes each lens again, for when what lies under a still reticle changed.
+ * none: so a lab's lenses show each trial through the source the trial declared. Its label and capture follow the
+ * region chosen, as a sample through a lens does; a sample with no lens reads the region under its point. `remeasure` routes each lens again, for when what lies under a still reticle changed.
  */
 export function createRoutedSource<C>(
   regions: LensRegions<C>,
@@ -80,9 +81,9 @@ export function createRoutedSource<C>(
   // A remeasure that hands a lens to another source changes its label, which only a subscriber's render shows.
   const rerouted = createEmitter();
   /** The source a lens shows now: its cell's, or what lies under its reticle when it has no cell attached. */
-  const shownFor = (request: LensSourceRequest<C>) => {
-    for (const cell of cells) if (cell.request.lensId === request.lensId) return cell.chosen;
-    return choose(null, request.reticle);
+  const shownFor = ({ lensId, reticle }: LensSampler) => {
+    for (const cell of cells) if (cell.request.lensId === lensId) return cell.chosen;
+    return choose(null, reticle);
   };
 
   // A region mounting or leaving under a still lens changes what it shows.
@@ -133,7 +134,8 @@ export function createRoutedSource<C>(
         for (const off of offs) off();
       };
     },
-    sample: (client) => choose(null, client)?.sample?.(client) ?? null,
+    sample: (client, through) =>
+      (through ? shownFor(through) : choose(null, client))?.sample?.(client, through) ?? null,
     attach(slot, request) {
       const cell: RoutedCell<C> = { slot, request, chosen: null, handle: null };
       cells.add(cell);

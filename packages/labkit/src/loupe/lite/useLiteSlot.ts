@@ -1,11 +1,12 @@
 import { useLatest } from '@weasel-js/react';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { LoupePoint } from '../lens/lensTypes';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import type { LiteTheme } from './liteSeat';
 
-/** What a lite lens asks its source for: where it aims in client px, how far in, its box and the screen's density. */
+/** What a lite lens asks its source for: its id, where it aims in client px, how far in, its box and the screen's density. */
 export interface LiteRequest {
+  lensId: string;
   reticle: LoupePoint;
   factor: number;
   width: number;
@@ -14,8 +15,7 @@ export interface LiteRequest {
 }
 
 /** The request a lite lens sends, the same object until one of its values changes. */
-function useRequest({ reticle, factor, width, height, dpr }: LiteRequest) {
-  const lensId = useId();
+function useRequest({ lensId, reticle, factor, width, height, dpr }: LiteRequest) {
   const { x, y } = reticle;
   return useMemo<LensSourceRequest<unknown>>(
     () => ({

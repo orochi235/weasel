@@ -4,6 +4,7 @@ import {
   type RefObject,
   useCallback,
   useContext,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -17,7 +18,7 @@ import { LoupeBubble } from './LoupeBubble';
 import { LoupeGestures } from './LoupeGestures';
 import { liteSourceOf } from './liteSource';
 import { useSecondLoupeWarning } from './secondLoupe';
-import { type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
+import { type LoupeLens, type LoupeOptions, type ResolvedLoupe, resolveLoupe } from './types';
 import { useRoutedRemeasure } from './useHostMoves';
 import { useLensDamage } from './useLensDamage';
 import { clientPointIn, useLitePlacement } from './useLitePlacement';
@@ -128,12 +129,14 @@ export function LiteLoupe({
   const routed = !source && regions ? liteSourceOf(regions, options.mode) : null;
   const shows = source ?? routed;
 
+  const lensId = useId();
   const sample = useCallback(
-    (p: LoupePoint) => {
-      const client = clientPointIn(hostLatest.current.current, p);
-      return shows?.sample?.(client) ?? null;
+    (p: LoupePoint, through?: LoupeLens) => {
+      const at = hostLatest.current.current;
+      const lens = through && { lensId, reticle: clientPointIn(at, through.shows) };
+      return shows?.sample?.(clientPointIn(at, p), lens) ?? null;
     },
-    [shows, hostLatest],
+    [shows, hostLatest, lensId],
   );
   const subscribeResample = useMemo(
     () => (shows ? (fn: () => void) => shows.subscribe(fn) : undefined),
@@ -160,7 +163,7 @@ export function LiteLoupe({
     width: width * (placement?.scale.x ?? 1),
     height: height * (placement?.scale.y ?? 1),
   };
-  useLiteSlot(slot, options.hollow ? null : shows, { reticle, factor, dpr, ...drawn });
+  useLiteSlot(slot, options.hollow ? null : shows, { lensId, reticle, factor, dpr, ...drawn });
   useCarriedTheme(slot, placement?.theme ?? null);
 
   // Outside the visibility gate: hold-to-peek is what raises a lens that is down.

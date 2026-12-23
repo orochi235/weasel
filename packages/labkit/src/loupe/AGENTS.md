@@ -199,8 +199,9 @@ regions that offer only the other kind, and `fallback` where none does. The lab 
 source as its fallback, and the clone source as that one's; an update or a remeasure passes down through both. The
 region under the reticle is the topmost element there that is not a lens copy,
 found with `elementsBeneath`. A region mounting or leaving under a
-still lens re-routes it, and the label, `sample` and `capture` follow the
-region chosen. `sampleOf(source)` is the color under a client point, or `null`
+still lens re-routes it, and the label and `capture` follow the region chosen.
+So does a `sample` given the lens it is read through; one with no lens reads the
+region under its point. `sampleOf(source)` is the color under a client point, or `null`
 for a source that cannot sample.
 
 `<CanvasStack>` imports only `regions/lensRegionContext.ts` and the stack

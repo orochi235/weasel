@@ -150,3 +150,53 @@ it('routes a still lens again when the host resizes and another region now lies 
   });
   expect(seen).toEqual(['a', 'b']);
 });
+
+it('picks inside the lens from the region it shows, where the point it maps to lies in another', () => {
+  const regions = createLensRegions<unknown>();
+  const a = { live: { ...named('a', 'live', []), sample: () => '#aaaaaa' } };
+  const b = { live: { ...named('b', 'live', []), sample: () => '#bbbbbb' } };
+  const onPick = vi.fn();
+  function Page() {
+    const left = useRef<HTMLDivElement | null>(null);
+    const right = useRef<HTMLDivElement | null>(null);
+    const host = useRef<HTMLDivElement | null>(null);
+    useLensRegion(left, a);
+    useLensRegion(right, b);
+    return (
+      <div ref={host} data-testid="host">
+        <div ref={left} data-testid="a" />
+        <div ref={right} data-testid="b" />
+        <LiteLoupe
+          hostRef={host}
+          enabled
+          dropping
+          onPick={onPick}
+          place={() => ({ center: { x: 95, y: 50 }, width: 80, height: 80, factor: 2 })}
+        />
+      </div>
+    );
+  }
+  render(
+    <LensRegionsContext.Provider value={regions}>
+      <Page />
+    </LensRegionsContext.Provider>,
+  );
+  // `a` lies left of x = 100 and `b` right of it.
+  vi.spyOn(document, 'elementsFromPoint').mockImplementation((x) => [
+    screen.getByTestId(x < 100 ? 'a' : 'b'),
+  ]);
+  const host = screen.getByTestId('host');
+  const click = (clientX: number) => {
+    const at = { button: 0, pointerId: 1, clientX, clientY: 50 };
+    fireEvent.pointerMove(host, at);
+    fireEvent.pointerDown(host, at);
+    fireEvent.pointerUp(host, at);
+    fireEvent.click(host, at);
+  };
+  // Shown 30 px right of the middle at 2x: 15 px right of the reticle, at x = 110.
+  click(125);
+  expect(onPick).toHaveBeenLastCalledWith('#aaaaaa');
+  // Past the lens's edge the click reads what lies under it.
+  click(140);
+  expect(onPick).toHaveBeenLastCalledWith('#bbbbbb');
+});
