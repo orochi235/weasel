@@ -213,6 +213,8 @@ overrides in force (`ResolvedBindingOverrides`, default none), so a rebound key 
 - **Escape comes first**: the Escape chip, labeled `Close`.
 - **A row's label** is the bound variant's label where the binding picks a variant by its params (Flip
   Horizontal), else the action's label, else the bare `actionId` when `actions` lacks it.
+- **A binding naming several keys** (`key: ['Delete', 'Backspace']`) gets a row for each, less the ones that are
+  spellings of one keycap (`['[', '{']`).
 - **A binding with no words is left out**: one that is no chip and whose kind `describeGesture` has no word for.
 - **Gesture words** name a drag's non-primary button (`middle-drag`, `right-drag`), a wheel's or pinch's
   direction (`scroll up`), and a touch's fingers (`two-finger tap`). A `keyHeld` is `Hold` and its key. `DescribeKeymapOptions.platform` defaults to the

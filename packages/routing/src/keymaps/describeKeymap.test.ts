@@ -87,6 +87,17 @@ describe('describeKeymap', () => {
       .toEqual([undefined, 'Control-1', 'Hold Cmd-Shift-K']);
   });
 
+  it('gives each distinct key one binding names a row, pressed, held, or in words', () => {
+    const keys: OpenKeymap = { ...level, bindings: [
+      { spec: { kind: 'key', key: ['Delete', 'Backspace'] }, actionId: 'zoom' },
+      { spec: { kind: 'key', key: ['[', '{'] }, actionId: 'pin' },
+      { spec: { kind: 'keyHeld', key: ['x', 'y'] }, actionId: 'peek' },
+      { spec: { kind: 'key', key: ['1', '2'], mods: { ctrl: true } }, actionId: 'pin' },
+    ] };
+    expect(describeKeymap(keys, actions, undefined, { platform: 'windows' }).rows.map((r) => r.gesture ?? r.shortcut?.key))
+      .toEqual(['Escape', 'Delete', 'Backspace', '[', 'Hold X', 'Hold Y', 'Ctrl-1', 'Ctrl-2']);
+  });
+
   it("names a binding that picks a variant by the variant's label", () => {
     const flip: Action = { id: 'flip', label: 'Flip', variants: [
       { key: 'x', label: 'Flip Horizontal', params: { axis: 'x' } },

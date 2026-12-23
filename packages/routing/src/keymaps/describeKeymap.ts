@@ -5,7 +5,7 @@
 import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { bindingShortcuts, boundVariant, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundVariant, keycapsOf, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -99,6 +99,10 @@ export interface DescribeKeymapOptions {
   platform?: Platform;
 }
 
+/** `spec` once per keycap it names, so that each gets a row; a spec that is no key as it is. */
+const perKeycap = (spec: GestureSpec): GestureSpec[] =>
+  spec.kind === 'key' || spec.kind === 'keyHeld' ? keycapsOf(spec.key).map((key) => ({ ...spec, key })) : [spec];
+
 /** The rows a hint lists for an open keymap, under the overrides in force. */
 export function describeKeymap(
   level: OpenKeymap,
@@ -117,11 +121,11 @@ export function describeKeymap(
   const rows: KeymapRow[] = [escapeRow()];
   for (const b of overriddenBindings(level.bindings, level.id, overrides)) {
     const label = labelOf(b);
-    const shortcut = b.spec.kind === 'key' ? keySpecShortcut(b.spec) : undefined;
-    if (shortcut) rows.push({ shortcut, label });
-    else {
-      const gesture = gestureWords(b.spec, platform);
-      if (gesture) rows.push({ gesture, label });
+    for (const spec of perKeycap(b.spec)) {
+      const shortcut = spec.kind === 'key' ? keySpecShortcut(spec) : undefined;
+      const gesture = shortcut ? undefined : gestureWords(spec, platform);
+      if (shortcut) rows.push({ shortcut, label });
+      else if (gesture) rows.push({ gesture, label });
     }
   }
   return { id: level.id, label: level.label, held: level.heldBy !== undefined, rows };
