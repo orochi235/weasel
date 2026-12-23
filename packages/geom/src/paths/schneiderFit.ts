@@ -214,7 +214,8 @@ function solveLS(
   let alpha1: number;
   let alpha2: number;
   const trace = c11 + c22;
-  if (Math.abs(det) < 1e-12) {
+  // Measured against the columns' own scales, so short or near-end handles don't pass for parallel ones.
+  if (Math.abs(det) <= 1e-12 * c11 * c22) {
     // Rank one, as when both tangents run along one line: the least-norm lengths solve it where any do.
     const t2 = trace * trace;
     alpha1 = t2 > 0 ? (c11 * x1 + c12 * x2) / t2 : 0;

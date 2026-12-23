@@ -237,6 +237,15 @@ describe('fitCubicWithTangents — degenerate input', () => {
     }
   });
 
+  it('solves both handles when the columns are independent but small, as with a sample near one end', async () => {
+    const { cubicPointAt } = await import('./cubicMath');
+    const a = { x: 0, y: 0 }, c1 = { x: 0, y: 10 }, c2 = { x: 5, y: 0 }, e = { x: 10, y: 0 };
+    const samples = [a, cubicPointAt(a, c1, c2, e, 0.001), e];
+    const fit = fitCubicWithTangents(samples, { x: 0, y: 1 }, { x: -1, y: 0 }, { params: [0, 0.001, 1], passes: 0 });
+    expect(fit.cp1.y).toBeCloseTo(10, 4);
+    expect(fit.cp2.x).toBeCloseTo(5, 4);
+  });
+
   it('fits an out-and-back run through its turn, where the normal matrix is singular', () => {
     const { cp1, cp2 } = fitCubicWithTangents([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 0 }], { x: 1, y: 0 }, { x: 1, y: 0 });
     expect(cp1.x).toBeCloseTo(40 / 3, 9);
