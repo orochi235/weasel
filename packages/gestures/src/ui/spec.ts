@@ -149,8 +149,10 @@ export interface ClickSpec {
   phase?: PhaseSpec;
 }
 
-/** Double-click: two `click` events within 600ms and 8px of each other.
- *  Synthesized by `useGestureDispatcher`; emitted AFTER the second `click`. */
+/** Double-click: two `click` events close enough in time and place, by
+ *  default within 600ms and 8px (the `gestures.doubleClickMs` and
+ *  `gestures.doubleClickPx` settings). Synthesized by `useGestureDispatcher`;
+ *  emitted AFTER the second `click`. */
 export interface DoubleClickSpec {
   kind: 'doubleClick';
   target?: TargetSpec;
