@@ -224,9 +224,10 @@ build if the lite entry's import graph reaches `lens/` or the
 
 The lens renders out of its host, so `place` can put it past the host's edge:
 inside a lab into the lab body, otherwise through `fixedSeat` into the nearest
-portal host (a themed element, or one marked `data-wzl-portal-host`) that does not
-clip (paint containment or overflow), or else the body, fixed and placed in that
-containing block's px; seated past a clipping themed host, the lens carries its
+portal host (a themed element, or one marked `data-wzl-portal-host`) where nothing
+clips a fixed box (paint containment on it or any ancestor, or overflow at or
+outside the box's containing block), or else the body, fixed and placed in that
+containing block's px; seated past a clipped themed host, the lens carries its
 `data-wzl-theme` and `data-wzl-mode` (`liteSeat.ts`). So a lite lens outside a
 lab takes its theme, mode and density from the nearest themed ancestor; a
 `data-wzl-density` set alone on an inner element does not reach it. Placement,

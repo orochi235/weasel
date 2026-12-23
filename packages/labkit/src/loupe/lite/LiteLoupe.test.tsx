@@ -232,7 +232,7 @@ describe('<LiteLoupe>', () => {
         )}
       />,
     );
-    screen.getByTestId('themed').style.overflow = 'hidden';
+    screen.getByTestId('themed').setAttribute('style', 'overflow: hidden; transform: scale(1)');
     move(40, 25);
     const b = bubble() as HTMLElement;
     expect(b.parentElement).toBe(document.body);

@@ -7074,3 +7074,9 @@ Calls the lanes made without a ruling:
   no `variants`), since the type cannot tell it from an app-defined kind. `prefLeafLacks` names the field at run time: a
   store warns of it at creation and keeps the value as stored, a form draws a placeholder, and a menu a disabled row.
   Closing `PrefCustom` was the alternative (`prefs-schema.scope~b1` D24).
+
+## Audit scour fix 1206 (2026-12-23): the lite loupe
+
+- 2026-12-23 (the fixer's call): a lite lens seats in a themed host that has `overflow: hidden` and no containing block
+  for fixed boxes, since that overflow does not clip it. It used to seat past any such host. Only paint containment, or
+  overflow at or outside the containing block, sends it further out (`labkit.loupe.lite~b1` D24).
