@@ -34,11 +34,14 @@ export function createNotices(
     pending.clear();
     for (const [rootId, areas] of batch) {
       const root = rootOf(rootId);
-      if (!root || !following.has(rootId)) continue;
+      const current = (): boolean => root !== undefined && following.has(rootId) && rootOf(rootId) === root;
+      if (!root || !current()) continue;
       const key = infoKey(root);
       if (key !== announced.get(rootId)) {
         announced.set(rootId, key);
         send({ type: 'root-added', protocol: DEVTOOLS_PROTOCOL, root: root.info() });
+        // The send can reach a listener that removes or replaces the root.
+        if (!current()) continue;
       }
       if (areas.size === 0) continue;
       const versions: Partial<Record<DevtoolsArea, number>> = {};
