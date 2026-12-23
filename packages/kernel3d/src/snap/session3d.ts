@@ -1,5 +1,5 @@
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate, type SnapBegin, type SnapCollect, type SnapOutcome, type SnapOutcomeStore, type SnapProbeAt, type SnapSession, type SnapSource } from '@weasel-js/core/engine';
-import { nearestOnFlat, resolveSnap, type Flat } from '@weasel-js/geom/nd';
+import { resolveSnap, type Flat } from '@weasel-js/geom/nd';
 import {
   add, cross, dot, len, normalize, scale, sub, transformPoint4, type Vec3,
 } from '@weasel-js/geom/3d';
@@ -104,9 +104,8 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
           return s ? [s.x, s.y] : [NaN, NaN];
         },
       });
-      // Where the input holds the move with nothing to snap to; the resolver measures reach from there. Suspended,
-      // nothing is resolved, so the move lands on the input's flat nearest the pointer's cast.
-      const free = vec3Of(mods.suspend ? nearestOnFlat(input, tuple(delta0)) : resolve([]).delta);
+      // Where the input holds the move with nothing to snap to; the resolver measures reach from there.
+      const free = vec3Of(resolve([]).delta);
       let delta = inReach(free);
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
