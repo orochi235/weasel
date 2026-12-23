@@ -41,11 +41,12 @@ const nextFrame: DevtoolsSchedule = (flush) => {
 
 /** A hook not published anywhere: what {@link installDevtoolsHook} publishes, and what tests build. */
 export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): WeaselDevtoolsHook {
-  const live = new Map<string, DevtoolsRoot>();
+  // Each registration is its own entry, so only the latest registration's removal takes a root out.
+  const live = new Map<string, { root: DevtoolsRoot }>();
   const rootEvents = createEmitter<[{ added: DevtoolsRoot } | { removed: string }]>();
   const host: SessionHost = {
-    roots: () => [...live.values()],
-    root: (id) => live.get(id),
+    roots: () => [...live.values()].map((e) => e.root),
+    root: (id) => live.get(id)?.root,
     onRoots: (listener) => rootEvents.subscribe(listener),
     schedule: opts.schedule ?? nextFrame,
     lay: createOverrides(),
@@ -53,15 +54,22 @@ export function createDevtoolsHook(opts: { schedule?: DevtoolsSchedule } = {}): 
   return {
     protocol: DEVTOOLS_PROTOCOL,
     kitVersion: VERSION,
-    roots: () => [...live.values()].map((r) => r.info()),
-    root: (id) => live.get(id),
+    roots: () => [...live.values()].map((e) => e.root.info()),
+    root: (id) => live.get(id)?.root,
     register(root) {
-      // A root taking another's id replaces it, so a session drops what it held on the old one.
-      if (live.has(root.id) && live.get(root.id) !== root) rootEvents.emit({ removed: root.id });
-      live.set(root.id, root);
-      rootEvents.emit({ added: root });
+      const entry = { root };
+      const prev = live.get(root.id);
+      // The same root registered again is already listed: only its removal changes hands.
+      if (prev?.root === root) {
+        live.set(root.id, entry);
+      } else {
+        // A root taking another's id replaces it, so a session drops what it held on the old one.
+        if (prev) rootEvents.emit({ removed: root.id });
+        live.set(root.id, entry);
+        rootEvents.emit({ added: root });
+      }
       return () => {
-        if (live.get(root.id) !== root) return;
+        if (live.get(root.id) !== entry) return;
         live.delete(root.id);
         rootEvents.emit({ removed: root.id });
       };

@@ -181,6 +181,23 @@ describe('the devtools hook', () => {
     expect(heard).toContainEqual(expect.objectContaining({ type: 'changed', rootId: first.id }));
   });
 
+  it('lists a root registered twice once, until its latest registration is removed', () => {
+    const hook = createDevtoolsHook({ schedule: (f) => f() });
+    const { page, panel } = createInPageTransports();
+    hook.connect(page);
+    const heard: PageMessage[] = [];
+    panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'yo', protocol: DEVTOOLS_PROTOCOL });
+    const r = root();
+    const first = hook.register(r);
+    const latest = hook.register(r);
+    first();
+    expect(hook.root(r.id)).toBe(r);
+    latest();
+    expect(hook.root(r.id)).toBeUndefined();
+    expect(heard.slice(1).map((m) => m.type)).toEqual(['root-added', 'root-removed']);
+  });
+
   it('stops listening to a transport once its panel says bye', () => {
     const hook = createDevtoolsHook();
     const { page, panel } = createInPageTransports();
