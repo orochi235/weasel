@@ -5,8 +5,9 @@ import { IMPLICIT_ANCHOR } from './polyline';
  *
  * - `vertices` is interleaved x,y in path-local coordinates.
  * - `indices` are triangle indices into `vertices`.
- * - `requiresStencil` is set for `'evenodd'` paths whose crossings would
- *   take longer to resolve than `MAX_EVENODD_RESOLVE_WORK` allows. Their
+ * - `requiresStencil` is set for `'evenodd'` paths whose crossings were not
+ *   resolved: doing so would take more work than `MAX_EVENODD_RESOLVE_WORK`
+ *   allows, or the resolved boundary would not close into loops. Their
  *   triangulation is a *naive* per-contour fan rather than a clean
  *   inside/outside one, and the renderer must use a stencil two-pass for it.
  * - `anchorA` / `anchorB` / `anchorT` parameterize each mesh vertex by
