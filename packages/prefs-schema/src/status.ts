@@ -77,6 +77,35 @@ interface WalkOptions {
   inVariant?: PrefConditionJudge;
 }
 
+/** What walking each variant of a union adds to `marks` and to `seen`, every path walked, taken out as it is walked and
+ *  put back for the variants held. */
+function variantMarks(marks: readonly Set<string>[], seen: Set<string>) {
+  const sets = [...marks, seen];
+  const added = new Map<string, { marked: Set<string>[]; saw: Set<string> }>();
+  return {
+    sizes: (): number[] => sets.map((set) => set.size),
+    /** Takes out what was added since `sizes` gave `start`, as the variant `key`'s. */
+    take(key: string, start: readonly number[]): void {
+      const taken = sets.map((set, i) => {
+        const each = [...set].slice(start[i]);
+        for (const one of each) set.delete(one);
+        return new Set(each);
+      });
+      added.set(key, { marked: taken.slice(0, -1), saw: taken.at(-1)! });
+    },
+    /** Puts back what the variants `holding` added; with `agreed`, a mark only where every one of them that has the path marks it. */
+    putBack(holding: readonly string[], agreed: boolean): void {
+      const held = [...added].filter(([key]) => holding.includes(key)).map(([, each]) => each);
+      for (const { saw } of held) for (const one of saw) seen.add(one);
+      marks.forEach((set, i) => {
+        for (const { marked } of held) {
+          for (const one of marked[i]!) if (!agreed || held.every((other) => !other.saw.has(one) || other.marked[i]!.has(one))) set.add(one);
+        }
+      });
+    },
+  };
+}
+
 /** The walk over leaves and what is inside them, which the schema's pass and an entry's share. */
 function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answers, inVariant }: WalkOptions) {
   const disabled = new Set<string>();
@@ -143,31 +172,19 @@ function leafWalk({ keepEmpty, keepHidden, inItem, aliasOver, aliasHolds, answer
     const holding = prefHeldVariants(node, path, holds, entry);
     const unread = holds === inItem && entry !== undefined;
     const within = inVariant !== undefined && holds !== inItem ? inVariant : holds;
-    const marks = [disabled, hidden, active, seen];
-    const added = new Map<string, Set<string>[]>();
+    const marks = variantMarks([disabled, hidden, active], seen);
     let changed = false;
     const next: PrefUnion['variants'] = {};
     for (const [key, variant] of Object.entries(prefVariantsOf(node))) {
-      const sizes = marks.map((set) => set.size);
+      const start = marks.sizes();
       const declared = prefChildrenOf(variant);
       const parts = prefSectionOwner(owner, variant, prefLeafPathsIn(declared, path), within);
       const children = members(declared, path, parts, within);
-      added.set(key, marks.map((set, i) => {
-        const each = [...set].slice(sizes[i]);
-        for (const one of each) set.delete(one);
-        return new Set(each);
-      }));
+      marks.take(key, start);
       changed ||= children !== declared;
       setOwnPrefValue(next, key, children === declared ? variant : { ...variant, children });
     }
-    const byVariant = [...added].filter(([key]) => holding.includes(key)).map(([, sets]) => sets);
-    marks.forEach((set, i) => {
-      for (const sets of byVariant) {
-        for (const one of sets[i]!) {
-          if (!unread || set === seen || byVariant.every((other) => !other[3]!.has(one) || other[i]!.has(one))) set.add(one);
-        }
-      }
-    });
+    marks.putBack(holding, unread);
     return changed ? ({ ...node, variants: next } as PrefLeaf) : node;
   };
 
