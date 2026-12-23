@@ -21,19 +21,25 @@ export function JobProgress({ job, className }: JobProgressProps) {
 
   // A failed item is one the job has got through: `total` counts it, `done` does not.
   const handled = done + failures.length;
-  const determinate = total !== null && total > 0;
+  // A total of zero is as known as any other: the job had nothing to get through.
+  const determinate = total !== null;
   // A total revised below what the job has got through widens the range to the
   // count, so the fill, the progressbar's value and the count's sizer agree.
   const range = determinate ? Math.max(total, handled) : 0;
   // Only a running job sweeps: one that ended without a total says how it ended.
   const sweeping = !determinate && status === 'running';
-  const fraction = determinate ? handled / range : status === 'done' ? 1 : 0;
-  // One that ended without a total reports its full or empty bar as a fraction of 1, and how it ended.
+  const fraction = range > 0 ? handled / range : determinate || status === 'done' ? 1 : 0;
+  const outcome = status === 'running' ? null : status === 'done' ? 'Done' : 'Failed';
+  const counted = determinate ? `${handled} of ${range}` : null;
+  // One that ended without a total reports its full or empty bar as a fraction of 1.
   const value = determinate
-    ? { now: handled, max: range, text: undefined }
+    ? { now: handled, max: range }
     : sweeping
       ? null
-      : { now: fraction, max: 1, text: status === 'done' ? 'Done' : 'Failed' };
+      : { now: fraction, max: 1 };
+  // A running job reads as its percentage, which an empty range has none of.
+  const valueText =
+    outcome || range === 0 ? [outcome, counted].filter(Boolean).join(', ') || undefined : undefined;
   const cls = ['lk-job', `lk-job--${status}`, className].filter(Boolean).join(' ');
 
   return (
@@ -45,7 +51,7 @@ export function JobProgress({ job, className }: JobProgressProps) {
         aria-valuenow={value?.now}
         aria-valuemin={value ? 0 : undefined}
         aria-valuemax={value?.max}
-        aria-valuetext={value?.text}
+        aria-valuetext={valueText}
       >
         {/* Scaling a full-width bar keeps the fill off the layout path, so
             progress updates never reflow the status bar. */}
