@@ -42,7 +42,7 @@ describe('pathMapFor', () => {
   });
 
   it('counts the start a path draws from before its first moveto', () => {
-    const lines = (pts: number[]): PolygonPath => ({ kind: 'polygon', commands: new Uint8Array([PATH_L, PATH_L, PATH_L]), coords: Float32Array.from(pts) });
+    const lines = (pts: number[]): PolygonPath => ({ kind: 'polygon', fillRule: 'nonzero', commands: new Uint8Array([PATH_L, PATH_L, PATH_L]), coords: Float32Array.from(pts) });
     const a = lines([10, 0, 10, 10, 20, 10]);
     expect(pathMapFor(a, lines([15, 0, 15, 10, 25, 10]))).toBeNull();
     const moved = pathMapFor(a, transformPath(a, [1, 0, 0, 1, 5, 0]))!;
