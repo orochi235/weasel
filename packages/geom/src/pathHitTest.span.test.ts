@@ -112,3 +112,9 @@ describe('strokeHitTest — a short span of a coarsely flattened curve', () => {
     }
   });
 });
+
+it('a curve span starts at its exact head when its projection clamps to zero', () => {
+  const path = pathFromD('M0 0Q-2 4 10 0');
+  const span = { from: { run: 0, segment: 0, t: 1 / 8 }, to: { run: 0, segment: 0, t: 1 } };
+  expect(strokeHitTest(path, -0.28125, 0.875, 0.1, { span, flattenTolerance: 5 })).toBe(true);
+});

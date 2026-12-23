@@ -27,6 +27,7 @@ export function someSegment(
 ): boolean {
   if (path.kind === 'rect') return someRectEdge(path, span, visit);
   if (!span) return someFlatEdge(path, tolerance, visit);
+  if (span.from.run === span.to.run && !before(span.from, span.to)) return false;
   const o = originOf(path);
   const polylines = extractPolylines(path, { flattenTolerance: tolerance ?? DEFAULT_FLATTEN_TOLERANCE });
   const { runs } = pathLengthTable(path);
@@ -37,29 +38,25 @@ export function someSegment(
     const tail = r === span.to.run ? place(span.to) : null;
     const from = head?.length ?? 0;
     const to = tail?.length ?? Infinity;
-    if (!(from < to)) {
-      // Both ends can project onto one point of a coarse flattening while the curve's own ends still differ.
-      if (head && tail && before(span.from, span.to) && visit(head.x + o.x, head.y + o.y, tail.x + o.x, tail.y + o.y)) {
-        return true;
-      }
-      continue;
-    }
     const p = pl.points;
     const n = p.length / 2;
-    const end = pl.closed && n >= 2 ? n : n - 1;
-    let s = 0;
-    for (let i = 0; i < end; i++) {
-      const j = (i + 1) % n;
-      const ax = p[i * 2], ay = p[i * 2 + 1];
-      const bx = p[j * 2], by = p[j * 2 + 1];
-      const s0 = s;
-      s += Math.hypot(bx - ax, by - ay);
-      if (head && s <= from) continue;
-      if (tail && s0 >= to) break;
-      const [x0, y0] = head && s0 < from ? [head.x, head.y] : [ax, ay];
-      const [x1, y1] = tail && s > to ? [tail.x, tail.y] : [bx, by];
-      if (visit(x0 + o.x, y0 + o.y, x1 + o.x, y1 + o.y)) return true;
+    if (n < 2) continue;
+    const end = pl.closed ? n : n - 1;
+    let x = head?.x ?? p[0], y = head?.y ?? p[1];
+    let length = 0;
+    const next = (nx: number, ny: number): boolean => {
+      const hit = visit(x + o.x, y + o.y, nx + o.x, ny + o.y);
+      x = nx;
+      y = ny;
+      return hit;
+    };
+    for (let i = 1; i < end; i++) {
+      length += Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
+      if (length >= to) break;
+      if (length > from && next(p[i * 2], p[i * 2 + 1])) return true;
     }
+    const last = (end % n) * 2;
+    if (next(tail?.x ?? p[last], tail?.y ?? p[last + 1])) return true;
   }
   return false;
 }
