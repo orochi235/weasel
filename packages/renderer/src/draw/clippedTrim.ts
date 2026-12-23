@@ -29,7 +29,7 @@ import { flushForOwnDraw } from './clip';
 import type { DrawContext } from './drawContext';
 import { drawTriangles, type DrawOptions } from './drawTriangles';
 import { flattenToleranceOf } from './mesh';
-import { bindPathFillByKind } from './paintBind';
+import { bindPathFillByKind, drawnByKit } from './paintBind';
 import { clipTest, endParityMask, parityPaint, trimMark } from './stencil';
 import { atMeshOrigin, setColorMatrixUniforms, setProjAndModel, setSolidPaintUniforms } from './uniforms';
 import { releaseVertexColors, vertexColorBase, withVertexColors } from './vertexColors';
@@ -87,8 +87,10 @@ function drawRanges(ctx: DrawContext, prog: ShaderProgram, handle: GLMeshHandle,
 
 /**
  * Mark on stencil bit 0 what the clipped ribbon and its ends cover, then
- * paint the untrimmed ribbon and the ends where it is marked, clearing it as
- * they go, so a pixel covered twice paints once.
+ * paint the untrimmed ribbon and the ends where it is marked, so a pixel
+ * covered twice paints once. A kit program clears the mark as it paints; a
+ * registered kind's may discard or leave marked pixels alone, so the mark is
+ * cleared after it.
  */
 function markAndCover(
   ctx: DrawContext, prog: ShaderProgram, ribbon: ClipRibbon, handle: GLMeshHandle, window: ClipWindow,
@@ -122,10 +124,11 @@ function markAndCover(
     return;
   }
   // A registered paint kind's program may read attributes the trim's slot would answer.
-  const own = paint.kind === undefined || paint.kind === 'solid' || paint.kind === 'texture' || paint.kind.endsWith('-gradient');
-  const body = own ? handle : ctx.meshCache.uploadRecurring(coverMesh(ribbon));
+  const kit = drawnByKit(paint.kind);
+  const body = kit ? handle : ctx.meshCache.uploadRecurring(coverMesh(ribbon));
   drawTriangles(ctx, painted, body.geometry, body.indexCount, { stencil: cover });
   if (ends) drawTriangles(ctx, painted, ends.geometry, ends.indexCount, { stencil: cover });
+  if (!kit) endParityMask(ctx);
 }
 
 /** The ribbon's mesh as an object of its own, uploaded without the trim's attribute. */

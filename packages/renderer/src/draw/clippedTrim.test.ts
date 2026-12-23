@@ -1,0 +1,51 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { polylineFromPoints } from '@weasel-js/geom';
+import type { DrawCommand } from '../DrawCommand';
+import { dispatch } from '../draw';
+import { registerPaintDrawKind } from '../paintKinds';
+import { VERT_SRC } from '../shaders/pathFill';
+import { createRecorderCtx } from '../testing/recorderCtx';
+
+/** Longer than a batch run takes, so the stroke draws from its clipped ribbon. */
+const zigzag = polylineFromPoints(Array.from({ length: 1200 }, (_, k) => ({ x: k, y: (k % 2) * 3 })));
+
+const stroke = (fields: object): DrawCommand => ({
+  kind: 'path', path: zigzag, stroke: { width: 4, trim: { end: 0.5 }, ...fields },
+} as unknown as DrawCommand);
+
+type Calls = ReturnType<typeof createRecorderCtx>['calls'];
+
+/** The program and vertex attribute locations of each draw. */
+function draws(calls: Calls): { program: unknown; locations: number[]; at: number }[] {
+  let program: unknown = null;
+  let vao: unknown = null;
+  const enabled = new Map<unknown, number[]>();
+  const out: { program: unknown; locations: number[]; at: number }[] = [];
+  calls.forEach((c, at) => {
+    if (c.name === 'useProgram') program = c.args[0];
+    if (c.name === 'bindVertexArray') vao = c.args[0];
+    if (c.name === 'enableVertexAttribArray') enabled.set(vao, [...(enabled.get(vao) ?? []), c.args[0] as number]);
+    if (c.name === 'drawElements') out.push({ program, locations: enabled.get(vao) ?? [], at });
+  });
+  return out;
+}
+
+describe('a stroke drawn from its clipped ribbon', () => {
+  const dispose: (() => void)[] = [];
+  afterEach(() => { for (const d of dispose.splice(0)) d(); });
+
+  it("draws a registered kind from positions alone, whatever its name ends in, and clears the trim's mark after it", () => {
+    dispose.push(registerPaintDrawKind({
+      id: 'app-gradient',
+      programs: { 'app-gradient': { glsl: { vert: VERT_SRC, frag: '#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main() { discard; }' } } },
+      bind: () => ({ program: 'app-gradient' }),
+    } as Parameters<typeof registerPaintDrawKind>[0]));
+    const { ctx, calls, gl } = createRecorderCtx();
+    dispatch(ctx, stroke({ paint: { kind: 'app-gradient' } }));
+    const all = draws(calls);
+    const body = all.filter((d) => d.program === all[all.length - 1].program);
+    expect(body[0].locations).toEqual([0]);
+    const clear = calls.findIndex((c, i) => i > all[all.length - 1].at && c.name === 'clear' && c.args[0] === gl.STENCIL_BUFFER_BIT);
+    expect(clear).toBeGreaterThan(0);
+  });
+});
