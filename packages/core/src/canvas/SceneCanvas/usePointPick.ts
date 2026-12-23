@@ -32,6 +32,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
   getView: UseScenePickersArgs<TData, TLayer, TPose>['getView'];
   alphaOf: ((id: string) => number) | undefined;
   layerIsPainted: ((layer: string) => boolean) | undefined;
+  layerRanks: ViewPickGates['layerRanks'];
   isPointerInteractive: ((id: string) => boolean) | undefined;
   readIds: UseScenePickersArgs<TData, TLayer, TPose>['readIds'];
   lod: UseScenePickersArgs<TData, TLayer, TPose>['lod'];
@@ -39,7 +40,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
 }): (world: WorldPoint, view?: PickView | null) => string[] {
   const {
     scene, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
-    alphaOf, layerIsPainted, isPointerInteractive, readIds, lod, viewRegistry,
+    alphaOf, layerIsPainted, layerRanks, isPointerInteractive, readIds, lod, viewRegistry,
   } = args;
   // Default pickEvery: walk renderOrder() forward (back-to-front) and collect
   // every node whose pose contains the world point. Order matches the
@@ -52,8 +53,12 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
     return (world: WorldPoint, view?: PickView | null): string[] => {
       if (pickEveryProp) {
         const gate = view?.layerIsPainted ?? layerIsPainted;
-        const r = view?.viewId != null || gate
-          ? pickEveryProp(world, { ...(view?.viewId != null ? { viewId: view.viewId } : {}), ...(gate ? { layerIsPainted: gate } : {}) })
+        const ranks = view?.layerRanks ?? layerRanks;
+        const r = view?.viewId != null || gate || ranks
+          ? pickEveryProp(world, {
+            ...(view?.viewId != null ? { viewId: view.viewId } : {}),
+            ...(gate ? { layerIsPainted: gate } : {}), ...(ranks ? { layerRanks: ranks } : {}),
+          })
           : pickEveryProp(world);
         if (r == null) return [];
         const hits = Array.isArray(r) ? r : [r];
@@ -70,12 +75,13 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
           const screen = {
             x: (world.x - camera.x) * camera.scale.x, y: (world.y - camera.y) * camera.scale.y,
           };
-          const hits = pixelPickEvery(read, scenePickIds(scene), screen, pickTolerancePx, paintOrderOf(scene));
+          const hits = pixelPickEvery(read, scenePickIds(scene), screen, pickTolerancePx, paintOrderOf(scene, layerRanks?.() ?? null));
           if (hits) return reachableHits(scene, hits, { alphaOf, layerIsPainted });
         }
       }
       const viewAlpha = view?.alphaOf ?? alphaOf;
       const viewLayers = view?.layerIsPainted ?? layerIsPainted;
+      const viewRanks = view?.layerRanks ?? layerRanks;
       const camera = cameraOf(asked);
       // A view reads what it drew itself: this canvas's own, or one declared on it.
       const inner = view?.viewId != null && viewRegistry?.get(view.viewId) ? view.viewId : null;
@@ -86,6 +92,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
         index: { descriptor: d as PoseDescriptor<unknown> },
         ...(viewAlpha ? { alphaOf: viewAlpha } : {}),
         ...(viewLayers ? { layerIsPainted: viewLayers } : {}),
+        ...(viewRanks ? { layerRanks: viewRanks } : {}),
         ...(camera ? { camera } : {}),
         ...(rungs ? { lod: rungs } : {}),
       });
@@ -93,7 +100,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
       return pickWalk<TPose>(src, pointQuery(world.x, world.y, asked?.scale ?? { x: 1, y: 1 }));
     };
   }, [scene, pickEveryProp, shapePicking, pickTolerancePx, getView,
-      alphaOf, layerIsPainted, d, readIds, lod, viewRegistry]);
+      alphaOf, layerIsPainted, layerRanks, d, readIds, lod, viewRegistry]);
   const wiredHitBody = useMemo(() => {
     if (!isPointerInteractive) return walk;
     return (world: WorldPoint, view?: PickView | null): string[] =>
@@ -124,19 +131,23 @@ function askedOwnView(
 ): boolean {
   if (!view) return true;
   if (view.viewId != null && registry?.get(view.viewId)) return false;
-  if (view.alphaOf || view.layerIsPainted) return false;
+  if (view.alphaOf || view.layerIsPainted || view.layerRanks) return false;
   return view.scale.x === own.scale.x && view.scale.y === own.scale.y
     && (view.x === undefined || view.x === own.x) && (view.y === undefined || view.y === own.y);
 }
 
+/** Each node's place in a render order, cached until a structural edit. */
 const ORDER = createPart((nodes: readonly { id: string }[]) => {
   const index = new Map<string, number>();
   for (let i = 0; i < nodes.length; i++) index.set(nodes[i].id, i);
   return index;
 });
 
-/** Each node's place in `scene`'s paint order, cached until a structural edit. */
-function paintOrderOf(scene: { renderOrderNodes(): readonly { id: string }[] }): (id: string) => number {
+/** Each node's place in `scene`'s paint order, its layer's place in the view first where the view moves them. */
+function paintOrderOf<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, ranks: ReadonlyMap<string, number> | null,
+): (id: string) => number {
   const at = ORDER(scene.renderOrderNodes());
-  return (id) => at.get(id) ?? -1;
+  if (ranks === null) return (id) => at.get(id) ?? -1;
+  return (id) => (ranks.get(scene.get(asNodeId(id))?.layer ?? '') ?? -1) * at.size + (at.get(id) ?? -1);
 }

@@ -77,11 +77,12 @@ export interface CreateViewResolverOptions {
   /** A client point in the canvas's own CSS pixels, from its top-left, or null where it maps none. */
   toLocal: (clientX: number, clientY: number) => { x: number; y: number } | null;
   /**
-   * Whether something painted over every view claims a canvas-local point —
+   * Whether something painted over the view there claims a canvas-local point —
    * chrome on the surface's own frame. Such a point resolves to the root even
-   * inside a view's rect. Asked only where a view would otherwise win.
+   * inside a view's rect. Asked only where a view would otherwise win, and
+   * handed that `view`.
    */
-  occluded?: (x: number, y: number) => boolean;
+  occluded?: (x: number, y: number, view: ResolvableView) => boolean;
 }
 
 /** Build a `ViewResolver` over `opts.views`, falling back to `opts.root`. */
@@ -106,9 +107,8 @@ export function createViewResolver(opts: CreateViewResolverOptions): ViewResolve
   function hit({ x, y }: Local): ResolvableView | undefined {
     const list = views();
     for (let i = list.length - 1; i >= 0; i--) {
-      if (viewContains(list[i]!, x, y)) {
-        return occluded?.(x, y) ? undefined : list[i];
-      }
+      const v = list[i]!;
+      if (viewContains(v, x, y)) return occluded?.(x, y, v) ? undefined : v;
     }
     return undefined;
   }

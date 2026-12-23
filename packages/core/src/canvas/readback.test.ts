@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createCanvasReader, readGl, regionAround } from './readback';
+import { createCanvasReader, readGl, regionAround, regionOnCanvas } from './readback';
 
 const core = vi.hoisted(() => ({
   backend: 'webgl2' as 'webgl2' | 'webgpu' | undefined,
@@ -22,26 +22,54 @@ vi.mock('./readCanvasPixels', () => ({
 describe('regionAround', () => {
   it('centers the region on the pointer, in device pixels', () => {
     // device center = (200, 100); region 40x20 → (180, 90)
-    expect(regionAround({ x: 0, y: 0, width: 800, height: 600 }, { x: 100, y: 50 }, 2, 40, 20))
+    expect(regionAround({ x: 0, y: 0, width: 800, height: 600 }, { x: 100, y: 50 }, { x: 2, y: 2 }, 40, 20))
       .toEqual({ x: 180, y: 90, width: 40, height: 20 });
   });
 
   it('clamps the region to the drawing buffer', () => {
-    expect(regionAround({ x: 0, y: 0, width: 800, height: 600 }, { x: 0, y: 0 }, 1, 40, 20))
+    expect(regionAround({ x: 0, y: 0, width: 800, height: 600 }, { x: 0, y: 0 }, { x: 1, y: 1 }, 40, 20))
       .toMatchObject({ x: 0, y: 0 });
   });
 
   it('offsets the region by the target rect and clamps inside it', () => {
     const pane = { x: 420, y: 20, width: 380, height: 360 };
     // center (520, 70) → (500, 60)
-    expect(regionAround(pane, { x: 100, y: 50 }, 1, 40, 20)).toMatchObject({ x: 500, y: 60 });
+    expect(regionAround(pane, { x: 100, y: 50 }, { x: 1, y: 1 }, 40, 20)).toMatchObject({ x: 500, y: 60 });
     // pinned to the pane's far corner
-    expect(regionAround(pane, { x: 370, y: 355 }, 1, 40, 20)).toMatchObject({ x: 760, y: 360 });
+    expect(regionAround(pane, { x: 370, y: 355 }, { x: 1, y: 1 }, 40, 20)).toMatchObject({ x: 760, y: 360 });
   });
 
   it('cuts a region larger than the target down to it', () => {
     const tile = { x: 100, y: 0, width: 20, height: 600 };
-    expect(regionAround(tile, { x: 10, y: 50 }, 1, 32, 32)).toEqual({ x: 100, y: 34, width: 20, height: 32 });
+    expect(regionAround(tile, { x: 10, y: 50 }, { x: 1, y: 1 }, 32, 32)).toEqual({ x: 100, y: 34, width: 20, height: 32 });
+  });
+});
+
+describe('regionOnCanvas', () => {
+  const canvasOf = (css: [number, number], buffer: [number, number]) => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = buffer;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: css[0], height: css[1] }) as DOMRect;
+    return canvas;
+  };
+
+  it("measures each axis by the buffer's own density along it", () => {
+    const canvas = canvasOf([300, 200], [600, 300]);
+    const asked: number[] = [];
+    const size = (n: number) => (d: number) => { asked.push(d); return n; };
+    expect(regionOnCanvas(canvas, undefined, { x: 100, y: 150 }, size(10), size(10))).toEqual({ x: 195, y: 220, width: 10, height: 10 });
+    expect(asked).toEqual([2, 1.5]);
+    expect(regionOnCanvas(canvas, { x: 0, y: 100, width: 300, height: 20 }, { x: 0, y: 0 }, size(1000), size(1000)))
+      .toEqual({ x: 0, y: 150, width: 600, height: 30 });
+  });
+
+  it('ends a panel where its neighbor starts, and never past the buffer', () => {
+    const canvas = canvasOf([100, 100], [150, 150]);
+    const all = () => 1000;
+    const of = (x: number, width: number) => regionOnCanvas(canvas, { x, y: 0, width, height: 100 }, { x: 0, y: 0 }, all, all);
+    expect(of(1, 99)).toMatchObject({ x: 2, width: 148 });
+    expect(of(0, 1)).toMatchObject({ x: 0, width: 2 });
+    expect(of(100, 20)).toBeNull();
   });
 });
 

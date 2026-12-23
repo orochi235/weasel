@@ -87,7 +87,7 @@ uses.
 ### Options
 
 The picking options (`pickEvery`, `pickBest`, `leafPicking`, `pickTolerance`, `poseDescriptor`, `alphaOf`,
-`layerIsPainted`, `getView`) are in [§5.16](../05-input/16-picking.md#custom-picking). The rest:
+`layerIsPainted`, `layerRanks`, `getView`) are in [§5.16](../05-input/16-picking.md#custom-picking). The rest:
 
 | `UseSelectToolOptions` field | Default | Meaning |
 |---|---|---|

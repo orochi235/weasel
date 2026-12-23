@@ -6,6 +6,7 @@
 import { proposedTree, type ProposedTree } from 'core/scene/proposedNodes';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { HierarchicalAdapter, SubtreeCullFor } from './buildSceneTree';
+import { crossesPlanes, layerPlanes } from './reach/planeCrossings';
 
 /** What a walk over a scene takes proposed nodes through. */
 export interface ProposedWalk<TNode, TPose> {
@@ -15,6 +16,8 @@ export interface ProposedWalk<TNode, TPose> {
   keeping(prune: SubtreeCullFor | undefined): SubtreeCullFor | undefined;
   /** A walk of the proposed nodes and the containers they are in alone. */
   readonly only: SubtreeCullFor;
+  /** Whether a proposed node on `layer` is clipped or copied by a container on another parallax plane. */
+  crossesPlanes(layer: string): boolean;
   /** Whether `id` is a proposed node the walk draws. */
   has(id: string): boolean;
 }
@@ -25,10 +28,22 @@ export function proposedWalkOf<TData, TLayer extends string, TPose>(
 ): ProposedWalk<Node<TData, TLayer, TPose>, TPose> | null {
   const proposed = scene.overrides.proposed();
   const tree = proposed.length === 0 ? null : proposedTree(scene, proposed);
-  return tree === null ? null : walkOver(tree);
+  return tree === null ? null : { ...walkOver(tree), crossesPlanes: (layer) => proposesCrossing(scene, tree, layer) };
 }
 
-function walkOver<TNode extends { pose: TPose }, TPose>(tree: ProposedTree<TNode>): ProposedWalk<TNode, TPose> {
+function proposesCrossing<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, tree: ProposedTree<Node<TData, TLayer, TPose>>, layer: string,
+): boolean {
+  const planes = layerPlanes(scene.layers);
+  if (planes === null) return false;
+  const nodeAt = (id: string) => (tree.get(id) ?? scene.get(id as NodeId)) as Node<unknown, string, unknown> | undefined;
+  for (const node of tree.nodes()) {
+    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt)) return true;
+  }
+  return false;
+}
+
+function walkOver<TNode extends { pose: TPose }, TPose>(tree: ProposedTree<TNode>): Omit<ProposedWalk<TNode, TPose>, 'crossesPlanes'> {
   return {
     over: (a, toPose) => ({
       getLayers: () => a.getLayers(),

@@ -37,7 +37,8 @@ export async function sceneToLbx<TData, TLayer extends string, TPose>(
   args: SceneToLbxArgs<TData, TLayer, TPose>,
 ): Promise<LbxResult> {
   const { length, tape, origin = { x: 0, y: 0 }, autoLength, cuts, rasterDpi, ...render } = args;
-  const plan = { ...render, sourceRect: { x: origin.x, y: origin.y, width: length, height: tape.widthPt }, scale: { x: 1, y: 1 } };
+  // Whole points, so the plan clips nothing to a fractional edge: a clipped object is written as an image.
+  const plan = { ...render, sourceRect: { x: origin.x, y: origin.y, width: Math.ceil(length), height: Math.ceil(tape.widthPt) }, scale: { x: 1, y: 1 } };
   await warmRender({ render: plan });
   const { commands, view, screen } = planPixelRender(plan);
   const session = createRasterSession();
@@ -46,7 +47,7 @@ export async function sceneToLbx<TData, TLayer extends string, TPose>(
   try {
     return await writeLbx(
       { length, tape, commands, view: viewToMat3(view), autoLength, cuts },
-      { rasterize: commandRasterizer(session, { screen: render.screen ?? screen, flattenTolerancePx: render.flattenTolerancePx }), rasterDpi },
+      { rasterize: commandRasterizer(session, { screen, flattenTolerancePx: render.flattenTolerancePx }), rasterDpi },
     );
   } finally {
     release();

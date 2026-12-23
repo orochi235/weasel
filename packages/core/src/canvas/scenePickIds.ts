@@ -27,6 +27,8 @@ interface OwnPickIds extends ScenePickIds {
 export function createScenePickIds(live: (id: string) => boolean, max = MAX_PICK_ID): OwnPickIds {
   const byNode = new Map<string, number>();
   const byPick: string[] = [''];
+  /** Every number below this one has been given. */
+  let fresh = 1;
   let free: number[] = [];
   let next = 0;
   const reclaim = (): void => {
@@ -53,9 +55,10 @@ export function createScenePickIds(live: (id: string) => boolean, max = MAX_PICK
     pickIdOf(id) {
       let n = byNode.get(id);
       if (n !== undefined) return n;
-      if (byPick.length <= max) {
-        n = byPick.length;
-        byPick.push(id);
+      while (fresh <= max && byPick[fresh] !== undefined) fresh++;
+      if (fresh <= max) {
+        n = fresh++;
+        byPick[n] = id;
       } else {
         // A freed number a live node adopted since is not free.
         const taken = (k: number): boolean => { const held = byPick[k]; return !!held && live(held); };

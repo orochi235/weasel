@@ -32,7 +32,9 @@ export const AS_AUTHORED: readonly number[] = [];
  *
  * A copy is the clipped content transformed, so the query is carried into the
  * copy's source frame before the copying container's own clip is asked, and
- * every clip below it is asked in that frame too.
+ * every clip below it is asked in that frame too. A query with an extent asks
+ * its clips about the node as well, so it asks them all in the innermost
+ * frame, where the node is as authored.
  *
  * `parentsOf` is called only when the answer needs it — always when
  * `copying` says some container in the walk draws copies, otherwise only
@@ -65,20 +67,21 @@ export function reaches<TPose>(
     return clips === null || clips.length < 2 || q.clipAdmits(look.common(clips), node, pose, derived, shapes) ? AS_AUTHORED : null;
   }
 
-  // `clips` are the clips met so far, in the frame `query` asks in.
+  // `clips` are the clips a query with an extent has met so far, in the frame `query` asks in.
   const outermostFirst = [...parents].reverse();
   if (standIn) outermostFirst.push(node);
   const passes: number[] = outermostFirst.map(() => 0);
   const from = (i: number, query: PickQuery<TPose>, clips: readonly Path[]): boolean => {
     if (i === outermostFirst.length) {
       return query.hits(node, pose, derived, inherited, shapes)
+        && clips.every((clip) => query.clipAdmits(clip, node, pose, derived, shapes))
         && (clips.length < 2 || query.clipAdmits(look.common(clips), node, pose, derived, shapes));
     }
     const ancestor = outermostFirst[i]!;
     // A node's own clip is its children's, not its paint's.
     const clip = ancestor === node ? null : clipIn(look, ancestor, node);
     const keep = query.intersectClips === true;
-    const admits = (asked: PickQuery<TPose>): boolean => clip === null || asked.clipAdmits(clip, node, pose, derived, shapes);
+    const admits = (asked: PickQuery<TPose>): boolean => clip === null || keep || asked.clipAdmits(clip, node, pose, derived, shapes);
     const met = keep && clip !== null ? [...clips, clip] : clips;
     const copies = look.copiesOf(ancestor);
     for (let k = copies.length - 1; k >= 0; k--) {

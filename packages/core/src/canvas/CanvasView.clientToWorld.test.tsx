@@ -25,7 +25,7 @@ function Surface({ onReady }: { onReady: (r: ViewRegistry) => void }) {
       layers: () => [],
       requestRedraw: () => {},
       hitTestExtras: () => null,
-      claimsAbove: () => false,
+      claimsAbove: () => false, painted: (layers) => layers,
       clientToWorld: (x, y) => [(x - LEFT) / 2, (y - TOP) / 2],
       chromeState: () => ({
         selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,

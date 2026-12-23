@@ -21,6 +21,9 @@ function harness() {
     const { result } = renderHook(() => useViewNesting(registry, live));
     regs.set(id, {
       id,
+      layer: { resolvable: (outer: View, dims: { width: number; height: number }) => ({
+        id, view: VIEW, rect: result.current.rectAt(outer, dims), clip: result.current.frameIn(outer, dims)?.clip,
+      }) },
       drawnLayers: () => result.current.drawnLayers(),
       layerIsPainted: (l: string) => result.current.layerIsPainted(l),
     } as unknown as ViewRegistration);
@@ -46,6 +49,14 @@ describe('useViewNesting', () => {
     expect(v.current.drawnLayers().map((l) => l.id)).toEqual(['scene:a']);
     expect(v.current.layerIsPainted('a')).toBe(true);
     expect(v.current.layerIsPainted('b')).toBe(false);
+  });
+
+  it('cuts a view to every view around it, not to the outermost alone', () => {
+    const { mount } = harness();
+    mount('outer', { bounds: { x: 0, y: 0, width: 100, height: 100 } });
+    mount('middle', { parent: 'outer', bounds: { x: 10, y: 10, width: 30, height: 200 } });
+    const v = mount('v', { parent: 'middle', bounds: { x: 0, y: 0, width: 90, height: 90 } });
+    expect(v.current.frameIn(VIEW, { width: 400, height: 400 })?.clip).toEqual({ x: 10, y: 10, width: 30, height: 90 });
   });
 
   it('derives a camera against the same empty frame its rect collapses to while its parent is missing', () => {

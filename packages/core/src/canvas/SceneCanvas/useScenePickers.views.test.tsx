@@ -19,12 +19,12 @@ const wrapper = ({ children }: { children: ReactNode }) => <ViewRegistryProvider
 function declare(registry: ViewRegistry, layerIsPainted: (layer: string) => boolean, gate?: object) {
   act(() => {
     registry.attachSurface({
-      view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false,
+      view: () => SURFACE, dims: () => DIMS, clientToWorld: (x: number, y: number) => [x, y], claimsAbove: () => false, painted: (l: unknown) => l,
     } as never);
     registry.register({
       id: 'inset', order: 0, interactive: true, paint: true, held: 'camera',
       layer: { resolvable: () => ({ id: 'inset', view: INSET, rect: { x: 0, y: 0, width: 100, height: 100 } }) },
-      layerIsPainted,
+      layerIsPainted, layerRanks: () => null,
       ...gate,
     } as never);
   });

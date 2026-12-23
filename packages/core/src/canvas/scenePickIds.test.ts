@@ -121,12 +121,12 @@ describe('buildSceneTree with a scene adapter', () => {
 });
 
 describe('adoptScenePickIds', () => {
-  it('names nodes by the numbers given, and mints past them', () => {
+  it('names nodes by the numbers given, and mints the ones between that were not', () => {
     const copy = {};
     adoptScenePickIds(copy, [['b', 2], ['a', 5]]);
     const ids = scenePickIds(copy);
     expect([ids.pickIdOf('a'), ids.pickIdOf('b')]).toEqual([5, 2]);
     expect([ids.idOfPickId(5), ids.idOfPickId(2), ids.idOfPickId(1)]).toEqual(['a', 'b', null]);
-    expect(ids.pickIdOf('c')).toBe(6);
+    expect(['c', 'd', 'e', 'f'].map(ids.pickIdOf)).toEqual([1, 3, 4, 6]);
   });
 });

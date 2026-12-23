@@ -98,6 +98,9 @@ describe('a pose override path', () => {
     scene.overrides.set(id, { pose: BENT_POSE, path: BENT });
     const src = scenePickSource(scene);
     expect(src.derivedPathOf?.(scene.get(id) as never)).toBe(BENT);
+    // A caller's own pose lookup says where nodes are, not what they show.
+    const posed = scenePickSource(scene, { getPose: () => BENT_POSE });
+    expect(posed.derivedPathOf?.(scene.get(id) as never)).toBe(BENT);
     const hit = (x: number, y: number) => pickWalk<RectPose>(src, {
       hits: (n, p) => shapeCoversPoint(n as never, p, x, y, { derivedPath: src.derivedPathOf?.(n) }),
       clipAdmits: () => true,

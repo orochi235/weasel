@@ -111,13 +111,15 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   getLayout?(containerId: string): import('../../layout/types').LayoutStrategy<TPose> | null;
 }
 
-/** What any pick consults of the view it is asked for: its camera and which layers it paints. Point picks take it too. */
+/** What any pick consults of the view it is asked for: its camera, and which layers it paints and in what order. Point picks take it too. */
 export interface PickingView {
   /** The camera the region was drawn under. With it, a node on a parallax
    *  layer is tested where that camera's plane paints it. */
   get?(): View;
   /** Whether that view paints a layer at all. */
   layerIsPainted?(layer: string): boolean;
+  /** Where that view paints each layer, higher being nearer the top, or null for the document's order. */
+  layerRanks?(): ReadonlyMap<string, number> | null;
   /** Which view asks: a `<CanvasView>`'s id, or `null` for the surface's own
    *  camera. A host whose camera is not a 2D `View` reads its own by it. */
   viewId?: string | null;

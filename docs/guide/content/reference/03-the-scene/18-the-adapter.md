@@ -93,7 +93,7 @@ A `ClipboardSnapshot` is `{ items: unknown[] }`; the kit never looks inside. `Pa
 
 The outline is the drawn silhouette, rotation included. `view` is a `PickingView`: `get()` answers the camera
 the region was drawn under, so a node on a parallax layer is tested where that camera paints it;
-`layerIsPainted(layer)` says whether that view paints a layer at all; and `viewId` names the asking view, or
+`layerIsPainted(layer)` says whether that view paints a layer at all; `layerRanks()` says where in its order it paints each; and `viewId` names the asking view, or
 `null` for the surface's own camera.
 
 The select tool's marquee does not read these methods. The area select action reads the `areaSelect` dep,

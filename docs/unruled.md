@@ -7139,3 +7139,26 @@ Calls the lanes made without a ruling:
   is drawn in. `LensSourceRequest` and `LensSlotProps` gain a required `slotScale` for it, a breaking change; a
   `LensCapture` that leaves out the new `drawn` is taken as drawn at `factor`, as forge's captures are
   (`labkit.loupe.lite~b1` D26).
+
+## Audit scour fix 1227 (2026-12-23): canvas picking and raster sessions
+
+- 2026-12-23 (the fixer's call): a raster session owns the canvas its `createCanvas` returns and loses that canvas's
+  context on dispose; a caller keeping a context passes `gl`. Leaving a factory's context to garbage collection was the
+  alternative, and could evict a canvas on screen (`core.canvas.viewHooks~b1` D63).
+- 2026-12-23 (the fixer's call): where two pixels within the tolerance of a pixel pick show two nodes in opposite orders,
+  the pixel nearer the point decides, and one read of the point's own pixel comes first. Nodes no pixel shows over each
+  other rank by the view's layer order, then the document's (`core.canvas.viewHooks~b1` D64, D66).
+- 2026-12-23 (the fixer's call): a caller's `geometry.pickEvery` is handed the view's layer order as `layerRanks`, and its
+  answer is not re-sorted by it, since the order it returns is its own (`core.canvas.viewHooks~b1` D70).
+- 2026-12-23 (the fixer's call): `regionOnCanvas` answers `null` for a region that covers none of the canvas's buffer,
+  where it used to answer one pixel at the nearest edge, or past it (`core.canvas.viewHooks~b2` D68).
+- 2026-12-23 (the fixer's call): a raster session's own canvas shrinks to the render at hand when its longest sides so far
+  do not fit the context together, and only then. Failing the render, as a fresh session would not, was the
+  alternative (`core.canvas.viewHooks~b2` D87).
+- 2026-12-23 (the fixer's call): a tiled layer is baked again whole when its `drawOne` changes, so an inline `drawOne`
+  bakes it on every render, and an edit under a custom `drawOne` with no `paintBounds` stales every tile. Keeping the
+  tiles showed the old painter's ink, and default bounds missed what a custom painter drew outside them
+  (`core.canvas.viewHooks~b2` D69, D77).
+- 2026-12-23 (the fixer's call): a registered layer that `layerOrder` puts under a view no longer takes the view's
+  presses. A view nested in one the canvas hides is still painted, and so still takes input
+  (`core.canvas.viewHooks~b2` D52).

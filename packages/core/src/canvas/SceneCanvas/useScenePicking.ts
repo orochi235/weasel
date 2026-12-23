@@ -96,7 +96,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     return rungsNow(scene, {
       view: viewRef.current, dpr: resolveDpr(worker.dpr),
       drew: canvasApiRef.current?.worker?.lodSkips?.() ?? null,
-      ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate } : {}),
+      ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate.layerIsPainted } : {}),
     });
   }, [workerLodRef, canvasApiRef, lodState, scene, viewRef, viewLayerGate, surfaceViewRegistry]);
   const lodFor = useCallback((view?: PickingView) => {
@@ -119,7 +119,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     // composed function is just the override lookup, and the source resolves
     // that once per walk instead of once per candidate.
     ...(alphaFor ? { alphaOf: composedAlphaFor } : {}),
-    ...(viewLayerGate ? { layerIsPainted: viewLayerGate } : {}),
+    ...viewLayerGate,
     isPointerInteractive: reachable,
     readIds,
     lod: lodNow,

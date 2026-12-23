@@ -8,9 +8,6 @@ import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
-import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
-import { withoutInheritedFrame } from './derivedPath';
-import { composedReads } from './adapterWorldPose';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
@@ -21,10 +18,9 @@ import { prefersReducedMotion } from '@weasel-js/react';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
-import { pixelScaleCtx } from './pixelScale';
 import { sceneLayerKey } from './sceneLayerPaint';
 import { sceneLayerDeps } from './sceneLayerStamps';
-import { wrapNodeOutput } from './wrapNodeOutput';
+import { sceneSlotWalk, type SceneSlotWalk } from './sceneSlotWalk';
 import { createLodWalk, type LadderNode, type LodOptions } from './lod/lodWalk';
 import type { LodState } from './lod/lodState';
 import type { TileDamage, TileOptions } from 'core/layers/tiles';
@@ -102,7 +98,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   /** Scene layers kept as tile pyramids, by id: see `TileOptions`. A tiled layer is baked into
    *  tiles at power-of-two scales and drawn from them, its tiles staled by the boxes each edit moves.
    *  A parallax layer's are kept in its plane's world, which its view of the camera slides. A layer holding a
-   *  node clipped or copied by a container on another plane draws live: its picture moves with the camera. */
+   *  node clipped or copied by a container on another plane, a node a gesture would add included, draws live:
+   *  its picture moves with the camera. */
   tiles?: Readonly<Record<string, TileOptions>>;
   /**
    * Keep each scene layer's commands while nothing it paints from changed, so a layer that holds
@@ -112,8 +109,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    * Only for a slot whose paint reads nothing but the scene: `drawOne`, the painters it reaches,
    * `alphaFor` and `postProcess` must answer from their arguments and the nodes alone, since a
    * layer is drawn again only when a node on it changes, a container's children change, the zoom
-   * or density moves, or a gesture's ghosting does. A node under a live animated paint override
-   * draws its layer every frame. Ignored for a tiled layer, which its damage keeps, and for the
+   * or density moves, or a gesture's ghosting does, and, in a scene with a parallax layer, when the
+   * view pans. A node under a live animated paint override draws its layer every frame. Ignored for a tiled layer, which its damage keeps, and for the
    * single `scene` layer of a slot with `objects` or an adapter without layers.
    */
   cache?: boolean;
@@ -140,48 +137,6 @@ export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends Sce
 }
 
 /**
- * `cfg`'s `drawOne` and clip lookup, resolving derived paths off the adapter
- * when nothing scene-aware filled `derivedPathOf` in.
- */
-function withAdapterDerivedPaths<TNode extends { id: string }, TPose>(
-  cfg: SceneSlotConfig<TNode, TPose>,
-  adapter: HierarchicalAdapter<TNode, TPose> | undefined,
-  toPose: (obj: TNode) => TPose,
-): Pick<SceneSlotConfig<TNode, TPose>, 'drawOne' | 'derivedPathOf'> {
-  const drawOne = cfg.drawOne;
-  if (cfg.derivedPathOf !== undefined || !drawOne || !adapter) return cfg;
-  // An adapter that composes but cannot say where a node is drawn gets the walk's fold.
-  const answersWorld = typeof (adapter as Partial<DerivingAdapter<TPose>>).getWorldPose === 'function';
-  const asIs = cfg.toPose === undefined && (adapter.composePose === undefined || answersWorld);
-  const pathOf = adapterDerivedPathOf<TPose>(asIs ? adapter : toPoseReads(adapter, toPose));
-  // The pose wrap turns a node by its containers as well as itself, as the scene-wired slot undoes.
-  const paintedPathOf = adapter.composePose === undefined
-    ? (obj: TNode) => pathOf(obj.id)
-    : (obj: TNode, pose: TPose) => {
-        const path = pathOf(obj.id);
-        return path === null ? null : withoutInheritedFrame(path, pose, toPose(obj));
-      };
-  return {
-    derivedPathOf: (obj) => pathOf(obj.id),
-    drawOne: (obj, pose, view, ctx) => ((obj as { dependsOn?: unknown }).dependsOn === undefined
-      ? drawOne(obj, pose, view, ctx)
-      : drawOne(obj, pose, view, { ...ctx, derivedPath: paintedPathOf(obj, pose) })),
-  };
-}
-
-/** What deriving reads of `adapter` when `toPose` says where each node is: the local pose, which a
- *  composing adapter folds up the parent chain as the walk does, so a dependency is read where it is drawn. */
-function toPoseReads<TNode extends { id: string }, TPose>(
-  adapter: HierarchicalAdapter<TNode, TPose>,
-  toPose: (obj: TNode) => TPose,
-): DerivingAdapter<TPose> {
-  return composedReads(adapter, (id) => {
-    const obj = adapter.getNode(id);
-    return obj ? toPose(obj) : adapter.getPose(id);
-  });
-}
-
-/**
  * Build the scene layer, which draws committed poses. `hideIds()` skips the committed paint
  * of ids the active tool is currently ghosting so the source doesn't show through. With a
  * debug sink on its draw envelope, it records each node's bounds and origin there.
@@ -195,11 +150,9 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
    *  scene layer (the rest are walked for ancestor clips). Omit for the single
    *  bundled `scene` layer. */
   slot?: { id: string; forLayer: string },
+  walk: SceneSlotWalk<TNode, TPose> = sceneSlotWalk(cfg, adapter),
 ): RenderLayer<unknown> {
-  const toPose =
-    cfg.toPose ??
-    ((obj: TNode) => (adapter ? adapter.getPose(obj.id) : (obj as unknown as TPose)));
-  const { drawOne, derivedPathOf } = withAdapterDerivedPaths(cfg, adapter, toPose);
+  const { toPose, derivedPathOf, adapter: walked } = walk;
   const postProcess = cfg.postProcess;
   const drawnAt = cfg.drawnPose ?? ((_obj: TNode, pose: TPose) => pose);
   // A tile bake is culled to its tile whatever the slot says: a tile shows a small part of the scene.
@@ -215,7 +168,6 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const prunedIn = (dims: LayerDims) => paintBoundsIn(dims) && cfg.subtreeCull
     ? cfg.subtreeCull({ x: 0, y: 0, width: dims.width, height: dims.height }, dims.bake ? { coarser: true } : undefined)
     : undefined;
-  const ctxIn = paintCtxFor(cfg.shapes);
   const lodFor = (data: unknown, dims: LayerDims) => {
     // A tile bake is no frame of this view's: it picks rungs afresh and records none.
     const state = dims.bake ? undefined : lodStateOf(cfg.lodState, data);
@@ -228,20 +180,19 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   const paintOne = (
     obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null, data: unknown,
   ): DrawCommand[] => {
-    const ctx = ctxIn(v, dims.dpr, rung);
     const viewKey = rung === undefined || dims.bake ? undefined : lodStateOf(cfg.lodState, data);
-    const cmds = drawOne(obj, pose, v, viewKey ? { ...ctx, viewKey } : ctx);
+    const cmds = walk.paint(obj, pose, v, { dpr: dims.dpr, rung, viewKey });
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
-    return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
+    return cmds;
   };
-  const walked = adapter && cfg.toPose ? withPoses(adapter, toPose) : adapter;
   const stampOf = cfg.stampOf;
+  const readsPlace = () => postProcess !== undefined || walked!.getLayers().some((l) => l.parallax !== undefined);
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
     // A node between two rungs needs the next frame, which nothing else asks for.
     ...(cfg.lodState?.subscribe ? { subscribe: cfg.lodState.subscribe } : {}),
-    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined, cfg.lodState) } : {}),
+    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, readsPlace, cfg.lodState) } : {}),
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
@@ -285,47 +236,12 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   };
 }
 
-/** `a` with `getPose` answering `toPose`, every other call forwarded to `a` itself, so a class
- *  adapter's methods keep their own receiver. */
-function withPoses<TNode extends { id: string }, TPose>(
-  a: HierarchicalAdapter<TNode, TPose>,
-  toPose: (obj: TNode) => TPose,
-): HierarchicalAdapter<TNode, TPose> {
-  return {
-    getLayers: () => a.getLayers(),
-    getNode: (id) => a.getNode(id),
-    getChildren: (id) => a.getChildren(id),
-    getPose: (id) => {
-      const obj = a.getNode(id);
-      return obj ? toPose(obj) : a.getPose(id);
-    },
-    ...(a.composePose ? { composePose: a.composePose.bind(a) } : {}),
-    ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
-    ...(a.pickIdOf ? { pickIdOf: a.pickIdOf.bind(a) } : {}),
-  };
-}
-
 /** Record a painted node's box, and its origin: the pose's corner, else the box's. */
 function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | null): void {
   if (b) sink.recordBounds(id, { x: b.x, y: b.y, width: b.width, height: b.height });
   const ox = (pose as { x?: number } | null | undefined)?.x ?? (b ? b.x : 0);
   const oy = (pose as { y?: number } | null | undefined)?.y ?? (b ? b.y : 0);
   sink.recordOrigin(id, { x: ox, y: oy });
-}
-
-/** The paint ctx for a view at a density: its pixel scale, the slot's painters, and the node's rung. */
-export function paintCtxFor(shapes: NodeShapes | undefined): (v: View, dpr: number, rung: string | undefined) => NodePaintCtx {
-  let base: NodePaintCtx | undefined;
-  let withShapes: NodePaintCtx = {};
-  return (v, dpr, rung) => {
-    let ctx = pixelScaleCtx(v, dpr);
-    if (shapes) {
-      // Shared across a frame's nodes, as `pixelScaleCtx`'s own is.
-      if (ctx !== base) { base = ctx; withShapes = { ...ctx, shapes }; }
-      ctx = withShapes;
-    }
-    return rung === undefined ? ctx : { ...ctx, rung };
-  };
 }
 
 /**
@@ -345,8 +261,9 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
   if (!sceneLayerIds || sceneLayerIds.length === 0) {
     return [{ key: 'scene', layer: buildSceneLayer(cfg, adapter, boundsOfFn, hideIds) }];
   }
+  const walk = sceneSlotWalk(cfg, adapter);
   return sceneLayerIds.map((id) => {
-    const layer = buildSceneLayer(cfg, adapter, boundsOfFn, hideIds, { id: sceneLayerKey(id), forLayer: id });
+    const layer = buildSceneLayer(cfg, adapter, boundsOfFn, hideIds, { id: sceneLayerKey(id), forLayer: id }, walk);
     const opts = getOwn(cfg.tiles, id);
     if (opts) {
       const source = cfg.tileSourceFor?.(id);
@@ -356,12 +273,13 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
         ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
-        ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, adapter!, id, hideIds(), view, dims)) } : {}),
+        ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, walk, id, hideIds(), view, dims)) } : {}),
         plane: opts.plane ?? ((view) => {
           const camera = cfg.cameraFor ? cfg.cameraFor(view) : view;
           const shown = adapter!.getLayers();
           if (camera === null || !shown.some((l) => l.parallax)) return view;
-          return source?.crossesPlanes?.() ? null : viewOfPlane(view, camera, shown.find((l) => l.id === id)?.parallax);
+          if (source?.crossesPlanes?.() || cfg.proposed?.()?.crossesPlanes(id)) return null;
+          return viewOfPlane(view, camera, shown.find((l) => l.id === id)?.parallax);
         }),
       };
     }

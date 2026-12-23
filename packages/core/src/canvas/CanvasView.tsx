@@ -129,7 +129,7 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   const {
-    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, selectionNow,
+    frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerGate, selectionNow,
   } = useViewNesting(registry, live);
 
   /** The rect for the surface's current frame — what a client point and a
@@ -148,7 +148,7 @@ export function CanvasView(props: CanvasViewProps): null {
   useEffect(() => clearSubscribers, [clearSubscribers]);
   useImperativeHandle(cameraRef, () => ({ getView: camera, setView, subscribeView }), [camera, setView, subscribeView]);
 
-  const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerIsPainted, depRegistryRef);
+  const ownDeps = useViewOwnDeps(camera, setViewFromInput, rectNow, layerGate, depRegistryRef);
 
   const { dispatcher, own, ruleInputs } = useViewDispatcher(selectionNow, camera);
   const inputsRef = useLatest(inputs);
@@ -173,7 +173,7 @@ export function CanvasView(props: CanvasViewProps): null {
   const { toWorld: clientToWorldHere, toLocal: clientToLocalHere, toCanvas } = useViewClientMaps(registry, rectNow, camera);
 
   const { affordanceAt, classifyTarget } = useViewPicking({
-    id, registry, inputs, camera, rectNow, drawnLayers, layerIsPainted, selectionNow, helpersRef, depRegistryRef,
+    id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
   });
 
   const dispatchDeps = useViewDispatchDeps({
@@ -193,7 +193,7 @@ export function CanvasView(props: CanvasViewProps): null {
     layer: viewLayer({
       id, label, parent, background, registry, drawnLayers, layerVisibility: () => live.current.layerVisibility, cameraAt, rectAt, frameIn, helpersRef,
     }),
-    layerIsPainted,
+    ...layerGate,
     drawnLayers,
     worldToCanvas: toCanvas,
     target: {
@@ -210,7 +210,7 @@ export function CanvasView(props: CanvasViewProps): null {
     },
   }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers,
-       layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
+       layerGate, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, dispatchDeps]);
 
   useEffect(() => {
     if (!registry) return;

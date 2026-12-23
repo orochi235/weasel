@@ -3,12 +3,12 @@
  * `bounds` and derived camera are measured against, and the layers it may
  * paint. Without a `parent` the frame is the surface's.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useMemo } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
-import { createSceneLayerGate, viewPaintedLayers } from './sceneLayerPaint';
+import { createSceneLayerGate, sceneLayerRanks, viewPaintedLayers } from './sceneLayerPaint';
 import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 
 export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
@@ -16,6 +16,16 @@ export const NO_RECT: ViewRect = { x: 0, y: 0, width: 0, height: 0 };
 /** What a view's `bounds` and `view` are measured against: the surface, or
  *  the view it is nested in. `origin` and `clip` are in canvas CSS px. */
 export interface OuterFrame { view: View; dims: Dims; origin: { x: number; y: number }; clip?: ViewRect }
+
+/** Where `a` and `b` overlap, empty where they do not. */
+function overlapOf(a: ViewRect, b: ViewRect): ViewRect {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  return {
+    x, y,
+    width: Math.max(0, Math.min(a.x + a.width, b.x + b.width) - x),
+    height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y),
+  };
+}
 
 /** The props the nesting reads, as of the last committed render. */
 export type ViewNestingInputs = Pick<CanvasViewProps, 'parent' | 'follows' | 'bounds' | 'layers' | 'layerVisibility' | 'layerOrder'> & {
@@ -41,7 +51,7 @@ export function useViewNesting(
     try {
       const r = reg.layer.resolvable(outer, dims);
       return {
-        view: r.view, dims: r.rect, origin: { x: r.rect.x, y: r.rect.y }, clip: r.clip ?? r.rect,
+        view: r.view, dims: r.rect, origin: { x: r.rect.x, y: r.rect.y }, clip: r.clip ? overlapOf(r.rect, r.clip) : r.rect,
       };
     } finally {
       measuring.current = false;
@@ -120,7 +130,13 @@ export function useViewNesting(
     return ofParent((reg) => reg.layerIsPainted(layerId))?.value ?? false;
   }, [registry, sceneLayerGate, live, ofParent, ofFollowed]);
 
+  /** The order those picks rank scene layers in: this view's own. */
+  const layerRanks = useCallback(
+    () => sceneLayerRanks(registry?.surface()?.layers() ?? [], drawnLayers()), [registry, drawnLayers]);
+
+  const layerGate = useMemo(() => ({ layerIsPainted, layerRanks }), [layerIsPainted, layerRanks]);
+
   /** The selection this view acts on: its surface's. */
   const selectionNow = useCallback(() => live.current.shared, [live]);
-  return { frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, selectionNow };
+  return { frameIn, rectAt, derivedAt, drawnLayers, layerIsPainted, layerGate, selectionNow };
 }

@@ -69,6 +69,26 @@ describe('raster session in a real browser', () => {
   });
 });
 
+describe('a window reaching past its frame', () => {
+  const fill = (color: string): DrawCommand[] => [{
+    kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 40, height: 20 }, fill: { paint: { kind: 'solid', color } },
+  } as DrawCommand];
+
+  it('is transparent out there, whatever the session drew before', () => {
+    const session = createRasterSession();
+    try {
+      session.renderCommands(fill('#0000ff'), { width: 40, height: 20 });
+      const img = session.renderCommands(fill('#ff0000'), { width: 40, height: 20 }, {
+        window: { x: 20, y: 0, dims: { width: 40, height: 20, dpr: 1 } },
+      });
+      expect(pixel(img, 10, 10)).toEqual([255, 0, 0, 255]);
+      expect(pixel(img, 30, 10)).toEqual([0, 0, 0, 0]);
+    } finally {
+      session.dispose();
+    }
+  });
+});
+
 describe('one-shot renders in a loop', () => {
   // Chromium keeps 16 live contexts per page and loses the oldest for a 17th.
   // Fourteen idle ones stand in for a longer loop, which compiles every
