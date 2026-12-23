@@ -88,6 +88,14 @@ export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
 export type ProgramSourceRegistry = ExtensionRegistry<ProgramSource>;
 
 const registry = createExtensionRegistry<ProgramSource>({ kind: 'shader program', same: sameProgramSource });
+const registerSource = registry.register;
+registry.register = (id, source, options) => {
+  const { glsl, wgsl } = source;
+  const snapshot = glsl
+    ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
+    : { wgsl: Object.freeze({ ...source.wgsl! }) };
+  return registerSource(id, Object.freeze(snapshot), options);
+};
 
 /** Every registered program's source, keyed by program id. `register` on it returns the release
  *  `registerProgram` does not. */
