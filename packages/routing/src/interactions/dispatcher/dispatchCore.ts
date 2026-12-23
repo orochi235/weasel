@@ -199,10 +199,13 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
   // one across events would dispatch through last render's lookups.
   let routedId: string | null = null;
   let over = false;
-  // The resolver each pressed pointer was pinned by, which routes and unpins it even after the host replaces it.
-  const pinnedBy = new Map<number, ViewIdResolver>();
-  const resolverFor = (pointerId: number | null): ViewIdResolver | undefined =>
-    (pointerId !== null ? pinnedBy.get(pointerId) : undefined) ?? src.views()?.resolver;
+  // What routes each pressed pointer until its release, whatever the host does to its views meanwhile: the resolver it
+  // was pinned by, or `null` for the root, where it went down with no views.
+  const pinnedBy = new Map<number, ViewIdResolver | null>();
+  const resolverFor = (pointerId: number | null): ViewIdResolver | null => {
+    const pin = pointerId !== null ? pinnedBy.get(pointerId) : undefined;
+    return pin !== undefined ? pin : src.views()?.resolver ?? null;
+  };
 
   const targetOf = (id: string | null): DispatcherViewTarget => {
     if (id === null) return src.root();
@@ -237,9 +240,8 @@ export function createDispatchCore(src: DispatchCoreSources): PointerDispatchCor
       routedId = resolverFor(pointerId)?.at(pointerId, clientX, clientY).id ?? null;
     },
     routeDown: (pointerId, clientX, clientY) => {
-      const resolver = src.views()?.resolver;
-      if (resolver) pinnedBy.set(pointerId, resolver);
-      else pinnedBy.delete(pointerId);
+      const resolver = src.views()?.resolver ?? null;
+      pinnedBy.set(pointerId, resolver);
       routedId = resolver?.begin(pointerId, clientX, clientY).id ?? null;
     },
     routeToHeld: () => {
