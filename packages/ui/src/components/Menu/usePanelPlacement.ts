@@ -4,7 +4,7 @@ import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type Menu
 import type { OpenMenu } from '@weasel-js/routing';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, rectInLocalUnits } from '../../overlays/blockFrame';
-import { byIdNear, viewOf } from './menuDom';
+import { byIdNear, rectBetweenViews, viewOf } from './menuDom';
 
 export function usePanelPlacement(
   panels: RefObject<Map<number, HTMLElement>>,
@@ -19,7 +19,9 @@ export function usePanelPlacement(
     if (!first) return;
     const view = viewOf(first);
     const bounds = { x: 0, y: 0, width: view.innerWidth, height: view.innerHeight };
-    const under = open.trigger?.isConnected ? rectOf(open.trigger.getBoundingClientRect()) : open.under;
+    const trigger = open.trigger;
+    const anchor = trigger?.isConnected ? trigger.getBoundingClientRect() : open.under;
+    const under = anchor && trigger ? rectBetweenViews(anchor, viewOf(trigger), view) : anchor;
     for (let level = 0; level < stack.length; level++) {
       const el = panels.current.get(level);
       if (!el) break;

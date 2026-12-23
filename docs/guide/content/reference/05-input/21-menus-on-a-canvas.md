@@ -270,7 +270,7 @@ renderer remounts for a new menu and hands new entries to the same one on a redr
 | Name | Signature | Rule |
 |---|---|---|
 | `ContextMenuHost` | A component with no props. | Draws the menu the host in scope has open, in a portal (the overlay portal host, else `document.body`). Mount one per app. |
-| `useContextMenu(menu, opts?)` | `(string, { params? }) => (e: MouseEvent) => void` | An `onContextMenu` handler for a DOM element: opens the def with id `menu` at the pointer, with `params` passed to every item. Memoize `params`: the handler changes identity with it. |
+| `useContextMenu(menu, opts?)` | `(string, { params? }) => { ref, onContextMenu }` | Attach `ref` to the trigger or an ancestor in its window and use the returned handler on the trigger. The handler opens the def with id `menu` at the pointer, with `params` passed to every item. Memoize `params`: the handler changes identity with it. |
 
 - **Remounts per menu.** The panels are keyed by `seq`; a redraw of the same menu hands the controller its new
   entries, so the highlight and any field being typed in carry over.

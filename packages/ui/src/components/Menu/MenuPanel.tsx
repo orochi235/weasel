@@ -9,7 +9,7 @@ import { menuFieldId } from './MenuValue';
 import { editsColor } from './MenuColorValue';
 import { revealInBox } from '../../revealInBox';
 import { MENU_FIELD } from './menuParts';
-import { byIdNear, navigateMenuLink } from './menuDom';
+import { byIdNear, menuTriggerName } from './menuDom';
 import s from './Menu.module.css';
 
 /** One level of the open menu, positioned in the viewport. */
@@ -60,7 +60,7 @@ export function MenuPanel(props: {
   useLayoutEffect(() => {
     const row = highlight == null ? null : byIdNear(ref.current, `${idBase}-${level}-${highlight}`);
     if (row && ref.current) revealInBox(row, ref.current);
-  }, [highlight, idBase, level]);
+  }, [entries, highlight, idBase, level]);
 
   const { labelledBy, label, labelElement } = props;
   useLayoutEffect(() => {
@@ -68,7 +68,7 @@ export function MenuPanel(props: {
     if (!panel) return;
     if (labelElement && labelElement.getRootNode() !== panel.getRootNode()) {
       panel.removeAttribute('aria-labelledby');
-      const name = labelElement.getAttribute('aria-label') || labelElement.textContent?.trim();
+      const name = menuTriggerName(labelElement);
       if (name) panel.setAttribute('aria-label', name);
       else panel.removeAttribute('aria-label');
     } else {
@@ -79,7 +79,11 @@ export function MenuPanel(props: {
     }
   });
 
-  const onKeyDown = (e: KeyboardEvent) => panelKey(e, c, () => ref.current?.focus(), props.dir);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => panelKey(e, c, props.dir, (target) => {
+    const row = target.closest('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]');
+    const index = entries.findIndex((_, i) => row?.id === `${idBase}-${level}-${i}`);
+    if (index >= 0) c.hover(level, index);
+  });
 
   return (
     <div
@@ -114,16 +118,7 @@ export function MenuPanel(props: {
           picking={picking === entry.key}
           onPicked={() => setPicking(null)}
           onLeave={props.close}
-          onRelease={(modified, pointerId) => {
-            if (props.releasePointer.current !== pointerId) return;
-            if (modified && entry.kind === 'item' && entry.href !== undefined) {
-              if (ref.current) navigateMenuLink(ref.current, entry.href, true);
-              props.close();
-            } else {
-              c.press(level, i);
-              activate(i);
-            }
-          }}
+          releasePointer={props.releasePointer}
         />
       ))}
       <RowTip
@@ -135,16 +130,17 @@ export function MenuPanel(props: {
 }
 
 /** A key pressed in a panel. Every key stops here, so Shift+F10 or the ContextMenu key inside a menu never
- *  reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead. `refocus` gives the panel focus. */
-function panelKey(e: KeyboardEvent, c: MenuController, refocus: () => void, dir: 'ltr' | 'rtl' | undefined): void {
+ *  reaches the canvas; a key held with Ctrl, Meta or Alt is a command, not typeahead. */
+function panelKey(e: KeyboardEvent<HTMLDivElement>, c: MenuController, dir: 'ltr' | 'rtl' | undefined, highlightRow: (el: Element) => void): void {
   e.stopPropagation();
   // A key typed into a row's field is the field's; Enter, Escape, and Tab, which end the edit, give focus back. Enter
   // or Tab in a picker a row portals out of the panel stays there: Enter may be opening the system's color dialog.
-  if (e.target !== e.currentTarget) {
-    const own = e.currentTarget.contains(e.target as Node);
+  const target = e.target as Element;
+  const own = e.currentTarget.contains(target);
+  if (!own || target.closest?.(MENU_FIELD)) {
     const ends = e.key === 'Escape' || (own && (e.key === 'Enter' || e.key === 'Tab'));
     if (!ends || imeKey(e.nativeEvent)) return;
-    refocus();
+    e.currentTarget.focus();
     // Tab ends the edit and then does what it does on the panel: closes the menu.
     if (e.key === 'Tab') {
       e.preventDefault();
@@ -156,5 +152,9 @@ function panelKey(e: KeyboardEvent, c: MenuController, refocus: () => void, dir:
   if (imeKey(e.nativeEvent)) return;
   // AltGr, which types letters on many layouts, reports itself as Ctrl and Alt on Windows.
   if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
+  if (target !== e.currentTarget) {
+    highlightRow(target);
+    e.currentTarget.focus();
+  }
   if (c.key(e.key, dir ?? inlineDirection(e.currentTarget))) e.preventDefault();
 }

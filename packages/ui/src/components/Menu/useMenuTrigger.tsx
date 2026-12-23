@@ -4,10 +4,11 @@ import { useLatest } from '@weasel-js/react';
 import { pressedElementOf } from '@weasel-js/gestures';
 import type { OpenMenu } from '@weasel-js/routing';
 import type { MenuEntry, MenuSide } from '@weasel-js/menu';
-import { OpenPanels } from './ContextMenuHost';
+import { OpenPanels, type MenuOwnership } from './ContextMenuHost';
+import { focusBeside } from '../../createDomFocusScope';
 import { menuUnder, type ButtonMenu } from './menuUnder';
 import { useMenuPortal } from './useMenuPortal';
-import { canReturnMenuFocus, isNode, useViewEvent } from './menuDom';
+import { restoreMenuFocus, isNode, useViewEvent } from './menuDom';
 
 /** What {@link useMenuTrigger} hands back. */
 export interface MenuTrigger {
@@ -34,10 +35,12 @@ export interface MenuTrigger {
 
 /** The opening logic of a button that opens a DOM menu: placement under the button, a press on the open button
  *  closing it for good, and focus coming back to the button when it closes. While `held`, as when the button is
- *  disabled, an open menu closes and none opens. */
+ *  disabled, an open menu closes and none opens. A natively disabled button passes focus to the next tab stop
+ *  in its root, or the previous one if there is no next stop. */
 export function useMenuTrigger(portalContainer?: Element | null, held = false, entries?: readonly MenuEntry[]): MenuTrigger {
   const [open, setOpen] = useState<ButtonMenu | null>(null);
-  if (open !== null && !held && entries !== undefined && entries !== open.entries) setOpen({ ...open, entries });
+  const shouldClose = held || entries?.length === 0;
+  if (open !== null && !shouldClose && entries !== undefined && entries !== open.entries) setOpen({ ...open, entries });
   // Opened silently: it takes focus only once the reader moves focus into it.
   const [quiet, setQuiet] = useState(false);
   const quietNow = useRef(false);
@@ -47,18 +50,21 @@ export function useMenuTrigger(portalContainer?: Element | null, held = false, e
   // The press on the open button that closed the menu: the click it leads to must not reopen it.
   const closedByPress = useRef(false);
   const { anchor, target } = useMenuPortal(portalContainer);
-  const ownershipRef = useRef<(target: Element | null) => boolean>(() => false);
+  const ownershipRef = useRef<MenuOwnership>(() => null);
 
   const close = useCallback(() => {
     setOpen(null);
-    const doc = target?.ownerDocument ?? button.current?.ownerDocument;
-    if (doc && canReturnMenuFocus(doc, ownershipRef.current, quietNow.current)) button.current?.focus();
-  }, [target]);
+    const el = button.current;
+    if (!el) return;
+    const disabled = el.matches(':disabled');
+    const from = ownershipRef.current(quietNow.current || disabled);
+    if (from) restoreMenuFocus(el, from, disabled ? () => focusBeside(el) : undefined);
+  }, []);
 
   useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- return focus before unmounting the open panels
-    if (held && open !== null) close();
-  }, [held, open, close]);
+    if (shouldClose && open !== null) close();
+  }, [shouldClose, open, close]);
 
   const heldNow = useLatest(held);
   const show = useCallback((entries: ReadonlyArray<MenuEntry>, source: OpenMenu['source'], silent = false, side?: MenuSide): boolean => {

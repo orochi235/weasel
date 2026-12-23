@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { focusedElementOf } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import { rootOf } from '../../focusNear';
 
@@ -17,21 +16,66 @@ export function byIdNear(el: Node | null | undefined, id: string): HTMLElement |
   return (el ? rootOf(el) : document).getElementById(id);
 }
 
+export function menuTriggerName(el: Element): string {
+  const labelFrom = (label: Element) => label.getAttribute('aria-label')?.trim() || label.textContent?.trim() || '';
+  const ids = el.getAttribute('aria-labelledby')?.trim().split(/\s+/) ?? [];
+  const labels = ids.map((id) => byIdNear(el, id)).filter((label) => label !== null);
+  const referenced = labels.map(labelFrom).filter(Boolean).join(' ');
+  const associated = [...((el as HTMLButtonElement).labels ?? [])].map(labelFrom).filter(Boolean).join(' ');
+  return referenced || el.getAttribute('aria-label')?.trim() || associated || el.textContent?.trim() || '';
+}
+
 /** The window `el` is drawn in. */
 export function viewOf(el: Node | null | undefined): Window {
   return el?.ownerDocument?.defaultView ?? window;
 }
 
-export function canReturnMenuFocus(doc: Document, owns: (target: Element | null) => boolean, quiet = false): boolean {
-  const focused = focusedElementOf(doc.activeElement);
-  return owns(focused) || (!quiet && (focused === null || focused === doc.body));
+function viewportOrigin(view: Window): { root: Window; x: number; y: number } {
+  let root = view;
+  let x = 0;
+  let y = 0;
+  for (let frame = root.frameElement; frame; frame = root.frameElement) {
+    const rect = frame.getBoundingClientRect();
+    x += rect.left + frame.clientLeft;
+    y += rect.top + frame.clientTop;
+    root = viewOf(frame);
+  }
+  return { root, x, y };
 }
 
-export function navigateMenuLink(el: Node, href: string, newTab = false): void {
+function viewportScreenOrigin(view: Window): { x: number; y: number } {
+  const firefox = view as Window & { mozInnerScreenX?: number; mozInnerScreenY?: number };
+  const side = (view.outerWidth - view.innerWidth) / 2;
+  return {
+    x: firefox.mozInnerScreenX ?? view.screenX + side,
+    y: firefox.mozInnerScreenY ?? view.screenY + view.outerHeight - view.innerHeight - side,
+  };
+}
+
+/** Map between untransformed frame viewports. Separate windows use their screen origins, estimated where the
+ *  browser omits its chrome insets, so placement can clamp to the visible edge nearest the trigger. */
+export function rectBetweenViews(
+  { x, y, width, height }: { x: number; y: number; width: number; height: number }, from: Window, to: Window,
+): { x: number; y: number; width: number; height: number } {
+  if (from === to) return { x, y, width, height };
+  const source = viewportOrigin(from);
+  const target = viewportOrigin(to);
+  const a = source.root === target.root ? { x: 0, y: 0 } : viewportScreenOrigin(source.root);
+  const b = source.root === target.root ? a : viewportScreenOrigin(target.root);
+  return { x: x + source.x - target.x + a.x - b.x, y: y + source.y - target.y + a.y - b.y, width, height };
+}
+
+export function restoreMenuFocus(el: HTMLElement, from: Window, focus = () => el.focus()): void {
   const view = viewOf(el);
-  const url = new URL(href, el.ownerDocument?.baseURI ?? view.document.baseURI);
-  if (newTab) view.open(url.href, '_blank', 'noopener');
-  else view.location.assign(url.href);
+  if (view !== from && !el.ownerDocument.hasFocus()) view.focus();
+  focus();
+}
+
+export function navigateMenuLink(el: Node, href: string): void {
+  const view = viewOf(el);
+  const url = URL.parse(href, el.ownerDocument?.baseURI ?? view.document.baseURI);
+  if (!url) return;
+  view.location.assign(url.href);
 }
 
 /** Listen for `type` on the window the node `nodeOf` names is drawn in, read once mounted, while `enabled`. */

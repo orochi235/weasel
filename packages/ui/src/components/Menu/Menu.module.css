@@ -1,5 +1,5 @@
 /* Every length here is one `menuPanelMetrics` in @weasel-js/ui-logic reads, which sizes the HUD menu too:
-   change one and change it there. */
+   change one and change it there. The HUD measures number suffixes inside its value cells. */
 .panel {
   composes: surface from '../Popover/Popover.module.css';
   position: fixed;
@@ -13,6 +13,11 @@
   color: var(--wzl-fg);
   line-height: var(--wzl-leading-snug);
   user-select: none;
+}
+
+/* Reserve room for attached glyphs outside the shared trailing column. */
+.panel:has(.unitAttached) {
+  padding-inline-end: calc(var(--wzl-space-2) + 1em);
 }
 
 /* The label's and the trailing part's tracks grow together from nothing to their contents, so where both do not fit

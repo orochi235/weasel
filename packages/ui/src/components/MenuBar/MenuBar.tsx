@@ -51,7 +51,7 @@ export interface MenuBarProps {
 type MenuTitle = Extract<Title, { kind: 'menu' }>;
 /** The bar's open title. `menu` is null for a title the pointer passed onto with no rows to show, which keeps the bar
  *  tracking the pointer with nothing drawn. */
-interface Opened { key: string; menu: ButtonMenu | null; release: number | null }
+interface Opened { key: string; menu: ButtonMenu | null }
 export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
 
 /**
@@ -74,6 +74,8 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const [opened, setOpened] = useState<Opened | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const seq = useRef(0);
+  const armed = useRef<number | null>(null);
+  const disarm = useCallback((id: number) => { if (armed.current === id) armed.current = null; }, []);
   const openedNow = useLatest(opened);
   const focus = useMenuBarFocus(bar, panels);
   const idBase = useId();
@@ -88,19 +90,21 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     // The tabbable title is the one that last had focus; a menu the pointer opens does not move it.
     if (source !== 'pointer') setActive(key);
     const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange: write, over: over ?? schema });
+    armed.current = entries.length === 0 ? null : release;
     if (entries.length === 0) {
-      setOpened(source === 'pointer' && opened !== null ? { key, menu: null, release: null } : null);
+      setOpened(source === 'pointer' && opened !== null ? { key, menu: null } : null);
       // A menu unmounting with focus in it would drop focus out of the bar.
       if (source === 'keyboard' || opened !== null) el.focus();
       return;
     }
     focus.opening();
-    setOpened({ key, menu: menuUnder(el, entries, source, ++seq.current), release });
+    setOpened({ key, menu: menuUnder(el, entries, source, ++seq.current) });
   };
   const showNow = useLatest(show);
 
   const close = useCallback(() => {
     const key = openedNow.current?.key;
+    armed.current = null;
     setOpened(null);
     focus.closed(key === undefined ? undefined : buttons.current.get(key));
   }, [openedNow, focus]);
@@ -120,21 +124,6 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   );
 
   const handle = useMemo(() => barHandle(bar, (key) => showNow.current(key, 'keyboard')), [showNow]);
-
-  const onTitleKey = (e: KeyboardEvent<HTMLButtonElement>, key: string) => {
-    const to = rovingTarget(menus.findIndex((m) => m.key === key), e.key, menus.map((m) => !disabled.has(m.key)), 'horizontal', inlineDirection(e.currentTarget));
-    if (to !== null) {
-      const next = menus[to]!.key;
-      setActive(next);
-      buttons.current.get(next)?.focus();
-    } else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-      show(key, 'keyboard');
-    } else if (e.key === 'Escape') {
-      if (opened) close();
-      else focus.leave(e.currentTarget);
-    } else return;
-    e.preventDefault();
-  };
 
   const activeKey = menus.some((m) => m.key === active) ? active : menus[0]?.key;
   return (
@@ -158,10 +147,10 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
               onFocus={() => setActive(t.key)}
               onPress={(pointerId) => { if (opened?.key === t.key || (opened && disabled.has(t.key))) close(); else show(t.key, 'pointer', pointerId); }}
               onEnter={(pointerId) => {
-                if (opened && opened.key !== t.key) show(t.key, 'pointer', pointerId === opened.release ? pointerId : null);
+                if (opened && opened.key !== t.key) show(t.key, 'pointer', pointerId === armed.current ? pointerId : null);
               }}
               onActivate={() => { if (opened?.key !== t.key) show(t.key, 'keyboard'); }}
-              onKey={(e) => onTitleKey(e, t.key)}
+              onKey={(e) => titleKey(e, t.key, { menus, disabled, buttons, setActive, show, opened, close, leave: focus.leave })}
             />
           ))}
         </div>
@@ -179,7 +168,8 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
             labelledBy={titleId(opened.key)}
             inside={inside}
             onEdge={(dir) => { const to = neighborIn(menus, disabled, opened.key, dir); if (to !== opened.key) show(to, 'keyboard'); }}
-            releasePointer={opened.release}
+            releasePointer={armed}
+            onDisarm={disarm}
           />
         </div>,
         target,
@@ -187,6 +177,29 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
       </DockBarContext.Provider>
     </MenuBarHandleContext.Provider>
   );
+}
+
+function titleKey(e: KeyboardEvent<HTMLButtonElement>, key: string, {
+  menus, disabled, buttons, setActive, show, opened, close, leave,
+}: {
+  menus: readonly MenuTitle[]; disabled: ReadonlySet<string>;
+  buttons: { readonly current: ReadonlyMap<string, HTMLButtonElement> };
+  setActive(key: string): void; show(key: string, source: 'keyboard'): void;
+  opened: Opened | null; close(): void; leave(from: HTMLElement): void;
+}): void {
+  const index = menus.findIndex((m) => m.key === key);
+  const to = rovingTarget(index, e.key, menus.map((m) => !disabled.has(m.key)), 'horizontal', inlineDirection(e.currentTarget));
+  if (to !== null) {
+    const next = menus[to]!.key;
+    setActive(next);
+    buttons.current.get(next)?.focus();
+  } else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+    show(key, 'keyboard');
+  } else if (e.key === 'Escape') {
+    if (opened) close();
+    else leave(e.currentTarget);
+  } else return;
+  e.preventDefault();
 }
 
 /** Ends the bar's pointer tracking on a press or wheel off its titles, the window's blur, or a resize. */

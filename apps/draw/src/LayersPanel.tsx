@@ -109,7 +109,7 @@ export function LayersContent(props: LayersContentProps): ReactElement {
     }
   };
   const selectedIds = docSelected ? [backgroundId] : base.selectedIds;
-  const openRowMenu = useContextMenu('draw.layerRow');
+  const { ref, onContextMenu: openRowMenu } = useContextMenu('draw.layerRow');
   const items = [...base.items, backgroundRow];
   const onRowContextMenu = (id: string, e: MouseEvent): void => {
     if (isFixedRow(items, id)) return;
@@ -120,14 +120,16 @@ export function LayersContent(props: LayersContentProps): ReactElement {
   return (
     <>
       <Checkbox isSelected={showAnnotations} onChange={setShowAnnotations}>Show annotations</Checkbox>
-      <LayerList
-        {...base}
-        items={items}
-        selectedIds={selectedIds}
-        onSelectionChange={onSelect}
-        onRowContextMenu={onRowContextMenu}
-        empty="No nodes"
-      />
+      <div ref={ref} style={{ display: 'contents' }}>
+        <LayerList
+          {...base}
+          items={items}
+          selectedIds={selectedIds}
+          onSelectionChange={onSelect}
+          onRowContextMenu={onRowContextMenu}
+          empty="No nodes"
+        />
+      </div>
     </>
   );
 }

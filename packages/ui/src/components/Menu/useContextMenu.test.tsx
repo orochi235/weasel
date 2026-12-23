@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+
 import { afterEach, expect, it } from 'vitest';
 import { pref } from '@weasel-js/prefs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -19,8 +21,8 @@ function Row({ menu }: { menu: string }) {
   useAction(del);
   useAction(paste);
   useMenus(MENUS);
-  const onContextMenu = useContextMenu(menu, { params: PARAMS });
-  return <div onContextMenu={onContextMenu}>row</div>;
+  const { ref, onContextMenu } = useContextMenu(menu, { params: PARAMS });
+  return <div ref={ref} onContextMenu={onContextMenu}>row</div>;
 }
 
 const mount = (menu: string) => render(<ActionsProvider><Row menu={menu} /><ContextMenuHost /></ActionsProvider>);
@@ -77,9 +79,9 @@ function Nested() {
   useAction(del);
   useAction(paste);
   useMenus(MENUS);
-  const onList = useContextMenu('list');
-  const onRow = useContextMenu('row');
-  return <div onContextMenu={onList}><div onContextMenu={onRow}>row</div>list</div>;
+  const list = useContextMenu('list');
+  const row = useContextMenu('row');
+  return <div {...list}><div {...row}>row</div>list</div>;
 }
 
 it('keeps the menu a nested element opened, rather than an ancestor using the hook replacing it', () => {
@@ -87,4 +89,21 @@ it('keeps the menu a nested element opened, rather than an ancestor using the ho
   fireEvent.contextMenu(screen.getByText('row'), { clientX: 20, clientY: 30 });
   expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeTruthy();
   expect(screen.queryByRole('menuitem', { name: 'Paste' })).toBeNull();
+});
+
+it('recognizes a keyboard context menu from an iframe trigger with the host in the parent', () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  try {
+    const body = frame.contentDocument!.body;
+    render(<ActionsProvider>{createPortal(<Row menu="row" />, body)}<ContextMenuHost /></ActionsProvider>);
+    const row = body.firstElementChild!;
+    fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+    fireEvent.contextMenu(row);
+    expect(screen.getByRole('menu').getAttribute('aria-activedescendant'))
+      .toBe(screen.getByRole('menuitem', { name: 'Delete' }).id);
+  } finally {
+    cleanup();
+    frame.remove();
+  }
 });
