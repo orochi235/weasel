@@ -45,11 +45,32 @@ export type ActionDisabledReason =
  *  symbolic {@link ActionDisabledReason}s, or a sentence to show as it is. */
 export type ActionUnavailable = ActionDisabledReason | (string & {});
 
+/** What a parametric action or a settings action puts in a bar, menu or palette in place of its one entry: `variants` or
+ *  `settings`, never both. `V` is a variant and `S` the settings form. */
+export type ActionForm<V = ActionVariant, S = ActionSettings> = {
+  /** The distinct things a parametric action does, one per set of params —
+   *  `flip` flips horizontally or vertically, `reorder.forward` moves one step
+   *  or all the way. A bar, menu or palette shows one entry per variant and
+   *  triggers the action with that variant's `params`. Omitted = the action
+   *  is one entry. See `actionItems`. */
+  variants?: readonly V[];
+  settings?: undefined;
+} | {
+  variants?: undefined;
+  /** A form of the settings the action changes on the selection. A surface
+   *  draws the action as that form instead of a bare trigger, and each change
+   *  triggers it with the params `settings.params` makes. */
+  settings?: S;
+};
+
 /**
  * What a palette, menu or toolbar renders for an action. No part of this is
  * read during dispatch.
  */
-export interface ActionPresentation {
+export type ActionPresentation = ActionLabeling & ActionForm;
+
+/** The words, icon and grouping of an {@link ActionPresentation}, and its params form. */
+export interface ActionLabeling {
   label: string;
   /** What the action does, in a sentence: a toolbar's tooltip, a menu row's or a palette row's hint. */
   description?: string;
@@ -71,17 +92,6 @@ export interface ActionPresentation {
   /** Display text for the keyboard shortcut, shown in place of the keys the
    *  action's bindings name (`actionItemShortcuts`). */
   shortcut?: string;
-  /** The distinct things a parametric action does, one per set of params —
-   *  `flip` flips horizontally or vertically, `reorder.forward` moves one step
-   *  or all the way. A bar, menu or palette shows one entry per variant and
-   *  triggers the action with that variant's `params`. Omitted = the action
-   *  is one entry. See `actionItems`. */
-  variants?: readonly ActionVariant[];
-  /** A form of the settings the action changes on the selection. A surface
-   *  draws the action as that form instead of a bare trigger, and each change
-   *  triggers it with the params `settings.params` makes. Not combined with
-   *  `variants`. */
-  settings?: ActionSettings;
   /** The params the invoker reads, as a form: one leaf per param, keyed by its name, with its label, range,
    *  step, and default. A run that commits one history entry is kept as the tree's last operation, which a panel
    *  draws as this form so the params can be changed after the fact: any immediate run, and a gesture whose
@@ -269,7 +279,7 @@ export interface ActionDispatch extends BindingSource {
 /**
  * Single registered action.
  */
-export interface Action extends ActionDispatch, ActionPresentation {}
+export type Action = ActionDispatch & ActionPresentation;
 
 /**
  * The whole of an actions registry the dispatcher reads. It walks the list

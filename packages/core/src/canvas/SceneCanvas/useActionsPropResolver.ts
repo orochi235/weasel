@@ -158,6 +158,13 @@ function isStale(reg: ActionsRegistry, prop: ActionsProp, applied: Applied): boo
   return false;
 }
 
+/** `base` with what `over` gives laid over it. Giving `variants` takes the place of `base`'s `settings`, and `settings`
+ *  that of its `variants`, since an action has only one of the two. */
+function overAction(base: Action, over: Partial<Action>): Action {
+  const other = over.variants ? { settings: undefined } : over.settings ? { variants: undefined } : {};
+  return { ...base, ...over, ...other } as Action;
+}
+
 function applyActionsProp(
   reg: ActionsRegistry, prop: ActionsProp, defaults: readonly string[], warnedIds: Set<string>,
 ): Applied {
@@ -185,7 +192,7 @@ function applyActionsProp(
       );
     }
     // The slot supplies the id, so a descriptor is complete without one.
-    const isFull = (e: Partial<Action>): e is Omit<Action, 'id'> & { id?: string } =>
+    const isFull = (e: Partial<Action>): e is Partial<Action> & Pick<Action, 'label' | 'invoker'> =>
       typeof e.label === 'string' && !!e.invoker;
     const listed = reg.list().find((a) => a.id === slotId);
     const existing = listed && registeredFor(reg, slotId, listed);
@@ -203,7 +210,7 @@ function applyActionsProp(
 
     const { id: _drop, ...rest } = entry;
     void _drop;
-    const merged: Action = { ...existing, ...rest };
+    const merged = overAction(existing, rest);
     builtOn.set(merged, existing);
     if (heldAt(reg, slotId, existing)) bases.set(slotId, existing);
     // No explicit restore: `register` stacks, so popping `merged` uncovers

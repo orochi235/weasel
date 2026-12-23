@@ -6,7 +6,7 @@
 
 // --- Commands ----------------------------------------------------------------
 export { useCommand } from '@weasel-js/routing/react';
-export type { CommandOptions, CommandSettings } from '@weasel-js/routing/react';
+export type { CommandBaseOptions, CommandOptions, CommandSettings } from '@weasel-js/routing/react';
 
 // --- Context menu --------------------------------------------------------------
 export { contextMenuAction, openContextMenu } from '../interactions/actions/defaults/contextMenu';
@@ -24,7 +24,7 @@ export type { MenuDef, MenuHit, MenuHost, MenuOpenRequest, MenuSources, MenuCust
 export { resolveSchemaMenu } from '@weasel-js/routing';
 export type { ActionEntry, ActionsProp, ActionsRegistry, UiOngoingControl } from '@weasel-js/routing';
 export { actionCursor } from '@weasel-js/routing';
-export type { Action, ActionDispatch, ActionPresentation, ActionSettings, ActionSettingsState } from '@weasel-js/routing';
+export type { Action, ActionDispatch, ActionForm, ActionLabeling, ActionPresentation, ActionSettings, ActionSettingsState } from '@weasel-js/routing';
 export { actionSettingsParams, readActionSettings } from '@weasel-js/routing';
 export type { LastOperation, LastOperationStore, SelectionSnapshotDep } from '@weasel-js/routing';
 export { lastOperationOf, useLastOperation, useLastOperationStore } from '@weasel-js/routing/react';
@@ -47,7 +47,7 @@ export type {
 } from '../interactions/actions/actionParamSchema';
 export { bindAction, defineAction, dynamicActionId, bindingOptionsOf } from '@weasel-js/routing';
 export type {
-  ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
+  ActionMembersOf, ActionOf, ActionParamsOf, ActionSettingsOf, ActionVariantOf, BindingOf, DynamicActionId, EveryActionParams, InvokeParams,
   KnownActionId, NoParams,
 } from '@weasel-js/routing';
 export { eligibleNow, checkActive, checkEnabled, createActionDeps } from '@weasel-js/routing';

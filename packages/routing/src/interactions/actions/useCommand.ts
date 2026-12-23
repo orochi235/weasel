@@ -3,16 +3,22 @@ import type { IconSpec } from '@weasel-js/icons';
 import type { Grade } from '@weasel-js/registry';
 import { useLatest, useStableByContent } from '@weasel-js/react';
 import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import type { ActionUnavailable } from './action';
+import type { ActionForm, ActionUnavailable } from './action';
 import type { ActionSettingsState } from './actionSettings';
 import type { BoundGesture } from './binding';
 import type { ActionParamsOf } from './actionIds';
-import { defineAction, type ActionOf, type ActionSettingsOf, type ActionVariantOf } from './defineAction';
+import { defineAction, type ActionMembersOf, type ActionOf, type ActionSettingsOf, type ActionVariantOf } from './defineAction';
 import { useAction } from './ActionsProvider';
 
 /** What a command offers besides its id, label and callback, its params typed `P`: its id's `ActionParamSchema`
- *  entry. */
-export interface CommandOptions<P = Record<string, unknown>> {
+ *  entry. It takes `variants`, one entry each in a bar, menu or palette with `run` receiving the chosen one's params, or
+ *  `settings`, a form of the settings it changes, not both. A form's `read` gives the values now, and each change runs
+ *  the command with the params the change makes; `read` and `params` are read each time they are asked. */
+export type CommandOptions<P = Record<string, unknown>> =
+  CommandBaseOptions<P> & ActionForm<ActionVariantOf<P>, CommandSettings<P>>;
+
+/** The {@link CommandOptions} but `variants` or `settings`. */
+export interface CommandBaseOptions<P = Record<string, unknown>> {
   /** True when the command can run, else why not: an `ActionDisabledReason`, or a sentence shown as it is.
    *  Read each time it is asked, with the params the run would get: a variant's, for one variant. */
   enabled?: (params?: Readonly<Partial<P>>) => true | ActionUnavailable;
@@ -21,9 +27,6 @@ export interface CommandOptions<P = Record<string, unknown>> {
   /** Show what running it with `params` would do, and change nothing; returns what takes that down. Read each
    *  time it is asked. See `Action.preview`. */
   preview?: (params?: Readonly<Partial<P>>) => (() => void) | void;
-  /** A form of the settings it changes: `read` gives the values now, and each change runs it with the params
-   *  the change makes. `read` and `params` are read each time they are asked. See `Action.settings`. */
-  settings?: CommandSettings<P>;
   /** Display text for its shortcut, in place of the one written out from `keys`. */
   shortcut?: string;
   /** What it does, in a sentence: a tooltip or a hint. */
@@ -38,8 +41,6 @@ export interface CommandOptions<P = Record<string, unknown>> {
   group?: string;
   /** Words a palette finds it by and a tagged bar or menu gathers it under. */
   tags?: readonly string[];
-  /** One entry each in a bar, menu or palette; `run` receives the chosen one's params. */
-  variants?: readonly ActionVariantOf<P>[];
 }
 
 /** A command's settings form: an `ActionSettings` whose `read` takes no deps, since a command has none. */
@@ -76,27 +77,25 @@ export function useCommand<const Id extends string>(
   const { group, shortcut, description, grade } = options ?? {};
   const action = useMemo(() => {
     const read = () => latest.current.options;
-    const a: ActionOf<Id> = {
+    const a: ActionMembersOf<Id> = {
       id,
       label,
       invoker: { timing: 'immediate', run: (_deps, params) => latest.current.run(params) },
     };
     if (keys !== undefined) a.defaultBinding = bindingOf(live(keys, () => read()?.keys));
     if (tags !== undefined) a.tags = tags;
-    if (variants !== undefined) a.variants = variants;
     if (hasEnabled) a.enabled = (_deps, _at, _carried, params) => read()?.enabled?.(params) ?? true;
     if (hasActive) a.active = (_deps, params) => read()?.active?.(params) ?? false;
     if (hasPreview) a.preview = (_deps, params) => read()?.preview?.(params);
-    if (schema !== undefined) {
-      a.settings = { schema, read: () => read()?.settings?.read() ?? { values: {} } };
-      if (hasSettingsParams) a.settings.params = (path, value) => read()?.settings?.params?.(path, value) ?? null;
-    }
     if (icon !== undefined) a.icon = icon;
     if (group !== undefined) a.group = group;
     if (shortcut !== undefined) a.shortcut = shortcut;
     if (description !== undefined) a.description = description;
     if (grade !== undefined) a.grade = grade;
-    return defineAction(a);
+    if (schema === undefined) return defineAction<Id>({ ...a, ...(variants !== undefined ? { variants } : {}) });
+    const settings: ActionSettingsOf<ActionParamsOf<Id>> = { schema, read: () => read()?.settings?.read() ?? { values: {} } };
+    if (hasSettingsParams) settings.params = (path, value) => read()?.settings?.params?.(path, value) ?? null;
+    return defineAction<Id>({ ...a, settings });
   }, [id, label, icon, group, shortcut, description, grade, keys, tags, variants, schema,
     hasEnabled, hasActive, hasPreview, hasSettingsParams, latest]);
   useAction(action);

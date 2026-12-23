@@ -198,7 +198,7 @@ describe('actionItemShortcuts', () => {
   });
 
   it('gives the bindings for the entry\'s params when no text is declared', () => {
-    const [x, y] = actionItems({ ...flip, shortcut: undefined, variants: flip.variants!.map((v) => ({ ...v, shortcut: undefined })) });
+    const [x, y] = actionItems({ ...flip, shortcut: undefined, settings: undefined, variants: flip.variants!.map((v) => ({ ...v, shortcut: undefined })) });
     expect(actionItemShortcuts(x!)).toEqual([{ key: 'h', mod: false, alt: false, shift: false }]);
     expect(actionItemShortcuts(y!)).toEqual([]);
   });

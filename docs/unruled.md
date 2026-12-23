@@ -6628,3 +6628,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call, minor changeset): a shortcut list adds a chip for a keycap only a spec's `code` names,
   and gestures exports `usKeyNameOf` and `isLayoutKey` for it. Beside a listed non-ASCII character, a letter or
   punctuation `code` adds none: it is read as where that character sits (routing.interactions.actions.bindings D43).
+- 2026-12-23 (the fixer's call, major changeset): `Action` and `CommandOptions` are unions admitting `variants` or
+  `settings`, not both, and an `actions` prop entry giving one drops the other from the action it overrides
+  (routing.interactions.actions.bindings D40).

@@ -129,7 +129,7 @@ export type KernelOverlay = OverlaySchema extends { overlay: infer O } ? O : unk
 
 // ─── actions ──────────────────────────────────────────────────────────────
 export type {
-  Action, ActionDispatch, ActionPresentation, ActionSource, ActionVariant, Carried,
+  Action, ActionDispatch, ActionForm, ActionLabeling, ActionPresentation, ActionSource, ActionVariant, Carried,
 } from './interactions/actions/action';
 export { actionItems, actionItemTitle } from './interactions/actions/actionItems';
 export { actionSettingsParams, readActionSettings } from './interactions/actions/actionSettings';
@@ -151,7 +151,7 @@ export type {
   ActionParamsOf, DynamicActionId, EveryActionParams, InvokeParams, KnownActionId, NoParams,
 } from './interactions/actions/actionIds';
 export { defineAction } from './interactions/actions/defineAction';
-export type { ActionOf, ActionSettingsOf, ActionVariantOf } from './interactions/actions/defineAction';
+export type { ActionMembersOf, ActionOf, ActionSettingsOf, ActionVariantOf } from './interactions/actions/defineAction';
 export { checkActive, checkEnabled } from './interactions/actions/actionEnabled';
 export type { ActionEnabledResult } from './interactions/actions/actionEnabled';
 export { createActionDeps } from './interactions/actions/buildDeps';

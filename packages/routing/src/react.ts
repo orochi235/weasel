@@ -22,7 +22,7 @@ export { useCommand } from './interactions/actions/useCommand';
 export { lastOperationOf, useLastOperation, useLastOperationStore } from './interactions/actions/useLastOperation';
 export { actionScopeOf } from './interactions/actions/actionScope';
 export type { ActionScope } from './interactions/actions/actionScope';
-export type { CommandOptions, CommandSettings } from './interactions/actions/useCommand';
+export type { CommandBaseOptions, CommandOptions, CommandSettings } from './interactions/actions/useCommand';
 export { useMenuHost, useMenus } from './menus/MenuHostContext';
 export { InputScope, useYoke, Yoke } from './interactions/actions/inputScope';
 export type { InputScopeProps, YokeProps } from './interactions/actions/inputScope';
