@@ -466,7 +466,7 @@ Everything here takes plain number arrays (`Vec` is `readonly number[]`), so a t
 |---|---|
 | Points | `dot`, `distance`, `distance2`, `lerpPoint`, `segmentT`, `nearestPointOnSegment`, `pointSegmentDistance`, `pointSegmentDistance2` |
 | Port curves | `portControls(a, b, outNormal, inNormal, reach = PORT_REACH)`, `portCurvePoints`, `cubicPointAt` |
-| Flats | `nearestOnFlat`, `nearestInSpan`, `nearestBetweenFlats`, `intersectFlats`, `flatDim`, `stepLine` |
+| Flats | `nearestOnFlat`, `nearestInSpan`, `nearestBetweenFlats`, `intersectFlats`, `flatDim`, `solveLeastSquares`, `stepLine` |
 | Snapping and indexing | `resolveSnap`, `createBvh`, `createSettledCache` |
 
 **Port curves.** `portControls` answers the two cubic control points that make a curve leave one port along

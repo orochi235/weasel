@@ -1,7 +1,7 @@
 /** `@weasel-js/geom/nd` — geometry over plain number arrays, in any
  *  dimension, so a tuple `[x, y, z]` passes as it is: the port-curve rule,
  *  dot product, point distance, lerpPoint and the nearest point of a segment,
- *  flats (points, lines and planes as affine subspaces), the snap
+ *  flats (points, lines and planes as affine subspaces) and the least-squares solve under them, the snap
  *  resolver built on them, a BVH over axis-aligned boxes, and the settled
  *  cache that decides when an index is worth building. The root
  *  barrel and `./3d` wrap the port-curve and point functions in their own
@@ -14,7 +14,7 @@ export {
   nearestPointOnSegment, distance, distance2, dot, lerpPoint, pointSegmentDistance, pointSegmentDistance2, segmentT,
 } from '../points';
 export {
-  nearestBetweenFlats, nearestInSpan, nearestOnFlat, flatDim, intersectFlats,
+  nearestBetweenFlats, nearestInSpan, nearestOnFlat, flatDim, intersectFlats, solveLeastSquares,
   type Flat, type Vec,
 } from '../snap/flat';
 export {
