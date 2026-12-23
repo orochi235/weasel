@@ -47,7 +47,7 @@ function finite8(
  *  its normals leans farther from the chord's than the farthest leg does. A lean
  *  of `t` strays `offset * (1 - cos t)` across the chord and `offset * sin t`
  *  along it. The part along it is covered by the next chord's edge, except at
- *  an `openEnd` of the whole curve, where there is no next chord. */
+ *  an `openEnd` of the whole line, where there is no next chord. */
 function edgesWithin(
   x0: number, y0: number, x1: number, y1: number,
   x2: number, y2: number, x3: number, y3: number,
@@ -155,7 +155,9 @@ function flattenQuadraticRec(
  * point, its *cumulative distance from the segment start* — not a normalized
  * fraction. The caller divides each by the segment's total flattened arc
  * length to yield t ∈ (0, 1]. With `offset`, each piece is also fine enough
- * that edges that far out from it stay within the tolerance.
+ * that edges that far out from it stay within the tolerance. `startOpen` and
+ * `endOpen` say whether the curve's ends are open; at one joined to another
+ * segment, that segment's edge covers what this one's falls short by.
  */
 export function flattenCubicWithArcLen(
   x0: number, y0: number,
@@ -166,13 +168,15 @@ export function flattenCubicWithArcLen(
   out: number[],
   arcOut: number[],
   offset = 0,
+  startOpen = true,
+  endOpen = true,
 ): number {
   if (!finite8(x0, y0, x1, y1, x2, y2, x3, y3)) {
     out.push(x3, y3);
     arcOut.push(0);
     return 0;
   }
-  return flattenCubicArcRec(x0, y0, x1, y1, x2, y2, x3, y3, usableTolerance(tolerance), offset, out, arcOut, 0, 0, true, true);
+  return flattenCubicArcRec(x0, y0, x1, y1, x2, y2, x3, y3, usableTolerance(tolerance), offset, out, arcOut, 0, 0, startOpen, endOpen);
 }
 
 function flattenCubicArcRec(
@@ -214,7 +218,8 @@ function flattenCubicArcRec(
 /** Flatten a quadratic bezier into line segments within `tolerance`, appending
  *  points to `out` and their cumulative arc lengths to `arcOut`. The arc
  *  lengths are what lets per-anchor color and dash phase be interpolated
- *  evenly along the curve rather than per segment. */
+ *  evenly along the curve rather than per segment. `offset`, `startOpen` and
+ *  `endOpen` are as in `flattenCubicWithArcLen`. */
 export function flattenQuadraticWithArcLen(
   x0: number, y0: number,
   x1: number, y1: number,
@@ -223,13 +228,15 @@ export function flattenQuadraticWithArcLen(
   out: number[],
   arcOut: number[],
   offset = 0,
+  startOpen = true,
+  endOpen = true,
 ): number {
   if (!finite6(x0, y0, x1, y1, x2, y2)) {
     out.push(x2, y2);
     arcOut.push(0);
     return 0;
   }
-  return flattenQuadraticArcRec(x0, y0, x1, y1, x2, y2, usableTolerance(tolerance), offset, out, arcOut, 0, 0, true, true);
+  return flattenQuadraticArcRec(x0, y0, x1, y1, x2, y2, usableTolerance(tolerance), offset, out, arcOut, 0, 0, startOpen, endOpen);
 }
 
 function flattenQuadraticArcRec(
