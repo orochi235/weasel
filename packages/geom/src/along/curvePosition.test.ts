@@ -7,7 +7,7 @@ import { polylineAtCurve } from '../tessellate/atCurve';
 import type { PolygonPath } from '../path';
 import { PATH_C, PATH_L } from '../commands';
 import { curveSpan, lengthAtCurve } from './curvePosition';
-import { lengthAtAnchor } from './lengthTable';
+import { lengthAtAnchor, lengthTable } from './lengthTable';
 import { pathLengthTable } from './pathTable';
 import { pointAtLength } from './positions';
 
@@ -70,6 +70,35 @@ describe('curve positions', () => {
       expect(place.length).toBeGreaterThan(130);
       expect(place.length).toBeLessThan(137 + 1e-9);
     }
+  });
+});
+
+describe('the end of a curve far along the path', () => {
+  const at = (length: number, points: number[], control: number[]) => lengthTable([
+    { points: [0, 0, length, 0], closed: false },
+    { points, closed: false, controls: [control] },
+  ], 2);
+
+  it('is at parameter 1 at the last station of the table', () => {
+    const t = at(1024, [0, 0, 0.3, 0], [0.15, 0]);
+    expect(curveSpan(t, { from: 0, to: t.total })!.to).toEqual({ run: 1, segment: 0, t: 1 });
+  });
+
+  it('is at parameter 1 at a station inside the table, and that position answers the station', () => {
+    const t = at(1024, [0, 0, 0.3, 0, 0.3, 5], [0.15, 0]);
+    const station = lengthAtCurve(t, { run: 1, segment: 0, t: 1 });
+    expect(curveSpan(t, { from: 0, to: station })!.to).toEqual({ run: 1, segment: 0, t: 1 });
+    expect(curveSpan(t, { from: station, to: t.total })!.from).toEqual({ run: 1, segment: 1, t: 0 });
+  });
+
+  it("is the curve's own endpoint, headed as its retracted handle arrives", () => {
+    const t = at(1e8, [0, 0, 0, 0.1], [0, 0]);
+    expect(pointAtLength(t, t.total).point).toEqual([0, 0.1, 0]);
+    const back = at(1024, [0, 0, 0.3, 0], [0.1, 0.2, 0.3, 0]);
+    const { point, tangent } = pointAtLength(back, back.total);
+    expect(point).toEqual([0.3, 0, 0]);
+    expect(tangent[0]).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(tangent[1]).toBeCloseTo(-Math.SQRT1_2, 12);
   });
 });
 

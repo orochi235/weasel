@@ -45,7 +45,7 @@ export function pointAtLength(t: LengthTable, s: number): { point: [number, numb
 export function pointOnSegment(t: LengthTable, r: number, i: number, len: number): { point: [number, number, number]; tangent: [number, number, number] } {
   const arc = segmentArc(t, r, i);
   if (arc) {
-    const u = arcParam(t, arc, r, i, len);
+    const u = segmentParam(t, r, i, len, arc);
     return { point: bezierPoint(arc.coords, t.dim, u), tangent: bezierDirection(arc.coords, t.dim, u) ?? tangentNear(t, r, i) };
   }
   return { point: linePoint(t, r, i, len), tangent: tangentNear(t, r, i) };
@@ -56,19 +56,24 @@ export function pointOnSegment(t: LengthTable, r: number, i: number, len: number
 export function pointOnSegmentOnly(
   t: LengthTable, r: number, i: number, len: number, arc: SegmentArc | null = segmentArc(t, r, i), out?: [number, number, number],
 ): [number, number, number] {
-  return arc ? bezierPoint(arc.coords, t.dim, arcParam(t, arc, r, i, len), out) : linePoint(t, r, i, len);
+  return arc ? bezierPoint(arc.coords, t.dim, segmentParam(t, r, i, len, arc), out) : linePoint(t, r, i, len);
 }
 
-function arcParam(t: LengthTable, arc: SegmentArc, r: number, i: number, len: number): number {
+/**
+ * @internal The parameter on segment `i` of run `r` at pen-order length `len`, given its `segmentArc`. The stations are
+ * compared before any is subtracted: far along a path the difference rounds, and the segment's own end would solve to
+ * a parameter short of 1.
+ */
+export function segmentParam(t: LengthTable, r: number, i: number, len: number, arc: SegmentArc | null): number {
   const c = tableInternals(t).cum[r];
-  return lookupT(arc.coords, t.dim, arc.lookup, Math.min(Math.max(len - c[i], 0), c[i + 1] - c[i]));
+  const start = c[i], end = c[i + 1];
+  if (len <= start) return 0;
+  if (len >= end) return 1;
+  return arc ? lookupT(arc.coords, t.dim, arc.lookup, len - start) : (len - start) / (end - start);
 }
 
 function linePoint(t: LengthTable, r: number, i: number, len: number): [number, number, number] {
-  const c = tableInternals(t).cum[r];
-  const span = c[i + 1] - c[i];
-  const local = Math.min(Math.max(len - c[i], 0), span);
-  const f = span > 0 ? local / span : 0;
+  const f = segmentParam(t, r, i, len, null);
   const a = at(t, r, i);
   const b = at(t, r, i + 1);
   return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
