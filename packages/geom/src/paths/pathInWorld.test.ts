@@ -152,4 +152,22 @@ describe('pathInWorld on rounded corners under a stretch', () => {
     expect(Array.from(world.commands)).toEqual(Array.from(drawn.commands));
     Array.from(drawn.coords).forEach((v, i) => { expect(world.coords[i]).toBeCloseTo(v, 4); });
   });
+
+  it('stores a world edit under that stretch so that its corners draw back where they were edited', () => {
+    const round = { shape: 'round', radius: 4 } as const;
+    const world = { ...polygonFromPoints([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 40 }, { x: 0, y: 40 }]), corners: [round, round, round, round] } as PolygonPath;
+    const pose = { x: 0, y: 0, width: 20, height: 40, transform: [2, 0, 0, 1] as const };
+    const stored = worldEditToStorage(pose, world);
+    const back = pathInWorld(stored.path, stored.pose) as PolygonPath;
+    const drawn = resolveCorners(world);
+    expect(Array.from(back.commands)).toEqual(Array.from(drawn.commands));
+    Array.from(drawn.coords).forEach((v, i) => { expect(back.coords[i]).toBeCloseTo(v, 4); });
+  });
+
+  it('keeps editable corners under a pose that only rotates', () => {
+    const round = { shape: 'round', radius: 4 } as const;
+    const world = { ...polygonFromPoints([{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 40 }, { x: 0, y: 40 }]), corners: [round, round, round, round] } as PolygonPath;
+    const stored = worldEditToStorage({ x: 0, y: 0, width: 40, height: 40, rotation: 0.3 }, world);
+    expect((stored.path as PolygonPath).corners).toBeDefined();
+  });
 });
