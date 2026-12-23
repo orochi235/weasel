@@ -5,7 +5,7 @@ import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { legendCellAt, legendGridFor, legendShare, type LegendGrid } from '../legendGrid';
 import { pointMark, spanMark } from '../marks/boxes';
 import { ruleMark } from '../marks/paths';
-import { textMark } from '../marks/text';
+import { boldFont, textMark } from '../marks/text';
 import type { PlotMark } from '../marks/types';
 import { scaledText, type PlotMeasure } from '../measure';
 import { bandScale, type BandScale } from '@weasel-js/scale';
@@ -35,73 +35,107 @@ export const journeySteps = (data: JourneyData): { section: number; task: number
 export const journeyActors = (data: JourneyData): string[] =>
   [...new Set(data.sections.flatMap((s) => s.tasks.flatMap((t) => t.actors)))];
 
-/** How many rows the step names take, steps `step` apart: the fewest that keep each name clear of the next one on its
- *  row, at most `most`. */
-function labelRowsFor(widths: readonly number[], step: number, most: number): number {
-  const cap = Number.isFinite(most) ? Math.max(1, Math.min(widths.length, most)) : 1;
+/** A text and the point along the steps it is centered on. */
+interface CenteredLabel { at: number; width: number }
+
+/** How many rows `labels`, in order along the steps, take: the fewest that keep each clear of the next one on its row,
+ *  at most `most`. */
+function labelRowsFor(labels: readonly CenteredLabel[], most: number): number {
+  const cap = Number.isFinite(most) ? Math.max(1, Math.min(labels.length, most)) : 1;
   for (let rows = 1; rows < cap; rows++) {
     let clear = true;
-    for (let k = 0; k + rows < widths.length && clear; k++) clear = (widths[k]! + widths[k + rows]!) / 2 + GAP <= rows * step;
+    for (let k = 0; k + rows < labels.length && clear; k++) {
+      const [a, b] = [labels[k]!, labels[k + rows]!];
+      clear = (a.width + b.width) / 2 + GAP <= b.at - a.at + 1e-9;
+    }
     if (clear) return rows;
   }
   return cap;
 }
 
-/** The layout, how many rows the step names take, and the actor legend's columns. */
+/** A section holding steps: its place among the sections, and its first and last step's among them all. */
+interface SectionSpan { section: number; first: number; last: number }
+
+function sectionSpans(data: JourneyData): SectionSpan[] {
+  let next = 0;
+  return data.sections.flatMap(({ tasks }, section) => {
+    const first = next;
+    next += tasks.length;
+    return tasks.length === 0 ? [] : [{ section, first, last: next - 1 }];
+  });
+}
+
+/** Where a section's steps start and end across the plot. */
+const spanEnds = (steps: BandScale, { first, last }: SectionSpan): { x0: number; x1: number } =>
+  ({ x0: steps.start(String(first)), x1: steps.start(String(last)) + steps.bandwidth });
+
+/** The layout, how many rows the section headings and the step names take, and the actor legend's columns. */
 interface JourneyPlacement {
   layout: JourneyLayout;
+  headingRows: number;
   labelRows: number;
   legend: LegendGrid;
 }
 
-/** Lays out the plot area in `size` below `top`: room for section headers above, step names (in as many rows as keep
- *  them apart, taking at most half the height) and actors below, the score axis to the left, and to the right a legend
- *  of `actors` entries `column` wide, within its share of the width and the plot's height. */
+/** Lays out the plot area in `size` below `top`: section headings above, step names and actors below, headings and
+ *  names each in as many rows as keep them apart, together taking at most half the height; the score axis to the left,
+ *  and to the right a legend of `actors` entries `column` wide, within its share of the width and the plot's height. */
 function journeyLayout(
   data: JourneyData, size: { width: number; height: number }, top: number, legend: { actors: number; column: number }, theme: PlotTheme,
   measure: PlotMeasure,
 ): JourneyPlacement {
   const line = measure('Mg', theme.font).height;
+  const headingRow = line + GAP;
   const probe = linearScale({ domain: [0.5, 5.5], range: [0, 1] });
   const left = PAD + axisRoom({ scale: probe, side: 'left', at: 0, theme, measure });
-  const plotTop = top + line + 2 * GAP;
-  const room = size.height - PAD - 3 * GAP - 2 * DOT - plotTop;
+  const room = size.height - PAD - 3 * GAP - 2 * DOT - (top + headingRow + GAP);
   const names = journeySteps(data).map(({ section, task }) => measure(data.sections[section]!.tasks[task]!.name, theme.font).width);
-  const most = Math.floor(room / 2 / line);
-  // More name rows leave a shorter plot, which may take more legend columns and so narrower steps: settle both.
-  for (let labelRows = 1; ;) {
-    const height = Math.max(1, room - labelRows * line);
+  const headings = sectionSpans(data).flatMap((span) => {
+    const { name } = data.sections[span.section]!;
+    return name === undefined ? [] : [{ span, width: measure(name, boldFont(theme.font)).width }];
+  });
+  const place = (headingRows: number, labelRows: number): JourneyPlacement => {
+    const plotTop = top + headingRows * headingRow + GAP;
+    const height = Math.max(1, room - (headingRows - 1) * headingRow - labelRows * line);
     const grid = legendGridFor(legend.actors, { column: legend.column, row: line, gap: GAP }, { width: legendShare(size.width, 2 * GAP), height });
     const right = size.width - PAD - (grid.width > 0 ? grid.width + 2 * GAP : 0);
     const plot = { x: left, y: plotTop, width: Math.max(1, right - left), height };
     const steps = bandScale({ domain: names.map((_, k) => String(k)), range: [plot.x, plot.x + plot.width] });
-    const rows = labelRowsFor(names, steps.step, most);
-    if (rows <= labelRows) {
-      return { layout: { plot, score: linearScale({ domain: [0.5, 5.5], range: [plot.y + plot.height, plot.y] }), steps }, labelRows, legend: grid };
-    }
-    labelRows = rows;
+    return { layout: { plot, score: linearScale({ domain: [0.5, 5.5], range: [plot.y + plot.height, plot.y] }), steps }, headingRows, labelRows, legend: grid };
+  };
+  // More rows leave a shorter plot, which may take more legend columns and so narrower steps: settle them together.
+  for (let headingRows = 1, labelRows = 1; ;) {
+    const placed = place(headingRows, labelRows);
+    const { steps } = placed.layout;
+    const headingsAt = headings.map(({ span, width }) => { const { x0, x1 } = spanEnds(steps, span); return { at: (x0 + x1) / 2, width }; });
+    const wantHeadings = labelRowsFor(headingsAt, 1 + Math.floor((room / 2 - labelRows * line) / headingRow));
+    if (wantHeadings > headingRows) { headingRows = wantHeadings; continue; }
+    const wantLabels = labelRowsFor(names.map((width, k) => ({ at: steps.position(String(k)), width })), Math.floor((room / 2 - (headingRows - 1) * headingRow) / line));
+    if (wantLabels <= labelRows) return placed;
+    labelRows = wantLabels;
   }
 }
 
-function sectionMarks(data: JourneyData, layout: JourneyLayout, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
+/** Each section's span over its steps, its heading centered on it. Headings that would run into each other are
+ *  staggered with their spans, the first nearest the plot. */
+function sectionMarks(data: JourneyData, { layout, headingRows }: JourneyPlacement, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const marks: PlotMark[] = [];
   const height = measure('Mg', theme.font).height + GAP;
-  let k = 0;
-  data.sections.forEach((section, s) => {
-    const first = k;
-    k += section.tasks.length;
-    if (section.tasks.length === 0) return;
-    const x0 = layout.steps.start(String(first));
-    const x1 = layout.steps.start(String(k - 1)) + layout.steps.bandwidth;
-    const y = layout.plot.y - GAP - height;
+  let headed = 0;
+  for (const span of sectionSpans(data)) {
+    const s = span.section;
+    const { name } = data.sections[s]!;
+    const { x0, x1 } = spanEnds(layout.steps, span);
+    const row = name === undefined ? 0 : headed++ % headingRows;
+    const y = layout.plot.y - GAP - (row + 1) * height;
     marks.push(spanMark({ key: `section:${s}`, x0, x1, y, height, color: seriesColor(theme, s), opacity: 0.35, datum: { section: s } }));
-    if (section.name !== undefined) {
+    if (name !== undefined) {
       marks.push(textMark({
-        key: `section:label:${s}`, text: section.name, x: (x0 + x1) / 2, y: y + height / 2, font: theme.font, color: theme.text, measure, bold: true,
+        key: `section:label:${s}`, text: name, x: (x0 + x1) / 2, y: y + height / 2, font: theme.font, color: theme.text, measure, bold: true,
         datum: { edit: 'section', section: s },
       }));
     }
-  });
+  }
   return marks;
 }
 
@@ -168,7 +202,7 @@ export function compileJourney(
   const placed = journeyLayout(data, size, top, { actors: names.length, column }, theme, measure);
   const { layout } = placed;
   appendMarks(marks, axisMarks({ key: 'axis:score', scale: layout.score, side: 'left', at: layout.plot.x, gridTo: layout.plot.x + layout.plot.width, theme, measure }));
-  appendMarks(marks, sectionMarks(data, layout, theme, measure), stepMarks(data, placed, actors, theme, measure));
+  appendMarks(marks, sectionMarks(data, placed, theme, measure), stepMarks(data, placed, actors, theme, measure));
   appendMarks(marks, legendMarks(names, actors, placed.legend, layout.plot.x + layout.plot.width + 2 * GAP, layout.plot, theme, measure));
   return { marks, layout };
 }

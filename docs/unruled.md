@@ -1745,6 +1745,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   chart's padding, the gap beside it included, as a git graph's branch names do. One that does not fit that and the
   height at any number of columns shrinks its text, swatches, and gaps together until it does. One with no room at all
   is not drawn.
+- 2026-12-23 (the fixer's call): journey section headings too wide for their steps stagger onto rows, as step names do,
+  each with its colored span, the first nearest the plot. Heading rows past the first and the step name rows together
+  take at most half the plot's room; past that, headings overlap rather than being cut.
 - 2026-11-10 (property tests): A log axis over more decades than twice its tick count keeps every `n`th decade, about
   twice the count, rather than one tick a decade. A tick label past the places `toFixed` writes (below 1e-100) takes
   an exponent (`1e-300`), in linear and log scales. A linear span among the subnormals is ticked at multiples of
