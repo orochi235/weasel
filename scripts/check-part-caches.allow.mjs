@@ -76,6 +76,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/svg/src/userScale.ts', 'set by a separate copy function and read with a fallback'],
   ['packages/text/src/layout/paintCache.ts', 'entries are deleted'],
   ['packages/text/src/textClusters.ts', 'turns on width, scale and generation, replaced when they change'],
+  ['packages/text-dom/src/overlayHolder.ts', 'set to the record of the edit an overlay is under, deleted when it has none, and read without being made'],
   // ui, labkit, forge, prefs, routing
   ['packages/forge/src/shell/revealTrial.ts', 'replaced with a new timer and deleted when it fires'],
   ['packages/forge/src/timeline/moves.ts', 'set to a speed the caller gives, and read with a fallback'],
