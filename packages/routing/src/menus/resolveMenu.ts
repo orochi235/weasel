@@ -14,7 +14,8 @@ import { actionItems, type ActionItem } from '../interactions/actions/actionItem
 import { actionItemShortcuts, type ActionShortcut } from '../interactions/actions/actionShortcuts';
 import { checkActive, checkEnabled, type ActionEnabledResult } from '../interactions/actions/actionEnabled';
 import { actionSettingsParams, readActionSettings } from '../interactions/actions/actionSettings';
-import { createWarnOnce, isDev } from '@weasel-js/registry';
+import { isDev } from '@weasel-js/registry';
+import { itemsNamed } from './itemsNamed';
 import { sep, tidy, withReason } from './separators';
 import { booleanRows, colorRows, enumRows, numberRows, stringRows } from './valueRows';
 import { partSeparators } from './pickMenu';
@@ -167,30 +168,6 @@ function settingsOf(
   };
 }
 
-/** The items a registry key names: an action's (one per variant), or the one
- *  variant `id:variant` picks. */
-function itemsNamed(ctx: Ctx, name: string): ActionItem[] {
-  const action = ctx.byId.get(name);
-  const variant = variantNamed(ctx, name);
-  if (!action) return variant;
-  if (variant.length) {
-    warnCollision(`weasel: menu row "${name}" names both an action and a variant of "${variant[0]!.action.id}"; the action wins. Rename one.`, name);
-  }
-  return actionItems(action);
-}
-
-const warnCollision = createWarnOnce();
-
-/** The variant `name` picks as `id:variant`, trying each colon, since an action id may hold one itself. */
-function variantNamed(ctx: Ctx, name: string): ActionItem[] {
-  for (let colon = name.indexOf(':'); colon > 0; colon = name.indexOf(':', colon + 1)) {
-    const owner = ctx.byId.get(name.slice(0, colon));
-    const hit = owner ? actionItems(owner).filter((it) => it.key === name) : [];
-    if (hit.length) return hit;
-  }
-  return [];
-}
-
 function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): MenuEntry[] {
   const own = leaf.label || leaf.name;
   if (leaf.action === undefined) {
@@ -199,7 +176,7 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
     if (isDev()) console.warn(`weasel: menu row "${key}" names no registered action, so it does nothing`);
     return [{ kind: 'item', key, label: own, disabled: true, run: noop }];
   }
-  const items = itemsNamed(ctx, leaf.action);
+  const items = itemsNamed(ctx.byId, leaf.action);
   if (items.length === 1) return [itemOf(ctx, items[0]!, key, own || items[0]!.label, off, leaf)];
   // What the leaf says of one row, its icon, shortcut, and letter, is each variant's own to say; the rest holds for all.
   const { access: _access, icon: _icon, shortcut: _shortcut, ...all } = leaf;
