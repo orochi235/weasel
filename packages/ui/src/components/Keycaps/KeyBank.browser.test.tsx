@@ -151,3 +151,52 @@ test('a symbol is measured as its icon only while an icon table can draw it', as
   expect(late.container.querySelector('svg')).not.toBeNull();
   expect(scaleOf(late.container)).toBeCloseTo(asIcon, 2);
 });
+
+test('a fixed key fits again when its inherited type changes, though its box does not', async () => {
+  const { container } = render(<div><KeyBank><KeyCap label="Home" className="face" style={KEY} /></KeyBank></div>);
+  await document.fonts.ready;
+  const host = container.firstElementChild as HTMLElement;
+  const kbd = container.querySelector('kbd')!;
+  const before = scaleOf(container);
+  host.style.letterSpacing = '-1px';
+  await vi.waitFor(() => expect(scaleOf(container)).toBeGreaterThan(before));
+  host.style.letterSpacing = '';
+  await vi.waitFor(() => expect(scaleOf(container)).toBe(before));
+  host.style.setProperty('--wzl-font-size-sm', '9px');
+  await vi.waitFor(() => expect(scaleOf(container)).toBeGreaterThan(before));
+  expect(kbd.textContent).toBe('Home');
+  expect(kbd.innerText).toBe('Home');
+});
+
+test('what a fixed key measures its type by adds nothing to scroll to', async () => {
+  const { container } = render(
+    <div style={{ width: 40, height: 40, overflow: 'auto' }}>
+      <KeyBank spellings={{ 'A very long legend': ['A'] }}><KeyCap label="A very long legend" style={{ width: 30 }} /></KeyBank>
+    </div>,
+  );
+  await document.fonts.ready;
+  const host = container.firstElementChild as HTMLElement;
+  expect(host.querySelector('kbd')!.textContent).toBe('A');
+  expect([host.scrollWidth, host.scrollHeight]).toEqual([40, 40]);
+});
+
+test('a bank settles on a scale that fits a legend spaced in ems', async () => {
+  const loops: Event[] = [];
+  const onError = (e: Event) => loops.push(e);
+  window.addEventListener('error', onError);
+  const { container } = render(
+    <KeyBank minScale={0.1}><KeyCap label="Home" style={{ width: 30, letterSpacing: '0.8em' }} /></KeyBank>,
+  );
+  await document.fonts.ready;
+  const kbd = container.querySelector('kbd')!;
+  await vi.waitFor(() => expect(getComputedStyle(kbd).letterSpacing).toBe(`${0.8 * fontPx(kbd)}px`));
+  const settled = async () => {
+    const at = scaleOf(container);
+    await new Promise((r) => setTimeout(r, 100));
+    return scaleOf(container) === at;
+  };
+  await vi.waitFor(async () => expect(await settled()).toBe(true));
+  expect(kbd.scrollWidth).toBeLessThanOrEqual(kbd.clientWidth);
+  window.removeEventListener('error', onError);
+  expect(loops).toEqual([]);
+});

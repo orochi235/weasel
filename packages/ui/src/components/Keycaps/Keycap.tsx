@@ -78,10 +78,11 @@ export interface KeyCapProps {
  *  `KeySequence` to render a full shortcut. */
 export function KeyCap({ label, modifier, name, inverted = false, variant = 'default', className, style, font, wrap, fixed }: KeyCapProps) {
   const ref = useRef<HTMLElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
   const kind = inferKeycapKind(label, modifier);
   const sized = style?.width !== undefined;
   const look = [font, className, style?.fontFamily, style?.fontSize, style?.fontWeight, style?.fontStyle, style?.letterSpacing].join('|');
-  const fit = useLegendFit(ref, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
+  const fit = useLegendFit(ref, probe, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
   const { fontSize, ...ownStyle } = style ?? {};
   const resolvedStyle = {
     ...ownStyle,
@@ -111,6 +112,7 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
       ) : spoken && spoken !== fit.label ? (
         <span role="img" aria-label={spoken}>{fit.label}</span>
       ) : fit.label}
+      {fit.measured && <span ref={probe} className={s.typeProbe} data-legend={label} aria-hidden />}
     </kbd>
   );
 }
