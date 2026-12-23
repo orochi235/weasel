@@ -58,14 +58,16 @@ export function moveSources(scene: AnyScene, ids: readonly string[]): string[] {
 }
 
 /**
- * The nodes a resize, rotation, flip, or alignment of `ids` has to write. A
+ * The nodes that shape `ids`, whether or not one is stored in another's
+ * frame: for an edit that holds a written frame's contents where they draw,
+ * as a resize does, and so writes each of them itself. A
  * node whose pose is derived cannot be written itself, so what it derives
  * from stands in for it — a container's children, or the ids a node names —
  * through however many derived nodes that takes, leaving out one reached that
  * way which derives only its path, as {@link moveSources} does. Each id appears once, in the order it
  * was first reached.
  */
-export function shapeSources(scene: AnyScene, ids: readonly string[]): string[] {
+export function allShapeSources(scene: AnyScene, ids: readonly string[]): string[] {
   const out = new Set<string>();
   const walked = new Set<string>();
   const visit = (id: string, reached: boolean): void => {
@@ -79,7 +81,13 @@ export function shapeSources(scene: AnyScene, ids: readonly string[]): string[] 
     else for (const dep of deps) visit(dep, true);
   };
   for (const id of ids) visit(id, false);
-  return uncarried(scenePoseFrame(scene), [...out]);
+  return [...out];
+}
+
+/** The nodes a rotation, flip, or alignment of `ids` has to write:
+ *  {@link allShapeSources} less each one the frame of another carries. */
+export function shapeSources(scene: AnyScene, ids: readonly string[]): string[] {
+  return uncarried(scenePoseFrame(scene), allShapeSources(scene, ids));
 }
 
 /** `ids` less each one stored, through any depth of frames, in the frame of

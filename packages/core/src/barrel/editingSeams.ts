@@ -12,7 +12,7 @@ export { finiteThroughout } from '../interactions/actions/finiteFrame';
 export { moveEachOps, moveLead, translateLead } from '../interactions/actions/moveNodes';
 export { poseDescriptorOf } from '../interactions/actions/poseDescriptorDep';
 export { poseFrame } from '../interactions/actions/poseFrame';
-export { shapeSources, uncarried } from '../interactions/actions/selectionSubtree';
+export { allShapeSources, shapeSources, uncarried } from '../interactions/actions/selectionSubtree';
 export { settleWithinRounding } from '../interactions/actions/settleWithinRounding';
 export { actionReferenceSources } from '../interactions/actions/spatialReference';
 export { commitTransformOps, createTransformCommit } from '../interactions/actions/transformFinish';

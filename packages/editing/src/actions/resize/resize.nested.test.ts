@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { snapToPitch } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { createScene, defaultCommitAdapter, OUTPUT_GRID_KEY, quantizeSize, scenePoseFrame } from '@weasel-js/core/engine';
+import { createScene, defaultCommitAdapter, OUTPUT_GRID_KEY, quantizeSize, scenePoseFrame, unionOfChildren } from '@weasel-js/core/engine';
 import type { QuantizeRule } from '@weasel-js/core/engine';
 import { asNodeId, type Bounds, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { resizeAction } from './action';
@@ -115,4 +115,16 @@ it('leaves written descendants where they previewed when the projection normaliz
   const [previewed, committed] = seen;
   previewed!.forEach((p, i) => expectAt(committed![i]!, p));
   expect(previewed![0]!.width).toBeCloseTo(-50, 9);
+});
+
+it('resizes a source stored in the frame of another source of the same derived node', () => {
+  const scene = makeScene();
+  const derived = asNodeId('derived');
+  scene.add({
+    id: derived, kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 0, height: 0 },
+    dependsOn: [OUTER, INNER], derivePose: unionOfChildren,
+  });
+  drag(scene, [derived], [{ x: 0, y: 100 }], () => {});
+  expectAt(world(scene, OUTER), { x: 0, y: 100, width: 300, height: 100 });
+  expectAt(world(scene, INNER), { x: 30, y: 120, width: 150, height: 50 });
 });
