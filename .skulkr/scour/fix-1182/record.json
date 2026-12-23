@@ -1,0 +1,235 @@
+{
+ "run": 1182,
+ "areas": [
+  {
+   "area": "forge.story",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2b24609ac24b24afef15988ff27254418bfa990c",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/types.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/types.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/define.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/story/types.ts",
+        "packages/forge/src/story/define.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/types.ts",
+        "packages/forge/src/story/define.ts",
+        "packages/forge/src/shell/globals.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/story/types.ts",
+        "packages/forge/src/story/define.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/indexBundle.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/indexBundle.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/indexBundle.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/indexBundle.ts",
+        "packages/forge/src/shell/tree/buildTree.ts",
+        "packages/forge/src/shell/tree/buildComponents.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/story/indexPages.ts",
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/frame/index/IndexPage.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/vite/indexFile.ts",
+        "packages/forge/src/vite/foreignStories.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/StoryTrial.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] native `meta()` rejects the `component` field (scour): fixed 0af99c041e",
+       "sha": "0af99c041e"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] `IndexContext.gallery` documented as the meta's tag (scour): fixed 08f87926e3",
+       "sha": "08f87926e3"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] stateless story typed `undefined`, given `null` (scour): fixed 09f7ac86c3",
+       "sha": "09f7ac86c3"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] typed config declared without a schema (scour): fixed 0b980a7ed2 (`StorySpec`'s conditions spelled out in f23cadc578)",
+       "sha": "0b980a7ed2"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] native schema accepts `$globals` or `$playhead` (scour): fixed 2bab58f086 (types spelled out in f23cadc578)",
+       "sha": "2bab58f086"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] typed state declared without an initializer (scour): fixed 0b980a7ed2 (`StorySpec`'s conditions spelled out in f23cadc578)",
+       "sha": "0b980a7ed2"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] one file's failed import rejects the whole index page (scour): fixed 0151511873",
+       "sha": "0151511873"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] one story's `prepare` rejection fails the whole index page (scour): fixed 0151511873",
+       "sha": "0151511873"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] another title's file supplies the page's renderer (scour): fixed f1ba28f458. D2's fix only reordered the files; the render now comes only from files carrying the primary's exact title. While the primary file itself fails to load, the generated page stands in (0151511873).",
+       "sha": "f1ba28f458"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] index pages merge titles whose meta ids differ (scour): fixed a723ad114b",
+       "sha": "a723ad114b"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] isolated story embedded in its index page (scour): fixed 45c91afe7d",
+       "sha": "45c91afe7d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] index specimen turns a declared `undefined` state into `null` (scour): fixed 09f7ac86c3",
+       "sha": "09f7ac86c3"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] re-exported story loses its custom name in the sidebar (scour): fixed 6f93910e6b. A story renamed through a constant on the way is followed too, and now keeps its isolate, viewport, and tags as well.",
+       "sha": "6f93910e6b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] `answers.setGlobals` called without its receiver (scour): fixed c2298617bc",
+       "sha": "c2298617bc"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour1182-forge.story-b1",
+     "verify": {
+      "ok": true,
+      "files": 60,
+      "testFiles": {
+       "failed": 0,
+       "passed": 246,
+       "total": 246
+      },
+      "gui": true,
+      "flaky": [
+       "packages/forge/src/vite/replacedFile.test.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 3.3924510000000003,
+     "minutes": 23.691433333333332
+    }
+   ]
+  }
+ ],
+ "commit": "2b24609ac24b24afef15988ff27254418bfa990c",
+ "on": "main",
+ "started": "2026-12-23T17:24:36.692Z",
+ "ready": "scour1182-forge.story-b1",
+ "finished": "2026-12-23T17:53:00.535Z",
+ "landing": "main merged d819628f4f by hand"
+}

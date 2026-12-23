@@ -79,6 +79,61 @@
    "at": "2026-12-08T00:39:42.624Z",
    "matcher": "claude-opus-5-5",
    "findings": 16
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.36418340000000005,
+   "minutes": 1.8092166666666665,
+   "at": "2026-12-23T00:13:23.699Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.31536030000000004,
+   "minutes": 1.64955,
+   "at": "2026-12-23T00:15:14.895Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.36149699999999996,
+   "minutes": 1.8655166666666667,
+   "at": "2026-12-23T00:17:32.583Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3190323,
+   "minutes": 1.7174166666666668,
+   "at": "2026-12-23T00:19:19.400Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3205532,
+   "minutes": 1.48325,
+   "at": "2026-12-23T00:21:12.921Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -670,6 +725,363 @@
      5
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "The Control spelling bypasses chord modifier deduplication",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:34 (keyLegendsFromChord)",
+   "severity": "medium",
+   "scenario": "On Windows, render the documented DOM key name with `keyLegendsFromChord('Mod+Control+Z', { platform: 'windows' })`. The Mod chip and the Control chip both print Ctrl. `Mod+Ctrl+Z` displays Ctrl once for the same physical modifier.",
+   "size": "function",
+   "cause": "modifier aliases are deduplicated before the DOM key name is resolved",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Shortcut order reverses in right-to-left prose",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.module.css:23 (.keys)",
+   "severity": "medium",
+   "scenario": "Render the documented `Loupe ▸ 2` sequence inside Arabic prose under `dir=\"rtl\"`. The flex row places the leader on the right and the key on the left while the literal ▸ still points right, toward the leader. The keyboard notation needs its own direction so the arrow points from the leader to the key.",
+   "size": "line",
+   "cause": "the flex row inherits the paragraph's direction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Changing an explicit font size defeats bank fitting",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:46 (readRoom)",
+   "severity": "medium",
+   "scenario": "Put a fixed-width `KeyCap` labeled `Page Up` in a bank and pass `style={{ width: 42, fontSize: 18 }}`. The matcher requests a smaller scale but the inline font size wins over the stylesheet declaration that applies it. On a later resize, readRoom also divides the unchanged 18px by the published scale and measures a larger base font. The text should fit at the measured scale, with 18px as its starting size.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/Keycaps.module.css",
+    "packages/ui/src/components/Keycaps/legendMeasure.ts"
+   ],
+   "size": "function",
+   "cause": "the measurement assumes the computed font size always includes the bank scale",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A keybank measures missing icons as if they were drawn",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:75 (fitForm)",
+   "severity": "medium",
+   "scenario": "Render a bank with a small fixed-width arrow chip and a wide letter chip outside an icon provider. The arrow falls back to the font's character, but the measurement uses the 1.25em square from the absent SVG. For a font whose arrow fits at full size, the fictitious square can still shrink every shared legend in the bank. Adding or removing the provider also does not itself rejoin the fit stage.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/useLegendFit.ts"
+   ],
+   "size": "design",
+   "cause": "icon availability is known to rendering only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A stopped focusout leaves keys lit after focus exits an element",
+   "where": "packages/ui/src/components/Keycaps/useHeldKeys.ts:52 (useHeldKeys)",
+   "severity": "medium",
+   "scenario": "Track an editor subtree containing a text field whose own focusout handler stops propagation. Hold Shift and move focus to a button outside the editor in the same window. The hook captures the keydown, misses the bubbling focusout, and never sees the keyup at the outside button. The diagram keeps Shift lit until a subsequent clear.",
+   "size": "line",
+   "cause": "focusout uses bubbling while key tracking uses capture",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A bank can reuse a spelling from an obsolete fit",
+   "where": "packages/ui/src/components/Keycaps/useLegendFit.ts:47 (useLegendFit)",
+   "severity": "low",
+   "scenario": "Fit a fixed Page Up key in a narrow visible bank using a custom two-line spelling, then hide the bank and change its spellings or turn wrapping off while keeping the label and fixed status. The new subscription measures zero room and never calls onFit. The old spelling continues to be rendered in the DOM despite the changed options, until a successful measurement.",
+   "size": "function",
+   "cause": "the saved fit is validated only against the label",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A fixed bank key keeps stale measurements when inherited typography changes",
+   "where": "packages/ui/src/components/Keycaps/Keycap.tsx:86 (KeyCap)",
+   "severity": "medium",
+   "scenario": "Set a fixed-size bank of ShortcutKeys chips inside a UI whose theme can switch between two already loaded font families. The shortcut CSS inherits the font, but the computed family can change without a new font-load event, a key resize, or any change to the look string. The bank can keep using the old scale and spelling after the switch.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/useLegendFit.ts"
+   ],
+   "size": "design",
+   "cause": "the measurement invalidation only sees explicit key props, box size, and font loads",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The two Return symbols render the same icon in different key widths",
+   "where": "packages/ui/src/components/Keycaps/Keycap.tsx:12 (inferKeycapKind)",
+   "severity": "low",
+   "scenario": "Render `label=\"⏎\"` and `label=\"↵\"` as Return legends. Both resolve to keyReturn and the same spoken name, but the first gets a square chip while the second gets a wide chip. Selecting the symbol spelling unexpectedly changes the Return key's width class.",
+   "size": "line",
+   "cause": "the wide glyph table omits a supported Return alias",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A shortcut separator can wrap onto a line by itself",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.tsx:66 (KeySequence)",
+   "severity": "low",
+   "scenario": "Render Ctrl + Z in a narrow help panel with room for Ctrl and + on the first line but insufficient room for Z. The separator is its own flex item, so it stays at the end of the first line. At a narrower width it can occupy an entire line by itself. The separator belongs with the chip it precedes.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycaps.module.css"
+   ],
+   "size": "function",
+   "cause": "Independent flex items for separator and key",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Fixed keys with no content width are left out of fitting altogether",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:50 (readRoom)",
+   "severity": "low",
+   "scenario": "A KeyBank member with `label=\"Home\"` and an explicitly narrow width can have a visible border and padding but zero content width. It contributes no fit and prints at full size in a bank with no other constrained members. It should reach the configured shrink floor before overflowing, just as it does when the same width leaves a pixel for text.",
+   "size": "line",
+   "cause": "A visible key with exhausted content room is treated like an unmeasurable key",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The platform story's relabel gives the Windows Enter key the accessible name Return",
+   "where": "packages/ui/src/components/Keycaps/keycapLegends.story.ts:17 (relabel)",
+   "severity": "low",
+   "scenario": "Set the KeySequence Gallery to Windows and symbol legends and read the Cmd+Enter example with a screen reader. The relabeler converts ↵ through keyLegendFromKey but keeps only its label, discarding the Windows name Enter. KeyCap then uses its Mac-default name Return for the same symbol.",
+   "size": "function",
+   "cause": "platform conversion discards accessible name metadata",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Bank fitting subtracts letter spacing for combining marks that add no spacing, so the computed fit is wrong",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:81 (fitForm)",
+   "severity": "low",
+   "scenario": "Use a decomposed accented letter such as e plus combining acute for a fixed key in a bank with positive letter spacing. The font draws one typographic character unit, but the fitting calculation reserves two units of tracking and can shrink the bank earlier than for the visually identical precomposed é.",
+   "size": "function",
+   "cause": "tracking is counted per code point",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A fixed key width smaller than the key's horizontal padding cannot be honored, so the key renders wider than asked",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.module.css:168 (.key[data-sized])",
+   "severity": "medium",
+   "scenario": "Render a compact 16px Tab cap using the documented width override → eliminating min-width leaves 8px of padding on each side plus two 1px borders. The border box cannot shrink to 16px and the bank has no content width to fit against.",
+   "size": "function",
+   "cause": "width override retains a larger padding floor",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Releasing Command clears non-modifier keys that are still physically held",
+   "where": "packages/ui/src/components/Keycaps/useHeldKeys.ts:38 (useHeldKeys)",
+   "severity": "low",
+   "scenario": "On macOS, hold a letter, press Command, then release Command while still holding the letter → the diagram turns off the letter cap immediately even though its keyup has not happened. The blanket recovery for suppressed keyup events removes held keys as well.",
+   "size": "design",
+   "cause": "Command recovery clears every tracked non-modifier without distinguishing observed press history",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A key starting with a plus loses its plus in a formatted shortcut",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts:11 (keyLegendsFromFormatted)",
+   "severity": "low",
+   "scenario": "A shortcut uses the common zoom-in key + with Ctrl on Windows. The formatter emits Ctrl++, which works, but a shortcut using a plus with a combining mark, as a custom keyboard layout can emit, produces Ctrl++ followed by the mark. Both pluses are consumed as separators, leaving an empty chip and the detached mark instead of preserving the key.",
+   "size": "function",
+   "cause": "unconditional splitting on every plus followed by another character",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Two-line legends can soft-wrap beyond the lines the fitter measured",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.module.css:122 (.key[data-wrapped])",
+   "severity": "low",
+   "scenario": "A fixed narrow key has a consumer spelling such as 'Page Up\\nNext'. When the width floor leaves 'Page Up' too wide, the measurement selects a size based on two lines, while pre-line can break 'Page Up' into two lines by itself. The third line can extend beyond the chip vertically. The chosen spelling's explicit lines should be preserved at the fitted scale.",
+   "size": "line",
+   "cause": "wrapped key CSS permits additional soft line breaks",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -689,17 +1101,25 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1931
  },
  "firstArea": "ui.components.Keycaps_2",
  "lines": 1005,
- "reviewAt": "17f776e4e7697af42d2eb0b6162696e2445367d4",
+ "reviewAt": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
  "fixMoves": [
   {
    "run": 366,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "fad0f4f5a7a06fc8138ae038cea74963e7052d78",
+   "changed": true
+  },
+  {
+   "run": 529,
+   "after": 5,
+   "from": "17f776e4e7697af42d2eb0b6162696e2445367d4",
+   "to": "4a5c3c795dd86739d101befd88dc0858434268a4",
    "changed": true
   }
  ],
@@ -712,6 +1132,50 @@
    "from": "fad0f4f5a7a06fc8138ae038cea74963e7052d78",
    "to": "17f776e4e7697af42d2eb0b6162696e2445367d4",
    "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "3f251aaa725b5cb644561c79f707dd5b97f3d32c",
+   "to": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "changed": true
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "to": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "changed": false
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "to": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "changed": false
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "to": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "4a5c3c795dd86739d101befd88dc0858434268a4",
+   "to": "3f251aaa725b5cb644561c79f707dd5b97f3d32c",
+   "kept": 0.974
   }
  ]
 }
