@@ -57,3 +57,25 @@ describe('WebGLDevice samplers nothing set', () => {
     expect(units).toEqual([null, unset, 'unit 1', unset, 'unit 2', b.handle]);
   });
 });
+
+it('makes a new unset texel on a restored context, and only then', () => {
+  const { rec, gpu } = reporting();
+  const frame = (): unknown[] => {
+    gpu.beginFrame();
+    const program = gpu.createProgram({ glsl: { vert: VERT, frag: FRAG } });
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{ buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'), stride: 0, attributes: [{ location: 0, components: 2, offset: 0 }] }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    rec.reset();
+    gpu.draw({ program, blend: PREMULTIPLIED, colorWrite: true, stencil: null, ids: false }, geometry, 3);
+    return rec.calls.filter((c) => c.name === 'createTexture').map((c) => c.result);
+  };
+  const [first] = frame();
+  expect(rec.gl.isTexture(first as WebGLTexture)).toBe(true);
+  expect(frame()).toEqual([]);
+  rec.gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  rec.gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+  expect(rec.gl.isTexture(first as WebGLTexture)).toBe(false);
+  expect(frame()).toHaveLength(1);
+});

@@ -22,7 +22,7 @@ export function recordVertexState() {
   let vao: object | null = null;
   type Layout = { pointers: Map<number, { buffer: object; stride: number }>; enabled: Set<number> };
   const newLayout = (): Layout => ({ pointers: new Map(), enabled: new Set() });
-  const defaultLayout = newLayout();
+  let defaultLayout = newLayout();
   const layouts = new Map<object, Layout>();
   let pending = new WeakMap<object, RecordedUpload[]>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
@@ -53,7 +53,15 @@ export function recordVertexState() {
   }
 
   return {
+    /** What `CURRENT_PROGRAM` reads: deleting the program leaves it current. */
+    currentProgram: () => program,
     clearLog() { pending = new WeakMap(); },
+    lose() {
+      buffer = program = vao = null;
+      defaultLayout = newLayout();
+      layouts.clear();
+      pending = new WeakMap();
+    },
     record(call: GLCall) {
       const { name, args } = call;
       switch (name) {
@@ -68,7 +76,7 @@ export function recordVertexState() {
           pending.delete(args[0] as object);
           break;
         case 'useProgram':
-          program = args[0];
+          program = args[0] ?? null;
           break;
         case 'bindVertexArray':
           vao = args[0] as object | null;
