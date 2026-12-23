@@ -70,7 +70,7 @@ A precomposition layer plays its layers on a clock of their own:
 | Layer field | Read as |
 |---|---|
 | `st`, start time | A nested timeline track at `st` frames in ms. Left out where `st` is 0 and `sr` is 1. |
-| `sr`, stretch | That track's `rate`, `1 / sr`. A missing or non-positive `sr` is 1. |
+| `sr`, stretch | Two nested timeline tracks in place of that one, so the clock reads `(t − st) / sr` at every frame `t` the layer is shown, before `st` too. The outer starts at the first of those frames, at a `rate` of `1 / sr` and with a `duration` covering them; the inner's `at` lines its clock up. Below 0 it plays backward. A missing or 0 `sr` is 1. |
 | `tm`, time remap | Replaces both: a nested timeline track with a `remap`. `tm` is in seconds of the precomposition. |
 
 How a time remap becomes a `ClipRemap`:

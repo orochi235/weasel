@@ -177,6 +177,33 @@ describe('readLottie', () => {
     expect(timelines(root.clip.tracks).find((t) => t.shown)!.window).toEqual([(10 / 30) * 1000, (20 / 30) * 1000]);
   });
 
+  it('plays a stretched precomposition at (t - st) / sr through all it is shown, before its start time and backward too', () => {
+    type Pre = { st?: number; sr?: number; ip?: number; op?: number };
+    const pre = (nm: string, refId: string, times: Pre) => ({ ty: 0, nm, refId, ip: 0, op: 60, ...times });
+    const x = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 60, s: [60] }] };
+    const child = { ...shapeLayer({ op: 40 }), ks: { ...shapeLayer({}).ks, p: { s: true, x, y: still(0) } } };
+    /** Plays a child shown from inner frame 0 to 40, `x` its own frame, and checks it against `clockAt`. */
+    const expectClock = (assets: unknown[], layer: unknown, clockAt: (frame: number) => number) => {
+      const played = playLottie(anim([layer], { op: 60, assets: [{ id: 'inner', layers: [child] }, ...assets] }));
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      played.at(0);
+      for (let f = 0.5; f < 60; f += 3) {
+        played.at((f / 30) * 1000);
+        const inner = clockAt(f);
+        const showing = inner >= 0 && inner < 40;
+        expect(played.scene.overrides.read(id)?.alpha ?? 1, `shown at ${f}`).toBe(showing ? 1 : 0);
+        if (showing) expect(worldPoseOf(played.scene, id)!.x, `x at ${f}`).toBeCloseTo(inner, 3);
+      }
+      played.dispose();
+    };
+    expectClock([], pre('late', 'inner', { st: 20, sr: 2 }), (f) => (f - 20) / 2);
+    expectClock([], pre('back', 'inner', { st: 60, sr: -1 }), (f) => 60 - f);
+    expectClock([], pre('early', 'inner', { st: -10, sr: 0.5, ip: 0 }), (f) => (f + 10) * 2);
+    // Nested in another, hidden before that one's own clock reaches its in point.
+    const mid = (f: number) => (f - 50) / -0.5;
+    expectClock([{ id: 'mid', layers: [pre('in', 'inner', { st: 5, sr: 2, op: undefined })] }], pre('out', 'mid', { st: 50, sr: -0.5 }), (f) => (mid(f) < 0 ? NaN : (mid(f) - 5) / 2));
+  });
+
   it('records no moving transform for a group that draws nothing', () => {
     const turning = { a: 1, k: [{ t: 0, s: [0], o: { x: [0], y: [0] }, i: { x: [1], y: [1] } }, { t: 20, s: [90] }] };
     const empty = { ty: 'gr', nm: 'empty', it: [{ ty: 'rc', hd: true, p: still([0, 0]), s: still([10, 10]), r: still(0) }, shapeLayer({}).shapes[1], { ty: 'tr', r: turning }] };

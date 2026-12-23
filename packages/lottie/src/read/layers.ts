@@ -3,18 +3,21 @@
  * are on its composition's clock, and it exists from its in point to its out point (`ip`, `op`): a
  * nested timeline track with that window holds its tracks, `<id>.display` hiding it outside them.
  * A layer's parents lend it their transforms. A precomposition's layers play on a clock of their
- * own, started at the layer's start time (`st`) and run at its stretch (`sr`), or through its time
+ * own, started at the layer's start time (`st`) and run at its stretch (`sr`, backward below 0), or through its time
  * remap (`tm`) where it has one.
  */
 import type { ClipRemap, ClipTrack } from '@weasel-js/animator';
 import type { Affine } from '@weasel-js/geom';
 import type { SvgNode } from '@weasel-js/svg';
 import { mintId, msOf, type ReadCtx } from './context';
-import { mapProp, readScalar, trackOf } from './keys';
+import { mapProp, readScalar, trackOf, type Prop } from './keys';
 import type { RawAsset, RawLayer } from './json';
 import { shapeLayerNodes } from './shapes';
 import { chainOf } from './transform';
 import { ASSET_KEYS, checkKeys, LAYER_KEYS } from './vocabulary';
+
+/** Two times in frames, the earlier first. */
+type Span = readonly [number, number];
 
 /** A composition being read: its layers, and the frames it plays. */
 export interface Comp {
@@ -23,6 +26,8 @@ export interface Comp {
   readonly prefix: string;
   /** `[ip, op]` of the root; null in a precomposition, whose layers are each windowed. */
   readonly bounds: readonly [number, number] | null;
+  /** The first and last of its own frames its clock can show. */
+  readonly span: Span;
   readonly depth: number;
 }
 
@@ -37,10 +42,13 @@ const MAX_DEPTH = 32;
 /** A layer and the id its group goes by. */
 interface Placed { raw: RawLayer; id: string }
 
+/** The frame `raw` exists from: its `ip`, else where its composition starts. */
+const inPointOf = (raw: RawLayer, comp: Comp): number => raw.ip ?? comp.bounds?.[0] ?? 0;
+
 /** `tracks` where `layer` exists: as they are where it exists throughout, else in a nested timeline track windowed to it. */
 function windowed(layer: Placed, tracks: ClipTrack[], comp: Comp, ctx: ReadCtx): ClipTrack[] {
   const { raw } = layer;
-  const ip = raw.ip ?? comp.bounds?.[0] ?? 0;
+  const ip = inPointOf(raw, comp);
   const op = raw.op ?? null;
   if (comp.bounds !== null && ip <= comp.bounds[0] && (op === null || op >= comp.bounds[1])) return tracks;
   return [{
@@ -49,17 +57,56 @@ function windowed(layer: Placed, tracks: ClipTrack[], comp: Comp, ctx: ReadCtx):
   }];
 }
 
-/** A precomposition's tracks on its own clock: started at the layer's start time, at its stretch. */
-function started(layer: RawLayer, inner: ClipTrack[], ctx: ReadCtx): ClipTrack[] {
+/** The frames of `comp` that `raw` is shown in, of those the composition's clock can show. */
+function shownSpan(raw: RawLayer, comp: Comp): Span {
+  const from = Math.max(inPointOf(raw, comp), comp.span[0]);
+  return [from, Math.max(from, Math.min(raw.op ?? comp.span[1], comp.span[1]))];
+}
+
+/** A layer's stretch: how many of its composition's frames one of its content's takes, below 0 where that plays backward. */
+const stretchOf = (raw: RawLayer): number => raw.sr || 1;
+
+/** The frames of its own clock a precomposition layer plays while shown through `shown`. */
+function innerSpan(raw: RawLayer, shown: Span, ctx: ReadCtx): Span {
+  const [a, b] = raw.tm ? remapRange(remapOf(raw, ctx)).map((ms) => (ms / 1000) * ctx.fr) : shown.map((t) => (t - (raw.st ?? 0)) / stretchOf(raw));
+  return a <= b ? [a, b] : [b, a];
+}
+
+/**
+ * A precomposition's tracks on its own clock, `(t - st) / sr` at its layer's frame `t`. A retimed
+ * track's clock never runs below 0, so a stretched one is two: the outer runs at the stretch over the
+ * frames `shown`, and the inner shifts its clock to start where the layer's does, before 0 included.
+ */
+function started(layer: RawLayer, inner: ClipTrack[], shown: Span, ctx: ReadCtx): ClipTrack[] {
   const at = msOf(layer.st ?? 0, ctx.fr);
-  const rate = layer.sr && layer.sr > 0 ? 1 / layer.sr : 1;
-  if (at === 0 && rate === 1) return inner;
-  return [{ kind: 'timeline', label: layer.nm, at, timeline: { tracks: inner }, ...(rate !== 1 ? { rate } : {}) }];
+  const rate = 1 / stretchOf(layer);
+  if (rate === 1) return at === 0 ? inner : [{ kind: 'timeline', label: layer.nm, at, timeline: { tracks: inner } }];
+  const [from, to] = shown.map((t) => msOf(t, ctx.fr));
+  // Played backward, the outer clock starts at its duration and runs down to 0 at `to`.
+  const shift = (at - (rate > 0 ? from : to)) * rate;
+  return [{
+    kind: 'timeline', label: layer.nm, at: from, rate,
+    timeline: { duration: (to - from) * Math.abs(rate), tracks: [{ kind: 'timeline', at: shift, timeline: { tracks: inner } }] },
+  }];
+}
+
+/** A layer's time remap, in ms of its precomposition. */
+const remapOf = (layer: RawLayer, ctx: ReadCtx): Prop<number> =>
+  mapProp(readScalar(layer.tm, 0, ctx, `layer "${layer.nm}"'s time remap`), (s) => s * 1000);
+
+/** The least and greatest a time remap can reach: its values, and where a bezier's handles overshoot them. */
+function remapRange({ rest, keys = [] }: Prop<number>): Span {
+  const reached = keys.flatMap(({ value, ease: [ease] }, n) => {
+    const from = keys[Math.max(0, n - 1)].value;
+    const handles = typeof ease === 'object' && ease.bezier ? [ease.bezier[1], ease.bezier[3]] : [];
+    return [value, ...handles.map((y) => from + y * (value - from))];
+  });
+  return [Math.min(rest, ...reached), Math.max(rest, ...reached)];
 }
 
 /** A precomposition's tracks played through time remap `tm`, given in seconds of the precomposition against the layer's frames. */
 function remapped(layer: RawLayer, inner: ClipTrack[], ctx: ReadCtx): ClipTrack {
-  const tm = mapProp(readScalar(layer.tm, 0, ctx, `layer "${layer.nm}"'s time remap`), (s) => s * 1000);
+  const tm = remapOf(layer, ctx);
   const freeze = (v: number): ClipRemap => ({ window: [v, v + 1], curve: { linear: [0, 0] }, length: 1 });
   const keys = tm.keys;
   if (!keys) return { kind: 'timeline', at: 0, timeline: { tracks: inner }, remap: freeze(tm.rest) };
@@ -100,9 +147,12 @@ function contentOf(layer: Placed, comp: Comp, ctm: Affine, ctx: ReadCtx, tracks:
     ctx.warn(`precompositions nest deeper than ${MAX_DEPTH}; "${raw.refId}" is skipped`);
     return [];
   }
-  const inner = compOf({ layers: asset.layers, assets: comp.assets, prefix: `${id}/`, bounds: null, depth: comp.depth + 1 }, ctm, ctx);
+  const shown = shownSpan(raw, comp);
+  const inner = compOf({
+    layers: asset.layers, assets: comp.assets, prefix: `${id}/`, bounds: null, span: innerSpan(raw, shown, ctx), depth: comp.depth + 1,
+  }, ctm, ctx);
   if (raw.tm) tracks.push(remapped(raw, inner.tracks, ctx));
-  else tracks.push(...started(raw, inner.tracks, ctx));
+  else tracks.push(...started(raw, inner.tracks, shown, ctx));
   return boxed(raw, inner.nodes);
 }
 

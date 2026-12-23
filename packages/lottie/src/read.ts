@@ -117,7 +117,7 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
   const ctx = createReadCtx(fr, warn);
   checkKeys(ANIMATION_KEYS, raw, 'the animation', ctx);
   const assets = new Map((raw.assets ?? []).filter((a): a is RawAsset => typeof a?.id === 'string').map((a) => [a.id, a]));
-  const comp = compOf({ layers: raw.layers ?? [], assets, prefix: '', bounds: [ip, op], depth: 0 }, [...IDENTITY], ctx);
+  const comp = compOf({ layers: raw.layers ?? [], assets, prefix: '', bounds: [ip, op], span: [ip, op], depth: 0 }, [...IDENTITY], ctx);
   // Keys are on the composition's frames; the clip starts at its in point.
   const tracks: ClipTrack[] = ip === 0 ? comp.tracks : [{ kind: 'timeline', at: -msOf(ip, fr), timeline: { tracks: comp.tracks } }];
   leafCount(comp.nodes, warn);
