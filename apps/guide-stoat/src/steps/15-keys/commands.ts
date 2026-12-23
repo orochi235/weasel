@@ -49,7 +49,10 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then(report) },
+      invoker: {
+        timing: 'immediate',
+        run: () => void openFromFile(scene).then((status) => { if (status !== null) report(status); }),
+      },
     }),
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),

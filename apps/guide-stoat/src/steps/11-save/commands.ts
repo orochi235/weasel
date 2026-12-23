@@ -51,7 +51,10 @@ function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Act
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene, onLoaded).then(report) },
+      invoker: {
+        timing: 'immediate',
+        run: () => void openFromFile(scene, onLoaded).then((status) => { if (status !== null) report(status); }),
+      },
     }),
     // --8<-- [end:define-action]
     defineAction({
