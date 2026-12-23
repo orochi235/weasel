@@ -5,10 +5,8 @@ import { MODIFIER_LABELS } from '@weasel-js/gestures';
 import { graphemeEnds } from '@weasel-js/text';
 import { useLegendFit } from './useLegendFit';
 import { scalableFontSize } from './scalableFontSize';
-import { LEGEND_ICONS, LEGEND_NAMES } from './legendIcons';
+import { LEGEND_NAMES } from './legendIcons';
 import { getOwn } from '@weasel-js/registry';
-import { iconParts } from '@weasel-js/icons';
-import { useIconGlyph } from '@weasel-js/icons/react';
 
 const WIDE_GLYPHS = new Set(['⇥', '↵', '⏎', '␣']);
 const FUNCTION_KEY = /^F([1-9]|1\d|2[0-4])$/;
@@ -91,9 +89,6 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
     ...(fit.scale !== undefined && { '--key-legend-scale': String(fit.scale) }),
     ...(font && { fontFamily: font }),
   } as CSSProperties;
-  const icon = getOwn(LEGEND_ICONS, fit.label);
-  // Hidden only once its icon can draw: with no icon table in scope the symbol prints as itself.
-  const glyph = useIconGlyph(icon && iconParts(icon)?.name) ? icon : undefined;
   const spoken = name ?? getOwn(LEGEND_NAMES, fit.label);
   return (
     <kbd
@@ -108,9 +103,9 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
       data-wrapped={fit.wrapped || undefined}
       style={resolvedStyle}
     >
-      {glyph ? (
+      {fit.icon ? (
         <>
-          <Icon name={glyph} className={s.legendIcon} aria-label={spoken} />
+          <Icon name={fit.icon} className={s.legendIcon} aria-label={spoken} />
           <span className={s.legendText} aria-hidden={spoken ? true : undefined}>{fit.label}</span>
         </>
       ) : spoken && spoken !== fit.label ? (

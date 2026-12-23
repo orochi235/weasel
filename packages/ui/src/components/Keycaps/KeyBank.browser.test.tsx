@@ -134,3 +134,20 @@ test('a key whose padding uses up its width shrinks its bank to the floor', () =
   const { container } = render(<KeyBank><KeyCap label="Home" style={{ width: 14, padding: '0 8px' }} /></KeyBank>);
   expect(scaleOf(container)).toBe(0.6);
 });
+
+test('a symbol is measured as its icon only while an icon table can draw it', async () => {
+  const key = <KeyBank><KeyCap label="⌘" fixed style={{ width: 17, fontSize: 14 }} /></KeyBank>;
+  const bare = render(key);
+  const drawn = render(<IconRegistryProvider icons={uiIcons}>{key}</IconRegistryProvider>);
+  await document.fonts.ready;
+  const asIcon = 15 / (14 * 1.25);
+  expect(scaleOf(drawn.container)).toBeCloseTo(asIcon, 2);
+  expect(scaleOf(bare.container)).toBeGreaterThan(asIcon + 0.05);
+
+  const late = render(<IconRegistryProvider>{key}</IconRegistryProvider>);
+  expect(scaleOf(late.container)).toBe(scaleOf(bare.container));
+  late.rerender(<IconRegistryProvider icons={uiIcons}>{key}</IconRegistryProvider>);
+  await act(async () => {});
+  expect(late.container.querySelector('svg')).not.toBeNull();
+  expect(scaleOf(late.container)).toBeCloseTo(asIcon, 2);
+});

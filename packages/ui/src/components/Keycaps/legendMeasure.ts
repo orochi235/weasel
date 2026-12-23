@@ -3,8 +3,6 @@ import type { ScaleFit } from '../FitLabel/fitScale';
 import { pickSpelling, spellingsOf, type KeySpellings, type LegendFit } from './legendFit';
 import { cssPx } from '@weasel-js/react';
 import { graphemeEnds } from '@weasel-js/text';
-import { getOwn } from '@weasel-js/registry';
-import { LEGEND_ICONS } from './legendIcons';
 
 /** The spelling a bank member prints, and the largest scale it fits at. A two-line spelling sizes itself rather than
  *  sharing the bank's scale. */
@@ -60,20 +58,21 @@ export function readRoom(kbd: HTMLElement): Room | null {
   };
 }
 
-function fitForms(ctx: CanvasRenderingContext2D, room: Room, forms: readonly string[]): LegendFit[] {
+function fitForms(ctx: CanvasRenderingContext2D, room: Room, forms: readonly string[], isIcon: (label: string) => boolean): LegendFit[] {
   ctx.font = room.font;
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  return forms.map((label) => fitForm(label, room, (line) => ctx.measureText(line).width));
+  return forms.map((label) => fitForm(label, isIcon(label), room, (line) => ctx.measureText(line).width));
 }
 
-/** How a spelling fits `room`: a symbol the key draws as an icon is sized as that icon, not as its character.
+/** How a spelling fits `room`: one the key draws as an icon (`isIcon`) is sized as that icon, not as its character.
  *  `measure` gives a line's width at full size without letter spacing, which `room.tracking` adds unscaled. */
 export function fitForm(
   label: string,
+  isIcon: boolean,
   room: Pick<Room, 'size' | 'lineHeight' | 'iconScale' | 'width' | 'height'> & { tracking?: number },
   measure: (line: string) => number,
 ): LegendFit {
-  if (getOwn(LEGEND_ICONS, label)) {
+  if (isIcon) {
     const side = room.size * room.iconScale;
     return { label, lines: 1, width: side, scale: Math.min(room.width / side, room.height / side) };
   }
@@ -91,15 +90,15 @@ export function fitForm(
 }
 
 /** Fits a key's legend to its box: the spelling it prints, and the largest scale that spelling fits at. Null where
- *  text cannot be measured. */
+ *  text cannot be measured. `isIcon` says which spellings the key draws as icons. */
 export function measureLegend(
   kbd: HTMLElement,
   label: string,
-  { spellings, wrap, minScale }: { spellings: KeySpellings; wrap: boolean; minScale: number },
+  { spellings, wrap, minScale, isIcon }: { spellings: KeySpellings; wrap: boolean; minScale: number; isIcon: (label: string) => boolean },
 ): LegendPick | null {
   const ctx = measureContext();
   const room = ctx && readRoom(kbd);
   if (!ctx || !room) return null;
-  const best = pickSpelling(fitForms(ctx, room, spellingsOf(label, spellings)), { wrap, minScale });
+  const best = pickSpelling(fitForms(ctx, room, spellingsOf(label, spellings), isIcon), { wrap, minScale });
   return { label: best.label, shared: best.lines === 1, scale: best.scale };
 }
