@@ -63,7 +63,7 @@ views; build your own for a viewport the canvas does not route.
 | `views` | `() => readonly ResolvableView[]` | Candidates in paint order. The last one containing the point wins, so a nested view listed after its parent takes a point inside both. |
 | `root` | `() => View` | The camera for a point no view claims. |
 | `toLocal` | `(clientX, clientY) => { x, y }` | A client point in the canvas's own CSS pixels. A canvas under a CSS transform converts by its own rule here. |
-| `occluded` | `(x, y) => boolean` | Whether something painted above every view claims the point. Such a point resolves to the root even inside a view. Optional. |
+| `occluded` | `(x, y, view) => boolean` | Whether something painted above `view`, the one that would win, claims the point. Such a point resolves to the root even inside a view. Optional. |
 
 Every option is called afresh on every query, so views and the canvas may move between events.
 

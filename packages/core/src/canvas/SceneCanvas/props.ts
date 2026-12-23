@@ -94,7 +94,9 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
 
     /** Scene layers this canvas keeps as tile pyramids, by layer id (`{ backdrop: {} }`): a zoom over
      *  one draws tiles it holds and bakes the rest under a frame budget, a coarser tile standing in.
-     *  A view's choice, not the document's: nothing of it is saved. See `TileOptions`. */
+     *  A view's choice, not the document's: nothing of it is saved. See `TileOptions`.
+     *  They hold what `drawOne` painted, so a new `drawOne` bakes them all again: keep it stable across renders,
+     *  and give a custom one its `paintBounds`, without which an edit bakes every tile again too. */
     tiles?: Readonly<Partial<Record<TLayer, TileOptions>>>;
 
     /** Carries the siblings a layout reflow displaces to their slots over time

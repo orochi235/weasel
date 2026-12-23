@@ -58,7 +58,7 @@ higher scale is a real increase in resolution: curves are flattened and glyphs r
 | `flattenTolerancePx` | 0.25 | Largest curve-flattening error, in output pixels, along each path's most stretched axis. |
 | `screen` | output pixels | Screen space to output pixels, which `'screen'`-unit paint is measured in. A raster standing in for part of a larger surface names the whole here. |
 | `gl` | none | A WebGL 2 context to render with. The caller owns it; it is never disposed. |
-| `createCanvas` | `OffscreenCanvas`, else a detached DOM canvas | A canvas factory, `(widthPx, heightPx) => HeadlessCanvasLike`. Cannot be given with `gl`. |
+| `createCanvas` | `OffscreenCanvas`, else a detached DOM canvas | A canvas factory, `(widthPx, heightPx) => HeadlessCanvasLike`. The render owns the canvas it returns, and loses its context when done; pass `gl` to keep one. Cannot be given with `gl`. |
 
 - **Size.** Output width is `max(1, round(sourceRect.width × |scale.x|))`, and height the same. Where rounding
   lands below the exact product, the last sub-pixel band of content is cropped; where it rounds up, that band
@@ -113,13 +113,14 @@ session creates nothing: the renderer is made on the first render.
 | `RasterSession` | Meaning |
 |---|---|
 | `render(args)` | The contract of `renderSceneToPixels`, without `gl` and `createCanvas` (`RasterRenderArgs`). |
-| `renderIds(args, { minAlpha? })` | The same render's ids in place of its pixels: for each output pixel, the pick id of what painted it last, which `scenePickIds(scene).nodeOf` names. A fragment claims its pixel at `minAlpha` or more, 1/255 by default. |
+| `renderIds(args, { minAlpha? })` | The same render's ids in place of its pixels: for each output pixel, the pick id of what painted it last, which `scenePickIds(scene).idOfPickId` names. A fragment claims its pixel at `minAlpha` or more, 1/255 by default. |
 | `renderPlan(plan, { screen?, flattenTolerancePx? })` | Draw a plan `planPixelRender` made, for a caller that read the scene at one moment and draws later. |
 | `renderCommands(commands, { width, height }, { screen?, view?, flattenTolerancePx?, window? })` | Draw commands with no scene, into a raster they are already placed in. With `window` (`RasterWindow`) the raster is that part of a larger frame, and the commands are in the frame's CSS pixels. `view` is where `'world'`-unit paint is measured; without it that paint is measured in screen space. |
-| `dispose()` | Free every GL resource the session made and drop its own canvas. A caller's context stays open. Idempotent. |
+| `dispose()` | Free every GL resource the session made and drop its own canvas, one from `createCanvas` included, losing its context. A context passed as `gl` stays open. Idempotent. |
 
 Every method but `dispose` throws once the session is disposed. A session's own canvas grows when a later
-render needs more room and never shrinks. Once its context is lost, dispose the session and open another.
+render needs more room. It shrinks, to the size of the render at hand, only when the device cannot allocate the
+widest and tallest renders so far as one buffer. Once its context is lost, dispose the session and open another.
 
 ```ts
 function planPixelRender<TData, TLayer extends string, TPose>(args): PixelRenderPlan;

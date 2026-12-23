@@ -40,18 +40,21 @@ function bitmapOf(image: ImageData): Promise<ImageBitmap> {
 function framebufferCrop(
   canvas: HTMLCanvasElement, pane: Rect | undefined, aim: Point, width: number, height: number, factor: number,
 ) {
-  let dpr = 1, w = 1, h = 1;
+  let dx = 1, dy = 1, w = 1, h = 1;
   const region = regionOnCanvas(canvas, pane, aim,
     (ratio) => {
-      dpr = ratio;
+      dx = ratio;
       return (w = Math.max(1, Math.round(width * ratio / factor)));
     },
-    (ratio) => (h = Math.max(1, Math.round(height * ratio / factor))),
+    (ratio) => {
+      dy = ratio;
+      return (h = Math.max(1, Math.round(height * ratio / factor)));
+    },
   );
   if (!region) return null;
   const center = {
-    x: Math.round((pane?.x ?? 0) * dpr) + Math.round(aim.x * dpr),
-    y: Math.round((pane?.y ?? 0) * dpr) + Math.round(aim.y * dpr),
+    x: Math.round((pane?.x ?? 0) * dx) + Math.round(aim.x * dx),
+    y: Math.round((pane?.y ?? 0) * dy) + Math.round(aim.y * dy),
   };
   return { region, place: placementFor(region, center, w, h) };
 }

@@ -70,6 +70,9 @@ export interface UseSelectToolOptions<TPose> {
   /** Whether a node's `layer` reaches the screen in the view this tool picks
    *  for. Read by the default `pickEvery` and `between`. */
   layerIsPainted?: (layer: string) => boolean;
+  /** Where the view this tool picks for paints each layer, higher being nearer the top, or null for
+   *  the adapter's own order. Read by the default `pickEvery` and `between`. */
+  layerRanks?: () => ReadonlyMap<string, number> | null;
   /** The camera of the view this tool picks for. With it, a node on an
    *  adapter layer carrying `parallax` (`getLayers`) is picked where that
    *  camera's plane paints it; without it, every layer is taken to move with

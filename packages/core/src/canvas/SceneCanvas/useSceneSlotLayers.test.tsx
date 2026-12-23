@@ -52,6 +52,27 @@ describe('useSceneSlotLayers', () => {
     expect(sourceOf()).toBe(sources);
   });
 
+  it('makes new tile sources for another painter', () => {
+    const scene = createScene<object, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
+    const paintBounds = () => null;
+    const slotOf = () => mergeLayersWithDefaults({ scene: { drawOne: () => [], paintBounds } } as never).scene;
+    let slot = slotOf();
+    const { result, rerender } = renderHook(() => {
+      const adapter = useSceneAdapter(scene);
+      return useSceneSlotLayers({
+        slot: slot as never, scene, adapter: adapter as never, alphaFor: undefined, paintOverrides: undefined,
+        boundsOf, previewIds, tiles: { l: { tilePx: 256 } },
+      });
+    });
+    const sources = () => (result.current.config as { tileSourceFor?: unknown }).tileSourceFor;
+    const first = sources();
+    rerender();
+    expect(sources()).toBe(first);
+    slot = slotOf();
+    rerender();
+    expect(sources()).not.toBe(first);
+  });
+
   it('drops the level-of-detail record of a scene layer it no longer paints', () => {
     const scene = createScene<object, string, RectPose>({ systemLayers: [{ id: 'a' }] });
     scene.addLayer({ id: 'b', name: 'b' });

@@ -19,8 +19,11 @@ export interface ExtraLayers {
   /** Bumped on every registration and removal, so a memo reading `extrasRef` re-runs. */
   extrasVersion: number;
   registerLayer(layer: RenderLayer<unknown>): () => void;
-  /** Registered layers the surface paints, in the order it paints them. */
-  paintedExtras(): RenderLayer<unknown>[];
+  /** Those of `layers` the surface paints, in the order it paints them. */
+  painted(layers: readonly RenderLayer<unknown>[]): RenderLayer<unknown>[];
+  /** Registered layers the surface paints, in the order it paints them: over `view`, the layer of a view it
+   *  paints, when one is given. */
+  paintedExtras(view?: RenderLayer<unknown>): RenderLayer<unknown>[];
   hitTestExtrasIn: HitTestExtrasIn;
 }
 
@@ -56,10 +59,16 @@ export function useExtraLayers(
     };
   }, []);
 
-  const paintedExtras = useCallback((): RenderLayer<unknown>[] => {
+  const painted = useCallback((layers: readonly RenderLayer<unknown>[]): RenderLayer<unknown>[] => {
     const gate = gateRef.current;
-    return paintedLayers([...extrasRef.current], gate.layerVisibility ?? NO_LAYER_VISIBILITY, gate.layerOrder);
+    return paintedLayers(layers, gate.layerVisibility ?? NO_LAYER_VISIBILITY, gate.layerOrder);
   }, [gateRef]);
+
+  const paintedExtras = useCallback((view?: RenderLayer<unknown>): RenderLayer<unknown>[] => {
+    if (!view) return painted([...extrasRef.current]);
+    const stack = painted([view, ...extrasRef.current]);
+    return stack.slice(stack.indexOf(view) + 1);
+  }, [painted]);
 
   // Registered layers paint above every slot unless `layerOrder` says otherwise;
   // the topmost painted gets first refusal. `<SceneCanvas>` folds this into its
@@ -81,5 +90,5 @@ export function useExtraLayers(
     return null;
   }, [gateRef, slotLayersRef]);
 
-  return { extrasRef, extrasVersion, registerLayer, paintedExtras, hitTestExtrasIn };
+  return { extrasRef, extrasVersion, registerLayer, painted, paintedExtras, hitTestExtrasIn };
 }

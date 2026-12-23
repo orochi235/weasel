@@ -66,8 +66,9 @@ export interface RenderSceneToPixelsArgs<TData, TLayer extends string, TPose> ex
   /** Caller-owned WebGL2 context to render with. Mutually exclusive with
    *  `createCanvas`. Never disposed by this call. */
   gl?: WebGL2RenderingContext;
-  /** One-shot canvas factory (DOM canvas, OffscreenCanvas, or test fake).
-   *  Mutually exclusive with `gl`. Default: `OffscreenCanvas` when
+  /** Factory for the canvas this call draws on (DOM canvas, OffscreenCanvas, or test
+   *  fake). The call owns what it returns and loses its WebGL2 context before
+   *  returning; to keep a context, pass `gl`. Mutually exclusive with `gl`. Default: `OffscreenCanvas` when
    *  available, else `document.createElement('canvas')`. */
   createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
   /** Max curve-flattening error in OUTPUT pixels. Default 0.25. Measured
@@ -102,7 +103,7 @@ export interface PixelRenderPlan {
   height: number;
   view: View;
   commands: DrawCommand[];
-  /** Screen space → output pixels the commands were made for, at a `pixelRatio` other than 1. */
+  /** Screen space → output pixels: the `screen` it was planned with, else what a `pixelRatio` other than 1 makes it. */
   screen?: GlMat3;
 }
 
@@ -122,8 +123,10 @@ export interface RasterSessionOptions {
    *  buffer must be at least as large as every render the session does. */
   gl?: WebGL2RenderingContext;
   /** Canvas factory, called once, at the size of the first render. The
-   *  session grows the canvas when a later render needs more room and never
-   *  shrinks it. Default: `OffscreenCanvas` when available, else a detached
+   *  session grows the canvas when a later render needs more room, and shrinks
+   *  it only when the context cannot allocate the widest and tallest renders so
+   *  far as one buffer. The session owns the canvas and loses its WebGL2 context on
+   *  `dispose`; to keep a context, pass `gl`. Default: `OffscreenCanvas` when available, else a detached
    *  DOM canvas. */
   createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
 }

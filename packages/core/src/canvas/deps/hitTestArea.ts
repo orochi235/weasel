@@ -51,7 +51,7 @@ export interface RegionQueryOptions {
 
 
 /** The pick options a region dep hands the shared walk: the asking view's
- *  layer gate and camera, the surface's alpha, and what the view draws each node
+ *  layer gate, layer order, and camera, the surface's alpha, and what the view draws each node
  *  as: with `lod`, a group drawn as one box is taken as one item. */
 export function regionPickOptions(
   view: PickingView | undefined,
@@ -62,6 +62,7 @@ export function regionPickOptions(
   return {
     ...(alphaOf ? { alphaOf } : {}),
     ...(view?.layerIsPainted ? { layerIsPainted: (layer: string) => view.layerIsPainted!(layer) } : {}),
+    ...(view?.layerRanks ? { layerRanks: () => view.layerRanks!() } : {}),
     ...(camera ? { camera } : {}),
     ...(lod ? { lod } : {}),
   };

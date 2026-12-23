@@ -32,4 +32,30 @@ describe('publishPreviews', () => {
     expect(nodeAsShown(scene.overrides, scene.get(id)!).data).toStrictEqual({ fill: 2, stroke: 1 });
     stop();
   });
+
+  it('measures a preview that another one hid from its own start, once it shows', () => {
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 1, height: 1 }, data: { fill: 1, stroke: 1 } });
+    const handleOf = (data: () => unknown) => ({ previewIds: () => [id], previewData: data }) as unknown as OngoingHandle;
+    let second = { fill: 1, stroke: 2 };
+    const inFlight = new Map([['first', handleOf(() => ({ fill: 5, stroke: 1 }))], ['second', handleOf(() => second)]]);
+    let notify = () => {};
+    const stop = publishPreviews(scene, { inFlight: () => inFlight, subscribe: (fn) => { notify = fn; return () => {}; } });
+    const shown = () => nodeAsShown(scene.overrides, scene.get(id)!).data;
+    expect(shown()).toEqual({ fill: 5, stroke: 1 });
+
+    scene.update(id, { data: { fill: 5, stroke: 1 } });
+    inFlight.delete('first');
+    notify();
+    expect(shown()).toEqual({ fill: 5, stroke: 2 });
+
+    // It reads the first one's commit back, and then keeps carrying it past a later write.
+    second = { fill: 5, stroke: 3 };
+    notify();
+    scene.update(id, { data: { fill: 6, stroke: 1 } });
+    second = { fill: 5, stroke: 4 };
+    notify();
+    expect(shown()).toEqual({ fill: 6, stroke: 4 });
+    stop();
+  });
 });

@@ -18,7 +18,7 @@ import { useScenePickers, type PickView } from './useScenePickers';
 type Pose = { x: number; y: number; width: number; height: number };
 type Rect = { x: number; y: number; width: number; height: number };
 
-const NODES: UseSceneOptions<object, 'default' | 'notes', Pose>['initial'] = [
+const NODES: UseSceneOptions<object, 'default' | 'notes' | 'over', Pose>['initial'] = [
   { id: asNodeId('back'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {} },
   { id: asNodeId('front'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 100, height: 100 }, data: {} },
   { id: asNodeId('aside'), kind: 'mark', layer: 'default', pose: { x: 200, y: 200, width: 10, height: 10 }, data: {} },
@@ -28,7 +28,7 @@ const NODES: UseSceneOptions<object, 'default' | 'notes', Pose>['initial'] = [
  * An id frame where `paint` names, per node, the screen rect it covers, drawn
  * in the order given (so later entries are on top). One id per CSS pixel.
  */
-function fakeFrame(scene: Scene<object, 'default' | 'notes', Pose>, paint: [string, Rect][], log: Rect[] = []) {
+function fakeFrame(scene: Scene<object, 'default' | 'notes' | 'over', Pose>, paint: [string, Rect][], log: Rect[] = []) {
   const ids = scenePickIds(scene);
   return (rect: Rect, options?: CanvasIdReadOptions): IdBuffer => {
     log.push(rect);
@@ -64,16 +64,17 @@ function harness(opts: {
   interactive?: (id: string) => boolean;
   log?: Rect[];
   /** Fields laid over `front`. */
-  front?: { locked?: boolean; pickable?: boolean; layer?: 'default' | 'notes' };
+  front?: { locked?: boolean; pickable?: boolean; layer?: 'default' | 'notes' | 'over' };
   /** Mount under a view registry, as a `<SceneCanvas>` is. */
   views?: boolean;
   alphaOf?: (id: string) => number;
+  layerRanks?: () => ReadonlyMap<string, number> | null;
 }) {
   const view = opts.view ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
   const { result } = renderHook(() => {
     const initial = opts.front ? NODES!.map((n) => (n.id === 'front' ? { ...n, ...opts.front } : n)) : NODES;
-    const scene = useScene<object, 'default' | 'notes', Pose>({
-      systemLayers: [{ id: 'default' }, { id: 'notes', annotation: true }], initial,
+    const scene = useScene<object, 'default' | 'notes' | 'over', Pose>({
+      systemLayers: [{ id: 'default' }, { id: 'notes', annotation: true }, { id: 'over' }], initial,
     });
     const adapter = useSceneAdapter(scene);
     const read = opts.asyncOnly ? () => null : opts.noFrame ? () => EMPTY : fakeFrame(scene, opts.paint ?? [], opts.log);
@@ -84,6 +85,7 @@ function harness(opts: {
       readIds: () => read,
       ...(opts.interactive ? { isPointerInteractive: opts.interactive } : {}),
       ...(opts.alphaOf ? { alphaOf: opts.alphaOf } : {}),
+      ...(opts.layerRanks ? { layerRanks: opts.layerRanks } : {}),
     });
   }, opts.views ? { wrapper: ({ children }: { children: ReactNode }) => <ViewRegistryProvider>{children}</ViewRegistryProvider> } : {});
   const pick = (x: number, y: number, asked?: PickView) => result.current.pickEvery({ x, y }, asked);
@@ -112,6 +114,24 @@ describe("useScenePickers, geometry.picking: 'pixels'", () => {
   it('finds a node covered by another, back-to-front, so an exclude can see beneath', () => {
     const pick = harness({ paint: [['back', { x: 0, y: 0, width: 100, height: 100 }], ['front', { x: 0, y: 0, width: 100, height: 100 }]] });
     expect(pick(50, 50)).toEqual(['back', 'front']);
+  });
+
+  it('puts a node whose copy covers a later sibling on top, though the pick reaches past the copy', () => {
+    const copyOverFront: [string, Rect][] = [
+      ['back', { x: 0, y: 0, width: 10, height: 100 }], ['front', { x: 40, y: 0, width: 60, height: 100 }], ['back', { x: 40, y: 0, width: 20, height: 100 }],
+    ];
+    expect(harness({ paint: copyOverFront })(50, 50)).toEqual(['front', 'back']);
+    // `front` shows within the tolerance, so the first read of the square finds both.
+    expect(harness({ paint: copyOverFront, tolerance: 4 })(58, 50)).toEqual(['front', 'back']);
+    expect(harness({ paint: copyOverFront, tolerance: 4 })(62, 50)).toEqual(['back', 'front']);
+  });
+
+  it('ranks nodes no pixel orders by the view\'s layer order', () => {
+    const paint: [string, Rect][] = [['back', { x: 0, y: 0, width: 50, height: 100 }], ['front', { x: 50, y: 0, width: 50, height: 100 }]];
+    const at = (ranks: Map<string, number> | null) =>
+      harness({ paint, tolerance: 4, front: { layer: 'over' }, layerRanks: () => ranks })(50, 50);
+    expect(at(null)).toEqual(['back', 'front']);
+    expect(at(new Map([['over', 0], ['default', 1]]))).toEqual(['front', 'back']);
   });
 
   it('reads the surface camera\'s screen point, with the tolerance around it', () => {

@@ -17,8 +17,9 @@ export interface SurfaceFrame {
 export interface SurfaceServices {
   requestRedraw: () => void;
   hitTestExtrasIn: SurfaceHandle['hitTestExtras'];
-  /** The painted layers registered from outside `layers`, which paint over every view, in paint order. */
-  paintedExtras: () => readonly RenderLayer<unknown>[];
+  painted: SurfaceHandle['painted'];
+  /** The painted layers registered from outside `layers`, in paint order: those over `view`'s layer, when given. */
+  paintedExtras: (view?: RenderLayer<unknown>) => readonly RenderLayer<unknown>[];
   clientToWorld: SurfaceHandle['clientToWorld'];
   setView: NonNullable<SurfaceHandle['setView']>;
 }
@@ -36,7 +37,7 @@ export function useViewRegistrySurface(
 ): void {
   const surfaceLayersRef = useLatest<readonly RenderLayer<unknown>[]>(layers);
   const { viewRef, dimsRef, helpersRef } = frame;
-  const { requestRedraw, hitTestExtrasIn, paintedExtras, clientToWorld, setView } = services;
+  const { requestRedraw, hitTestExtrasIn, painted, paintedExtras, clientToWorld, setView } = services;
   useEffect(() => {
     return viewRegistry?.attachSurface({
       view: () => viewRef.current,
@@ -47,11 +48,12 @@ export function useViewRegistrySurface(
       hitTestExtras: hitTestExtrasIn,
       clientToWorld,
       setView,
-      claimsAbove: (x, y) => {
+      painted,
+      claimsAbove: (x, y, over) => {
         const view = viewRef.current;
         const world = viewScreenToWorld(view, { x, y });
-        return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras()) !== null;
+        return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, paintedExtras(over)) !== null;
       },
     });
-  }, [viewRegistry, requestRedraw, hitTestExtrasIn, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView]);
+  }, [viewRegistry, requestRedraw, hitTestExtrasIn, painted, paintedExtras, dimsRef, surfaceLayersRef, viewRef, helpersRef, clientToWorld, setView]);
 }

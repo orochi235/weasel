@@ -87,6 +87,9 @@ export interface ViewApi {
    *  Absent: this view paints every layer the scene shows. Selecting actions
    *  pass over what the asking view does not paint. */
   layerIsPainted?(layerId: string): boolean;
+  /** Where this view paints each scene layer, higher being nearer the top. Absent, or
+   *  null, it paints them in the document's order. A region pick answers in this order. */
+  layerRanks?(): ReadonlyMap<string, number> | null;
 }
 
 /**

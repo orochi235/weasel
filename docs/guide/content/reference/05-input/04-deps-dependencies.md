@@ -173,7 +173,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `operands` | `OperandsDep` (`get()`, `set(ids)`): the ids an edit acts on. Every editing action reads this, not `selection`. | The canvas, falling back to `selection` |
 | `scene` | `Scene<unknown, string, unknown>` | The canvas |
 | `history` | `History` bound to the scene; [§3.13](../03-the-scene/13-history-on-a-scene.md) | The canvas |
-| `view` | `ViewApi`: `get`, `set`, and optional `viewFor`, `plane`, `planeOf`, `recenter`, `contentBounds`, `hostSize`, `animate`, `stopAnimation`, `animationTarget`, `decay`, `stopDecay`, `layerIsPainted` | The canvas; a view overlays it ([§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md)) |
+| `view` | `ViewApi`: `get`, `set`, and optional `viewFor`, `plane`, `planeOf`, `recenter`, `contentBounds`, `hostSize`, `animate`, `stopAnimation`, `animationTarget`, `decay`, `stopDecay`, `layerIsPainted`, `layerRanks` | The canvas; a view overlays it ([§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md)) |
 | `rootView` | `ViewApi`: the surface's own camera, unchanged inside a view | The canvas |
 | `pointer?` | `PointerContextValue`: where the pointer is, in which view | The canvas |
 | `longPress?` | `LongPressState` | The canvas |

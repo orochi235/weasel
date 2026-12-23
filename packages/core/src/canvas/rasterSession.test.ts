@@ -134,7 +134,7 @@ describe('createRasterSession', () => {
       .toThrow(/disposed/);
   });
 
-  it('creates its own canvas on first render and grows it, never shrinks it', () => {
+  it('creates its own canvas on first render and keeps its longest sides', () => {
     const rec = createGLRecorder();
     const created: Array<[number, number]> = [];
     const canvas: HeadlessCanvasLike = { width: 0, height: 0, getContext: () => rec.gl };
@@ -154,6 +154,40 @@ describe('createRasterSession', () => {
     const viewports = rec.calls.filter((c) => c.name === 'viewport');
     expect(viewports.at(-1)!.args).toEqual([0, 0, 8, 30]);
     session.dispose();
+  });
+
+  it('fits a tall render after a wide one where the device cannot hold both sides at once', () => {
+    const rec = createGLRecorder();
+    const MAX_AREA = 400;
+    const canvas: HeadlessCanvasLike = { width: 0, height: 0, getContext: () => rec.gl };
+    const side = (own: 'width' | 'height') => () => (canvas.width * canvas.height > MAX_AREA ? 10 : canvas[own]);
+    const gl = new Proxy(rec.gl, {
+      get: (t, key) => (key === 'drawingBufferWidth' ? side('width')() : key === 'drawingBufferHeight' ? side('height')() : Reflect.get(t, key)),
+    });
+    const session = createRasterSession({ createCanvas: () => Object.assign(canvas, { getContext: () => gl }) });
+    const at = (width: number, height: number) => session.render({ scene: SCENE_A, sourceRect: { x: 0, y: 0, width, height }, scale: { x: 1, y: 1 } });
+    at(40, 10);
+    expect(at(10, 40).height).toBe(40);
+    expect([canvas.width, canvas.height]).toEqual([10, 40]);
+    expect(() => at(40, 40)).toThrow(/does not fit/);
+    session.dispose();
+  });
+
+  it('dispose loses the context of a canvas its factory made, and keeps one passed as gl', () => {
+    const contextOf = () => {
+      let lost = 0;
+      const { gl } = createGLRecorder();
+      gl.getExtension = ((name: string) =>
+        (name === 'WEBGL_lose_context' ? { loseContext: () => { lost++; }, restoreContext: () => {} } : null)) as never;
+      return { gl, lost: () => lost };
+    };
+    const args = { scene: SCENE_A, sourceRect: { x: 0, y: 0, width: 20, height: 10 }, scale: { x: 1, y: 1 } };
+    const made = contextOf();
+    renderSceneToPixels({ ...args, createCanvas: () => ({ width: 0, height: 0, getContext: () => made.gl }) });
+    expect(made.lost()).toBe(1);
+    const kept = contextOf();
+    renderSceneToPixels({ ...args, gl: kept.gl });
+    expect(kept.lost()).toBe(0);
   });
 
   it('rejects gl together with createCanvas', () => {

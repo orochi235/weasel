@@ -51,7 +51,7 @@ export interface PickView extends ViewPickGates {
   viewId?: string | null;
 }
 
-/** How a pick asked by the declared view `id` sees the scene: its camera and its layer gate. */
+/** How a pick asked by the declared view `id` sees the scene: its camera, its layer gate, and its layer order. */
 export function declaredPickView(
   registry: Pick<ViewRegistry, 'get' | 'surface'> | null, id: string,
 ): PickView | undefined {
@@ -59,7 +59,7 @@ export function declaredPickView(
   const surface = registry?.surface();
   if (!reg || !surface) return undefined;
   const { view } = reg.layer.resolvable(surface.view(), surface.dims());
-  return { x: view.x, y: view.y, scale: view.scale, layerIsPainted: (layer) => reg.layerIsPainted(layer), viewId: id };
+  return { x: view.x, y: view.y, scale: view.scale, layerIsPainted: (layer) => reg.layerIsPainted(layer), layerRanks: () => reg.layerRanks(), viewId: id };
 }
 
 /** The pick view for input routed to view `viewId`: the declared view's, or the surface camera under that id for one
@@ -93,6 +93,8 @@ export interface UseScenePickersArgs<TData, TLayer extends string, TPose> {
    *  (`drawLayers` drops any layer missing from a supplied order), and an
    *  undrawn layer must not claim clicks. */
   layerIsPainted?: (layer: string) => boolean;
+  /** Where the asking view paints each layer, when it moves them: see {@link ViewPickGates.layerRanks}. */
+  layerRanks?: ViewPickGates['layerRanks'];
   /** `<SceneCanvas isPointerInteractive>`: a node it rejects is left out of every hit, so
    *  whatever is beneath it answers instead. */
   isPointerInteractive?: (id: string) => boolean;
@@ -149,7 +151,7 @@ export interface ScenePickers<TPose> {
 export function useScenePickers<TData, TLayer extends string, TPose>(
   args: UseScenePickersArgs<TData, TLayer, TPose>,
 ): ScenePickers<TPose> {
-  const { scene, adapter, geometry, selectTool: opts, getView, alphaOf, layerIsPainted, isPointerInteractive, readIds, lod } = args;
+  const { scene, adapter, geometry, selectTool: opts, getView, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, readIds, lod } = args;
   const d = (args.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<TPose>;
 
   const pickEveryProp = geometry?.pickEvery;
@@ -166,7 +168,7 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
   const viewRegistry = useOptionalViewRegistry();
   const wiredHitBody = usePointPick({
     scene, d, pickEveryProp, shapePicking, pickTolerancePx, getView,
-    alphaOf, layerIsPainted, isPointerInteractive,
+    alphaOf, layerIsPainted, layerRanks, isPointerInteractive,
     readIds: picking === 'pixels' ? readIds : undefined,
     lod, viewRegistry,
   });
@@ -183,12 +185,13 @@ export function useScenePickers<TData, TLayer extends string, TPose>(
       return scenePickSource<TData, TLayer, TPose>(scene, {
         ...(alphaOf ? { alphaOf } : {}),
         ...(layerIsPainted ? { layerIsPainted } : {}),
+        ...(layerRanks ? { layerRanks } : {}),
         ...(camera ? { camera } : {}),
       });
     }, d);
     if (!isPointerInteractive) return centers;
     return (from: string, to: string) => centers(from, to).filter((id) => isPointerInteractive(id) !== false);
-  }, [scene, d, alphaOf, layerIsPainted, isPointerInteractive, getViewRef]);
+  }, [scene, d, alphaOf, layerIsPainted, layerRanks, isPointerInteractive, getViewRef]);
   const selectRange = useMemo<SelectRangeDep>(() => ({ at: (level) => rangeAmong(between, adapter, level) }), [between, adapter]);
 
   // Input routed to a view names only its id; the pick takes that view's camera and layer gate,

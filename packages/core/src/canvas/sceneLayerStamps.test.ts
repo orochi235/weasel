@@ -3,6 +3,8 @@ import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { depsUnchanged } from 'core/layers/render';
+import { buildSceneLayers } from './buildSceneLayer';
+import { sceneToAdapter } from './sceneAdapter';
 import { createSceneLayerStamps } from './sceneLayerStamps';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
 
@@ -60,5 +62,16 @@ describe("a scene slot's cache option", () => {
     const { scene } = twoLayers();
     expect(wireSceneSlotToScene({ drawOne: () => [], cache: true }, scene).stampOf).toBeTypeOf('function');
     expect(wireSceneSlotToScene({ drawOne: () => [] }, scene).stampOf).toBeUndefined();
+  });
+
+  it('keeps a layer through a pan until the scene has a parallax layer, whose planes the commands are placed by', () => {
+    const { scene } = twoLayers();
+    const slot = wireSceneSlotToScene({ drawOne: () => [], cache: true }, scene);
+    const layers = buildSceneLayers(slot as never, sceneToAdapter(scene) as never, undefined, () => null).map((l) => l.layer);
+    const deps = (x: number) => layers.map((l) => l.deps!(undefined, { x, y: 0, scale: { x: 1, y: 1 } }, { width: 100, height: 100, dpr: 1 }));
+    const kept = () => { const a = deps(0), b = deps(40); return a.map((d, i) => same(d, b[i]!)); };
+    expect(kept()).toEqual([true, true]);
+    scene.setLayerParallax('back', { pan: 0.5 });
+    expect(kept()).toEqual([false, false]);
   });
 });
