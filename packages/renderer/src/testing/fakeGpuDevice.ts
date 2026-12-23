@@ -7,6 +7,7 @@
  */
 
 import { TextureUsage } from '../gpu/webgpu/flags';
+import { fakeMappings } from './fakeMapping';
 import { recordedArg } from './recordedArg';
 import { NOT_METHODS } from './standInKeys';
 
@@ -48,10 +49,12 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const lost = new Promise<GPUDeviceLostInfo>((resolve) => { settleLost = resolve; });
   const lose = (reason: GPUDeviceLostReason, message: string): void => {
     isLost = true;
+    mappings.abortPending();
     settleLost({ reason, message });
   };
   const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
   const state = { failMaps: false, failPipelines: false, failModules: false };
+  const mappings = fakeMappings(() => (isLost || state.failMaps ? 'lost' : null));
   const events = new EventTarget();
   const raise = (filter: GPUErrorFilter, error: GPUError): void => {
     for (let i = scopes.length - 1; i >= 0; i--) {
@@ -65,19 +68,15 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   const buffer = (desc: GPUBufferDescriptor) => {
     const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: { ...desc }, destroyed: false };
+    const mapping = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
-    const bytes = new ArrayBuffer(desc.size);
-    return {
+    return Object.assign(mapping, {
       size: desc.size, usage: desc.usage,
-      destroy: () => { record.destroyed = true; },
-      mapAsync: () => {
-        if (record.destroyed) return Promise.reject(new DOMException('buffer destroyed', 'OperationError'));
-        if (isLost || state.failMaps) return Promise.reject(new DOMException('lost', 'OperationError'));
-        return Promise.resolve();
+      destroy: () => {
+        record.destroyed = true;
+        mapping.unmap();
       },
-      getMappedRange: () => bytes,
-      unmap: () => {},
-    } as unknown as GPUBuffer;
+    }) as unknown as GPUBuffer;
   };
 
   const texture = (desc: GPUTextureDescriptor) => {
@@ -122,7 +121,10 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     popErrorScope: () => (scopes.length === 0
       ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
       : Promise.resolve(scopes.pop()?.error ?? null)),
-    destroy: () => { lose('destroyed', 'destroyed'); },
+    destroy: () => {
+      mappings.unmapAll();
+      lose('destroyed', 'destroyed');
+    },
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
     dispatchEvent: events.dispatchEvent.bind(events),

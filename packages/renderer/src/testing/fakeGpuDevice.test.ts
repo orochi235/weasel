@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TextureUsage } from '../gpu/webgpu/flags';
+import { BufferUsage, MapMode, TextureUsage } from '../gpu/webgpu/flags';
 import { fakeGpuDevice } from './fakeGpuDevice';
 
 describe('fakeGpuDevice', () => {
@@ -109,4 +109,79 @@ it('keeps the dynamic offsets a pass was given when the caller refills them, and
   offsets[0] = 512;
   expect(fake.passCalls[0]).toEqual(['setBindGroup', 0, group, [256]]);
   expect(fake.passCalls[0][2]).toBe(group);
+});
+
+describe('buffer mapping', () => {
+  const open = (extra: Partial<GPUBufferDescriptor> = {}) => {
+    const fake = fakeGpuDevice();
+    return { fake, buffer: fake.device.createBuffer({ size: 256, usage: BufferUsage.MAP_READ, ...extra }) };
+  };
+  type Opened = ReturnType<typeof open>;
+
+  it.each<[string, (o: Opened) => void]>([
+    ['unmap', ({ buffer }) => buffer.unmap()],
+    ['destroying the buffer', ({ buffer }) => buffer.destroy()],
+    ['destroying the device', ({ fake }) => fake.device.destroy()],
+    ['losing the device', ({ fake }) => fake.lose()],
+  ])('aborts a pending map on %s', async (_, end) => {
+    const opened = open();
+    const map = opened.buffer.mapAsync(MapMode.READ);
+    expect(opened.buffer.mapState).toBe('pending');
+    end(opened);
+    await expect(map).rejects.toMatchObject({ name: 'AbortError' });
+    expect(opened.buffer.mapState).toBe('unmapped');
+  });
+
+  it.each<[string, (o: Opened) => void, GPUBufferMapState]>([
+    ['unmap', ({ buffer }) => buffer.unmap(), 'unmapped'],
+    ['destroying the buffer', ({ buffer }) => buffer.destroy(), 'unmapped'],
+    ['destroying the device', ({ fake }) => fake.device.destroy(), 'unmapped'],
+    ['losing the device', ({ fake }) => fake.lose(), 'mapped'],
+  ])('leaves a mapped buffer as WebGPU does on %s', async (_, end, after) => {
+    const opened = open();
+    await opened.buffer.mapAsync(MapMode.READ);
+    const range = opened.buffer.getMappedRange();
+    end(opened);
+    expect(opened.buffer.mapState).toBe(after);
+    expect(range.byteLength).toBe(after === 'mapped' ? 256 : 0);
+  });
+
+  it('refuses a second map while one is pending or mapped, and maps again after unmap', async () => {
+    const { buffer } = open();
+    const first = buffer.mapAsync(MapMode.READ);
+    await expect(buffer.mapAsync(MapMode.READ)).rejects.toMatchObject({ name: 'OperationError' });
+    await first;
+    await expect(buffer.mapAsync(MapMode.READ)).rejects.toMatchObject({ name: 'OperationError' });
+    buffer.unmap();
+    await expect(buffer.mapAsync(MapMode.READ)).resolves.toBeUndefined();
+  });
+
+  it('gives a range only while mapped, and only the bytes asked for', async () => {
+    const { buffer } = open();
+    const refused = expect.objectContaining({ name: 'OperationError' });
+    expect(() => buffer.getMappedRange()).toThrow(refused);
+    const map = buffer.mapAsync(MapMode.READ);
+    expect(() => buffer.getMappedRange()).toThrow(refused);
+    await map;
+    expect(buffer.getMappedRange(0, 4).byteLength).toBe(4);
+    for (const [offset, size] of [[4, 4], [8, 3], [8, 256], [0, 8]]) {
+      expect(() => buffer.getMappedRange(offset, size)).toThrow(refused);
+    }
+    expect(buffer.getMappedRange(8).byteLength).toBe(248);
+    buffer.unmap();
+    expect(() => buffer.getMappedRange()).toThrow(refused);
+  });
+
+  it('keeps what was written to a buffer mapped at creation, and nothing written to one mapped for reading', async () => {
+    const { buffer } = open({ mappedAtCreation: true });
+    new Uint8Array(buffer.getMappedRange(8, 4)).set([1, 2, 3, 4]);
+    buffer.unmap();
+    for (let i = 0; i < 2; i++) {
+      await buffer.mapAsync(MapMode.READ);
+      const bytes = new Uint8Array(buffer.getMappedRange(8, 4));
+      expect([...bytes]).toEqual([1, 2, 3, 4]);
+      bytes.fill(9);
+      buffer.unmap();
+    }
+  });
 });
