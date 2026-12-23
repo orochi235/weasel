@@ -103,4 +103,17 @@ describe('UnitField wheel', () => {
     });
     expect(field).toHaveValue('22');
   });
+
+  it('starts a new swipe after one the page scrolled by', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<UnitField value={9} maxValue={10} onChange={onChange} aria-label="Width" />);
+    const field = screen.getByRole('spinbutton', { name: 'Width' });
+    field.focus();
+    wheel(field, -40);
+    rerender(<UnitField value={10} maxValue={10} onChange={onChange} aria-label="Width" />);
+    expect(wheel(field, -8)).toBe(false);
+    rerender(<UnitField value={9} maxValue={10} onChange={onChange} aria-label="Width" />);
+    wheel(field, -8);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

@@ -297,9 +297,13 @@ function useWheelSteps(
     if (!el) return;
     let travel = 0;
     const onWheel = (e: WheelEvent) => {
-      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0 || e.ctrlKey) return;
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement !== el || e.deltaY === 0) return;
       const key = e.deltaY < 0 ? 'ArrowUp' : 'ArrowDown';
-      if (spent.current(key, true)) return;
+      if (e.ctrlKey || spent.current(key, true)) {
+        // Travel the page took does not count toward a step.
+        travel = 0;
+        return;
+      }
       e.preventDefault();
       const dy = wheelPixels(e, { x: window.innerWidth, y: window.innerHeight }).y;
       travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
