@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { createModeRegistry, NORMAL, type ModeDefinition } from '@weasel-js/modes';
 import { ActiveToolContextProvider } from '../interactions/actions/activeToolContext';
 import { useTools } from './useTools';
@@ -50,6 +50,25 @@ describe('a mode with a default tool', () => {
     act(() => result.current.setActive('brush'));
     rerender();
     expect(result.current.active).toBe('brush');
+  });
+
+  it('keeps a tool another effect picks as the canvas mounts, when StrictMode re-runs the effects', () => {
+    const modes = createModeRegistry({ modes: [NORMAL, EDIT], initial: 'edit' });
+    const wrapper = ({ children }: { children: ReactNode }) => <ActiveToolContextProvider>{children}</ActiveToolContextProvider>;
+    const { result } = renderHook(() => {
+      const tools = useTools({ active: 'select', registry, modes });
+      const { setActive } = tools;
+      const picked = useRef(false);
+      useEffect(() => {
+        if (picked.current) return;
+        picked.current = true;
+        setActive('brush');
+      }, [setActive]);
+      return tools;
+    }, { wrapper, reactStrictMode: true });
+    expect(result.current.active).toBe('brush');
+    act(() => modes.setMode('normal'));
+    expect(result.current.active).toBe('select');
   });
 
   it('restores the prior tool when leaving for a mode with none', () => {

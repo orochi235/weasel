@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { defaultToolOf, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
 import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
@@ -25,16 +25,25 @@ interface Entered {
   displaced: string | null | undefined;
 }
 
+/** A mode left as the last canvas went: the tool active until then, and the one active after. */
+interface Left {
+  entered: Entered;
+  active: string | null;
+  after: string | null;
+}
+
 /** One active-tool slot following one mode registry, for every canvas sharing both: the first told of a change enters
  *  or leaves the mode, and the rest find it done. */
 interface Following {
   entered: Entered | null;
+  /** What the last canvas to go left behind, for one whose effect only re-ran to take up again. */
+  left: Left | null;
   /** The canvases following, each naming its tools as last rendered. */
   readonly canvases: Set<{ readonly current: ModeDefaultToolTarget }>;
 }
 
 const followingsOf = createPart((_slot: object) => createPart(
-  (_modes: ModeRegistry): Following => ({ entered: null, canvases: new Set() }),
+  (_modes: ModeRegistry): Following => ({ entered: null, left: null, canvases: new Set() }),
 ));
 
 /** Make `id` active through a canvas that holds it. */
@@ -58,6 +67,7 @@ function enter(
 ): void {
   const target = defaultToolOf(mode, heldBy(following));
   following.entered = { mode, from, displaced: target === null ? undefined : displaced };
+  following.left = null;
   activate(following, target ?? from, now);
 }
 
@@ -75,6 +85,31 @@ function follow(following: Following, mode: ModeDefinition, now: string | null, 
   enter(following, mode, back !== undefined ? back : now ?? initial, now);
 }
 
+/** Leave the mode `following` is in, as its last canvas goes. */
+function leave(following: Following, now: () => string | null): void {
+  const { entered } = following;
+  if (!entered) return;
+  const active = now();
+  const back = restoreOf(following);
+  following.entered = null;
+  if (back !== undefined) activate(following, back, active);
+  following.left = { entered, active, after: now() };
+}
+
+/** Undo {@link leave}, unless the mode has changed since; a tool picked since stays. The tool active until then waits
+ *  for a canvas that holds it, the first to re-run being any of those sharing the slot. */
+function resume(following: Following, mode: ModeDefinition, now: string | null): void {
+  const { left } = following;
+  if (!left) return;
+  const { entered, active, after } = left;
+  const current = (following.entered ?? entered) === entered && entered.mode === mode;
+  if (current) following.entered = entered;
+  const moves = current && now === after;
+  if (moves && active !== null && !heldBy(following)(active)) return;
+  following.left = null;
+  if (moves) activate(following, active, now);
+}
+
 /**
  * Follows `modes` with the active tool: entering a mode that names a
  * `defaultTool` activates it, and leaving that mode restores the tool active
@@ -85,16 +120,22 @@ function follow(following: Following, mode: ModeDefinition, now: string | null, 
 export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeDefaultToolTarget): void {
   const canvas = useLatest(tools);
   const { has, slot } = tools;
+  const ranFor = useRef<ModeRegistry | undefined>(undefined);
   useEffect(() => {
+    // StrictMode, or an `<Activity>` shown again, re-runs this for a canvas that never went: not a mode entered anew.
+    const again = ranFor.current === modes;
+    ranFor.current = modes;
     if (!modes) return;
     const joined = new Set<Following>();
     const now = (): string | null => canvas.current.current();
-    const sync = (initial?: string | null): void => {
+    const join = (): Following => {
       const following = followingsOf(slot())(modes);
       following.canvases.add(canvas);
       joined.add(following);
-      follow(following, modes.current(), now(), initial);
+      return following;
     };
+    const sync = (initial?: string | null): void => follow(join(), modes.current(), now(), initial);
+    if (again) resume(join(), modes.current(), now());
     sync(canvas.current.initial);
     const off = modes.subscribe(() => sync());
     return () => {
@@ -102,9 +143,8 @@ export function useModeDefaultTool(modes: ModeRegistry | undefined, tools: ModeD
       const here = followingsOf(slot())(modes);
       for (const following of joined) {
         if (following.canvases.size === 1) {
-          const back = following === here ? restoreOf(following) : undefined;
-          following.entered = null;
-          if (back !== undefined) activate(following, back, now());
+          if (following === here) leave(following, now);
+          else following.entered = null;
         }
         following.canvases.delete(canvas);
       }
