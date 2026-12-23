@@ -18,6 +18,8 @@ export {
   DEVTOOLS_ENVELOPE, createInPageTransports, createWindowPageTransport, createWindowPanelTransport,
   isDevtoolsEnvelope,
 } from './page/transport';
-export type { DevtoolsEnvelope, DevtoolsTransport, PageTransport, PanelTransport } from './page/transport';
+export type {
+  DevtoolsEnvelope, DevtoolsTransport, PageTransport, PanelTransport, ReceivedDevtoolsEnvelope,
+} from './page/transport';
 export { escapeKey, serialize, serializedNumber, unescapeKey } from './page/serialize';
 export type { SerializeLimits, SerializedTag, SerializedValue } from './page/serialize';

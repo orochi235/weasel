@@ -13,25 +13,31 @@ export interface DevtoolsTransport<Out, In> {
   onMessage(listener: (message: In) => void): () => void;
 }
 
-/** The page's end of a connection. */
-export type PageTransport = DevtoolsTransport<PageMessage, PanelMessage>;
-/** The panel's end of a connection. */
-export type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
+/** The page's end of a connection. What it hears may be anything: check it with `isPanelMessage` before reading it. */
+export type PageTransport = DevtoolsTransport<PageMessage, unknown>;
+/** The panel's end of a connection. What it hears may be anything: check it with `isPageMessage` before reading it. */
+export type PanelTransport = DevtoolsTransport<PanelMessage, unknown>;
 
 /** Marks devtools traffic among whatever else a page posts to its window. */
 export const DEVTOOLS_ENVELOPE = 'weasel-devtools';
 
-/** A devtools message as posted to a window. */
-export interface DevtoolsEnvelope {
+/** A devtools message as posted to a window, by the side that sends it. */
+export type DevtoolsEnvelope = { source: typeof DEVTOOLS_ENVELOPE } & (
+  | { side: 'page'; message: PageMessage }
+  | { side: 'panel'; message: PanelMessage }
+);
+
+/** An envelope as heard on a window, where any script can post one: its message is still to be checked. */
+export interface ReceivedDevtoolsEnvelope {
   source: typeof DEVTOOLS_ENVELOPE;
-  side: 'page' | 'panel';
-  message: PageMessage | PanelMessage;
+  side: DevtoolsEnvelope['side'];
+  message: unknown;
 }
 
-/** Whether a posted message's `data` is devtools traffic. */
-export function isDevtoolsEnvelope(data: unknown): data is DevtoolsEnvelope {
+/** Whether a posted message's `data` is devtools traffic. Its `message` is only known to be an object. */
+export function isDevtoolsEnvelope(data: unknown): data is ReceivedDevtoolsEnvelope {
   if (typeof data !== 'object' || data === null) return false;
-  const { source, side, message } = data as Partial<DevtoolsEnvelope>;
+  const { source, side, message } = data as Partial<ReceivedDevtoolsEnvelope>;
   return source === DEVTOOLS_ENVELOPE && (side === 'page' || side === 'panel')
     && typeof message === 'object' && message !== null;
 }
@@ -52,23 +58,24 @@ function pair<A, B>(): [DevtoolsTransport<A, B>, DevtoolsTransport<B, A>] {
 }
 
 /** Both ends of a connection within one page: delivery is a direct, synchronous call. */
-export function createInPageTransports(): { page: PageTransport; panel: PanelTransport } {
+export function createInPageTransports(): {
+  page: DevtoolsTransport<PageMessage, PanelMessage>;
+  panel: DevtoolsTransport<PanelMessage, PageMessage>;
+} {
   const [page, panel] = pair<PageMessage, PanelMessage>();
   return { page, panel };
 }
 
-function windowTransport<Out extends PageMessage | PanelMessage, In>(
-  side: 'page' | 'panel',
-): DevtoolsTransport<Out, In> {
-  const heard = createEmitter<[m: In]>();
+function windowTransport<Out>(
+  side: DevtoolsEnvelope['side'],
+  envelope: (message: Out) => DevtoolsEnvelope,
+): DevtoolsTransport<Out, unknown> {
+  const heard = createEmitter<[m: unknown]>();
   const onEvent = (e: MessageEvent): void => {
-    if (fromThisWindow(e) && isDevtoolsEnvelope(e.data) && e.data.side !== side) heard.emit(e.data.message as In);
+    if (fromThisWindow(e) && isDevtoolsEnvelope(e.data) && e.data.side !== side) heard.emit(e.data.message);
   };
   return {
-    send(message) {
-      const envelope: DevtoolsEnvelope = { source: DEVTOOLS_ENVELOPE, side, message };
-      window.postMessage(envelope, '*');
-    },
+    send: (message) => window.postMessage(envelope(message), '*'),
     onMessage(listener) {
       const off = heard.subscribe(listener);
       // Adding a listener already added does nothing.
@@ -83,11 +90,11 @@ function windowTransport<Out extends PageMessage | PanelMessage, In>(
 
 /** The page's end over `window.postMessage`. It hears only panels in this same window, never another frame's. */
 export function createWindowPageTransport(): PageTransport {
-  return windowTransport<PageMessage, PanelMessage>('page');
+  return windowTransport('page', (message) => ({ source: DEVTOOLS_ENVELOPE, side: 'page', message }));
 }
 
 /** The panel's end over `window.postMessage`: what a content script uses to reach the page. It reaches only this same
  *  window, so a panel for an iframe runs its transport inside that frame, as the extension's content script does. */
 export function createWindowPanelTransport(): PanelTransport {
-  return windowTransport<PanelMessage, PageMessage>('panel');
+  return windowTransport('panel', (message) => ({ source: DEVTOOLS_ENVELOPE, side: 'panel', message }));
 }

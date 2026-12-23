@@ -142,8 +142,8 @@ interface DevtoolsTransport<Out, In> {
   send(message: Out): void;
   onMessage(listener: (message: In) => void): () => void;
 }
-type PageTransport = DevtoolsTransport<PageMessage, PanelMessage>;
-type PanelTransport = DevtoolsTransport<PanelMessage, PageMessage>;
+type PageTransport = DevtoolsTransport<PageMessage, unknown>;
+type PanelTransport = DevtoolsTransport<PanelMessage, unknown>;
 ```
 
 | Function | From | Carries |
@@ -157,7 +157,8 @@ A window transport wraps each message in a `DevtoolsEnvelope`, `{ source: DEVTOO
 `DEVTOOLS_ENVELOPE` `'weasel-devtools'` and `side` `'page'` or `'panel'`. Each end hears only the other side's
 envelopes, and only those posted from its own window, never another frame, so a panel for an iframe runs its
 transport inside that frame. `isDevtoolsEnvelope(data)` tests a posted
-`data`; `isPanelMessage` and `isPageMessage` test a message's shape before a field is read.
+`data`; a transport hands its listener the message unchecked, and `isPanelMessage` and `isPageMessage` test its shape before a
+field is read.
 
 **One panel per window.** An installed hook serves a single window-transport panel. A `yo` posted to the window
 opens it, and the panel before it hears "another devtools panel connected to this page in place of this one",

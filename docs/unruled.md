@@ -6979,3 +6979,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `createWindowPageTransport` and `createWindowPanelTransport` take no `target` window.
   Each hears only what its own window posted to itself, so that a cross-origin frame cannot steer a canvas, and a
   handshake with another window could never complete. Accepting same-origin frames was the alternative.
+- 2026-12-23 (the fixer's call): `PageTransport` and `PanelTransport` hand their listeners `unknown`, and
+  `isDevtoolsEnvelope` narrows to an envelope whose message is unchecked. Dropping malformed messages in the window
+  transport was the alternative, and would leave the sender of a malformed request waiting on a page that never answers.

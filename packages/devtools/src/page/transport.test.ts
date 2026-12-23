@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEVTOOLS_PROTOCOL, type PanelMessage } from './protocol';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { createDevtoolsHook } from './hook';
+import { DEVTOOLS_PROTOCOL, type PageMessage, type PanelMessage } from './protocol';
 import {
-  createInPageTransports, createWindowPageTransport, createWindowPanelTransport, type PageTransport, type PanelTransport,
+  createInPageTransports, createWindowPageTransport, createWindowPanelTransport, DEVTOOLS_ENVELOPE, isDevtoolsEnvelope,
+  type DevtoolsEnvelope, type PageTransport, type PanelTransport,
 } from './transport';
 
 const yo: PanelMessage = { type: 'yo', protocol: DEVTOOLS_PROTOCOL };
@@ -62,5 +64,29 @@ describe.each(kinds)('the %s transport', (_kind, create) => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(reported).toHaveBeenCalledTimes(1);
     for (const off of offs) off();
+  });
+});
+
+describe('a window message', () => {
+  it('is typed as unchecked where it is heard, and as its side’s own where it is sent', () => {
+    expectTypeOf<Parameters<Parameters<PanelTransport['onMessage']>[0]>[0]>().toBeUnknown();
+    expectTypeOf<Parameters<Parameters<PageTransport['onMessage']>[0]>[0]>().toBeUnknown();
+    expectTypeOf<Extract<DevtoolsEnvelope, { side: 'page' }>['message']>().toEqualTypeOf<PageMessage>();
+    expectTypeOf<{ source: typeof DEVTOOLS_ENVELOPE; side: 'page'; message: PanelMessage }>().not.toExtend<DevtoolsEnvelope>();
+    const data: unknown = { source: DEVTOOLS_ENVELOPE, side: 'page', message: {} };
+    if (isDevtoolsEnvelope(data)) expectTypeOf(data.message).toBeUnknown();
+  });
+
+  it('that is malformed still reaches the page, which answers it with an error', async () => {
+    const close = createDevtoolsHook().connect(createWindowPageTransport());
+    const panel = createWindowPanelTransport();
+    const heard: unknown[] = [];
+    const off = panel.onMessage((m) => heard.push(m));
+    panel.send({ type: 'get-node', protocol: DEVTOOLS_PROTOCOL, requestId: 4, session: 's' } as unknown as PanelMessage);
+    await posted();
+    await posted();
+    expect(heard).toEqual([expect.objectContaining({ type: 'error', requestId: 4, session: 's' })]);
+    off();
+    close();
   });
 });
