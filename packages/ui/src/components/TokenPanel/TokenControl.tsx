@@ -1,4 +1,5 @@
 import { type CSSProperties, useMemo, useState } from 'react';
+import { useIsSSR } from 'react-aria';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { Input } from '../Input';
 import { NumberField } from '../NumberField';
@@ -26,7 +27,9 @@ export function TokenControl({ token, set }: { token: TokenEntry; set: (value: s
   const { name, type, value } = token;
   const label = `${name} value`;
   const [textFocused, setTextFocused] = useState(false);
-  const hex = useMemo(() => (type === 'color' ? toHex(value) : null), [type, value]);
+  // Hydration has to draw what the server did, which has no canvas to convert with.
+  const parsedOnly = useIsSSR();
+  const hex = useMemo(() => (type === 'color' ? toHex(value, parsedOnly) : null), [type, value, parsedOnly]);
 
   if (type === 'dimension' || type === 'duration' || type === 'number') {
     const split = splitUnit(value);
