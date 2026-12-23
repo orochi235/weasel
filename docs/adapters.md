@@ -109,6 +109,8 @@ What a reader does without an optional member:
 - No `poseTarget`: a pose animation writes `setPose` every frame, and a second
   move on a node cancels the first. `createWrittenPoseTarget({ read, write })`
   builds a target over a store with one pose per node.
+- No `untracked`: those per-frame `setPose` writes are recorded, where the store's
+  `setPose` records.
 
 A hand-written adapter cannot be passed to `<SceneCanvas>`, which takes a
 scene.

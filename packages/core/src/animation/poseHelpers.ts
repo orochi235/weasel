@@ -14,6 +14,8 @@ export interface PoseAnimationAdapter<TPose> {
   getPose(id: string): TPose;
   setPose(id: string, pose: TPose): void;
   applyOps?(ops: Op[], label: string): void;
+  /** See `MoveAdapter.untracked`. */
+  untracked?<T>(fn: () => T): T;
   /** See `MoveAdapter.poseTarget`. */
   poseTarget?(id: string, descriptor?: PoseDescriptor<TPose>): Target<TPose> | undefined;
 }
@@ -93,6 +95,12 @@ function recordMove<TPose>(
   return holds(target, before) ? opts.to : target.committed();
 }
 
+/** Writes a frame's pose on an adapter with no target for it: on the way, not an edit of its own. */
+function writeFrame<TPose>(adapter: PoseAnimationAdapter<TPose>, id: string, pose: TPose): void {
+  if (adapter.untracked) adapter.untracked(() => adapter.setPose(id, pose));
+  else adapter.setPose(id, pose);
+}
+
 /**
  * Animate one node's pose to `to` over `ms`.
  *
@@ -150,7 +158,7 @@ export function tweenPose<TPose>(
     easing: opts.easing,
     cancelKey,
     interpolate: (a, b, t) => lerp(a, b, t),
-    onTick: (value) => adapter.setPose(opts.id, value),
+    onTick: (value) => writeFrame(adapter, opts.id, value),
     onDone: opts.onDone,
   });
   recordTransformOp(adapter, opts, from);
@@ -206,7 +214,7 @@ export function springPose<TPose>(
     mass: opts.mass,
     cancelKey,
     interpolate: lerpNumber,
-    onTick: (progress) => adapter.setPose(opts.id, lerp(start, opts.to, progress)),
+    onTick: (progress) => writeFrame(adapter, opts.id, lerp(start, opts.to, progress)),
     onDone: opts.onDone,
   });
   recordTransformOp(adapter, opts, from);

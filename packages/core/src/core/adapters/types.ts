@@ -90,6 +90,9 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
    *  nothing is recorded; `null` withdraws a node's preview. What a behavior
    *  that keeps moving nodes after the gesture ends writes each frame. */
   previewPoses?(poses: ReadonlyMap<string, TPose | null>): void;
+  /** Optional. Runs `fn`, whose writes through this adapter go unrecorded. An animation that writes
+   *  `setPose` each frame writes through it, so the op it records is the move's only history. */
+  untracked?<T>(fn: () => T): T;
   /** Optional. The animation target of node `id`'s pose, the same one on
    *  every call, so everything animating the node adds; `descriptor` supplies
    *  its axes the first time. `tweenPose`, `springPose`, and `momentum` move
