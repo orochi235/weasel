@@ -13,8 +13,8 @@ export interface TileItem {
   title?: string;
 }
 
-/** Props for `<IsoTile>`. */
-export interface IsoTileProps {
+/** Props for `<IsoTile>`. A tile with `onClick` is a button, so it takes a `name` or a `title` to be named by. */
+export type IsoTileProps = {
   /** The front face's left edge, in the SVG's units. */
   x: number;
   /** The front face's top edge. */
@@ -25,9 +25,6 @@ export interface IsoTileProps {
   depth: number;
   /** Class names giving the tile its color by setting `--tile`. */
   tone?: string;
-  title?: string;
-  /** The button's accessible name, on a tile that has `onClick`. Default: its `title`. */
-  name?: string;
   /** Marks the tile `data-traced`, so a tone can restyle the traced tile (`.mine[data-traced]`). */
   traced?: boolean;
   onPointerEnter?: () => void;
@@ -37,13 +34,26 @@ export interface IsoTileProps {
   onFocus?: () => void;
   /** Keyboard focus leaving, or the tile unmounting while focused, on a tile that has `onClick`. */
   onBlur?: () => void;
-  /** Given, the tile shows a pointer cursor, hears clicks, and is a button named by its `name`: it takes focus and
-   *  answers Enter and Space. */
-  onClick?: () => void;
   /** Drawn after the faces, in the same coordinates: a marker on the tile. A link or other control among them keeps its
    *  own clicks and keys. */
   children?: ReactNode;
-}
+} & ({
+  onClick?: undefined;
+  title?: string;
+  name?: string;
+} | {
+  /** Given, the tile shows a pointer cursor, hears clicks, and is a button named by its `name`: it takes focus and
+   *  answers Enter and Space. */
+  onClick?: () => void;
+  /** Hover text. */
+  title?: string;
+  /** The button's accessible name, on a tile that has `onClick`. Default: its `title`. */
+  name: string;
+} | {
+  onClick?: () => void;
+  title: string;
+  name?: string;
+});
 
 /**
  * A tile drawn in SVG as a front face with a lit top and a shaded side receding up and to the right, every face in
