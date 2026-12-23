@@ -1,11 +1,11 @@
 import { poseFrameOf, poseLinearOf } from '@weasel-js/geom';
-import { holdInPlace, inWrittenFrames } from './held';
+import { settle } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, insetBox, outsetBox, quantizedPreview, framedBounds, type InkExtents } from '@weasel-js/core';
 import type { NodeId, Bounds, GestureReaders, BoundsConstraint, GestureContext, ResizeAnchor, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
 import { landedBox, pastShortfall } from './landed';
-import type { ResizeBox, ResizeFrame, ResizeSession } from './session';
+import type { ResizeBox, ResizeFrame, ResizePlace, ResizeSession } from './session';
 import { clampToMinSize, clampToMinSizeKeepingAspect } from './behaviors/clampMinSize';
 import { edgeAspect, onDiagonal } from './aspect';
 import { snapMods } from '@weasel-js/core/engine';
@@ -121,17 +121,8 @@ function pinFixedCorner(
   );
 }
 
-/** A world result for `id`, as stored: `null` in a singular frame, where the node is left as it is. */
-function storedPose(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf'>,
-  id: NodeId,
-  world: unknown,
-): unknown {
-  return place.poseFrame.local(id, sceneWorld(place, id, world));
-}
-
 /** A world result for `id` carried into the plane its layer is stored in. */
-function sceneWorld(place: Pick<ResizeSession, 'scene' | 'view' | 'geometryOf'>, id: NodeId, world: unknown): unknown {
+function sceneWorld(place: Pick<ResizePlace, 'scene' | 'view' | 'geometryOf'>, id: NodeId, world: unknown): unknown {
   const layer = place.scene.get(id)?.layer;
   return carryPose(place.geometryOf(id), world, layer === undefined ? null : planeOf(place.view, layer));
 }
@@ -143,33 +134,32 @@ function sceneWorld(place: Pick<ResizeSession, 'scene' | 'view' | 'geometryOf'>,
  *  frame's pose, so it stays where it draws. A lone target is also pinned at
  *  the fixed corner, and comes back with its world pose. `proposed` is the box
  *  they landed in. The drag and the command path both resize through it. */
-export function posesInBox(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum' | 'held'>,
-  asked: Bounds,
-  opts: { aspect?: boolean } = {},
-): BoxedPoses {
-  let { landed, quantized, clamped } = quantizedInBox(place, asked, opts);
+export function posesInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean } = {}): BoxedPoses {
+  let { landed, clamped } = quantizedInBox(place, asked, opts);
   // Nearest rounding can take a size the minimum held back under it: ask again past the shortfall
   // until the grid's step meets the minimum.
   for (let i = 0; i < 3 && place.minimum; i++) {
     const grown = pastShortfall(clamped, landed.proposed, place.minimum, place.box.anchor);
     if (!grown) break;
-    ({ landed, quantized, clamped } = quantizedInBox(place, grown, opts));
+    ({ landed, clamped } = quantizedInBox(place, grown, opts));
   }
-  return { ...landed, previews: holdInPlace(quantized, place.held, place.poseFrame) };
+  return landed;
 }
 
-/** {@link rawPosesInBox} with the poses put on the output grid, and the box read back off them. */
-function quantizedInBox(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum'>,
-  asked: Bounds,
-  opts: { aspect?: boolean },
-): { landed: BoxedPoses; quantized: Map<NodeId, unknown>; clamped: Bounds } {
-  const boxed = rawPosesInBox(place, asked, opts);
+/** {@link worldsInBox} stored, on the output grid, with the box read back off what was stored. */
+function quantizedInBox(place: ResizePlace, asked: Bounds, opts: { aspect?: boolean }): { landed: BoxedPoses; clamped: Bounds } {
+  const { worlds, proposed } = worldsInBox(place, asked, opts);
+  let moved = false;
   // The output grid is the invariant, so it shapes the poses after the snap and the constraints.
-  const quantized = new Map([...boxed.previews].map(([id, pose]) => [id, quantizedPreview(place.scene, id, pose, place.box.anchor)]));
-  const landed = [...quantized].every(([id, pose]) => pose === boxed.previews.get(id)) ? boxed : landedBox(place, boxed, quantized);
-  return { landed, quantized, clamped: boxed.proposed };
+  const { poses: previews, frame } = settle(place, new Map([...worlds].map(([id, w]) => [id, sceneWorld(place, id, w)])), (id, pose) => {
+    const next = quantizedPreview(place.scene, id, pose, place.box.anchor);
+    if (next !== pose) moved = true;
+    return next;
+  });
+  const id = place.writeIds[0];
+  const lone = !place.sharedBox && previews.has(id) ? { id, g: place.geometryOf(id), world: worlds.get(id) } : undefined;
+  const boxed = { previews, proposed, lone };
+  return { landed: moved ? landedBox(place, boxed, frame) : boxed, clamped: proposed };
 }
 
 /** `proposed` is the box the poses landed in, after the minimum and the output grid. */
@@ -188,42 +178,24 @@ function clampedToMinimum(asked: Bounds, box: ResizeBox, min: MinSize, aspect: b
   return drawn && insetBox(drawn, e);
 }
 
-/** {@link posesInBox} before the output grid and the held contents. */
-function rawPosesInBox(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'writeIds' | 'startWorlds' | 'box' | 'sharedBox' | 'minimum'>,
+/** Where every write id draws with the box taken to `asked`, held to the
+ *  minimum, and that box, before anything is stored. */
+function worldsInBox(
+  place: ResizePlace,
   asked: Bounds,
   opts: { aspect?: boolean },
-): BoxedPoses {
-  const { box } = place;
+): { worlds: Map<NodeId, unknown>; proposed: Bounds } {
+  const { box, sharedBox } = place;
   const proposed = (place.minimum && clampedToMinimum(asked, box, place.minimum, opts.aspect === true)) ?? asked;
-  const previews = new Map<NodeId, unknown>();
-  const worldOf = (id: NodeId): unknown => {
+  const worlds = new Map<NodeId, unknown>();
+  for (const id of place.writeIds) {
     const start = place.startWorlds.get(id);
-    if (start === undefined) return undefined;
-    return leafPose(place.geometryOf(id), start, box.bounds, proposed, place.sharedBox);
-  };
-
-  if (place.sharedBox) {
-    const worlds = new Map<NodeId, unknown>();
-    for (const id of place.writeIds) {
-      const next = worldOf(id);
-      if (next === undefined) continue;
-      worlds.set(id, sceneWorld(place, id, next));
-      const stored = storedPose(place, id, next);
-      if (stored !== null) previews.set(id, stored);
-    }
-    return { previews: inWrittenFrames(previews, worlds, place.poseFrame), proposed };
+    if (start === undefined) continue;
+    const g = place.geometryOf(id);
+    const world = leafPose(g, start, box.bounds, proposed, sharedBox);
+    worlds.set(id, sharedBox ? world : pinFixedCorner(g, world, box, proposed));
   }
-
-  const id = place.writeIds[0];
-  const g = place.geometryOf(id);
-  const remapped = worldOf(id);
-  if (remapped === undefined) return { previews, proposed };
-  const world = pinFixedCorner(g, remapped, box, proposed);
-  const stored = storedPose(place, id, world);
-  if (stored === null) return { previews, proposed };
-  previews.set(id, stored);
-  return { previews, proposed, lone: { id, g, world } };
+  return { worlds, proposed };
 }
 
 /** The pointer put on the box's diagonal, for an aspect-locked corner: the

@@ -6,7 +6,8 @@ import { carryPose, invertPlane, planeOf, unionAabb, visualBoundsViaDescriptor }
 import type { NodeId, Bounds, ResizeAnchor } from '@weasel-js/core';
 import { boxFrame } from './boxFrame';
 import type { BoxedPoses } from './frame';
-import type { ResizeSession } from './session';
+import type { ResizePlace } from './session';
+import type { PoseFrame } from '@weasel-js/core/engine';
 
 /** `asked`, the box the minimum left, grown on each axis the drag moves by as
  *  far as `landed` falls short of `min`, holding the anchored side; `null` when
@@ -26,19 +27,18 @@ export function pastShortfall(asked: Bounds, landed: Bounds, min: { width: numbe
 /** `boxed` with its box, and a lone target's world pose, read back off the
  *  poses the output grid left, so what the gesture reports is what lands. */
 export function landedBox(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf' | 'box'>,
+  place: ResizePlace,
   boxed: BoxedPoses,
-  quantized: ReadonlyMap<NodeId, unknown>,
+  frame: PoseFrame<unknown>,
 ): BoxedPoses {
-  const worlds = new Map([...quantized].map(([id, pose]) => [id, worldOfStored(place, id, pose)]));
+  const worlds = new Map(place.writeIds.filter((id) => boxed.previews.has(id)).map((id) => [id, landedWorld(place, id, frame)]));
   const { proposed, lone } = boxed;
   if (lone) {
     const world = worlds.get(lone.id);
     if (world === undefined) return boxed;
     const b = lone.g.getBounds(world);
-    const frame = boxFrame(place.box, proposed);
     // A turned box is pinned at its fixed corner, so only its size carries over.
-    const box = frame.identity ? b : sizedAtAnchor(proposed, b.width, b.height, place.box.anchor);
+    const box = boxFrame(place.box, proposed).identity ? b : sizedAtAnchor(proposed, b.width, b.height, place.box.anchor);
     return { ...boxed, proposed: box, lone: { ...lone, world } };
   }
   const union = unionAabb([...worlds].map(([id, w]) => visualBoundsViaDescriptor(w, place.geometryOf(id))));
@@ -64,14 +64,8 @@ function sizedAtAnchor(b: Bounds, width: number, height: number, anchor: ResizeA
   return { x: at(b.x, b.width, width, anchor.x), y: at(b.y, b.height, height, anchor.y), width, height };
 }
 
-/** A stored pose of `id` in the world the drag measures in: `storedPose` in `frame.ts` run backwards. */
-function worldOfStored(
-  place: Pick<ResizeSession, 'scene' | 'poseFrame' | 'view' | 'geometryOf'>,
-  id: NodeId,
-  stored: unknown,
-): unknown {
-  const above = place.poseFrame.parentWorld(id);
-  const world = above === null ? stored : place.poseFrame.pc.compose(above, stored);
+/** Where `id` draws through `frame`, in the world the drag measures in. */
+function landedWorld(place: ResizePlace, id: NodeId, frame: PoseFrame<unknown>): unknown {
   const layer = place.scene.get(id)?.layer;
-  return carryPose(place.geometryOf(id), world, layer === undefined ? null : invertPlane(planeOf(place.view, layer)));
+  return carryPose(place.geometryOf(id), frame.world(id), layer === undefined ? null : invertPlane(planeOf(place.view, layer)));
 }
