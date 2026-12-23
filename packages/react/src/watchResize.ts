@@ -6,7 +6,10 @@ const isElement = (targets: object): targets is Element => typeof (targets as El
 
 /**
  * Call `onResize` whenever any of `targets` resizes, with the observer's entries; also once soon after the watch
- * starts for each target with a nonzero box. Returns the function that stops watching.
+ * starts for each target with a nonzero observed box. Returns the function that stops watching.
+ *
+ * The default observes the content box. To hear about padding or border changes that resize only the border box,
+ * pass `{ box: 'border-box' }`. To track both boxes, call `watchResize` separately for each.
  *
  * A `ResizeObserver` gives no first report for a target that measures zero: one not rendered (`display: none`,
  * detached) or a non-replaced inline element such as a bare `<span>`, whose observed box is always empty. Nor does

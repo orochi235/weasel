@@ -108,3 +108,19 @@ test('an element its tile clips away follows a move inside the tile, which the t
   rerender(<ClippedTile above={0} lead={50} />);
   await expect.poll(near).toBe('true');
 });
+
+test('a target needs a layout box inside the viewport to count as near', async () => {
+  function Target({ display, top }: { display: string; top: number }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const isNear = useNearViewport(ref, '0px', false);
+    return <div ref={ref} data-near={String(isNear)} style={{ display, position: 'fixed', top, width: 30, height: 30 }} />;
+  }
+  await page.viewport(800, 600);
+  const { rerender } = render(<Target display="none" top={2000} />);
+  await new Promise((done) => setTimeout(done, 300));
+  expect(near()).toBe('false');
+  rerender(<Target display="block" top={2000} />);
+  expect(near()).toBe('false');
+  rerender(<Target display="block" top={50} />);
+  await expect.poll(near).toBe('true');
+});

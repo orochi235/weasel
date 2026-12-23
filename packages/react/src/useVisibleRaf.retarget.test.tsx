@@ -46,3 +46,56 @@ it('resumes a suspended loop when a descendant points its target ref at a new el
   act(() => { for (const cb of queued.splice(0)) cb(16); });
   expect(frame).toHaveBeenCalledTimes(1);
 });
+
+it('notices removal after an offscreen target moves between shadow roots', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const other = document.body.appendChild(document.createElement('div'));
+  const first = host.attachShadow({ mode: 'open' });
+  const second = other.attachShadow({ mode: 'open' });
+  const target = first.appendChild(document.createElement('div'));
+  target.getBoundingClientRect = () => new DOMRect(0, 10_000, 10, 10);
+  const requestFrame = vi.fn(() => 1);
+  let loop!: VisibleRaf;
+  function Owner() {
+    loop = useVisibleRaf(() => {}, { target: () => target, requestFrame });
+    return null;
+  }
+  const view = render(<Owner />);
+  try {
+    act(() => loop.request());
+    expect(requestFrame).not.toHaveBeenCalled();
+    await act(async () => { second.append(target); });
+    expect(requestFrame).not.toHaveBeenCalled();
+    await act(async () => { target.remove(); });
+    expect(requestFrame).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+    host.remove();
+    other.remove();
+  }
+});
+
+it('detects a first target arriving in a known document while the loop is suspended', async () => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+  let target: Element | null = null;
+  let loop!: VisibleRaf;
+  const requestFrame = vi.fn(() => 1);
+  function Owner() {
+    loop = useVisibleRaf(() => {}, { target: () => target, requestFrame });
+    return null;
+  }
+  const view = render(<Owner />);
+  try {
+    act(() => loop.request());
+    expect(requestFrame).not.toHaveBeenCalled();
+    await act(async () => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      target = document.body.appendChild(document.createElement('div'));
+    });
+    expect(requestFrame).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+    (target as Element | null)?.remove();
+    delete (document as { hidden?: boolean }).hidden;
+  }
+});

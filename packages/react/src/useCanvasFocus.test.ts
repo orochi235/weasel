@@ -112,3 +112,24 @@ describe('useCanvasFocus', () => {
     expect(focus!.getFocused()).toBe(false);
   });
 });
+
+it.each(['reasserted', 'strict', 'shadow'] as const)('tracks removal of a focused host (%s)', async (mode) => {
+  const container = document.body.appendChild(document.createElement('div'));
+  const mount = mode === 'shadow' ? container.attachShadow({ mode: 'open' }).appendChild(document.createElement('div')) : container;
+  let focus: ReturnType<typeof useCanvasFocus> | undefined;
+  function Owner({ show }: { show: boolean }) {
+    focus = useCanvasFocus();
+    return show ? createElement('button', { ...focus.focusProps, autoFocus: true }) : null;
+  }
+  const tree = (show: boolean) => createElement(Owner, { show });
+  const view = render(tree(true), { container: mount, reactStrictMode: mode === 'strict' });
+  try {
+    expect(focus?.getFocused()).toBe(true);
+    if (mode === 'reasserted') act(() => focus?.setFocused(true));
+    await act(async () => { view.rerender(tree(false)); });
+    expect(focus?.getFocused()).toBe(false);
+  } finally {
+    view.unmount();
+    container.remove();
+  }
+});

@@ -93,3 +93,35 @@ describe('useElapsedRaf', () => {
     expect(seen).toEqual([0, 40, 40]);
   });
 });
+
+it('keeps elapsed time across a move to another window’s default clock', () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const first = makeClock(100);
+  const second = makeClock(100_000);
+  vi.stubGlobal('requestAnimationFrame', first.requestFrame);
+  vi.stubGlobal('cancelAnimationFrame', first.cancelFrame);
+  const doc = iframe.contentDocument!;
+  const view = iframe.contentWindow!;
+  view.requestAnimationFrame = second.requestFrame;
+  view.cancelAnimationFrame = second.cancelFrame;
+  Object.defineProperty(doc, 'hidden', { value: false });
+  const local = document.body.appendChild(document.createElement('div'));
+  const remote = doc.body.appendChild(doc.createElement('div'));
+  const { result, rerender, unmount } = renderHook(({ target }) => useElapsed({ target: () => target }), {
+    initialProps: { target: local },
+  });
+  try {
+    act(() => first.flush());
+    act(() => first.flush(40));
+    expect(result.current).toBe(40);
+    rerender({ target: remote });
+    act(() => second.flush());
+    expect(result.current).toBe(40);
+    act(() => second.flush(20));
+    expect(result.current).toBe(60);
+  } finally {
+    unmount();
+    local.remove();
+    iframe.remove();
+  }
+});

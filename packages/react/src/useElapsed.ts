@@ -1,9 +1,10 @@
 import { transport, type Transport } from '@msb235/blits';
 import { useEffect, useRef, useState } from 'react';
-import { useVisibleRaf, type VisibleRaf, type VisibleRafOptions } from './useVisibleRaf';
+import type { FrameClock } from './scheduledFrame';
+import { useVisibleRafOnClock, type VisibleRaf, type VisibleRafOptions } from './useVisibleRaf';
 
 /**
- * {@link useVisibleRaf} whose frame is handed the milliseconds the loop has run, counted from its
+ * `useVisibleRaf` whose frame is handed the milliseconds the loop has run, counted from its
  * first frame and leaving out every stretch it spent suspended: an hour in a background tab adds
  * nothing. The count is a blits transport's time, synced with the frame clock rather than
  * `performance.now()`, so an injected `requestFrame` keeps it on its own clock, and a swap to another
@@ -16,9 +17,9 @@ export function useElapsedRaf(
 ): VisibleRaf {
   const clock = useRef<Transport | null>(null);
   /** The frame clock `clock` was last synced with: a new one counts from its own origin. */
-  const source = useRef(options.requestFrame);
-  const { onResume, requestFrame } = options;
-  return useVisibleRaf((now, loop) => {
+  const source = useRef<FrameClock | null>(null);
+  const { onResume } = options;
+  return useVisibleRafOnClock((now, loop, requestFrame) => {
     let c = clock.current;
     if (c && requestFrame !== source.current) c.rebase();
     source.current = requestFrame;

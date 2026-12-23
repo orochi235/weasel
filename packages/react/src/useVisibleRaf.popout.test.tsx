@@ -54,3 +54,33 @@ it('gates on its target\'s document and runs on that window\'s clock', () => {
   act(() => { for (const cb of queued.splice(0)) cb(32); });
   expect(frame).toHaveBeenCalledTimes(2);
 });
+
+it('uses the target window observer and follows its visibility events on request', () => {
+  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const doc = iframe.contentDocument!;
+  const view = iframe.contentWindow as Window & typeof globalThis;
+  const local = document.body.appendChild(document.createElement('div'));
+  const remote = doc.body.appendChild(doc.createElement('div'));
+  const observed = vi.fn();
+  Object.defineProperty(view, 'IntersectionObserver', { value: class {
+    observe = observed;
+    disconnect() {}
+  } });
+  let hidden = false;
+  hiddenOf(document, () => false);
+  hiddenOf(doc, () => hidden);
+  let target = local;
+  let loop!: VisibleRaf;
+  const onSuspend = vi.fn();
+  function Host() {
+    loop = useVisibleRaf(() => {}, { target: () => target, onSuspend, requestFrame: () => 1 });
+    return null;
+  }
+  render(<Host />);
+  target = remote;
+  act(() => loop.request());
+  expect(observed).toHaveBeenCalledWith(remote);
+  hidden = true;
+  act(() => { doc.dispatchEvent(new view.Event('visibilitychange')); });
+  expect(onSuspend).toHaveBeenCalledOnce();
+});

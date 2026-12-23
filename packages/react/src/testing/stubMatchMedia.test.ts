@@ -4,6 +4,22 @@ import { stubColorScheme } from './stubMatchMedia';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('stubMatchMedia', () => {
+  it('only delivers changes and removes a one-shot subscription after delivery', () => {
+    const set = stubColorScheme('light');
+    const list = matchMedia('(prefers-color-scheme: dark)');
+    const once = vi.fn();
+    const always = vi.fn();
+    list.addEventListener('change', once, { once: true });
+    list.addEventListener('change', always);
+    set('light');
+    expect(always).not.toHaveBeenCalled();
+    set('dark');
+    expect(set.listeners.size).toBe(1);
+    set('light');
+    expect(once).toHaveBeenCalledOnce();
+    expect(always).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps one callback subscribed to two lists apart', () => {
     const set = stubColorScheme('light');
     const seen = vi.fn();

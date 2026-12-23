@@ -50,7 +50,7 @@ function holdFrames(): () => void {
   const holdingRequest: Frames['requestAnimationFrame'] = (callback) => {
     const id = request.call(scope, (time) => {
       if (held) due.push({ id, run: () => callback(time) });
-      else callback(time);
+      else if (!canceled.has(id)) callback(time);
     });
     return id;
   };
@@ -64,7 +64,20 @@ function holdFrames(): () => void {
     held = false;
     try {
       // Checked as each runs, since an earlier frame in the batch can cancel a later one.
-      if (due.length > 0) act(() => due.forEach((frame) => { if (!canceled.has(frame.id)) frame.run(); }));
+      if (due.length === 0) return;
+      const errors: unknown[] = [];
+      act(() => {
+        for (const frame of due) {
+          if (canceled.has(frame.id)) continue;
+          try {
+            frame.run();
+          } catch (error) {
+            errors.push(error);
+          }
+        }
+      });
+      if (errors.length === 1) throw errors[0];
+      if (errors.length > 1) throw new AggregateError(errors, 'Held animation frames failed');
     } finally {
       // A stub the held function installed in the meantime is left in place.
       if (scope.requestAnimationFrame === holdingRequest) scope.requestAnimationFrame = request;
