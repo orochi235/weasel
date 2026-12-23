@@ -100,7 +100,8 @@ export interface TextEditCommit {
   style?: TextStyle;
 }
 
-/** What the overlay holds mid-edit, as {@link UseTextEditOptions.onInput} reports it: what a commit would write now. */
+/** An open edit, as {@link UseTextEditOptions.onInput} reports it: what a commit would write now, so without the runs or
+ *  the style where no writer given saves them. */
 export type TextEditDraft = TextEditCommit;
 
 /** The options of `useTextEdit` other than its commit callbacks, which are {@link TextEditWriters}. */
@@ -148,7 +149,9 @@ export interface TextEditOptionsBase {
   /**
    * Called on each edit to the overlay's text, and on each restyle of it, with
    * what a commit would write now: `runs` present when runs are in play (see
-   * `setRuns`), `style` when the edit rewrote the node's own. For a host
+   * `setRuns`), `style` when the edit rewrote the node's own, and each only
+   * where `onChange` or its own setter would save it. Not called for a change
+   * none of them saves, such as a word made bold with `setText` alone. For a host
    * whose canvas shows the text somewhere besides the overlay, such as a copy
    * laid along a path, to follow the typing. Not a commit: a cancel follows
    * as it would without it.
@@ -249,7 +252,8 @@ export interface UseTextEditReturn {
   startEdit: (id: string, opts?: StartEditOptions) => void;
   cancelEdit: () => void;
   /** End the edit and write it. An edit that leaves the text, the runs, and
-   *  the node's style as it found them writes nothing. */
+   *  the node's style as it found them, or changes only what no writer given
+   *  saves, writes nothing. */
   commitEdit: () => void;
   isEditing: (id: string) => boolean;
   /**

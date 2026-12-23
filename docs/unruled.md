@@ -6910,3 +6910,10 @@ Calls the lanes made without a ruling:
   typed `readonly NodeId[]`, and every selection getter and setter in core's adapter contracts reads and takes
   `readonly` arrays, rather than `get()` handing out a copy per read: stores keep their array's identity on purpose for
   readers that compare by it, as `applyClick`'s range anchor now does. A caller that sorts or pushes copies first.
+
+## Audit scour fix 1177 (2026-12-23): what an in-place text edit saves, and which edit wins
+
+- 2026-12-23 (the fixer's call): `useTextEdit`'s `onInput` drafts and its commits carry only what the configured writers
+  save: everything with `onChange`, else `runs` only with `setRuns` and `style` only with `setStyle`. With `setText`
+  alone, bolding a word still shows in the overlay but sends no draft and writes nothing. Declining the styling was the
+  alternative.

@@ -7,11 +7,12 @@ import {
 } from '@weasel-js/text';
 import { armedOver, armPatch } from './armedStyle';
 import { domToRuns, type OverlayRunBase } from './domRuns';
+import { savedBy, type EditSavers } from './overlayDraft';
 import type { OverlayHistory } from './overlayHistory';
 import { readSelectionOffsets, restoreOverlayFocus, writeRunsPreservingSelection } from './overlaySelection';
 import { styleAtCaret } from './publishedRange';
 import { runStyleAt } from './runSplice';
-import type { StyleToggle, TextEditSelection, UseTextEditOptions } from './textEditTypes';
+import type { StyleToggle, TextEditSelection } from './textEditTypes';
 
 /**
  * The patch that toggles `toggle` against the styling in `current`: if it is
@@ -64,20 +65,19 @@ function nodeKeysUnset(patch: RunStylePatch, nodeStyle: TextStyle): (FlagKey | '
  * every character and no run is left to raise it on.
  */
 function canRewriteNode(
-  opts: Pick<UseTextEditOptions, 'setStyle' | 'setRuns' | 'onChange'>,
+  opts: EditSavers,
   runs: readonly StyledRun[],
   range: TextEditSelection,
 ): boolean {
-  if (opts.onChange !== undefined) return true;
-  if (opts.setStyle === undefined) return false;
-  return opts.setRuns !== undefined || (range.start <= 0 && range.end >= runsToPlainText(runs).length);
+  const saved = savedBy(opts);
+  return saved.style && (saved.runs || (range.start <= 0 && range.end >= runsToPlainText(runs).length));
 }
 
 /** What the styling commands read and write of the edit they style. */
 export interface SelectionStylingHost {
   readonly overlayRef: { readonly current: HTMLDivElement | null };
   readonly editingIdRef: { readonly current: string | null };
-  readonly optsRef: { readonly current: Pick<UseTextEditOptions, 'setStyle' | 'setRuns' | 'onChange'> };
+  readonly optsRef: { readonly current: EditSavers };
   readonly historyRef: { readonly current: OverlayHistory | null };
   /** The editing node's style: the one the edit holds, else the node's own. */
   readonly styleOf: (id: string) => TextStyle | undefined;

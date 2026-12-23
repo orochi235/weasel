@@ -51,6 +51,8 @@ through the latest render, so the callbacks need not be stable.
 `TextEditCommit` and `TextEditDraft` are one shape: `{ text, runs?, style? }`. **Runs are in play** when the node
 had some or the edit produced styling (`hasStyledRun`); a plain-text edit of a plain-text node carries `text` alone.
 `style` is present when the edit rewrote the node's own style (see "Turning off what the node sets", below).
+**Both carry only what the writers given save**: everything with `onChange`; without it, `runs` only with `setRuns`
+and `style` only with `setStyle`. A word made bold with `setText` alone sends no draft and writes nothing.
 
 | Member | Meaning |
 |---|---|

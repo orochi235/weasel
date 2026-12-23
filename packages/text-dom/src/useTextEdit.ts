@@ -67,7 +67,7 @@ export function useTextEdit(
 
   const sendDraft = useCallback((overlay: HTMLElement) => {
     const id = editingIdRef.current;
-    const draft = draftRef.current?.changed(overlay, nodeStyleRef.current);
+    const draft = draftRef.current?.changed(overlay, nodeStyleRef.current, optsRef.current);
     if (id !== null && draft) optsRef.current.onInput?.(id, draft);
   }, [editingIdRef, optsRef, nodeStyleRef]);
 
