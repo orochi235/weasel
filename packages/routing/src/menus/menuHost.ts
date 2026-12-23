@@ -105,22 +105,34 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     const def = pick(req);
     return def ? resolveMenu(def, src, req.world, req.params) : [];
   };
+  /** `src` as the menu opened as `seq` reads it: a write from one of its rows redraws it while it is the one open. */
+  const sourcesOf = (seq: number): MenuSources => {
+    const redrawn = () => { if (store.open?.seq === seq) redraw(); };
+    const { onChange } = src;
+    return {
+      ...src,
+      ...(onChange ? { onChange: (path, value) => { onChange(path, value); redrawn(); } } : {}),
+      valuesChanged: () => { src.valuesChanged?.(); redrawn(); },
+    };
+  };
   /** The menu of `id` resolved again for `req`, or none once a menu opened from a hit no longer answers it. */
-  const resolveAgain = (id: string, req: MenuOpenRequest) => {
+  const resolveAgain = (id: string, req: MenuOpenRequest, from: MenuSources) => {
     const def = mergeMenuDefs(defs, src.activeTool()).find((d) => d.id === id);
     if (!def || (req.menu === undefined && req.hit && !pickMenu([def], req.hit))) return undefined;
-    return { label: def.name, entries: resolveMenu(def, src, req.world, req.params) };
+    return { label: def.name, entries: resolveMenu(def, from, req.world, req.params) };
   };
 
-  /** Redraws the open menu when a def of its id comes or goes, closing it when nothing is left to show. */
-  const changed = (id: string) => {
+  /** Resolves the open menu again under its `seq`, closing it when nothing is left to show. */
+  const redraw = () => {
     const { open, shown } = store;
-    if (!open || shown?.id !== id) return;
+    if (!open || !shown) return;
     const resolved = shown.resolve();
     if (!resolved?.entries.length) return close();
     store.open = { ...open, ...resolved };
     emit();
   };
+  /** Redraws the open menu when a def of its id comes or goes. */
+  const changed = (id: string) => { if (store.shown?.id === id) redraw(); };
 
   const host: MenuHost = {
     define(def, owner = null) {
@@ -141,14 +153,17 @@ function hostOver(store: MenuStore, src: HostSources): MenuHost {
     },
     open(req) {
       const def = pick(req);
-      const entries = def ? resolveMenu(def, src, req.world, req.params) : [];
+      const seq = store.seq + 1;
+      const from = sourcesOf(seq);
+      const entries = def ? resolveMenu(def, from, req.world, req.params) : [];
       if (!def || !entries.length) {
         close();
         return false;
       }
-      store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req) };
+      store.seq = seq;
+      store.shown = { id: def.id, resolve: () => resolveAgain(def.id, req, from) };
       store.open = {
-        seq: ++store.seq, label: def.name, entries, client: req.client, world: req.world,
+        seq, label: def.name, entries, client: req.client, world: req.world,
         ...(req.under ? { under: req.under } : {}),
         ...(req.side ? { side: req.side } : {}),
         ...(req.dir ? { dir: req.dir } : {}),

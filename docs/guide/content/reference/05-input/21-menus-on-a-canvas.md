@@ -209,6 +209,7 @@ Leading, trailing, and doubled separators are dropped. A row disabled by a leaf'
 | `begin?(id, params?)` | `(string, Record<string, unknown>) => UiOngoingControl | null` | Opens an ongoing action, for a settings change. |
 | `values?(path)` | `(string) => unknown` | The value at a leaf's dotted path. Without it, every value row is left out and `showIf`, `enableIf`, and `activeIf` are not checked (every condition holds). |
 | `onChange?(path, value)` | `(string, unknown) => void` | Writes one. Booleans, enums, and numbers are left out without both this and `values`; colors and strings show read-only. |
+| `valuesChanged?()` | `() => void` | Told after a change in an action's settings submenu, which runs the action rather than `onChange`. A menu host redraws its open menu after either. |
 | `over?` | `PrefGroup | PrefSection` | The schema an `alias` leaf's `of` is read in. Default: the menu's own. |
 | `customRows?(leaf, at)` | `(PrefLeaf, MenuCustomAt) => readonly MenuEntry[]` | Rows for an app-defined leaf. |
 

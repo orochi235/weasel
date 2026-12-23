@@ -10,6 +10,7 @@ import f from '../Field/Field.module.css';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
+import { useRedrawOnWrite } from './useRedrawOnWrite';
 import { useRun } from '../Run';
 import { PopFace, popIconAttr } from './popFace';
 import { useControlAccess, useDisabled } from '../Disabled';
@@ -21,12 +22,14 @@ import s from './Bar.module.css';
 export interface BarMenuSources {
   values: (path: string) => unknown;
   onChange?: (path: string, value: unknown) => void;
+  /** Told after a change in an action's settings submenu, which runs the action rather than `onChange`. */
+  valuesChanged?: () => void;
   /** The schema an alias in the menu points into. */
   over?: PrefGroup | PrefSection;
 }
 
 /** Props for {@link BarMenu}. */
-export interface BarMenuProps extends BarMenuSources {
+export interface BarMenuProps extends Omit<BarMenuSources, 'valuesChanged'> {
   /** What the button reads, and what names the menu. */
   label: string;
   /** A glyph before the label. */
@@ -61,7 +64,12 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   // `defaultOpen` holds until the menu has opened once or the reader has touched it.
   const pending = useRef(defaultOpen === true);
 
-  const resolve = () => resolveMenu(schema, { values, ...(write ? { onChange: write } : {}), ...(over ? { over } : {}) });
+  const wrote = useRedrawOnWrite(values, () => { if (trigger.open) trigger.redraw(resolve()); });
+  const resolve = () => resolveMenu(schema, {
+    values, valuesChanged: wrote,
+    ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
+    ...(over ? { over } : {}),
+  });
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
   // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
@@ -114,13 +122,14 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
 export function useBarMenuResolver(): (schema: PrefGroup, sources: BarMenuSources) => MenuEntry[] {
   const registry = useActionsRegistry();
   const depReg = useOptionalDepRegistry();
-  return (schema, { values, onChange, over }) => resolveSchemaMenu(schema, {
+  return (schema, { values, onChange, valuesChanged, over }) => resolveSchemaMenu(schema, {
     actions: () => registry?.list() ?? [],
     depsFor: (action) => (depReg ? createActionDeps(action, depReg) : undefined),
     trigger: (id, params) => registry?.trigger(dynamicActionId(id), params) ?? false,
     begin: (id, params) => registry?.begin(dynamicActionId(id), params) ?? null,
     values,
     ...(onChange ? { onChange } : {}),
+    ...(valuesChanged ? { valuesChanged } : {}),
     ...(over ? { over } : {}),
   });
 }

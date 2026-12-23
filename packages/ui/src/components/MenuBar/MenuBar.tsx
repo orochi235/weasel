@@ -8,6 +8,7 @@ import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { barReader } from '../PrefsBar/barValues';
 import { useBarLead } from '../Bar/barLeadHandle';
 import { useBarMenuResolver } from '../Bar/BarMenu';
+import { useRedrawOnWrite } from '../Bar/useRedrawOnWrite';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import barStyles from '../Bar/Bar.module.css';
 import { useControlAccess, useDisabled } from '../Disabled';
@@ -83,13 +84,17 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const { anchor, target } = useMenuPortal();
   const lead = useBarLead(null);
 
+  const entriesOf = ({ group, key }: MenuTitle) => resolve(barMenuRoot(group, key), {
+    values: read, valuesChanged: wrote, over: over ?? schema,
+    ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
+  });
   const show = (key: string, source: OpenMenu['source'], release: number | null = null) => {
     const title = menus.find((m) => m.key === key);
     const el = buttons.current.get(key);
     if (!title || !el || disabled.has(key)) return;
     // The tabbable title is the one that last had focus; a menu the pointer opens does not move it.
     if (source !== 'pointer') setActive(key);
-    const entries = resolve(barMenuRoot(title.group, key), { values: read, onChange: write, over: over ?? schema });
+    const entries = entriesOf(title);
     armed.current = entries.length === 0 ? null : release;
     if (entries.length === 0) {
       setOpened(source === 'pointer' && opened !== null ? { key, menu: null } : null);
@@ -108,6 +113,14 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
     setOpened(null);
     focus.closed(key === undefined ? undefined : buttons.current.get(key));
   }, [openedNow, focus]);
+
+  const wrote = useRedrawOnWrite(values, () => {
+    const title = opened?.menu ? menus.find((m) => m.key === opened.key) : undefined;
+    if (!title) return;
+    const entries = entriesOf(title);
+    if (entries.length === 0) close();
+    else setOpened((o) => (o?.menu && o.key === title.key ? { ...o, menu: { ...o.menu, entries } } : o));
+  });
 
   // Tracking the pointer with no menu drawn ends as a drawn menu is dismissed, or when focus leaves the bar.
   const endTracking = useCallback(() => setOpened((o) => (o?.menu === null ? null : o)), []);

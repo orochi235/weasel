@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pref } from '@weasel-js/prefs-schema';
-import { createMenuHost } from './menuHost';
+import type { MenuEntry, MenuItemEntry, MenuNumberEntry, MenuSubmenuEntry, MenuTextEntry } from '@weasel-js/menu';
+import { pref, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { createMenuHost, type MenuHost } from './menuHost';
 import type { Action } from '../interactions/actions/action';
 
 const immediate = { timing: 'immediate' as const, run: () => {} };
@@ -160,5 +161,69 @@ describe('createMenuHost', () => {
     expect(() => h.define({ id: 'm', menu: pref.group('', { cut: pref.action('cut') }) })).toThrow(/has key "cut"/);
     expect(h.current()).toBe(open);
     expect(h.open({ menu: 'm', client: { x: 0, y: 0 } })).toBe(true);
+  });
+
+  describe('a write from a row of the open menu', () => {
+    const PADS = { kind: 'map', name: 'Pads', description: '', default: {}, item: pref.number('Pad', 0) } as unknown as PrefLeaf;
+    const rowsIn = (h: MenuHost): readonly MenuEntry[] => (h.current()!.entries[0] as MenuSubmenuEntry).entries;
+    const row = <E extends MenuEntry>(h: MenuHost, label: string) => rowsIn(h).find((e) => e.kind !== 'separator' && e.label === label) as E;
+    /** Adds an entry, edits it, and removes it, all in the one menu opened. */
+    const roundTrip = (h: MenuHost, held: () => unknown) => {
+      expect(h.open({ menu: 'm', client: { x: 0, y: 0 } })).toBe(true);
+      const { seq } = h.current()!;
+      row<MenuTextEntry>(h, 'Add Pad').set('top');
+      expect(row<MenuNumberEntry>(h, 'top').value).toBe(0);
+      row<MenuNumberEntry>(h, 'top').set(4);
+      expect(held()).toEqual({ top: 4 });
+      const [remove] = row<MenuSubmenuEntry>(h, 'Remove Pad').entries as [MenuItemEntry];
+      remove.run();
+      expect(held()).toEqual({});
+      expect(row(h, 'top')).toBeUndefined();
+      expect(h.current()!.seq).toBe(seq);
+    };
+
+    it('draws the menu again, so a map entry added can be edited and removed', () => {
+      let pads: unknown = {};
+      const h = createMenuHost({
+        actions: () => [], depsFor: () => undefined, trigger: () => true, activeTool: () => null,
+        values: () => pads, onChange: (_, v) => { pads = v; },
+      });
+      h.define({ id: 'm', menu: { name: '', children: { pads: PADS } } });
+      roundTrip(h, () => pads);
+    });
+
+    it("draws an action's settings submenu again too", () => {
+      let pads: unknown = {};
+      const tune: Action = {
+        id: 'tune', label: 'Tune', invoker: immediate,
+        settings: { schema: { name: '', children: { pads: PADS } }, read: () => ({ values: { pads } }), params: (_, v) => ({ v }) },
+      };
+      const h = createMenuHost({
+        actions: () => [tune], depsFor: () => ({}), activeTool: () => null,
+        trigger: (_, params) => { pads = params!.v; return true; },
+      });
+      h.define({ id: 'm', menu: pref.group('', { tune: pref.action('tune') }) });
+      const inner = (): MenuHost => ({ ...h, current: () => { const o = h.current(); return o && { ...o, entries: (o.entries[0] as MenuSubmenuEntry).entries }; } });
+      roundTrip(inner(), () => pads);
+    });
+
+    it('leaves alone a menu closed or another opened since', () => {
+      let on: unknown = false;
+      const h = createMenuHost({
+        actions: () => actions, depsFor: () => undefined, trigger: () => true, activeTool: () => null,
+        values: () => on, onChange: (_, v) => { on = v; },
+      });
+      h.define({ id: 'm', menu: pref.group('', { on: pref.boolean('On', false) }) });
+      h.define({ id: 'n', menu: pref.group('', { cut: pref.action('cut') }) });
+      h.open({ menu: 'm', client: { x: 0, y: 0 } });
+      const stale = h.current()!.entries[0] as MenuItemEntry;
+      h.open({ menu: 'n', client: { x: 0, y: 0 } });
+      const now = h.current();
+      stale.run();
+      expect(h.current()).toBe(now);
+      h.close();
+      stale.run();
+      expect(h.current()).toBeNull();
+    });
   });
 });
