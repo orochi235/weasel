@@ -76,7 +76,7 @@ export function pathInWorld(path: Path, pose: PathInWorldPose): Path {
  * stretches or skews, rounded corners are stored as the curves they draw, since
  * no radius in the pose's frame draws them back. Under a singular
  * `transform`, which has no way back, the path is stored as drawn and the
- * pose loses its `transform` and `rotation`, so the round trip still holds.
+ * pose's `transform` becomes the identity and its `rotation` zero, so the round trip still holds.
  */
 export function worldEditToStorage<P extends PathInWorldPose>(
   pose: P,
@@ -94,8 +94,10 @@ export function worldEditToStorage<P extends PathInWorldPose>(
   const aligned = translatePath(unrotated, -b.x, -b.y);
   if (frame && !back) {
     // A singular `transform` has no way back: the path is stored as drawn, under a pose that draws it as stored.
-    const { transform: _singular, ...rest } = pose;
-    return { pose: { ...rest, x: b.x, y: b.y, width: b.width, height: b.height, rotation: 0 } as P, path: aligned };
+    return {
+      pose: { ...pose, x: b.x, y: b.y, width: b.width, height: b.height, rotation: 0, transform: [1, 0, 0, 1] },
+      path: aligned,
+    };
   }
   let x = b.x, y = b.y;
   if (back) {

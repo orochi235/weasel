@@ -132,7 +132,7 @@ describe('a pose with a transform', () => {
     const flat = { ...pose, transform: [1, 0, 0, 0] as const };
     const world = polygonFromPoints([{ x: 90, y: 90 }, { x: 130, y: 95 }, { x: 120, y: 140 }]);
     const stored = worldEditToStorage(flat, world);
-    expect(stored.pose.transform).toBeUndefined();
+    expect(stored.pose.transform).toEqual([1, 0, 0, 1]);
     expect(stored.pose.rotation).toBe(0);
     const back = pathInWorld(stored.path, stored.pose);
     if (back.kind !== 'polygon') throw new Error('expected a polygon');
