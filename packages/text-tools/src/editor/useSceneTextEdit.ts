@@ -170,7 +170,7 @@ function projectionsOf<TData extends DefaultTextData>(opts: { readonly current: 
  *  the node being edited and writes the result back as an undoable op.
  *  `<SceneCanvas>`'s own editor stands down for any canvas inside `container`
  *  and answers its `textEdit` dep with this one, so the canvas's double-click
- *  (`enterTextEdit.doubleClick`) and a text tool open this editor, and such a
+ *  (`enterTextEditAt.doubleClick`) and a text tool open this editor, and such a
  *  canvas leaves out the glyphs of the node being edited. */
 export function useSceneTextEdit<
   TData extends DefaultTextData,
