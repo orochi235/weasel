@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
+import { createScene, overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
 import { createReconnectAction, createDiagramEdgeEndsContribution, type EndChange, type ReconnectOptions } from './reconnect';
 import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance, createEdgeEnds } from './edgeEndLayer';
 import { EDGE_DERIVE_PATH, edgeDerivePath, orthogonal } from './edge';
@@ -258,6 +258,22 @@ describe('createReconnectAction', () => {
     expect(invoker.start(ctxAt(10, 10, { kind: 'handle:top-left' }))).toEqual({});
   });
 
+  it.each(['node', 'layer', 'deleted'])('declines reconnect when the edge becomes unavailable through its %s', (change) => {
+    const scene = createScene<unknown, 'main', Rect>({ systemLayers: [{ id: 'main' }] });
+    scene.add({ id: 'ab' as never, kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    const commit = vi.fn();
+    const invoker = createReconnectAction<Rect>({ participants: PARTICIPANTS, selected: () => ['ab'], commit }).invoker!;
+    if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start({ ...ctxAt(300, 20, endPress('to')), deps: { scene } });
+    handle.onMove!(ctxAt(350, 220));
+    if (change === 'node') scene.setLocked('ab' as never, true);
+    else if (change === 'layer') scene.setLayerLocked('main', true);
+    else scene.remove('ab' as never);
+    expect(overlaysOf(handle)).toEqual([]);
+    handle.onEnd!(ctxAt(350, 220), 'commit');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('commits with the deps handed to `start`', () => {
     const seen: unknown[] = [];
     const invoker = createReconnectAction<Rect>({
@@ -265,7 +281,7 @@ describe('createReconnectAction', () => {
       commit: (_change, ctx) => seen.push(ctx.deps['scene']),
     }).invoker!;
     if (invoker.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
-    const marker = { iAmTheScene: true };
+    const marker = { get: () => ({}), isLocked: () => false };
     const start = ctxAt(300, 20, endPress('to'));
     (start as { deps: Record<string, unknown> }).deps = { scene: marker };
     invoker.start(start).onEnd!(ctxAt(350, 220), 'commit');

@@ -9,6 +9,7 @@
 import {
   composeAffordanceLayer,
   type Affordance,
+  type ActionDeps,
   type AffordanceRegion,
   type ChromeState,
   type CommandFill,
@@ -102,6 +103,11 @@ export function createEdgeEnds<TPose>(participants: ParticipantSource<TPose>, op
     if (route === null || p === undefined || p.length < 2) return null;
     return { edge, trait, from, to, points: { from: p[0]!, to: p[p.length - 1]! }, route };
   };
+}
+
+/** Whether a drag can still edit its scene target. */
+export function sceneTargetEditable(scene: ActionDeps['scene'], id: string): boolean {
+  return scene === undefined || (scene.get(id as never) !== undefined && !scene.isLocked(id as never));
 }
 
 /** Options for {@link createEdgeEndAffordance}. */

@@ -37,10 +37,12 @@ import {
   createEdgeEnds,
   createEdgeEndLayer,
   edgeEndScratchOf,
+  sceneTargetEditable,
   type EdgeEndAffordanceOptions,
   type EdgeEnds,
 } from './edgeEndLayer';
 import { diagramEdgeOf } from './edgeTrait';
+import { offersPorts } from './portAffordance';
 import { portOf } from './ports';
 
 export { EDGE_END_LAYER_ID };
@@ -192,14 +194,16 @@ export function createReconnectAction<TPose>(opts: ReconnectOptions<TPose>): Act
             scratch.current = { x: moveCtx.world.x, y: moveCtx.world.y };
           },
           overlay(): readonly OngoingOverlay[] | null {
-            if (!scratch.open) return null;
+            if (!scratch.open || !sceneTargetEditable(scratch.deps.scene, scratch.edgeId)) return null;
             return resolver.overlays(scratch.route, scratch.fixed, scratch.current, scratch.deps.view, scratch.moving, scratch.ends.trait.waypoints);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             scratch.open = false;
-            if (reason === 'cancel') return;
+            if (reason === 'cancel' || !sceneTargetEditable(scratch.deps.scene, scratch.edgeId)) return;
+            const current = endsOf(scratch.edgeId);
+            if (current === null || !offersPorts(current.edge, scratch.deps.view)) return;
             const target = resolver.target(scratch.fixed, { x: endCtx.world.x, y: endCtx.world.y }, scratch.deps.view);
-            if (target === null || sameEnd(scratch.ends, scratch.moving, target)) return;
+            if (target === null || sameEnd(current, scratch.moving, target)) return;
             commit({ edgeId: scratch.edgeId, end: scratch.moving, target }, { ...endCtx, deps: scratch.deps });
           },
         };
