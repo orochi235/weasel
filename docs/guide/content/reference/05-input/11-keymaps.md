@@ -290,8 +290,8 @@ matching union of spec types.
 - **A click waits for a double click** only when both kinds are asked for; a key pressed meanwhile, Escape
   included, settles on the click.
 - **What it takes is kept from the page** (`preventDefault` and `stopPropagation`, in the capture phase): the
-  `click`, `auxclick`, `dblclick`, and `contextmenu` a browser follows a press with, and the rest of a press
-  still held when it settles. A back or forward button's press, and a click made by
+  `click`, `auxclick`, `dblclick`, and `contextmenu` a browser follows a press with, and the rest of a press,
+  or the autorepeat of the key, still held when it settles. A back or forward button's press, and a click made by
   a key or a script, go to the page. It leaves the pointer alone when no pointer kind is asked for, and keys other than
   Escape when no key kind is.
 
@@ -299,7 +299,7 @@ matching union of spec types.
 
 `packages/routing/src/keymaps/`: `index.ts`, `keymapStack.ts`, `createKeymapContribution.ts`, `describeKeymap.ts`,
 `useInnermostKeymap.ts`, `useOpenKeymap.ts`, `captureGesture.ts`, `captureKey.ts`, `capturePointer.ts`, `capturePresses.ts`,
-and `captureSpec.ts`; `packages/routing/src/interactions/dispatcher/`: `channels/keymapKeys.ts`, `channels/keyboard.ts`
+`guardRepeats.ts`, and `captureSpec.ts`; `packages/routing/src/interactions/dispatcher/`: `channels/keymapKeys.ts`, `channels/keyboard.ts`
 (autorepeat, AltGr), `keymapRoute.ts`, `dispatcher.ts` (the passes), `walk.ts` (`keymapPass`), `dispatcherApi.ts`,
 `attachInput.ts` (`closeAll`), and `useGestureDispatcher.tsx` (the stack and `leaderUnbound`);
 `packages/routing/src/contributions/types.ts`, `eligibility.ts`, and `useContributions.ts` (overlays);

@@ -1,6 +1,7 @@
 import { chordKey, isApplePlatform, type ChordSource, type EventModifiers } from '@weasel-js/gestures';
 import { typedWithAltGraph } from '../interactions/keyHelpers';
 import { capturePointer, type CaptureThresholds, type PointerCapture } from './capturePointer';
+import { guardRepeats } from './guardRepeats';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
 export type { CaptureKind, CapturedSpec } from './captureSpec';
@@ -49,8 +50,9 @@ function chordOf(k: KeyboardEvent): ChordSource & EventModifiers {
  * before are waited past. A key is captured as the dispatcher matches a chord
  * (`chordKey`), less the Ctrl and Alt of a character AltGr typed. Escape, or
  * an abort, resolves `null`. What it takes is `preventDefault`ed and stopped,
- * the click a browser follows a press with included, and the rest of a press
- * still held when it settles, so nothing else acts on it. A press of the mouse's back or forward button, and a click made
+ * the click a browser follows a press with included, and the rest of a press,
+ * or the autorepeat of the key, still held when it settles, so nothing else
+ * acts on it. A press of the mouse's back or forward button, and a click made
  * by a key or a script, are left to the page. The pointer
  * is left alone when no pointer kind is asked for, and keys other than Escape
  * when no key kind is.
@@ -95,6 +97,7 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       if (!escape && !keyKind) return;
       take(k);
+      guardRepeats(target, k);
       done(escape || !keyKind ? null : { ...specOf(keyKind, chord, apple), key: typed });
     });
     if (pointer) capture = capturePointer(target, kinds, apple, opts, listen, done);

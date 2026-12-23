@@ -434,3 +434,40 @@ describe('the presses captureGesture takes', () => {
     expect(await got).toEqual({ kind: 'contextMenu' });
   });
 });
+
+describe('the key captureGesture settles on', () => {
+  const send = (type: string, init: KeyboardEventInit): boolean => {
+    const e = new KeyboardEvent(type, { cancelable: true, ...init });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const a = { key: 'a', code: 'KeyA' };
+
+  it('keeps its autorepeat from the page until it comes up', async () => {
+    for (const settling of [a, { key: 'Escape', code: 'Escape' }]) {
+      const got = captureGesture(window, { kinds: ['key'] });
+      send('keydown', settling);
+      await got;
+      expect(send('keydown', { ...settling, repeat: true })).toBe(true);
+      expect(send('keydown', { key: 'b', code: 'KeyB', repeat: true })).toBe(false);
+      send('keyup', settling);
+      expect(send('keydown', { ...settling, repeat: true })).toBe(false);
+    }
+  });
+
+  it('is let go when its keyup was missed: at a fresh press, a blur, or the keyup of a Cmd held meanwhile', async () => {
+    const losses: (() => void)[] = [
+      () => { expect(send('keydown', a)).toBe(false); },
+      () => { window.dispatchEvent(new Event('blur')); },
+      () => { send('keydown', { key: 'Meta', code: 'MetaLeft', metaKey: true }); send('keyup', { key: 'Meta', code: 'MetaLeft' }); },
+    ];
+    for (const lose of losses) {
+      const got = captureGesture(window, { kinds: ['key'] });
+      send('keydown', a);
+      await got;
+      expect(send('keydown', { ...a, repeat: true })).toBe(true);
+      lose();
+      expect(send('keydown', { ...a, repeat: true })).toBe(false);
+    }
+  });
+});
