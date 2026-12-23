@@ -6607,3 +6607,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): A constraint link made in a reference frame measures everything but `fixed` in that frame:
   horizontal, vertical, lengths, and angles as well as coincidence. A link whose anchors were level only in the world now
   reads as broken where its projections differ (geom.constraints D49).
+- 2026-12-23 (the fixer's call): A dragged anchor that several `onPath` constraints bind settles where their segments
+  cross, near where it was dragged, and the segments stay put. Where they share no point it can reach, it stays where it
+  was dragged and their free ends move (geom.constraints D50).
