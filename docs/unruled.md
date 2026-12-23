@@ -6561,3 +6561,10 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1092): An item wider than its curved scroll run keeps its position while it
   covers the run. If it leaves either edge uncovered, reveal aligns that edge. Aligning alternate edges on successive
   focus events within the same item made the row move back and forth.
+
+## Audit scour fix 1123 (2026-12-22): forge's loupe captures
+
+- 2026-12-22 (the fixer's call): a Pixels lens gives up on a capture after 208 s, `no answer within 208 s`. That is the
+  longest a working endpoint takes, plus the 10 s a status ask allows for the transport: 30 s for Chromium to start
+  (`LAUNCH_DEADLINE_MS`, Playwright's own default, now passed to it), then a full queue of 8 captures at 20 s each and
+  1 s to close. A shorter limit would fail captures that are only waiting their turn.

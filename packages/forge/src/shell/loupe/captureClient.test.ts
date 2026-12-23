@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createCaptureClient, NO_ENDPOINT, POLL_DEADLINE_MS } from './captureClient';
+import { createCaptureClient, NO_ENDPOINT, POLL_DEADLINE_MS, TAKE_DEADLINE_MS } from './captureClient';
 import { payload } from './pixels.fixture';
 
 const answering = (status: number, body: string) =>
@@ -42,6 +42,33 @@ it('gives up on a status ask with no answer by its deadline, so a later poll can
   client.poll();
   expect(asks).toBe(2);
   await vi.waitFor(() => expect(client.status()).toBe(true));
+  vi.useRealTimers();
+});
+
+it('fails a capture with no whole answer by its deadline, saying nothing of its status, and closes one decoded later', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const close = vi.fn();
+  vi.stubGlobal('createImageBitmap', async () => ({ close }) as unknown as ImageBitmap);
+  let finish: (body: Blob) => void = () => {};
+  const never = new Promise<never>(() => {});
+  const sends: Record<string, () => Promise<unknown>> = {
+    'no answer, the signal ignored': () => never,
+    'a refusal whose body stalls': async () => ({ ok: false, status: 503, json: () => never }),
+    'an image whose body stalls': async () => ({ ok: true, status: 200, blob: () => new Promise<Blob>((resolve) => (finish = resolve)) }),
+  };
+  for (const [name, send] of Object.entries(sends)) {
+    const client = createCaptureClient('/', send as typeof fetch);
+    const status = client.status();
+    const failed = expect(client.take(payload('s')), name).rejects.toThrow(`no answer within ${TAKE_DEADLINE_MS / 1000} s`);
+    await vi.advanceTimersByTimeAsync(TAKE_DEADLINE_MS);
+    await failed;
+    expect(client.status(), name).toBe(status);
+  }
+  expect(close).not.toHaveBeenCalled();
+  finish(new Blob(['png']));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(close).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

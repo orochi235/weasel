@@ -9,11 +9,9 @@ import {
   INSTALL_CHROMIUM,
   INSTALL_PLAYWRIGHT,
   launchCaptureBrowser,
-  QUEUE_CAP,
   QUEUE_FULL,
-  SHOT_DEADLINE_MS,
 } from './browser';
-import type { CapturePayload } from './payload';
+import { type CapturePayload, QUEUE_CAP, SHOT_DEADLINE_MS } from './payload';
 
 const payload: CapturePayload = {
   story: 'ui-a--only',

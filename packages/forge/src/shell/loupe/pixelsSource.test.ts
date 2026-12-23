@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LensCapture } from '@weasel-js/labkit/loupe';
 import { type Bitmap, closed, endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { LENS_REST_MS } from '@weasel-js/labkit/loupe';
+import { TAKE_DEADLINE_MS } from './captureClient';
 import { createPixelsSource, LOOSE_SHOTS } from './pixelsSource';
 import type { TrialHit } from './trialAt';
 
@@ -205,6 +206,25 @@ describe('createPixelsSource', () => {
     expect(shown(slot)).toBe(true);
     const shot = await source.capture!(request(50));
     expect(((shot as LensCapture).bitmap as unknown as Bitmap).from).toBe('png story-of-trial-a #2');
+    handle.detach();
+  });
+
+  it('says a stalled capture failed, and asks again at the next measure', async () => {
+    vi.useFakeTimers();
+    hosts();
+    const { fetch, posts } = endpoint();
+    const source = createPixelsSource({ base: '/', payloadFor, fetch, ...revisions() });
+    const slot = document.createElement('div');
+    const handle = source.attach(slot, request(50));
+    await vi.advanceTimersByTimeAsync(TAKE_DEADLINE_MS);
+    expect(slot.textContent).toBe(`Capture failed: no answer within ${TAKE_DEADLINE_MS / 1000} s`);
+    handle.update(request(60));
+    await vi.advanceTimersByTimeAsync(LENS_REST_MS);
+    expect(posts).toHaveLength(2);
+    posts[1]!.answer();
+    await settle();
+    expect(shown(slot)).toBe(true);
+    expect(slot.textContent).toBe('');
     handle.detach();
   });
 
