@@ -6,7 +6,7 @@ import { tryParseColor } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 import { readDashArray } from './propertyLengths';
-import { PATH_NUMBERS } from './smilPathData';
+import { readNumbers } from './transform';
 
 const quiet = (): void => {};
 
@@ -45,22 +45,11 @@ function number(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** A list of numbers, as `points` and `stroke-dasharray` write one: a sign or a second decimal point starts the
- *  next number with no separator before it, as in `10-5` or `1.5.5`. Null where anything else is in it. */
+/** A list of numbers, as `points` and a `transform` write one, or null where anything else is in it, an empty entry
+ *  included: read as a static attribute's is. */
 export function numberList(raw: string): number[] | null {
-  const out: number[] = [];
-  for (const token of raw.trim().split(/[\s,]+/).filter(Boolean)) {
-    const n = number(token);
-    if (n !== null) {
-      out.push(n);
-      continue;
-    }
-    const run = token.match(PATH_NUMBERS);
-    const ns = run?.join('') === token ? run.map(Number) : [];
-    if (ns.length === 0 || !ns.every(Number.isFinite)) return null;
-    for (const v of ns) out.push(v);
-  }
-  return out.length > 0 ? out : null;
+  const list = readNumbers(raw);
+  return list && list.length > 0 ? list : null;
 }
 
 /** One value as `kind` reads it, or null where it cannot: a length in a unit other than px, a

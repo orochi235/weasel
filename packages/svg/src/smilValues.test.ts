@@ -12,6 +12,14 @@ describe('SMIL values', () => {
     expect(smilValue('number', '1e300')).toBe(1e300);
   });
 
+  it('reads a list with an empty entry as no list, as the static attributes do', () => {
+    for (const raw of ['20,,10', ',20 10', '20 10,', '20 , , 10']) {
+      expect(numberList(raw)).toBeNull();
+      expect(transformValue('translate', raw)).toBeNull();
+    }
+    expect(['20 , 10', '10-5', '1.5.5', ' 1,2 '].map(numberList)).toEqual([[20, 10], [10, -5], [1.5, 0.5], [1, 2]]);
+  });
+
   it('drops a by animation whose sum leaves the finite range', () => {
     expect(addValues(1e308, 1e308)).toBeNull();
     expect(addValues([1, 1e308], [1, 1e308])).toBeNull();

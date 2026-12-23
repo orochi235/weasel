@@ -18,6 +18,7 @@ import { lerpPathData } from './smilPathData';
 import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
 import { inheritedEntries, type SmilEntry } from './smilInherits';
 import { tagOf } from './svgTag';
+import { readNumbers } from './transform';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
 
@@ -83,8 +84,8 @@ function passKeys(el: Element, values: SmilValue[], pass: number, steps: boolean
     warn(`${nameOf(el)} has keyTimes that do not run from 0 in order, to 1 where its values interpolate; it is not imported`);
     return null;
   }
-  const splines = mode === 'spline' ? el.getAttribute('keySplines')?.split(';').map((s) => s.trim().split(/[\s,]+/).map(Number)) : undefined;
-  if (splines && (splines.length !== n - 1 || splines.some((b) => b.length !== 4 || b.some((x) => !Number.isFinite(x))))) {
+  const splines = mode === 'spline' ? el.getAttribute('keySplines')?.split(';').map((s) => readNumbers(s) ?? []) : undefined;
+  if (splines && (splines.length !== n - 1 || splines.some((b) => b.length !== 4))) {
     warn(`${nameOf(el)} has keySplines that do not match its values`);
     return null;
   }

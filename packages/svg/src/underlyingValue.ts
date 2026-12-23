@@ -4,7 +4,7 @@ import { declaredOf, keepsParent, resolveCurrentColor } from './cascade';
 import { CSS_GEOMETRY, geometryAttribute } from './cssGeometry';
 import { lengthAxisOf, shapeGeometry } from './lowerLeaf';
 import { CSS_WIDE_KEYWORDS, PROPERTIES, type InheritedPropertyName } from './properties';
-import { autoRadii } from './shapes';
+import { autoRadii, parsePoints } from './shapes';
 import { styleAt } from './styleAt';
 import { tagOf } from './svgTag';
 import { instanceParentOf } from './useInstances';
@@ -22,10 +22,11 @@ const COLORS = new Set(['fill', 'stroke', 'stop-color', 'flood-color', 'lighting
 /**
  * `prop`'s computed value on `el`: its own cascaded value, else its parent's for a property that inherits or one the
  * element sets to `inherit`, else the property's initial value, with a font-relative length computed and `currentColor`
- * resolved. A shape's length is the one it is drawn with, in user units, and any other property the cascade does not know
+ * resolved. A shape's length is the one it is drawn with, in user units, its `points` the ones drawn, and any other property the cascade does not know
  * is read from its attribute. Null where it has none the import knows.
  */
 export function underlyingValueOf(el: Element, prop: string): string | null {
+  if (prop === 'points') return parsePoints(el.getAttribute(prop) ?? '').map(({ x, y }) => `${x},${y}`).join(' ');
   const known = getOwn(PROPERTIES, prop);
   const raw = known?.inherits ? inheritedValueOf(el, prop as InheritedPropertyName) : ownValueOf(el, prop, known !== undefined);
   return raw !== null && COLORS.has(prop) ? resolveCurrentColor(raw, styleAt(el)) : raw;
