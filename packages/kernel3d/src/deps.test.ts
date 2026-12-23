@@ -338,9 +338,12 @@ describe('createPoseDescriptor', () => {
       const pose = pose3({ x: 0, y: 0.5, z: 0 }, { x: 1, y: 2, z: 3 });
       const src = boxOf(pose);
       const bigger = descriptorAt().remapBounds(pose, src, grow(src, 2));
-      expect(bigger.scale.x).toBeCloseTo(2, 6);
-      expect(bigger.scale.y).toBeCloseTo(4, 6);
-      expect(bigger.scale.z).toBeCloseTo(6, 6);
+      expect(bigger.scale.y / bigger.scale.x).toBeCloseTo(2, 9);
+      expect(bigger.scale.z / bigger.scale.x).toBeCloseTo(3, 9);
+      const drawn = boxOf(bigger);
+      expect(Math.sqrt(drawn.width * drawn.height)).toBeCloseTo(2 * Math.sqrt(src.width * src.height), 3);
+      expect(drawn.x + drawn.width / 2).toBeCloseTo(src.x + src.width, 3);
+      expect(drawn.y + drawn.height / 2).toBeCloseTo(src.y + src.height, 3);
     });
 
     it('keeps the depth it was handed', () => {
@@ -375,20 +378,14 @@ describe('createPoseDescriptor', () => {
     const vp = viewport();
     const descriptorAt = () => createPoseDescriptor(world(scene, () => vp));
 
-    /**
-     * Within a few pixels, not exactly: a box has depth, and under perspective
-     * the screen AABB of one is not centered on the projection of its center.
-     * The round trip is as tight as the projection allows, not tighter.
-     */
-    it('lands where the rectangle points', () => {
+    it('draws as the rectangle it was read from', () => {
       const d = descriptorAt();
       const template = pose3({ x: 0, y: 0.5, z: 0 });
       const box = { x: 340, y: 260, width: 120, height: 90 };
 
       const back = d.getBounds(d.fromBounds(box, template));
 
-      expect(Math.abs((back.x + back.width / 2) - (box.x + box.width / 2))).toBeLessThan(5);
-      expect(Math.abs((back.y + back.height / 2) - (box.y + box.height / 2))).toBeLessThan(5);
+      for (const side of ['x', 'y', 'width', 'height'] as const) expect(back[side]).toBeCloseTo(box[side], 3);
     });
 
     it('carries none of the template but its depth', () => {

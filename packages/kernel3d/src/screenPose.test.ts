@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { dot, normalize, type Vec3 } from '@weasel-js/geom/3d';
-import { createCamera } from './camera';
+import { dot, normalize, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
+import { cameraBasis, createCamera } from './camera';
 import { groundAxes } from './ground';
-import { aabbOfPose, pose3 } from './pose3';
-import { viewProjectionOf } from './project';
-import { projectAabbToScreen } from './screen';
+import { aabbOfPose, pose3, type Pose3 } from './pose3';
+import { rectOf, viewProjectionOf } from './project';
+import { projectAabbToScreen, type ScreenRect } from './screen';
 import { draggedOnLevel, poseFromBounds, remappedPose } from './screenPose';
 import type { Viewport3d } from './project';
+
+const screenOf = (vp: Viewport3d, box: Aabb): ScreenRect => projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp))!;
 
 describe('draggedOnLevel', () => {
   it('keeps the height along a tilted up, moving the whole way across its level plane', () => {
@@ -45,55 +47,72 @@ describe('remappedPose', () => {
   it('scales by the one extent a rectangle with no width names', () => {
     const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600 };
     const pose = pose3({ x: 0, y: 0, z: 0 }, { x: 1, y: 2, z: 3 });
-    const box = { x: 400, y: 280, width: 0, height: 40 };
-    const out = remappedPose(vp, aabbOfPose(pose), box, pose, box, { ...box, height: 80 });
-    expect(out.scale).toEqual({ x: 2, y: 4, z: 6 });
+    const src = screenOf(vp, aabbOfPose(pose));
+    const line = { ...src, x: src.x + src.width / 2, width: 0 };
+    const out = screenOf(vp, aabbOfPose(remappedPose(vp, aabbOfPose, pose, line, { ...line, height: src.height * 2 })));
+    expect(out.height / src.height).toBeCloseTo(2, 6);
   });
 });
 
 describe('remappedPose about the box', () => {
+  const tall = { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } };
+  const boxOf = (p: Pose3) => aabbOfPose(p, tall);
+
   it('lands a primitive whose box is off its origin on the rectangle it is resized to', () => {
     const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.5, yaw: 0.3 }), width: 800, height: 600 };
-    const base = { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 2, z: 0.5 } };
     const pose = pose3({ x: 0.5, y: 0, z: -0.5 });
-    const screenOf = (p: typeof pose) => projectAabbToScreen(aabbOfPose(p, base), viewProjectionOf(vp), { x: 0, y: 0, width: 800, height: 600 })!;
-    const src = screenOf(pose);
+    const src = screenOf(vp, boxOf(pose));
     const dst = { x: src.x - src.width / 2, y: src.y - src.height / 2, width: src.width * 2, height: src.height * 2 };
-    const out = screenOf(remappedPose(vp, aabbOfPose(pose, base), src, pose, src, dst));
-    expect(Math.abs(out.x + out.width / 2 - (dst.x + dst.width / 2))).toBeLessThan(5);
-    expect(Math.abs(out.y + out.height / 2 - (dst.y + dst.height / 2))).toBeLessThan(5);
+    const got = remappedPose(vp, boxOf, pose, src, dst);
+    const out = screenOf(vp, boxOf(got));
+    expect(out.x + out.width / 2).toBeCloseTo(dst.x + dst.width / 2, 3);
+    expect(out.y + out.height / 2).toBeCloseTo(dst.y + dst.height / 2, 3);
+    expect(out.width * out.height).toBeCloseTo(dst.width * dst.height, 0);
+    const { forward } = cameraBasis(vp.camera);
+    expect(dot(forward, got.position)).toBeCloseTo(dot(forward, pose.position), 12);
+  });
+
+  it('moves the drawn box as far as the rectangle moves, and doubles it when that doubles', () => {
+    const vp: Viewport3d = { camera: createCamera({ distance: 5 }), width: 800, height: 600 };
+    const cube = pose3({ x: 0, y: 0, z: 0 }, { x: 2, y: 2, z: 2 });
+    const src = screenOf(vp, aabbOfPose(cube));
+    const moved = remappedPose(vp, aabbOfPose, cube, src, { ...src, x: src.x + 40 });
+    expect(moved.scale).toBe(cube.scale);
+    const at = screenOf(vp, aabbOfPose(moved));
+    expect(at.x + at.width / 2 - 400).toBeCloseTo(40, 3);
+    const dst = { x: src.x - src.width / 2, y: src.y - src.height / 2, width: src.width * 2, height: src.height * 2 };
+    const got = screenOf(vp, aabbOfPose(remappedPose(vp, aabbOfPose, cube, src, dst)));
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(got[side]).toBeCloseTo(dst[side], 3);
   });
 });
 
 describe('poseFromBounds', () => {
-  it('builds a box whose outline is the rectangle under a three-quarter view', () => {
-    const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch: 0.6, yaw: 0.8 }), width: 800, height: 600 };
-    const rect = { x: 0, y: 0, width: 800, height: 600 };
-    for (const bounds of [{ x: 350, y: 250, width: 100, height: 100 }, { x: 360, y: 220, width: 80, height: 160 }]) {
-      const pose = poseFromBounds(vp, bounds, pose3({ x: 0, y: 0.5, z: 0 }));
-      const back = projectAabbToScreen(aabbOfPose(pose), viewProjectionOf(vp), rect)!;
-      // Within the perspective a box's depth adds, not the half again an outline of a slab adds.
-      expect(Math.abs(back.width / bounds.width - 1)).toBeLessThan(0.12);
-      expect(Math.abs(back.height / bounds.height - 1)).toBeLessThan(0.12);
+  it('builds a box that draws as the rectangle, head on and under a three-quarter view', () => {
+    for (const [pitch, yaw] of [[0, 0], [0.6, 0.8]] as const) {
+      const vp: Viewport3d = { camera: createCamera({ distance: 12, pitch, yaw }), width: 800, height: 600 };
+      for (const bounds of [{ x: 350, y: 250, width: 100, height: 100 }, { x: 460, y: 120, width: 80, height: 160 }]) {
+        const back = screenOf(vp, aabbOfPose(poseFromBounds(vp, bounds, pose3({ x: 0, y: 0.5, z: 0 }))));
+        for (const side of ['x', 'y', 'width', 'height'] as const) expect(back[side]).toBeCloseTo(bounds[side], 3);
+      }
     }
   });
 
   it('covers a sliver of a rectangle under a view all but square to the axes, with finite extents', () => {
     const vp: Viewport3d = { camera: createCamera({ distance: 0.5, fov: 0.2, pitch: 5.5626846462707855e-297 }), width: 1491, height: 20 };
     const sliver = { x: 0.05000000000000007 * 1491, y: 1, width: (0.05000000000000008 - 0.05000000000000007) * 1491, height: 0.1770431698712676 };
-    const { scale } = poseFromBounds(vp, sliver, pose3({ x: 0, y: 0, z: 0 }));
-    const tall = poseFromBounds(vp, { ...sliver, width: 1 }, pose3({ x: 0, y: 0, z: 0 })).scale.y;
-    expect(scale.y / tall).toBeCloseTo(1, 6);
+    const pose = poseFromBounds(vp, sliver, pose3({ x: 0, y: 0, z: 0 }));
+    const { scale } = pose;
+    expect(screenOf(vp, aabbOfPose(pose)).height / sliver.height).toBeCloseTo(1, 4);
     expect(scale.x).toBeLessThan(1e-12);
     expect(Number.isFinite(scale.z)).toBe(true);
   });
 
   it('fills the height of a rectangle with no width under a tilted view', () => {
-    const vp: Viewport3d = { camera: createCamera({ distance: 1000, fov: 0.01, pitch: Math.PI / 6, far: 5000 }), width: 800, height: 600 };
+    const vp: Viewport3d = { camera: createCamera({ distance: 6, pitch: Math.PI / 6 }), width: 800, height: 600 };
     const line = { x: 400, y: 250, width: 0, height: 100 };
     const pose = poseFromBounds(vp, line, pose3({ x: 0, y: 0, z: 0 }));
-    const back = projectAabbToScreen(aabbOfPose(pose), viewProjectionOf(vp), { x: 0, y: 0, width: 800, height: 600 })!;
+    const back = screenOf(vp, aabbOfPose(pose));
     expect(back.width).toBeCloseTo(0, 9);
-    expect(back.height / line.height).toBeCloseTo(1, 3);
+    expect(back.height / line.height).toBeCloseTo(1, 6);
   });
 });
