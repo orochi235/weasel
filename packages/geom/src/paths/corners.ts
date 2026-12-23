@@ -14,7 +14,7 @@ import type { Point } from './cubicMath';
 import { createPart } from '@weasel-js/registry';
 
 /** Below this turn (radians) an anchor is smooth, and no corner can be cut. */
-const MIN_TURN = 1e-3;
+export const MIN_TURN = 1e-3;
 
 /** Where and how a corner anchor can be cut. */
 export interface CornerFrame {
@@ -235,7 +235,7 @@ function segSpan(c: Contour, cuts: readonly (AnchorCut | null)[], k: number): [n
  *  draws it, or null when that anchor takes none. */
 function cutAfter(
   c: Contour, cuts: readonly (AnchorCut | null)[], spans: readonly [number, number][], k: number,
-): { cut: AnchorCut; start: Point; end: Point; pieces: CornerPiece[] } | null {
+): { cut: AnchorCut; start: Point; end: Point; startT: number; endT: number; pieces: CornerPiece[] } | null {
   const j = (k + 1) % c.anchors.length;
   const cut = cuts[j];
   const next = c.segs[j];
@@ -244,7 +244,7 @@ function cutAfter(
   const start = pointAt(seg, spans[k][1]);
   const end = pointAt(next, spans[j][0]);
   const frame = shapeFrame({ x: cut.frame.x, y: cut.frame.y }, start, tangentAt(seg, spans[k][1]), end, tangentAt(next, spans[j][0]));
-  return { cut, start, end, pieces: cornerShapePieces(cornerShapeK(cut.spec.shape), frame) };
+  return { cut, start, end, startT: spans[k][1], endT: spans[j][0], pieces: cornerShapePieces(cornerShapeK(cut.spec.shape), frame) };
 }
 
 /** One corner of a path as its expansion draws it. */
@@ -256,6 +256,10 @@ export interface CornerCut {
   /** Where the cut leaves the edge into the anchor, and where it rejoins the edge out of it. */
   start: Point;
   end: Point;
+  /** The parameters of `start` on the edge into the anchor and of `end` on the edge out of it: 0 at the anchor that
+   *  edge opens with, 1 at the one it closes with. */
+  startT: number;
+  endT: number;
   /** The outline from `start` to `end`. */
   pieces: CornerPiece[];
 }
@@ -271,7 +275,8 @@ export function cornerCuts(path: PolygonPath): CornerCut[] {
       const at = cutAfter(c, cuts, spans, k);
       if (!at) return;
       const { frame } = at.cut;
-      out.push({ index: frame.index, anchor: { x: frame.x, y: frame.y }, spec: at.cut.spec!, start: at.start, end: at.end, pieces: at.pieces });
+      const { start, end, startT, endT, pieces } = at;
+      out.push({ index: frame.index, anchor: { x: frame.x, y: frame.y }, spec: at.cut.spec!, start, end, startT, endT, pieces });
     });
   }
   return out;

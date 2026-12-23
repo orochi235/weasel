@@ -1,4 +1,6 @@
-/** Where straight edges run along one another, as cuts on each. */
+/** Where edges run along one another, as cuts on each. */
+import type { Seg } from '../booleans/contourSegments';
+import { sharedStretch } from '../booleans/curveOverlap';
 import { boxPairs } from './boxPairs';
 import type { CubicSegment } from './cubicContours';
 
@@ -11,11 +13,48 @@ export interface Cut {
 }
 
 /**
- * Cuts where two straight edges run along each other: each is cut where the
- * other's ends fall inside it, at that end's own point, so the shared stretch
- * becomes the same piece on both and `mergeRegion` keeps one of it.
+ * Cuts where two edges run along each other: each is cut where the other's
+ * ends fall inside it, at that end's own point, so the shared stretch becomes
+ * the same piece on both and `mergeRegion` keeps one of it. Answers whether
+ * two given segments share a stretch with a curve among them, a pair whose
+ * crossings along it are no crossings at all.
  */
-export function overlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): void {
+export function overlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): (a: number, b: number) => boolean {
+  straightOverlapCuts(segs, cuts, snap);
+  return curvedOverlapCuts(segs, cuts, snap);
+}
+
+/** Where a curve runs along another segment: each is cut at the ends of the stretch they share. */
+function curvedOverlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): (a: number, b: number) => boolean {
+  const shared = new Set<number>();
+  const n = segs.length;
+  if (segs.every((s) => s.line)) return () => false;
+  const boxes = segs.map(({ c, line }) => {
+    const xs = line ? [c[0], c[6]] : [c[0], c[2], c[4], c[6]], ys = line ? [c[1], c[7]] : [c[1], c[3], c[5], c[7]];
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
+  });
+  for (const [i, j] of boxPairs(boxes, snap)) {
+    const a = segs[i]!, b = segs[j]!;
+    if (a.line && b.line) continue;
+    const stretch = sharedStretch(asSeg(a), asSeg(b), snap);
+    if (!stretch) continue;
+    for (const end of stretch) {
+      const p: Pt = [end.p.x, end.p.y];
+      cuts[i]!.push({ t: end.ta, p });
+      cuts[j]!.push({ t: end.tb, p });
+    }
+    shared.add(Math.min(i, j) * n + Math.max(i, j));
+  }
+  return (a, b) => shared.has(Math.min(a, b) * n + Math.max(a, b));
+}
+
+/** `seg`'s controls as the points of a segment of its own degree: a line's two ends, a curve's four controls. */
+export function asSeg({ c, line }: CubicSegment): Seg {
+  return line ? [{ x: c[0], y: c[1] }, { x: c[6], y: c[7] }]
+    : [{ x: c[0], y: c[1] }, { x: c[2], y: c[3] }, { x: c[4], y: c[5] }, { x: c[6], y: c[7] }];
+}
+
+function straightOverlapCuts(segs: readonly CubicSegment[], cuts: Cut[][], snap: number): void {
   const straight = segs.flatMap((s, i) => (s.line ? [i] : []));
   // A pair `endsAlong` cuts comes within `snap`: the longer edge's line holds both, and each overlaps the other along it.
   const boxes = straight.map((i) => {

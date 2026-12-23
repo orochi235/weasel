@@ -35,6 +35,8 @@ export function storePiece({ world, g, box }: DrawnPose, piece: Path): { pose: u
     return { pose: g.fromBounds(baked.pose, world), path: baked.path };
   }
   const { pose: b, path } = worldEditToStorage(box, piece);
+  // A singular transform has no way back, so the piece is stored as drawn, under a pose with neither it nor a turn.
+  if (box.transform !== undefined && !poseLinearOf(b)) return { pose: g.fromBounds(b, world), path };
   const dst = { x: b.x, y: b.y, width: b.width, height: b.height };
   const pose = g.remapBounds(world, g.getBounds(world), dst);
   return { pose: rotation !== 0 ? g.withRotation!(pose, rotation) : pose, path };

@@ -173,6 +173,12 @@ describe('mergeRegion where outlines touch at a point', () => {
     expect(contourCount(m)).toBe(3);
     expectSameRegion(src, m, 0.7);
   });
+
+  it('splits one contour drawing both outlines, alone or beside another', () => {
+    const lobes = 'M0 0 H10 V10 H0 V0 H-10 V-10 H0 Z';
+    expect(pathToD(mergeRegion(pathFromD(lobes)))).toBe('M0 0L10 0L10 10L0 10ZM0 0L-10 0L-10 -10L0 -10Z');
+    expect(pathToD(mergeRegion(pathFromD(`${lobes} M20 0 V10 H30 V0 Z`)))).toMatch(/^M0 0L10 0L10 10L0 10ZM0 0L-10 0L-10 -10L0 -10Z/);
+  });
 });
 
 describe('mergeRegion on a long edge', () => {
@@ -189,6 +195,26 @@ describe('mergeRegion on a curve that crosses itself', () => {
     const m = mergeRegion(src);
     expect(contourCount(m)).toBe(2);
     expect(edgesInsideFill(m, 0.01)).toBe(0);
+    expectSameRegion(src, m, 0.7);
+  });
+});
+
+describe('mergeRegion on a curve drawn again split differently', () => {
+  const curves = (p: PolygonPath) => Array.from(p.commands).filter((c) => c === PATH_C).length;
+  it('traces the shared curve once, drawn the same way or the opposite', () => {
+    const same = mergeRegion(pathFromD('M0 0 Q10 20 20 0 Z M0 0 Q5 10 10 10 Q15 10 20 0 Z'));
+    expect(contourCount(same)).toBe(1);
+    expect(curves(same)).toBe(2);
+    expect(edgesInsideFill(same, 0.01)).toBe(0);
+    const opposite = mergeRegion(pathFromD('M0 0 Q10 20 20 0 Z M20 0 Q15 10 10 10 Q5 10 0 0 Z'));
+    expect(opposite.commands).toHaveLength(0);
+  });
+
+  it('traces a curve another outline shares part of once', () => {
+    const src = pathFromD('M0 0 Q10 20 20 0 Z M0 0 Q5 10 10 10 L10 0 Z');
+    const m = mergeRegion(src);
+    expect(contourCount(m)).toBe(1);
+    expect(curves(m)).toBe(2);
     expectSameRegion(src, m, 0.7);
   });
 });

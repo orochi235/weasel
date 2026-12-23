@@ -56,23 +56,43 @@ export function tokenizePathData(d: string): PathDataCommand[] {
 /** What an argument run reads as: its numbers, and whether a character that is no number cut it short. */
 type ArgRun = { args: number[]; stray: boolean };
 
-const isSeparator = (c: string): boolean =>
-  c === ',' || c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
+const isWsp = (c: string): boolean => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
 
-function readNumbers(s: string): ArgRun {
+/** Reads the argument at `i`, the `slot`-th of its run: its value and where the scan goes on, or null if none is there. */
+type ReadArg = (s: string, i: number, slot: number) => { n: number; next: number } | null;
+
+function readNumberAt(s: string, i: number): { n: number; next: number } | null {
+  NUM_RE_AT.lastIndex = i;
+  const m = NUM_RE_AT.exec(s);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return Number.isFinite(n) ? { n, next: NUM_RE_AT.lastIndex } : null;
+}
+
+/**
+ * An argument run as SVG's grammar has it: whitespace, then arguments, each pair split by whitespace with at most
+ * one comma. A comma before the first argument, a second comma, or one with no argument after it is stray.
+ */
+function readRun(s: string, readArg: ReadArg): ArgRun {
   const out: number[] = [];
   let i = 0;
+  while (i < s.length && isWsp(s[i])) i++;
   while (i < s.length) {
-    if (isSeparator(s[i])) { i++; continue; }
-    NUM_RE_AT.lastIndex = i;
-    const m = NUM_RE_AT.exec(s);
-    if (!m) return { args: out, stray: true };
-    const n = Number(m[0]);
-    if (!Number.isFinite(n)) return { args: out, stray: true };
-    out.push(n);
-    i = NUM_RE_AT.lastIndex;
+    const arg = readArg(s, i, out.length);
+    if (!arg) return { args: out, stray: true };
+    out.push(arg.n);
+    i = arg.next;
+    while (i < s.length && isWsp(s[i])) i++;
+    if (s[i] !== ',') continue;
+    i++;
+    while (i < s.length && isWsp(s[i])) i++;
+    if (i === s.length) return { args: out, stray: true };
   }
   return { args: out, stray: false };
+}
+
+function readNumbers(s: string): ArgRun {
+  return readRun(s, readNumberAt);
 }
 
 /**
@@ -82,27 +102,11 @@ function readNumbers(s: string): ArgRun {
  * arguments instead of four, leaving the whole arc short and dropped.
  */
 function readArcArgs(s: string): ArgRun {
-  const out: number[] = [];
-  let i = 0;
-  while (i < s.length) {
-    const c = s[i];
-    if (isSeparator(c)) { i++; continue; }
-    const slot = out.length % 7;
-    if (slot === 3 || slot === 4) {
-      if (c !== '0' && c !== '1') return { args: out, stray: true };
-      out.push(c === '1' ? 1 : 0);
-      i++;
-      continue;
-    }
-    NUM_RE_AT.lastIndex = i;
-    const m = NUM_RE_AT.exec(s);
-    if (!m) return { args: out, stray: true };
-    const n = Number(m[0]);
-    if (!Number.isFinite(n)) return { args: out, stray: true };
-    out.push(n);
-    i = NUM_RE_AT.lastIndex;
-  }
-  return { args: out, stray: false };
+  return readRun(s, (str, i, slot) => {
+    if (slot % 7 !== 3 && slot % 7 !== 4) return readNumberAt(str, i);
+    const c = str[i];
+    return c === '0' || c === '1' ? { n: c === '1' ? 1 : 0, next: i + 1 } : null;
+  });
 }
 
 /** The first character of `d` past leading whitespace when it is not a letter, as when numbers come before the
