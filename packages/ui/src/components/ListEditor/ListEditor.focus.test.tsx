@@ -34,6 +34,24 @@ describe('ListEditor focus', () => {
     expect(first).toHaveFocus();
   });
 
+  it('moves no focus on an unrelated update after the owner declines an add', () => {
+    const props = { 'aria-label': 'Glob', onChange: () => {} };
+    const { rerender } = renderWithIcons(<ListEditor {...props} value={['a']} />);
+    press('Add');
+    rerender(<ListEditor {...props} value={['a']} />);
+    rerender(<ListEditor {...props} value={['a', 'b']} />);
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus();
+  });
+
+  it('focuses an added entry its owner brings in after redrawing the list as it was', () => {
+    const props = { 'aria-label': 'Glob', onChange: () => {} };
+    const { rerender } = renderWithIcons(<ListEditor {...props} value={['a']} />);
+    press('Add');
+    rerender(<ListEditor {...props} value={['a']} />);
+    rerender(<ListEditor {...props} value={['a', '']} />);
+    expect(screen.getByRole('textbox', { name: 'Glob 2' })).toHaveFocus();
+  });
+
   it('leaves focus outside the list when a removal lands after it moved there', () => {
     const list = (value: string[]) => (
       <>

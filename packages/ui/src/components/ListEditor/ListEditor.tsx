@@ -1,4 +1,5 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
+import { useLatest } from '@weasel-js/react';
 import { dropSide, imeKey } from '@weasel-js/ui-input';
 import type { ReorderDragState } from '../../useReorderDragList';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
@@ -6,6 +7,7 @@ import { ReorderHandle } from '../ReorderHandle/ReorderHandle';
 import f from '../Field/Field.module.css';
 import { AddEntry, type ListEntryKind } from './AddEntry';
 import { useEntryDraft } from './entryDraft';
+import { useEntryIds, type EntryId } from './entryIds';
 import { useEntryMoves, useListFocus } from './listEntries';
 import s from './ListEditor.module.css';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
@@ -97,22 +99,22 @@ export function ListEditor<T>({
   const access = useControlAccess(hold);
   const disabled = access.state !== 'enabled';
   const { onChange } = useHeldCallbacks(access)({ onChange: report });
-  const focus = useListFocus(value);
   const kinds = useMemo(() => kindsOf(newEntry, addLabel), [newEntry, addLabel]);
-  const entries = useEntryDraft(value, onChange, settleWhenIdle, disabled);
+  const { entries: held, write } = useEntryIds(value, onChange);
+  const { ids } = held;
+  const focus = useListFocus(held.focus);
+  const entries = useEntryDraft(held, write, settleWhenIdle, disabled);
   const list = entries.typed;
 
   const insert = (at: number, make: () => T): void => {
     if (disabled || list.length >= maxItems) return entries.settle();
-    entries.write([...list.slice(0, at), make(), ...list.slice(at)]);
-    focus.request({ at, to: 'added' });
+    entries.write([...list.slice(0, at), make(), ...list.slice(at)], [...ids.slice(0, at), null, ...ids.slice(at)], focus.ask({ at, to: 'added' }));
   };
   const remove = (at: number): void => {
     if (disabled || list.length <= minItems) return;
-    entries.write(list.filter((_, i) => i !== at));
-    focus.request({ at: Math.max(0, at - 1), to: 'removed' });
+    entries.write(list.filter((_, i) => i !== at), ids.filter((_, i) => i !== at), focus.ask({ at: Math.max(0, at - 1), to: 'removed' }));
   };
-  const { drag, move } = useEntryMoves(list, entries.write, focus, reorder && !disabled);
+  const { drag, move } = useEntryMoves(list, ids, entries.write, focus, reorder && !disabled);
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>, at: number): void => {
     if (imeKey(e.nativeEvent)) return;
     if (e.key === 'Enter') {
@@ -124,7 +126,12 @@ export function ListEditor<T>({
     } else entries.keyDown(e);
   };
   const name = (i: number): string => `${ariaLabel ?? 'Entry'} ${i + 1}`;
-  const set = (at: number, next: T): void => entries.write(list.map((v, j) => (j === at ? next : v)));
+  // A drawn control may call its setter long after the render that gave it, on a list that has changed since.
+  const latest = useLatest({ held, write });
+  const set = (id: EntryId, next: T): void => {
+    const { held: { value: now, ids: nowIds }, write: report } = latest.current;
+    if (nowIds.includes(id)) report(now.map((v, j) => (nowIds[j] === id ? next : v)), nowIds);
+  };
 
   return holdScope(hold, (
     <div className={[s.editor, className].filter(Boolean).join(' ')} role="group" aria-label={ariaLabel}>
@@ -134,9 +141,8 @@ export function ListEditor<T>({
         // Safari drops the implicit role of a list drawn without markers.
         <ul className={s.list} role="list" ref={drag.containerProps.ref}>
           {value.map((entry, i) => (
-            // Entries have no identity beyond their position, and two may be equal.
             <li
-              key={i}
+              key={ids[i]}
               className={s.entry}
               {...dropAttrs(i, value.length, drag.state)}
               onKeyDown={(e) => move(e, i)}
@@ -154,7 +160,7 @@ export function ListEditor<T>({
                 />
               )}
               {renderEntry ? (
-                <div className={s.control}>{renderEntry(entry, (next) => set(i, next), name(i), i)}</div>
+                <div className={s.control}>{renderEntry(entry, (next) => set(ids[i]!, next), name(i), i)}</div>
               ) : (
                 <input
                   ref={(el) => {

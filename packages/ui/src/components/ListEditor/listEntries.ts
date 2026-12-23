@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList, type ReorderDragHandlers, type ReorderItem } from '../../useReorderDragList';
+import type { EntryId, WriteEntries } from './entryIds';
 
 /** Where focus goes once the list has committed an edit: an `added` entry, one `moved` from inside its field, one's
  *  `handle`, or beside a `removed` one. */
@@ -37,32 +38,28 @@ function focusMoved(held: Element | null, add: HTMLElement): boolean {
   return now !== held && !focusIsNowhere(add) && (held?.isConnected === true || now !== add);
 }
 
-/** A request waiting for the list to commit the edit that made it. */
-type Pending = FocusRequest & { before: readonly unknown[]; held: Element | null };
+/** A request waiting for the list to commit the edit that made it, and what had focus then. */
+export type PendingFocus = FocusRequest & { held: Element | null };
 
 /**
- * Refs for each entry's focusable parts, and a request that moves focus once an edit has rendered: once `value`
- * is no longer the list it was made on, since a host may commit the edit later. Focus moved meanwhile stays where it
- * went.
+ * Refs for each entry's focusable parts, and `ask`, whose request goes with the edit it is for. `landed` is the
+ * request of the edit just rendered, since a host may commit it later or not at all. Focus moved meanwhile stays
+ * where it went.
  */
-export function useListFocus(value: readonly unknown[]) {
+export function useListFocus(landed: PendingFocus | null) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const handles = useRef<(HTMLButtonElement | null)[]>([]);
   const removes = useRef<(HTMLButtonElement | null)[]>([]);
   const add = useRef<HTMLButtonElement | null>(null);
-  const [focus, setFocus] = useState<Pending | null>(null);
 
   useEffect(() => {
-    if (focus === null || focus.before === value) return;
+    if (landed === null) return;
     const refs = { inputs: inputs.current, handles: handles.current, removes: removes.current, add: add.current };
-    if (refs.add && !focusMoved(focus.held, refs.add)) targetOf(focus, refs)?.focus();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes a one-shot focus request once its edit has committed
-    setFocus(null);
-  }, [focus, value]);
+    if (refs.add && !focusMoved(landed.held, refs.add)) targetOf(landed, refs)?.focus();
+  }, [landed]);
 
-  const request = (r: FocusRequest): void =>
-    setFocus({ ...r, before: value, held: activeNear(add.current) });
-  return { inputs, handles, removes, add, request };
+  const ask = (r: FocusRequest): PendingFocus => ({ ...r, held: activeNear(add.current) });
+  return { inputs, handles, removes, add, ask };
 }
 
 /**
@@ -71,12 +68,13 @@ export function useListFocus(value: readonly unknown[]) {
  */
 export function useEntryMoves<T>(
   value: readonly T[],
-  onChange: (next: T[]) => void,
+  ids: readonly EntryId[],
+  write: WriteEntries<T>,
   focus: ReturnType<typeof useListFocus>,
   enabled: boolean,
 ) {
   const items = useMemo((): ReorderItem[] => value.map((_, i) => ({ id: String(i), label: '' })), [value]);
-  // Ids are positions, so a drop onto a list that changed since the press would move another entry.
+  // These ids are positions, so a drop onto a list that changed since the press would move another entry.
   const pressed = useRef<readonly T[] | null>(null);
   const drag = useReorderDragList({
     items,
@@ -86,8 +84,7 @@ export function useEntryMoves<T>(
       pressed.current = null;
       if (!enabled || began === null || !sameEntries(began, value)) return;
       const from = Number(id);
-      onChange(moveItems(value, [from], target));
-      focus.request({ at: movedIndex([from], target, value.length), to: 'handle' });
+      write(moveItems(value, [from], target), moveItems(ids, [from], target), focus.ask({ at: movedIndex([from], target, value.length), to: 'handle' }));
     },
   });
   const rowProps: ReorderDragHandlers['rowProps'] = (id, index) => ({
@@ -102,8 +99,7 @@ export function useEntryMoves<T>(
     e.preventDefault();
     const gap = nudgeGap([at], by, value.length);
     if (gap === null) return;
-    onChange(moveItems(value, [at], gap));
-    focus.request({ at: at + by, to: e.target === focus.inputs.current[at] ? 'moved' : 'handle' });
+    write(moveItems(value, [at], gap), moveItems(ids, [at], gap), focus.ask({ at: at + by, to: e.target === focus.inputs.current[at] ? 'moved' : 'handle' }));
   };
   return { drag: { ...drag, rowProps }, move };
 }

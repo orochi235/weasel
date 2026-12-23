@@ -6949,3 +6949,9 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): a `TokenPanel` scale switched to another rule is fitted in one unit: that of its first
   step standing where the rule puts it, else of its first step with an amount. A step in another unit counts as what the
   rule gives it, and forge counts one as the theme's own value. Converting rem or em would have meant guessing a font size.
+
+## Audit scour fix 1185 (2026-12-23): `ListEditor` entries
+
+- 2026-12-23 (the fixer's call): when its owner changes a `ListEditor`'s list so that there are more or fewer entries
+  alike than before, nothing says which came or went, so a draft open on one of them is dropped. Keeping it on the entry
+  at the same place was the alternative, and could write it over a different one.
