@@ -11,7 +11,7 @@ import { bytesOf, checkBufferWrite } from '../bufferWrite';
 import { mergeSampling } from '../samplingMerge';
 import { checkAttachmentWrite, checkTextureWrite } from '../textureWrite';
 
-export interface GlBuffer extends GpuBuffer {
+export interface GlBuffer<K extends GpuBuffer['kind'] = GpuBuffer['kind']> extends GpuBuffer<K> {
   readonly handle: WebGLBuffer;
   size: number;
   /** The geometry this index buffer was last bound into, which holds it as
@@ -57,13 +57,13 @@ function bindBuffer(gl: WebGL2RenderingContext, cache: GlCache, buffer: GlBuffer
   return gl.ELEMENT_ARRAY_BUFFER;
 }
 
-export function createBuffer(
-  gl: WebGL2RenderingContext, cache: GlCache, kind: GpuBuffer['kind'], init: number | ArrayBufferView,
+export function createBuffer<K extends GpuBuffer['kind']>(
+  gl: WebGL2RenderingContext, cache: GlCache, kind: K, init: number | ArrayBufferView,
   usage: GpuBufferUsage,
-): GlBuffer {
+): GlBuffer<K> {
   const handle = gl.createBuffer();
   if (!handle) throw new Error(`createBuffer (${kind}) returned null`);
-  const buffer: GlBuffer = { kind, handle, size: 0 };
+  const buffer: GlBuffer<K> = { kind, handle, size: 0 };
   resizeBuffer(gl, cache, buffer, init, usage);
   return buffer;
 }

@@ -56,7 +56,7 @@ export interface DrawContext {
   textLayers?: TextLayers;
   /** The kit quad a shader command and an effect pass draw: `QUAD_VERTICES`
    *  and `QUAD_INDICES`. */
-  quad: { readonly vertices: GpuBuffer; readonly indices: GpuBuffer } | null;
+  quad: { readonly vertices: GpuBuffer<'vertex'>; readonly indices: GpuBuffer<'index'> } | null;
   /** Staging for the batch. Draws are deferred into it, so a caller driving
    *  `dispatch` itself must `flushBatch` when the stream ends. */
   drawBatch: DrawBatch;

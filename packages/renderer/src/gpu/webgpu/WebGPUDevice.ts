@@ -100,7 +100,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     (program as WgpuProgram).pipelines.clear();
   }
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer {
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
     return res.createBuffer(this.frame, kind, init, usage);
   }
 

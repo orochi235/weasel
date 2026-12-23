@@ -114,7 +114,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.delete();
   }
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer {
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
     return res.createBuffer(this.gl, this.cache, kind, init, usage);
   }
 

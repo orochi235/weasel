@@ -38,8 +38,8 @@ export const SOLID_LARGE_RING_SIZE = 4;
 /** One geometry and the two buffers it draws from. */
 interface BufferSet {
   geometry: GpuGeometry;
-  vbo: GpuBuffer;
-  ibo: GpuBuffer;
+  vbo: GpuBuffer<'vertex'>;
+  ibo: GpuBuffer<'index'>;
   /** What the GPU buffers are currently sized for. */
   vertexCapacity: number;
   indexCapacity: number;
@@ -180,7 +180,7 @@ export class BatchBuffers {
     const gpu = this.gpu;
     const stride = FLOATS_PER_VERTEX * 4;
     const vbo = gpu.createBuffer('vertex', vertices * stride, 'dynamic');
-    let ibo: GpuBuffer | undefined;
+    let ibo: GpuBuffer<'index'> | undefined;
     try {
       ibo = gpu.createBuffer('index', indices * 4, 'dynamic');
       const geometry = gpu.createGeometry({

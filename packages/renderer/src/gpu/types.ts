@@ -40,8 +40,8 @@ export interface GpuTexture {
 }
 
 /** A vertex or index buffer. */
-export interface GpuBuffer {
-  readonly kind: 'vertex' | 'index';
+export interface GpuBuffer<K extends 'vertex' | 'index' = 'vertex' | 'index'> {
+  readonly kind: K;
 }
 
 /** One float attribute of a vertex buffer, at the location the program links it to. */
@@ -54,7 +54,7 @@ export interface GpuVertexAttribute {
 
 /** One vertex buffer of a geometry, and the attributes read from each vertex in it. */
 export interface GpuVertexBufferLayout {
-  readonly buffer: GpuBuffer;
+  readonly buffer: GpuBuffer<'vertex'>;
   /** Bytes per vertex; 0 for its attributes packed end to end, up to the
    *  furthest byte any of them reads. */
   readonly stride: number;
@@ -69,7 +69,7 @@ export type GpuIndexFormat = 'uint16' | 'uint32';
 /** Vertex buffers and an index buffer, bound together for a draw. */
 export interface GpuGeometryDesc {
   readonly vertexBuffers: readonly GpuVertexBufferLayout[];
-  readonly indexBuffer: GpuBuffer;
+  readonly indexBuffer: GpuBuffer<'index'>;
   readonly indexFormat: GpuIndexFormat;
 }
 
@@ -288,7 +288,7 @@ export interface GpuDevice {
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram;
   deleteProgram(program: GpuProgram): void;
 
-  createBuffer(kind: GpuBuffer['kind'], init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer;
+  createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;
   /** Respecify the whole buffer: `init` bytes of nothing, or this data. */
   resizeBuffer(buffer: GpuBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage): void;
   /** Write `length` elements of `data` from `srcOffset` (all of it by
