@@ -61,8 +61,14 @@ export class ExtensionConflictError extends Error {
 
 /** Counts registrations across every registry, so a child can order its ids among its parent's. */
 let nextOrder = 0;
-/** When each registry made with {@link createExtensionRegistry} first held an id, here or in a parent. */
-const orderOfRegistry = new WeakMap<object, (id: string) => number | undefined>();
+/** What a child reads of a parent made with {@link createExtensionRegistry}, which a parent another module made lacks. */
+interface Internals {
+  /** When the registry first held an id, here or in a parent. */
+  orderOf(id: string): number | undefined;
+  /** Orders any id registered so far with the nearest parent another module made, which is seen only when looked at. */
+  refreshOrder(): void;
+}
+const internalsOf = new WeakMap<object, Internals>();
 
 interface Holding {
   /** Identifies the registration a release belongs to; a replacement makes a new one. */
@@ -241,7 +247,7 @@ function createReleases(end: (id: string, holding: Holding) => void) {
 
 function createEntryReader<V>(
   store: Reflectable<V>, parent: ExtensionRegistry<V> | null, readLeans: () => ReadonlyMap<string, Lean<V>> | undefined,
-  getVersion: () => number, refreshParent?: () => void, orderOf?: (id: string) => number | undefined,
+  getVersion: () => number, refreshOrder: () => void, orderOf?: (id: string) => number | undefined,
 ) {
   // Held weakly: nothing tells a registry without listeners that its parent dropped an entry, and a reader that no
   // longer has the array cannot tell a rebuilt one from it.
@@ -250,7 +256,7 @@ function createEntryReader<V>(
     const version = getVersion();
     const known = cached?.version === version ? cached.entries.deref() : undefined;
     if (known) return known;
-    refreshParent?.();
+    refreshOrder();
     const mine = store.entries();
     const inherited = (parent?.entries() ?? []).filter((entry) => !store.has(entry.key));
     const all = [...inherited, ...mine, ...droppedHolds(readLeans(), store, inherited)];
@@ -287,12 +293,15 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   /** When this registry's store came to hold each id it holds. */
   const since = new Map<string, number>();
   const freeing = createFreeing(since, (id) => held.has(id));
-  const knownOrder = parent ? orderOfRegistry.get(parent) : undefined;
-  const foreignParent = parent !== null && knownOrder === undefined;
+  const upstream = parent ? internalsOf.get(parent) : undefined;
+  const foreignParent = parent !== null && upstream === undefined;
   /** For a parent this module did not make, which keeps no order to read: when this registry first saw each id. */
   const seen = new Map<string, number>();
-  const seeParent = (): void => { see(parent!, seen); };
-  const parentOrder = knownOrder ?? (foreignParent ? (id: string) => seen.get(id) : undefined);
+  const refreshOrder = (): void => {
+    if (foreignParent) see(parent, seen);
+    else upstream?.refreshOrder();
+  };
+  const parentOrder = upstream?.orderOf ?? (foreignParent ? (id: string) => seen.get(id) : undefined);
   const orderOf = (id: string): number | undefined => {
     // A released id keeps its `since` until the next tick, to take its place back if registered again; until then it sits where its parent puts it.
     const mine = held.has(id) ? since.get(id) : leans?.get(id)?.order;
@@ -324,7 +333,7 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     notify();
   };
 
-  const entries = createEntryReader(store, parent, () => leans?.all(), getVersion, foreignParent ? seeParent : undefined, parentOrder ? orderOf : undefined);
+  const entries = createEntryReader(store, parent, () => leans?.all(), getVersion, refreshOrder, parentOrder ? orderOf : undefined);
   const releases = createReleases((id, holding) => {
     const leaning = held.get(id)?.token !== holding.token;
     if (leaning && leans?.get(id)?.holding !== holding) return;
@@ -360,13 +369,13 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
           holding.count++;
           return releases.create(id, holding);
         }
-        if (foreignParent) seeParent();
+        refreshOrder();
         const lean: Lean<V> = { holding: { token: {}, count: 1 }, value: have, source: opts.source, order: earlier(since.get(id), orderOf(id)) ?? nextOrder++ };
         keepingOrder(id, () => { leans!.add(id, lean); });
         return releases.create(id, lean.holding);
       }
       if (have !== undefined && !same(have, value) && !opts.replace) throw new ExtensionConflictError(kind, id);
-      if (foreignParent) seeParent();
+      refreshOrder();
       // An id already resolved keeps the place it has, so the parent dropping it later moves nothing.
       const place = orderOf(id);
       const next: Holding = { token: {}, count: 1 };
@@ -388,6 +397,6 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
       notify();
     },
   };
-  orderOfRegistry.set(registry, orderOf);
+  internalsOf.set(registry, { orderOf, refreshOrder });
   return registry;
 }

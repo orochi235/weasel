@@ -6,6 +6,12 @@ import { createExtensionRegistry, ExtensionConflictError, type ExtensionRegistry
 const make = (parent?: ExtensionRegistry<string>) =>
   createExtensionRegistry<string>({ kind: 'thing', ...(parent ? { parent } : {}) });
 
+/** `made` as a registry another module wrote. */
+const foreign = (made: ExtensionRegistry<string>): ExtensionRegistry<string> => ({
+  name: made.name, parent: null, own: made.own, register: made.register, clear: made.clear,
+  get: made.get, has: made.has, entries: () => made.entries(), subscribe: made.subscribe, getVersion: made.getVersion,
+});
+
 describe('createExtensionRegistry', () => {
   it('is idempotent on the same value, holding the id until every release runs', () => {
     const r = make();
@@ -288,16 +294,22 @@ describe('createExtensionRegistry', () => {
   });
 
   it('orders its ids among those of a parent another module made', () => {
-    const made = make();
-    const parent: ExtensionRegistry<string> = {
-      name: made.name, parent: null, own: made.own, register: made.register, clear: made.clear,
-      get: made.get, has: made.has, entries: () => made.entries(), subscribe: made.subscribe, getVersion: made.getVersion,
-    };
+    const parent = foreign(make());
     const child = make(parent);
     parent.register('a', 'p');
     child.register('x', 'c');
     parent.register('b', 'p');
     expect(child.entries().map((e) => e.key)).toEqual(['a', 'x', 'b']);
+  });
+
+  it('orders its ids among those of a registry another module made further up', () => {
+    const top = foreign(make());
+    const child = make(make(top));
+    top.register('a', 'p');
+    child.register('b', 'c');
+    top.register('c', 'p');
+    child.register('d', 'c');
+    expect(child.entries().map((e) => e.key)).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('ends a hold through its parent released by a listener while the parent hands the id back', async () => {
