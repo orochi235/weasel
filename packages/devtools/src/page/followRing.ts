@@ -8,7 +8,8 @@ import { createEmitter } from '@weasel-js/registry';
 import type { DispatchTrace, TraceLogEntry, TraceRing } from '@weasel-js/routing';
 
 export interface FollowedRing<T> extends TraceRing<T> {
-  /** Move onto `current()` if it is not the ring followed now; a move is heard as a push. */
+  /** Move onto `current()` if it is not the ring followed now; a move is heard as a push. Does nothing until the
+   *  ring is first read, watched or subscribed, so asking never makes a ring nobody wanted. */
   sync(): void;
 }
 
@@ -34,7 +35,7 @@ export function followRing<T, R extends TraceRing<T> = TraceRing<T>>(current: ()
   const listen = (): void => {
     offRing = ring && pushed.size > 0 ? ring.subscribe(() => pushed.emit()) : null;
   };
-  const sync = (): void => {
+  const move = (): void => {
     const next = current();
     if (next === ring) return;
     const moved = ring !== null;
@@ -57,12 +58,12 @@ export function followRing<T, R extends TraceRing<T> = TraceRing<T>>(current: ()
     if (moved) pushed.emit();
   };
   const now = (): R => {
-    sync();
+    move();
     return ring!;
   };
 
   return {
-    sync,
+    sync: () => { if (ring) move(); },
     ring: now,
     recording: () => now().recording(),
     push: (entry) => now().push(entry),
@@ -85,7 +86,7 @@ export function followRing<T, R extends TraceRing<T> = TraceRing<T>>(current: ()
       };
     },
     subscribe(listener) {
-      sync();
+      move();
       const off = pushed.subscribe(listener);
       if (!offRing) listen();
       return () => {

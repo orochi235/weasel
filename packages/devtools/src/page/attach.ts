@@ -10,7 +10,8 @@ import type {
 import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { installDevtoolsHook, type WeaselDevtoolsHook } from './hook';
 import { followRing, followTrace } from './followRing';
-import { bindInspection, subscribeCanvas, subscribeCanvasInfo } from './canvasSubscribe';
+import { subscribeCanvas, subscribeCanvasInfo } from './canvasSubscribe';
+import { createInspectionHandoff, type InspectionHandoff } from './inspectionHandoff';
 import { recordHistory } from './history';
 import type { DevtoolsHistoryRecord, DevtoolsOverlays } from './protocol';
 import { describeRegistry } from './registry';
@@ -45,18 +46,42 @@ const NO_TRACE = createDispatchTrace(1, false);
 const NO_COORDS = createTraceRing<CoordTraceEntry>(1, false);
 const NO_PROBES: ReadonlyMap<string, () => unknown> = new Map();
 
-/** The root over one canvas, read through its api and deps. Its history ring follows the canvas's scene. */
-export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader): { root: DevtoolsRoot; stop(): void } {
-  const inspection = (): CanvasInspection | undefined => deps.get('inspection');
-  const scene = (): Scene<unknown, string, unknown> | null => deps.get('scene') ?? null;
-  // Each scene gets a ring of its own, so a swapped scene's steps never sit beside the new one's position.
+/** The panel override a root holds, laid over whichever inspection is bound and taken off one that is replaced. */
+function holdOverride(handoff: InspectionHandoff) {
+  let held: DebugFlags | null = null;
+  let laidOn: CanvasInspection | null = null;
+  const offBind = handoff.attach((i) => {
+    if (held) {
+      i.setDebugOverride(held);
+      laidOn = i;
+    }
+    return () => {
+      if (laidOn !== i) return;
+      laidOn = null;
+      i.setDebugOverride(null);
+    };
+  });
+  return {
+    set(flags: DebugFlags | null): void {
+      handoff.sync();
+      held = flags;
+      const i = handoff.current();
+      if (!i) return;
+      i.setDebugOverride(flags);
+      laidOn = flags ? i : null;
+    },
+    stop: offBind,
+  };
+}
+
+/** The scene's history steps, each scene's in a ring of its own, so a swapped scene's steps never sit beside the new
+ *  one's position. */
+function sceneHistory(scene: () => Scene<unknown, string, unknown> | null) {
   let historyRing = createTraceRing<DevtoolsHistoryRecord>();
   const history = followRing<DevtoolsHistoryRecord>(() => historyRing);
-  const trace = followTrace(() => deps.get('dispatchTrace') ?? NO_TRACE);
-  const coords = followRing<CoordTraceEntry>(() => inspection()?.coords() ?? NO_COORDS);
   let recorded: Scene<unknown, string, unknown> | null = null;
   let stopRecording: (() => void) | null = null;
-  const followHistory = (): void => {
+  const follow = (): void => {
     const s = scene();
     if (s === recorded) return;
     stopRecording?.();
@@ -67,9 +92,23 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
     recorded = s;
     stopRecording = s ? recordHistory(s.history, historyRing) : null;
   };
+  follow();
+  return { history, follow, stop: () => stopRecording?.() };
+}
+
+/** The root over one canvas, read through its api and deps. Its history ring follows the canvas's scene. */
+export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader): { root: DevtoolsRoot; stop(): void } {
+  const handoff = createInspectionHandoff(deps);
+  const inspection = (): CanvasInspection | undefined => deps.get('inspection');
+  const scene = (): Scene<unknown, string, unknown> | null => deps.get('scene') ?? null;
+  const { history, follow: followHistory, stop: stopHistory } = sceneHistory(scene);
+  const trace = followTrace(() => deps.get('dispatchTrace') ?? NO_TRACE);
+  const coords = followRing<CoordTraceEntry>(() => inspection()?.coords() ?? NO_COORDS);
+  const override = holdOverride(handoff);
+  const dimension = (): '2d' | '3d' => dimensionOf(scene(), deps);
   const source: DevtoolsRootSource = {
     label: () => labelOf(api.element, inspection()?.label()),
-    get dimension() { return dimensionOf(scene(), deps); },
+    get dimension() { return dimension(); },
     scene,
     selection: () => (deps.get('selection')?.current as readonly string[] | undefined) ?? [],
     select: (ids) => deps.get('selection')?.set([...ids] as never),
@@ -81,7 +120,7 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
     coords,
     frame: () => api.getDebug()?.snapshot().frame ?? null,
     overlays: () => inspection()?.debug() ?? null,
-    setOverride: (o) => inspection()?.setDebugOverride(o && overrideFlags(o)),
+    setOverride: (o) => override.set(o && overrideFlags(o)),
     registry() {
       const i = inspection();
       if (!i) throw new Error('this canvas offers no inspection');
@@ -92,22 +131,34 @@ export function canvasRoot(api: CanvasExtensionApi, deps: ContributionDepReader)
         routingKinds: i.routingKinds(),
       });
     },
-    subscribe: (listener) => subscribeCanvas(api, deps, listener),
-    subscribeInfo: (listener) => subscribeCanvasInfo(api, deps, listener),
+    subscribe: (listener) => subscribeCanvas(api, handoff, listener),
+    subscribeInfo: (listener) => subscribeCanvasInfo(api, handoff, deps, { scene, dimension }, listener),
     history,
     get probes() { return inspection()?.probes ?? NO_PROBES; },
   };
   const root = createDevtoolsRoot(source);
-  followHistory();
-  // A dispatcher republishes `dispatchTrace` when its trace changes; the registry says so. The coord trace is
-  // the inspection's own for life once made, so it needs no such call, which would make it.
-  const offInspection = bindInspection(deps, (i) => {
+  // A dispatcher republishes `dispatchTrace` when its trace changes; the registry says so. Each ring moves only once
+  // something has read it, so syncing the coords never makes a coord trace nobody asked for.
+  const offInspection = handoff.attach((i) => {
     const offScene = i.subscribe((change) => { if (change === 'scene') followHistory(); });
     const offDeps = deps.subscribe ? undefined : i.deps().subscribe?.(() => trace.sync());
     return () => { offScene(); offDeps?.(); };
-  }, () => { followHistory(); trace.sync(); });
+  }, () => {
+    followHistory();
+    trace.sync();
+    coords.sync();
+  });
   const offDeps = deps.subscribe?.(() => trace.sync());
-  return { root, stop: () => { offInspection(); offDeps?.(); stopRecording?.(); } };
+  return {
+    root,
+    stop: () => {
+      offInspection();
+      override.stop();
+      handoff.stop();
+      offDeps?.();
+      stopHistory();
+    },
+  };
 }
 
 /** Register the canvas behind `api` with `hook`. Returns the removal. */

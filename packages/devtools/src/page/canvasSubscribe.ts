@@ -1,37 +1,7 @@
 /** How a canvas root hears its canvas change, through an inspection that may publish after the canvas attaches. */
-import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader } from '@weasel-js/core';
+import type { AnyScene, CanvasExtensionApi, CanvasInspection, ContributionDepReader } from '@weasel-js/core';
+import type { InspectionHandoff } from './inspectionHandoff';
 import type { DevtoolsArea } from './protocol';
-
-/**
- * Run `bind` on the canvas's inspection while it is published, again on each that replaces it, until the
- * returned stop. `bind` returns its own teardown. `onReplace` runs when a later inspection takes the place
- * of none or of another.
- */
-export function bindInspection(
-  deps: ContributionDepReader,
-  bind: (inspection: CanvasInspection) => () => void,
-  onReplace?: () => void,
-): () => void {
-  let bound: CanvasInspection | undefined;
-  let off: (() => void) | null = null;
-  const sync = (): void => {
-    const next = deps.get('inspection');
-    if (next === bound) return;
-    off?.();
-    bound = next;
-    off = next ? bind(next) : null;
-    onReplace?.();
-  };
-  const next = deps.get('inspection');
-  bound = next;
-  off = next ? bind(next) : null;
-  const offDeps = deps.subscribe?.(sync);
-  return () => {
-    offDeps?.();
-    off?.();
-    off = null;
-  };
-}
 
 /** What `get-registry` reports of the dep registry, as one comparable string; null for one that cannot list itself. */
 function depListingKey(deps: ReturnType<CanvasInspection['deps']>): string | null {
@@ -58,17 +28,18 @@ function subscribeInspection(i: CanvasInspection, listener: (area: DevtoolsArea)
   return () => { for (const off of offs) off?.(); };
 }
 
+/** What another inspection, or none, may answer differently. */
+const INSPECTED_AREAS = ['scene', 'selection', 'tool', 'registry'] as const satisfies readonly DevtoolsArea[];
+
 /** Hear a canvas's view, and its inspection's changes while one is published. Returns the unsubscribe. */
 export function subscribeCanvas(
   api: CanvasExtensionApi,
-  deps: ContributionDepReader,
+  handoff: InspectionHandoff,
   listener: (area: DevtoolsArea) => void,
 ): () => void {
   const offView = api.subscribeView(() => listener('view'));
-  // Another inspection answers the tools and the registry differently.
-  const offInspection = bindInspection(deps, (i) => subscribeInspection(i, listener), () => {
-    listener('tool');
-    listener('registry');
+  const offInspection = handoff.attach((i) => subscribeInspection(i, listener), () => {
+    for (const area of INSPECTED_AREAS) listener(area);
   });
   return () => { offView(); offInspection(); };
 }
@@ -92,17 +63,61 @@ function watchLabelAttributes(el: HTMLElement | null, listener: () => void): () 
   return () => observer.disconnect();
 }
 
+/** What a canvas's dimension is read from. */
+export interface DimensionSource {
+  scene(): AnyScene | null;
+  dimension(): '2d' | '3d';
+}
+
+/** Hear the dimension `read` answers change: through a dep (a 3D camera, a scene) or the scene's own content. */
+function watchDimension(read: DimensionSource, deps: ContributionDepReader, listener: () => void) {
+  let dimension = read.dimension();
+  let watched: AnyScene | null = null;
+  let offScene: (() => void) | null = null;
+  const check = (): void => {
+    const next = read.dimension();
+    if (next === dimension) return;
+    dimension = next;
+    listener();
+  };
+  const changed = (): void => {
+    const s = read.scene();
+    if (s !== watched) {
+      offScene?.();
+      watched = s;
+      offScene = s ? s.subscribe(check) : null;
+    }
+    check();
+  };
+  changed();
+  const offDeps = deps.subscribe?.(changed);
+  return {
+    changed,
+    stop: () => { offDeps?.(); offScene?.(); },
+  };
+}
+
 /** Hear that a canvas's label or dimension may have changed. Returns the unsubscribe. */
 export function subscribeCanvasInfo(
   api: CanvasExtensionApi,
+  handoff: InspectionHandoff,
   deps: ContributionDepReader,
+  read: DimensionSource,
   listener: () => void,
 ): () => void {
+  const dimension = watchDimension(read, deps, listener);
   const offs = [
-    bindInspection(deps, (i) => i.subscribe((change) => { if (change === 'label') listener(); }), listener),
-    // A 3D camera's dep coming or going changes the dimension.
-    deps.subscribe?.(listener),
+    handoff.attach((i) => i.subscribe((change) => {
+      if (change === 'label') listener();
+      else if (change === 'scene') dimension.changed();
+    }), () => {
+      dimension.changed();
+      listener();
+    }),
     watchLabelAttributes(api.element, listener),
   ];
-  return () => { for (const off of offs) off?.(); };
+  return () => {
+    for (const off of offs) off?.();
+    dimension.stop();
+  };
 }

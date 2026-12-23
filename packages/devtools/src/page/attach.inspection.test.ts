@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { CanvasExtensionApi, CanvasInspection, ContributionDepReader } from '@weasel-js/core';
-import { createDispatchTrace } from '@weasel-js/routing';
+import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core';
 import { canvasRoot } from './attach';
 
@@ -14,15 +14,20 @@ function canvas(opts: { inspection?: boolean } = {}) {
   const viewListeners: Listeners = new Set();
   const inspectionListeners: Listeners<[string]> = new Set();
   const registry = { subscribe: add(registryListeners) };
-  const inspection = {
-    setDebugOverride: () => {},
-    label: () => null,
-    coords: () => undefined,
-    actions: () => null,
-    deps: () => registry,
-    tools: () => ({ active: null, registry: {} }),
-    subscribe: add(inspectionListeners),
-  } as unknown as CanvasInspection;
+  /** An inspection with an override spy and a coord trace of its own, heard through the canvas's listeners. */
+  const makeInspection = () => {
+    const coords = createTraceRing<never>(10, false);
+    return {
+      setDebugOverride: vi.fn(),
+      label: () => null,
+      coords: () => coords,
+      actions: () => null,
+      deps: () => registry,
+      tools: () => ({ active: null, registry: {} }),
+      subscribe: add(inspectionListeners),
+    } as unknown as CanvasInspection & { setDebugOverride: ReturnType<typeof vi.fn> };
+  };
+  const inspection = makeInspection();
   if (opts.inspection) deps.inspection = inspection;
   const api = { element: null, getView: () => null, subscribeView: add(viewListeners), getDebug: () => null } as unknown as CanvasExtensionApi;
   const reader = { get: (name: string) => deps[name], subscribe: registry.subscribe } as unknown as ContributionDepReader;
@@ -31,6 +36,7 @@ function canvas(opts: { inspection?: boolean } = {}) {
     root,
     stop,
     inspection,
+    makeInspection,
     publish(name: string, value: unknown) {
       deps[name] = value;
       for (const l of [...registryListeners]) l();
@@ -83,5 +89,96 @@ describe('a root over a canvas whose dep registry cannot list itself', () => {
     t.publish('selection', { current: ['a'] });
     expect(heard).not.toContain('registry');
     off();
+  });
+});
+
+describe('a root over a canvas whose inspection is published late, replaced, or stacked and unstacked', () => {
+  const bounds = { overlays: { bounds: true }, highlight: [] };
+
+  it('lays an override set before the inspection publishes once it does', () => {
+    const t = canvas();
+    t.root.source.setOverride(bounds);
+    t.publish('inspection', t.inspection);
+    expect(t.inspection.setDebugOverride).toHaveBeenLastCalledWith({ bounds: true });
+    t.root.source.setOverride(null);
+    expect(t.inspection.setDebugOverride).toHaveBeenLastCalledWith(null);
+  });
+
+  it('moves a held override to a replacement and takes it off the one replaced', () => {
+    const t = canvas({ inspection: true });
+    t.root.source.setOverride(bounds);
+    const next = t.makeInspection();
+    t.publish('inspection', next);
+    expect(t.inspection.setDebugOverride).toHaveBeenLastCalledWith(null);
+    expect(next.setDebugOverride).toHaveBeenLastCalledWith({ bounds: true });
+    t.root.source.setOverride(null);
+    expect(next.setDebugOverride).toHaveBeenLastCalledWith(null);
+  });
+
+  it('leaves nothing of a departed panel on an inspection restored after a stacked one', () => {
+    const t = canvas({ inspection: true });
+    t.root.source.setOverride(bounds);
+    const stacked = t.makeInspection();
+    t.publish('inspection', stacked);
+    t.root.source.setOverride(null);
+    expect(stacked.setDebugOverride).toHaveBeenLastCalledWith(null);
+    t.publish('inspection', t.inspection);
+    expect(t.inspection.setDebugOverride).toHaveBeenLastCalledWith(null);
+  });
+
+  it('moves a coord trace already read onto the inspection published late, and makes none unread', () => {
+    const t = canvas();
+    const release = t.root.source.coords.watch();
+    const heard: string[] = [];
+    const off = t.root.subscribe((area) => heard.push(area));
+    t.publish('inspection', t.inspection);
+    const ring = t.inspection.coords();
+    expect(ring.recording()).toBe(true);
+    heard.length = 0;
+    ring.push(undefined as never);
+    expect(heard).toEqual(['trace']);
+    off();
+    release();
+    const unread = canvas();
+    const spy = vi.spyOn(unread.inspection, 'coords');
+    unread.publish('inspection', unread.inspection);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('announces the scene, the selection, the tools and the registry when the inspection is replaced', () => {
+    const t = canvas({ inspection: true });
+    const heard: string[] = [];
+    const off = t.root.subscribe((area) => heard.push(area));
+    t.publish('inspection', t.makeInspection());
+    expect(heard).toEqual(expect.arrayContaining(['scene', 'selection', 'tool', 'registry']));
+    off();
+  });
+});
+
+describe('a root\'s info subscriber', () => {
+  const pose3 = { position: { x: 0, y: 0, z: 0 } };
+
+  it('hears the dimension change when a scene edit or swap brings in or takes away a 3D first root', () => {
+    const t = canvas({ inspection: true });
+    const scene = createScene<unknown, string>({ systemLayers: [{ id: 'main' }] });
+    t.publish('scene', scene);
+    let heard = 0;
+    const off = t.root.subscribeInfo(() => { heard++; });
+    scene.add(mark);
+    expect(heard).toBe(0);
+    for (const id of [...scene.roots]) scene.remove(id);
+    const id = scene.add({ ...mark, pose: pose3 } as never);
+    expect(t.root.info().dimension).toBe('3d');
+    expect(heard).toBe(1);
+    scene.remove(id);
+    expect(heard).toBe(2);
+    const deep = createScene<unknown, string>({ systemLayers: [{ id: 'main' }] });
+    deep.add({ ...mark, pose: pose3 } as never);
+    t.publish('scene', deep);
+    t.emit('scene');
+    expect(heard).toBe(3);
+    off();
+    deep.remove(deep.roots[0]!);
+    expect(heard).toBe(3);
   });
 });
