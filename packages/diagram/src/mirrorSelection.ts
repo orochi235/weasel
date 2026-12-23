@@ -29,18 +29,19 @@ export function useMirroredSelection(
 ): () => void {
   const want = selected ?? null;
   const key = want === null ? null : typeof want === 'string' ? compositeKey([true, want]) : compositeKey([false, ...want]);
-  const pushed = useRef<string | null | undefined>(undefined);
+  // The prop last pushed in, and the store it went to: a store swapped in starts without it.
+  const pushed = useRef<{ key: string | null; to: object } | null>(null);
   // The selection the host already knows of: the last one reported, or pushed in.
   const known = useRef<string | null>(null);
   useEffect(() => {
-    if (pushed.current === key) return;
-    pushed.current = key;
+    if (pushed.current?.key === key && pushed.current.to === selection) return;
+    pushed.current = { key, to: selection };
     if (!agrees(selection.get() as string[], want)) {
       selection.set((want === null ? [] : typeof want === 'string' ? [want] : [...new Set(want)]) as NodeId[]);
     }
     known.current = idsKey(selection.get() as string[]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the prop changes, not the canvas
-  }, [key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `want` is read through `key`, so a new array of the same ids pushes nothing
+  }, [key, selection]);
   const onSelectRef = useLatest(onSelect);
   const report = useCallback(() => {
     const ids = [...selection.get()] as string[];
