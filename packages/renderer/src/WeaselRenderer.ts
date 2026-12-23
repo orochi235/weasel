@@ -89,7 +89,8 @@ export class WeaselRenderer {
           this.res.meshCache.freeTransient();
           this.res.textLayers.endBake();
           this.effectTargets.endBake();
-        });
+        },
+        () => this.gpu.restoreCanvasBinding?.(this.canvasPass()));
       this.paintScratch = new PaintScratch(this.gpu);
 
       // Bits 0-7 are load-bearing: bit 0 for even-odd fills and stenciled
