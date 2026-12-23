@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { pref } from '@weasel-js/prefs-schema';
-import { mergeMenuDefs, pickMenu } from './pickMenu';
+import { pref, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { mergedMenuSchema, mergeMenuDefs, pickMenu } from './pickMenu';
 import { resolveMenu, type MenuSources } from './resolveMenu';
-import type { MenuDef } from './types';
+import type { MenuDef, MergedMenuDef } from './types';
 import type { Action } from '../interactions/actions/action';
 
 const one = (id: string) => pref.group('', { [id]: pref.action(id) });
@@ -26,7 +26,7 @@ describe('mergeMenuDefs', () => {
   const immediate = { timing: 'immediate' as const, run: () => {} };
   const actions: Action[] = ['cut', 'toolA', 'toolB'].map((id) => ({ id, label: id, invoker: immediate }));
   const src: MenuSources = { actions: () => actions, depsFor: () => undefined, trigger: () => true };
-  const labels = (def: MenuDef) => resolveMenu(def, src).map((e) => (e.kind === 'item' ? e.label : e.kind));
+  const labels = (def: MergedMenuDef, over = src) => resolveMenu(def, over).map((e) => (e.kind === 'item' ? e.label : e.kind));
 
   it('joins same-id defs in contribution order, ambient before the active tool, with a separator between', () => {
     const tool: MenuDef = { id: 'sel', menu: pref.group('', { toolA: pref.action('toolA'), toolB: pref.action('toolB') }) };
@@ -44,7 +44,7 @@ describe('mergeMenuDefs', () => {
   it("puts a separator past every key the menu's contributions author, leaving each child where it was put", () => {
     const again: MenuDef = { id: 'sel', menu: pref.group('', { '~sep1': pref.action('toolB'), toolA: pref.action('toolA') }) };
     const merged = mergeMenuDefs([{ def: sel, owner: null }, { def: again, owner: null }], null);
-    const children = merged[0]!.menu.children;
+    const children = mergedMenuSchema(merged[0]!).children;
     expect(Object.keys(children)).toEqual(['cut', '~sep2', '~sep1', 'toolA']);
     expect(children['~sep1']).toBe(again.menu.children['~sep1']);
     expect(Object.keys(sel.menu.children)).toEqual(['cut']);
@@ -61,5 +61,35 @@ describe('mergeMenuDefs', () => {
   it('drops a tool def while another tool is active', () => {
     const tool: MenuDef = { id: 'sel', menu: one('toolA') };
     expect(labels(mergeMenuDefs([{ def: sel, owner: null }, { def: tool, owner: 'pen' }], 'select')[0]!)).toEqual(['cut']);
+  });
+
+  describe('of contributions with root conditions', () => {
+    const under = (path: string, menu: PrefGroup): PrefGroup => ({ ...menu, showIf: { path, is: true } });
+    const merge = (...menus: PrefGroup[]) =>
+      mergeMenuDefs(menus.map((menu) => ({ def: { id: 'sel', menu }, owner: null })), null)[0]!;
+    const holding = (values: Record<string, unknown>): MenuSources => ({ ...src, values: (p) => values[p], onChange: () => {} });
+
+    it('hides a contribution by its own conditions alone, leaving no stray separator', () => {
+      const first = merge(under('on', one('cut')), one('toolA'));
+      const second = merge(one('cut'), under('on', one('toolA')), one('toolB'));
+      expect(labels(first, holding({ on: false }))).toEqual(['toolA']);
+      expect(labels(first, holding({ on: true }))).toEqual(['cut', 'separator', 'toolA']);
+      expect(labels(second, holding({ on: false }))).toEqual(['cut', 'separator', 'toolB']);
+    });
+
+    it("disables a contribution's own rows alone, and spares the switch its condition reads", () => {
+      const switched: PrefGroup = {
+        ...pref.group('', { on: pref.boolean('On', false), toolA: pref.action('toolA') }), enableIf: { path: 'on', is: true },
+      };
+      const off = resolveMenu(merge(switched, one('cut')), holding({ on: false }));
+      expect(off.flatMap((e) => (e.kind === 'item' ? [[e.label, e.disabled]] : [])))
+        .toEqual([['On', false], ['toolA', true], ['cut', false]]);
+    });
+
+    it("draws an alias to another contribution's leaf under that contribution's conditions", () => {
+      const menu = merge({ name: '', children: { also: { kind: 'alias', name: '', description: '', default: undefined, of: 'snap' } as PrefLeaf } }, under('on', pref.group('', { snap: pref.boolean('Snap', false) })));
+      expect(labels(menu, holding({ on: true }))).toEqual(['Snap', 'separator', 'Snap']);
+      expect(labels(menu, holding({ on: false }))).toEqual([]);
+    });
   });
 });

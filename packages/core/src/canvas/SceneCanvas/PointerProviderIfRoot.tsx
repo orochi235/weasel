@@ -35,7 +35,7 @@ export function usePointerPublisher(
     const api = canvasApiRef.current;
     if (!api) return null;
     const target = registry?.resolver.at(pointerId, clientX, clientY);
-    const [x, y] = worldPointAt(api, target, clientX, clientY);
-    return { world: { x, y }, viewId: target?.id ?? null };
+    const at = worldPointAt(api, target, clientX, clientY);
+    return at && { world: { x: at[0], y: at[1] }, viewId: target?.id ?? null };
   });
 }

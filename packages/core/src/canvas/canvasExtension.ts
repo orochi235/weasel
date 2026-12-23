@@ -104,8 +104,10 @@ export interface CanvasExtensionApi {
    * makes for hover and for its registered layers' hit-tests, so a point
    * converted here lands where the canvas says it does. Before the canvas
    * mounts there is nothing to measure and the point comes back unchanged.
+   * Null while a transform flattens the canvas, where no client point maps in,
+   * or where the override answers null.
    */
-  clientToWorld(clientX: number, clientY: number): [number, number];
+  clientToWorld(clientX: number, clientY: number): [number, number] | null;
   requestRedraw(): void;
   /**
    * Run `fn` after every paint, on the frame that painted — for chrome that

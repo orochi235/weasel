@@ -46,6 +46,8 @@ export interface MenuSubmenuEntry {
   key: string;
   label: string;
   icon?: unknown;
+  /** Keys that do what the row stands for, drawn before its caret; see {@link MenuItemEntry.shortcut}. */
+  shortcut?: ShortcutInput | string;
   disabled?: boolean;
   /** Why a disabled row cannot be chosen; see {@link MenuItemEntry.disabledReason}. */
   disabledReason?: string;

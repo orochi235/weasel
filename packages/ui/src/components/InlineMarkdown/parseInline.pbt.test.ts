@@ -86,10 +86,29 @@ const leaf: fc.Arbitrary<InlineToken> = fc.oneof(
   codeText.map((text) => ({ type: 'code' as const, text })),
   chord.map((c) => ({ type: 'keys' as const, chord: c })),
 );
-const mark: fc.Arbitrary<InlineToken> = fc.tuple(fc.constantFrom('strong', 'em', 'del' as const), fc.array(leaf, { minLength: 1, maxLength: 3 }))
-  .map(([type, kids]) => ({ type, children: run(kids, true) }));
+type MarkType = 'strong' | 'em' | 'del';
+const MARKS: readonly MarkType[] = ['strong', 'em', 'del'];
 /** The character a mark is written with. */
 const DELIMITER: Partial<Record<InlineToken['type'], string>> = { strong: '*', em: '*', del: '~', link: '[' };
+
+const flatMark: fc.Arbitrary<InlineToken> = fc.tuple(fc.constantFrom(...MARKS), fc.array(leaf, { minLength: 1, maxLength: 3 }))
+  .map(([type, kids]) => ({ type, children: run(kids, true) }));
+
+/** `kids` with a letter between a mark inside and its parent's ends, where the two runs would join. */
+function walled(kids: readonly InlineToken[]): InlineToken[] {
+  const out = [...kids];
+  if (out[0] !== undefined && 'children' in out[0]) out.unshift({ type: 'text', text: 'a' });
+  if (out.at(-1) !== undefined && 'children' in out.at(-1)!) out.push({ type: 'text', text: 'a' });
+  return out;
+}
+
+/** A mark holding leaves and marks of other kinds, which a mark of its own kind inside it would close. */
+const mark: fc.Arbitrary<InlineToken> = fc.tuple(fc.constantFrom(...MARKS), fc.array(fc.oneof({ arbitrary: leaf, weight: 3 }, flatMark), { minLength: 1, maxLength: 3 }))
+  .map(([type, kids]) => {
+    const own = kids.filter((k) => k.type !== type);
+    // Edges trimmed before spacing, which would otherwise trim away a space it put beside a mark inside.
+    return { type, children: run(spaced(apart(walled(run(own.length > 0 ? own : [{ type: 'text', text: 'a' }], true)))), false) };
+  });
 
 /** `ts` with a space between two marks written with one character side by side, whose run the syntax cannot split. */
 function apart(ts: readonly InlineToken[]): InlineToken[] {
@@ -134,8 +153,9 @@ describe('parseInline, read back', () => {
       for (const x of tokens) t.count(x.type);
       if (tokens.some((x) => 'children' in x && x.children.some((c) => c.type === 'text' && ESCAPED.test(c.text)))) t.count('escape in a mark');
       ESCAPED.lastIndex = 0;
+      if (tokens.some((x) => 'children' in x && x.children.some((c) => 'children' in c && c.type !== 'link'))) t.count('mark in a mark');
     }), runs(RUNS));
-    for (const k of ['text', 'code', 'keys', 'strong', 'em', 'del', 'link', 'escape in a mark']) t.atLeast(k, 20);
+    for (const k of ['text', 'code', 'keys', 'strong', 'em', 'del', 'link', 'escape in a mark', 'mark in a mark']) t.atLeast(k, 20);
   }, timeoutFor(RUNS, 2));
 
   it('writes a link to an address it refuses as its label alone', async () => {

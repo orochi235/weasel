@@ -100,6 +100,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/routing/src/interactions/dispatcher/channels/webkitPinch.ts', 'overwritten by each surface that claims a gesture, deleted when it ends, and read without being made'],
   ['packages/routing/src/interactions/pointerSession/escapeTakers.ts', 'deleted when its last drag withdraws, its listener removed with it'],
   ['packages/routing/src/interactions/dispatcher/useKeyLease.ts', 'a count that is replaced and deleted'],
+  ['packages/routing/src/interactions/dispatcher/dispatchCore.ts', ['`CLAIMED` and `KEYED` are overwritten with the surface that last took an event and read without being made; `KEY_TAKERS` is replaced as dispatchers attach and leave', 3]],
   ['packages/svg/src/dropped.ts', 'set by the parser from the warnings it was given, and read without being made'],
   ['packages/ui-input/src/selection.ts', 'set from the caller\'s mode and value, and copied between edits'],
   ['packages/ui/src/components/ColorField/usePickerClose.ts', 'set to the close of the picker an input is attached for, deleted when it detaches, and read without being made'],

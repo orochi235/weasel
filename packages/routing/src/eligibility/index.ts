@@ -12,7 +12,7 @@
  */
 export { evaluate, describeRule, ALWAYS, NEVER } from './rule';
 export { rulesExclusive, ruleCanHoldIn } from './exclusive';
-export type { Rule, Selector, Condition } from './rule';
+export type { Rule, RuleOperators, Selector, Condition } from './rule';
 export type { RuleCtx, BuildRuleCtxArgs } from './ruleCtx';
 export { buildRuleCtx, DEFAULT_ALLOWED_CAPABILITIES } from './ruleCtx';
 export { resolveDeviceProfile, COARSE_TARGET_SCALE, DEFAULT_DEVICE_PROFILE } from './deviceProfile';

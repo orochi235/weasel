@@ -37,6 +37,9 @@ export interface UseContributionsOptions<TOverlay = KernelOverlay> {
    *  them all to decide whether two gated actions can ever compete; without a
    *  registry nothing is barred and the check uses the kit's `DEFAULT_MODES`. */
   modes?: ModeRegistry;
+  /** Whether the dispatcher these entries route through has a rule context (`getRuleCtx`), which the dev-time
+   *  route-conflict check reads as `ToolScopes.ruleContext`. Default: true. */
+  ruleContext?: boolean;
 }
 
 /** The assembled registry {@link useContributions} returns. */
@@ -148,7 +151,7 @@ export function useContributions<TOverlay = KernelOverlay>(
 
   useOffhandAction(entries);
 
-  useRouteConflictReport(entries, opts.modes);
+  useRouteConflictReport(entries, opts.modes, opts.ruleContext !== false);
 
   // Memoized so consumers using the result as an effect dep don't see identity
   // churn every render — which loops infinitely when the consumer setStates
@@ -190,14 +193,16 @@ function routedTool(
  * almost certainly not as either author intended. This is where the entry set
  * is assembled, so this is where it looks.
  */
-function useRouteConflictReport(entries: readonly Contribution<unknown>[], modesRegistry: ModeRegistry | undefined): void {
+function useRouteConflictReport(
+  entries: readonly Contribution<unknown>[], modesRegistry: ModeRegistry | undefined, ruleContext: boolean,
+): void {
   const actionsRegistry = useActionsRegistry();
   // Dev-only, and deduped on a signature of what it compares (each entry's
   // eligibility and bindings, the registered actions, and the overrides), since
   // consumers usually rebuild the entry list each render. Actions are read
   // inside the effect, after child effects' registrations have landed, and the
   // registry is watched so a later registration or override is checked too.
-  const lastConflictSigRef = useRef<{ sig: string; modes: ModeRegistry | undefined } | null>(null);
+  const lastConflictSigRef = useRef<{ sig: string; modes: ModeRegistry | undefined; ruleContext: boolean } | null>(null);
   useEffect(() => {
     if (!isDev()) return;
     const entrySig = conflictSigOf(entries.map((e) => [e.id, e.eligibility, e.bindings]));
@@ -206,8 +211,8 @@ function useRouteConflictReport(entries: readonly Contribution<unknown>[], modes
       const actions = actionsRegistry?.list() ?? [];
       const sig = `${entrySig}|${compositeKey(actions.map(identityKeyOf))}|${conflictSigOf([...overrides])}`;
       const last = lastConflictSigRef.current;
-      if (last?.sig === sig && last.modes === modesRegistry) return;
-      lastConflictSigRef.current = { sig, modes: modesRegistry };
+      if (last?.sig === sig && last.modes === modesRegistry && last.ruleContext === ruleContext) return;
+      lastConflictSigRef.current = { sig, modes: modesRegistry, ruleContext };
       // An entry can be in both buckets and usually is: every tool `defineTool`
       // builds declares `focus: true`, and an ambient one carries `always: true`
       // on top of that. Sorting on "not focus-eligible" put ambient tools in the
@@ -226,10 +231,11 @@ function useRouteConflictReport(entries: readonly Contribution<unknown>[], modes
         ambient,
         actions,
         overrides,
+        ruleContext,
         ...(modesRegistry ? { modes: modesRegistry.list().map(activeModeOf) } : {}),
       });
     };
     check();
     return actionsRegistry?.subscribe(check);
-  }, [entries, actionsRegistry, modesRegistry]);
+  }, [entries, actionsRegistry, modesRegistry, ruleContext]);
 }

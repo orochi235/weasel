@@ -61,6 +61,13 @@ describe('an item row\'s shortcut text', () => {
     open([{ kind: 'item', key: 'lock', label: 'Lock', shortcut: 'Hold L', run }]);
     expect(screen.getByRole('menuitem', { name: /Lock/ }).textContent).toContain('Hold L');
   });
+
+  it('is drawn on a submenu row too, ahead of its caret', () => {
+    open([{ kind: 'submenu', key: 'tune', label: 'Tune', shortcut: 'F5', entries: [{ kind: 'item', key: 'a', label: 'A', run }] }]);
+    const row = screen.getByRole('menuitem', { name: /Tune/ });
+    expect(row.textContent).toContain('F5');
+    expect(row.querySelector('svg')).not.toBeNull();
+  });
 });
 
 describe('a row hint and grade in a DOM menu', () => {

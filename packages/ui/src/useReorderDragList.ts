@@ -58,8 +58,9 @@ export interface UseReorderDragListOptions {
 export interface ReorderLine {
   row(el: HTMLElement): { start: number; length: number };
   /** `about` is where the drag's last reading put the pointer, absent on its first: a closed line unwraps about it, so
-   *  a drag across its seam reads on past the end rather than back at the start. */
-  pointer(client: { clientX: number; clientY: number }, about?: number): number;
+   *  a drag across its seam reads on past the end rather than back at the start. Null where the point maps nowhere on the line, as while a
+   *  transform flattens it: the drag keeps its last reading, and marks no drop before it has one. */
+  pointer(client: { clientX: number; clientY: number }, about?: number): number | null;
 }
 
 /** The modifiers an event carries, as a press reports them. */
@@ -254,7 +255,10 @@ const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost,
     };
     // Read from the press on, so each reading of a closed line unwraps about the one before.
     let along = lineOf(opts.current).pointer(press);
-    const targetAt = (to: Point): number => targetIndexAt(container, opts.current, along = lineOf(opts.current).pointer(client(to), along), sourceIndex());
+    const targetAt = (to: Point): number | null => {
+      along = lineOf(opts.current).pointer(client(to), along ?? undefined) ?? along;
+      return along === null ? null : targetIndexAt(container, opts.current, along, sourceIndex());
+    };
     // Null until the press is a drag.
     let dragged: string[] | null = null;
     const ghostAt = ghostPlacer(container, opts.current, handle, from, () => dragged ?? []);
@@ -268,7 +272,7 @@ const rowDrag = ({ container: list, pressed, refused, opts, show }: RowDragHost,
       const { items } = opts.current;
       const at = indicesOf(items, ids);
       const target = targetAt(to);
-      return at.length === 0 || at.length < ids.length || isNoopDrop(at, target, items.length) ? null : target;
+      return target === null || at.length === 0 || at.length < ids.length || isNoopDrop(at, target, items.length) ? null : target;
     };
     let lastMove: Point | undefined;
     let previewIndex: number | null = null;

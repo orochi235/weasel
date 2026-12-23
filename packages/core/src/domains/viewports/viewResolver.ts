@@ -32,8 +32,9 @@ export function viewContains(v: Pick<ResolvableView, 'rect' | 'clip'>, x: number
 export interface ViewTarget {
   id: string | null;
   view: View;
-  /** The point asked about, in that view's world. */
-  world: { x: number; y: number };
+  /** The point asked about, in that view's world, or null where the canvas maps no point, as while a transform
+   *  flattens it. */
+  world: { x: number; y: number } | null;
 }
 
 /**
@@ -51,7 +52,8 @@ export interface ViewResolver {
   /**
    * The view for a point. A pinned `pointerId` gets its pinned view, looked
    * up fresh so a rect that moved mid-gesture is honored, or the root once
-   * that view is gone. Pass `null` for
+   * that view is gone. A point the canvas does not map is in the root view,
+   * unless its pointer is pinned. Pass `null` for
    * input with no pointer to capture — wheel, hover, keys.
    */
   at(pointerId: number | null, clientX: number, clientY: number): ViewTarget;
@@ -72,8 +74,8 @@ export interface CreateViewResolverOptions {
   views: () => readonly ResolvableView[];
   /** The camera for points no view claims. */
   root: () => View;
-  /** A client point in the canvas's own CSS pixels, from its top-left. */
-  toLocal: (clientX: number, clientY: number) => { x: number; y: number };
+  /** A client point in the canvas's own CSS pixels, from its top-left, or null where it maps none. */
+  toLocal: (clientX: number, clientY: number) => { x: number; y: number } | null;
   /**
    * Whether something painted over every view claims a canvas-local point —
    * chrome on the surface's own frame. Such a point resolves to the root even
@@ -89,15 +91,15 @@ export function createViewResolver(opts: CreateViewResolverOptions): ViewResolve
 
   type Local = { x: number; y: number };
   /** `at`, a canvas point `from` its surface's top-left, through `view`. */
-  const worldOf = (at: Local, from: Local, view: View): Local =>
-    viewScreenToWorld(view, { x: at.x - from.x, y: at.y - from.y });
+  const worldOf = (at: Local | null, from: Local, view: View): Local | null =>
+    at && viewScreenToWorld(view, { x: at.x - from.x, y: at.y - from.y });
 
-  function rootTarget(at: Local): ViewTarget {
+  function rootTarget(at: Local | null): ViewTarget {
     const view = root();
     return { id: null, view, world: worldOf(at, { x: 0, y: 0 }, view) };
   }
 
-  function target(v: ResolvableView, at: Local): ViewTarget {
+  function target(v: ResolvableView, at: Local | null): ViewTarget {
     return { id: v.id, view: v.view, world: worldOf(at, v.rect, v.view) };
   }
 
@@ -111,8 +113,8 @@ export function createViewResolver(opts: CreateViewResolverOptions): ViewResolve
     return undefined;
   }
 
-  function fresh(at: Local): ViewTarget {
-    const v = hit(at);
+  function fresh(at: Local | null): ViewTarget {
+    const v = at && hit(at);
     return v ? target(v, at) : rootTarget(at);
   }
 

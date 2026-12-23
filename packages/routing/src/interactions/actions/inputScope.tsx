@@ -25,7 +25,7 @@ export interface Yoke {
 }
 
 /** The three nodes of a tier, under `parent`'s or the ones in scope, with
- *  activation carried across all three. */
+ *  mounting and activation carried across all three. */
 function useNodes(
   descends: boolean,
   ownsTool: boolean,
@@ -41,15 +41,10 @@ function useNodes(
     const deps = new DepNode(pd, descends);
     const tools = new ToolNode(pt, descends, ownsTool, null);
     const actions = new ActionsNode(pa, descends, () => deps.registry);
-    actions.onActivate.push(() => deps.activate(), () => tools.activate());
+    actions.siblings.push(deps, tools);
     return { actions, deps, tools };
   }, [pa, pd, pt, descends, ownsTool]);
-  useEffect(() => {
-    const leave = [nodes.deps.mount(), nodes.tools.mount(), nodes.actions.mount()];
-    return () => {
-      for (const f of leave) f();
-    };
-  }, [nodes]);
+  useEffect(() => nodes.actions.mount(), [nodes]);
   return nodes;
 }
 

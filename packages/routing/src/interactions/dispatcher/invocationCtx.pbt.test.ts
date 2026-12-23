@@ -6,7 +6,7 @@
 import { expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs } from '../../pbt.fixture';
-import { createGestureFacts } from './gestureFacts';
+import { beginFacts, sampleMove } from './gestureFacts';
 import { buildInvocationCtx } from './invocationCtx';
 
 const MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
@@ -15,14 +15,13 @@ const pt = fc.record({ x: n, y: n });
 
 /** The context of each move of a drag pressed at `press` and moved through `moves`, read through a host at `rect`. */
 function contexts(press: { x: number; y: number }, moves: { x: number; y: number }[], world: { x: number; y: number }, rect: { x: number; y: number }) {
-  const facts = createGestureFacts();
   const toLocal = (cx: number, cy: number) => ({ x: cx - rect.x, y: cy - rect.y });
-  facts.begin('g', { kind: 'pointerdown', x: press.x + world.x, y: press.y + world.y, clientX: press.x, clientY: press.y, ...MODS });
+  const facts = beginFacts({ kind: 'pointerdown', x: press.x + world.x, y: press.y + world.y, clientX: press.x, clientY: press.y, ...MODS });
   return moves.map((p, i) => {
     const kind = i === moves.length - 1 ? 'pointerup' as const : 'pointermove' as const;
     const event = { kind, x: p.x + world.x, y: p.y + world.y, clientX: p.x, clientY: p.y, ...MODS };
-    if (kind === 'pointermove') facts.sample('g', event as typeof event & { kind: 'pointermove' });
-    return buildInvocationCtx(event, {}, null, facts.of('g'), toLocal).drag!;
+    if (kind === 'pointermove') sampleMove(facts, event as typeof event & { kind: 'pointermove' });
+    return buildInvocationCtx(event, {}, null, facts, toLocal).drag!;
   });
 }
 

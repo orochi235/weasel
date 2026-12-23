@@ -104,8 +104,9 @@ function bendText(root: HTMLElement, frame: Element, run: TrackRun, bends: Map<T
   const box = root.getBoundingClientRect();
   // Without layout, as under jsdom, there is nothing to measure the text against.
   const range = root.ownerDocument.createRange?.();
-  if (box.width > 0 && root.offsetWidth > 0 && run.length > 0 && typeof range?.getBoundingClientRect === 'function') {
-    const toRoot = (x: number, y: number): Point => boxPoint(frame, x, y);
+  // Nor while a transform flattens the frame.
+  if (boxPoint(frame, box.left, box.top) !== null && box.width > 0 && root.offsetWidth > 0 && run.length > 0 && typeof range?.getBoundingClientRect === 'function') {
+    const toRoot = (x: number, y: number): Point => boxPoint(frame, x, y)!;
     for (const { item, placement } of items) {
       if (placement?.past === 'extend' && (placement.center < 0 || placement.center > run.length)) continue;
       if (item.getAttribute('data-clipped') === 'past') continue;

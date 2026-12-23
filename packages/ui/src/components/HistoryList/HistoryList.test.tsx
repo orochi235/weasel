@@ -108,7 +108,7 @@ describe('HistoryList', () => {
     try {
       const view = render(<HistoryList entries={ENTRIES} current={2} onJump={() => {}} />);
       const box = view.container.firstElementChild as HTMLElement;
-      expect(observed).toEqual([box, ...box.children]);
+      expect(observed).toEqual([box, ...box.querySelectorAll('[data-row-index]')]);
       placeRowTwoBelow(box);
       expect(box.scrollTop).toBe(0);
       act(() => resized.at(-1)!());
@@ -116,6 +116,37 @@ describe('HistoryList', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('scrolls the current row back into view when rows trade heights and the list keeps its size', () => {
+    const resized: (() => void)[] = [];
+    const observed: Element[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized.push(callback); }
+      observe(el: Element) { observed.push(el); }
+      disconnect() {}
+    });
+    try {
+      const view = render(<HistoryList entries={ENTRIES} current={2} onJump={() => {}} />);
+      const box = view.container.firstElementChild as HTMLElement;
+      const row = box.querySelector('[data-row-index="2"]')!;
+      expect(observed).toContain(row);
+      placeRowTwoBelow(box);
+      // Rows above it grew as much as rows below shrank, so only the rows' own observations report it.
+      act(() => resized.at(-1)!());
+      expect(box.scrollTop).toBe(70);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reveals nothing in an empty history, whatever its empty state marks', () => {
+    const view = render(<HistoryList entries={[]} current={0} onJump={() => {}} empty={<ul><li data-row-index={0}>Draw to begin</li></ul>} />);
+    const box = view.container.firstElementChild as HTMLElement;
+    placeRowTwoBelow(box);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 100, width: 100, height: 20 }));
+    view.rerender(<HistoryList entries={[]} current={1} onJump={() => {}} empty={<ul><li data-row-index={1}>Draw to begin</li></ul>} />);
+    expect(box.scrollTop).toBe(0);
   });
 
   it('takes a name of its own', () => {

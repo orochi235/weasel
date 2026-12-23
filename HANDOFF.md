@@ -4,6 +4,28 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Hand-landing the scour backlog (2026-12-23): backlog landed in 123 min; new fixes land by hand
+
+Mike, word for word (2026-12-23, about 08:50 EST): "this is so fucking stupid. stop all the merge work. pick it up in this
+session and just fucking do it that way", then "time how long it takes". The clock started 08:55:11 EST
+(`/private/tmp/claude-501/s/272394542801/scratchpad/merge-start`, epoch). Report the total once every ready branch is on `main`.
+
+- **skulkr fixes run again, landings stay manual** (Mike, 2026-12-23 ~10:45 EST: "restart it for fixes; it's landings that i want to
+  keep manual"). The drain runs as `scour fix drain --ready --config .skulkr/config.mjs` (log
+  `~/.local/state/weasel-skulkr/fix-drain-ready.log`): fixes stop at ready, and I land them by hand in batches.
+- **Batch 1** landed at c36441cb34 (45 min). 78a6962eb0 on `main` fixed a `landing.test.ts` typecheck error that 17680a4654 left.
+- **Batch 2 (routing)** landed at eb39e2f580 (118 min): 1138, 1146, 1147, 1148, and 1149-b2-v. Fixes: the drop preview again sees
+  pending items (`inputFacts.ts`), and scopeNode.test's helper no longer shadows the node's new `leave()`.
+- **Batch 3** landed at 298eebb73a (123 min, the total reported): 1153 geom.paths.simplify-b2 (its train landed every branch but
+  this one) and 1166 ui.components.part4_2. The branches still unmerged are earlier versions of ones that landed (1126-b1, 1149-b1,
+  1160-b1, and the rest) or were dropped.
+- **Next:** each fix the drain brings to ready (`git for-each-ref --no-merged=main 'refs/heads/scour*'`, newest) goes into the
+  next hand batch. 1167/1168 died before committing anything; the drain re-queued labkit.lab.workspace, core.core.layers.groups,
+  core.affordances, and geom.paths.simplify (the last redundant once batch 3 lands). Dropped and waiting on Mike: 1081
+  ui.components.Bar and 1107 renderer.shaders.glsl, both stale against `main`.
+- **Landed today:** skulkr 5fb60dd (a landing train frees the fleet gate when it closes), and weasel 13b0a6a902 (skulkr's
+  verify sets `WEASEL_RELATED_AS_SOURCE`, so a change to a config-loaded module runs its importers, not the whole suite).
+
 ## Scour questions (2026-12-19): all ruled but two on Mike's form
 
 Mike, word for word (2026-12-19, about 22:35 EST): "let's ingest new questions", then "skulkr". The number it moves: defects

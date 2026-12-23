@@ -7,8 +7,9 @@ import type { ActionsRegistry } from './registry';
 export interface ActionScope {
   /** The deps `a` is asked and run with there. */
   depsOf(a: Action): ActionDeps;
-  /** Whether `a`'s `eligible` rule lets it run there now, read through that scope's `ruleCtx` dep. */
-  eligibleNow(a: Action): boolean;
+  /** Whether `a`'s `eligible` rule lets it run there now, read through that scope's `ruleCtx` dep and asked about the
+   *  view `viewId`, where given: the one the run's params name. */
+  eligibleNow(a: Action, viewId?: string | null): boolean;
 }
 
 /** The scope `registry` runs an action from, so chrome listing its actions asks each one as `trigger` would: `null`

@@ -2,8 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import '@weasel-js/labkit/styles.css';
 import { reloadOnStaleChunks } from '@shared/chunkReload';
 import { type Decorator, defineFrameConfig, type StoryContext } from '@weasel-js/forge';
-import { ThemeProvider } from '@weasel-js/theme/react';
-import type { ReactNode } from 'react';
+import { ThemeContext, ThemeProvider, themeContextValue } from '@weasel-js/theme/react';
+import { useMemo, type ReactNode } from 'react';
 import { icons as drawIcons } from '@draw/icons.table';
 import { icons as pathToolsIcons } from '@weasel-js/path-tools/icons';
 import { icons as rigIcons } from '@weasel-js/rig/icons';
@@ -37,6 +37,18 @@ function LabkitTrial({ globals, children }: { globals: StoryContext['globals']; 
 const labkitRoot: Decorator = (story, ctx) =>
   LabRoot && isLabkit(ctx.title) ? <LabkitTrial globals={ctx.globals}>{story()}</LabkitTrial> : story();
 
+// The theme applyGlobals puts on the story root, published as a ThemeProvider would publish it, so a story that scopes
+// a mode or reads the resolved theme gets the trial's. No wrapper element: one would change every story's layout.
+function TrialTheme({ globals, children }: { globals: StoryContext['globals']; children: ReactNode }) {
+  const { theme, density } = trialChoice(globals);
+  const mode = useResolvedMode(globals.mode);
+  const value = useMemo(() => themeContextValue(theme, { mode, density }), [theme, mode, density]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+const trialTheme: Decorator = (story, ctx) =>
+  LabRoot && isLabkit(ctx.title) ? story() : <TrialTheme globals={ctx.globals}>{story()}</TrialTheme>;
+
 const applyGlobals = followScheme((globals, { root, scope, style }, mode) => {
   style(fontRule(globals, scope));
   return applyTrialTheme(root, globals, mode);
@@ -44,7 +56,7 @@ const applyGlobals = followScheme((globals, { root, scope, style }, mode) => {
 import.meta.hot?.dispose(applyGlobals.dispose);
 
 export default defineFrameConfig({
-  decorators: [labkitRoot, devtoolsDock],
+  decorators: [labkitRoot, devtoolsDock, trialTheme],
   icons: [pathToolsIcons, rigIcons, drawIcons],
   prepare: async (story) => {
     if (isLabkit(story.title)) LabRoot ??= (await import('@weasel-js/labkit')).LabRoot;

@@ -42,8 +42,9 @@ export interface BarReorderArgs {
   onReorder?: (order: PrefOrder) => void;
   /** How far along the bar's line `at` lies, `el` being the bar's root: x or y for a straight bar, the distance
    *  along the run for a curved one. A pointer is read with `about`, where the drag's last reading put it, so a closed
-   *  run unwraps about it; a unit's middle is read without. */
-  measure: (el: HTMLElement, at: BarPoint, about?: number) => number;
+   *  run unwraps about it; a unit's middle is read without. Null where the
+   *  point maps nowhere on the line, as while a transform flattens the bar: the drag keeps its last reading. */
+  measure: (el: HTMLElement, at: BarPoint, about?: number) => number | null;
   /** Every child key of the container at a path, in its drawn order, hidden and overflowed children included; undefined
    *  for a container it cannot list, whose drawn units are then the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
@@ -75,22 +76,24 @@ function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs
       if (el === null || grabbed === null) return null;
       dragging = true;
       const { container, key } = grabbedUnit(grabbed, event.shiftKey);
-      const along = (p: BarPoint): number => now().measure(el, p);
       // Read from the press on, so each reading of a closed run unwraps about the one before.
-      let pointer = along({ clientX: at.x, clientY: at.y });
+      let pointer = now().measure(el, { clientX: at.x, clientY: at.y });
       // Measured once, as the press becomes a drag.
       let units: Unit[] | null = null;
       let from = -1;
       let to = -1;
       const follow = (p: { x: number; y: number }): void => {
+        // A bar that maps no point just now, as while a transform flattens it, leaves the mark where it was.
+        const read = now().measure(el, { clientX: p.x, clientY: p.y }, pointer ?? undefined);
+        if (read === null) return;
+        pointer = read;
         if (units === null) {
-          units = containerUnits(el, container, along);
+          units = containerUnits(el, container, (at) => now().measure(el, at) ?? read);
           from = units.findIndex((unit) => unit.key === key);
           for (const mark of units[from]?.els ?? []) mark.setAttribute(BAR_DRAGGING, '');
         }
         if (from < 0) return;
-        pointer = now().measure(el, { clientX: p.x, clientY: p.y }, pointer);
-        to = gapByMidpoint(units.map((unit) => unit.at), pointer);
+        to = gapByMidpoint(units.map((unit) => unit.at), read);
         markDrop(el, units, from, to);
       };
       return {

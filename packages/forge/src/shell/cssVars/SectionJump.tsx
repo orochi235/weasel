@@ -112,8 +112,10 @@ export function SectionJump() {
     const target = next && panel?.querySelector(`[data-token-category="${next}"]`);
     const scroller = panel?.querySelector(LIST);
     if (!panel || !target || !scroller) return;
+    const place = scrolledPlaceOf(target, scroller);
+    if (!place) return;
     setCurrent(next);
-    scroller.scrollTop = scrolledPlaceOf(target, scroller).y;
+    scroller.scrollTop = place.y;
     held.current = { scroller, top: scroller.scrollTop, target, offset: offsetOf(target, panel) };
   };
 

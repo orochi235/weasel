@@ -20,15 +20,15 @@ interface StripNow {
   owner: unknown;
 }
 
-/** The moment `win` shows under client `x`, across the strip drawn as `el`. */
-function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number {
+/** The moment `win` shows under client `x`, across the strip drawn as `el`; null while a transform flattens it. */
+function msAt(el: HTMLElement, win: Span, p: { x: number; y: number }): number | null {
   const box = layoutBoxOf(el);
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
   const left = parseFloat(style?.borderLeftWidth ?? '') || 0;
   const right = parseFloat(style?.borderRightWidth ?? '') || 0;
   const width = box.width - left - right;
-  const [x] = clientToCanvasRect({ ...box, left: box.left + left * box.scale.x }, p.x, p.y);
-  return msAtFraction(win, width > 0 ? x / width : 0);
+  const at = clientToCanvasRect({ ...box, left: box.left + left * box.scale.x }, p.x, p.y);
+  return at && msAtFraction(win, width > 0 ? at[0] / width : 0);
 }
 
 /** The strip's one drag: a press holds at that moment and the pointer carries it on. `holding` is set while it lasts. */
@@ -37,6 +37,8 @@ function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, hold
     const el = root.current;
     const { at, win, onSeek, owner } = now();
     if (!el || !onSeek || holding.current) return null;
+    const first = msAt(el, win, pressed);
+    if (first === null) return null;
     const began = atIn(win, at);
     holding.current = true;
     const letGo = holdPointer(el, pointerId);
@@ -47,18 +49,21 @@ function seekDrag(root: RefObject<HTMLElement | null>, now: () => StripNow, hold
       heard(ms, held);
     };
     let last = pressed;
-    seek(msAt(el, now().win, pressed), true);
+    // The last moment read: a point that maps to none leaves it be, and a release there lands on it.
+    let ms = first;
+    seek(ms, true);
     return {
       move: (to: { x: number; y: number }) => {
         // A modifier pressed over a still pointer sends its place again.
         if (to.x === last.x && to.y === last.y) return;
         last = to;
-        seek(msAt(el, now().win, to), true);
+        const next = msAt(el, now().win, to);
+        if (next !== null) seek(ms = next, true);
       },
       end: (_: 'commit' | 'cancel', release?: { at: { x: number; y: number } }) => {
         holding.current = false;
         letGo();
-        if (sameOwner()) seek(release ? msAt(el, now().win, release.at) : began, false);
+        if (sameOwner()) seek(release ? msAt(el, now().win, release.at) ?? ms : began, false);
         else heard(began, false);
       },
       live: () => sameOwner() && now().onSeek !== undefined,

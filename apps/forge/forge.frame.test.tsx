@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { StoryContext } from '@weasel-js/forge';
+import { useThemeOptional } from '@weasel-js/theme/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import setup from './forge.frame';
 
@@ -18,6 +19,20 @@ describe('the labkit frame decorator', () => {
     expect(themed?.getAttribute('data-wzl-density')).toBe('compact');
     expect(themed?.getAttribute('data-wzl-mode')).toBe('dark');
     expect(screen.getByText('the story').closest('.lk-root')).not.toBeNull();
+  });
+});
+
+describe('the trial theme decorator', () => {
+  it('publishes the Theme, Density, and Mode globals to a story, with no element of its own', () => {
+    const ctx = { title: 'ui/Foundations', globals: { theme: 'win9x', density: 'compact', mode: 'dark' } } as unknown as StoryContext;
+    function Probe() {
+      const t = useThemeOptional();
+      return <p>{[t?.theme.name, t?.selection.mode, t?.selection.density].join(' ')}</p>;
+    }
+    const decorate = setup.decorators!.at(-1)!;
+    const view = render(<>{decorate(() => <Probe />, ctx)}</>);
+    expect(view.container.firstElementChild?.tagName).toBe('P');
+    expect(screen.getByText('win9x dark compact')).toBeInTheDocument();
   });
 });
 

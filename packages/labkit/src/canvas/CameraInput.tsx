@@ -212,6 +212,7 @@ function CameraDispatch({
   const clientToWorld = useMemo(
     () => (cx: number, cy: number) => {
       const local = clientToLocal(cx, cy);
+      if (!local) return null;
       const [x, y] = screenToWorld(local.x, local.y, viewToTransform(camera.get()));
       return { x, y };
     },
@@ -252,7 +253,12 @@ function CameraDispatch({
   useTouchClaims(hostRef, {
     scrolls: !drag,
     pinch: touchPinch,
-    claimAt: affordanceAt && ((cx, cy) => affordanceAt(clientToWorld(cx, cy)) !== null),
+    claimAt:
+      affordanceAt &&
+      ((cx, cy) => {
+        const at = clientToWorld(cx, cy);
+        return at !== null && affordanceAt(at) !== null;
+      }),
   });
   usePublishPointer(hostRef, clientToWorld, frame, viewId);
   usePublishCamera(camera);
@@ -271,14 +277,14 @@ function CameraDispatch({
  */
 export function usePublishPointer(
   hostRef: RefObject<HTMLElement | null>,
-  clientToLocal: (cx: number, cy: number) => Point,
+  clientToLocal: (cx: number, cy: number) => Point | null,
   frame: WorldFrame,
   viewId: string,
 ): void {
-  usePublishPointerOf(hostRef, (_pointer, cx, cy) => ({
-    world: frameLocalToWorld(clientToLocal(cx, cy), frame),
-    viewId,
-  }));
+  usePublishPointerOf(hostRef, (_pointer, cx, cy) => {
+    const local = clientToLocal(cx, cy);
+    return local && { world: frameLocalToWorld(local, frame), viewId };
+  });
 }
 
 /** The pointer as a frame-local point, or `null` when there is none or it is

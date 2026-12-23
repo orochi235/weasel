@@ -87,7 +87,7 @@ function decideIn(rule: Rule, mode: ActiveMode): boolean | undefined {
   ];
   const { mode: _m, capability: _c, ...rest } = rule;
   void _m; void _c;
-  return all3([...settled, Object.keys(rest).length > 0 ? undefined : true]);
+  return all3([...settled, Object.values(rest).some((v) => v !== undefined) ? undefined : true]);
 }
 
 function all3(parts: readonly (boolean | undefined)[]): boolean | undefined {

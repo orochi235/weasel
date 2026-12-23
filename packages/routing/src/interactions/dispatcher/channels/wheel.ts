@@ -39,6 +39,7 @@ export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => b
     // by the view's offset from the viewport's top-left.
     const local = core.toViewLocal(e.clientX, e.clientY);
     const hitPoint = toWorld(e.clientX, e.clientY);
+    if (!local || !hitPoint) return;
     const px = wheelPixels(e, pageOf(core.canvas));
     const ev: InputEvent = {
       kind: 'wheel',
@@ -56,6 +57,7 @@ export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => b
     // A claimed wheel neither scrolls the page nor reaches the canvas's other listeners
     // (a host's camera would zoom under a loupe); capture phase lets this run first.
     if (result === 'handled') {
+      core.activateHandled(e);
       e.preventDefault();
       e.stopImmediatePropagation();
     }

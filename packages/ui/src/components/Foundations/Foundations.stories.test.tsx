@@ -1,4 +1,5 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineTheme } from '@weasel-js/theme';
 import { ThemeProvider } from '@weasel-js/theme/react';
@@ -10,6 +11,18 @@ document.head.append(style);
 const paint = (hex: string) => {
   style.textContent = `[data-wzl-theme="t"] [data-wzl-mode] { --wzl-fg: ${hex}; }`;
 };
+
+/** Writes `css` into the head in a layout effect, which runs after its children's, as a provider applying its theme
+ *  at mount does. */
+function AppliesAtMount({ css, children }: { css: string; children: ReactNode }) {
+  useLayoutEffect(() => {
+    const sheet = document.createElement('style');
+    sheet.textContent = css;
+    document.head.append(sheet);
+    return () => sheet.remove();
+  }, [css]);
+  return <>{children}</>;
+}
 
 afterEach(() => {
   cleanup();
@@ -66,7 +79,27 @@ describe('Foundations Colors story', () => {
   });
 });
 
+describe('Foundations stories under a theme applied at mount', () => {
+  it('read the colors the theme applies', async () => {
+    render(<AppliesAtMount css="[data-wzl-mode] { --wzl-fg: #555555; }">{Colors.render!({} as never, {} as never)}</AppliesAtMount>);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getAllByText('#555555')).toHaveLength(2);
+  });
+
+  it('read the faces the theme applies', async () => {
+    render(<AppliesAtMount css=':root { --wzl-font-ui: "Late Face", sans-serif; }'>{Text.render!({} as never, {} as never)}</AppliesAtMount>);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('"Late Face", sans-serif')).toBeInTheDocument();
+  });
+});
+
 describe('Foundations Text story', () => {
+  it('sets its size scale at the theme’s font-size tokens', () => {
+    render(<>{Text.render!({} as never, {} as never)}</>);
+    const sample = screen.getByText('Type set at --wzl-font-size-md');
+    expect(sample.style.fontSize).toBe('var(--wzl-font-size-md)');
+  });
+
   it('samples each face in its own token and names the face the token holds', () => {
     const faces = document.createElement('style');
     faces.textContent = ':root { --wzl-font-ui: "Ui Face", sans-serif; --wzl-font-display: "Display Face", serif; }';

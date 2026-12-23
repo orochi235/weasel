@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingInvoker } from '../actions/invoker';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '../actions/invoker';
 import { createDispatcher } from './dispatcher';
 import type { InputEvent } from './matcher';
 import { makeCtx, makeRegistry, ongoingAction } from './testing/dispatcherStubs';
@@ -235,3 +235,106 @@ describe("an action's drag threshold", () => {
   });
 });
 
+
+describe('a release that first crosses a drag threshold', () => {
+  const pair = (first: OngoingHandle) => {
+    const startFirst = vi.fn((): OngoingHandle => first);
+    const taker = { onMove: vi.fn((_ctx: InvocationCtx) => {}), onEnd: vi.fn((_ctx: InvocationCtx, _reason: string) => {}) };
+    const held = ongoingAction('held', { kind: 'drag' }, startFirst);
+    (held.invoker as OngoingInvoker).dragThresholdPx = 10;
+    const dispatcher = createDispatcher();
+    const ctx = makeCtx({ actions: makeRegistry([held, ongoingAction('taker', { kind: 'drag' }, vi.fn(() => taker))]) });
+    return { startFirst, taker, dispatcher, send: (e: InputEvent) => dispatcher.handleInput(e, ctx) };
+  };
+
+  it.each(['passes the move', 'declines'] as const)('goes to the next candidate, which commits, when the action it starts %s', (how) => {
+    const passer = { onMove: vi.fn(() => 'pass' as const), onEnd: vi.fn() };
+    const { taker, dispatcher, send } = pair(how === 'declines' ? {} : passer);
+    send(at('pointerdown', 100));
+    expect(send(at('pointerup', 120))).toBe('handled');
+    if (how !== 'declines') {
+      expect(passer.onEnd).toHaveBeenCalledOnce();
+      expect(passer.onEnd).toHaveBeenCalledWith(expect.anything(), 'cancel');
+    }
+    expect(taker.onMove).toHaveBeenCalledOnce();
+    expect(taker.onEnd).toHaveBeenCalledOnce();
+    const [ended, reason] = taker.onEnd.mock.calls[0]!;
+    expect(reason).toBe('commit');
+    expect(ended.drag).toMatchObject({ start: { x: 100 }, current: { x: 120 } });
+    expect(ended.drag?.points?.map((p) => p.x)).toEqual([100, 120]);
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
+
+  it('leaves in flight a drag its move opened on the pointer', () => {
+    const replacement = { onMove: vi.fn(), onEnd: vi.fn() };
+    const first: OngoingHandle = {
+      onMove: () => {
+        dispatcher.cancelAll('cancel');
+        startFirst.mockReturnValueOnce({ onMove: () => 'pass' });
+        send(at('pointerdown', 50));
+        send(at('pointermove', 70));
+      },
+    };
+    const { startFirst, taker, dispatcher, send } = pair(first);
+    Object.assign(taker, replacement);
+    send(at('pointerdown', 100));
+    send(at('pointerup', 120));
+    expect(replacement.onEnd).not.toHaveBeenCalled();
+    expect([...dispatcher.inFlight().values()]).toEqual([taker]);
+  });
+});
+
+describe('where a drag its threshold held ends', () => {
+  it('is where the pointer had got to when the started handle throws on subscribe', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { handle, send } = setup(8);
+    Object.assign(handle, { subscribe: () => { throw new Error('subscribe failed'); } });
+    send(at('pointerdown', 10));
+    send({ ...at('pointermove', 30), shiftKey: true });
+    const [ctx, reason] = handle.onEnd.mock.calls[0] as unknown as [InvocationCtx, string];
+    expect(reason).toBe('cancel');
+    expect(ctx).toMatchObject({ world: { x: 30 }, modifiers: { shift: true }, drag: { start: { x: 10 }, delta: { x: 20 } } });
+    expect(ctx.drag?.points?.map((p) => p.x)).toEqual([10, 30]);
+    error.mockRestore();
+  });
+
+  it.each(['commit', 'cancel'] as const)('keeps the %s it was ended with while its start ran', (reason) => {
+    const { handle, start, send, dispatcher } = setup(8);
+    start.mockImplementationOnce(() => {
+      if (reason === 'commit') send(at('pointerup', 125));
+      else dispatcher.cancelAll('cancel');
+      return handle;
+    });
+    send(at('pointerdown', 100));
+    send(at('pointermove', 120));
+    expect(handle.onEnd).toHaveBeenCalledOnce();
+    expect(handle.onEnd).toHaveBeenCalledWith(expect.anything(), reason);
+    expect(dispatcher.inFlight().size).toBe(0);
+  });
+});
+
+it('commits a drag that a new press on its pointer replaces where it had got to', () => {
+  const { handle, send } = setup(undefined);
+  send(at('pointerdown', 10));
+  send(at('pointermove', 30));
+  send(at('pointerdown', 200));
+  const [ctx, reason] = handle.onEnd.mock.calls[0] as unknown as [InvocationCtx, string];
+  expect(reason).toBe('commit');
+  expect(ctx).toMatchObject({ world: { x: 30 }, drag: { start: { x: 10 }, delta: { x: 20 } } });
+});
+
+describe("a release's trail", () => {
+  const trailOf = (events: InputEvent[]) => {
+    const { handle, send } = setup(undefined);
+    events.forEach(send);
+    return { xs: (handle.onEnd.mock.calls[0]![0] as InvocationCtx).drag?.points?.map((p) => p.x), moves: handle.onMove.mock.calls.length };
+  };
+
+  it('ends where the drag lifted, which is no move of its own', () => {
+    expect(trailOf([at('pointerdown', 100), at('pointermove', 110), at('pointerup', 125)])).toEqual({ xs: [100, 110, 125], moves: 1 });
+  });
+
+  it('counts the last move once when the drag lifted there', () => {
+    expect(trailOf([at('pointerdown', 100), at('pointermove', 110), at('pointerup', 110)])).toEqual({ xs: [100, 110], moves: 1 });
+  });
+});

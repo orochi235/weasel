@@ -24,19 +24,24 @@ import { solidFill } from '@weasel-js/paint';
 
 /** A row's shortcut as the DOM menu prints it, or undefined. */
 export const shortcutOf = (e: MenuEntry): string | undefined => {
-  if (e.kind !== 'item') return undefined;
+  if (e.kind !== 'item' && e.kind !== 'submenu') return undefined;
   return typeof e.shortcut === 'string' ? e.shortcut : formatShortcut(e.shortcut);
 };
 
+/** What a row keeps of its trailing column after its shortcut: a submenu's caret and the gap before it. */
+const caretRoom = (e: MenuEntry, m: MenuPanelMetrics): number => (e.kind === 'submenu' ? m.gap + MENU_CARET_SIZE : 0);
+
 /** `entries` as `measureMenuPanel` reads them: each row's label, and its trailing column, which is a value row's
- *  value, a shortcut, or a submenu's caret. `measure` gives the width of a run of a row's text. */
+ *  value, a shortcut, or a submenu's caret with any shortcut before it. `measure` gives the width of a run of a row's text. */
 export function menuFace(
   entries: readonly MenuEntry[], m: MenuPanelMetrics, measure: (text: string) => number, locale?: string,
 ): MenuPanelFace {
   return {
     rows: entries.map((e): MenuRowFace => {
       if (e.kind === 'separator') return { kind: 'separator' };
-      const trailing = valueRowWidth(e, m, measure, locale) ?? shortcutOf(e) ?? (e.kind === 'submenu' ? MENU_CARET_SIZE : undefined);
+      const shortcut = shortcutOf(e);
+      const opens = e.kind !== 'submenu' ? undefined : shortcut ? measure(shortcut) + caretRoom(e, m) : MENU_CARET_SIZE;
+      const trailing = valueRowWidth(e, m, measure, locale) ?? opens ?? shortcut;
       const current = e.kind === 'item' && e.current === true;
       return { kind: 'row', label: e.label, ...(trailing !== undefined ? { trailing } : {}), ...(current ? { current } : {}) };
     }),
@@ -126,7 +131,7 @@ export function fitRows(entries: readonly MenuEntry[], layout: MenuPanelLayout, 
     return {
       label,
       labelWidth: m.direction === 'rtl' ? labelLine(label).width : 0,
-      trailing: end && box.trailing ? ellipsize(end, box.trailing.width, m.font.size, family, lineOf) : '',
+      trailing: end && box.trailing ? ellipsize(end, Math.max(0, box.trailing.width - caretRoom(e, m)), m.font.size, family, lineOf) : '',
     };
   });
   panelText.set(layout, { entries, family, measure, rows });
@@ -200,10 +205,11 @@ export function panelCommands(
       drawn.push(swatchCommand(rb, r, swatch, m, held ? fg : t['--wzl-border'], held ? 2 : 1));
     } else if (e.kind === 'item' && e.checked) drawn.push(check(iconX, iconY, color));
     else if (spec && icons) drawn.push(...iconCommands(icons, spec, { x: rb.x + box.icon.x, y: rb.y + box.icon.y, size: box.icon.width, color }));
-    if (e.kind === 'item' && trailing && box.trailing) {
+    if ((e.kind === 'item' || e.kind === 'submenu') && trailing && box.trailing) {
+      const room = caretRoom(e, m);
       drawn.push(textCommandFromRuns(
-        rb.x + box.trailing.x, rb.y + r.y, [{ text: trailing, fill: solidFill(muted) }],
-        { ...font, align: endAlign(m) }, undefined, r.height, 'center', undefined, box.trailing.width,
+        rb.x + box.trailing.x + (rtl ? room : 0), rb.y + r.y, [{ text: trailing, fill: solidFill(muted) }],
+        { ...font, align: endAlign(m) }, undefined, r.height, 'center', undefined, box.trailing.width - room,
       ));
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
@@ -216,7 +222,7 @@ export function panelCommands(
         : textCommands(rb, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', valueEdge(box.trailing, m))));
     }
     const end = box.trailing;
-    if (e.kind === 'submenu' && end) drawn.push(caret(rb.x + end.x + end.width / 2, rb.y + r.y + r.height / 2, color, rtl));
+    if (e.kind === 'submenu' && end) drawn.push(caret(rb.x + (rtl ? end.x + MENU_CARET_SIZE / 2 : end.x + end.width - MENU_CARET_SIZE / 2), rb.y + r.y + r.height / 2, color, rtl));
   });
   const shown = view && { rect: b, ...view };
   const cut = shown && cutEdges(shown);

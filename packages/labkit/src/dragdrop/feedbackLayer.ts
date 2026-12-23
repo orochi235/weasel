@@ -21,14 +21,15 @@ export function withDragFeedback(
       render: (ctx) => {
         const el = host.current;
         if (!el) return;
-        const [x, y] = clientToCanvas(el, screen.x, screen.y);
+        const at = clientToCanvas(el, screen.x, screen.y);
+        if (!at) return;
         ctx.save();
         ctx.strokeStyle = fb.ok
           ? chromeColorOf(el, '--wzl-success', '#3a7')
           : chromeColorOf(el, '--wzl-danger', '#c44');
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(x, y, 16, 0, Math.PI * 2);
+        ctx.arc(at[0], at[1], 16, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       },

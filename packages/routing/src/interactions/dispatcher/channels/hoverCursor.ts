@@ -86,16 +86,17 @@ function hoverHeard(pointersHeld: () => number, ctxNow: DispatchCore['ctxNow']):
 }
 
 /** The cursor an idle pointer at `h` shows, `whereAt` answering what the last hover found there, with the trace
- *  offered what a press there would do. */
+ *  offered what a press there would do; undefined where `h` maps to nothing. */
 function idleCursor(
   core: Pick<DispatchCore, 'routeAt' | 'toWorld' | 'target' | 'dispatcherNow' | 'ctxNow'>,
   h: Hover,
   whereAt?: (h: Hover) => UnderPointer | undefined,
-): CursorSpec | null {
+): CursorSpec | null | undefined {
   // Only idle: mid-gesture the cursor is the in-flight action's, so a pinned
   // pointer is never unpinned by a hover refresh.
   core.routeAt(null, h.clientX, h.clientY);
   const w = core.toWorld(h.clientX, h.clientY);
+  if (!w) return undefined;
   const where = whereAt?.(h) ?? underPointer(core.target(), h, w);
   const ctx = core.ctxNow();
   const d = core.dispatcherNow();
@@ -144,7 +145,7 @@ function hoverPainting(
     const painted = paintedCursor();
     if (!painted?.active() || !canvas) return;
     const local = core.toCanvasLocal(at.clientX, at.clientY);
-    painted.setPointer(local.x, local.y);
+    if (local) painted.setPointer(local.x, local.y);
   };
 
   const showFlying = (on: Dispatcher): void => {
@@ -157,7 +158,10 @@ function hoverPainting(
     if (!canvas || !at) return;
     const on = flyingOn(core, src.dispatchers);
     if (pointersHeld() > 0 || on) showFlying(on ?? dispatcherNow());
-    else override.apply(idleCursor(core, at, reuseHit ? whereAt : undefined));
+    else {
+      const cursor = idleCursor(core, at, reuseHit ? whereAt : undefined);
+      if (cursor !== undefined) override.apply(cursor);
+    }
     place(at);
   };
 

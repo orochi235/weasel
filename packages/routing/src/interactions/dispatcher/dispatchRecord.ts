@@ -22,7 +22,7 @@ export interface DispatchRecord {
   ranked: readonly RankedCandidate[];
   /** True when nothing was invoked: the record answers "what would happen". */
   predicted: boolean;
-  /** Action id of the candidate that fired (or would), else `null`. */
+  /** Action id of the candidate that fired (or would), else `null`: the first, where a hover fires several. */
   fired: string | null;
   outcome: 'handled' | 'unhandled';
 }
@@ -86,7 +86,7 @@ export type PlacedBy =
 /** What the walk did with one ranked candidate. */
 export type WalkStep =
   | { kind: 'fired' }
-  /** Predicted records only: this candidate would fire. Nothing was started,
+  /** Predicted records only: this candidate would fire, as each a hover would run does. Nothing was started,
    *  so an ongoing action here may still bail at `start()` for real. */
   | { kind: 'would-fire' }
   /** `enabled()` returned this reason. */
@@ -94,7 +94,9 @@ export type WalkStep =
   /** An ongoing action's `start()` returned an empty handle, or an
    *  immediate one's `run()` returned `'pass'`. */
   | { kind: 'empty-handle' }
-  /** Predicted records only: an ongoing action bound to a hover, which has no press to own. A hover walks on past it. */
+  /** An action on a carry stage its timing does not run at: an ongoing one's drop, an immediate one's enter or move. */
+  | { kind: 'wrong-stage' }
+  /** An ongoing action bound to a hover, which has no press to own. A hover walks on past it. */
   | { kind: 'misbound' }
   /** Its action was already tried higher up with the same params; each variant is tried at most once. */
   | { kind: 'duplicate' }

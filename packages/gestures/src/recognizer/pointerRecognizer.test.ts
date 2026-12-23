@@ -62,7 +62,7 @@ describe('a press', () => {
     const h = harness();
     h.down(1, 3, { affordance: 'handle', bodyTarget: 'empty', bodyKind: 'rect', pressure: 0.4 });
     expect(h.events[0]).toEqual({
-      kind: 'pointerdown', stage: 'press', target: undefined, pointerId: 1,
+      kind: 'pointerdown', stage: 'press', target: undefined, pointerId: 1, pointerType: 'mouse',
       x: 103, y: 100, clientX: 3, clientY: 0, ...MODS,
       pressure: 0.4, affordance: 'handle', bodyTarget: 'empty', bodyKind: 'rect',
     });

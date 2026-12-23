@@ -136,9 +136,10 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
   /**
    * Custom pointer-to-world coordinate transform, overriding the default canvas-rect
    * calculation. Useful for consumers that apply an additional CSS transform to the canvas
-   * element.
+   * element. Null means the client point is nowhere in the canvas's world just now, as while a transform flattens the
+   * canvas: a hover or move there is skipped, and a gesture keeps its last point.
    */
-  clientToWorld?: (canvas: HTMLElement, cx: number, cy: number) => [number, number];
+  clientToWorld?: (canvas: HTMLElement, cx: number, cy: number) => [number, number] | null;
 
   /**
    * Paint into a caller-owned canvas at a rect on it, instead of an element

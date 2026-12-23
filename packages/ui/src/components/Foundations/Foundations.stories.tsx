@@ -5,6 +5,7 @@ import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { ColorsView } from './colors.story';
 import { FamilyCards } from './fontFamilies.story';
 import { Section } from './section.story';
+import { SizeScale } from './sizeScale.story';
 import s from './Foundations.module.css';
 
 const meta: Meta = {
@@ -48,8 +49,6 @@ function SurfacesView(): ReactElement {
   );
 }
 
-const SIZE_SCALE = [10, 12, 14, 16, 20, 28, 40] as const;
-
 function TextView(): ReactElement {
   const [sampleSize, setSampleSize] = useState(18);
   return (
@@ -92,16 +91,7 @@ function TextView(): ReactElement {
       <FamilyCards sampleSize={sampleSize} />
 
       <h3 className={s.subhead}>Size scale</h3>
-      <div className={s.sizeStack}>
-        {SIZE_SCALE.map((px) => (
-          <div key={px} className={s.sizeRow}>
-            <code className={s.sizeLabel}>{px}px</code>
-            <span style={{ fontSize: px, fontFamily: 'var(--wzl-font-body)' }}>
-              Type set at {px}px
-            </span>
-          </div>
-        ))}
-      </div>
+      <SizeScale />
     </Section>
   );
 }
