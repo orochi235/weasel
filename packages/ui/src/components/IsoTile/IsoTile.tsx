@@ -32,7 +32,7 @@ export type IsoTileProps = {
   onPointerLeave?: () => void;
   /** Keyboard focus arriving, on a tile that has `onClick`. */
   onFocus?: () => void;
-  /** Keyboard focus leaving, or the tile unmounting while focused, on a tile that has `onClick`. */
+  /** Keyboard focus leaving, or the tile unmounting or losing its `onClick` while focused. */
   onBlur?: () => void;
   /** Drawn after the faces, in the same coordinates: a marker on the tile. A link or other control among them keeps its
    *  own clicks and keys. */
@@ -66,7 +66,7 @@ export function IsoTile({
   x, y, width, height, depth, tone, title, name = title, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
 }: IsoTileProps): ReactElement {
   const box = { x, y, width, height, depth };
-  const { enter, leave, gain, lose } = useHeldUntilUnmount(onPointerEnter, onPointerLeave, onFocus, onBlur);
+  const { root, enter, leave, gain, lose } = useHeld(onClick !== undefined, { onPointerEnter, onPointerLeave, onFocus, onBlur });
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
   const click = onClick && ((e: MouseEvent) => {
     if (!isInControlWithin(e.target, e.currentTarget)) onClick();
@@ -79,7 +79,7 @@ export function IsoTile({
   });
   const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
   return (
-    <g className={className} data-traced={traced ? '' : undefined} onPointerEnter={enter} onPointerLeave={leave}
+    <g ref={root} className={className} data-traced={traced ? '' : undefined} onPointerEnter={enter} onPointerLeave={leave}
       onClick={click} {...button}>
       {title !== undefined && <title>{title}</title>}
       <rect className={s.face} x={x} y={y} width={width} height={height} />
@@ -90,28 +90,42 @@ export function IsoTile({
   );
 }
 
-/** Wraps a tile's hover and focus handlers so that unmounting while hovered or focused still hears the leave or blur,
- *  which React never fires for a removed element. */
-function useHeldUntilUnmount(onEnter?: () => void, onLeave?: () => void, onFocus?: () => void, onBlur?: () => void) {
-  const held = useRef({ hovered: false, focused: false, onLeave, onBlur });
-  useEffect(() => {
-    held.current.onLeave = onLeave;
-    held.current.onBlur = onBlur;
-  });
+type TileHandlers = Pick<IsoTileProps, 'onPointerEnter' | 'onPointerLeave' | 'onFocus' | 'onBlur'>;
+
+/** Wraps a tile's hover and focus handlers so that every enter or focus is followed by its leave or blur, which React
+ *  never fires for a tile removed while hovered or focused, nor the browser for one that stops being a button. */
+function useHeld(pickable: boolean, { onPointerEnter, onPointerLeave, onFocus, onBlur }: TileHandlers) {
+  const root = useRef<SVGGElement>(null);
+  const held = useRef({ hovered: false, focused: false, onPointerLeave, onFocus, onBlur });
+  useEffect(() => { Object.assign(held.current, { onPointerLeave, onFocus, onBlur }); });
   useEffect(() => {
     const h = held.current;
     return () => {
-      if (h.hovered) h.onLeave?.();
-      if (h.focused) h.onBlur?.();
+      if (h.hovered) h.onPointerLeave?.();
+      h.hovered = false;
     };
   }, []);
+  useEffect(() => {
+    if (!pickable) return;
+    const h = held.current;
+    // A button again before the browser moved focus off it.
+    if (!h.focused && root.current?.matches(':focus')) {
+      h.focused = true;
+      h.onFocus?.();
+    }
+    return () => {
+      if (h.focused) h.onBlur?.();
+      h.focused = false;
+    };
+  }, [pickable]);
   const mark = (key: 'hovered' | 'focused', on: boolean, then?: () => void) => () => {
     held.current[key] = on;
     then?.();
   };
   return {
-    enter: mark('hovered', true, onEnter),
-    leave: mark('hovered', false, onLeave),
+    root,
+    enter: mark('hovered', true, onPointerEnter),
+    leave: mark('hovered', false, onPointerLeave),
     gain: mark('focused', true, onFocus),
     lose: mark('focused', false, onBlur),
   };

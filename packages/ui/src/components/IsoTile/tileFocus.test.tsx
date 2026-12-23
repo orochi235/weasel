@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { TileShelf, type TileShelfProps } from './TileShelf';
 import { TileStacks } from './TileStacks';
 
@@ -16,6 +16,18 @@ const cases: [string, ReactElement, ReactElement][] = [
   ['the tiles change width and gap', shelf({}), shelf({ tileWidth: 12, gap: 5 })],
   ['an item is inserted below it in its stack', stacks(['b', 'c'], ['a']), stacks(['new', 'b', 'c'], ['a'])],
 ];
+
+it('stops tracing a focused tile that can no longer be picked, and traces it again once it can', () => {
+  const onTrace = vi.fn();
+  const { rerender } = render(shelf({ onTrace }));
+  act(() => screen.getByRole('button', { name: 'c' }).focus());
+  rerender(shelf({ onTrace, onPick: undefined }));
+  expect(onTrace.mock.calls).toEqual([['c'], [null]]);
+  rerender(shelf({ onTrace }));
+  expect(onTrace.mock.calls).toEqual([['c'], [null], ['c']]);
+  act(() => screen.getByRole('button', { name: 'c' }).blur());
+  expect(onTrace).toHaveBeenLastCalledWith(null);
+});
 
 it.each(cases)('keeps a focused tile focused and traced when %s', (_, before, after) => {
   const { rerender } = render(before);
