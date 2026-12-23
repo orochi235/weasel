@@ -17,8 +17,10 @@ import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOw
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
-import { decodeVector, firstVectorRasterSize, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
-import { createVectorRaster, rasterTarget, type VectorRaster } from './vectorRaster';
+import { decodeVector, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import {
+  createVectorRaster, firstVectorScale, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster,
+} from './vectorRaster';
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
 import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
@@ -96,10 +98,10 @@ export function imageLoader(): ImageLoader {
   return loader;
 }
 
-/** Load through {@link loader}, a synchronous throw read as a rejection so the entry settles. */
-function load(src: string, size?: ImageRasterSize): Promise<ImageBitmap> {
+/** Load through `from`, a synchronous throw read as a rejection so the entry settles. */
+function load(from: ImageLoader, src: string, size?: ImageRasterSize): Promise<ImageBitmap> {
   try {
-    return loader(src, size);
+    return from(src, size);
   } catch (error) {
     return Promise.reject(error);
   }
@@ -163,15 +165,17 @@ export function setImageCacheBudget(bytes: number): number {
 }
 
 async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?: VectorRaster }> {
-  if (!isVectorImageSrc(src)) return { bitmap: await load(src) };
-  const currentLoader = loader;
-  const decoded = currentLoader === loadImageBitmap ? await decodeVector(src) : undefined;
-  const natural = decoded?.natural;
-  const bitmap = decoded && natural
-    ? await decoded.rasterize(firstVectorRasterSize(natural.width, natural.height))
-    : await load(src);
-  const rasterize = decoded?.rasterize ?? ((size: ImageRasterSize) => load(src, size));
-  return { bitmap, vector: createVectorRaster(bitmap, natural, rasterize) };
+  // The entry keeps the loader it started with: a later `setImageLoader` is for sources not loaded yet.
+  const from = loader;
+  if (!isVectorImageSrc(src)) return { bitmap: await load(from, src) };
+  if (from !== loadImageBitmap) {
+    const bitmap = await load(from, src);
+    return { bitmap, vector: createVectorRaster(bitmap, (size) => load(from, src, size)) };
+  }
+  const { natural, rasterize } = await decodeVector(src);
+  const asked = firstVectorScale(natural);
+  const bitmap = await rasterize(vectorRasterSize(natural, asked));
+  return { bitmap, vector: createVectorRaster(bitmap, rasterize, { natural, asked }) };
 }
 
 function startLoad(src: string): void {
@@ -217,15 +221,10 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   if (v.pending !== undefined) return;
   const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass);
   if (target === undefined) return;
-  const grow = target > v.scale;
 
   v.pending = target;
-  const size = {
-    width: Math.max(1, Math.round(v.natural.width * target)),
-    height: Math.max(1, Math.round(v.natural.height * target)),
-  };
   const settleLoad = beginBitmapLoad();
-  v.pendingDone = v.rasterize(size).then(
+  v.pendingDone = v.rasterize(vectorRasterSize(v.natural, target)).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);
@@ -235,14 +234,13 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
       const old = entry.bitmap;
       if (old !== bitmap) owned(bitmap);
       entry.bitmap = bitmap;
-      v.shrunkTo = grow ? undefined : target;
-      v.scale = target;
+      landVectorRaster(v, target, bitmap);
       if (old && old !== bitmap) closeDropped(old);
       enforceBudget(src);
       notify();
     },
     () => {
-      // The previous raster keeps painting; only this scale is given up on.
+      // The previous raster keeps painting; only this scale is given up on, until a raster lands or `retryImage`.
       if (cache.get(src) !== entry) return;
       v.pending = undefined;
       v.failed.add(target);
@@ -362,11 +360,14 @@ export function releaseImage(src: string): void {
   if (entry?.bitmap) closeDropped(entry.bitmap);
 }
 
-/** Load a `src` whose last load failed again. Does nothing for a `src` in any
- *  other state. Failed sources stay cached until released or evicted. */
+/** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the
+ *  sizes its re-raster failed at. Does nothing otherwise. Failed sources stay cached until released or evicted. */
 export function retryImage(src: string): void {
-  if (!failedImages.delete(src)) return;
-  startLoad(src);
+  if (failedImages.delete(src)) startLoad(src);
+  else {
+    const vector = cache.get(src)?.vector;
+    if (!vector || !forgetMissedScales(vector)) return;
+  }
   notify();
 }
 

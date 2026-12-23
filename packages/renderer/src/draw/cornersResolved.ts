@@ -17,21 +17,24 @@ function remapped<T>(values: readonly T[], sources: Uint32Array, stride: number)
   return out;
 }
 
+/** Every reader of a per-anchor array takes an empty one as absent, so it is left as it is. */
+const given = <T>(values: readonly T[] | undefined): values is readonly T[] => values !== undefined && values.length > 0;
+
 /** `cmd` with its path's corner shapes expanded, and its per-anchor colors
  *  and widths carried onto the anchors the expansion leaves. */
 export function withCornersResolved(cmd: PathDrawCommand): PathDrawCommand {
   if (cmd.path.kind !== 'polygon') return cmd;
   const { path, anchorSources: src } = resolveCornersWithSources(cmd.path);
   if (path === cmd.path) return cmd;
-  const out: PathDrawCommand = src && cmd.vertexColors
+  const out: PathDrawCommand = src && cmd.vertexColors && given(cmd.vertexColors)
     ? { ...cmd, path, vertexColors: remapped(cmd.vertexColors, src, 4) }
     : { ...cmd, path };
-  if (src && cmd.stroke && (cmd.stroke.vertexColors || cmd.stroke.vertexWidths)) {
+  if (src && cmd.stroke && (given(cmd.stroke.vertexColors) || given(cmd.stroke.vertexWidths))) {
     const { vertexColors, vertexWidths } = cmd.stroke;
     out.stroke = {
       ...cmd.stroke,
-      ...(vertexColors ? { vertexColors: remapped(vertexColors, src, 4) } : {}),
-      ...(vertexWidths ? { vertexWidths: remapped(vertexWidths, src, 1) } : {}),
+      ...(given(vertexColors) ? { vertexColors: remapped(vertexColors, src, 4) } : {}),
+      ...(given(vertexWidths) ? { vertexWidths: remapped(vertexWidths, src, 1) } : {}),
     };
   }
   return out;

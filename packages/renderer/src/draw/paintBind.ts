@@ -187,6 +187,16 @@ export function bindGradient(
   return prog;
 }
 
+/** Whether a paint of `kind` is drawn by the renderer's own path programs, and not by a registered kind's. */
+export function drawnByKit(kind: string | undefined): boolean {
+  switch (kind) {
+    case undefined: case 'solid': case 'texture': case 'linear-gradient': case 'radial-gradient': case 'conic-gradient':
+      return true;
+    default:
+      return false;
+  }
+}
+
 /**
  * Bind the program, uniforms and textures for `fill`, and return the program.
  *
@@ -196,13 +206,11 @@ export function bindGradient(
  * not.
  */
 export function bindPathFillByKind(ctx: DrawContext, fill: Paint): ShaderProgram | null {
+  if (!drawnByKit(fill.kind)) return bindPaintKind(ctx, fill);
   const kind = fill.kind ?? 'solid';
   if (kind === 'solid') return bindPathFillSolid(ctx, fill as { color: string; opacity?: number });
   if (kind === 'texture') return bindPathFillPattern(ctx, fill as TexturePaint);
-  if (kind === 'linear-gradient' || kind === 'radial-gradient' || kind === 'conic-gradient') {
-    return bindPathFillGradient(ctx, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>);
-  }
-  return bindPaintKind(ctx, fill);
+  return bindPathFillGradient(ctx, fill as Extract<Paint, { kind: 'linear-gradient' | 'radial-gradient' | 'conic-gradient' }>);
 }
 
 function bindPathFillSolid(
