@@ -1,0 +1,356 @@
+{
+ "run": 1233,
+ "areas": [
+  {
+   "area": "renderer.testing.parity",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "52dfb39507a1f56e4c5e6025851a43e64fa37dd2",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.test.ts",
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts",
+        "packages/renderer/src/gpu/webgpu/parity.browser.test.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/parityHarness.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] lost parity device keeps its error listener (scour): fixed 45791259e7",
+       "sha": "45791259e7"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a scope's label can hide its own validation failure (scour): fixed 45791259e7. This is a different rule from D31: the browser-copy exception now reads only the raw uncaptured message.",
+       "sha": "45791259e7"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] GPU gate accepts software rasterizers other than SwiftShader (scour): fixed eafd7643ed",
+       "sha": "eafd7643ed"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] masked WebGL name passes the GPU gate (scour): fixed eafd7643ed",
+       "sha": "eafd7643ed"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] two different GPUs pass the GPU gate (scour): fixed eafd7643ed. Two GPUs of one vendor still pass, because their names cannot tell them apart; `requireGpu`'s comment says so.",
+       "sha": "eafd7643ed"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] failed readback leaves errors for the next case (scour): fixed 45791259e7",
+       "sha": "45791259e7"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] throwing paint disposer strands the other backend (scour): fixed ff77526d2f",
+       "sha": "ff77526d2f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] WebGPU canvas unconfigured twice (scour): fixed ff77526d2f",
+       "sha": "ff77526d2f"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] raw frame readback hides GPU validation errors (scour): fixed 45791259e7",
+       "sha": "45791259e7"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] rendering on a closed pair reconfigures its canvas (scour): fixed d403e602b5",
+       "sha": "d403e602b5"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] recorded upload arguments change after the call (scour): fixed 0b808509c0, in the fake WebGPU render pass log too",
+       "sha": "0b808509c0"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] old textures stay valid after a context restore (scour): fixed 575340c996. Losing the context also clears the recorder's framebuffer, vertex, and program bindings.",
+       "sha": "575340c996"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] texture reports live before its first bind (scour): fixed 575340c996",
+       "sha": "575340c996"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] recorder reports no current program (scour): fixed db7b9c6121",
+       "sha": "db7b9c6121"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1233-renderer.testing.parity-b1",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 180,
+       "total": 180
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.5428878000000001,
+     "minutes": 6.667083333333333
+    },
+    {
+     "n": 2,
+     "on": "067668e23650ecb5336c22e96932a3f15278d830",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.test.ts",
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/fakeGpuDevice.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] fake readback ignores mapped subranges (scour): fixed e5a2a614c3. `getMappedRange` returns only the bytes asked for, and refuses a range that is out of bounds, misaligned, or overlaps one already given.",
+       "sha": "e5a2a614c3"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- [D48] teardown during a pending readback map reports success (scour): fixed e5a2a614c3. `unmap`, `destroy`, `device.destroy()`, and `lose()` reject a pending map with `AbortError`. It is the same rule as D26, so one state in the new `fakeMapping.ts` now decides every mapping call.",
+       "sha": "e5a2a614c3"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] reads allowed before mapping and after unmapping (scour): fixed e5a2a614c3. `getMappedRange` throws `OperationError` unless the buffer is mapped, and ranges already given are detached on unmap.",
+       "sha": "e5a2a614c3"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] second `mapAsync` succeeds while pending or mapped (scour): fixed e5a2a614c3. It rejects with `OperationError`. A map whose mode the buffer's usage does not allow, or whose range is invalid, is refused the same way.",
+       "sha": "e5a2a614c3"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] fake textures omit sample count and mip count (scour): fixed 3aba3a4e38. `dimension` and `label` were missing too and are now set, as is a buffer's `label`.",
+       "sha": "3aba3a4e38"
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "- [D34] fake render-pass calls can report offsets written after encoding (scour): not a defect (no longer applies). 703a61f007, already in this tree, moved the snapshot into `recordedArg.ts`, which both recorders use, and `fakeGpuDevice.test.ts` has a test that refills the offsets array.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] fake device has no adapter information (scour): fixed ab6e7a0368. It names no vendor, so `requireGpu` reaches its decision and skips. A test covers that.",
+       "sha": "ab6e7a0368"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] fake GPU drops every render pass descriptor (scour): fixed 645d7624db. A new `passes` list holds each pass's descriptor, copied when the pass begins with its views kept by identity, beside that pass's own calls. `passCalls` works as before.",
+       "sha": "645d7624db"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1233-renderer.testing.parity-b2",
+     "verify": {
+      "ok": true,
+      "files": 15,
+      "testFiles": {
+       "failed": 0,
+       "passed": 180,
+       "total": 180
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8406707999999999,
+     "minutes": 3.7770166666666665
+    }
+   ]
+  }
+ ],
+ "commit": "52dfb39507a1f56e4c5e6025851a43e64fa37dd2",
+ "on": "main",
+ "started": "2026-12-23T22:23:35.284Z",
+ "ready": "scour1233-renderer.testing.parity-b2",
+ "finished": "2026-12-23T22:36:31.560Z",
+ "landing": "main merged e018ec4135 by hand",
+ "landedAt": "2026-12-23T22:34:05.000Z"
+}

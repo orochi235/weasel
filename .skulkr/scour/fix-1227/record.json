@@ -1,0 +1,449 @@
+{
+ "run": 1227,
+ "areas": [
+  {
+   "area": "core.canvas.viewHooks",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b10cb93d71fbb6f20257bdec0a8c7a76930b00b5",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixelsTypes.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixels.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixels.ts",
+        "packages/core/src/canvas/renderSceneToPixelsTypes.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixels.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixels.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+        "packages/core/src/canvas/pixelPick.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+        "packages/core/src/canvas/pixelPick.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/scenePickSource.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/usePointPick.ts",
+        "packages/core/src/canvas/pickWalk.ts",
+        "packages/core/src/canvas/scenePickSource.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pickReach.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "- [D63] A factory canvas's WebGL context survives raster disposal (scour): fixed 00b85b9e41",
+       "sha": "00b85b9e41"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "- [D73] Far edges of a pixel render show scene content in the padding (scour): fixed 6bb24ca6b6. A scene already nested 7 clips deep is left unclipped there, since an eighth clip would throw. `sceneToLbx` now plans in whole points, so its objects are not turned into images by the new clip.",
+       "sha": "6bb24ca6b6"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "- [D88] A saved pixel plan drops the `screen` it was planned with (scour): fixed 51567337c3",
+       "sha": "51567337c3"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "- [D65] The `renderIds` docs name a lookup that does not exist (scour): fixed f6350b98fb",
+       "sha": "f6350b98fb"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "- [D85] A raster window past its frame returns pixels from an earlier render (scour): fixed 80074052df. Its only test is a browser test, which I have not run.",
+       "sha": "80074052df"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "- [D64] Pixel picking sorts a copy by its authored position (scour): fixed afecd46228. When a pick finds two or more nodes within a nonzero tolerance, it now also reads the id frames of the point's own pixel. I did not benchmark that.",
+       "sha": "afecd46228"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "- [D66] Pixel picking ignores the view's layer order (scour): fixed afecd46228",
+       "sha": "afecd46228"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "- [D71] A caller's `getPose` drops an override's path from picking (scour): fixed 058c308f7c",
+       "sha": "058c308f7c"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "- [D70] Shape picking ignores the view's layer order (scour): fixed afecd46228. This adds an optional `layerRanks` beside `layerIsPainted`, in a `minor` changeset.",
+       "sha": "afecd46228"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "- [D80] Proposed tile coverage is measured from unprojected poses (scour): fixed d95e707afa. The live draw and the coverage pass now share one walk, `sceneSlotWalk.ts`, which also covers the missing pose turn the ruling calls D59.",
+       "sha": "d95e707afa"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "- [D76] Proposed tile coverage drops cross-plane placement (scour): fixed c895931d34",
+       "sha": "c895931d34"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "- [D83] Cached parallax commands keep the old camera placement during a pan (scour): fixed 01ae7fc627",
+       "sha": "01ae7fc627"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "- [D67] Copying a derived shape loses a source hidden through its parent (scour): fixed b86e80d85f",
+       "sha": "b86e80d85f"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "- [D86] Same-session paste drops an unregistered class layout (scour): fixed 6181691488",
+       "sha": "6181691488"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "- [D82] Paste trusts item order when a child precedes its parent (scour): fixed 630ae4a88b",
+       "sha": "630ae4a88b"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "- [D84] Area picking loses a visible copy below an outer clip (scour): fixed e5e7b7d29c",
+       "sha": "e5e7b7d29c"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1227-core.canvas.viewHooks-b1",
+     "verify": {
+      "ok": true,
+      "files": 115,
+      "testFiles": {
+       "failed": 0,
+       "passed": 514,
+       "total": 514
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 5.05915,
+     "minutes": 17.521316666666667
+    },
+    {
+     "n": 2,
+     "on": "90842e92e45182b2a006b3cbe4621f54194ea5d8",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/readback.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/readback.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/proposedBoxes.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/publishPreviews.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/rasterTarget.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderDiagnostics.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneLayerStamps.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/scenePickIds.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/reach/tileDamage.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneViewTiles.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/testing/stubCanvasContext.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useViewNesting.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/viewRegistry.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] readback uses the horizontal density on the vertical axis (scour): fixed a0662ee2b7. `regionAround` now takes a density per axis, a breaking change with a `major` changeset.",
+       "sha": "a0662ee2b7"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "- [D68] fractional view near the edge reads out of bounds (scour): fixed a0662ee2b7. `regionOnCanvas` answers `null` for a region that covers none of the buffer; recorded in `docs/unruled.md`.",
+       "sha": "a0662ee2b7"
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "- [D59] rotated proposed nodes clipped by the tile overlay (scour): not a defect (no longer applies). 955a488294, from batch b1, made `proposedBoxes` measure through the live draw's own painter, pose wrap included. Its quarter-turn and moved-container tests in `proposedBoxes.test.ts` pass.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] a preview's next owner inherits the previous gesture's baseline (scour): fixed d557e0c096. The baseline is kept per handle, hidden previews included, and moves with each field the handle reads back.",
+       "sha": "d557e0c096"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "- [D87] alternating wide and tall renders exhaust a raster session's buffer (scour): fixed bc525f7931. Recorded in `docs/unruled.md`.",
+       "sha": "bc525f7931"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "- [D74] a synchronous load failure bypasses diagnostics (scour): fixed 09e4762539",
+       "sha": "09e4762539"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "- [D78] selection and hidden-node cache keys collide (scour): fixed b16c6cac42. `useSceneLayersKey` joined ids the same way and is fixed too. Checked with a throwaway test, deleted, since ids holding line breaks are degenerate input.",
+       "sha": "b16c6cac42"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "- [D75] adopted id tables skip vacant numbers (scour): fixed 9da2d3352b",
+       "sha": "9da2d3352b"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "- [D77] tiled views infer built-in bounds for a custom painter (scour): fixed a6f52d6c1c. One function, `tilePaintBounds`, now decides this in all three places; recorded in `docs/unruled.md`.",
+       "sha": "a6f52d6c1c"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "- [D69] a changed custom painter leaves old tiles (scour): fixed a6f52d6c1c. `<SceneCanvas>` makes new tile sources for a changed `drawOne` too.",
+       "sha": "a6f52d6c1c"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "- [D79] the canvas test stub leaves prototype properties behind (scour): fixed dc3f58c42d, with its test in 368baee3b7. No changeset, since it is test-only.",
+       "sha": "dc3f58c42d"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] a view nested three deep ignores its immediate parent's rect (scour): fixed 2ddac95334",
+       "sha": "2ddac95334"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] view input ignores `layerVisibility` and `layerOrder` (scour): fixed 4ebde6cdca. Covers the resolver and `viewAt`; hidden, reordered, nested, `paint: false`, and hidden-mid-drag views are tested.",
+       "sha": "4ebde6cdca"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1227-core.canvas.viewHooks-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 115,
+      "testFiles": {
+       "failed": 0,
+       "passed": 514,
+       "total": 514
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 3.1075796,
+     "minutes": 8.59745
+    }
+   ]
+  }
+ ],
+ "commit": "b10cb93d71fbb6f20257bdec0a8c7a76930b00b5",
+ "on": "main",
+ "started": "2026-12-23T22:10:42.863Z",
+ "ready": "scour1227-core.canvas.viewHooks-b2-v",
+ "finished": "2026-12-23T22:51:57.936Z",
+ "landing": "main merged 7e37ee810a by hand",
+ "landedAt": "2026-12-23T22:51:56.000Z"
+}
