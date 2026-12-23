@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ActionDisabledReason, createScene, type ImmediateInvoker, type RectPose } from '@weasel-js/core';
 import { installAvoidRouting } from './avoid/install';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from './edge';
@@ -62,6 +62,16 @@ describe('the router commands', () => {
     expect(createSetRouterAction('straight', opts).enabled!({} as never)).toBe(true);
     run('orthogonal');
     expect(scene.historyEntries()).toHaveLength(0);
+  });
+
+  it('honor participant locks even with a custom commit', () => {
+    const { scene, opts } = load('orthogonal');
+    const commit = vi.fn();
+    const participants = () => Array.from(opts.participants(), (p) => ({ ...p, locked: p.node.id === 'ab' }));
+    const action = createSetRouterAction('straight', { ...opts, participants, commit });
+    expect(action.enabled!({ scene } as never)).toBe(ActionDisabledReason.Locked);
+    (action.invoker as ImmediateInvoker).run({ scene } as never, undefined);
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it('are disabled, and change nothing, where they would change a locked connector', () => {
