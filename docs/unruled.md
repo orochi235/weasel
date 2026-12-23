@@ -7061,3 +7061,6 @@ Calls the lanes made without a ruling:
 
 - 2026-12-23 (the fixer's call): `SelectionPanel` asks its renderers for an alias by the alias's own key before its
   target's path, as `PrefsForm` and `PrefsBar` do, where it had asked by the target's path alone.
+- 2026-12-23 (the fixer's call): in a map's editor, a stored row whose key is retyped to one that cannot be stored
+  stands for its old entry while the owner refuses the write, so that entry gets no second row. A write the owner takes
+  late, after drawing once with the old record, brings back the rows as they were typed.

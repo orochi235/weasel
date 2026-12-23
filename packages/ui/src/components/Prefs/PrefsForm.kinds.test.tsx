@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { PrefsForm, type LeafContext } from './PrefsForm';
@@ -197,7 +198,11 @@ describe('PrefsForm map leaf', () => {
 
   it('renames a key in place and removes an entry', () => {
     const onChange = vi.fn();
-    renderWithIcons(<PrefsForm schema={schema} values={{}} onChange={onChange} />);
+    function Owner() {
+      const [values, setValues] = useState<Record<string, unknown>>({});
+      return <PrefsForm schema={schema} values={values} onChange={(path, value) => { onChange(path, value); setValues({ [path]: value }); }} />;
+    }
+    renderWithIcons(<Owner />);
     fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'port' } });
     expect(onChange).toHaveBeenLastCalledWith('on', { port: false, right: false });
     fireEvent.click(screen.getByRole('button', { name: 'Remove Flag 2' }));
