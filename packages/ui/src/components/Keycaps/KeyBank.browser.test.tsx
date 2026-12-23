@@ -129,3 +129,8 @@ test('an icon legend follows a font size given in ems', () => {
   );
   expect(parseFloat(getComputedStyle(container.querySelector('svg')!).width)).toBeCloseTo(25, 1);
 });
+
+test('a key whose padding uses up its width shrinks its bank to the floor', () => {
+  const { container } = render(<KeyBank><KeyCap label="Home" style={{ width: 14, padding: '0 8px' }} /></KeyBank>);
+  expect(scaleOf(container)).toBe(0.6);
+});

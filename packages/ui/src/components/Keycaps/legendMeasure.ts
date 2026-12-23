@@ -39,23 +39,23 @@ interface Room {
 }
 
 /** Everything a fit reads from the page, read in one go so a pass over many
- *  keys lays the page out once. Null for a key with no room, which a bank leaves out of its shared scale. */
+ *  keys lays the page out once. Null for a key with no box, as a hidden one, which a bank leaves out of its shared
+ *  scale. A drawn key whose padding uses up its box has a room of 0. */
 export function readRoom(kbd: HTMLElement): Room | null {
   const cs = getComputedStyle(kbd);
   const applied = cssPx(cs.getPropertyValue('--key-legend-scale')) || 1;
   const size = cssPx(cs.fontSize) / applied;
   // Client sizes already leave out the borders, the thicker bottom one included.
-  const width = kbd.clientWidth - cssPx(cs.paddingLeft) - cssPx(cs.paddingRight);
-  const height = kbd.clientHeight - cssPx(cs.paddingTop) - cssPx(cs.paddingBottom);
-  if (!size || width <= 0 || height <= 0) return null;
+  const { clientWidth, clientHeight } = kbd;
+  if (!size || (!clientWidth && !clientHeight)) return null;
   return {
     font: `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`,
     tracking: cssPx(cs.letterSpacing),
     size,
     lineHeight: cssPx(cs.getPropertyValue('--key-wrap-line-height')) || 1,
     iconScale: cssPx(cs.getPropertyValue('--key-legend-icon-scale')) || 1,
-    width,
-    height,
+    width: Math.max(0, clientWidth - cssPx(cs.paddingLeft) - cssPx(cs.paddingRight)),
+    height: Math.max(0, clientHeight - cssPx(cs.paddingTop) - cssPx(cs.paddingBottom)),
   };
 }
 
@@ -74,13 +74,19 @@ export function fitForm(
 ): LegendFit {
   if (getOwn(LEGEND_ICONS, label)) {
     const side = room.size * room.iconScale;
-    return { label, lines: 1, scale: Math.min(room.width / side, room.height / side) };
+    return { label, lines: 1, width: side, scale: Math.min(room.width / side, room.height / side) };
   }
   const lines = label.split('\n');
   const tracking = room.tracking ?? 0;
-  const across = minOf(lines, (line) => Math.max(0, room.width - tracking * [...line].length) / measure(line));
+  let width = 0;
+  const across = minOf(lines, (line) => {
+    const drawn = measure(line);
+    const spacing = tracking * [...line].length;
+    width = Math.max(width, drawn + spacing);
+    return drawn ? Math.max(0, room.width - spacing) / drawn : Infinity;
+  });
   const tall = lines.length * room.size * (lines.length > 1 ? room.lineHeight : 1);
-  return { label, lines: lines.length, scale: Math.min(across, room.height / tall) };
+  return { label, lines: lines.length, width, scale: Math.min(across, room.height / tall) };
 }
 
 /** Fits a key's legend to its box: the spelling it prints, and the largest scale that spelling fits at. Null where

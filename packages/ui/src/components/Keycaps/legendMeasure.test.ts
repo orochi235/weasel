@@ -46,3 +46,13 @@ it('keeps letter spacing at its own size as the type shrinks, so the fitted lege
   expect(fit.scale).toBeCloseTo(0.8);
   expect(fit.scale * 20 + 2 * 2).toBeLessThanOrEqual(20 + 1e-9);
 });
+
+it('reads a key whose padding uses up its box as one with no room, not as unmeasurable', () => {
+  const kbd = document.createElement('kbd');
+  kbd.style.fontSize = '10px';
+  kbd.style.padding = '0 8px';
+  Object.defineProperties(kbd, { clientWidth: { value: 14 }, clientHeight: { value: 19 } });
+  document.body.append(kbd);
+  expect(readRoom(kbd)?.width).toBe(0);
+  kbd.remove();
+});
