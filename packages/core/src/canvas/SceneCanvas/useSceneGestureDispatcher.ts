@@ -3,6 +3,7 @@ import { createLongPressStore, type ActionsRegistry, type Dispatcher, type Trace
 import {
   useActionsRegistry, useDepRegistry, useGestureDispatcher, type DepRegistry, type HeldPointerFeed,
 } from '@weasel-js/routing/react';
+import { routedEntries } from '@weasel-js/routing/internal';
 import type { Affordance } from 'affordances/types';
 import type { SelectionChrome } from '../selectionChrome';
 import { EMPTY_CHROME_STATE } from 'core/selection/chromeState';
@@ -228,15 +229,8 @@ export function useSceneGestureDispatcher(inputs: SceneGestureDispatcherInputs):
   const depRegistry = useDepRegistry();
   const viewRegistry = useOptionalViewRegistry();
   const entriesById = useMemo<ReadonlyMap<string, Contribution>>(() => {
-    const m = new Map<string, Contribution>();
-    for (const [id, tool] of Object.entries(tools.registry)) {
-      m.set(id, tool);
-    }
-    for (const entry of contributions) m.set(entry.id, entry);
-    // Ambient entries too — their bindings assemble at ambient scope, and the
-    // dispatcher resolves them through this same map.
-    for (const entry of tools.ambient) m.set(entry.id, entry);
-    return m;
+    const routed = routedEntries<Contribution>({ tools: tools.registry, contributions, ambient: tools.ambient });
+    return new Map([...routed].map(([id, { entry }]) => [id, entry]));
   }, [tools.registry, tools.ambient, contributions]);
 
   const kindOfNodeRef = useLatest(kindOfNode);

@@ -5,6 +5,7 @@ import {
   type Action, type ActionSource, type Contribution, type DepRegistry, type GestureBinding, type ResolvedBindingOverrides,
   type ToolShortcuts,
 } from '@weasel-js/routing';
+import { routedEntries } from '@weasel-js/routing/internal';
 import { formatShortcut, keyLegendFromKey } from '@weasel-js/gestures';
 import { getOwn } from '@weasel-js/registry';
 import type {
@@ -118,18 +119,17 @@ function heldKeysOf(actions: readonly Action[], entries: readonly Entry[], overr
   }));
 }
 
+const SLOT_ORDER = ['tool', 'ambient', 'contribution'] as const satisfies readonly DevtoolsToolEntry['slot'][];
+
 export function describeRegistry(inputs: RegistryInputs): DevtoolsRegistry {
   const actions = inputs.actions?.list() ?? [];
-  const listed = new Map<string, { entry: Entry; slot: DevtoolsToolEntry['slot'] }>();
-  const list = (entries: readonly Entry[], slot: DevtoolsToolEntry['slot']): void => {
-    for (const entry of entries) if (!listed.has(entry.id)) listed.set(entry.id, { entry, slot });
-  };
-  list(Object.values(inputs.tools.registry), 'tool');
-  list(inputs.tools.ambient, 'ambient');
-  list(inputs.contributions, 'contribution');
-  const heldKeys = heldKeysOf(actions, [...listed.values()].map(({ entry }) => entry), inputs.overrides);
+  const routed = [...routedEntries<Entry>({
+    tools: inputs.tools.registry, contributions: inputs.contributions, ambient: inputs.tools.ambient,
+  }).values()];
+  const listed = SLOT_ORDER.flatMap((slot) => routed.filter((r) => r.slot === slot));
+  const heldKeys = heldKeysOf(actions, listed.map(({ entry }) => entry), inputs.overrides);
   return {
-    tools: [...listed.values()].map(({ entry, slot }) =>
+    tools: listed.map(({ entry, slot }) =>
       toolOf(entry, slot, inputs.overrides, inputs.tools.shortcuts, heldKeys.get(entry.id) ?? null)),
     actions: actions.map((a) => actionOf(a, inputs.deps)),
     deps: (inputs.deps?.list?.() ?? []).map((d) => ({ ...d })),

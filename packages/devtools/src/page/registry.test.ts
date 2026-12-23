@@ -100,6 +100,28 @@ describe('describeRegistry', () => {
     expect(out.tools).toHaveLength(1);
   });
 
+  it('describes the entry an id routes to when several slots share it, and its slot', () => {
+    const drag = (label: string, actionId: string, eligibility: object) => ({
+      id: 'shared', eligibility, presentation: { label }, bindings: [{ spec: { kind: 'drag' }, actionId }],
+    }) as unknown as Contribution<unknown>;
+    const tool = drag('Tool', 'a', { focus: true });
+    const ambient = drag('Ambient', 'b', { always: true });
+    const contribution = drag('Preset', 'c', { claimed: true });
+    const sharedOf = (registry: Record<string, Contribution<unknown>>, always: Contribution<unknown>[], presets: Contribution<unknown>[]) => {
+      const { tools } = describeRegistry({
+        tools: { registry: { ...registry, rect }, ambient: always, shortcuts: {} }, contributions: presets, actions: null, deps: null, routingKinds: [],
+      });
+      expect(tools).toHaveLength(2);
+      const { slot, label, eligibility, bindings } = tools.find((t) => t.id === 'shared')!;
+      return { slot, label, eligibility, actionIds: bindings.map((b) => b.actionId) };
+    };
+    const asAmbient = { slot: 'ambient', label: 'Ambient', eligibility: { always: true }, actionIds: ['b'] };
+    expect(sharedOf({ shared: tool }, [ambient], [])).toEqual(asAmbient);
+    expect(sharedOf({}, [ambient], [contribution])).toEqual(asAmbient);
+    expect(sharedOf({ shared: tool }, [], [contribution]))
+      .toEqual({ slot: 'contribution', label: 'Preset', eligibility: { claimed: true }, actionIds: ['c'] });
+  });
+
   it('lists tool bindings under their overrides', () => {
     const { tools } = describeRegistry({
       tools: { registry: { rect }, ambient: [wheel], shortcuts: { rect: [{ key: 'R', mod: false, alt: false, shift: false }] } },
