@@ -8,6 +8,7 @@ import { useAppearance } from '../appearance';
 import { AccessLabel } from './AccessLabel';
 import { MenuNumberValue, MenuTextValue } from './MenuValue';
 import { MenuColorValue, editsColor } from './MenuColorValue';
+import { viewOf } from './menuDom';
 import s from './Menu.module.css';
 
 const leftToBrowser = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey;
@@ -38,8 +39,7 @@ export function MenuRow(props: {
   onHover(e: PointerEvent): void; onPress(): void;
   /** A click the browser follows itself, such as a new-tab one: only the menu closes. */
   onLeave(): void;
-  /** A primary-button release over the row; `modified` for a link released with Meta, Ctrl or Shift held. */
-  onRelease(modified: boolean, pointerId: number): void;
+  releasePointer: { readonly current: number | null };
   /** A color row's picker is open. */
   picking: boolean;
   onPicked(): void;
@@ -76,7 +76,16 @@ export function MenuRow(props: {
     'aria-expanded': e.kind === 'submenu' ? expanded : picks ? props.picking : undefined,
     'aria-controls': e.kind === 'submenu' && expanded ? props.controls : undefined,
     onPointerMove: (ev: PointerEvent) => { if (onRow(ev)) props.onHover(ev); },
-    onPointerUp: (ev: PointerEvent) => { if (ev.button === 0 && !e.disabled && onRow(ev)) props.onRelease(link && leftToBrowser(ev), ev.pointerId ?? 0); },
+    onPointerUp: (ev: PointerEvent) => {
+      if (ev.button !== 0 || e.disabled || !onRow(ev) || props.releasePointer.current !== (ev.pointerId ?? 0)) return;
+      if (link && leftToBrowser(ev)) {
+        const view = viewOf(ev.currentTarget) as Window & typeof globalThis;
+        ev.currentTarget.dispatchEvent(new view.MouseEvent('click', {
+          bubbles: true, cancelable: true, composed: true, view,
+          button: ev.button, ctrlKey: ev.ctrlKey, shiftKey: ev.shiftKey, altKey: ev.altKey, metaKey: ev.metaKey,
+        }));
+      } else props.onPress();
+    },
     onClick,
   };
   const content = (

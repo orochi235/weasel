@@ -70,8 +70,8 @@ const MENUS: MenuDef[] = [
 ];
 
 function EditButton() {
-  const onContextMenu = useContextMenu('edit');
-  return <button onContextMenu={onContextMenu}>Edit</button>;
+  const { ref, onContextMenu } = useContextMenu('edit');
+  return <button ref={ref} onContextMenu={onContextMenu}>Edit</button>;
 }
 
 function Chrome() {

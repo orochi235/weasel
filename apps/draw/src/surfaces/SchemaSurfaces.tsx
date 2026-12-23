@@ -49,9 +49,9 @@ export function SchemaPanel({ asset, chrome, order }: { asset: SurfaceAsset; chr
 /** A schema asset drawn as a labeled bar in the command strip; its context menu offers the other surfaces. */
 export function SchemaBar({ asset, order, onReorder }: { asset: SurfaceAsset; order?: PrefOrder; onReorder?: (order: PrefOrder) => void }) {
   const { values, onChange } = useAssetBinding(asset);
-  const openSwitch = useContextMenu(switchMenuId(asset.id));
+  const { ref, onContextMenu } = useContextMenu(switchMenuId(asset.id));
   return (
-    <div className={s.slot} onContextMenu={openSwitch}>
+    <div className={s.slot} ref={ref} onContextMenu={onContextMenu}>
       <PrefsBar
         schema={asset.schema} label={asset.label} values={values} onChange={onChange} renderers={asset.renderers?.bar}
         framed="segmented" overflow="menu"
@@ -65,7 +65,7 @@ export function SchemaBar({ asset, order, onReorder }: { asset: SurfaceAsset; or
  *  from the button's context menu. */
 export function SchemaMenu({ asset, order }: { asset: SurfaceAsset; order?: PrefOrder }) {
   const { values, onChange } = useAssetBinding(asset);
-  const openSwitch = useContextMenu(switchMenuId(asset.id));
+  const { ref, onContextMenu } = useContextMenu(switchMenuId(asset.id));
   const schema = useMemo(
     (): PrefGroup => {
       const ordered = orderPrefGroup(asset.schema, order);
@@ -74,7 +74,7 @@ export function SchemaMenu({ asset, order }: { asset: SurfaceAsset; order?: Pref
     [asset, order],
   );
   return (
-    <div className={s.slot} onContextMenu={openSwitch}>
+    <div className={s.slot} ref={ref} onContextMenu={onContextMenu}>
       <BarMenu label={asset.label} icon={resolveIcon(asset.schema.icon)} schema={schema} values={(path) => (values ? getOwn(values, path) : undefined)} {...(onChange ? { onChange } : {})} />
     </div>
   );

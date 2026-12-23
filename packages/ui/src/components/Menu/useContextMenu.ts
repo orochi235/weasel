@@ -1,25 +1,29 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, type RefCallback } from 'react';
 import { createHolds } from '@weasel-js/registry';
 import type { MouseEvent } from 'react';
+import { viewOf } from './menuDom';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useMenuHost } from '@weasel-js/routing/react';
 
-/** An `onContextMenu` handler that opens menu `menu` at the pointer, with `params` passed to
+/** Attach `ref` to the trigger or an ancestor in its window. The `onContextMenu` handler opens `menu` at the pointer, with `params` passed to
  *  every item; one raised by Shift+F10 or the ContextMenu key opens with its first row highlighted. A gesture an element
  *  inside already handled, its default prevented, opens nothing. Selecting what was clicked stays the caller's job. The handler changes identity
  *  with `params`, so memoize an object built inline. */
 export function useContextMenu(
   menu: string,
   opts: { params?: Record<string, unknown> } = {},
-): (e: MouseEvent) => void {
+): { ref: RefCallback<Element>; onContextMenu: (e: MouseEvent) => void } {
   const host = useMenuHost();
   const { params } = opts;
-  useEffect(watchMenuKeys, []);
-  return useCallback((e: MouseEvent) => {
+  const ref = useCallback<RefCallback<Element>>((el) => {
+    return el ? watchMenuKeys(viewOf(el)) : undefined;
+  }, []);
+  const onContextMenu = useCallback((e: MouseEvent) => {
     if (!host || e.defaultPrevented) return;
     const source = fromKeyboard(e.nativeEvent) ? 'keyboard' : 'pointer';
     if (host.open({ menu, client: { x: e.clientX, y: e.clientY }, params, source, dir: inlineDirection(e.currentTarget) })) e.preventDefault();
   }, [host, menu, params]);
+  return { ref, onContextMenu };
 }
 
 const watched = createHolds<Window>(startMenuKeyWatch);

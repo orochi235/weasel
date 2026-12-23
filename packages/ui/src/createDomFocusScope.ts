@@ -78,6 +78,21 @@ function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev
 const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 const inTabOrder = tabBefore(placeOf, follows);
 
+/** Focus the next tab stop in the element's root, or the closest preceding one. */
+export function focusBeside(el: HTMLElement): void {
+  const root = rootOf(el);
+  const menuPanel = '[role="menu"][data-weasel-overlay]';
+  const parentMenu = el.closest(menuPanel);
+  const candidates = [...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter((candidate) =>
+    candidate !== el && candidate.closest(menuPanel) === parentMenu && isTabbable(candidate));
+  const after = candidates.filter((candidate) => follows(el, candidate));
+  const before = candidates.filter((candidate) => follows(candidate, el)).reverse();
+  for (const candidate of [...after, ...before]) {
+    candidate.focus();
+    if (root.activeElement === candidate) return;
+  }
+}
+
 /**
  * Keyboard focus inside `root` as a headless `FocusScope`, the contract a HUD's widget focus answers too. Its
  * targets are the HTML elements under `root`, so an SVG element with a `tabindex` is not one; Tab order is the browser's — a positive `tabindex` first, ascending, then

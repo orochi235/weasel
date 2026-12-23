@@ -159,3 +159,18 @@ it.each([undefined, 'Text formatting'])('names a menu portaled across its trigge
     host.remove();
   }
 });
+
+it('closes an open menu when its static entries become empty', () => {
+  const entries: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'A', run: () => {} }];
+  function Button({ items }: { items: readonly MenuEntry[] }) {
+    const t = useMenuTrigger(undefined, false, items);
+    return <><button ref={t.button} onClick={() => t.show(items, 'keyboard')}>Format</button>{t.anchor}{t.portal}</>;
+  }
+  const view = render(<Button items={entries} />);
+  const button = screen.getByRole('button');
+  fireEvent.click(button);
+  expect(screen.getByRole('menu')).toHaveFocus();
+  view.rerender(<Button items={[]} />);
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(button).toHaveFocus();
+});

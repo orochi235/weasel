@@ -32,7 +32,7 @@ export function CommandSlot({ id, ...look }: CommandBarLook & { id: string }) {
 }
 
 function CommandBarSurface({ asset, order, look }: { asset: SurfaceAsset; order: PrefOrder | undefined; look: CommandBarLook }) {
-  const openSwitch = useContextMenu(switchMenuId(asset.id));
+  const { ref, onContextMenu } = useContextMenu(switchMenuId(asset.id));
   const { values, onChange } = useAssetBinding(asset);
   const bar = (
     <PrefsBar
@@ -43,7 +43,7 @@ function CommandBarSurface({ asset, order, look }: { asset: SurfaceAsset; order:
     />
   );
   return (
-    <div className={s.contents} onContextMenu={openSwitch}>
+    <div className={s.contents} ref={ref} onContextMenu={onContextMenu}>
       {look.group ? <BarGroup className="wd-commandbar-group">{bar}</BarGroup> : bar}
     </div>
   );

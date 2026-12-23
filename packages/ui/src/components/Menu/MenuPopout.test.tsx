@@ -39,3 +39,20 @@ it('dismisses a menu drawn in a popout on a press outside it in the popout, and 
   fireEvent(view, new (view as unknown as typeof globalThis).Event('resize'));
   expect(close).toHaveBeenCalled();
 });
+
+it.each([false, true])('places an anchored menu across an offset iframe boundary (reverse: %s)', (reverse) => {
+  const { container, doc, view } = popoutContainer();
+  const frame = view.frameElement!;
+  vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 50, 300, 200));
+  Object.defineProperties(frame, { clientLeft: { value: 2 }, clientTop: { value: 3 } });
+  const triggerDoc = reverse ? doc : document;
+  const trigger = triggerDoc.createElement('button');
+  triggerDoc.body.append(trigger);
+  vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 130, 20, 10));
+
+  const target = reverse ? document.body : container;
+  render(<OpenPanels open={{ seq: 1, entries, client: { x: 0, y: 0 }, source: 'pointer', trigger }} close={() => {}} />, { container: target });
+  const panel = target.querySelector<HTMLElement>('[role="menu"]')!;
+  expect(panel.style.left).toBe(reverse ? '142px' : '58px');
+  expect(panel.style.top).toBe(reverse ? '193px' : '87px');
+});

@@ -154,7 +154,10 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   const edits = createEmitter();
   const rev = createRevision(() => { opts.onChange(); edits.emit(); });
   const pick = (entries: readonly MenuEntry[]) => withColorPickers(
-    withLinks(entries, (href) => window.location.assign(href)), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
+    withLinks(entries, (href) => {
+      const url = URL.parse(href, window.document.baseURI);
+      if (url) window.location.assign(url.href);
+    }), opts.palette ?? DEFAULT_MENU_PALETTE, () => c,
   );
   let pickers = pick(opts.open.entries);
   const c = createMenuController({

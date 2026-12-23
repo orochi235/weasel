@@ -278,21 +278,16 @@ describe('menu rows that are links', () => {
     expect(ran).toEqual([]);
   });
 
-  it('a release with Meta, Ctrl or Shift held opens the link in a new tab with no opener and closes', () => {
+  it.each(['metaKey', 'ctrlKey', 'shiftKey'] as const)('passes %s from an armed release to the link click', (modifier) => {
     ran.length = 0;
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    try {
-      for (const mod of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }]) {
-        const close = panels([item('docs', { href: '/docs' })], { releasePointer: 0 });
-        fireEvent.pointerUp(screen.getByRole('menuitem', { name: 'docs' }), mod);
-        expect(open).toHaveBeenLastCalledWith(new URL('/docs', document.baseURI).href, '_blank', 'noopener');
-        expect(close).toHaveBeenCalledTimes(1);
-        cleanup();
-      }
-      expect(ran).toEqual([]);
-    } finally {
-      open.mockRestore();
-    }
+    const close = panels([item('docs', { href: '/docs' })], { releasePointer: 0 });
+    const row = screen.getByRole('menuitem', { name: 'docs' });
+    const clicked = vi.fn((ev: MouseEvent) => { ev.preventDefault(); });
+    row.addEventListener('click', clicked);
+    fireEvent.pointerUp(row, { [modifier]: true });
+    expect(clicked).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ [modifier]: true }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(ran).toEqual([]);
   });
 
   it('marks the current row', () => {
