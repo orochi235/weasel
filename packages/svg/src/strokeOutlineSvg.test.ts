@@ -204,7 +204,7 @@ describe('a trimmed variable-width stroke', () => {
 });
 
 describe('a trimmed variable-width stroke with a marker, over two subpaths', () => {
-  it('trims each subpath by its share of the whole path\'s window', () => {
+  it('stays one stroke, trimmed by the whole path\'s window', () => {
     const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).moveTo(0, 50).lineTo(100, 50).build();
     const stroke: SvgStroke = {
       paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 6, 2, 6],
@@ -219,9 +219,6 @@ describe('a trimmed variable-width stroke with a marker, over two subpaths', () 
       }
     };
     walk(nodes);
-    expect(paths.map((p) => p.stroke?.trim)).toEqual([
-      { start: 1, end: 0 },
-      { start: { length: 0 }, end: { length: 100 } },
-    ]);
+    expect(paths.map((p) => p.stroke?.trim)).toEqual([{ start: 0.5, end: 1 }]);
   });
 });

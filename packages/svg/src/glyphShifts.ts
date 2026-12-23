@@ -14,6 +14,7 @@ import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextSty
 import { resolveLength } from './lengths';
 import { preservesSpace } from './textWhitespace';
 import { tagOf } from './svgTag';
+import { nested } from './nestingLimit';
 
 const COLLAPSIBLE = /^\s|\s$|\s\s|[\n\t\r]/;
 
@@ -25,10 +26,10 @@ export const collapses = (el: Element, text?: string): boolean =>
 
 /** Whether any text in `el` has white space SVG collapses, each read in the `xml:space` of the element it sits in. */
 function collapsesWithin(el: Element): boolean {
-  return Array.from(el.childNodes).some((child) =>
+  return nested(undefined, () => Array.from(el.childNodes).some((child) =>
     child.nodeType === 1
       ? collapsesWithin(child as Element)
-      : (child.nodeType === 3 || child.nodeType === 4) && COLLAPSIBLE.test(child.textContent ?? '') && !preservesSpace(el));
+      : (child.nodeType === 3 || child.nodeType === 4) && COLLAPSIBLE.test(child.textContent ?? '') && !preservesSpace(el))) ?? false;
 }
 
 /** A glyph positioning list: `x`, `dx`, `y` or `dy`, an `em` in it of `fontSize` where given, else of `el`'s ancestors'. */

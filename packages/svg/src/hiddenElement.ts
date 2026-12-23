@@ -2,6 +2,7 @@ import { deriveStyle, visibilityHides, type StyleContext } from './cascade';
 import { IGNORED_TAGS } from './lowerLeaf';
 import { ownOf } from './own';
 import { tagOf } from './svgTag';
+import { nested } from './nestingLimit';
 
 /** Whichever of these an element is: each reads `display` alike. */
 const DRAWN = 'group' as 'svg' | 'group' | 'use' | 'shape' | 'image' | 'text' | 'tspan' | 'markerPart';
@@ -23,7 +24,7 @@ export function isHiddenElement(el: Element, style: StyleContext): boolean {
   const own = deriveStyle(style, el);
   if (!visibilityHides(own)) return false;
   // A hidden text draws a run, at any depth, that turns itself back on; its other runs paint nothing.
-  return tag !== 'text' || !Array.from(el.children).some((c) => drawsRun(c, own));
+  return tag !== 'text' || !runsUnder(el, own);
 }
 
 /** Elements inside a `<text>` that hold runs. */
@@ -33,5 +34,9 @@ const RUN_TAGS: ReadonlySet<string> = new Set(['tspan', 'textpath', 'a']);
 export function drawsRun(el: Element, style: StyleContext): boolean {
   if (!RUN_TAGS.has(tagOf(el)) || undisplayed(el)) return false;
   const own = deriveStyle(style, el);
-  return !visibilityHides(own) || Array.from(el.children).some((c) => drawsRun(c, own));
+  return !visibilityHides(own) || runsUnder(el, own);
 }
+
+/** Whether a run element in `el`, within the nesting limit, draws a run under `style`. */
+const runsUnder = (el: Element, style: StyleContext): boolean =>
+  nested(undefined, () => Array.from(el.children).some((c) => drawsRun(c, style))) ?? false;

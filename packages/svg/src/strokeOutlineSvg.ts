@@ -12,6 +12,11 @@
  * private namespace, where no viewer draws them a second time. A node with an
  * opacity wraps the two in one group holding it, so they composite as one
  * layer.
+ *
+ * A see-through stroke SVG would draw as more than one element (markers over
+ * several subpaths, or a trim cut into runs) is written as its outline too,
+ * so it blends once where its parts overlap, as the renderer draws it: see
+ * `outlinedStroke.ts`, which decides which strokes are outlined.
  */
 import {
   dashPattern, isSolidPaint, strokeToPath, vertexHalfWidths, type MarkerPaint, type Paint, type Stroke, type VertexWidth,
@@ -50,12 +55,6 @@ export function writesOutline(stroke: SvgStroke | undefined): boolean {
     || stroke?.align === 'inner' || stroke?.align === 'outer'
     // No line, and heads still to draw: only the outline holds them alone.
     || (stroke?.dash !== undefined && dashPattern(stroke.dash) === 'non-finite');
-}
-
-/** Whether any path under `nodes` writes an outline, and so needs the
- *  private namespace declared. */
-export function writesOutlines(nodes: readonly SvgNode[]): boolean {
-  return nodes.some((n) => (n.kind === 'group' ? writesOutlines(n.children) : n.kind === 'path' && writesOutline(n.stroke)));
 }
 
 /** One entry as a token: a width, `left/right` for a pair, `-` for unset. */

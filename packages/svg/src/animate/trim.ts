@@ -11,7 +11,7 @@ import { pathAsSvgDraws } from '../openSubpathFill';
 import { headsEatShaft } from '../seatCut';
 import { withSeatedHeads } from '../seatedHeads';
 import { withDashesResolved } from '../resolvedDashes';
-import { writesOutline } from '../strokeOutlineSvg';
+import { writesOutlineOn } from '../outlinedStroke';
 import { withTrimsDrawn } from '../trimmedStroke';
 import type { SvgPathNode } from '../types';
 
@@ -38,7 +38,7 @@ const UNTRIMMED: TrimEdges = [0, 1];
 /** Whether `serializeSvg` writes `node` as one `<path>`, so `pathLength` and a dash reach the whole of it. */
 export function writesOnePath(node: SvgPathNode): boolean {
   const [drawn] = withTrimsDrawn(withDashesResolved([node]));
-  if (drawn?.kind !== 'path' || writesOutline(drawn.stroke) || headsEatShaft(drawn.path, drawn.stroke)) return false;
+  if (drawn?.kind !== 'path' || writesOutlineOn(drawn.path, drawn.stroke) || headsEatShaft(drawn.path, drawn.stroke)) return false;
   const asDrawn = pathAsSvgDraws(drawn);
   // Seated heads split a filled path into its fill and the cut shaft, and draw a cut shaft's mid markers apart.
   const seated = asDrawn.kind === 'path' ? withSeatedHeads(asDrawn) : asDrawn;

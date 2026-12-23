@@ -7,7 +7,7 @@ import { cutStamp } from './cutStamp';
 import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
-import { metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
+import { idsInMeta, metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
 import type { SerializeOptions } from './serializeOptions';
 import type {
   SvgGroupNode, SvgInherits,
@@ -29,9 +29,10 @@ import { frameGroupXml, isFrameGroup, withFramesWrapped } from './framedWrite';
 import { alignedPathCopyXml, drawsAlignedCopy } from './alignedPathStroke';
 import { withDashesResolved, withoutInherited } from './resolvedDashes';
 import { headsEatShaft } from './seatCut';
+import { writesOutlineOn, writesOutlines } from './outlinedStroke';
 import { type SeatedPathNode, withSeatedHeads } from './seatedHeads';
 import {
-  writesOutline, strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, writesOutlines, privateMidMarker, strokeMarksXml,
+  strokeGroupXml, strokeOutlineXml, outlinedStrokeAttrs, privateMidMarker, strokeMarksXml,
 } from './strokeOutlineSvg';
 import { textXml } from './serializeText';
 import { fontFacesXml, withTextMode } from './textModes';
@@ -51,7 +52,7 @@ import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
  */
 export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): string {
   const scope = idPrefixOf(opts.idPrefix);
-  const registry = new PaintServerRegistry(nodeIdsIn(given).map((id) => scope + id), scope);
+  const registry = new PaintServerRegistry(idsIn(given, scope, idsInMeta(opts.documentMeta)), scope);
   // Once per message: a hundred inner-aligned strokes are one fact.
   const warnings = new Warnings();
   const warn: Warn = (m) => warnings.add(m);
@@ -103,11 +104,13 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   return opts.pretty ? prettyXml(xml) : xml;
 }
 
-/** The id of every node in `nodes`, at any depth. */
-function nodeIdsIn(nodes: readonly SvgNode[], out: string[] = []): string[] {
+/** The id of every node in `nodes`, at any depth, under `scope`, and of every element their metadata holds,
+ *  which is written unscoped. */
+function idsIn(nodes: readonly SvgNode[], scope: string, out: string[]): string[] {
   for (const n of nodes) {
-    if (n.id !== undefined) out.push(n.id);
-    if (n.kind === 'group') nodeIdsIn(n.children, out);
+    if (n.id !== undefined) out.push(scope + n.id);
+    idsInMeta(n.meta, out);
+    if (n.kind === 'group') idsIn(n.children, scope, out);
   }
   return out;
 }
@@ -362,7 +365,7 @@ function pathXml(
   const headFill = (p: SvgPaint): string[] => paintAttrs(p, 'fill', registry);
   const copied = outlined && drawsAlignedCopy(node.stroke);
   if (outlined && !copied && node.stroke && typeof node.stroke.width === 'object') {
-    warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker is written as its outline, whose width scales with the SVG`);
+    warn(`a ${node.stroke.width.px}px stroke with per-vertex widths, a nib, a trim, or a marker, or a see-through one SVG would draw in parts, is written as its outline, whose width scales with the SVG`);
   }
   const evenOdd = node.path.kind === 'polygon' && node.path.fillRule === 'evenodd';
   const copy = () => alignedPathCopyXml(
@@ -376,9 +379,9 @@ function pathXml(
   return opacity ? strokeGroupXml(opacity, xml + after) : xml + after;
 }
 
-/** Whether `node`'s stroke is written as its outline: one SVG cannot draw, or heads that eat the whole line. */
+/** Whether `node`'s stroke is written as its outline: one SVG cannot draw or would draw in parts, or heads that eat the whole line. */
 const drawsOutline = (node: SeatedPathNode): boolean =>
-  writesOutline(node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
+  writesOutlineOn(node.path, node.stroke) || (!node.seat && headsEatShaft(node.path, node.stroke));
 
 /** `transform="rotate(...)"` about the center of `path`, or null. */
 function rotationAttr(rotation: number | undefined, path: Path): string | null {

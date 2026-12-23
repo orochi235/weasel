@@ -178,6 +178,26 @@ describe('a namespaced element\'s content order', () => {
   });
 });
 
+describe('metadata siblings in more than one namespace', () => {
+  const namespaces = { a: 'urn:a', b: 'urn:b' };
+  const items = '<a:item n="1"/><b:item n="2"/><a:item n="3"/>';
+  const written = '<a:item n="1"></a:item><b:item n="2"></b:item><a:item n="3"></a:item>';
+  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:a="urn:a" xmlns:b="urn:b">${body}</svg>`;
+
+  it('keep their order at the root and on a group, with both namespaces declared', () => {
+    const first = parseSvg(svg(`${items}<g>${items}<rect width="1" height="1"/></g>`), { namespaces });
+    const out = serializeSvg(first.nodes, { namespaces, documentMeta: first.documentMeta });
+    expect(out.split(written)).toHaveLength(3);
+  });
+
+  it('write those in the one declared namespace, once each, with the other left undeclared', () => {
+    const first = parseSvg(svg(`${items}<g>${items}<rect width="1" height="1"/></g>`), { namespaces });
+    const out = serializeSvg(first.nodes, { namespaces: { b: 'urn:b' }, documentMeta: first.documentMeta });
+    expect(out.split('<b:item n="2"></b:item>')).toHaveLength(3);
+    expect(out).not.toContain('a:item');
+  });
+});
+
 describe('a namespaced element\'s attributes', () => {
   it('keeps an ordinary attribute whose name starts with xmlns, and leaves the declarations out', () => {
     const namespaces = { m: 'https://example.com/m' };

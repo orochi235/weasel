@@ -39,13 +39,10 @@ import { animatedFromOf, noteTransform, takeShapes, watchShapes, withinGroup, ty
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
-import { NESTING_LIMIT } from './nestingLimit';
+import { nested } from './nestingLimit';
 import { SVG_NS, tagOf } from './svgTag';
 
 export { NESTING_LIMIT } from './nestingLimit';
-
-/** How deep the walk is now. */
-let nesting = 0;
 
 /**
  * Public entry point: parse an SVG document string. Errors during DOM
@@ -143,20 +140,6 @@ function parseChildren(
   if (children.length === 0) return out;
   nested(onWarn, () => readChildren(children, ctm, style, from, gradients, clips, onWarn, uriToPrefix, keepHidden, out));
   return out;
-}
-
-/** `read` one level deeper, or `undefined` when that passes {@link NESTING_LIMIT}. */
-function nested<T>(onWarn: (m: string) => void, read: () => T): T | undefined {
-  if (nesting >= NESTING_LIMIT) {
-    onWarn(`elements nest more than ${NESTING_LIMIT} deep; what is deeper is not drawn`);
-    return undefined;
-  }
-  nesting++;
-  try {
-    return read();
-  } finally {
-    nesting--;
-  }
 }
 
 function readChildren(
