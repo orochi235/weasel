@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { toDtcg } from './engine/emit/dtcg';
 import { fromDtcg } from './fromDtcg';
 import { resolveTheme } from './resolveTheme';
 
@@ -115,7 +116,7 @@ describe('fromDtcg tints', () => {
   });
 
   it('keeps every serializable form', () => {
-    for (const good of [['#fff', { ref: 'accent' }, { ref: 'swatch', index: 2 }, { space: 'srgb', coords: [1, 0, 0] }], { ramp: 'swatch' }, { generate: { count: 4 } }]) {
+    for (const good of [[{ ref: 'tint', index: -1 }, '#fff'], ['#fff', { ref: 'accent' }, { ref: 'swatch', index: 2 }, { space: 'srgb', coords: [1, 0, 0] }], { ramp: 'swatch' }, { generate: { count: 4 } }]) {
       expect(fromDtcg(doc(good)).tints).toEqual(good);
     }
   });
@@ -138,5 +139,66 @@ describe('fromDtcg modes over a base theme', () => {
   it('keeps the base color-scheme of a mode the document declares without the axes extension', () => {
     const theme = fromDtcg({ name: 'acme', modes: { light: surface('#ffffff'), dark: surface('#000000') } });
     expect(theme.axes.mode!.values).toEqual({ light: { scheme: 'light' }, dark: { scheme: 'dark' } });
+  });
+});
+
+describe('fromDtcg modes the document has no group for', () => {
+  const fg = (hex: string) => ({ color: { $type: 'color', fg: { $value: hex } } });
+  const axes = { mode: { default: 'light', values: { dark: { scheme: 'dark' }, light: { scheme: 'light' } } } };
+  const fgAt = (theme: ReturnType<typeof fromDtcg>, selection: Record<string, string>) => resolveTheme(theme, selection)['--wzl-fg'];
+
+  it('takes the document\'s primitive in a mode only the base theme declares', () => {
+    const theme = fromDtcg({ name: 'acme', primitives: fg('#111111'), modes: { light: fg('#222222') } });
+    expect(fgAt(theme, { mode: 'dark' })).toBe('#111111');
+    expect(fgAt(theme, { mode: 'light' })).toBe('#222222');
+  });
+
+  it('takes an override layer\'s primitive there too', () => {
+    const density = { default: 'comfortable', values: { comfortable: {}, compact: {} } };
+    const overrides = { 'density=compact': { primitives: fg('#333333'), modes: { light: fg('#444444') } } };
+    const theme = fromDtcg({ name: 'acme', primitives: fg('#111111'), $extensions: { 'com.weasel.axes': { axes: { density }, varies: { fg: ['density'] }, overrides } } });
+    expect(fgAt(theme, { mode: 'dark', density: 'compact' })).toBe('#333333');
+    expect(fgAt(theme, { mode: 'light', density: 'compact' })).toBe('#444444');
+    expect(fgAt(theme, { mode: 'dark', density: 'comfortable' })).toBe('#111111');
+  });
+
+  it('keeps the modes the axes extension declares, and their schemes and default, with no mode group at all', () => {
+    const theme = fromDtcg({ name: 'flat', extends: null, primitives: fg('#111111'), $extensions: { 'com.weasel.axes': { axes } } });
+    expect(theme.axes).toEqual(axes);
+    expect(fgAt(theme, { mode: 'dark' })).toBe('#111111');
+    const back = fromDtcg({ ...JSON.parse(JSON.stringify(toDtcg(theme))), extends: null });
+    expect(back).toEqual(theme);
+  });
+
+  it('takes a declared mode with no group as the default', () => {
+    const theme = fromDtcg({ name: 'part', extends: null, primitives: fg('#111111'), modes: { dark: fg('#000000') }, $extensions: { 'com.weasel.axes': { axes } } });
+    expect(fgAt(theme, {})).toBe('#111111');
+    expect(fgAt(theme, { mode: 'dark' })).toBe('#000000');
+  });
+});
+
+describe('fromDtcg aliases naming a group', () => {
+  const gap = { dimension: { $type: 'dimension', gap: { $value: '4px' } } };
+  const edge = (alias: string) => ({ color: { $type: 'color', edge: { $value: alias } } });
+
+  it('refuses one whose target the document has only in another group', () => {
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: { ...gap, ...edge('{color.gap}') } })).toThrow(
+      'Token "edge" aliases "{color.gap}", but "gap" is in the group "dimension"',
+    );
+    const overrides = { 'density=b': { primitives: edge('{color.gap}') } };
+    const axes = { density: { default: 'a', values: { a: {}, b: {} } } };
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: gap, $extensions: { 'com.weasel.axes': { axes, overrides } } })).toThrow(/"edge" aliases/);
+  });
+
+  it('takes a group the target has in any mode, or in the base theme', () => {
+    const modes = { dark: gap, light: { number: { $type: 'number', gap: { $value: 4 } } } };
+    const pad = (alias: string) => ({ number: { $type: 'number', pad: { $value: alias } } });
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: pad('{number.gap}'), modes })).not.toThrow();
+    const over = { number: { $type: 'number', accent: { $value: 1 } }, ...edge('{color.accent}') };
+    expect(() => fromDtcg({ name: 'x', primitives: over })).not.toThrow();
+  });
+
+  it('takes an alias that names no group', () => {
+    expect(() => fromDtcg({ name: 'x', extends: null, primitives: { ...gap, ...edge('{gap}') } })).not.toThrow();
   });
 });

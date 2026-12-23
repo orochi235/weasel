@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { runs, tally } from '../pbt.fixture';
 import { contrast, hueGap, toLch } from './color/oklch';
 import { lightnessRamp } from './ramps';
-import { scale } from './scales';
+import { scale, type ScaleParams } from './scales';
 
 const RUNS = 300;
 
@@ -46,7 +46,7 @@ describe('scale', () => {
     const n = fc.integer({ min: -100, max: 100 });
     await fc.assert(fc.property(fc.integer({ min: 1, max: 6 }), n, fc.option(n, { nil: undefined }), fc.option(fc.double({ min: 0.5, max: 2, noNaN: true }), { nil: undefined }), fc.boolean(), (count, base, step, ratio, factors) => {
       const steps = STEPS.slice(0, count);
-      const p = { base, step, ratio, factors: factors ? steps.map((_, i) => i) : undefined };
+      const p = { base, step, ratio, factors: factors ? steps.map((_, i) => i) : undefined } as ScaleParams;
       const rules = [step, ratio, p.factors].filter((r) => r !== undefined).length;
       if (rules !== 1) {
         expect(() => scale(steps, p)).toThrow('exactly one');

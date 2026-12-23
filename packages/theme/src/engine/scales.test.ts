@@ -11,8 +11,11 @@ describe('scale', () => {
   });
 
   it('refuses more or fewer than one of step, ratio and factors', () => {
+    // @ts-expect-error two rules
     expect(() => scale(['a'], { base: 1, step: 1, ratio: 2 })).toThrow(/exactly one/);
+    // @ts-expect-error two rules
     expect(() => scale(['a'], { base: 1, step: 1, factors: [1] })).toThrow(/exactly one/);
+    // @ts-expect-error no rule
     expect(() => scale(['a'], { base: 1 })).toThrow(/exactly one/);
   });
 

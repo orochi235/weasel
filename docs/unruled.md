@@ -1597,6 +1597,14 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-11-30 (my call, audit round 97): `flattenTokens` (so `fromDtcg`) throws on a nested group, naming it, and on any
   other non-token entry under a type group. Recursing was the alternative; the flat naming rule would name `color.gray.100`
   just `100`, a custom property nobody means.
+- 2026-12-23 (the fixer's call, scour fix 1195): `fromDtcg` throws on an alias `{group.name}` whose target the document
+  defines only under other groups, naming the token, the alias, and the real group. A group the target has in any mode or
+  override layer, or as its type in the base theme, is accepted, and a target only the base defines is not checked.
+  Ignoring the group, as a flat token name does, was the alternative.
+- 2026-12-23 (the fixer's call, scour fix 1195): `applyTheme` reads the style root when it is called, so an element
+  applied while detached and then mounted into a shadow root is unstyled until it is applied again, as its doc comment
+  now says. The platform gives no signal of the move. Warning on a detached element was the alternative, but applying
+  before mounting into the document works and is common.
 - 2026-11-21 (my call, audit round 64): `generateTokens` refuses a set of themes in which one theme or selection
   lacks a token another holds, naming each gap, because `themes.ts` types every selection as a record of every
   `TokenName`. Typing a selection as a partial record was the alternative; it would make every reader of `THEMES`
@@ -3889,6 +3897,10 @@ Calls the lanes made without a ruling:
   `data-wzl-*` attribute and that attribute's selector both carry unescaped; `defineTheme` and `fromDtcg` throw on
   another, and `derive` reports it. `fromDtcg` refuses `theme`, `variant`, and `__proto__` as `defineTheme` does.
   Escaping the name in the selector was the alternative, but `setAttribute` refuses a space whatever the selector does.
+- 2026-12-23 (the fixer's call, scour fix 1195): two axes whose names differ only by case are refused, a parent's and a
+  child's included, as is `Theme` or `Variant`, because HTML lowercases an attribute's name and each pair would share
+  one: `defineTheme`, `fromDtcg`, and `emitCss` (across every theme it writes) throw, and `derive` reports it. A single
+  axis may hold capitals. Lowercasing the names silently was the alternative.
 - 2026-11-20 (the fixer's call): a token's alpha is a number from 0 to 1. `fromDtcg` and `defineTheme` throw on
   another, `derive` reports one on a `ref` rule, and a hand-built theme's is held to that range wherever it is
   written, so `rgba()` and `color-mix()` agree. Clamping on read instead was the alternative.

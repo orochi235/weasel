@@ -34,7 +34,7 @@ const RESERVED_AXES = ['theme', 'variant'];
 /** Why `name` cannot name an axis, or undefined when it can. */
 export function axisNameProblem(name: string): string | undefined {
   if (name === '__proto__') return '"__proto__" cannot name an axis';
-  if (RESERVED_AXES.includes(name)) return `"${name}" is reserved and cannot name an axis: its data-wzl-${name} attribute is the theme's own`;
+  if (RESERVED_AXES.includes(name.toLowerCase())) return `"${name}" is reserved and cannot name an axis: its data-wzl-${name.toLowerCase()} attribute is the theme's own`;
   if (!/^[A-Za-z0-9_-]+$/.test(name)) return `"${name}" cannot name an axis: its data-wzl-* attribute takes only letters, digits, "-", and "_"`;
   return undefined;
 }
@@ -45,6 +45,17 @@ export function axisValueProblem(value: string, entry: unknown): string | undefi
   if (!isPlainObject(entry)) return `axis value "${value}" must be an object`;
   if (entry.scheme !== undefined && entry.scheme !== 'dark' && entry.scheme !== 'light') {
     return `axis value "${value}" has scheme ${JSON.stringify(entry.scheme)}, which is neither "dark" nor "light"`;
+  }
+  return undefined;
+}
+
+/** Why the axes cannot be stamped together, or undefined: HTML lowercases an attribute's name, so names differing only by case share one. */
+export function axisNamesProblem(axes: AxisDefs): string | undefined {
+  const seen = new Map<string, string>();
+  for (const name of Object.keys(axes)) {
+    const other = seen.get(name.toLowerCase());
+    if (other !== undefined) return `axes "${other}" and "${name}" differ only by case, so both would be the data-wzl-${name.toLowerCase()} attribute`;
+    seen.set(name.toLowerCase(), name);
   }
   return undefined;
 }
