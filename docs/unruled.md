@@ -6886,3 +6886,8 @@ Calls the lanes made without a ruling:
   modes. Any story component that reads `useThemeOptional`, such as `useHud`, now follows the selected theme too
   rather than its built-in fallback.
 
+## Audit scour fix 1175 (2026-12-23): editing's Boolean operations
+
+- 2026-12-23 (the fixer's call, scour fix 1175): under `strokes: 'unfilled'`, an unfilled operand whose stroke inks
+  nothing (no paint, or a ribbon that covers nothing) keeps its path, so an unpainted cutter shape still cuts in the
+  Pathfinder actions. Under `'include'` the same operand gives nothing.

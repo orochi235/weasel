@@ -155,6 +155,8 @@ operands, applier, poseDescriptor?)` answers those reads over the latest values 
 | `'include'` | What it paints: fill and stroke united, or the stroke alone when it has no fill. |
 
 - **A stroke with no paint draws nothing** and counts as no stroke.
+- **An operand that paints nothing**, with no fill and no stroke that covers anything, is no operand under
+  `'include'`. Under `'unfilled'` it keeps its path, since only a stroke that inks something stands in for one.
 - **A stroke that went into the geometry moves into the fill.** The piece wears `{ fill }`, the operand's fill or
   else its stroke's paint, so the stroke is not drawn a second time.
 - **The defaults differ.** The pure functions and `useBooleans` default to `'ignore'`; the Pathfinder actions and
