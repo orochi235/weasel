@@ -26,7 +26,8 @@ export interface KeymapDescription {
   rows: readonly KeymapRow[];
 }
 
-const ESCAPE: KeymapRow = { shortcut: { key: 'Escape', mod: false, alt: false, shift: false }, label: 'Close' };
+/** A fresh row per hint: a caller may relabel the rows it is given. */
+const escapeRow = (): KeymapRow => ({ shortcut: { key: 'Escape', mod: false, alt: false, shift: false }, label: 'Close' });
 
 /** Every kind but a key's, whose word is its key; `undefined` for one nobody performs on purpose. */
 const GESTURE_WORDS: Record<Exclude<GestureSpec['kind'], 'key' | 'keyHeld'>, string | undefined> = {
@@ -113,7 +114,7 @@ export function describeKeymap(
     if (!action) return b.actionId;
     return boundVariant(action, b.opts)?.label ?? action.label;
   };
-  const rows: KeymapRow[] = [ESCAPE];
+  const rows: KeymapRow[] = [escapeRow()];
   for (const b of overriddenBindings(level.bindings, level.id, overrides)) {
     const label = labelOf(b);
     const shortcut = b.spec.kind === 'key' ? keySpecShortcut(b.spec) : undefined;

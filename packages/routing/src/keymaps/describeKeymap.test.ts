@@ -34,6 +34,11 @@ describe('describeKeymap', () => {
     expect(d.rows[3]!.gesture).toBe('Hold Space');
   });
 
+  it('gives each description rows of its own, so relabeling one leaves the next alone', () => {
+    describeKeymap(level, actions).rows[0]!.label = 'Fermer';
+    expect(describeKeymap(level, actions).rows[0]!.label).toBe('Close');
+  });
+
   it('names a pointer gesture\'s modifiers as the platform\'s keyboard does', () => {
     const cmdClick: OpenKeymap = { ...level, bindings: [
       { spec: { kind: 'click', mods: { mod: true } }, actionId: 'pin' },
