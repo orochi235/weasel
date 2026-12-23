@@ -142,3 +142,6 @@ export {
 } from './images/imageCache';
 export { imageReadsDuring } from './images/imageReads';
 export { loadImageBitmap, type ImageLoader } from './images/imageLoader';
+
+/** @internal */
+export { bitmapNameGeneration } from './images/bitmapNames';

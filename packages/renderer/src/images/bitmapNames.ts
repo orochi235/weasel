@@ -13,8 +13,12 @@ let minted = 0;
 let generation = 0;
 
 export function bitmapNameGeneration(): number { return generation; }
+function forgetName(src: string): void {
+  if (held.delete(src)) generation++;
+}
+
 const forget = new FinalizationRegistry<string>((src) => {
-  if (held.get(src)?.deref() === undefined) held.delete(src);
+  if (held.get(src)?.deref() === undefined) forgetName(src);
 });
 
 /** Whether this realm minted `src`. */
@@ -55,7 +59,7 @@ export function namedBitmap(src: string): ImageBitmap | undefined {
 /** Retire `src`, and return the bitmap it named, if it still did. */
 export function retireBitmapName(src: string): ImageBitmap | undefined {
   const bitmap = held.get(src)?.deref();
-  if (held.delete(src)) generation++;
+  forgetName(src);
   if (bitmap !== undefined) {
     srcOfBitmap.delete(bitmap);
     forget.unregister(bitmap);
