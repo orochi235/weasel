@@ -53,7 +53,7 @@ export const Primary = story({
 | `MetaSpec` field | Meaning |
 |---|---|
 | `title` | The sidebar path, `/`-separated. Omitted, it comes from the file's path ([The index](#the-index)). |
-| `id` | What the file's story ids are made from in place of `title`. A string literal, inline or in a top-level `const`. |
+| `id` | What the file's story ids, and its index page's, are made from in place of `title`. A string literal, inline or in a top-level `const`. |
 | `component` | The component the stories show, whose dependencies, history, and API its [index page](#index-pages) lists. Omitted, the import the title's last segment names stands in. |
 | `decorators` | `Decorator[]`, around every story of the file, inside the story's own. |
 | `layout` | `'centered'`, `'padded'` (default, `DEFAULT_LAYOUT`), or `'fullscreen'`. |
@@ -303,8 +303,9 @@ out first), cleared on any client module update. One Chromium starts on the firs
 
 ## Index pages
 
-Every title has an index page, routed at `#/<sanitized title>:index` and opened from the component's row in the
-sidebar. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
+Every title has an index page, opened from the component's row in the sidebar and routed at `#/<id>:index`, the id
+being the one its story ids start with: its meta's `id`, else its title, sanitized. Titles share a page only where
+those ids match. It renders all of the component's stories in one trial: each at its defaults, then once per value of each of
 its boolean and enum controls, one control at a time. Above the stories it lists the components this one uses and
 those that use it, and when its source file was created and last changed, each with the release that shipped it; beside
 them, the component's API.

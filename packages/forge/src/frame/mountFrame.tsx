@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { openChannel } from '../protocol/channel';
 import { FRAME_HELLO, type FromFrame, PORT_HANDOFF, type ToFrame } from '../protocol/messages';
-import { indexId, isIndexId } from '../story/indexPages';
+import { isIndexId, pageIds } from '../story/indexPages';
 import { loadIndexBundle } from '../story/indexBundle';
 import { loadStories, type StoryLoader } from '../story/load';
 import { type FrameSetup, reportImportFault, startFrame } from './FrameController';
@@ -71,10 +71,11 @@ export async function mountFrame(options: MountFrameOptions): Promise<void> {
     return loading;
   };
   /** The entries `id` shows: one story, or every story of the component an index id names. */
-  const entriesOf = (id: string): FrameIndexEntry[] =>
-    isIndexId(id)
-      ? options.index.filter((e) => indexId(e.title) === id)
-      : options.index.filter((e) => e.id === id);
+  const entriesOf = (id: string): FrameIndexEntry[] => {
+    if (!isIndexId(id)) return options.index.filter((e) => e.id === id);
+    const pages = pageIds(options.index);
+    return options.index.filter((e) => pages.get(e.title) === id);
+  };
   const early = location.hash.slice(1) || null;
   // Only starts the fetch; whoever awaits the import later sees its outcome.
   for (const file of new Set(early === null ? [] : entriesOf(early).map((e) => e.file))) {

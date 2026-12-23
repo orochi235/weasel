@@ -65,6 +65,13 @@ describe('IndexPage', () => {
     expect(within(usedBy).getByRole('link').textContent).toBe('draw/CommandBar');
   });
 
+  it('links a component whose meta names an id to the page made from it', () => {
+    const pages = new Map([['ui/Badge', 'badge:index']]);
+    render(<IndexPage env={envOf({ dependencies: DEPS, pages })} render={null} />);
+    const [badge] = within(screen.getByRole('list', { name: 'Uses' })).getAllByRole('link');
+    expect(badge?.getAttribute('href')).toBe('#/badge:index');
+  });
+
   it('links each story’s title to the story, with no separate button', () => {
     const env = envOf();
     render(<IndexPage env={env} render={null} />);

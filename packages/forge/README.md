@@ -268,7 +268,8 @@ server closes.
 
 Every component — every story title — has an index page, opened by clicking
 the component's row in the sidebar (its fold mark only folds it) and routed at
-`#/<title id>:index`. It renders all
+`#/<id>:index`, the id being the one its story ids start with: its meta's `id`,
+else its title, sanitized. It renders all
 of the component's stories in one trial: each at its defaults, then once per
 value of each of its boolean and enum controls, one control at a time.
 

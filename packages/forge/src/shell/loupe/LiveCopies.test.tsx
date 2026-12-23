@@ -240,6 +240,7 @@ describe('LiveCopies', () => {
       library: 'test',
       galleries: [],
       labs: [],
+      pages: new Map(),
       stories: [],
       descriptions: {},
       render: ({ globals, open }) => (

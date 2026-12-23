@@ -138,6 +138,7 @@ function OpenLink({ id, className, children }: { id: string; className: string; 
 }
 
 function DependencyList({ label, titles, empty }: { label: string; titles: readonly string[]; empty: string }) {
+  const { pages } = useEnv();
   const labelId = useId();
   return (
     <div className="fg-index-deps__row">
@@ -153,7 +154,7 @@ function DependencyList({ label, titles, empty }: { label: string; titles: reado
               const cut = title.lastIndexOf('/') + 1;
               return (
                 <li key={title}>
-                  <OpenLink className="fg-index-deps__link" id={indexId(title)}>
+                  <OpenLink className="fg-index-deps__link" id={pages?.get(title) ?? indexId(title)}>
                     <span className="fg-index-deps__prefix">{title.slice(0, cut)}</span>
                     {title.slice(cut)}
                   </OpenLink>

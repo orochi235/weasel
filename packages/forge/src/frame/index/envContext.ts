@@ -20,6 +20,8 @@ export interface IndexEnv {
   labs?: readonly string[];
   /** The component's place in the component graph; absent until the graph arrives, and for a gallery. */
   dependencies?: ComponentNode;
+  /** The index page id of each title in the index. */
+  pages?: ReadonlyMap<string, string>;
   /** The component's props and ref: null where forge found no component, absent where it read none or for a gallery. */
   api?: ApiTable | null;
   globals: StoryGlobals;

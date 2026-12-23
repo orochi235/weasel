@@ -1,6 +1,6 @@
 import { stableStringify } from '@weasel-js/core';
 import type { FrameSetup } from '../frame/FrameController';
-import { indexId, isIndexId } from '../story/indexPages';
+import { indexId, isIndexId, pageIds } from '../story/indexPages';
 import type { StoryLoader } from '../story/load';
 import type { IndexEntry } from '../story/types';
 import type { Loaded } from './documentInstrument';
@@ -89,10 +89,13 @@ export function publishEach(
  * entry whose source changes has to load again, and a load begun before the change must not land.
  */
 export function sourceKeys(index: readonly IndexEntry[]): Map<string, string> {
+  const pages = pageIds(index);
+  // A page links to other components' pages, whose ids are their titles' unless a meta names one.
+  const named = [...pages].filter(([title, id]) => id !== indexId(title));
   const members = new Map<string, IndexEntry[]>();
   for (const entry of index) {
     if (isIndexId(entry.id)) continue;
-    const page = indexId(entry.title);
+    const page = pages.get(entry.title)!;
     const held = members.get(page);
     if (held) held.push(entry);
     else members.set(page, [entry]);
@@ -101,7 +104,7 @@ export function sourceKeys(index: readonly IndexEntry[]): Map<string, string> {
     index.map((entry) => [
       entry.id,
       isIndexId(entry.id)
-        ? stableStringify(members.get(entry.id) ?? [])
+        ? stableStringify([members.get(entry.id) ?? [], named])
         : JSON.stringify([entry.file, entry.title, entry.exportName, entry.metaId ?? null]),
     ]),
   );

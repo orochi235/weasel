@@ -72,6 +72,21 @@ describe('an indexed export the module lacks', () => {
   });
 });
 
+describe('titles alike whose metas name ids of their own', () => {
+  it('load a page each, holding its own stories alone', async () => {
+    const source = {
+      index: [
+        { ...entry('/a.stories.tsx', 'One'), id: 'chip--one', metaId: 'chip' },
+        { ...entry('/b.stories.tsx', 'Two'), id: 'chip-old--two', title: 'UI/Chip', metaId: 'chip-old' },
+      ],
+      importOf: async (file: string) => moduleOf(file === '/a.stories.tsx' ? 'One' : 'Two'),
+    };
+    const old = await loadIndexBundle('chip-old:index', source);
+    expect([old.title, old.stories.map((s) => s.id)]).toEqual(['UI/Chip', ['chip-old--two']]);
+    expect((await loadIndexBundle('chip:index', source)).stories.map((s) => s.id)).toEqual(['chip--one']);
+  });
+});
+
 describe('titles sharing one index page', () => {
   it("load each file's stories under that file's own title", async () => {
     const bundle = await loadIndexBundle(indexId('labkit/Lab'), {

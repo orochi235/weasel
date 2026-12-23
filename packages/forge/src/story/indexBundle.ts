@@ -1,5 +1,5 @@
 import { API_EXPORT, type ApiTable } from './api';
-import { byComponent, indexId, isIndexId } from './indexPages';
+import { byComponent, isIndexId, pageIds } from './indexPages';
 import { type Libraries, TITLE_LIBRARIES } from './library';
 import { indexRenderOf, loadStories, type StoryLoader } from './load';
 import { taggedIds } from './tags';
@@ -22,6 +22,8 @@ export interface IndexBundle {
   render: IndexRender | null;
   /** The component's API, from its primary file: null where forge found no component, absent where it read none. */
   api?: ApiTable | null;
+  /** The index page id of each title in the index, which the page's links to other components go by. */
+  pages: ReadonlyMap<string, string>;
 }
 
 /** What a document has loaded for an entry: one story, or a component's index page. */
@@ -70,7 +72,8 @@ function apiOf(mod: Record<string, unknown> | undefined): ApiTable | null | unde
  */
 export async function loadIndexBundle(id: string, source: IndexBundleSource): Promise<IndexBundle> {
   const { importOf, load = loadStories, parameters, prepare, libraries = TITLE_LIBRARIES } = source;
-  const entries = source.index.filter((e) => !isIndexId(e.id) && indexId(e.title) === id);
+  const pages = pageIds(source.index);
+  const entries = source.index.filter((e) => !isIndexId(e.id) && pages.get(e.title) === id);
   const primary = byComponent(entries)[0];
   if (!primary) throw new Error(`No component with index "${id}"`);
   const { title } = primary;
@@ -97,5 +100,6 @@ export async function loadIndexBundle(id: string, source: IndexBundleSource): Pr
     descriptions: Object.fromEntries(shown.flatMap((e) => (e.description ? [[e.id, e.description]] : []))),
     render: mods.map(indexRenderOf).find((render) => render !== null) ?? null,
     ...(api === undefined ? {} : { api }),
+    pages,
   };
 }

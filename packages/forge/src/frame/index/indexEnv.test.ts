@@ -13,6 +13,7 @@ const bundleOf = (over: Partial<IndexBundle> = {}): IndexBundle => ({
   library: 'ui',
   galleries: [],
   labs: [],
+  pages: new Map(),
   stories: [],
   descriptions: {},
   render: null,

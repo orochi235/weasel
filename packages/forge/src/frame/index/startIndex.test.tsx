@@ -58,6 +58,7 @@ function start(options: { render?: IndexRender; setup?: FrameSetup; loaded?: rea
       description: 'Presses things.',
       galleries: [],
       labs: [],
+      pages: new Map(),
       stories: options.loaded ?? stories,
       descriptions: { 'kit-button--primary': 'The one to press.' },
       render: options.render ?? null,
