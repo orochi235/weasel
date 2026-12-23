@@ -94,6 +94,10 @@ export interface LayoutFn {
  *  from, and eases to the answer the way it eases to `layered`'s. */
 export interface LayoutPlanner {
   plan(graph: Graph, opts?: LayoutOptions): LayoutPlan | Promise<LayoutPlan>;
+  /** Whether `plan` lays a node with a `margin` out as its footprint itself, and so takes the graph as it is: with
+   *  each node's real box, which its routes and ports end on. Default `false`: {@link plannerPlan} hands it each such
+   *  node as its footprint and maps the moves back. */
+  readonly ownsMargins?: boolean;
 }
 
 /** A layout's plan: its own `plan`, or its moves alone. A node with a
@@ -102,8 +106,10 @@ export function planOf(layout: LayoutFn, graph: Graph, opts?: LayoutOptions): La
   return planWithMargins(graph, (g) => (layout.plan !== undefined ? layout.plan(g, opts) : { moves: layout(g, opts) }));
 }
 
-/** `planner`'s plan for `graph`, laid out by footprint the way {@link planOf}'s is. */
+/** `planner`'s plan for `graph`, laid out by footprint the way {@link planOf}'s is, by the planner itself where it
+ *  {@link LayoutPlanner.ownsMargins | owns margins}. */
 export function plannerPlan(planner: LayoutPlanner, graph: Graph, opts?: LayoutOptions): LayoutPlan | Promise<LayoutPlan> {
+  if (planner.ownsMargins === true) return planner.plan(graph, opts);
   return planWithMargins(graph, (g) => planner.plan(g, opts));
 }
 

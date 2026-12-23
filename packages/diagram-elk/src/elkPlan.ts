@@ -146,7 +146,7 @@ export interface ElkPlanner extends LayoutPlanner {
  *  undefined keeps the run's. */
 export function elkPlanner(opts: ElkLayoutOptions = {}): ElkPlanner {
   const set = Object.fromEntries(Object.entries(opts).filter(([, v]) => v !== undefined));
-  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...set }) };
+  return { plan: (graph, layout) => elkPlan(graph, { ...layout, ...set }), ownsMargins: true };
 }
 
 function planFrom(graph: Graph, placed: ElkPlacement, opts: ElkLayoutOptions, real: Graph): ElkPlan {
