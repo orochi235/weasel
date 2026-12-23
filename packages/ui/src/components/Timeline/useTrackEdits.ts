@@ -4,7 +4,7 @@ import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routi
 import { useControlDrags } from '@weasel-js/routing/react';
 import type { Edit, EditCallbacks } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
-import { insertKey, type KeyEdit, type KeySeed, type KeySelection } from './keys';
+import { insertKey, type KeySeed, type KeySelection } from './keys';
 import { keyPart, type KeyPatch } from './keyPart';
 
 /** What a lane answers of a drag it starts. */
@@ -36,11 +36,11 @@ export interface LaneEdits {
 export interface TrackEditHost extends EditCallbacks<Track[]> {
   refuses: boolean;
   seed?: KeySeed;
-  /** Each list, as it goes out. */
-  send(next: readonly Track[]): void;
-  /** A drag's preview with where it left its key, or `null` once it is over. */
-  preview(r: KeyEdit | null): void;
+  /** Each list, as it goes out, with where it leaves the key an edit selects. */
+  send(next: readonly Track[], sel?: KeySelection | null): void;
+  /** An edit that selects a key is over, committed; or, for `endEdit`, any other is, or one was canceled. */
   selectKey(sel: KeySelection | null, after: readonly Track[]): void;
+  endEdit(phase: 'committed' | 'canceled'): void;
 }
 
 /** Whether what calls it is mounted with `on` set, read live, for {@link LaneDrag.live}. */
@@ -53,7 +53,7 @@ export function useDrawn(on: boolean) {
   return drawn;
 }
 
-/** What the edit in flight is of, beside its part. */
+/** What the edit in flight is of, beside its part. Empty between edits: it holds the tracks as they were at the press. */
 interface Opened extends Partial<LaneDrag> {
   /** The key to select once it commits. Unset, the selection stays. */
   selects?: () => KeySelection | null;
@@ -65,32 +65,39 @@ interface Opened extends Partial<LaneDrag> {
  */
 export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: readonly Track[], host: TrackEditHost) {
   const opened = useRef<Opened>({});
-  const { onInput, onChange, onCancel, send, preview, selectKey } = host;
+  const { onInput, onChange, onCancel, send, selectKey, endEdit } = host;
   const { edits } = useControlEdits<readonly Track[]>(tracks, {
     onInput: onInput && ((list) => {
       const next = list as Track[];
-      const { selects } = opened.current;
-      send(next);
-      preview(selects ? { tracks: next, selection: selects() } : null);
-      onInput(next);
+      const of = opened.current;
+      send(next, of.selects?.());
+      try {
+        onInput(next);
+      } finally {
+        // An owner that renders at once, on the last input of an edit already closed, has had it cleared below.
+        opened.current = of;
+      }
     }),
     onChange: (list) => {
       const next = list as Track[];
       const { selects, landed } = opened.current;
+      opened.current = {};
       landed?.();
-      send(next);
+      send(next, selects?.());
       onChange?.(next);
       if (selects) selectKey(selects(), next);
-      else preview(null);
+      else endEdit('committed');
     },
     onCancel: () => {
-      preview(null);
+      opened.current = {};
+      endEdit('canceled');
       onCancel?.();
     },
   }, { refuses: host.refuses });
   // Ahead of the drags' own effect, which takes the rest of the drag with an edit that has ended.
   useLayoutEffect(() => {
-    if (edits.active && opened.current.live?.() === false) edits.end();
+    if (!edits.active) opened.current = {};
+    else if (opened.current.live?.() === false) edits.end();
   });
   const [{ lanes, drags }] = useState(() => {
     const lanes = new WeakMap<Element, KeyPress | null>();
@@ -133,6 +140,7 @@ export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: reado
       edits.step(patch, part);
     },
     insert: (atMs) => {
+      if (edits.active || host.refuses) return;
       const r = insertKey(tracks, trackPath, atMs, host.seed);
       if (r.selection) apply(r.tracks, r.selection);
     },

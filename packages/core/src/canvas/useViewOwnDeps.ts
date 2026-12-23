@@ -11,12 +11,13 @@ import type { IngestionDep, ViewApi } from 'interactions/actions/depSchema';
 import { snapDepIn, type SnapDep } from 'interactions/actions/snapDep';
 import { viewportWorldRect, worldPerPxOf } from 'core/viewport/viewportWorldRect';
 import type { ViewRect } from './canvasViewProps';
+import type { ViewRegistration } from './viewRegistry';
 
 export function useViewOwnDeps(
   camera: () => View,
   setViewFromInput: ViewApi['set'],
   rectNow: () => ViewRect,
-  layerIsPainted: (layerId: string) => boolean,
+  { layerIsPainted, layerRanks }: Pick<ViewRegistration, 'layerIsPainted' | 'layerRanks'>,
   depRegistryRef: { readonly current: DepRegistry | null },
 ): { viewApi: ViewApi; ingestionApi: IngestionDep } {
   const channel = useMemo(() => ({ get: camera, set: setViewFromInput }), [camera, setViewFromInput]);
@@ -25,7 +26,7 @@ export function useViewOwnDeps(
   // behind: that is the root camera's home, and a consumer's may move the root itself.
   const contentBounds = useMemo(() => () => depRegistryRef.current?.get('rootView')?.contentBounds?.() ?? null, [depRegistryRef]);
   const viewApi = useViewDepSource(
-    cameraRef, setViewFromInput, undefined, rectNow, useViewAnimation(channel), useDecayLoop(), layerIsPainted, contentBounds,
+    cameraRef, setViewFromInput, undefined, rectNow, useViewAnimation(channel), useDecayLoop(), layerIsPainted, contentBounds, layerRanks,
   );
 
   // Paste placement is a camera question, so it is this view's when the paste

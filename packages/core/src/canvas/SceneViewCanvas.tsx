@@ -105,7 +105,9 @@ export interface PagePaintedView<TData, TLayer extends string, TPose> {
    *  parallax plane included, at its world pose, as an overview of the whole scene does. */
   camera?: View | null;
   /** Scene layers this view keeps as tile pyramids, by layer id, as `<SceneCanvas tiles>`. The tiles are this
-   *  view's own, baked by its renderer and freed with it: no two canvases share one. */
+   *  view's own, baked by its renderer and freed with it: no two canvases share one.
+   *  They hold what `drawOne` painted, so a new `drawOne` bakes them all again: keep it stable across renders,
+   *  and give a custom one its `paintBounds`, without which an edit bakes every tile again too. */
   tiles?: Readonly<Partial<Record<TLayer, TileOptions>>>;
   /** What this view's tiled layers share each frame, as `<SceneCanvas tileBudget>`. Each view of a scene has a
    *  budget of its own, so a page of many views gives each fewer `bytes`. */

@@ -38,14 +38,16 @@ export function useKeyDrag(a: KeyDragArgs) {
   const { trackRef, window: win, map, limit = Infinity, snapTimes, times, onSelect, laneEdits, marks, own } = a;
   const [placed, setPlaced] = useState<{ edit: Edit<KeyPatch>; keyIndex: number; t: number; times: readonly number[]; map: RulerMap } | null>(null);
   const drag = placed?.edit.open ? placed : null;
+  // A closed edit holds the tracks as they were at its press.
+  if (placed && !drag) setPlaced(null);
   const snapRadiusPx = useSnapRadiusPx();
 
   // The track reads ruler times, which `snapTimes` are; the row's keys are in its own.
   const trackOf = (map: RulerMap) => ({ ...keyReach(map, limit), ...spanMap(win) });
   const msAt = (clientX: number): number => fromRuler(map, sliderAt(alongTrack(trackRef.current, clientX)?.f ?? 0, trackOf(map)));
   // Where key `i` would land with the pointer at `clientX`, `grabPx` right of the key's center; `null` while the lane has
-  // no width to read a place from (hidden mid-drag). Read as the pointer moves, so a window changed mid-drag places
-  // the key where its ghost is drawn. The stops are the ones at press: a consumer echoing the preview back would
+  // no width to read a place from (hidden mid-drag), or its window no length to read a time from. Read as the pointer
+  // moves, so a window changed mid-drag places the key where its ghost is drawn. The stops are the ones at press: a consumer echoing the preview back would
   // otherwise add the dragged key's own last time to them. A stop on one of the row's keys lands on that key's own
   // time, which mapping the stop back can miss by a rounding error. The map is the one at press too: a timeline played
   // backward starts from its last key, so an echoed preview of that key would move the whole row.
@@ -53,17 +55,15 @@ export function useKeyDrag(a: KeyDragArgs) {
     clientX: number, alt: boolean, grabPx: number, i: number, stops: readonly number[], keyTimes: readonly number[], map: RulerMap,
   ): number | null => {
     const placed = alongTrack(trackRef.current, clientX - grabPx);
-    if (!placed) return null;
+    if (!placed || !(win.to > win.from)) return null;
     const { f, width } = placed;
     const track = trackOf(map);
     // Under half a pixel from where it began, the key has not moved: mapping its place back to a time is inexact.
     const own = keyTimes[i]!;
     if (Math.abs(f - track.toFraction(toRuler(map, own))) * width < 0.5) return own;
-    // An empty window puts every time at one place, where every stop would be in reach.
-    const free = alt || !(win.to > win.from);
     // A stop outside the row's reach is no place its key can land.
     const reach = stops.filter((t) => t >= track.min && t <= track.max);
-    const ruler = sliderAt(f, { ...track, stops: reach, pull: snapRadiusPx / width, free });
+    const ruler = sliderAt(f, { ...track, stops: reach, pull: snapRadiusPx / width, free: alt });
     return keyTimeAt(map, keyTimes, ruler);
   });
 

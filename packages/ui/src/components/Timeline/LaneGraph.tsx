@@ -9,7 +9,7 @@ import { KeyframeLayer } from '../CurveEditor/KeyframeLayer';
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { markPlacesOf, markTimeText, ROUNDING_MS, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
+import { markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
 import { fromRuler, keyBounds, keyTimeAt, toRuler, type RulerMap } from './rulerMap';
 import { useLaneGraphEdits } from './useLaneGraphEdits';
 import type { LaneEdits } from './useTrackEdits';
@@ -30,8 +30,8 @@ export interface LaneGraphProps {
   map: RulerMap;
   /** The ruler time no key moves past. Default `Infinity`. */
   limit?: number;
-  /** The ruler times the timelines around this track play it between: a key outside them is drawn past, as in the
-   *  dope sheet. Default: every key plays. */
+  /** The ruler times the timelines around this track play it between, either included, as `playedWindow` gives them: a
+   *  key outside them is drawn past, as in the dope sheet. Default: every key plays. */
   played?: TimeWindow;
   /** Ruler times a dragged key snaps to. */
   snapTimes: readonly number[];
@@ -83,7 +83,7 @@ function useLayerConfig(props: LaneGraphProps, { origin, scale }: RulerMap) {
   const step = useMemo(() => ({ x: KEY_STEP_MS / Math.abs(scale) }), [scale]);
   const { from: playedFrom, to: playedTo } = played ?? ALWAYS;
   const playedX = useMemo(() => {
-    const ends = [fromRuler(map, playedFrom - ROUNDING_MS), fromRuler(map, playedTo + ROUNDING_MS)] as const;
+    const ends = [fromRuler(map, playedFrom), fromRuler(map, playedTo)] as const;
     return scale < 0 ? [ends[1], ends[0]] as const : ends;
   }, [playedFrom, playedTo, map, scale]);
   // Marks are named by the ruler time they sit at.

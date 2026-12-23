@@ -9,9 +9,11 @@
 import { getOwn } from '@weasel-js/registry';
 import { paintedLayers, type RenderLayer } from 'core/layers/render';
 
+const SCENE_LAYER = 'scene:';
+
 /** The render-layer id a scene layer paints under. */
 export function sceneLayerKey(layerId: string): string {
-  return `scene:${layerId}`;
+  return `${SCENE_LAYER}${layerId}`;
 }
 
 /** Per-view layer settings, in `<Canvas>`'s vocabulary. */
@@ -59,6 +61,27 @@ export function createSceneLayerGate(): (
     last = { inputs, gate };
     return gate;
   };
+}
+
+/**
+ * Each scene layer's place, back to front, in `drawn`: what a view paints of `surface`, in its order. Null
+ * where that is the surface's own order, which a pick already answers in, and for a bundled `scene` layer.
+ */
+export function sceneLayerRanks(
+  surface: readonly RenderLayer<unknown>[], drawn: readonly RenderLayer<unknown>[],
+): ReadonlyMap<string, number> | null {
+  const at = new Map(surface.map((l, i) => [l.id, i]));
+  const ranks = new Map<string, number>();
+  let last = -1;
+  let moved = false;
+  drawn.forEach((l, i) => {
+    if (!l.id.startsWith(SCENE_LAYER)) return;
+    const place = at.get(l.id) ?? -1;
+    if (place < last) moved = true;
+    last = place;
+    ranks.set(l.id.slice(SCENE_LAYER.length), i);
+  });
+  return moved ? ranks : null;
 }
 
 /** Scene layers in the order a view paints them, for a view that walks the

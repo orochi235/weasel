@@ -21,6 +21,7 @@ interface Wiring {
   decay?: DecayApi;
   layerIsPainted?: (layerId: string) => boolean;
   contentBounds?: () => Bounds | null;
+  layerRanks?: () => ReadonlyMap<string, number> | null;
 }
 
 /** The slice of `useDecayLoop` the view dep republishes. */
@@ -38,11 +39,12 @@ export function useViewDepSource(
   decay?: DecayApi,
   layerIsPainted?: (layerId: string) => boolean,
   contentBounds?: () => Bounds | null,
+  layerRanks?: () => ReadonlyMap<string, number> | null,
 ): ViewApi {
   // Every method reads through this, so the latest onViewChange / recenter /
   // runner is captured without the API object itself changing identity.
   const wiring = useLatest<Wiring>({
-    currentViewRef, onViewChange, recenter, hostSize, animation, decay, layerIsPainted, contentBounds,
+    currentViewRef, onViewChange, recenter, hostSize, animation, decay, layerIsPainted, contentBounds, layerRanks,
   });
 
   // An unwired optional member must read falsy — `viewportZoomAction` branches
@@ -54,6 +56,7 @@ export function useViewDepSource(
   const hasDecay = !!decay;
   const hasLayerIsPainted = !!layerIsPainted;
   const hasContentBounds = !!contentBounds;
+  const hasLayerRanks = !!layerRanks;
   return useMemo((): ViewApi => ({
     get: () => wiring.current.currentViewRef.current,
     // Not the canvas's only cancel feed (`onViewChange` is), but a `view` dep
@@ -82,5 +85,6 @@ export function useViewDepSource(
       ? { layerIsPainted: (layerId: string) => wiring.current.layerIsPainted!(layerId) }
       : {}),
     ...(hasContentBounds ? { contentBounds: () => wiring.current.contentBounds!() } : {}),
-  }), [wiring, hasRecenter, hasHostSize, hasAnimation, hasDecay, hasLayerIsPainted, hasContentBounds]);
+    ...(hasLayerRanks ? { layerRanks: () => wiring.current.layerRanks!() } : {}),
+  }), [wiring, hasRecenter, hasHostSize, hasAnimation, hasDecay, hasLayerIsPainted, hasContentBounds, hasLayerRanks]);
 }

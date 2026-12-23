@@ -128,18 +128,55 @@ describe('Timeline ruler under a window held by the consumer', () => {
   });
 });
 
-describe('Timeline folds under tracks removed from outside', () => {
+describe('Timeline folds under tracks changed from outside', () => {
+  const group = (label: string, ...inner: Track[]): Track => ({ kind: 'timeline', label, at: 0, timeline: { tracks: inner } }) as Track;
+  const intro = (child: string): Track =>
+    group('Intro', { kind: 'sampled', label: child, keys: [{ t: 0, value: 0 }], onTick: () => {} } as Track);
+  const toggle = (i: number): void => { fireEvent.click(screen.getAllByTestId('timeline-disclosure')[i]!); };
+  const open = () => screen.getAllByTestId('timeline-disclosure').map((el) => el.getAttribute('aria-expanded') === 'true');
+  const show = (start: Track[]) => {
+    const { rerender } = renderWithIcons(<Timeline {...base} tracks={start} />);
+    return (next: Track[]): void => rerender(<Timeline {...base} tracks={next} />);
+  };
+
   it('keeps an open nested timeline open when a same-labeled one before it is removed', () => {
-    const intro = (child: string): Track => ({
-      kind: 'timeline', label: 'Intro', at: 0,
-      timeline: { tracks: [{ kind: 'sampled', label: child, keys: [{ t: 0, value: 0 }], onTick: () => {} }] },
-    }) as Track;
     const all = [intro('a'), intro('b'), intro('c')];
-    const { rerender } = renderWithIcons(<Timeline {...base} tracks={all} />);
-    fireEvent.click(screen.getAllByTestId('timeline-disclosure')[1]!);
-    const open = () => screen.getAllByTestId('timeline-disclosure').map((el) => el.getAttribute('aria-expanded'));
-    expect(open()).toEqual(['false', 'true', 'false']);
-    rerender(<Timeline {...base} tracks={all.slice(1)} />);
-    expect(open()).toEqual(['true', 'false']);
+    const set = show(all);
+    toggle(1);
+    expect(open()).toEqual([false, true, false]);
+    set(all.slice(1));
+    expect(open()).toEqual([true, false]);
+  });
+
+  it('shows a new track closed though an open one of its name was deleted before', () => {
+    const [a, b, c] = [intro('a'), intro('b'), intro('c')];
+    const set = show([a, b]);
+    toggle(0);
+    set([b]);
+    set([b, c]);
+    expect(open()).toEqual([false, false]);
+  });
+
+  it('keeps the rows inside a folded timeline open or shut, a same-labeled one before them removed', () => {
+    const [a, b] = [intro('a'), intro('b')];
+    const outer = group('outer', a, b);
+    const set = show([outer]);
+    toggle(0);
+    toggle(2);
+    expect(open()).toEqual([true, false, true]);
+    set([group('outer', b)]);
+    expect(open()).toEqual([true, true]);
+    toggle(0);
+    toggle(0);
+    expect(open()).toEqual([true, true]);
+  });
+
+  it('opens the one clicked of one object in two places', () => {
+    const twin = intro('a');
+    const set = show([twin, twin]);
+    toggle(0);
+    expect(open()).toEqual([true, false]);
+    set([twin, twin]);
+    expect(open()).toEqual([true, false]);
   });
 });

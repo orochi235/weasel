@@ -158,3 +158,64 @@ it('tracks independent read and draw framebuffer bindings', () => {
   gl.deleteFramebuffer(framebuffer);
   expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBeNull();
 });
+
+it('keeps the bytes an upload carried when the caller refills them', () => {
+  const { gl, calls } = createGLRecorder();
+  const staging = new ArrayBuffer(8);
+  const bytes = new Uint8Array(staging);
+  const upload = (value: number, data: ArrayBuffer | ArrayBufferView): void => {
+    bytes.fill(value);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data as ArrayBuffer);
+  };
+  for (const data of [staging, new DataView(staging, 4, 2), bytes]) upload(1, data);
+  bytes.fill(2);
+  const [whole, view, typed] = calls.map((call) => call.args[2]);
+  expect(Array.from(new Uint8Array(whole as ArrayBuffer))).toEqual(Array(8).fill(1));
+  expect((view as DataView).byteLength).toBe(2);
+  expect((view as DataView).getUint8(0)).toBe(1);
+  expect(Array.from(typed as Uint8Array)).toEqual(Array(8).fill(1));
+});
+
+it('answers isTexture from the first bind until the texture is deleted', () => {
+  const { gl } = createGLRecorder();
+  const texture = gl.createTexture();
+  expect(gl.isTexture(texture)).toBe(false);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(true);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  expect(gl.isTexture(texture)).toBe(true);
+  gl.deleteTexture(texture);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(false);
+  expect(gl.isTexture(null)).toBe(false);
+});
+
+it('forgets what the context held once it is lost', () => {
+  const { gl } = createGLRecorder();
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  gl.canvas.dispatchEvent(new Event('webglcontextrestored'));
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  expect(gl.isTexture(texture)).toBe(false);
+  expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBeNull();
+  const remade = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, remade);
+  expect(gl.isTexture(remade)).toBe(true);
+});
+
+it('reports the program in use as CURRENT_PROGRAM', () => {
+  const recorder = createGLRecorder();
+  const { gl } = recorder;
+  const current = () => gl.getParameter(gl.CURRENT_PROGRAM) as unknown;
+  const [a, b] = [gl.createProgram(), gl.createProgram()];
+  expect(current()).toBeNull();
+  gl.useProgram(a);
+  expect(current()).toBe(a);
+  gl.useProgram(b);
+  recorder.reset();
+  expect(current()).toBe(b);
+  gl.canvas.dispatchEvent(new Event('webglcontextlost'));
+  expect(current()).toBeNull();
+});

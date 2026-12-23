@@ -10,11 +10,8 @@ export function stubCanvasContext(): () => void {
     setPointerCapture: (...args: unknown[]) => void;
     releasePointerCapture: (...args: unknown[]) => void;
   };
-  const was = {
-    getContext: proto.getContext,
-    setPointerCapture: proto.setPointerCapture,
-    releasePointerCapture: proto.releasePointerCapture,
-  };
+  const was = (['getContext', 'setPointerCapture', 'releasePointerCapture'] as const)
+    .map((key) => [key, Object.getOwnPropertyDescriptor(proto, key)] as const);
   proto.getContext = vi.fn(() => {
     return {
       canvas: { width: 0, height: 0 },
@@ -46,5 +43,10 @@ export function stubCanvasContext(): () => void {
   });
   proto.setPointerCapture = vi.fn();
   proto.releasePointerCapture = vi.fn();
-  return () => { Object.assign(proto, was); };
+  return () => {
+    for (const [key, own] of was) {
+      if (own) Object.defineProperty(proto, key, own);
+      else delete (proto as Partial<typeof proto>)[key];
+    }
+  };
 }

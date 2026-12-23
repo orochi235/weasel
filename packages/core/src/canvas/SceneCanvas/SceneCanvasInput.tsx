@@ -151,7 +151,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     selection, enteredGroup: picking.enteredGroup, scene, adapter: picking.adapter, standardActions: p.tools.standardActions,
     currentViewRef: viewState.viewRef, onViewChange: viewState.setViewFromInput,
     poseDescriptor: p.descriptor, dispatcher: p.dispatcher,
-    pickEvery: picking.pickEvery, layerIsPainted: picking.viewLayerGate,
+    pickEvery: picking.pickEvery, layerGate: picking.viewLayerGate,
     viewAnimation: p.camera.viewAnimation, contentBounds, editAnchorsExternalState: p.pathEdit.state,
     canvasRef: canvas.elementRef, canvasApiRef: canvas.apiRef, ingestionClipboard: p.ingestionClipboard,
     ingestionHandlers: p.ingestionHandlers,

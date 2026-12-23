@@ -66,3 +66,16 @@ describe('a copy a container on a parallax plane draws of a child on another pla
     expect(pickWalk(scenePickSource(scene as never, { camera }), q)).toEqual(['leaf']);
   });
 });
+
+describe('a copy drawn inside an outer clip its source lies outside of', () => {
+  it('is taken by a marquee over the copy, and only there', () => {
+    const scene = createScene<null, 'a', Box>({ systemLayers: [{ id: 'a' }], composition: IDENTITY_POSE_COMPOSITION as never });
+    const add = (spec: Record<string, unknown>) => scene.add({ layer: 'a', data: null, ...spec } as never);
+    add({ id: asNodeId('frame'), kind: 'group', pose: { x: 90, y: 0, width: 40, height: 20 }, clipFromPose: clipToPose });
+    add({ id: asNodeId('copier'), kind: 'group', parent: asNodeId('frame'), pose: { x: 0, y: 0, width: 10, height: 10 }, copiesFromPose: () => [translate(100, 0)] });
+    add({ id: asNodeId('leaf'), kind: 'mark', parent: asNodeId('copier'), pose: { x: 0, y: 0, width: 10, height: 10 } });
+    const at = (x: number) => pickWalk(scenePickSource(scene as never), marquee({ x, y: 1, width: 8, height: 8 }));
+    expect(at(101)).toEqual(['leaf']);
+    expect(at(1)).toEqual([]);
+  });
+});

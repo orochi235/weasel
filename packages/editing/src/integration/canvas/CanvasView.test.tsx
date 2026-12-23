@@ -261,7 +261,7 @@ function Harness({ layers, onReady }: {
       layers: () => layers,
       requestRedraw: () => {},
       hitTestExtras: () => null,
-      claimsAbove: () => false,
+      claimsAbove: () => false, painted: (layers) => layers,
       clientToWorld: (x, y) => [x, y],
       chromeState: () => ({
         selection: [], multiActive: false, boundsOf: () => null, unionBounds: null,

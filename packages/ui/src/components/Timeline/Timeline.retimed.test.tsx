@@ -94,6 +94,18 @@ describe('rows inside a retimed nested timeline', () => {
   it('reaches the ruler to the last key where it plays', () => {
     expect(rulerExtent([nest({ at: 1000, rate: 0.5 }, [keysAt(0, 1000)])], Infinity)).toBe(3000);
   });
+
+  it('reaches the ruler to the end of every finite pass, as far as each is shown playing', () => {
+    const reach = (...tracks: Track[]) => rulerExtent(tracks, Infinity);
+    expect(reach(nest({ at: 1000, loop: 3 }, [keysAt(0, 1000)], 1000))).toBe(4000);
+    expect(reach(nest({ at: 1000, loop: 3, window: [0, 2500] }, [keysAt(0, 1000)], 1000))).toBe(2500);
+    expect(reach(nest({ window: [0, 1200] }, [keysAt(0, 3000)]))).toBe(1200);
+    const inner = nest({ loop: 3 }, [keysAt(0, 1000)], 1000);
+    expect(reach(nest({ loop: 2 }, [inner], 2000))).toBe(4000);
+    expect(reach(nest({ loop: 2 }, [inner]))).toBe(6000);
+    expect(reach(nest({ at: 1000, loop: true }, [keysAt(0, 1000)], 1000))).toBe(2000);
+    expect(reach(nest({ loop: true, window: [0, 5000] }, [keysAt(0, 1000)], 1000))).toBe(5000);
+  });
 });
 
 describe('editing keys inside a retimed nested timeline', () => {

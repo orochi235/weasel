@@ -41,7 +41,7 @@ function openCanvas(
 export interface RasterTarget {
   /** The context, its drawing buffer at least `width × height`. Throws where there is none to draw that with. */
   sized(width: number, height: number): WebGL2RenderingContext;
-  /** Let go of it: a canvas of its own loses its context, a caller's keeps it. */
+  /** Let go of it: a canvas it opened, the factory's included, loses its context; a caller's `gl` keeps it. */
   drop(): void;
 }
 
@@ -66,8 +66,14 @@ export function rasterTarget(options: RasterSessionOptions): RasterTarget {
       }
       // A context clamps a drawing buffer it cannot allocate, and reading past
       // the real one returns transparent pixels rather than failing.
+      const fits = (): boolean => gl!.drawingBufferWidth >= width && gl!.drawingBufferHeight >= height;
+      if (canvas && !fits() && (canvas.width !== width || canvas.height !== height)) {
+        // An earlier render's longer side can be what does not fit.
+        canvas.width = width;
+        canvas.height = height;
+      }
       const { drawingBufferWidth: bufferW, drawingBufferHeight: bufferH } = gl;
-      if (bufferW < width || bufferH < height) {
+      if (!fits()) {
         throw new Error(
           `raster session: a ${width} × ${height} render does not fit the context's `
           + `${bufferW} × ${bufferH} drawing buffer — lower \`scale\` or render the source rect in tiles`,
@@ -78,7 +84,7 @@ export function rasterTarget(options: RasterSessionOptions): RasterTarget {
     drop() {
       // A browser caps live contexts per page and evicts the oldest, which is
       // a canvas on screen; a dropped reference frees nothing until collected.
-      if (canvas && !options.createCanvas) gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      if (canvas) gl?.getExtension('WEBGL_lose_context')?.loseContext();
       canvas = null;
       gl = undefined;
     },

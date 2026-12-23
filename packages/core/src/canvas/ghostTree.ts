@@ -14,7 +14,7 @@ import type { Node, Scene } from 'core/scene/types';
 import type { ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
-import { paintCtxFor, type SceneSlotConfig, type WiredSceneSlot } from './buildSceneLayer';
+import type { SceneSlotConfig, WiredSceneSlot } from './buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { composedCopies, contentUnderCopies, type CopyLevel } from './copiesAbove';
 import { scenePaintedPoseOf } from './derivedPath';
@@ -26,6 +26,7 @@ import type { NodePaintCtx } from './nodeShapeTypes';
 import { createLayerPlaneLookup } from './pickWalk';
 import { copyCarrier } from './planeClips';
 import { sceneLayerKey } from './sceneLayerPaint';
+import { paintCtxFor } from './sceneSlotWalk';
 import { wrapNodeOutput } from './wrapNodeOutput';
 
 /** What inherited paint reads of a container. */

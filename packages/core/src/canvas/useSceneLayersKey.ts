@@ -8,7 +8,7 @@ interface LayerSource {
 const UNSUBSCRIBED = (): void => {};
 
 const read = (adapter: LayerSource | undefined): string =>
-  typeof adapter?.getLayers === 'function' ? adapter.getLayers().map((l) => l.id).join('\n') : '';
+  typeof adapter?.getLayers === 'function' ? JSON.stringify(adapter.getLayers().map((l) => l.id)) : '';
 
 /**
  * The adapter's scene-layer ids as a render input: a string that changes when

@@ -3,7 +3,7 @@
  * what cuts it as the camera moves, so no picture of its layer holds from one view to the next and its layer
  * cannot be kept as tiles.
  */
-import type { Node, Scene } from 'core/scene/types';
+import type { LayerRecord, Node, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import type { ParallaxOptions, ScalarOrXY } from 'core/viewport/parallax';
 
@@ -24,34 +24,37 @@ const pair = (v: ScalarOrXY): string => (typeof v === 'number' ? `${v},${v}` : `
 const planeKey = (p: ParallaxOptions | undefined): string =>
   (p === undefined ? '' : `${pair(p.pan)} ${pair(p.zoom ?? 1)} ${pair(p.anchor ?? 0)}`);
 
+/** Each layer's plane, or null while none is one. */
+export const layerPlanes = (layers: readonly Pick<LayerRecord<string>, 'id' | 'parallax'>[]): ReadonlyMap<string, string> | null =>
+  (layers.some((l) => l.parallax) ? new Map(layers.map((l) => [l.id, planeKey(l.parallax)])) : null);
+
+/** Whether a container above `node` on another plane clips or copies it; `nodeAt` looks a parent up. */
+export function crossesPlanes(node: AnyNode, planes: ReadonlyMap<string, string>, nodeAt: (id: string) => AnyNode | undefined): boolean {
+  const own = planes.get(node.layer);
+  for (let up = node.parent; up !== null;) {
+    const above = nodeAt(up);
+    if (above === undefined) return false;
+    const cuts = above.clip !== undefined || above.clipFromPose !== undefined || above.copiesFromPose !== undefined;
+    if (cuts && planes.get(above.layer) !== own) return true;
+    up = above.parent;
+  }
+  return false;
+}
+
 export function createPlaneCrossings<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>): PlaneCrossings {
-  /** Each layer's plane, or null while none is one. */
-  let planes: Map<string, string> | null | undefined;
+  let planes: ReadonlyMap<string, string> | null | undefined;
   const crossing = new Set<string>();
   const nodeAt = (id: string) => scene.get(asNodeId(id)) as AnyNode | undefined;
   const planesNow = () => {
-    if (planes === undefined) {
-      planes = scene.layers.some((l) => l.parallax) ? new Map(scene.layers.map((l) => [l.id, planeKey(l.parallax)])) : null;
-    }
+    if (planes === undefined) planes = layerPlanes(scene.layers);
     return planes;
-  };
-  const crosses = (node: AnyNode, by: ReadonlyMap<string, string>): boolean => {
-    const own = by.get(node.layer);
-    for (let up = node.parent; up !== null;) {
-      const above = nodeAt(up);
-      if (above === undefined) return false;
-      const cuts = above.clip !== undefined || above.clipFromPose !== undefined || above.copiesFromPose !== undefined;
-      if (cuts && by.get(above.layer) !== own) return true;
-      up = above.parent;
-    }
-    return false;
   };
   return {
     check(id) {
       const by = planesNow();
       if (by === null) return;
       const node = nodeAt(id);
-      if (node && crosses(node, by)) crossing.add(id);
+      if (node && crossesPlanes(node, by, nodeAt)) crossing.add(id);
       else crossing.delete(id);
     },
     layersMoved() { planes = undefined; },
@@ -60,7 +63,7 @@ export function createPlaneCrossings<TData, TLayer extends string, TPose>(scene:
       if (by === null || crossing.size === 0) return false;
       for (const id of crossing) {
         const node = nodeAt(id);
-        if (!node || !crosses(node, by)) crossing.delete(id);
+        if (!node || !crossesPlanes(node, by, nodeAt)) crossing.delete(id);
         else if (node.layer === layer) return true;
       }
       return false;

@@ -115,6 +115,7 @@ export function adapterPickSource<TPose>(
     ...(adapter.getLayers || gates.layerIsPainted
       ? { layerIsPainted: (layer: string) => !hiddenLayers.has(layer) && (gates.layerIsPainted?.(layer) ?? true) }
       : {}),
+    ...(gates.layerRanks ? { layerRanks: gates.layerRanks } : {}),
     ...(gates.planeOf ? { planeOf: gates.planeOf } : {}),
     poseOf: (node) => worldPose(node.id),
     isLocked: (node) => locked.has(node.id),

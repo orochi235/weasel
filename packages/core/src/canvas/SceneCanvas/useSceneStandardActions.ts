@@ -1,3 +1,4 @@
+import type { ViewPickGates } from 'canvas/pickWalk';
 import type { Action, Dispatcher, WorldPoint, SelectionApi } from '@weasel-js/routing';
 import { useActionsRegistry, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import type { Scene } from 'core/scene/types';
@@ -72,9 +73,9 @@ export interface SceneStandardActionsInputs {
   /** World-space picker forwarded so the `nodeAtPoint` dep source can
    *  reuse the same hit-test plumbing the tool dispatcher uses. */
   pickEvery: (world: WorldPoint) => string[];
-  /** This canvas's own view gate for scene layers, published on the `view`
-   *  dep and read by the selecting actions. Absent when it hides nothing. */
-  layerIsPainted?: (layerId: string) => boolean;
+  /** Which scene layers this canvas's own view paints, and in what order, published on the `view`
+   *  dep and read by the selecting actions. Absent when it hides and moves nothing. */
+  layerGate?: Pick<ViewPickGates, 'layerIsPainted' | 'layerRanks'>;
   /** The canvas's camera runner, published on the `view` dep so
    *  `viewport.zoom`'s discrete branches can animate. */
   viewAnimation: ViewAnimationApi;
@@ -113,7 +114,7 @@ export interface SceneStandardActionsInputs {
 export function useSceneStandardActions(inputs: SceneStandardActionsInputs): void {
   const {
     props, viewOn, selection, enteredGroup, scene, adapter, standardActions, currentViewRef,
-    onViewChange, poseDescriptor, dispatcher, pickEvery, layerIsPainted, viewAnimation,
+    onViewChange, poseDescriptor, dispatcher, pickEvery, layerGate, viewAnimation,
     editAnchorsExternalState, snap, canvasRef, canvasApiRef, ingestionClipboard,
     ingestionHandlers,
   } = inputs;
@@ -153,8 +154,9 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
     },
     viewAnimation,
     decayLoop,
-    layerIsPainted,
+    layerGate?.layerIsPainted,
     inputs.contentBounds,
+    layerGate?.layerRanks,
   );
   useStandardDeps({ selection, scene, view, history: scene.history });
   useActionSet(standardActions);

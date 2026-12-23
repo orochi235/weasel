@@ -14,7 +14,7 @@ import type { HierarchicalAdapter } from '../buildSceneTree';
 import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layerSlots';
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { createSceneTileSources } from '../reach/tileDamage';
-import { defaultPaintBounds } from '../defaultDrawOne';
+import { tilePaintBounds } from '../defaultDrawOne';
 import { useTiledAlphas } from '../useTiledAlphas';
 import type { RedrawSource } from 'core/layers/render';
 import { useSceneLayersKey } from '../useSceneLayersKey';
@@ -52,14 +52,17 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   const tiles = useTilesByContent(args.tiles);
 
   const own = slot && !isCustomEntry(slot) ? slot as SceneSlotConfig<Node<TData, TLayer, TPose>, TPose> : null;
-  const paintBounds = own?.paintBounds ?? defaultPaintBounds;
+  const paintBounds = tilePaintBounds(own?.drawOne, own?.paintBounds);
+  const drawOne = own?.drawOne;
   const toPose = own?.toPose;
   // Kept apart from the wiring so a new `alphaFor` or override does not box the whole scene again.
   const tiled = own?.tiles !== undefined || tiles !== undefined;
   const latestOverrides = useLatest(paintOverrides);
   const tileSources = useMemo(
     () => (tiled ? createSceneTileSources(scene, paintBounds, toPose, () => latestOverrides.current) : undefined),
-    [tiled, scene, paintBounds, toPose, latestOverrides],
+    // Fresh sources stale every tile, which another painter's hold.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tiled, scene, drawOne, paintBounds, toPose, latestOverrides],
   );
   useTiledAlphas(scene, alphaFor, args.redrawOn, tileSources?.repaint);
 

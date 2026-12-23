@@ -73,16 +73,28 @@ describe('buildLanes', () => {
     const open = new Set([buildLanes([a!, b!, c!], new Set())[1]!.fold]);
     const first = buildLanes([a!, b!, c!], open);
     expect(first.map((r) => r.label)).toEqual(['Intro', 'Intro', 'o', 'Intro']);
-    const rows = buildLanes([b!, c!], open, foldsOf(first));
+    const rows = buildLanes([b!, c!], open, foldsOf([b!, c!], foldsOf([a!, b!, c!])));
     expect(rows.map((r) => r.label)).toEqual(['Intro', 'o', 'Intro']);
   });
 
   it('gives a track not seen before a fold no seen track keeps', () => {
     const [a, b] = [0, 1].map(() => nested('Intro', 0, []));
     const first = buildLanes([b!], new Set());
-    const rows = buildLanes([a!, b!], new Set(), foldsOf(first));
+    const rows = buildLanes([a!, b!], new Set(), foldsOf([a!, b!], foldsOf([b!])));
     expect(rows[1]!.fold).toBe(first[0]!.fold);
     expect(rows[0]!.fold).not.toBe(rows[1]!.fold);
+  });
+
+  it('gives one object in several places a fold in each, which each place keeps', () => {
+    const twin = nested('Clip', 0, [sampled('o', [0])]);
+    const other = sampled('x', [0]);
+    const start = foldsOf([twin, twin]);
+    const names = (tracks: Track[], prior = start) => foldsOf(tracks, prior).map((f) => f.fold);
+    expect(names([twin, twin])).toEqual(['Clip', 'Clip#1']);
+    expect(names([other, twin, twin])).toEqual(['x', 'Clip', 'Clip#1']);
+    expect(names([{ ...twin }, twin])).toEqual(['Clip', 'Clip#1']);
+    expect(names([twin, { ...twin }])).toEqual(['Clip', 'Clip#1']);
+    expect(names([twin, twin, twin])).toEqual(['Clip', 'Clip#1', 'Clip#2']);
   });
 
   it('folds same-labeled and unlabeled siblings apart', () => {

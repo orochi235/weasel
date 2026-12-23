@@ -74,6 +74,7 @@ function press(el: Element, at: { x: number; y: number }, dx = 0) {
 function mount(opts: {
   insetFirst?: boolean; inset?: typeof INSET; panelHides?: boolean;
   insetHeld?: CameraHeldViewProps | AimHeldViewProps; insetRef?: Ref<CanvasViewCamera>; extra?: ReactNode;
+  surface?: { layerVisibility?: Record<string, boolean>; layerOrder?: string[] };
 } = {}) {
   const s = makeScene();
   const ref = createRef<SceneCanvasApi>();
@@ -91,14 +92,16 @@ function mount(opts: {
     <CanvasView key="panel" id="panel" bounds={PANEL} defaultView={PANEL_VIEW}
       {...(opts.panelHides ? { layerVisibility: { 'scene:main': false } } : {})} />
   );
-  const r = render(
-    <SceneCanvas features={[drawPreset]} ref={ref} scene={s.scene} layers={{}} width={400} height={300}>
+  const ui = (surface: object = {}) => (
+    <SceneCanvas features={[drawPreset]} ref={ref} scene={s.scene} layers={{}} width={400} height={300} {...surface}>
       {opts.insetFirst ? [inset, panel] : [panel, inset]}
       {opts.extra}
       <Probe />
-    </SceneCanvas>,
+    </SceneCanvas>
   );
-  return { ...s, canvas: r.container.querySelector('canvas')!, api: () => ref.current!, registry: () => registry! };
+  const r = render(ui(opts.surface));
+  const rerenderSurface = (surface: object) => r.rerender(ui(surface));
+  return { ...s, rerenderSurface, canvas: r.container.querySelector('canvas')!, api: () => ref.current!, registry: () => registry! };
 }
 
 describe('a click inside a nested view', () => {
@@ -124,6 +127,42 @@ describe('a click inside a nested view', () => {
   it('leaves the view around it its own points', () => {
     const h = mount();
     expect(h.registry().resolver.at(null, 120, 20)).toMatchObject({ id: 'panel', world: { x: 1020, y: 20 } });
+  });
+});
+
+describe('input to views the canvas hides or reorders', () => {
+  const ids = (h: ReturnType<typeof mount>) => [h.registry().resolver.at(null, PRESS.x, PRESS.y).id, h.api().viewAt(PRESS).id];
+
+  it('passes through a view the canvas does not paint', () => {
+    expect(ids(mount({ surface: { layerVisibility: { inset: false } } }))).toEqual(['panel', 'panel']);
+    expect(ids(mount({ surface: { layerOrder: ['scene:main'] } }))).toEqual([null, null]);
+  });
+
+  it('lands in whichever view is painted on top', () => {
+    expect(ids(mount({ surface: { layerOrder: ['scene:main', 'inset', 'panel'] } }))).toEqual(['panel', 'panel']);
+  });
+
+  it('still reaches a view its host paints', () => {
+    const hosted = <CanvasView id="hosted" bounds={PANEL} defaultView={PANEL_VIEW} paint={false} />;
+    expect(ids(mount({ extra: hosted, surface: { layerOrder: ['scene:main', 'panel'] } }))).toEqual(['hosted', 'hosted']);
+  });
+
+  it('gives a press to a registered layer only where it is painted over the view', () => {
+    const at = (layerOrder: string[]) => {
+      const h = mount({ surface: { layerOrder } });
+      act(() => { h.api().registerLayer({ id: 'hud', label: 'hud', space: 'screen', draw: () => [], hitTest: () => ({}) }); });
+      return h.registry().resolver.at(null, PRESS.x, PRESS.y).id;
+    };
+    expect(at(['scene:main', 'panel', 'hud'])).toBeNull();
+    expect(at(['scene:main', 'hud', 'panel'])).toBe('panel');
+  });
+
+  it('sends the rest of a drag to the canvas once its view is hidden', () => {
+    const h = mount();
+    const { resolver } = h.registry();
+    expect(resolver.begin(1, PRESS.x, PRESS.y).id).toBe('inset');
+    h.rerenderSurface({ layerVisibility: { inset: false } });
+    expect(resolver.at(1, PRESS.x, PRESS.y).id).toBeNull();
   });
 });
 

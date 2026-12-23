@@ -11,7 +11,7 @@ import { pathFromPlane } from './planeClips';
 import type { SurfaceViewInputs } from './viewInputs';
 import type { ViewRect } from './canvasViewProps';
 import type { CanvasViewHelpers } from './useViewHelpers';
-import type { ViewRegistry } from './viewRegistry';
+import type { ViewRegistration, ViewRegistry } from './viewRegistry';
 
 export interface ViewPickingInputs {
   id: string;
@@ -20,7 +20,7 @@ export interface ViewPickingInputs {
   camera: () => View;
   rectNow: () => ViewRect;
   drawnLayers: () => readonly RenderLayer<unknown>[];
-  layerIsPainted: (layerId: string) => boolean;
+  layerGate: Pick<ViewRegistration, 'layerIsPainted' | 'layerRanks'>;
   selectionNow: () => SelectionApi;
   helpersRef: { readonly current: CanvasViewHelpers<unknown> };
   depRegistryRef: { readonly current: DepRegistry | null };
@@ -28,7 +28,7 @@ export interface ViewPickingInputs {
 
 /** This view's hit-testing: the surface's construction, against this view's chrome, camera and layer gate. */
 export function useViewPicking({
-  id, registry, inputs, camera, rectNow, drawnLayers, layerIsPainted, selectionNow, helpersRef, depRegistryRef,
+  id, registry, inputs, camera, rectNow, drawnLayers, layerGate, selectionNow, helpersRef, depRegistryRef,
 }: ViewPickingInputs) {
   const inputsRef = useLatest(inputs);
   const rotationBadge = inputs?.rotationBadge ?? null;
@@ -72,14 +72,14 @@ export function useViewPicking({
       // This view's camera: the dispatcher converted with `clientToWorldHere`,
       // and a screen-pixel tolerance needs the scale that produced it. The
       // layer gate is this view's too, never the surface's.
-      const frame = { ...camera(), layerIsPainted, viewId: id };
+      const frame = { ...camera(), ...layerGate, viewId: id };
       if (i?.pickBest) return i.pickBest(world, frame);
       const ids = i?.pickEvery?.(world, frame) ?? [];
       return ids.length > 0 ? ids[ids.length - 1]! : null;
     },
     (id) => inputsRef.current?.kindOfNode?.(id),
     (id) => inputsRef.current?.doubleClickNames?.(id) ?? id,
-  ), [id, camera, layerIsPainted, selectionNow, inputsRef]);
+  ), [id, camera, layerGate, selectionNow, inputsRef]);
 
   return { affordanceAt, classifyTarget };
 }

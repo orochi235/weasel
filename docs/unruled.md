@@ -4578,11 +4578,13 @@ Calls the lanes made without a ruling:
 - 2026-11-23 (the fixer's call): a `Timeline` drops its selected key or segment once the track it is on changes by an
   edit the timeline did not send (a key inserted, removed, or moved there, or another track now at its path), reporting
   `null` to `onSelectionChange`; a controlled `selection` so stranded selects nothing until another is given. A track
-  is told apart by its kind, label, and key times. Following the key to its new index, which an edit from outside
+  is told apart by its object, its key's object, or its callbacks where the new list still has them, and as a copy by
+  its kind, label, target, and key times, with the values of keys sharing a time. Following the key to its new index, which an edit from outside
   does not say, was the alternative.
 - 2026-11-23 (the fixer's call): a `Timeline` remembers which nested rows are open by each timeline's label down to
   the row (its kind for one with none, counted among same-named siblings of the same kind), so a track the consumer inserts or removes
-  beside it leaves it as it was, and renaming a nested timeline shuts it. Keying by index path, which shifted every
+  beside it leaves it as it was, and renaming a nested timeline shuts it. Deleting one shuts it too: one of its name added
+  later starts closed. Keying by index path, which shifted every
   later row's fold, was the alternative.
 
 ## Audit round seventy-eight (2026-11-23): audio
@@ -4827,6 +4829,10 @@ Calls the lanes made without a ruling:
   `viewTarget` goes on. Letting the move finish on the shared animator, writing a channel its starter no longer owns,
   was the alternative.
 ## Audit scour (2026-11-26): ui's Timeline
+
+- 2026-12-23 (the fixer's call): a `Timeline` key drag whose owner replaces the key with a copy carries on only while the
+  copy agrees with it in what the drag edits or in everything else, and ends with `onCancel` otherwise, and where the
+  track there now animates another target. Carrying on by index alone was the alternative, and edited another key.
 
 
 ## Scour round seven (2026-11-27): core's viewport
@@ -7181,3 +7187,25 @@ Calls the lanes made without a ruling:
   every change of the trace, one made in another chart included; the pair is no longer documented as the way to share.
 - 2026-12-23 (the fixer's call): `IsoTile`'s props refuse `onClick` without a `name` or a `title`, a breaking type change
   (D23). A generic fallback name was the alternative, and would have hidden the omission.
+## Audit scour fix 1227 (2026-12-23): canvas picking and raster sessions
+
+- 2026-12-23 (the fixer's call): a raster session owns the canvas its `createCanvas` returns and loses that canvas's
+  context on dispose; a caller keeping a context passes `gl`. Leaving a factory's context to garbage collection was the
+  alternative, and could evict a canvas on screen (`core.canvas.viewHooks~b1` D63).
+- 2026-12-23 (the fixer's call): where two pixels within the tolerance of a pixel pick show two nodes in opposite orders,
+  the pixel nearer the point decides, and one read of the point's own pixel comes first. Nodes no pixel shows over each
+  other rank by the view's layer order, then the document's (`core.canvas.viewHooks~b1` D64, D66).
+- 2026-12-23 (the fixer's call): a caller's `geometry.pickEvery` is handed the view's layer order as `layerRanks`, and its
+  answer is not re-sorted by it, since the order it returns is its own (`core.canvas.viewHooks~b1` D70).
+- 2026-12-23 (the fixer's call): `regionOnCanvas` answers `null` for a region that covers none of the canvas's buffer,
+  where it used to answer one pixel at the nearest edge, or past it (`core.canvas.viewHooks~b2` D68).
+- 2026-12-23 (the fixer's call): a raster session's own canvas shrinks to the render at hand when its longest sides so far
+  do not fit the context together, and only then. Failing the render, as a fresh session would not, was the
+  alternative (`core.canvas.viewHooks~b2` D87).
+- 2026-12-23 (the fixer's call): a tiled layer is baked again whole when its `drawOne` changes, so an inline `drawOne`
+  bakes it on every render, and an edit under a custom `drawOne` with no `paintBounds` stales every tile. Keeping the
+  tiles showed the old painter's ink, and default bounds missed what a custom painter drew outside them
+  (`core.canvas.viewHooks~b2` D69, D77).
+- 2026-12-23 (the fixer's call): a registered layer that `layerOrder` puts under a view no longer takes the view's
+  presses. A view nested in one the canvas hides is still painted, and so still takes input
+  (`core.canvas.viewHooks~b2` D52).

@@ -49,7 +49,7 @@ export function LaneUnderTest(props: LaneUnderTestProps): ReactElement {
       else onKeyChange?.(...movedIn(next)!);
     },
     onCancel,
-    send: nothing, preview: nothing, selectKey: nothing,
+    send: nothing, selectKey: nothing, endEdit: nothing,
   });
   const laneEdits = Object.assign(lane([0]), { insert: onInsert ?? nothing });
   return <div ref={root}><Lane {...rest} row={{ ...row, track }} laneEdits={laneEdits} /></div>;

@@ -58,3 +58,44 @@ describe('a timeline in another’s key editor, of the same tracks', () => {
     expect(outer).not.toHaveBeenCalled();
   });
 });
+
+describe('the keys and events at the ends of a nested run', () => {
+  const inside = (times: number[]) => [
+    { kind: 'sampled', label: 'o', keys: times.map((t) => ({ t, value: t })), onTick: () => {} },
+    { kind: 'event', label: 'e', events: times.map((t) => ({ t, fire: () => {} })) },
+  ];
+  const clip = (track: object, times: number[]): Track =>
+    ({ kind: 'timeline', label: 'n', at: 0, ...track, timeline: { duration: 1000, tracks: inside(times) } }) as unknown as Track;
+
+  /** The ruler times of each lane's marks drawn as never played, with every nested row open. */
+  function past(track: Track, mode: 'dope' | 'graph'): (string | null)[][] {
+    renderWithIcons(<Timeline {...base} selection={null} mode={mode} tracks={[track]} onChange={() => {}} />);
+    for (let shut; (shut = screen.queryAllByTestId('timeline-disclosure').find((d) => d.getAttribute('aria-expanded') === 'false'));) fireEvent.click(shut);
+    return screen.getAllByTestId('timeline-lane-track').slice(-2).map((lane) =>
+      [...lane.querySelectorAll('[data-keyframe-index]')].map((k) => k.getAttribute('data-past')));
+  }
+
+  describe.each(['dope', 'graph'] as const)('in %s mode', (mode) => {
+    it('marks one on a window\'s out point past, and one on its in point playable', () => {
+      const marks = [null, null, 'true'];
+      expect(past(clip({ window: [100, 500] }, [100, 300, 500]), mode)).toEqual([marks, marks]);
+    });
+
+    it('keeps one on the run\'s own end playable', () => {
+      expect(past(clip({}, [0, 1000]), mode)).toEqual([[null, null], [null, null]]);
+    });
+
+    it('marks one past where the window closes as the run ends', () => {
+      expect(past(clip({ window: [0, 1000] }, [0, 1000]), mode)).toEqual([[null, 'true'], [null, 'true']]);
+    });
+
+    it('marks the out point under a timeline played backward, at the low end of the ruler', () => {
+      const outer = {
+        kind: 'timeline', label: 'out', at: 0, rate: -1,
+        timeline: { duration: 1000, tracks: [clip({ window: [100, 500] }, [100, 300, 500])] },
+      } as unknown as Track;
+      const marks = [null, null, 'true'];
+      expect(past(outer, mode)).toEqual([marks, marks]);
+    });
+  });
+});

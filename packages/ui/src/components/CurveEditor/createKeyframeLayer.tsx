@@ -118,12 +118,12 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
     return i !== null && i >= 1 ? i : null;
   };
   return {
-    onMove(state, model) {
+    onMove(state, model, _, ctx) {
       const i = at(state);
       if (i === null) return dropped(state);
       // Back at the press is back at the start, which mapping the point to the segment's fractions can miss.
       if (model.x === press.x && model.y === press.y) return { ...state, drag: pressed.drag };
-      return withHandleAt(state, i, handle, model);
+      return withHandleAt(state, i, handle, model, ctx.modelRange);
     },
     onCommit(state) { return settleDrag(state, at(state)); },
   };
@@ -150,13 +150,18 @@ function keyGesture(
       const i = track(state);
       if (i === null) return dropped(state);
       const model = draggedTo(start, press, pointer);
+      const { xMin, xMax, yMin, yMax } = ctx.modelRange;
       const { xClamp, yClamp, snapX, snapRadiusPx: radius } = live();
       let t = clampTo(model.x, xClamp);
       if (snapX && !e.altKey) {
-        const perPx = (ctx.modelRange.xMax - ctx.modelRange.xMin) / ctx.plotSize.width;
+        const perPx = (xMax - xMin) / ctx.plotSize.width;
         t = snappedTime(model.x, snapX, Math.abs(perPx) * (radius ?? kitSnapRadiusPx(ctx.kitSettings)), xClamp);
       }
-      return { ...state, drag: { kind: 'key', index: i, t, value: clampTo(model.y, yClamp) } };
+      // Along an axis with no span the pointer says nothing, so the key stays where the drag last had it.
+      const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
+      if (xMax === xMin) t = held.t;
+      const value = yMax === yMin ? held.value : clampTo(model.y, yClamp);
+      return { ...state, drag: { kind: 'key', index: i, t, value } };
     },
     onCommit(state) { return settleDrag(state, track(state)); },
   };

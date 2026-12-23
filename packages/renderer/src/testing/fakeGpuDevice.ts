@@ -7,12 +7,21 @@
  */
 
 import { TextureUsage } from '../gpu/webgpu/flags';
+import { fakeMappings } from './fakeMapping';
+import { recordedArg } from './recordedArg';
 import { NOT_METHODS } from './standInKeys';
 
 export interface FakeGpuObject {
   readonly label: string;
   readonly desc: Record<string, unknown>;
   destroyed: boolean;
+}
+
+export interface FakeRenderPass {
+  /** The pass's descriptor as it stood when the pass began, its views the ones it was given. */
+  readonly desc: GPURenderPassDescriptor;
+  /** This pass's own calls, each also in `passCalls`. */
+  readonly calls: unknown[][];
 }
 
 export interface FakeGpuDevice {
@@ -27,6 +36,8 @@ export interface FakeGpuDevice {
   readonly textures: FakeGpuObject[];
   /** Each render pass encoder's calls, in order, as `[method, ...args]`. */
   readonly passCalls: unknown[][];
+  /** Each render pass begun, in order. */
+  readonly passes: FakeRenderPass[];
   /** Settle `device.lost`. */
   lose(reason?: string): void;
   present(): void;
@@ -42,41 +53,30 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const buffers: FakeGpuObject[] = [];
   const textures: FakeGpuObject[] = [];
   const passCalls: unknown[][] = [];
+  const passes: FakeRenderPass[] = [];
   let isLost = false;
   let settleLost!: (info: GPUDeviceLostInfo) => void;
   const lost = new Promise<GPUDeviceLostInfo>((resolve) => { settleLost = resolve; });
   const lose = (reason: GPUDeviceLostReason, message: string): void => {
     isLost = true;
+    mappings.abortPending();
     settleLost({ reason, message });
   };
-  const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
   const state = { failMaps: false, failPipelines: false, failModules: false };
-  const events = new EventTarget();
-  const raise = (filter: GPUErrorFilter, error: GPUError): void => {
-    for (let i = scopes.length - 1; i >= 0; i--) {
-      const scope = scopes[i];
-      if (scope.filter !== filter) continue;
-      scope.error ??= error;
-      return;
-    }
-    events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
-  };
+  const mappings = fakeMappings(() => (isLost || state.failMaps ? 'lost' : null));
+  const { raise, ...errors } = fakeErrors();
 
   const buffer = (desc: GPUBufferDescriptor) => {
     const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: { ...desc }, destroyed: false };
+    const mapping = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
-    const bytes = new ArrayBuffer(desc.size);
-    return {
-      size: desc.size, usage: desc.usage,
-      destroy: () => { record.destroyed = true; },
-      mapAsync: () => {
-        if (record.destroyed) return Promise.reject(new DOMException('buffer destroyed', 'OperationError'));
-        if (isLost || state.failMaps) return Promise.reject(new DOMException('lost', 'OperationError'));
-        return Promise.resolve();
+    return Object.assign(mapping, {
+      label: desc.label ?? '', size: desc.size, usage: desc.usage,
+      destroy: () => {
+        record.destroyed = true;
+        mapping.unmap();
       },
-      getMappedRange: () => bytes,
-      unmap: () => {},
-    } as unknown as GPUBuffer;
+    }) as unknown as GPUBuffer;
   };
 
   const texture = (desc: GPUTextureDescriptor) => {
@@ -87,20 +87,30 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       ? Array.from(size)
       : [size.width, size.height, size.depthOrArrayLayers];
     return {
-      width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
+      label: desc.label ?? '', width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
+      sampleCount: desc.sampleCount ?? 1, mipLevelCount: desc.mipLevelCount ?? 1, dimension: desc.dimension ?? '2d',
       createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view }),
       destroy: () => { record.destroyed = true; },
     } as unknown as GPUTexture;
   };
 
-  const renderPass = () => new Proxy({}, {
-    get: (_, method: string | symbol) => (typeof method !== 'string' || NOT_METHODS.has(method)
-      ? undefined
-      : (...args: unknown[]) => { passCalls.push([method, ...args]); }),
-  }) as GPURenderPassEncoder;
+  const renderPass = (desc: GPURenderPassDescriptor) => {
+    const calls: unknown[][] = [];
+    passes.push({ desc: recordedPass(desc), calls });
+    return new Proxy({}, {
+      get: (_, method: string | symbol) => (typeof method !== 'string' || NOT_METHODS.has(method)
+        ? undefined
+        : (...args: unknown[]) => {
+          const call = [method, ...args.map(recordedArg)];
+          calls.push(call);
+          passCalls.push(call);
+        }),
+    }) as GPURenderPassEncoder;
+  };
 
   const device = {
     limits: { maxBufferSize: 256 * 1024 * 1024, maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
+    adapterInfo: { vendor: '', architecture: '', device: '', description: 'fake device' },
     lost,
     queue: { writeBuffer() {}, writeTexture() {}, copyExternalImageToTexture() {}, submit() {} },
     createBuffer: buffer,
@@ -117,14 +127,11 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
       if (state.failPipelines || (desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
       return { getBindGroupLayout: () => ({}) };
     },
-    pushErrorScope: (filter: GPUErrorFilter) => { scopes.push({ filter, error: null }); },
-    popErrorScope: () => (scopes.length === 0
-      ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
-      : Promise.resolve(scopes.pop()?.error ?? null)),
-    destroy: () => { lose('destroyed', 'destroyed'); },
-    addEventListener: events.addEventListener.bind(events),
-    removeEventListener: events.removeEventListener.bind(events),
-    dispatchEvent: events.dispatchEvent.bind(events),
+    ...errors,
+    destroy: () => {
+      mappings.unmapAll();
+      lose('destroyed', 'destroyed');
+    },
     createCommandEncoder: () => ({
       beginRenderPass: renderPass,
       copyTextureToBuffer() {}, copyTextureToTexture() {},
@@ -137,7 +144,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const context = contextOf(canvas);
 
   return {
-    device, context, contextOf, canvas, buffers, textures, passCalls, present,
+    device, context, contextOf, canvas, buffers, textures, passCalls, passes, present,
     lose: (reason = 'unknown') => lose(reason as GPUDeviceLostReason, 'lost'),
     get failMaps() { return state.failMaps; },
     set failMaps(v) { state.failMaps = v; },
@@ -147,6 +154,41 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     set failModules(v) { state.failModules = v; },
   };
 }
+
+/** A device's error scopes, and the events for what no scope takes. */
+function fakeErrors() {
+  const scopes: { filter: GPUErrorFilter; error: GPUError | null }[] = [];
+  const events = new EventTarget();
+  return {
+    raise(filter: GPUErrorFilter, error: GPUError): void {
+      const scope = scopes.filter((s) => s.filter === filter).at(-1);
+      if (scope) scope.error ??= error;
+      else events.dispatchEvent(Object.assign(new Event('uncapturederror'), { error }));
+    },
+    pushErrorScope: (filter: GPUErrorFilter): void => { scopes.push({ filter, error: null }); },
+    popErrorScope: (): Promise<GPUError | null> => (scopes.length === 0
+      ? Promise.reject(new DOMException('no error scope to pop', 'OperationError'))
+      : Promise.resolve(scopes.pop()?.error ?? null)),
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
+  };
+}
+
+function recordedPass(desc: GPURenderPassDescriptor): GPURenderPassDescriptor {
+  const { depthStencilAttachment: depth, timestampWrites: times } = desc;
+  return {
+    ...desc,
+    colorAttachments: Array.from(desc.colorAttachments, (color) => color && {
+      ...color,
+      ...(color.clearValue && { clearValue: recordedColor(color.clearValue) }),
+    }),
+    ...(depth && { depthStencilAttachment: { ...depth } }),
+    ...(times && { timestampWrites: { ...times } }),
+  };
+}
+
+const recordedColor = (color: GPUColor): GPUColor => (Symbol.iterator in color ? Array.from(color) : { ...color });
 
 function fakeContexts(make: (descriptor: GPUTextureDescriptor) => GPUTexture) {
   const presents = new Set<() => void>();

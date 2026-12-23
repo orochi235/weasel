@@ -235,6 +235,41 @@ describe('<CanvasView layerVisibility> hides a layer in that view only', () => {
   });
 });
 
+describe('a view that reorders the layers picks what it paints on top', () => {
+  const REVERSED = ['scene:fx', 'scene:base'];
+
+  function stacked(): Scene<D, L, P> {
+    const s = makeScene();
+    s.setPose(asNodeId('b'), { x: 0, y: 20, width: 50, height: 50 });
+    return s;
+  }
+
+  it('on the surface, and in a panel with an order of its own', async () => {
+    let selection!: SelectionApi;
+    function Host({ order, panel }: { order?: string[]; panel?: string[] }): ReactNode {
+      selection = useSelection({ mode: 'multiple' });
+      return (
+        <SceneCanvas features={[drawPreset]} scene={stacked()} selection={selection} width={800} height={800} layers={LAYERS}
+          layerOrder={order} views={[{ id: 'panel', bounds: { x: 500, y: 500, width: 200, height: 200 }, layerOrder: panel }]} />
+      );
+    }
+    const clicked = async (props: { order?: string[]; panel?: string[] }) => {
+      const { container, unmount } = render(<Host {...props} />);
+      await nextFrame();
+      const canvas = container.querySelector('canvas')!;
+      click(canvas, 25, 45);
+      const surface = selection.current;
+      click(canvas, 525, 545);
+      const inPanel = selection.current;
+      unmount();
+      return { surface, inPanel };
+    };
+    expect(await clicked({ panel: REVERSED })).toEqual({ surface: ['b'], inPanel: ['a'] });
+    // The surface paints only what its order names, the panel included.
+    expect(await clicked({ order: [...REVERSED, 'panel'] })).toEqual({ surface: ['a'], inPanel: ['b'] });
+  });
+});
+
 describe('the chrome state a layer draws with answers for its own view', () => {
   /** What each view's chrome state said about `fx`, keyed by view id. */
   function probe() {

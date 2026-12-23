@@ -13,6 +13,7 @@ import { getOwn } from '@weasel-js/registry';
 import { paintTextures } from '../draw/paintBind';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
+import { recordedArg } from './recordedArg';
 import { recordVertexState } from './recordedVertices';
 import { namesOf, recordAttributes } from './recordedProgramState';
 import { NOT_METHODS } from './standInKeys';
@@ -197,20 +198,6 @@ function syntheticHandle(name: string, seq: number): { __id: string } {
   return { __id: `${name}_${seq}` };
 }
 
-/**
- * Copy typed-array arguments as they are recorded.
- *
- * A caller is entitled to reuse the array it uploads from — the text ring
- * packs every draw through one scratch buffer — so storing the reference
- * records a value that later frames overwrite. A test reading it back then
- * compares two frames and sees the same numbers twice, which passes.
- */
-function snapshot(value: unknown): unknown {
-  return ArrayBuffer.isView(value) && !(value instanceof DataView)
-    ? (value as unknown as { slice(): unknown }).slice()
-    : value;
-}
-
 function recordFramebuffers() {
   let read: unknown = null;
   let draw: unknown = null;
@@ -223,12 +210,34 @@ function recordFramebuffers() {
       if (read === framebuffer) read = null;
       if (draw === framebuffer) draw = null;
     },
+    lose() { read = draw = null; },
     parameter(name: unknown) {
       if (name === GL_CONSTANTS.READ_FRAMEBUFFER_BINDING) return read;
       if (name === GL_CONSTANTS.DRAW_FRAMEBUFFER_BINDING) return draw;
       return undefined;
     },
   };
+}
+
+/** Which handles `isTexture` answers for: one becomes a texture at its first bind, and a lost context's handles
+ *  are forgotten, so binding one after the restore does not revive it. */
+function recordTextures() {
+  let handles = new WeakMap<object, 'created' | 'bound'>();
+  return {
+    create(texture: object) { handles.set(texture, 'created'); },
+    bind(texture: unknown) { if (handles.has(texture as object)) handles.set(texture as object, 'bound'); },
+    remove(texture: unknown) { handles.delete(texture as object); },
+    isTexture: (texture: unknown) => handles.get(texture as object) === 'bound',
+    lose() { handles = new WeakMap(); },
+  };
+}
+
+/** Drop each state when `canvas` loses its context, and again on the restore: what a lost context hands out is
+ *  as dead as what it held. */
+function loseWith(canvas: EventTarget, states: readonly { lose(): void }[]): void {
+  for (const event of ['webglcontextlost', 'webglcontextrestored']) {
+    canvas.addEventListener(event, () => { for (const state of states) state.lose(); });
+  }
 }
 
 function recordedContext(data: Readonly<Record<string, unknown>>, handler: (name: string) => unknown) {
@@ -255,7 +264,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const vertices = recordVertexState();
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
-  const liveTextures = new WeakSet<object>();
+  const textures = recordTextures();
   const attributes = recordAttributes();
   const uniforms = new Map<unknown, Map<string, number>>();
   const {
@@ -265,6 +274,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
+  loseWith(canvas, [textures, framebuffers, vertices]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -287,13 +297,16 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'createFramebuffer':
       case 'createRenderbuffer':
         result = syntheticHandle(name, minted++);
-        if (name === 'createTexture') liveTextures.add(result as object);
+        if (name === 'createTexture') textures.create(result as object);
+        break;
+      case 'bindTexture':
+        textures.bind(args[1]);
         break;
       case 'deleteTexture':
-        if (args[0]) liveTextures.delete(args[0] as object);
+        textures.remove(args[0]);
         break;
       case 'isTexture':
-        result = args[0] !== null && typeof args[0] === 'object' && liveTextures.has(args[0]);
+        result = textures.isTexture(args[0]);
         break;
       case 'deleteProgram':
         attributes.remove(args[0]);
@@ -335,7 +348,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         framebuffers.remove(args[0]);
         break;
       case 'getParameter':
-        result = framebuffers.parameter(args[0]);
+        result = args[0] === GL_CONSTANTS.CURRENT_PROGRAM ? vertices.currentProgram() : framebuffers.parameter(args[0]);
         break;
       case 'getContextAttributes':
         result = { ...contextAttributes };
@@ -347,7 +360,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = undefined;
     }
     if (calls.length === 0) vertices.clearLog();
-    const call = { name, args: args.map(snapshot), result };
+    const call = { name, args: args.map(recordedArg), result };
     vertices.record(call);
     calls.push(call);
     return result;

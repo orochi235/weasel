@@ -117,7 +117,7 @@ being picked here; it cannot show a layer the scene itself hides.
 | `paintBounds` | `defaultPaintBounds` while `drawOne` is the default | Where a node's paint can reach, read only under `cull`. |
 | `lod` | | Level of detail for groups. |
 | `tiles` | | Scene layers kept as tile pyramids, by id. A parallax layer draws live. |
-| `cache` | off | Give each scene layer `deps`, so a layer whose nodes did not change is not walked again and can be retained. Only for a slot whose paint reads nothing but the scene. |
+| `cache` | off | Give each scene layer `deps`, so a layer whose nodes did not change is not walked again and can be retained. Only for a slot whose paint reads nothing but the scene. In a scene with a parallax layer, a pan walks every layer again. |
 
 ### Slot order
 

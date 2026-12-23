@@ -12,6 +12,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import { textCommandFromRuns } from '@weasel-js/renderer';
 import { findNodeShape, findShapeBounds, type NodePaintCtx } from './NodeShape';
 import type { NodeShapes } from './nodeShapeRegistry';
+import type { PaintBoundsFn } from './paintCull';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { overChildren } from './overChildren';
 import { overlaidLabelOf } from './overlaidLabel';
@@ -149,4 +150,14 @@ export function paintBoundsFor<TData, TLayer extends string, TPose>(
   drawOne: unknown,
 ): typeof defaultPaintBounds<TData, TLayer, TPose> | undefined {
   return drawOne === defaultDrawOne ? defaultPaintBounds : undefined;
+}
+
+const UNBOUNDED = (): null => null;
+
+/** What bounds a tiled layer's paint: the painter's own `paintBounds`, the default painter's, or nothing, so that
+ *  an edit under a painter that does not say where it reaches bakes every tile again. */
+export function tilePaintBounds<TData, TLayer extends string, TPose>(
+  drawOne: unknown, paintBounds: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose> | undefined,
+): PaintBoundsFn<Node<TData, TLayer, TPose>, TPose> {
+  return paintBounds ?? paintBoundsFor<TData, TLayer, TPose>(drawOne) ?? UNBOUNDED;
 }
