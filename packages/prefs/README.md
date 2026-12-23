@@ -47,7 +47,8 @@ names. `usePrefsState` returns the pieces `@weasel-js/ui`'s `PrefsForm` takes.
 A control that sets how a view looks binds to a pref in one line, so its setting outlives a reload.
 `usePrefToggle(store, path)` gives a boolean leaf as `{ isSelected, onChange }` for a `Checkbox` or `Switch`.
 `usePrefChoice(store, path)` gives a string or number leaf, usually an `enum`, as `{ value, onChange }` for a
-`SegmentedBar`, `RadioGroup` or `CycleButton`:
+`SegmentedBar`, `RadioGroup`, or `CycleButton`. Bindings use decoded control values. A choice with no selection
+has `value: null`, and `onChange(null)` clears a clearable leaf.
 
 ```tsx
 <Checkbox {...usePrefToggle(store, 'view.collapse')}>Collapse resolved passes</Checkbox>

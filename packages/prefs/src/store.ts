@@ -1,8 +1,8 @@
-import { createChangeBatch, createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
+import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
+import { autoRecord, isAutoRecord, isClearable, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
@@ -133,13 +133,13 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
 /** What tells a store's subscribers of changed leaves, at once or at the end of a batch, each at the value
  *  `valueOf` gives then. Once closed it tells no one. */
 function createTeller(valueOf: (path: string) => unknown) {
-  const told = createEmitter<[PrefChange[]]>();
+  const told = createKeyedEmitter<undefined, [PrefChange[]]>();
   let closed = false;
   let untold = new Map<string, PrefChange['origin']>();
   const changes = createChangeBatch(() => {
     const paths = untold;
     untold = new Map();
-    if (!closed) told.emit([...paths].map(([path, origin]): PrefChange => ({ path, value: valueOf(path), origin })));
+    if (!closed) told.emit(undefined, [...paths].map(([path, origin]): PrefChange => ({ path, value: valueOf(path), origin })));
   });
   return {
     changed(origins: ReadonlyMap<string, PrefChange['origin']>): void {
@@ -147,8 +147,13 @@ function createTeller(valueOf: (path: string) => unknown) {
       changes.changed();
     },
     batch: changes.batch,
-    subscribe: told.subscribe,
-    close(): void { closed = true; },
+    subscribe(listener: (changes: PrefChange[]) => void): () => void {
+      return closed ? () => {} : told.subscribe(undefined, listener);
+    },
+    close(): void {
+      closed = true;
+      told.clear(undefined);
+    },
   };
 }
 
@@ -188,17 +193,7 @@ export function createPrefsStore<S extends PrefGroup>(
     const before = peek();
     if (mine.length > 0) drop();
     const now = current();
-    const origins = new Map(mine.map((c) => [c.name, c.origin]));
-    // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
-    const reach = (name: string, origin: PrefChange['origin']): void => {
-      for (const path of [...(before?.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
-        if (origins.has(path)) continue;
-        origins.set(path, origin);
-        reach(path, origin);
-      }
-    };
-    for (const c of mine) reach(c.name, c.origin);
-    telling.changed(origins);
+    telling.changed(reachedOrigins(mine, before, now));
   });
 
   let closed = false;
@@ -208,7 +203,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: () => current().selection,
+  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
@@ -226,24 +221,15 @@ export function createPrefsStore<S extends PrefGroup>(
       }
       const now = current();
       if (now.auto.has(path) === next) return;
-      // Pinning a leaf that reads nothing while auto pins what its control shows: its default. A `null` is a value.
+      // Only a clearable leaf can pin an empty value.
       if (!next) {
         const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined ? leaf.default : held);
+        writes.pin(path, leaf, held === undefined && !isClearable(leaf) ? leaf.default : held);
       }
       else if (prefStartsAuto(leaf)) cache.delete(path);
       else cache.set(path, autoRecord(version));
     },
-    get: (path, read) => {
-      const now = current();
-      if (!read?.weights && !read?.at) return now.byPath.get(path) as never;
-      const leaf = leaves.get(path);
-      const selectors = readSelectorsOf(source);
-      const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
-      if (read.at && selectors.has(path)) return getOwn(selection, path) as never;
-      const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
-      return (leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined) as never;
-    },
+    get: (path, read) => readValue(source, current(), path, read) as never,
     scope: (path) => {
       const held = current().held.get(path);
       return isPrefScope(held) ? held : undefined;
@@ -276,26 +262,75 @@ export function createPrefsStore<S extends PrefGroup>(
     },
     read: () => cache.read(),
     whenRead: () => cache.whenRead(),
-    flush: () => cache.flush(),
+    flush: async () => {
+      if (!closing) return cache.flush();
+      return (await closing) && (await cache.flush());
+    },
     close: () => {
       if (closing) return closing;
       closed = true;
       stopCache();
       telling.close();
-      cache = createRecordCache({ storage: createMemoryAdapter(), prefix: persistent.prefix, initial: persistent.entries(), writable: false });
-      void cache.close();
-      const invalidate = () => {
+      cache = detachedCache(persistent, () => {
         storedTree = null;
         drop();
-      };
-      // A closed cache still holds local writes. Keep those reads fresh without sharing them.
-      cache.subscribe(invalidate);
-      invalidate();
+      });
       closing = persistent.close();
       onClose?.();
       return closing;
     },
   };
+}
+
+function detachedCache(persistent: OwnedRecordCache, invalidate: () => void): OwnedRecordCache {
+  const cache = createRecordCache({
+    storage: createMemoryAdapter(),
+    prefix: persistent.prefix,
+    initial: persistent.entries(),
+    writable: false,
+  });
+  void cache.close();
+  // A closed cache still holds local writes. Keep those reads fresh without sharing them.
+  cache.subscribe(invalidate);
+  invalidate();
+  return cache;
+}
+
+function readValue(
+  source: SnapshotSource,
+  now: Snapshot,
+  path: string,
+  read?: { at?: PrefSelection; weights?: PrefWeights },
+): unknown {
+  if (!read?.weights && !read?.at) return now.byPath.get(path);
+  const leaf = source.leaves.get(path);
+  const selectors = readSelectorsOf(source);
+  const selection = read.at ? resolveSelection(source, now.held, read.at) : now.selection;
+  const option = read.at && getOwn(read.at, path);
+  const options = selectors.get(path);
+  if (read.at && options && (!read.weights || (option !== undefined && options.includes(option)))) {
+    return getOwn(selection, path);
+  }
+  const weights = weightsUnder(selectors, selection, read.weights ?? {}, source.admitted);
+  return leaf ? resolveHeld(source, leaf, now.held.get(path), weights) : undefined;
+}
+
+function reachedOrigins(
+  changes: readonly { name: string; origin: PrefChange['origin'] }[],
+  before: Snapshot | null,
+  now: Snapshot,
+): Map<string, PrefChange['origin']> {
+  const origins = new Map(changes.map((c) => [c.name, c.origin]));
+  // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
+  const reach = (name: string, origin: PrefChange['origin']): void => {
+    for (const path of [...(before?.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
+      if (origins.has(path)) continue;
+      origins.set(path, origin);
+      reach(path, origin);
+    }
+  };
+  for (const c of changes) reach(c.name, c.origin);
+  return origins;
 }
 
 /** The tree as `now` reads with each selector `at` names set to the option it gives. */

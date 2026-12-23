@@ -36,6 +36,17 @@ describe('a prefs store pins a clearable leaf empty', () => {
     expect(again.get('mode' as never)).toBeUndefined();
   });
 
+  it('keeps an empty Auto value when the pinned default is a number', () => {
+    const schema = { name: 'Test', children: {
+      gap: { kind: 'number', name: 'Gap', description: '', default: 8, clearable: true, auto: { on: true } },
+    } } as const satisfies PrefGroup;
+    const store = createPrefsStore(schema, createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.' }));
+    expect(store.get('gap')).toBeUndefined();
+    store.setAuto('gap', false);
+    expect(store.get('gap')).toBeUndefined();
+    expect(store.isAuto('gap')).toBe(false);
+  });
+
   it('pins a clearable leaf that starts auto empty when it is set to nothing, and reset returns it to Auto', () => {
     const store = open();
     expect(store.get('size' as never)).toBe(12);

@@ -112,6 +112,7 @@ export function createRecordCache(options: CreateRecordCacheOptions): OwnedRecor
 function buildCache(
   options: CreateRecordCacheOptions,
   startUnread: boolean,
+  onWritesDrained?: () => void,
 ): { cache: OwnedRecordCache; failed: (error: unknown) => void } {
   const { storage, prefix } = options;
   const retryMs = options.retryMs ?? 1000;
@@ -154,6 +155,7 @@ function buildCache(
     closed: () => closing !== null,
     stopped: () => stopped,
     settled: (name) => remote.settled(name),
+    drained: onWritesDrained,
   });
 
   const sameNow = storage.sameStored?.bind(storage) ?? cloneEqualNow;
@@ -280,15 +282,17 @@ export async function openRecords(options: RecordCacheOptions): Promise<OwnedRec
 
 /** `openRecords` for an adapter that reads synchronously: the cache is ready
  *  on return. A failed read opens it empty with writing off, and it recovers
- *  the way `openRecords` does. */
+ *  the way `openRecords` does. Calls `onWritesDrained` after a flush leaves
+ *  no queued or in-flight writes, including after a retry. */
 export function openRecordsSync(
   options: RecordCacheOptions & { storage: SyncStorageAdapter },
+  onWritesDrained?: () => void,
 ): OwnedRecordCache {
   let listed: [string, unknown][];
   try {
     listed = options.storage.listSync(options.prefix);
   } catch (error) {
-    const { cache, failed } = buildCache(options, true);
+    const { cache, failed } = buildCache(options, true, onWritesDrained);
     failed(error);
     return cache;
   }
@@ -296,5 +300,5 @@ export function openRecordsSync(
     key.slice(options.prefix.length),
     value,
   ]);
-  return createRecordCache({ ...options, initial });
+  return buildCache({ ...options, initial }, false, onWritesDrained).cache;
 }

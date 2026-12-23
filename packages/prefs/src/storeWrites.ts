@@ -5,7 +5,7 @@ import { setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
-import { knownSelectorsOf, optionsOf, selectionAt } from './snapshot';
+import { knownSelectorsOf, optionsOf } from './snapshot';
 import { emptyRecord, isAutoRecord, isClearable, recordValue, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
@@ -60,7 +60,7 @@ export interface PrefWritesSource {
   /** The schema version a value written is in, stamped on its record. */
   version: number;
   /** The option each selector is set to, read as a write is made. */
-  selection: () => PrefSelection;
+  selection: (at?: PrefSelection) => PrefSelection;
   /** What the leaf at a path holds while it is auto, repaired; nothing while it is pinned. */
   autoHeld: (path: string) => { held: unknown } | undefined;
   warnIfClosed: (path: string | undefined) => void;
@@ -114,7 +114,7 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
       ? mapScopeValues(auto.held, (member) => encodeInfinity(leaf, member))
       : cache.has(path) && !isAutoRecord(cache.get(path)) ? readable(leaf, recordValue(cache.get(path))) : unsetScope(leaf);
     const now = selection();
-    const under = write?.at ? selectionAt(selectors, now, write.at, admitted) : now;
+    const under = write?.at ? selection(write.at) : now;
     const overridesOf = prefOverridesLookup(leaf);
     const absent = encodeInfinity(leaf, leaf.default);
     const next = writeDeclared(dropUnlisted(had, overridesOf), declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined);

@@ -14,26 +14,27 @@ const SCHEMA = {
     },
     weight: {
       kind: 'enum', name: 'Weight', description: '', default: 'regular', options: [{ value: 'regular', label: 'Regular' }, { value: 'bold', label: 'Bold' }],
-      encoding: { read: (stored: unknown) => (stored === 700 ? 'bold' : 'regular'), write: (option: string) => (option === 'bold' ? 700 : 400) },
+      encoding: { read: (stored: unknown) => (stored === 700 ? 'bold' : stored === 400 ? 'regular' : undefined), write: (option: string) => (option === 'bold' ? 700 : 400) },
     },
     snap: { kind: 'boolean', name: 'Snap', description: '', default: true, auto: { on: true } },
     order: { kind: 'enum', name: 'Order', description: '', default: 'batch', options: [{ value: 'batch', label: 'Batch' }, { value: 'status', label: 'Status' }], auto: { on: true } },
   },
-} as unknown as PrefGroup;
+} as const satisfies PrefGroup;
 
 const open = () => openPrefsSync(SCHEMA, { storage: createMemoryAdapter(), prefix: 'p.' });
 
 describe('usePrefToggle and usePrefChoice over an encoded leaf', () => {
   it('show the stored form decoded and store the control value encoded', () => {
     const store = open();
-    const toggle = renderHook(() => usePrefToggle(store as never, 'italic' as never));
+    const toggle = renderHook(() => usePrefToggle(store, 'italic'));
     act(() => toggle.result.current.onChange(true));
-    expect(store.get('italic' as never)).toBe('italic');
+    expect(store.get('italic')).toBe('italic');
     expect(toggle.result.current.isSelected).toBe(true);
 
-    const choice = renderHook(() => usePrefChoice(store as never, 'weight' as never));
+    const choice = renderHook(() => usePrefChoice(store, 'weight'));
+    expect(choice.result.current.value).toBeNull();
     act(() => choice.result.current.onChange('bold'));
-    expect(store.get('weight' as never)).toBe(700);
+    expect(store.get('weight')).toBe(700);
     expect(choice.result.current.value).toBe('bold');
   });
 });
@@ -41,8 +42,8 @@ describe('usePrefToggle and usePrefChoice over an encoded leaf', () => {
 describe('usePrefToggle and usePrefChoice over an auto leaf with no auto value', () => {
   it('show the default, never undefined', () => {
     const store = open();
-    expect(store.get('snap' as never)).toBeUndefined();
-    expect(renderHook(() => usePrefToggle(store as never, 'snap' as never)).result.current.isSelected).toBe(true);
-    expect(renderHook(() => usePrefChoice(store as never, 'order' as never)).result.current.value).toBe('batch');
+    expect(store.get('snap')).toBeUndefined();
+    expect(renderHook(() => usePrefToggle(store, 'snap')).result.current.isSelected).toBe(true);
+    expect(renderHook(() => usePrefChoice(store, 'order')).result.current.value).toBe('batch');
   });
 });

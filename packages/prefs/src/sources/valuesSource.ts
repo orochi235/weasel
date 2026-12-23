@@ -1,6 +1,6 @@
-import { getOwn } from '@weasel-js/registry';
-import { AUTO, prefCanAuto, type LeafReading } from '../autoReset';
-import { type PrefGroup, type PrefSection, prefLeafAt, prefValueAt, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { deepEqual, getOwn } from '@weasel-js/registry';
+import { AUTO, prefCanAuto, prefStoredReset, type LeafReading } from '../autoReset';
+import { type PrefGroup, type PrefSection, nestPrefValues, prefLeafAt, prefValueAt, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceResetPlan, sourceRootAt, writeResetPlan } from './policy';
 import { FREE_LEAF_STATUS, type PrefLeafStatus, type PrefsSource } from './prefsSource';
 
@@ -93,6 +93,16 @@ export function createValuesSource(
   return source;
 }
 
+function recordParent(values: Readonly<Record<string, unknown>> | undefined, path: string): Record<string, unknown> | undefined {
+  const dot = path.lastIndexOf('.');
+  if (!values || dot === -1) return values;
+  const prefix = path.slice(0, dot + 1);
+  const siblings = Object.entries(values)
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([key, value]) => [key.slice(prefix.length), value] as const);
+  return nestPrefValues(Object.fromEntries(siblings));
+}
+
 /**
  * A source over values keyed by whole dotted paths, `{ 'tools.size': 3 }`, as a standalone bar or one control is
  * handed them. `leaves` says what each path holds; `mixed` the paths whose values disagree. A value is read as
@@ -114,7 +124,13 @@ export function createRecordSource(
       return { value, mixed: false, each: [value] };
     },
     write,
-    update: (path, fn) => write(path, fn(values && getOwn(values, path))),
+    update: (path, fn) => write(path, fn(values && getOwn(values, path), recordParent(values, path))),
+    isAtReset: (path) => {
+      const leaf = getOwn(leaves, path);
+      if (!leaf) return true;
+      const reading = source.valueAt(path);
+      return !reading.mixed && deepEqual(reading.value, prefStoredReset(leaf));
+    },
     autoAt: () => undefined,
     stateAt,
     reset: (paths) => writeResetPlan(sourceResetPlan(source, paths), write),

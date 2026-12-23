@@ -21,9 +21,10 @@ import { shows } from '../Field/fieldSemantics';
 import s from './RadioGroup.module.css';
 
 /** Props for {@link RadioGroup}, on top of React Aria's `RadioGroup` props. */
-export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired'> & Omit<FieldSlotProps, 'orientation'> & FieldStateProps & HoldProps & {
+export type RadioGroupProps = Omit<RACRadioGroupProps, 'children' | 'className' | 'isDisabled' | 'isReadOnly' | 'isInvalid' | 'isRequired' | 'onChange'> & Omit<FieldSlotProps, 'orientation'> & FieldStateProps & HoldProps & {
   children?: ReactNode;
   className?: string;
+  onChange?(value: string): void;
 };
 
 /**

@@ -6482,3 +6482,8 @@ Calls the lanes made without a ruling:
   announcement payload when the database cannot confirm it was the alternative.
 - 2026-12-22 (the fixer's call): JSON storage warns when a record contains shared object references. JSON
   writes a separate copy at each reference, so reading it back loses the shared identity.
+
+## Preference control and unit inputs
+
+- 2026-12-22 (the fixer’s call): `unitScopedPrefUnit` requires a scope chain starting with the root and throws for an empty chain.
+- 2026-12-22 (the fixer’s call): Preference choice bindings use `null` for no selection so a control remains controlled. A deselect clears only a clearable leaf.

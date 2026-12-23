@@ -73,3 +73,32 @@ describe('usePrefToggle and usePrefChoice', () => {
     expect(store.get('view.order')).toBe('batch');
   });
 });
+
+it('keeps an encoded RadioGroup controlled when the stored value has no matching option', () => {
+  const schema = pref.group('View', {
+    style: pref.enum('Style', 'solid', ['solid', 'dashed'], {
+      encoding: {
+        read: (stored: unknown) => stored === 'solid' || stored === 'dashed' ? stored : undefined,
+        write: (option: 'solid' | 'dashed') => String(option),
+      },
+    }),
+  });
+  const store = openPrefsSync(schema, { storage: createMemoryAdapter(), prefix: 'dash.' });
+  store.set('style', 'custom');
+  function Controls() {
+    return (
+      <RadioGroup aria-label="Style" {...usePrefChoice(store, 'style')}>
+        <Radio value="solid">Solid</Radio>
+        <Radio value="dashed">Dashed</Radio>
+      </RadioGroup>
+    );
+  }
+  render(<Controls />);
+  const solid = screen.getByRole('radio', { name: 'Solid' });
+  const dashed = screen.getByRole('radio', { name: 'Dashed' });
+  expect(solid).not.toBeChecked();
+  expect(dashed).not.toBeChecked();
+  fireEvent.click(dashed);
+  expect(dashed).toBeChecked();
+  expect(store.get('style')).toBe('dashed');
+});

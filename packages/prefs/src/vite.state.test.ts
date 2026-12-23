@@ -9,8 +9,10 @@ let onImport: (file: string) => void = () => {};
 
 vi.mock('vite', async (actual) => ({
   ...(await actual<typeof import('vite')>()),
-  runnerImport: vi.fn(async (file: string) => {
+  runnerImport: vi.fn(async (file: string, config: { plugins?: { load(id: string): void }[] }) => {
+    await Promise.resolve();
     const found = modules.get(file);
+    for (const path of found?.dependencies ?? []) config.plugins?.[0]?.load(path);
     onImport(file);
     await Promise.resolve();
     if (!found) throw new Error(`no module ${file}`);
@@ -71,7 +73,7 @@ describe('weaselPrefsCss across loads', () => {
     const plugin = loader(weaselPrefsCss({ schemas: { './one.ts': 'SCHEMA', './two.ts': 'SCHEMA' } }));
     plugin.configure('/a');
     onImport = (file) => {
-      if (file !== second) return;
+      if (file !== first) return;
       onImport = () => {};
       modules.set(first, { module: schemaWith(7), dependencies: [look] });
       plugin.change(look);

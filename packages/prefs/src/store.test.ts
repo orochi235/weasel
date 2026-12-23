@@ -178,6 +178,17 @@ describe('createPrefsStore', () => {
     });
   });
 
+  it('ends notification when a subscriber closes the store', async () => {
+    const { store } = make();
+    store.subscribe(() => { void store.close(); });
+    const later = vi.fn();
+    const unsubscribe = store.subscribe(later);
+    store.set('name', 'changed');
+    expect(later).not.toHaveBeenCalled();
+    unsubscribe();
+    await store.close();
+  });
+
   it('stops hearing the cache after close', async () => {
     const { cache, store } = make();
     const heard: PrefChange[][] = [];
