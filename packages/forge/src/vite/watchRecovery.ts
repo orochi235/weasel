@@ -1,5 +1,5 @@
 import { isAbsolute, relative } from 'node:path';
-import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
+import { type EnvironmentModuleNode, normalizePath, type Plugin, type ViteDevServer } from 'vite';
 import { fileTimeOf, type MissedEvent, pendingReads, servedFiles, WATCH_LATENCY_MS, withoutQuery } from './watchServed.ts';
 
 /** The plugin's name; a server with two copies runs only the first, ahead of forge's own a config names one. */
@@ -37,16 +37,21 @@ export function recoveryIn(plugins: readonly Plugin[]): Plugin<WatchRecoveryApi>
 
 type Environments = ViteDevServer['environments'];
 
+/** The imports each module had as its last transform started. */
+type ImportsBefore = WeakMap<EnvironmentModuleNode, EnvironmentModuleNode['importedModules']>;
+
 /**
  * The files `file`'s finished transforms pulled in, or undefined while none has finished: a module mid-transform, or
  * invalidated, has not settled what it imports.
  */
-function pulledInBy(environments: Environments, file: string, skipped: (file: string) => boolean): Set<string> | undefined {
+function pulledInBy(environments: Environments, file: string, before: ImportsBefore, skipped: (file: string) => boolean): Set<string> | undefined {
   let current: Set<string> | undefined;
   for (const environment of Object.values(environments)) {
     for (const mod of environment.moduleGraph.getModulesByFile(file) ?? []) {
       if (!mod.transformResult) continue;
       current ??= new Set();
+      // Vite makes a new set for each transform that imports anything; a stylesheet that imports nothing keeps its old one.
+      if (before.get(mod) === mod.importedModules) continue;
       // Only a file-only entry, as a stylesheet's `@import` makes: a virtual module's id can look like a path.
       for (const dep of mod.importedModules) if (dep.type === 'asset' && dep.file && !skipped(dep.file)) current.add(dep.file);
     }
@@ -96,6 +101,7 @@ function sweepEvery(quietMs: number, sweep: () => boolean) {
 function startRecovery(server: ViteDevServer, quietMs: number) {
   const read = pendingReads();
   const served = servedFiles();
+  const importsBefore: ImportsBefore = new WeakMap();
   const cacheDir = `${normalizePath(server.config.cacheDir)}/`;
   let lastEvent = 0;
   let replaying = false;
@@ -133,7 +139,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
 
   /** Learns what `file`'s transform pulled in, which vite enters in the module graph only after every plugin's. */
   const learnDepsOf = (file: string) => {
-    const current = pulledInBy(server.environments, file, skipped);
+    const current = pulledInBy(server.environments, file, importsBefore, skipped);
     if (current) served.pulledIn(file, current);
   };
 
@@ -198,6 +204,7 @@ function startRecovery(server: ViteDevServer, quietMs: number) {
     read,
     served,
     skipped,
+    transforming: (mod: EnvironmentModuleNode) => void importsBefore.set(mod, mod.importedModules),
     stop() {
       for (const [event, listener] of heard) server.watcher.off(event, listener);
       timers?.stop();
@@ -249,9 +256,10 @@ export function watchRecovery({ quietMs = QUIET_MS }: WatchRecoveryOptions = {})
         if (!recovery) return;
         const key = keyOf(this.environment.name, id);
         const read = recovery.read.take(key);
-        if (read === undefined || this.environment.mode !== 'dev') return;
+        if (this.environment.mode !== 'dev') return;
         const mod = this.environment.moduleGraph.getModuleById(id);
-        if (!mod?.file) return;
+        if (mod) recovery.transforming(mod);
+        if (read === undefined || !mod?.file) return;
         // Only the client's modules are asked for by URL; the rest are found by the quiet check.
         const url = this.environment.name === 'client' && mod.url ? withoutQuery(mod.url) : undefined;
         recovery.served.stamp(mod.file, key, read.mtime, read.at, url);
