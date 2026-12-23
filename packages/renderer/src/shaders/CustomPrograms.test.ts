@@ -342,4 +342,27 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     programs.refresh();
     expect(made.map((p) => p.deleted)).toEqual([true, true, false]);
   });
+
+  it('bounds a shader by the source it draws until its replacement takes over', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    const placed = { wgsl: { ...source('vec4f(1.0)').wgsl, vert: 'fn vertex(v: KitVertex) -> Varyings { return place(v); }' } };
+    const program = registerProgram('fx', placed);
+    const bounds = () => contentBox([{
+      kind: 'shader', program, uniforms: {}, bounds: { x: 10, y: 20, width: 30, height: 40 },
+    }], mat3.identity(), [], 1, programs.drawnSource).x0;
+    programs.ensure('fx');
+    registerProgram('fx', source('vec4f(1.0)'), { replace: true });
+    programs.refresh();
+    expect(bounds()).toBe(-Infinity);
+    made[1].ready = true;
+    programs.refresh();
+    expect(bounds()).toBe(9);
+    registerProgram('fx', placed, { replace: true });
+    programs.refresh();
+    expect(bounds()).toBe(9);
+    made[2].ready = true;
+    programs.refresh();
+    expect(bounds()).toBe(-Infinity);
+  });
 });
