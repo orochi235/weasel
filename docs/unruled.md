@@ -6771,3 +6771,9 @@ Calls the lanes made without a ruling:
   warns. The other choice was to keep the file's sparse keys, wrong between them, with the same warning.
 - 2026-12-23 (the fixer's call): a Lottie path whose first key has no vertices is laid down as the first key that draws and
   hidden until then, where lottie-web throws on one. An importer reports or draws what it reads, never drops it unsaid.
+
+## Audit scour fix 1163 (2026-12-23): Stoat's Save during a color drag
+
+- 2026-12-23 (the fixer's call): Chapter 11's Save refuses while a journal is open, saying `Finish the color edit first`,
+  as `loadState` and `jumpToHistoryIndex` do. Committing the journal first was the alternative; it would end the user's
+  edit from another control. Core's `encodeSceneDocument` still writes a scene whose journal is open.

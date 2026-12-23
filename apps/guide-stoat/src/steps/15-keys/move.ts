@@ -1,4 +1,4 @@
-import { defineAction, scenePoseFrame, targetTransformOf, worldDeltaToLocal, type TargetTransform, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { defineAction, scenePoseFrame, targetTransformOf, worldDeltaToLocal, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type MovedScene = Scene<unknown, string, RectPose>;
@@ -18,33 +18,38 @@ export const moveBoxesAction = defineAction({
       const ids = ctx.deps.operands?.get() ?? [];
       // An empty handle declines the drag, and the dispatcher offers it to the next binding.
       if (!scene || ids.length === 0) return {};
-      // Where each node stood at the press: every frame's poses are worked out from these, never from the last frame.
-      const frames = scenePoseFrame(scene);
-      const from = new Map<NodeId, { pose: RectPose; parent: TargetTransform }>();
-      for (const id of ids) {
-        const pose = scene.get(id)!.pose;
-        const parent = targetTransformOf(frames.parentWorld(id));
-        if (!parent.toLocal) return {};
-        from.set(id, { pose, parent });
-      }
+      // The node each id named at the press: an undo or a load can put another node under the same id.
+      const pressed = new Map<string, number | undefined>(ids.map((id) => [id, scene.incarnation(id)]));
       let delta = { x: 0, y: 0 };
-      const movedPose = (id: NodeId): RectPose => {
-        const { pose, parent } = from.get(id)!;
-        const local = worldDeltaToLocal(parent, delta.x, delta.y)!;
+      // Worked out from the scene as it is now, so an edit made mid-drag stands, and a node removed, locked, or hidden
+      // since the press stays where it is.
+      const movedPose = (id: string): RectPose | null => {
+        const incarnation = pressed.get(id);
+        if (incarnation === undefined || scene.incarnation(id as NodeId) !== incarnation) return null;
+        if (scene.isLocked(id as NodeId) || scene.isHidden(id as NodeId)) return null;
+        const local = worldDeltaToLocal(targetTransformOf(scenePoseFrame(scene).parentWorld(id as NodeId)), delta.x, delta.y);
+        if (!local) return null;
+        const pose = scene.get(id as NodeId)!.pose;
         return { ...pose, x: pose.x + local.x, y: pose.y + local.y };
       };
+      if (ids.every((id) => movedPose(id) === null)) return {};
       return {
         kind: 'move',
         onMove(move) {
           if (move.drag) delta = move.drag.delta;
         },
-        previewIds: () => ids,
-        previewPose: (id) => (from.has(id as NodeId) ? movedPose(id as NodeId) : null),
+        previewIds: () => ids.filter((id) => movedPose(id) !== null),
+        previewPose: movedPose,
         onEnd(end, reason) {
           if (reason === 'cancel') return;
           if (end.drag) delta = end.drag.delta;
+          const moved = ids.flatMap((id) => {
+            const pose = movedPose(id);
+            return pose ? [{ id, pose }] : [];
+          });
+          if (moved.length === 0) return;
           scene.batch('Move', () => {
-            for (const id of ids) scene.setPose(id, movedPose(id));
+            for (const { id, pose } of moved) scene.setPose(id, pose);
           });
         },
       };

@@ -17,15 +17,14 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Select } from '@weasel-js/ui/components/Select';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
-import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { ACTIONS } from './bindings';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, canSetBoxColor, colorIndexOf, setBoxColor } from './edits';
-import { DispatchLog } from './DispatchLog';
+import { addBox, canAddBox } from './edits';
+import { DispatchLog, WatchTrace } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
@@ -33,11 +32,10 @@ import { moveBoxesAction } from './move';
 import { PageCaption } from './PageCaption';
 import { paintAction } from './paint';
 import { SelectionList, listedOf } from './SelectionList';
+import { StartColor } from './StartColor';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
@@ -52,8 +50,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 const OVERVIEW_FIT = fitViewToPage(PAGE, OVERVIEW, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
@@ -158,7 +154,7 @@ function StoatEditor() {
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'stoat.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
-    enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
+    enabled: () => canAddBox(scene),
   }), [scene]);
   useAction(addBoxAction);
   // --8<-- [end:add-box-action]
@@ -167,6 +163,7 @@ function StoatEditor() {
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  useOpeningFit(canvas);
   const [mover, setMover] = useState<Mover>('kit');
   const dragBindings = {
     features: mover === 'kit' ? KIT_FEATURES : FEATURES,
@@ -182,23 +179,6 @@ function StoatEditor() {
   const [side, setSide] = useState(260);
   const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
   const sideWidth = Math.min(side, sideMax);
-  const color = colorIndexOf(scene, ID.start);
-  const canColorStart = canSetBoxColor(scene, ID.start);
-  const colorEdit = useRef<ReturnType<typeof scene.history.beginJournal> | null>(null);
-  const previewColor = (index: number) => {
-    if (index < 0 || canSetBoxColor(scene, ID.start) !== true) return;
-    if (!colorEdit.current?.isActive()) colorEdit.current = scene.history.beginJournal({ label: 'Color' });
-    setBoxColor(scene, ID.start, BOX_COLORS[index]);
-  };
-  const finishColor = (cancel: boolean) => {
-    const edit = colorEdit.current;
-    colorEdit.current = null;
-    if (edit?.isActive()) {
-      if (cancel) edit.cancel();
-      else edit.commit();
-    }
-    scene.history.seal();
-  };
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -235,18 +215,7 @@ function StoatEditor() {
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-        <Field orientation="row" label="Start's color">
-          <Slider
-            className="stoat-color"
-            min={color < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
-            disabled={canColorStart !== true}
-            disabledReason={canColorStart === true ? undefined : canColorStart}
-            thumbs={[{ value: color, valueText: color < 0 ? 'Outside the palette' : BOX_COLORS[color] }]}
-            onInput={([thumb]) => previewColor(thumb.value)}
-            onChange={() => finishColor(false)}
-            onCancel={() => finishColor(true)}
-          />
-        </Field>
+        <StartColor scene={scene} id={ID.start} />
         <Field orientation="row" label="Grid">
           <Select
             width="fit"
@@ -276,13 +245,10 @@ function StoatEditor() {
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               {...dragBindings}
               insertNodeFactories={GROUP_FACTORIES}
-              defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
                 grid: { layer: gridLayer },
@@ -293,6 +259,7 @@ function StoatEditor() {
             >
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
+              <WatchTrace />
             </SceneCanvas>
             {/* --8<-- [end:scene-canvas] */}
             <PageCaption canvas={canvas} page={PAGE} />
@@ -316,7 +283,9 @@ function StoatEditor() {
                 insertNodeFactories={GROUP_FACTORIES}
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           {/* --8<-- [end:sidebar-panel] */}

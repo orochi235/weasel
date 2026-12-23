@@ -24,7 +24,8 @@ const freeSlot = (scene: StoatScene) => slots.find((n) => scene.get(slotId(n)) =
 
 export function canAddBox(scene: StoatScene): true | string {
   const layer = scene.layers.find(({ id }) => id === 'boxes');
-  if (layer?.locked) return 'The Boxes layer is locked';
+  if (!layer) return 'There is no Boxes layer';
+  if (layer.locked) return 'The Boxes layer is locked';
   return freeSlot(scene) !== undefined || 'The row is full';
 }
 
@@ -49,7 +50,9 @@ export function addBox(scene: StoatScene): void {
 const boxesOf = (scene: StoatScene) => scene.renderOrderNodes().filter((node) => node.data.role === 'box');
 
 export function canRecolor(scene: StoatScene): true | string {
-  return !boxesOf(scene).some(({ id }) => scene.isLocked(id)) || 'A box is locked';
+  const boxes = boxesOf(scene);
+  if (boxes.length < 2) return 'At least two boxes are needed';
+  return !boxes.some(({ id }) => scene.isLocked(id)) || 'A box is locked';
 }
 
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */

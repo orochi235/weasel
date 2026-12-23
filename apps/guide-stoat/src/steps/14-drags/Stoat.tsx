@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useElementSize } from '@weasel-js/routing/react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
+  SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, nodeShapesOf,
   useAction, useDepSource, useScene, type ActionsProp, type AddNodeSpec, type NodeId, type Paint, type PlacedPage,
   type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
@@ -18,7 +19,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ACTIONS } from './bindings';
-import { useCommands } from './commands';
+import { useCommands, useOpeningFit } from './commands';
 import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
@@ -33,8 +34,6 @@ import { SelectionList, listedOf } from './SelectionList';
 import { TreePanel } from './TreePanel';
 import './Stoat.css';
 
-/** The canvas's size in CSS pixels. */
-export const CANVAS = { width: 560, height: 320 };
 /** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
 export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
@@ -47,8 +46,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-/** The view that shows the whole page. */
-const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
@@ -62,6 +59,8 @@ const FEATURES = [outline, del, duplicate, group, nudge];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
+const MIN_STAGE_WIDTH = 160;
+const SEAM_WIDTH = 4;
 
 // --8<-- [start:mover]
 /** Which move a drag runs: Stoat's own action, or the kit's move and resize presets. */
@@ -161,12 +160,17 @@ function StoatEditor() {
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  useOpeningFit(canvas);
   const [mover, setMover] = useState<Mover>('kit');
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   // The sidebar's width, which the seam beside it sets.
+  const body = useRef<HTMLDivElement>(null);
+  const { width: bodyWidth } = useElementSize(body);
   const [side, setSide] = useState(260);
+  const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
+  const sideWidth = Math.min(side, sideMax);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -225,22 +229,19 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={body}>
         <div className="stoat-main">
           <div className="stoat-stage">
             {/* --8<-- [start:scene-canvas] */}
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               features={mover === 'kit' ? KIT_FEATURES : FEATURES}
               insertNodeFactories={GROUP_FACTORIES}
               actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
               selectTool={DRAG_OPTIONS}
-              defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
                 grid: { layer: gridLayer },
@@ -253,8 +254,8 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>

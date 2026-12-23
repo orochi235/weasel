@@ -1,5 +1,5 @@
 import {
-  commandFill, commandStroke, roundRectPath, textCommand,
+  commandFill, commandStroke, inkReach, resolveFill, resolveStroke, roundRectPath, textCommand,
   type DrawCommand, type Fill, type InsertNodeFactories, type NodeShapeEntry, type RectPose, type Stroke,
 } from '@weasel-js/core';
 
@@ -41,17 +41,28 @@ const CORNER = 10;
 /** The label's paint: a fill, as a node's would be. */
 const LABEL_PAINT = { fill: { paint: { color: '#1f2933' } } };
 
+const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
+
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:box',
   matches: (node) => node.data.role === 'box',
+  silhouette: (_node, pose) => boxOutline(pose),
+  ink(node, _pose, ctx) {
+    if (node.data.role !== 'box') return null;
+    const stroke = resolveStroke(node.data.stroke);
+    return {
+      filled: resolveFill(node.data.fill) !== null,
+      ...inkReach(stroke, ctx?.scale),
+      ...(stroke === null ? {} : { stroke }),
+    };
+  },
   paint(node, pose) {
     if (node.data.role !== 'box') return [];
-    const { x, y, width, height } = pose;
     const { fill, stroke } = node.data;
     const body: DrawCommand = {
       kind: 'path',
-      path: roundRectPath(x, y, width, height, CORNER),
+      path: boxOutline(pose),
       fill: commandFill(fill, pose) ?? undefined,
       stroke: commandStroke(stroke, pose) ?? undefined,
     };
