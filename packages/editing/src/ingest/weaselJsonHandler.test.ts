@@ -124,6 +124,58 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     expect(xs).toEqual([13, 25, 37]);
   });
 
+  it('steps on from the world-space snapshot once a lagging adapter holds the last paste', async () => {
+    // A page at x=100: a node lands at page-local x, and the adapter answers its world x only once flushed.
+    const PAGE_X = 100;
+    const made = new Map<string, { id: string; pose: { x: number; y: number } }>();
+    let flushed = false;
+    let n = 0;
+    const adapter = {
+      ...stubAdapter(),
+      commitPaste: vi.fn((clipboard: { items: unknown[] }, offset?: { dx: number; dy: number }) =>
+        clipboard.items.map((raw) => {
+          const node = raw as { pose: { x: number; y: number } };
+          const out = { ...(raw as object), id: `p${n++}`, pose: { x: node.pose.x + (offset?.dx ?? 0) - PAGE_X, y: node.pose.y } };
+          made.set(out.id, out);
+          return out;
+        })),
+      snapshotSelection: (ids: string[]) => ({
+        items: flushed ? ids.map((id) => { const m = made.get(id)!; return { ...m, pose: { ...m.pose, x: m.pose.x + PAGE_X } }; }) : [],
+      }),
+    };
+    const c = ctx({ clipboard: { adapter } });
+    const text = buildWeaselClipboardText([{ ...NODES[0], pose: { x: 101, y: 2 } }]);
+    await kitWeaselJsonHandler.handle([stringItem(text)], c);
+    flushed = true;
+    await kitWeaselJsonHandler.handle([stringItem(text)], c);
+    const xs = c.applyOps.mock.calls.map(([ops]) => ops[0].args.node.pose.x + PAGE_X);
+    expect(xs).toEqual([113, 125]);
+  });
+
+  it('keeps a paste run where it was across a drop of the same payload', async () => {
+    const made = new Map<string, { id: string; pose: { x: number; y: number } }>();
+    let n = 0;
+    const adapter = {
+      ...stubAdapter(),
+      commitPaste: vi.fn((clipboard: { items: unknown[] }, offset?: { dx: number; dy: number }, pctx?: { dropPoint?: { x: number; y: number } }) =>
+        clipboard.items.map((raw) => {
+          const node = raw as { pose: { x: number; y: number } };
+          const pose = pctx?.dropPoint ?? { x: node.pose.x + (offset?.dx ?? 0), y: node.pose.y + (offset?.dy ?? 0) };
+          const out = { ...(raw as object), id: `p${n++}`, pose };
+          made.set(out.id, out);
+          return out;
+        })),
+      snapshotSelection: (ids: string[]) => ({ items: ids.map((id) => made.get(id)!) }),
+    };
+    const text = buildWeaselClipboardText([NODES[0]]);
+    const paste = ctx({ clipboard: { adapter } });
+    await kitWeaselJsonHandler.handle([stringItem(text)], paste);
+    await kitWeaselJsonHandler.handle([stringItem(text)], ctx({ clipboard: { adapter }, point: { x: 500, y: 500 } }));
+    await kitWeaselJsonHandler.handle([stringItem(text)], paste);
+    const xs = paste.applyOps.mock.calls.map(([ops]) => ops[0].args.node.pose.x);
+    expect(xs).toEqual([13, 25]);
+  });
+
   it('pastes the first flavor holding a usable copy when an earlier one is unusable', async () => {
     const adapter = stubAdapter();
     const c = ctx({ clipboard: { adapter } });

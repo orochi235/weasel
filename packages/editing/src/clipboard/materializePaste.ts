@@ -48,3 +48,34 @@ export function materializePaste<TNode extends { id: string }>(
   ];
   return { ops, newIds, created };
 }
+
+/** What a paste leaves for the next paste of the same copy to step on from: the world-space snapshot of the nodes
+ *  it made, or, while the adapter has not flushed them (a React-state adapter), the created nodes standing in, whose
+ *  poses are local to the page or container they landed in, until the next paste reads `ids` again. */
+export interface PastedRun {
+  readonly ids: readonly string[];
+  readonly items: readonly unknown[];
+  readonly read: boolean;
+}
+
+/** The {@link PastedRun} a paste's `result` leaves on `adapter`. */
+export function rememberPaste<TNode extends { id: string }>(
+  adapter: InsertAdapter<TNode>,
+  result: { newIds: string[]; created: TNode[] },
+): PastedRun {
+  const again = adapter.snapshotSelection?.call(adapter, [...result.newIds]).items ?? [];
+  return again.length > 0
+    ? { ids: result.newIds, items: again, read: true }
+    : { ids: result.newIds, items: result.created, read: false };
+}
+
+/** What a paste stepping on from `run` copies: its world-space snapshot, read again now when the paste that left it
+ *  could not read one, else the stand-ins it kept. */
+export function pasteAgainSource<TNode extends { id: string }>(
+  adapter: InsertAdapter<TNode>,
+  run: PastedRun,
+): readonly unknown[] {
+  if (run.read) return run.items;
+  const now = adapter.snapshotSelection?.call(adapter, [...run.ids]).items ?? [];
+  return now.length > 0 ? now : run.items;
+}
