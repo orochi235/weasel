@@ -5,6 +5,7 @@
 import type { AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from '../body';
 import { relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue } from './resolve';
 import { UNCLAMPED_FONT_SIZE, themeLine, themeWrites, type ThemedScene } from './themeWrites';
@@ -131,7 +132,7 @@ function textNodesOf(scene: AnyScene, id: string, kind: DiagramStyleState['kind'
   if (kind === 'shape') return scene.childrenOf(id as never).filter((c) => typeof (scene.get(c)?.data as Data)?.text === 'string');
   return scene.renderOrderNodes().filter((n) => {
     const deps = n.dependsOn;
-    return Array.isArray(deps) && deps.length === 1 && deps[0] === id && 'label' in ((n.data as Data).diagram ?? {});
+    return Array.isArray(deps) && deps.length === 1 && deps[0] === id && diagramLabelOf(n) !== null;
   }).map((n) => n.id);
 }
 
