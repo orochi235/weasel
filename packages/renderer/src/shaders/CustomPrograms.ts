@@ -105,9 +105,14 @@ export class CustomPrograms {
   }
 
   /** Swap in each pending replacement that has compiled, and decline each that failed, its predecessor still
-   *  drawing. */
+   *  drawing. One whose source is no longer the registered one is dropped, whatever became of it. */
   private settlePending(): void {
     for (const [id, { src, program }] of [...this.pending]) {
+      const current = getProgramSource(id);
+      if (!current || !sameProgramSource(current, src)) {
+        this.discardPending(id);
+        continue;
+      }
       if (!program.ready()) continue;
       this.pending.delete(id);
       try {

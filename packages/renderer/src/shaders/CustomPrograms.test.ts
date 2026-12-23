@@ -306,4 +306,40 @@ describe('CustomPrograms re-registered with WGSL the GPU answers for later', () 
     expect(programs.epoch).toBe(epoch + 1);
     expect(made).toHaveLength(2);
   });
+
+  it('keeps drawing the first source, compiling nothing, once it is registered again over a replacement that had compiled', () => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    programs.refresh();
+    const epoch = programs.epoch;
+    made[1].ready = true;
+    registerProgram('fx', source('vec4f(1.0)'), { replace: true });
+    programs.refresh();
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made.map((p) => p.deleted)).toEqual([false, true]);
+    expect(programs.epoch).toBe(epoch);
+  });
+
+  it.each([null, new Error('unresolved identifier')])('drops a finished replacement (%s) for a newer one, reporting nothing', (failure) => {
+    const { gpu, made } = wgslDevice();
+    const programs = new CustomPrograms(gpu);
+    registerProgram('fx', source('vec4f(1.0)'));
+    const working = programs.ensure('fx');
+    registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    programs.refresh();
+    made[1].ready = true;
+    made[1].failure = failure;
+    registerProgram('fx', source('vec4f(0.25)'), { replace: true });
+    vi.mocked(console.error).mockClear();
+    programs.refresh();
+    expect(programs.ensure('fx')).toBe(working);
+    expect(made.map((p) => p.deleted)).toEqual([false, true, false]);
+    expect(console.error).not.toHaveBeenCalled();
+    made[2].ready = true;
+    programs.refresh();
+    expect(made.map((p) => p.deleted)).toEqual([true, true, false]);
+  });
 });
