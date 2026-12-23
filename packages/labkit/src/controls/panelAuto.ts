@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AUTO, isAuto } from '../config/auto';
 import { applyConfigWrite, startAutoPathsOf } from '../config/autoConfig';
-import { type ConfigLeafSchema, configLeaves } from '../config/leaves';
+import { type ConfigLeafSchema, configLeafAt, configLeaves } from '../config/leaves';
 import { configValueAt, isConfigPathUnder } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 
@@ -39,12 +39,37 @@ export function usePanelAuto(given: ReadonlySet<string> | undefined, resolved: R
   return { given, auto: given ?? own.paths, shape, setOwnAuto };
 }
 
+/** What an edit's first draft at a path wrote over. */
+interface DraftedOver {
+  stored: unknown;
+  auto: boolean;
+}
+
+/**
+ * The drafts each open edit has made, by path, with what the first wrote over. A setting still pinned keeps its
+ * own through a change of schema, as its field keeps the edit; one that began auto ends there, since the new schema
+ * says afresh what is auto, and so does one the new schema has no leaf at.
+ */
+function useDraftedOver(schema: ConfigLeafSchema, shape: string): Map<string, DraftedOver> {
+  const [drafts] = useState(() => new Map<string, DraftedOver>());
+  const last = useRef(shape);
+  // In a layout effect, so a field the schema dropped has put its own edit back as it unmounted.
+  useLayoutEffect(() => {
+    if (last.current === shape) return;
+    last.current = shape;
+    for (const [path, { auto }] of drafts) {
+      if (auto || !configLeafAt(schema, path)) drafts.delete(path);
+    }
+  }, [shape, drafts, schema]);
+  return drafts;
+}
+
 /**
  * The writes a panel's rows make, and what hands a row to its resolver or takes it back. An owner tracking
  * the set hears every edit as a write that pins, and a sentinel in a group's value (a reset) as unpinning that
  * leaf; a panel tracking its own does both here, as `applyConfigWrite` says. A draft pins too, so the row
- * follows the edit, and `cancelDraft`, run when an edit ends in a cancel, takes the pin back with the value
- * stored under it.
+ * follows the edit, and `cancelDraft`, run when an edit ends in a cancel, puts back the value stored before it and
+ * takes back its pin.
  */
 export function usePanelWrites(
   { given, auto, shape, setOwnAuto }: ReturnType<typeof usePanelAuto>,
@@ -52,14 +77,7 @@ export function usePanelWrites(
   config: Record<string, unknown>,
   writes: { setConfig: Write; draftConfig?: Write },
 ) {
-  // Kept per schema shape: a schema of other leaves ends every draft the last one started.
-  const drafts = useRef({ shape, map: new Map<string, { stored: unknown }>() });
-  // Kept per schema shape, and asked for only in handlers: a schema of other leaves ends every draft the last
-  // one started.
-  const drafted = (): Map<string, { stored: unknown }> => {
-    if (drafts.current.shape !== shape) drafts.current = { shape, map: new Map() };
-    return drafts.current.map;
-  };
+  const drafts = useDraftedOver(schema, shape);
   const mark = (path: string, next: boolean): void =>
     setOwnAuto((prev) => {
       if (prev.has(path) === next) return prev;
@@ -69,8 +87,12 @@ export function usePanelWrites(
       return now;
     });
   const pinning =
-    (write: Write) =>
-    (path: string, value: unknown): void => {
+    (write: Write): Write =>
+    (path, value) => {
+      if (given) {
+        write(path, value);
+        return;
+      }
       // Folded into the latest set, not this render's: a reset of several leaves writes each in one event.
       setOwnAuto((prev) => {
         const { autoPaths } = applyConfigWrite(schema, config, [...prev], path, value);
@@ -85,36 +107,36 @@ export function usePanelWrites(
   const settle = pinning(writes.setConfig);
   const setConfig: Write = (path, value) => {
     // A group's write settles every leaf under it, so it ends their drafts too.
-    for (const at of [...drafted().keys()]) if (isConfigPathUnder(at, path)) drafted().delete(at);
+    for (const at of [...drafts.keys()]) if (isConfigPathUnder(at, path)) drafts.delete(at);
     settle(path, value);
   };
-  const draftConfig = writes.draftConfig && draftPinning(writes.draftConfig);
-  function draftPinning(write: Write): Write {
-    const pin = pinning(write);
-    return (path, value) => {
-      if (!drafted().has(path) && auto.has(path))
-        drafted().set(path, { stored: configValueAt(config, path) });
-      pin(path, value);
-    };
-  }
-  const cancelDraft = (path: string): void => {
-    const started = drafted().get(path);
-    if (!started || !writes.draftConfig) return;
-    drafted().delete(path);
-    mark(path, true);
-    writes.draftConfig(path, started.stored);
-  };
+  const draft = writes.draftConfig && pinning(writes.draftConfig);
+  const draftConfig: Write | undefined =
+    draft &&
+    ((path, value) => {
+      if (!drafts.has(path))
+        drafts.set(path, { stored: configValueAt(config, path), auto: auto.has(path) });
+      draft(path, value);
+    });
+  const cancelDraft =
+    draft &&
+    ((path: string): void => {
+      const over = drafts.get(path);
+      if (!over) return;
+      drafts.delete(path);
+      draft(path, over.stored);
+      if (over.auto) draft(path, AUTO);
+    });
   const setRowAuto = (path: string, next: boolean, value: unknown): void => {
     if (given) {
-      writes.setConfig(path, next ? AUTO : value);
+      setConfig(path, next ? AUTO : value);
       return;
     }
-    drafted().delete(path);
+    drafts.delete(path);
     mark(path, next);
     // Pinning keeps whatever the row was showing, the same value the controlled
     // path writes back.
     if (!next) writes.setConfig(path, value);
   };
-  if (given) return { setRowAuto, setConfig: writes.setConfig, draftConfig: writes.draftConfig };
-  return { setRowAuto, setConfig, draftConfig, cancelDraft: draftConfig && cancelDraft };
+  return { setRowAuto, setConfig, draftConfig, cancelDraft };
 }

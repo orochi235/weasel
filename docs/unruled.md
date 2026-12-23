@@ -5702,6 +5702,9 @@ Calls the lanes made without a ruling:
 
 ## Audit scour fix 691 (2026-12-10): labkit, open questions
 
+- 2026-12-23 (the fixer's call, scour fix 1194): a canceled edit in a `ControlPanel` given its `auto` set writes the
+  stored value back through `draftConfig`, then `AUTO` there where the path was auto, so a trial's setting goes back as
+  the edit found it. Leaving an auto row pinned at the value it showed was the alternative.
 - 2026-12-21 (the fixer's call): routing's `keysOf` option supplies the keyboard window for dispatchers without a
   canvas. The lab passes its root so page shortcuts work in its own document (labkit.lab.page D6).
 - 2026-12-10 (question, not fixed): should the menu's Zoom in and Zoom out read as disabled at the camera's limit, as

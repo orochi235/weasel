@@ -42,7 +42,9 @@ export interface ControlPanelProps<TC extends Record<string, unknown>>
    * number or text, each move of a slider's drag. Given, the instrument can
    * follow the edit while `setConfig` hears only the value it settles on,
    * once, which is one undo step. Omitted, a typed field writes only on Enter
-   * or blur, and Escape writes nothing; a slider writes as it moves.
+   * or blur, and Escape writes nothing; a slider writes as it moves. An edit
+   * that ends in a cancel writes back here what its first draft wrote over,
+   * and then the `AUTO` sentinel where the path was in `auto`.
    */
   draftConfig?: (path: string, value: unknown) => void;
   /** What is wrong with a value, by its path: each shows under its row, as an alert, and a custom row is
