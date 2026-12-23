@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { watchResize } from '@weasel-js/react';
+import { watchContent } from '../watchContent';
 
 const overflows = (el: HTMLElement) => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
 
@@ -14,23 +14,9 @@ export function useOverflowing(el: HTMLElement | null): boolean {
       const overflowing = overflows(el);
       setMeasured((prev) => (prev.el === el && prev.overflowing === overflowing ? prev : { el, overflowing }));
     };
-    const unwatchOwn = watchResize(el, check);
-    let unwatchChildren = watchResize(el.children, check, { box: 'border-box' });
-    // Content deeper down can spill past a child whose box stays put, so any change below rechecks.
-    const children = new MutationObserver((records) => {
-      if (records.some((record) => record.target === el && record.type === 'childList')) {
-        unwatchChildren();
-        unwatchChildren = watchResize(el.children, check, { box: 'border-box' });
-      }
-      check();
-    });
-    children.observe(el, { childList: true, subtree: true, attributes: true, characterData: true });
+    const unwatch = watchContent(el, check);
     check();
-    return () => {
-      children.disconnect();
-      unwatchOwn();
-      unwatchChildren();
-    };
+    return unwatch;
   }, [el]);
   return measured.el === el && measured.overflowing;
 }

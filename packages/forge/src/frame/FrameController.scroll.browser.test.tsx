@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { loadNativeModule, openChannel } from '@weasel-js/forge/testing/frame';
@@ -16,13 +17,25 @@ const tall = loadNativeModule(
   'Test/Tall',
 )[0]!;
 
+let grow: () => void = () => {};
+function Growing() {
+  const [height, setHeight] = useState(100);
+  grow = () => setHeight(4000);
+  return <div style={{ height }} />;
+}
+
+const growing = loadNativeModule(
+  { default: meta({ title: 'Test/Growing' }), Growing: story({ render: () => <Growing /> }) },
+  'Test/Growing',
+)[0]!;
+
 const stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops.splice(0)) act(() => stop());
   window.scrollTo(0, 0);
 });
 
-function start() {
+function start(shown = tall) {
   const { port1, port2 } = new MessageChannel();
   const shell = openChannel<FromFrame, ToFrame>(port1);
   const frame = openChannel<ToFrame, FromFrame>(port2);
@@ -30,7 +43,7 @@ function start() {
   shell.on((msg) => received.push(msg));
   const container = document.createElement('div');
   document.body.append(container);
-  const stop = startFrame({ story: tall, channel: frame, container });
+  const stop = startFrame({ story: shown, channel: frame, container });
   stops.push(() => {
     stop();
     container.remove();
@@ -56,4 +69,16 @@ it('scrolls its document to where the shell says', async () => {
   await expect.poll(() => document.documentElement.scrollHeight).toBeGreaterThanOrEqual(4000);
   shell.send({ type: 'scroll', left: 40, top: 600 });
   await expect.poll(() => [window.scrollX, window.scrollY]).toEqual([40, 600]);
+});
+
+it('stands where the shell last said once a document too short for it grows', async () => {
+  await page.viewport(400, 300);
+  const { shell } = start(growing);
+  shell.send({ type: 'scroll', left: 0, top: 600 });
+  // Answered after the message before it, so the scroll has been asked for by now.
+  await expect.poll(() => document.querySelector('[style*="100px"]')).not.toBeNull();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(window.scrollY).toBe(0);
+  act(() => grow());
+  await expect.poll(() => window.scrollY).toBe(600);
 });
