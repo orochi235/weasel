@@ -74,3 +74,15 @@ describe('a WebGPU target whose color is mipmapped', () => {
     expect(target.bytes).toBe(349524);
   });
 });
+
+it('rejects oversized allocation and replacement before creating a GPU texture', () => {
+  const { fake, gpu } = tainted();
+  const texture = gpu.createTexture('rgba8', SAMPLING, { width: 8192, height: 1, data: null }) as WgpuTexture;
+  const original = { gpu: texture.gpu, width: texture.width, height: texture.height, version: texture.version };
+  const count = fake.textures.length;
+  expect(() => gpu.createTexture('rgba8', SAMPLING, { width: 1, height: 8193, data: null })).toThrow(RangeError);
+  expect(() => gpu.writeTexture(texture, image(8193))).toThrow(RangeError);
+  expect(fake.textures).toHaveLength(count);
+  expect(texture).toMatchObject(original);
+  expect(texture.gpu).toBe(original.gpu);
+});
