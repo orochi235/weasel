@@ -170,10 +170,11 @@ export function targetKey(entry: RegistryEntry): string {
   return `${PREDICATE_TARGET}${identityKeyOf(typeof kindOf === 'function' ? kindOf : pred)}`;
 }
 
-/** Whether one input can hit both bindings' targets. An untargeted binding matches every target; a predicate only
- *  meets itself. A body class and a body kind read one body (`matchTarget`), so they meet where that body can be
- *  both. An affordance meets only itself: whether a body lies under a layer's handle is known only at dispatch, and
- *  where one does, the affordance's binding outranks the body's (`specificity`), so the two never tie. */
+/** Whether one input can hit both bindings' targets, as a hotkey shadow reads them. An untargeted binding matches
+ *  every target; a predicate only meets itself. A body class and a body kind read one body (`matchTarget`), so they
+ *  meet where that body can be both. An affordance meets every body form and kind, since the affordance and the body
+ *  under it are classified apart (`underPointer`), and a tier outranks the affordance's specificity. Ties need no such
+ *  test: an affordance outranks a body (`specificity`), and ties bucket by target. */
 export function targetsMeet(a: RegistryEntry, b: RegistryEntry): boolean {
   const ta = targetKey(a);
   const tb = targetKey(b);
@@ -182,7 +183,8 @@ export function targetsMeet(a: RegistryEntry, b: RegistryEntry): boolean {
   const fa = parseTargetSpec(ta as TargetSpec);
   const fb = parseTargetSpec(tb as TargetSpec);
   if (fa === null || fb === null) return false;
-  if (fa.form === 'affordance' || fb.form === 'affordance') return false;
+  if (fa.form === 'affordance' && fb.form === 'affordance') return false;
+  if (fa.form === 'affordance' || fb.form === 'affordance') return true;
   if (fa.form === 'kind' && fb.form === 'kind') return fa.kind === fb.kind;
   if (fa.form === 'body' && fb.form === 'body') return false;
   const kind = (fa.form === 'kind' ? fa : fb) as { requireSelected: boolean };

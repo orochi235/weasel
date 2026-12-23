@@ -90,10 +90,6 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   measured; it used to hold the whole drag and never start.
 - 2026-12-06 (my call, scour fix 313): `createTraceRing` and `createDispatchTrace` throw a `RangeError` for a limit
   that is not a finite number of zero or more (`NaN`, `Infinity`, a negative), rather than keeping every entry.
-- 2026-12-06 (my call, scour fix 260): the route-conflict check reads an `affordance:` target as meeting no body or
-  kind target, for ties and hotkey shadows alike. Whether a body lies under a layer's handle, and whether the layer's
-  claim bars body bindings for that gesture, are known only at dispatch; reading them as meeting reported the diagram
-  waypoint and edge-label double-clicks against the path edit mode's `kind:path` trigger in the kit sweep.
 - 2026-11-27 (my call, scour fix 17): a press, a wheel or a right-click activates the scope of the innermost surface
   whose dispatcher runs that channel, the one that handles it, and only with none the innermost surface it landed in.
   A press in a nested surface with its pointer channel off now activates the canvas around it, which runs the press.
