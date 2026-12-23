@@ -3,6 +3,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { ForgeComparison, ResolveContext, ResolvedConditions } from './conditions';
 import type { LiveLenses, LiveRequest } from './liveLenses';
+import { PROBE_ATTR } from './paintedColor';
 import { createSizeWatcher, trialAt } from './trialAt';
 
 export const NOTHING_UNDER = 'Nothing under the reticle';
@@ -44,9 +45,14 @@ function sameRequest(a: LiveRequest | null, b: LiveRequest): boolean {
 /** What changes a story's look without moving its DOM: a hover, a focus, a transition ending. */
 const LOOK_EVENTS = ['pointerover', 'pointerout', 'focusin', 'focusout', 'transitionend'] as const;
 
+/** Whether a mutation is only a readout's hit test marking what it reads, which changes nothing about the story. */
+const isProbe = (r: MutationRecord) => r.type === 'attributes' && r.attributeName === PROBE_ATTR;
+
 /** Calls `notify` whenever the element it is pointed at changes; pointing it at null stops it. */
 function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
-  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(notify);
+  const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+    if (!records.every(isProbe)) notify();
+  });
   let watched: HTMLElement | null = null;
   return (el) => {
     if (el === watched) return;
