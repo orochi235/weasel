@@ -6,7 +6,7 @@ import { gapByMidpoint, isNoopDrop } from '@weasel-js/ui-input';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { useLatest } from '@weasel-js/react';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, movedOrder } from './barOrder';
+import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, keyIn, movedOrder } from './barOrder';
 
 /** Set on the elements of the unit a reorder is dragging. */
 export const BAR_DRAGGING = 'data-bar-dragging';
@@ -144,17 +144,6 @@ export function grabbedUnit(grabbed: Element, group: boolean): { container: stri
   const at = grabbed.getAttribute(BAR_IN) ?? '';
   if (group && at !== '') return { container: at.includes('.') ? at.slice(0, at.lastIndexOf('.')) : '', key: barUnitKey(at) };
   return { container: at, key: grabbed.getAttribute(BAR_UNIT)! };
-}
-
-/** The key inside `container` of a unit marked in `at` with key `own`: its own key, the key of the group or run of
- *  `container`'s it sits in, or null outside `container`. */
-function keyIn(container: string, at: string, own: string): string | null {
-  if (at === container) return own;
-  const prefix = container === '' ? '' : `${container}.`;
-  if (at === '' || !at.startsWith(prefix)) return null;
-  const rest = at.slice(prefix.length);
-  const dot = rest.indexOf('.');
-  return dot < 0 ? rest : rest.slice(0, dot);
 }
 
 /** `container`'s units as drawn under `root`, in document order: each key's outermost elements and its middle. */

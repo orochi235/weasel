@@ -3,7 +3,7 @@ import type { IconSpec } from '@weasel-js/icons';
 import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
 import { dividedItems, lineItems } from './barItems';
-import { BarMarkContext } from './barOrder';
+import { BarMarkContext, orderedKeysOf } from './barOrder';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
 import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
@@ -69,7 +69,8 @@ export interface BarProps extends ControlSizeProps, HoldProps {
   overflow?: BarOverflowMode;
   /** What the button that opens the rest is called. Default `'More'`. */
   overflowLabel?: string;
-  /** The order the cells are drawn in, by container (`''` is the top level), which a reorder starts from. */
+  /** The order the cells are drawn in, by container (`''` is the top level), which a reorder starts from. A cell it does
+   *  not list keeps its place, as do dividers, spacers, and children with no key. */
   order?: PrefOrder;
   /** Given, each keyed child and each `Bar.Item` with an `in` is marked with `data-bar-unit` and `data-bar-in`, and a
    *  Cmd-drag (Ctrl-drag off Apple platforms) moves one among its container's, calling this with the order it
@@ -101,9 +102,10 @@ export function Bar(own: BarProps) {
   const { state } = useControlAccess(own);
   // A reorder is an edit, so a held bar offers none: no unit marks, no shortcuts, and an end to a drag under way.
   const onReorder = state === 'enabled' ? own.onReorder : undefined;
-  const props = { ...own, onReorder, off: state === 'disabled' || own.off === true };
+  const keysOf = orderedKeysOf(own.order, own.keysOf);
+  const props = { ...own, keysOf, onReorder, off: state === 'disabled' || own.off === true };
   const sm = useControlSize(props.size) === 'sm';
-  const { items: read, repeated } = lineItems(props.children, onReorder !== undefined);
+  const { items: read, repeated } = lineItems(props.children, onReorder !== undefined, own.order, keysOf);
   const items = props.divided ? dividedItems(read) : read;
   const curved = run.shape !== undefined && run.shape.kind !== 'line';
   const wrap = !curved && own.wrap === true && own.framed !== 'status';

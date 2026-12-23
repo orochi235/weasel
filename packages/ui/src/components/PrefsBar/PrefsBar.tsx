@@ -64,7 +64,9 @@ export function PrefsBar(props: PrefsBarProps) {
   const over = overProp ?? schema;
   const targets = createAliasTargets(over, (entry) => prefJudge(over, read, entry));
   const judge = (entry?: PrefEntry) => prefJudge(schema, read, entry, overProp);
-  const { shown, disabled, active } = applyPrefConditions(schema, judge(), { aliasOver: over, aliasHolds: targets.holds });
+  // Ordered whole, so a child its conditions hide still holds its place.
+  const ordered = orderPrefGroup(schema, props.order);
+  const { shown, disabled, active } = applyPrefConditions(ordered, judge(), { aliasOver: over, aliasHolds: targets.holds });
   const entryAt = entryApplier(judge);
   const { settles, textWaitMs } = useParamsPolicy('panel');
   // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
@@ -74,14 +76,14 @@ export function PrefsBar(props: PrefsBarProps) {
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
   const menu = { values: (path: string) => (mixed?.has(path) ? undefined : read(path)), onChange, over };
-  const nodes = shown === null ? [] : shownBarNodes(groupBarNodes(orderPrefGroup(shown, props.order), '', open, menu), (node) => shownNode(node, draw));
+  const nodes = shown === null ? [] : shownBarNodes(groupBarNodes(shown, '', open, menu), (node) => shownNode(node, draw));
   return (
     <Bar
       {...bar}
       lead={props.lead ?? schema.lead}
       icon={props.icon ?? schema.icon}
       overflow={props.overflow ?? schema.overflow}
-      keysOf={(container) => childKeysAt(orderPrefGroup(schema, props.order), container)}
+      keysOf={(container) => childKeysAt(ordered, container)}
     >
       {barNodeChildren(nodes, { cells: (leaves) => barCells(leaves, draw), disabledAt: (path) => !prefStatusAt(schema, path, judge(), { aliasOver: over, aliasHolds: targets.holds }).enabled })}
       {children}

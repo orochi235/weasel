@@ -6551,3 +6551,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `Bar`'s `rootAttrs` and `Bar.Item`'s `attrs` are typed `BarAttrs`, which leaves out
   `style`, `className`, `role`, and the bar's own `aria-label` and `aria-orientation`. Exposing a typed `style` and
   composing it with the bar's was the alternative, and `className` covers it (ui.components.Bar D48).
+- 2026-12-23 (the fixer's call): a `Bar` draws its keyed children and its `Bar.Item`s with an `in` in `order`, with or
+  without `onReorder`, by the rule a schema's settings follow: a key the order does not list keeps its place. Children
+  with no key, dividers, and spacers stay put, and a group moves with its dividers. Leaving the order to the caller
+  and saying so in the docs was the alternative (ui.components.Bar D27).

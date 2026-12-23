@@ -5,9 +5,10 @@ import { offTitle } from '../Prefs/offTitle';
 import type { BarSide } from './barSide';
 import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
-import { BAR_IN, BAR_UNIT, barUnitKey } from './barOrder';
+import type { PrefOrder } from '@weasel-js/prefs';
+import { BAR_IN, BAR_UNIT, barUnitKey, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
 import { BAR_ITEM, BAR_SPACER } from './useBarOverflow';
-import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs } from './barParts';
+import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarGroupProps, type BarItemProps } from './barParts';
 import type { BarProps } from './Bar';
 import s from './Bar.module.css';
 
@@ -35,6 +36,12 @@ export function barKey(kind: 'caller' | 'slot' | 'divider' | 'end' | 'lead' | 'm
 }
 
 type Pending = Omit<LineItem, 'key'> & { key?: string };
+
+/** What one child puts on the line, and the unit it is, if it is one. */
+interface Drawn {
+  at?: UnitPlace;
+  items: readonly Pending[];
+}
 
 /** A bar's child and its slot's path, with empty slots counted and nested collections scoped. */
 interface Slotted {
@@ -68,9 +75,10 @@ export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = 
  * has a spacer ahead of it; a `Bar.Item` carries its own key, container, and attributes. `mark` gives every keyed
  * unit a container, so a reorder can move it. A keyless child is keyed by its slot, so a conditional child ahead of it
  * leaves it mounted; a key an earlier child already holds falls back to the slot, and is listed in `repeated`.
+ * Units are drawn in `order`, whether or not they are marked: a group with its spacer and dividers, and every other
+ * child in its place.
  */
-export function lineItems(children: ReactNode, mark: boolean): { items: LineItem[]; repeated: string[] } {
-  const items: Pending[] = [];
+export function lineItems(children: ReactNode, mark: boolean, order?: PrefOrder, keysOf: KeysOf = () => undefined): { items: LineItem[]; repeated: string[] } {
   const taken = new Set<string>();
   const repeated: string[] = [];
   const own = (key: string | null, path: string): string => {
@@ -83,29 +91,26 @@ export function lineItems(children: ReactNode, mark: boolean): { items: LineItem
     return path;
   };
   // A key that fell back to the slot names no unit, so a reorder never writes it into an order.
-  const unit = (key: string, wanted: string | null, container: string | undefined, path = false) =>
-    (mark && container !== undefined && wanted !== null && key === barKey('caller', wanted) ? { in: container, unit: path ? barUnitKey(wanted) : wanted } : {});
-  flatChildren(children).forEach(({ child, path }) => {
-    if (!isValidElement(child)) {
-      items.push({ key: path, content: child });
-    } else if (child.type === BarDivider) {
-      items.push({ divider: true });
-    } else if (child.type === BarSpacer) {
-      items.push({ key: own(child.key, path), spacer: true });
-    } else if (child.type === BarItem) {
-      const p = child.props as { id: string; in?: string; rule?: boolean; attrs?: BarAttrs; children?: ReactNode };
+  const unit = (key: string, wanted: string | null, container: string | undefined, path = false): UnitPlace | undefined =>
+    (container !== undefined && wanted !== null && key === barKey('caller', wanted) ? { in: container, unit: path ? barUnitKey(wanted) : wanted } : undefined);
+  const drawn = flatChildren(children).map(({ child, path }): Drawn => {
+    if (!isValidElement(child)) return { items: [{ key: path, content: child }] };
+    if (child.type === BarDivider) return { items: [{ divider: true }] };
+    if (child.type === BarSpacer) return { items: [{ key: own(child.key, path), spacer: true }] };
+    if (child.type === BarItem) {
+      const p = child.props as BarItemProps;
       const key = own(p.id, path);
-      items.push({ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...unit(key, p.id, p.in, true) });
-    } else if (child.type === BarGroup) {
-      const key = own(child.key, path);
-      if ((child.props as { end?: boolean }).end) items.push({ key: barKey('end', key), spacer: true });
-      items.push({ divider: true }, { key, content: child, ...unit(key, child.key, '') }, { divider: true });
-    } else {
-      const key = own(child.key, path);
-      items.push({ key, content: child, ...unit(key, child.key, '') });
+      const at = unit(key, p.id, p.in, true);
+      return { at, items: [{ key, content: p.children, ...(p.rule ? { rule: true } : {}), ...(p.attrs ? { attrs: p.attrs } : {}), ...(mark ? at : {}) }] };
     }
+    const key = own(child.key, path);
+    const at = unit(key, child.key, '');
+    const item: Pending = { key, content: child, ...(mark ? at : {}) };
+    if (child.type !== BarGroup) return { at, items: [item] };
+    const end = (child.props as BarGroupProps).end === true;
+    return { at, items: [...(end ? [{ key: barKey('end', key), spacer: true }] : []), { divider: true }, item, { divider: true }] };
   });
-  return { items: tidyDividers(items), repeated };
+  return { items: tidyDividers(orderUnits(drawn, order, keysOf).flatMap(({ items }) => items)), repeated };
 }
 
 /** `items` keyed, with no divider opening or closing the line, next to a spacer, or next to another. A divider is keyed by
