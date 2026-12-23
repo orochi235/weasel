@@ -17,6 +17,7 @@
   "packages/devtools/src/views/keyName.ts",
   "packages/devtools/src/views/modLegends.ts",
   "packages/devtools/src/views/note.module.css",
+  "packages/devtools/src/views/retainedExpansion.ts",
   "packages/devtools/src/views/sequenced.ts",
   "packages/devtools/src/views/useSceneTree.ts"
  ],
@@ -53,6 +54,61 @@
    "minutes": 1.40615,
    "at": "2026-12-20T03:37:54.478Z",
    "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.41236680000000003,
+   "minutes": 1.6588,
+   "at": "2026-12-23T01:06:36.288Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3872086,
+   "minutes": 1.7565333333333333,
+   "at": "2026-12-23T01:08:28.091Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.33806210000000003,
+   "minutes": 1.3565166666666666,
+   "at": "2026-12-23T01:09:51.340Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3755888,
+   "minutes": 1.5892666666666666,
+   "at": "2026-12-23T01:11:28.857Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4099057,
+   "minutes": 1.90365,
+   "at": "2026-12-23T01:13:32.647Z",
+   "matcher": "claude-opus-5-6",
    "findings": 6
   }
  ],
@@ -319,6 +375,282 @@
      3
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "Folding an ancestor keeps polling its hidden descendants",
+   "where": "packages/devtools/src/views/useSceneTree.ts:81 (useSceneTree)",
+   "severity": "medium",
+   "scenario": "Open nested groups A and B, then fold A. Tree removes only A from the expansion set. Every subsequent scene notice still requests B's children and keeps their level cached although B cannot be seen. Doing this across multiple subtrees leaves background reads for all their previously opened descendants. Preserve their fold preferences while limiting background reads to reachable open branches.",
+   "fix": [
+    "packages/devtools/src/views/useSceneTree.ts",
+    "packages/devtools/src/views/SceneView.tsx"
+   ],
+   "size": "design",
+   "cause": "expansion preference treated as visibility",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A failed branch read discards a newer queued refresh",
+   "where": "packages/devtools/src/views/useSceneTree.ts:57 (useSceneTree)",
+   "severity": "low",
+   "scenario": "With a group open, delete it and undo the deletion while the first refresh is in flight. If the missing-node reply arrives after the undo notice has queued a follow-up, the rejection deletes the reader and removes the expansion. The queued follow-up then fails the reader identity check, so the restored group closes even though a newer refresh could read it.",
+   "fix": [
+    "packages/devtools/src/views/coalesced.ts"
+   ],
+   "size": "function",
+   "cause": "older failure invalidates newer queued read",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Two quick presses on an overlay switch can both turn it on",
+   "where": "packages/devtools/src/views/StateView.tsx:72 (StateView)",
+   "severity": "medium",
+   "scenario": "With Bounds off, press its switch twice before a get-state reply reflects the first press. CheckboxGroup computes both toggles from the same controlled off value. The pending map records the two writes but never supplies their values to the switch, so both requests set Bounds to true and the second press fails to undo the first.",
+   "fix": [
+    "packages/devtools/src/views/StateView.tsx"
+   ],
+   "size": "function",
+   "cause": "controlled switch value excludes pending writes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Mode rows consume keyboard activation without an action",
+   "where": "packages/devtools/src/views/TraceTable.tsx:105 (TraceTable)",
+   "severity": "low",
+   "scenario": "With mode transitions in the trace, tab through the rows. DataGrid gives every row a tab stop and intercepts Enter and Space whenever onRowClick is present. The mode branch immediately returns, so keyboard users must traverse dead stops among the dispatch rows, and Space on those stops cannot scroll.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx",
+    "packages/ui/src/components/DataGrid/DataGridRow.tsx",
+    "packages/devtools/src/views/TraceTable.tsx"
+   ],
+   "size": "design",
+   "cause": "grid-wide activation for rows with mixed capabilities",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "View-dependent action state goes stale in the registry",
+   "where": "packages/devtools/src/views/RegistryView.tsx:43 (RegistryView)",
+   "severity": "medium",
+   "scenario": "Register an action with a view dep whose enabled predicate permits it only at or above a particular zoom. The action API supplies this dep to predicates, as exercised by the view-reading predicate in packages/editing/src/integration/interactions/actions/planeInput.test.ts. Zoom the canvas past the cutoff with Registry open. Canvas notices the change as view, which the registry query ignores, so the action retains its old status until a different subscribed area changes.",
+   "fix": [
+    "packages/devtools/src/views/RegistryView.tsx"
+   ],
+   "size": "line",
+   "cause": "missing view invalidation",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A second overlay toggle made before the first one's readback arrives can undo the first",
+   "where": "packages/devtools/src/views/StateView.tsx:75 (StateView)",
+   "severity": "medium",
+   "scenario": "With bounds and FPS both off, click bounds and then FPS before the get-state response updates the switches, as can happen with a remote panel. The controlled group still builds the second selection from the old snapshot, so it reports FPS alone. The pending bounds entry makes StateView explicitly send bounds false with that second request. Both switches should end up on.",
+   "fix": [
+    "packages/devtools/src/views/StateView.tsx"
+   ],
+   "size": "function",
+   "cause": "pending writes track acknowledgement without tracking the intended switch values",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "History-only changes leave Undo and Redo availability stale in the registry",
+   "where": "packages/devtools/src/views/RegistryView.tsx:43 (RegistryView)",
+   "severity": "medium",
+   "scenario": "Keep Registry open while a caller records an already-applied operation through `scene.history.recordEntry`, as labkit's `sceneTrialHistory` does for standalone steps. The history cursor changes without a scene-content edit. The built-in Undo action reads `canUndo()`, but Registry ignores the history notice and keeps the old disabled status until an unrelated subscribed change.",
+   "fix": [
+    "packages/devtools/src/views/RegistryView.tsx"
+   ],
+   "size": "line",
+   "cause": "missing history invalidation for action predicates",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A failed branch read silently closes an existing open branch",
+   "where": "packages/devtools/src/views/useSceneTree.ts:55 (useSceneTree)",
+   "severity": "medium",
+   "scenario": "Open a group, then let its refresh request fail while the group still exists, for example when the transport throws on that send. The client rejects the request and the hook treats it as node deletion, drops the last successful children and clears the user's expansion. A later successful scene refresh only reads the top level and other expanded branches, so this group stays closed with no indication that its read failed.",
+   "fix": [
+    "packages/devtools/src/views/useSceneTree.ts",
+    "packages/devtools/src/views/SceneView.tsx"
+   ],
+   "size": "design",
+   "cause": "branch deletion and request failure share the same state transition",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pointer over space inside an open branch highlights its parent",
+   "where": "packages/devtools/src/views/SceneView.tsx:66 (SceneView)",
+   "severity": "low",
+   "scenario": "Move from a child row onto its open group's indentation or guide area beside the children. The nearest treeitem is the outer li wrapping the entire group, so its first node label is used and the canvas highlights the parent even though the pointer is outside the parent's row. Only hovering an actual row should highlight its node.",
+   "size": "function",
+   "cause": "hover hit testing uses the subtree wrapper",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Whitespace in object keys is lost in the value inspector",
+   "where": "packages/devtools/src/views/ValueView.tsx:88 (Entry)",
+   "severity": "low",
+   "scenario": "A registered probe returns a dictionary with distinct keys `New York` and `New  York`. Both appear as the same label because raw JSX text is rendered under white-space: nowrap, which collapses repeated spaces. The inspector should show the distinguishing whitespace, including for keys with a leading space.",
+   "fix": [
+    "packages/devtools/src/views/ValueView.module.css",
+    "packages/devtools/src/views/ValueView.tsx"
+   ],
+   "size": "line",
+   "cause": "object keys are rendered with collapsible whitespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Trace row activation and the disclosure button apply different expansion rules",
+   "where": "packages/devtools/src/views/TraceTable.tsx:104 (TraceTable)",
+   "severity": "low",
+   "scenario": "Open two dispatch rows using their disclosure buttons. Both remain open. Open a third dispatch row by clicking its body and both earlier details disappear. Activating that same third row through its disclosure would keep both earlier details open.",
+   "fix": [
+    "packages/devtools/src/views/TraceTable.tsx"
+   ],
+   "size": "function",
+   "cause": "separate multi-row and single-row expansion handlers",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -342,13 +674,20 @@
  },
  "lines": 912,
  "firstArea": "devtools.views_3",
- "reviewAt": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+ "reviewAt": "abf2608c35e904293187d86748236dc6ffebee51",
  "fixMoves": [
   {
    "run": 764,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  },
+  {
+   "run": 874,
+   "after": 3,
+   "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "to": "d8f99df1bd70eb7d50888401e9c18d92e40a9bbc",
    "changed": true
   }
  ],
@@ -357,6 +696,12 @@
    "after": 1,
    "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
    "to": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "d8f99df1bd70eb7d50888401e9c18d92e40a9bbc",
+   "to": "abf2608c35e904293187d86748236dc6ffebee51",
    "kept": 1
   }
  ]

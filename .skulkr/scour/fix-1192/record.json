@@ -1,0 +1,305 @@
+{
+ "run": 1192,
+ "areas": [
+  {
+   "area": "hud.menu.widget",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8493fec868cba009900969040cda80b91d411b2a",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/attachMenuHost.ts",
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/attachMenuHost.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/menu/chipRepeat.ts",
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/colorPicker.ts",
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/colorPicker.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts",
+        "packages/hud/src/menu/attachMenuHost.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuWidget.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/accessibleMenu.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/accessibleMenu.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/menuPointer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/menu/menuPointer.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/placePanels.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] A throwing setter leaves the host and widget out of sync (scour): fixed 161a71c6a1. The `attachMenuHost` half already held, because `hud.remove` catches and logs the throw; I added a test for it and changed no code there.",
+       "sha": "161a71c6a1"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] A replacement menu returns focus to a stale widget (scour, `recurs`): fixed 61ba13a344. The return target is now read in one place, after the old menu is down and just before the new one takes focus.",
+       "sha": "61ba13a344"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] A chip hold transfers to a sibling submenu's row with the same key (scour): fixed 29c5cdae6e",
+       "sha": "29c5cdae6e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] A redraw resets the color a picker holds (scour): fixed cfd081da18",
+       "sha": "cfd081da18"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] An alpha palette marks two swatches checked (scour, `recurs`): fixed 0cb9d7d23f. The checked swatch is now decided once per picker.",
+       "sha": "0cb9d7d23f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] The native input follows the caret outside the visible rows (scour): fixed 9d11c768ba",
+       "sha": "9d11c768ba"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] Space starts an edit during a matching typeahead search (scour): fixed 7708376da8",
+       "sha": "7708376da8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] A link in a menu on an iframe canvas navigates the wrong window (scour): fixed 0355399955",
+       "sha": "0355399955"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] The initial keyboard highlight is outside the visible rows (scour): fixed 8ae3308fc3",
+       "sha": "8ae3308fc3"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] A redraw moves a text draft to an unrelated field (scour): fixed 29c5cdae6e",
+       "sha": "29c5cdae6e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] The opener's reading direction is ignored (scour): fixed 839cdd42b2",
+       "sha": "839cdd42b2"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A read-only color row loses its disabled reason in the accessibility tree (scour): fixed 39330d7e9c, with a type error it introduced corrected in db8fc81b83",
+       "sha": "39330d7e9c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] The menu's supplied name is dropped (scour): fixed 52c62690af",
+       "sha": "52c62690af"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] A press on padding activates a row on release (scour): fixed 6656de3c29",
+       "sha": "6656de3c29"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "- [D26] Committing one text row makes the same click activate another (scour): fixed 29c5cdae6e",
+       "sha": "29c5cdae6e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] A submenu stays open after its parent row scrolls out of view (scour): fixed 67d36e4e3b. The check also runs on each draw, which covers a changed canvas size; no test covers that case.",
+       "sha": "67d36e4e3b"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1192-hud.menu.widget-b1",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1877,
+       "total": 1877
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.5793154000000005,
+     "minutes": 14.337116666666667
+    },
+    {
+     "n": 2,
+     "on": "9705fe6d1d399c5542d3b9388f46b4e639ba5b03",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/menu/menuScroll.ts",
+        "packages/hud/src/menu/panelCommands.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/menu/panelCommands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] A tall menu can lose all usable rows while it is scrolled (scour): fixed fc3f492313",
+       "sha": "fc3f492313"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Labels with repeated whitespace can be ellipsized at their natural panel width (scour): fixed c9716f2162",
+       "sha": "c9716f2162"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour1192-hud.menu.widget-b2",
+     "verify": {
+      "ok": true,
+      "files": 46,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1877,
+       "total": 1877
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.7839154000000002,
+     "minutes": 3.844883333333333
+    }
+   ]
+  }
+ ],
+ "commit": "8493fec868cba009900969040cda80b91d411b2a",
+ "on": "main",
+ "started": "2026-12-23T19:09:45.379Z",
+ "ready": "scour1192-hud.menu.widget-b2",
+ "finished": "2026-12-23T19:41:13.421Z",
+ "landing": "main merged f97ef85bfa by hand"
+}

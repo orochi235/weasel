@@ -1,11 +1,11 @@
 # theme.dtcg: saturation
 
-Repeated blind reviews of the area `theme.dtcg` (28 files, 6376 lines) at the frozen commit
+Repeated blind reviews of the area `theme.dtcg` (30 files, 6376 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.12. `skulkr scour report theme.dtcg` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.27. `skulkr scour report theme.dtcg` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | claude |        9 |   1 |       28 |  16 |   3 |       65.3 |   37.3 |    23.4% | $0.92 |    $0.29 |     3.1 |
 |   9 | claude |        6 |   1 |       29 |  16 |   3 |       66.9 |   37.9 |    21.5% | $0.90 |    $0.31 |     2.9 |
 |  10 | claude |        9 |   1 |       30 |  15 |   5 |       50.3 |   20.3 |    17.2% | $0.74 |    $0.32 |     2.5 |
+|  11 | codex  |        0 |   0 |       30 |  15 |   5 |       50.5 |   20.5 |    17.4% | $0.16 |    $0.33 |     0.0 |
+|  12 | codex  |        8 |   7 |       37 |  21 |   6 |       70.7 |   33.7 |    22.4% | $0.45 |    $0.28 |     1.5 |
+|  13 | codex  |        9 |   4 |       41 |  20 |  11 |       57.8 |   16.8 |    18.7% | $0.42 |    $0.26 |     1.4 |
+|  14 | codex  |       10 |   4 |       45 |  23 |   7 |       80.1 |   35.1 |    20.3% | $0.49 |    $0.25 |     2.2 |
+|  15 | codex  |        7 |   0 |       45 |  20 |  10 |       63.7 |   18.7 |    16.2% | $0.39 |    $0.26 |     1.4 |
+|  16 | codex  |        9 |   1 |       46 |  19 |  10 |       62.9 |   16.9 |    14.3% | $0.54 |    $0.26 |     2.0 |
 
 ## Estimates
 
@@ -33,8 +39,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        10 |       30 |       10.0 |   56.0 |    65.1% |       – |
-| codex × claude | Chapman   |         – |       30 |       86.0 |   56.0 |        – |       0 |
+| codex          | Chao2     |         6 |       17 |       19.1 |    2.1 |     8.3% |       – |
+| all sources    | Chao2     |        16 |       46 |       16.0 |  243.0 |    84.1% |       – |
+| codex × claude | Chapman   |         – |       46 |      289.0 |  243.0 |        – |       1 |
 
 ## Defects
 
@@ -71,7 +78,7 @@ Each source's column counts the occasions that found the defect.
 | D27 | fontStack quotes a font family that is already quoted, wrapping it in a second pair of quotes                                                                                                           | packages/theme/src/dtcg/value.ts:11 (fontStack)                                                 |     7 |     0 |      1 | low      |
 | D28 | fromDtcg keeps the base theme's default mode even when the document declares no mode of that name                                                                                                       | packages/theme/src/fromDtcg.ts:113 (fromDtcg, defaultMode)                                      |     8 |     0 |      1 | medium   |
 | D29 | The manifest gives the prop-row-h hook's default as 20px, but at the default density it is 24px                                                                                                         | packages/theme/src/generated/manifest.ts:250 (--wzl-prop-row-h entry)                           |     9 |     0 |      1 | low      |
-| D30 | A tint list holding { ref: 'tint' } refers to itself, and tintSource and tintCss recurse without bound                                                                                                  | packages/theme/src/colorSource.ts:63 (tintSource), :94 (tintCss)                                |    10 |     0 |      1 | low      |
+| D30 | A tint list holding { ref: 'tint' } refers to itself, and tintSource and tintCss recurse without bound                                                                                                  | packages/theme/src/colorSource.ts:63 (tintSource), :94 (tintCss)                                |    10 |     4 |      1 | medium   |
 | D31 | Button hook examples reference local CSS variables that are unavailable from a theme container.                                                                                                         | packages/theme/src/hooks/controls.ts:32 (CONTROL_HOOKS)                                         |     – |     0 |      0 | medium   |
 | D32 | Pinning the Tree leading-size default breaks hung glyph spacing.                                                                                                                                        | packages/theme/src/hooks/controls.ts:189 (CONTROL_HOOKS)                                        |     – |     0 |      0 | medium   |
 | D33 | The Select border hook documents the wrong default for a boxed trigger.                                                                                                                                 | packages/theme/src/hooks/controls.ts:126 (CONTROL_HOOKS)                                        |     – |     0 |      0 | low      |
@@ -79,3 +86,19 @@ Each source's column counts the occasions that found the defect.
 | D35 | `--wzl-button-gloss` is documented as the sheen's opacity but only scales the theme's `--wzl-gloss`, so setting it shows no sheen under the default theme                                               | packages/theme/src/hooks/controls.ts:74 (CONTROL_HOOKS, `button-gloss`)                         |     – |     0 |      0 | low      |
 | D36 | `cut-color` hook description says the cut line is muted during a drag, but it is drawn in the accent and the hook never reaches it                                                                      | packages/theme/src/hooks/controls.ts:198 (CONTROL_HOOKS, `cut-color`)                           |     – |     0 |      0 | low      |
 | D37 | `tree-indent` hook description names the wrong twisty                                                                                                                                                   | packages/theme/src/hooks/controls.ts:144 (CONTROL_HOOKS, `tree-indent`)                         |     – |     0 |      0 | low      |
+| D38 | Axis names differing only by case overwrite each other's DOM attributes                                                                                                                                 | packages/theme/src/axes.ts:35 (axisNameProblem)                                                 |    12 |     5 |      0 | medium   |
+| D39 | A primitive fallback vanishes in inherited modes                                                                                                                                                        | packages/theme/src/fromDtcg.ts:107 (tokenIn)                                                    |    12 |     5 |      0 | medium   |
+| D40 | CSS variable expansion rejects valid uppercase VAR functions                                                                                                                                            | packages/theme/src/boxShadow.ts:53 (expandVars)                                                 |    12 |     3 |      0 | low      |
+| D41 | Quoted generic font names become CSS keywords when edited                                                                                                                                               | packages/theme/src/dtcg/value.ts:53 (readFontStack)                                             |    12 |     5 |      0 | low      |
+| D42 | Applying a theme before mounting into a shadow root leaves it unstyled                                                                                                                                  | packages/theme/src/applyTheme.ts:125 (applyTheme)                                               |    12 |     2 |      0 | medium   |
+| D43 | CSS color callbacks can see a different answer from literal color callbacks                                                                                                                             | packages/theme/src/colorSource.ts:122 (namedThemeRef)                                           |    12 |     1 |      0 | medium   |
+| D44 | Light mode highlight text has poor contrast against its fill                                                                                                                                            | packages/theme/src/highlight.module.css:13 (highlight)                                          |    12 |     2 |      0 | medium   |
+| D45 | DTCG aliases can silently resolve through the wrong group                                                                                                                                               | packages/theme/src/dtcg/resolve.ts:15 (refTarget)                                               |    13 |     1 |      0 | low      |
+| D46 | Color references drop valid theme colors written with var()                                                                                                                                             | packages/theme/src/colorSource.ts:54 (tokenLiteral)                                             |    13 |     2 |      0 | medium   |
+| D47 | A var() fallback that refers to an invalid custom property never reaches its own fallback color                                                                                                         | packages/theme/src/boxShadow.ts:62 (expandVars)                                                 |    13 |     3 |      0 | medium   |
+| D48 | DTCG imports accept a non-string token type                                                                                                                                                             | packages/theme/src/dtcg/flatten.ts:44 (flattenTokens)                                           |    13 |     2 |      0 | low      |
+| D49 | fromDtcg drops a declared mode that holds only primitive tokens                                                                                                                                         | packages/theme/src/fromDtcg.ts:118 (fromDtcg)                                                   |    14 |     2 |      0 | medium   |
+| D50 | Alpha aliases of currentColor-based tokens fail to resolve on canvas                                                                                                                                    | packages/theme/src/currentColor.ts:21 (resolveCurrentColor)                                     |    14 |     1 |      0 | medium   |
+| D51 | A tint item with a wrapping index cannot round-trip through DTCG                                                                                                                                        | packages/theme/src/colorListItems.ts:51 (isSerializableItem)                                    |    14 |     1 |      0 | medium   |
+| D52 | ScaleDef typechecks scale definitions that do not have exactly one sizing rule                                                                                                                          | packages/theme/src/definition.ts:61 (ScaleDef)                                                  |    14 |     3 |      0 | low      |
+| D53 | Blending Weasel modes snaps muted text opacity at the midpoint instead of interpolating it                                                                                                              | packages/theme/src/blendTheme.ts:37 (blendColors)                                               |    16 |     1 |      0 | medium   |
