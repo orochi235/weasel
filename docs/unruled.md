@@ -6920,3 +6920,11 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): when `startEdit` on another node commits the open edit and that commit's callbacks open
   an edit of their own, theirs stays open and the outer call opens nothing, as a standalone commit already behaves.
   The outer call winning was the alternative, and closed the callback's edit before it ever had an overlay.
+
+## Audit scour fix 1182 (2026-12-23): index pages whose stories fail or stand apart
+
+- 2026-12-23 (the fixer's call): a custom index page is handed only the stories that loaded, and forge lists those that
+  failed, each with its error, ahead of the page. Handing the failures to the page on `IndexContext` was the
+  alternative, and left them silent on every page that did not read them.
+- 2026-12-23 (the fixer's call): a custom page's `Variants` for an isolated story shows the reason and link once,
+  rather than once per value.
