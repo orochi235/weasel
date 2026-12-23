@@ -203,8 +203,9 @@ class Emitter {
 function expand(path: PolygonPath): ResolvedCorners {
   const contours = decodeContours(path);
   const e = new Emitter();
-  // The contours are in the path's own space; the expansion is stored measured from its origin again.
-  if (path.origin) e.b.setOrigin(path.origin.x, path.origin.y);
+  // The contours are in the path's own space; the expansion is stored measured from its origin again, or from (0, 0)
+  // where it has none, as readers place the expansion by the path's own origin.
+  e.b.setOrigin(path.origin?.x ?? 0, path.origin?.y ?? 0);
   for (const c of contours) emitContour(e, c, contourCuts(path, c));
   const { commands, coords, origin } = e.b.build();
   return {
