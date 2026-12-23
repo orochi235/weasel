@@ -18,6 +18,7 @@ import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
 /** An axis-aligned box in screen space, CSS pixels. */
 export interface ScreenBox { minX: number; minY: number; maxX: number; maxY: number }
 
+/** Finds the source to bound a shader draw by, given its program id; `getProgramSource` unless a caller passes its own. */
 export type ProgramLookup = typeof getProgramSource;
 
 const EMPTY: ScreenBox = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };

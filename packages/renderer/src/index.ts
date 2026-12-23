@@ -94,7 +94,7 @@ export { ShaderCompileError } from './shaders/ShaderProgram';
 export { getProgramSource } from './shaders/registerProgram';
 export type { ShaderProgram, ShaderStage, UniformArray } from './shaders/ShaderProgram';
 export { boundsMissRect } from './cullDrawCommands';
-export { commandsBox, strokeReachAt } from './paintedBounds';
+export { commandsBox, strokeReachAt, type ProgramLookup } from './paintedBounds';
 export { markerDrawCommands, placedMarkerCommands } from './markerCommands';
 export { resolveStrokeLengths, type ResolvedStrokeCommand, type StrokeCommand, type StrokedPathCommand } from './strokeLengths';
 export {
