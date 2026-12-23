@@ -67,7 +67,10 @@ export function dropPreview(): DropPreview {
     if (!action.preview) return;
     try {
       const out = action.preview(next.deps, params);
-      stop = typeof out === 'function' ? out : null;
+      if (typeof out !== 'function') return;
+      // The preview itself may have ended the drag, or shown another, whose own cleanup must stay.
+      if (shown === next) stop = out;
+      else run(out);
     } catch (err) {
       console.error(`weasel dispatcher: preview of "${action.id}" threw`, err);
     }

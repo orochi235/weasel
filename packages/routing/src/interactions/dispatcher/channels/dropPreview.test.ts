@@ -109,4 +109,24 @@ describe('dropPreview', () => {
     shown.show(event, winner(), live);
     expect(preview).toHaveBeenCalledTimes(2);
   });
+
+  it('takes down at once a preview that ended the drag while it was being shown', () => {
+    const { preview, winner, ctx, shown } = setup();
+    const hide = vi.fn();
+    preview.mockImplementation(() => { shown.end(); return hide; });
+    shown.show(event, winner(), ctx);
+    expect(hide).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the cleanup of a preview shown from inside another, and takes the outer one down', () => {
+    const { preview, winner, ctx, shown } = setup();
+    const outer = vi.fn();
+    const inner = vi.fn();
+    preview.mockImplementationOnce(() => { shown.show(event, winner({ inner: true }), ctx); return outer; });
+    preview.mockImplementationOnce(() => inner);
+    shown.show(event, winner(), ctx);
+    expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([1, 0]);
+    shown.end();
+    expect(inner).toHaveBeenCalledOnce();
+  });
 });
