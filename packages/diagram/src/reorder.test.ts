@@ -157,6 +157,7 @@ describe('createReorderAction with the insertion bar', () => {
       let allowed = !allowedAtRelease;
       const { handle, commit } = open({ show, canDrop: () => allowed });
       handle.onMove!(ctx(250, 20));
+      overlaysOf(handle);
       allowed = allowedAtRelease;
       handle.onEnd!(ctx(250, 20), 'commit');
       expect(commit).toHaveBeenCalledTimes(allowedAtRelease ? 1 : 0);
