@@ -105,11 +105,10 @@ export function scaleSegmentHandles(
   const out = scaledFrom(a, a.outHandle!, k);
   const into = scaledFrom(b, b.inHandle!, k);
   const next = segIdx + 1 === set.anchors[sub].length ? 0 : segIdx + 1;
-  moveHandlesSymmetric(set, [
+  return moveHandlesSymmetric(set, [
     { flat: flatAnchorIndex(set, sub, segIdx), side: 'out', ...out },
     { flat: flatAnchorIndex(set, sub, next), side: 'in', ...into },
   ], true, syms);
-  return true;
 }
 
 /**
@@ -163,11 +162,10 @@ export function equalizeSegmentHandles(
   }
   if (Math.abs(nextA - lenA) < 1e-9 && Math.abs(nextB - lenB) < 1e-9) return false;
   const next = segIdx + 1 === set.anchors[sub].length ? 0 : segIdx + 1;
-  moveHandlesSymmetric(set, [
+  return moveHandlesSymmetric(set, [
     { flat: flatAnchorIndex(set, sub, segIdx), side: 'out', x: a.x + ua.x * nextA, y: a.y + ua.y * nextA },
     { flat: flatAnchorIndex(set, sub, next), side: 'in', x: b.x + ub.x * nextB, y: b.y + ub.y * nextB },
   ], true, syms);
-  return true;
 }
 
 /** Where the ray from `p` along `u` meets the ray from `q` along `v`, as the

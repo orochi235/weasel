@@ -31,6 +31,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Geometry (2026-12-22)
 
+- 2026-12-23 (the fixer's call, scour fix 1132): under symmetries, an anchor or handle that is the image of several
+  moved ones goes to the mean of their images, where the first in the selection's order had decided.
+
 - 2026-12-22 (the fixer's call): segment fractions count an explicit return to a closed subpath's start once.
   A following close command adds no synthetic segment when the authored endpoint already ends the closing edge.
 
