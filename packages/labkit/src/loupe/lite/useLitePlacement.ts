@@ -1,3 +1,4 @@
+import { subscribePortalHosts } from '@weasel-js/gestures';
 import { watchDevicePixelRatio } from '@weasel-js/react';
 import { canvasToClient, clientToCanvasRect, layoutBoxOf } from '@weasel-js/routing';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useState } from 'react';
@@ -76,7 +77,8 @@ function placementOf(
 }
 
 /** The lens's placement while it is `visible`, measured in a layout effect so the render reads only state, and again
- *  when the display's density changes or the host moves under a still lens. */
+ *  when the display's density changes, the host moves under a still lens, or an element above it gains, loses, or
+ *  changes a theme. */
 export function useLitePlacement(
   host: RefObject<HTMLElement | null>,
   visible: boolean,
@@ -98,7 +100,11 @@ export function useLitePlacement(
       setDensity(null);
     };
   }, [host, visible]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves, each of which re-places the lens
+  useEffect(() => {
+    const el = host.current;
+    return visible && el ? subscribePortalHosts(el, moved) : undefined;
+  }, [host, visible]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `moves` counts the host's moves and theme changes, each of which re-places the lens
   useLayoutEffect(() => {
     const el = host.current;
     const placed =
