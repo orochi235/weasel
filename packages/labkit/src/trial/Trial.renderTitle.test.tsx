@@ -32,4 +32,12 @@ describe('renderTitle', () => {
     fireEvent.blur(field);
     expect(screen.getByTestId('tag')).toHaveTextContent('W');
   });
+
+  it('draws no title when it returns null, and the trial keeps its name', async () => {
+    await renderSettled(<Lab instruments={[{ ...Lettered, renderTitle: () => null }]} />, {
+      wrapper: withIcons,
+    });
+    expect(document.querySelector('.lk-trial__title')).toBeEmptyDOMElement();
+    expect(screen.getByRole('region', { name: 'Trial beauty' })).toBeInTheDocument();
+  });
 });

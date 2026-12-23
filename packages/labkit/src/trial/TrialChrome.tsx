@@ -221,8 +221,9 @@ export function TrialChrome({
     >
       <FloatSidebarContext.Provider value={floating ? { title, sections: docked } : null}>
         <TrialTitleBar
-          title={title}
-          titleContent={instrument.renderTitle?.(title, { config: settled })}
+          title={
+            instrument.renderTitle ? instrument.renderTitle(title, { config: settled }) : title
+          }
           lead={<TitleBarRegion placement="lead" contributions={inRegion('titlebar')} ctx={ctx} />}
         >
           <TitleBarRegion contributions={inRegion('titlebar')} ctx={ctx} />
