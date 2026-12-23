@@ -2,7 +2,9 @@
 '@weasel-js/svg': patch
 ---
 
-`serializeSvg` writes a trimmed or variable-width stroke over several subpaths as one outline of the whole path, so a dot the trim reaches on a zero-length subpath is drawn.
+An exported trimmed stroke draws the dot its trim reaches on a zero-length subpath.
+
+`serializeSvg` writes an outlined stroke over several subpaths as one outline of the whole path.
 
 Export of such a path no longer measures the whole path once for every subpath it holds.
 
