@@ -325,8 +325,9 @@ export interface GpuDevice {
    *  (once by default), the buffers whose `step` is `'instance'` advancing once an instance. */
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): void;
 
-  /** Copy the bottom-left `width × height` of multisampled `source` into
-   *  single-sampled `dest` at `x, y`, leaving the source's color undefined until a pass clears it. Not inside a pass. */
+  /** Copy the bottom-left `width × height` of `source` into single-sampled `dest` at `x, y`.
+   *  Supports either a multisampled resolve or a single-sampled color copy.
+   *  A multisampled source's color is undefined until a pass clears it. Call outside a pass. */
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void;
   /** The id attachment's RGBA8 texels inside `rect`, rows bottom-up; zeros, no id, for a target without one. */
   readIds(target: GpuTarget, rect: GpuRect): Promise<Uint8Array>;
