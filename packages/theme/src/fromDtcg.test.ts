@@ -116,7 +116,7 @@ describe('fromDtcg tints', () => {
   });
 
   it('keeps every serializable form', () => {
-    for (const good of [['#fff', { ref: 'accent' }, { ref: 'swatch', index: 2 }, { space: 'srgb', coords: [1, 0, 0] }], { ramp: 'swatch' }, { generate: { count: 4 } }]) {
+    for (const good of [[{ ref: 'tint', index: -1 }, '#fff'], ['#fff', { ref: 'accent' }, { ref: 'swatch', index: 2 }, { space: 'srgb', coords: [1, 0, 0] }], { ramp: 'swatch' }, { generate: { count: 4 } }]) {
       expect(fromDtcg(doc(good)).tints).toEqual(good);
     }
   });

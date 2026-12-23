@@ -16,6 +16,7 @@ import {
   isRamp,
   rampProperty,
   themeTints,
+  TINT_REF,
   type ColorList,
   type ColorSourceContext,
 } from './colorListItems.ts';
@@ -23,9 +24,7 @@ import { getOwn } from '@weasel-js/registry';
 import { expandVars } from './boxShadow.ts';
 import { resolveCurrentColor } from './currentColor.ts';
 
-/** The name the tint list answers to: `{ ref: 'tint', index: 2 }` is the third tint, wrapping. */
-export const TINT_REF = 'tint';
-
+export { TINT_REF };
 export type { ColorSourceContext };
 
 const NO_PALETTE: Palette = { entries: [] };
