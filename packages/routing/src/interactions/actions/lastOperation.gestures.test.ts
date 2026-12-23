@@ -1,5 +1,5 @@
 /** Gestures kept as the last operation, driven through a dispatcher and adjusted, over a real history. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHistory, type CreateHistoryOptions, type Op } from '@weasel-js/history';
 import { pref } from '@weasel-js/prefs-schema';
 import { createDispatcher } from '../dispatcher/dispatcher';
@@ -24,7 +24,7 @@ function setup(options: CreateHistoryOptions = {}) {
   const dispatcher = createDispatcher();
   const grow = (by: number): void => {
     const op = (d: number): Op => ({ apply: () => { doc.width += d; }, invert: () => op(-d) });
-    history.applyOps([op(by)], 'Grow');
+    (history.activeJournal?.() ?? history).applyOps([op(by)], 'Grow');
   };
   const send = (event: object): void => {
     dispatcher.handleInput({ ...NO_MODS, ...event } as InputEvent, makeCtx({ actions: node.registry, depRegistry: deps }));
@@ -67,5 +67,29 @@ describe('adjusting a gesture', () => {
     hold(send);
     expect(node.lastOperation.adjust({ by: 5 })).toBe(true);
     expect(doc.width).toBe(5);
+  });
+
+  it.each([
+    ['the history', 1], ['an open journal', 1], ['the history, two deep', 2], ['an open journal, two deep', 2],
+  ])('puts the edit back when its rerun throws inside a journal it opened over %s', (over, deep) => {
+    const { doc, history, node, registry, grow, send } = setup();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const outer = over.startsWith('an open journal') ? history.beginJournal({ label: 'Session' }) : null;
+    registry.register(heldGrow(grow, {}, {
+      replay: () => {
+        for (let i = 0; i < deep; i++) {
+          const open = history.activeJournal?.();
+          (open ?? history).beginJournal({ label: 'Grow' });
+          grow(7);
+        }
+        throw new Error('no');
+      },
+    }));
+    hold(send);
+    expect(node.lastOperation.adjust({ by: 5 })).toBe(false);
+    expect(doc.width).toBe(1);
+    expect(history.activeJournal?.() ?? null).toBe(outer);
+    expect((outer ?? history).entries().undo).toHaveLength(1);
+    error.mockRestore();
   });
 });

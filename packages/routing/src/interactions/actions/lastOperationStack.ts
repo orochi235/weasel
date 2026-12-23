@@ -49,6 +49,12 @@ export function soleEntry<T>(stack: EditStack, run: () => T): Watched & { out: T
   return { out, ...watch.stop() };
 }
 
+/** Cancel each journal a failed rerun left open on `history` over `stack`, the innermost first: its edits reached no
+ *  entry of `stack`, and `stack` refuses to move under it. Says whether edits land on `stack` again. */
+export function cancelBackTo(stack: EditStack, history: History): boolean {
+  for (let open = history.activeJournal?.(); open?.isActive() && open !== stack; open = history.activeJournal?.()) open.cancel();
+  return editStackOf(history) === stack;
+}
 
 /** Put `replaced`, the entry an adjustment undid and ran again in place of, out of reach once the rerun succeeded:
  *  off the redo stack when the rerun pushed nothing, and out of the branches a branching history kept it in when the

@@ -12,7 +12,7 @@ import type { Action, Carried } from './action';
 import { resolveParams, type ImmediateInvoker, type OngoingHandle, type OngoingInvoker } from './invoker';
 import { runsInvoker, tunedParams, type ActionTuning } from './tuning';
 import { handleWith } from './handleWith';
-import { editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
+import { cancelBackTo, editStackOf, retireReplaced, soleEntry, watchEntry, type EditStack } from './lastOperationStack';
 import { formValues, leavesOf, withValues } from './lastOperationValues';
 
 /** One operation that can still be adjusted. */
@@ -179,7 +179,7 @@ export class LastOperationKeeper implements LastOperationStore {
       // An action gone, refusing or throwing since leaves the operation as it was, not undone with nothing in its
       // place. A throw after it committed something leaves that, as no redo can bring the operation back over it.
       if (!ran) {
-        if (watched.entry === null && watched.clean) {
+        if (cancelBackTo(stack, held.history) && watched.entry === null && watched.clean) {
           if (undid) stack.redo();
           back?.();
         }

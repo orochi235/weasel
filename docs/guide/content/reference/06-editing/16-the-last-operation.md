@@ -120,9 +120,9 @@ The rules that bite:
   id, the one there is no longer immediate (for a command), its `eligible` rule refuses, its `enabled` refuses, an
   immediate run answers `'pass'`, or the rerun throws (logged as `weasel last operation: rerunning "<id>" threw`).
   A gesture's rerun is asked of `enabled` at the press's world point, view, and carried state; a command's, and a
-  control's, at the point and view its params carry. If the failed rerun left nothing on the history, the undone
-  entry is redone and the selection put back as it was before the adjustment, so the scene is unchanged. A rerun
-  that committed something and then threw leaves what it committed.
+  control's, at the point and view its params carry. A journal the failed rerun left open is canceled with its edits. If
+  the rerun then left nothing on the history, the undone entry is redone and the selection put back as it was before the
+  adjustment, so the scene is unchanged. A rerun that committed something and then threw leaves what it committed.
 - **More than one entry.** A rerun that pushed more than one entry, or changed the history any other way, still
   counts as run and returns `true`, but the operation is dismissed afterward: the next adjustment could undo only
   one of them.
