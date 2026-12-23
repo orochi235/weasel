@@ -122,6 +122,8 @@ export class GLTextureCache {
   }
 
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
+    // A failed load leaves an image element complete with nothing to show: the last picture stays until one decodes.
+    if (failedImage(source)) return false;
     if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
     // An image element loads a new src in place; it is re-read once the load completes.
     const pixels = shownPixels(source);
@@ -242,6 +244,10 @@ export class GLTextureCache {
 function shownPixels(source: TexSource): string | undefined {
   if (!('naturalWidth' in source)) return undefined;
   return `${source.currentSrc}|${source.naturalWidth}x${source.naturalHeight}|${imageLoadCount(source)}`;
+}
+
+function failedImage(source: TexSource): boolean {
+  return 'naturalWidth' in source && source.complete && source.naturalWidth === 0;
 }
 
 function warnPageCollision(id: string): void {
