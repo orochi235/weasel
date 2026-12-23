@@ -7,6 +7,7 @@
   box-sizing: border-box;
   height: 100%;
   padding: var(--wzl-space-3);
+  overflow: auto;
 }
 
 /* The menu bar, a strip across the top of the app. The kit draws the titles and their menus; this is only where the
@@ -45,12 +46,13 @@
   pointer-events: none;
 }
 
-/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. */
+/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. In a short frame it keeps
+   room for the canvas and the log's least height, and the app scrolls to reach it. */
 .stoat-body {
   display: flex;
   flex: 1;
   align-items: stretch;
-  min-height: 0;
+  min-height: calc(320px + var(--wzl-space-2) + 6rem);
 }
 
 /* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
@@ -92,8 +94,8 @@
 /* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
 .stoat-dispatches {
   contain: inline-size;
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 6rem;
+  min-height: 6rem;
   margin: 0;
   padding: 0;
   overflow: auto;
