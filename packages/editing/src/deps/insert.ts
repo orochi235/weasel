@@ -21,7 +21,7 @@ import {
   regularPolygonPath,
   starPath,
   linePath,
-  polygonFromPoints,
+  polylineFromPoints,
   schneiderFit,
   type PathFillRule,
   type PolygonPath, type Rect,
@@ -128,7 +128,7 @@ function kitData(
     case 'pencil': {
       const samples = geom.samples as { x: number; y: number }[];
       if (samples.length >= 4) return { path: schneiderFit(samples, 2.0), ...painted() };
-      if (samples.length >= 2) return { path: polygonFromPoints(samples), ...painted() };
+      if (samples.length >= 2) return { path: polylineFromPoints(samples), ...painted() };
       return { path: rectPath(0, 0, extent.bounds.width, extent.bounds.height), ...painted('rect') };
     }
     case 'box':
