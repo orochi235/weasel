@@ -25,10 +25,10 @@ import { materializePaste } from '../clipboard/materializePaste';
 
 /** text/plain SVG whose `<metadata>` carries a verified weasel payload —
  *  the draw→draw DOM-paste flavor (Chromium exposes only text/plain there).
- *  The `"weaselClipboard"` substring guard keeps match cheap on arbitrary
- *  external SVG pastes before the extraction regex runs. */
+ *  The `<metadata` guard keeps match cheap on arbitrary external SVG pastes
+ *  before the extraction runs. */
 const isMetadataBearingSvg = (text: string): boolean =>
-  text.includes('"weaselClipboard"')
+  /<metadata[\s>]/i.test(text)
   && sniffSvgText(text)
   && extractWeaselClipboardFromSvg(text) !== null;
 

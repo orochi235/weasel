@@ -29,9 +29,9 @@ const isPayload = (parsed: Partial<WeaselClipboardPayload> | null): parsed is We
   !!parsed && parsed.weaselClipboard === 1 && Array.isArray(parsed.nodes);
 
 /** Cheap check: is this text a payload {@link parseWeaselClipboardText}
- *  accepts? Substring pre-check, then a guarded parse. */
+ *  accepts? A JSON-object pre-check, then a guarded parse. */
 export function sniffWeaselClipboardText(text: string): boolean {
-  if (!text.includes('"weaselClipboard"')) return false;
+  if (!/^\s*\{/.test(text)) return false;
   try {
     return isPayload(JSON.parse(text) as Partial<WeaselClipboardPayload> | null);
   } catch {
