@@ -174,8 +174,27 @@ export function createWalkMemo(): WalkMemo {
   };
 }
 
-const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
+/** `read`, run at the first call and its answer kept. */
+function once<T>(read: () => T): () => T {
+  let held: { value: T } | undefined;
+  return () => (held ??= { value: read() }).value;
+}
+
+export const paramsOfMatch = (match: MatchResult): Record<string, unknown> | undefined =>
   resolveParams(bindingOptionsOf(match.binding)?.params);
+
+/** Why the walk would not ask `match`'s `enabled` gate at all, or `null` when it would: its action is ineligible or
+ *  unregistered, or the active mode bars the variant. `params` resolves the binding's, and is left out while they are
+ *  not to be read. */
+export function gateBar(
+  r: Ranking, match: MatchResult, params?: () => Record<string, unknown> | undefined,
+): 'ineligible' | 'unregistered' | 'mode' | null {
+  if (!r.eligible(match)) return 'ineligible';
+  const { actionId } = match.binding;
+  if (!r.actionMap.has(actionId)) return 'unregistered';
+  if (actionId !== TOOL_OFFHAND_ID || !params) return null;
+  return offhandAllowed(r.ruleCtx?.allowedCapabilities, params()) ? null : 'mode';
+}
 
 /** What `match`'s binding hands `action`'s invoker besides params: the options an ongoing action's `start` is handed or
  *  begins under, or the roles an immediate one's `run` is told of, where it declares any. */
@@ -188,9 +207,9 @@ function invocationOf(match: MatchResult, action: Action): unknown {
 /** The step `match` repeats, if any: a variant whose gate declined or that fired, or one that already ran with the
  *  same invocation options. An action may decline to run under one binding's options and run under another's, so a
  *  binding with options of its own is run again, its gate not asked again. */
-function repeated(judged: Judged | undefined, match: MatchResult, action: Action | undefined): WalkedStep | undefined {
+function repeated(judged: Judged | undefined, match: MatchResult, action: Action): WalkedStep | undefined {
   if (judged === undefined) return undefined;
-  if (judged.settled || !action) return judged.settled;
+  if (judged.settled) return judged.settled;
   const invocation = invocationOf(match, action);
   return judged.ran.find((r) => sameParams(r.invocation, invocation))?.walked;
 }
@@ -213,7 +232,6 @@ export function walk(
   let stop: Walked['stop'] = 'exhausted';
   let winner: Walked['winner'] = null;
   for (const match of r.ordered) {
-    if (!r.eligible(match)) continue;
     const push = (step: WalkStep, of?: WalkedStep): WalkedStep => {
       const walked = { match, step, ...(of ? { of } : {}) };
       steps.push(walked);
@@ -221,28 +239,27 @@ export function walk(
     };
     const shadowed = stop !== 'exhausted' && !evaluateShadowed;
     // A params thunk is left unread past a winner, since it may read state the winner just changed.
-    if (shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function') {
-      push({ kind: 'not-asked' });
-      continue;
-    }
+    const unread = shadowed && typeof bindingOptionsOf(match.binding)?.params === 'function';
+    const readParams = once(() => paramsOfMatch(match));
+    const bar = gateBar(r, match, unread ? undefined : readParams);
+    if (bar === 'ineligible') continue;
+    if (unread) { push({ kind: 'not-asked' }); continue; }
+    if (bar === 'mode') { push({ kind: 'declined', reason: 'mode' }); continue; }
     const actionId = match.binding.actionId;
-    const params = paramsOfMatch(match);
-    if (actionId === TOOL_OFFHAND_ID && !offhandAllowed(r.ruleCtx?.allowedCapabilities, params)) {
-      push({ kind: 'declined', reason: 'mode' });
+    const action = r.actionMap.get(actionId);
+    if (!action) {
+      if (shadowed) { push({ kind: 'not-asked' }); continue; }
+      if (attempt) reportUnregistered(actionId);
+      push({ kind: 'no-such-action' });
       continue;
     }
-    const action = r.actionMap.get(actionId);
+    const params = readParams();
     const earlier = tried.get(actionId, params);
     const of = repeated(earlier, match, action);
     if (of) { push({ kind: 'duplicate' }, of); continue; }
     if (shadowed) { push({ kind: 'not-asked' }); continue; }
     const judged: Judged = earlier ?? { ran: [] };
     if (earlier === undefined) tried.set(actionId, params, judged);
-    if (!action) {
-      if (attempt) reportUnregistered(actionId);
-      judged.settled = push({ kind: 'no-such-action' });
-      continue;
-    }
     // Deps are built before the gate so predicates can read them; the
     // winner's invoke reuses the same bag. Shared with
     // `ActionsRegistry.trigger`, including the dev undeclared-read guard.

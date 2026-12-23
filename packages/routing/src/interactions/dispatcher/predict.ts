@@ -10,13 +10,12 @@ import type { InputEvent } from './matcher';
 import { routeThroughKeymap } from './keymapRoute';
 import type { Ranking, Walked } from './ranking';
 import { verdictsOf } from './verdicts';
-import { createWalkMemo, rank, walk } from './walk';
+import { createWalkMemo, gateBar, paramsOfMatch, rank, walk } from './walk';
 
-/** Whether a binding of the innermost open keymap matches `event` that its walk would ask: one whose action is
- *  registered and eligible. */
+/** Whether a binding of the innermost open keymap matches `event` whose gate its walk would ask, whatever the gate says. */
 export function bindsInKeymap(event: InputEvent, ctx: DispatcherContext, engaged: ReadonlySet<string>): boolean {
   const r = rank(event, { ...ctx, keymapPass: 'only' }, engaged, false);
-  return r.ordered.some((m) => r.actionMap.has(m.binding.actionId) && r.eligible(m));
+  return r.ordered.some((m) => gateBar(r, m, () => paramsOfMatch(m)) === null);
 }
 
 /** Whether a binding of the innermost open keymap would fire on `event`: its walk, gates asked, finds a winner. */

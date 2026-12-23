@@ -1,6 +1,8 @@
 /** A keymap keeps a press from a tool's drag only for a click binding its walk would ask. */
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../actions/action';
+import type { GestureBinding } from '../actions/binding';
+import { TOOL_OFFHAND_ID } from '../actions/toolOffhand';
 import type { Contribution } from '../../contributions/types';
 import type { RuleCtx } from '../../eligibility';
 import { createKeymapStack } from '../../keymaps/keymapStack';
@@ -16,9 +18,9 @@ const RULE_CTX: RuleCtx = {
   action: { kind: null, id: null }, hover: null, zoom: 1, mode: 'normal', allowedCapabilities: new Set(),
 };
 
-function setup(inKeymap: Action[]) {
+function setup(inKeymap: Action[], binding: GestureBinding = { spec: { kind: 'click' }, actionId: 'pick' }) {
   const keymap: Contribution<never> = {
-    id: 'loupe', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'click' }, actionId: 'pick' }],
+    id: 'loupe', eligibility: { keymap: true }, bindings: [binding],
   };
   const stack = createKeymapStack();
   stack.push('loupe', 'Loupe');
@@ -41,6 +43,15 @@ describe('a keymap with a click binding the walk would skip', () => {
 
   it('lets the press start a drag when the click binding\'s action is unregistered', () => {
     const { send, startDrag } = setup([]);
+    send();
+    expect(startDrag).toHaveBeenCalledOnce();
+  });
+
+  it('lets the press start a drag when the active mode bars the tool the click binding holds', () => {
+    const offhand: Action = { id: TOOL_OFFHAND_ID, label: 'offhand', invoker: { timing: 'ongoing', start: vi.fn() } };
+    const { send, startDrag } = setup([offhand], {
+      spec: { kind: 'click' }, actionId: TOOL_OFFHAND_ID, opts: { params: { toolId: 'pen', capabilities: ['scene.edit'] } as never },
+    });
     send();
     expect(startDrag).toHaveBeenCalledOnce();
   });
