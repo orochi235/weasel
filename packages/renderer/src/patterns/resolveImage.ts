@@ -16,6 +16,7 @@ import {
   ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
   type TextureEntry, type TextureHandle,
 } from '../textures/registerTexture';
+import { closed } from '../draw/closedBitmap';
 import { mintedHere } from '../images/bitmapNames';
 import { IMAGE_PATTERN_ID_PREFIX as ID_PREFIX, imagePatternTextureId, trackedImagePatterns } from './imagePatternId';
 
@@ -71,7 +72,7 @@ function entry(id: string): TextureEntry | undefined {
   const src = id.slice(ID_PREFIX.length);
   if (!mintedHere(src)) return undefined;
   const bitmap = getImageBitmap(src);
-  if (bitmap === undefined) return undefined;
+  if (bitmap === undefined || closed(bitmap)) return undefined;
   return weakEntryOf(bitmap);
 }
 

@@ -150,6 +150,15 @@ describe('drawing an image pattern', () => {
     expect(rec.calls.some((c) => c.name === 'texParameteri' && c.args[2] === rec.gl.REPEAT)).toBe(true);
   });
 
+  it('skips a runtime bitmap closed before its first pattern upload', () => {
+    const bitmap = { width: 8, height: 4 };
+    const paint = resolvePaintPattern({ kind: 'image', src: bitmapSrc(bitmap as ImageBitmap) });
+    bitmap.width = bitmap.height = 0;
+    const { rec, r } = draw(paint);
+    expect(rec.calls.some((c) => c.name === 'texImage2D' && c.args.at(-1) === bitmap)).toBe(false);
+    r.dispose();
+  });
+
   it('asks for a vector picture rastered at the device pixels one tile spans', async () => {
     const SVG = 'data:image/svg+xml,%3Csvg%3E';
     const sizes: ({ width: number; height: number } | undefined)[] = [];
