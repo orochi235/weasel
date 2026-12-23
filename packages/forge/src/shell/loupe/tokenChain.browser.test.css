@@ -10,6 +10,18 @@
   --wzl-bg: var(--wzl-gray-50);
 }
 
+/* A selection box over the whole story: a border, and nothing inside it. */
+.fg-tc-overlay {
+  position: absolute;
+  inset: 0;
+  border: 2px solid red;
+  pointer-events: none;
+}
+
+.fg-tc-overlay--opaque {
+  background: rgb(0, 128, 0);
+}
+
 /* A media block that holds nowhere does not count. */
 @media (max-width: 1px) {
   .fg-tc-root {

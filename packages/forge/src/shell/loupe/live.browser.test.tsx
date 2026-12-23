@@ -14,7 +14,7 @@ import { StoryGlobalsContext, StoryTrial, Workshop } from '@weasel-js/forge/shel
 import { loadNativeModule } from '@weasel-js/forge/testing/frame';
 import type { IndexEntry } from '../../story/types';
 import { createAnswerBook, storyInstrument } from '@weasel-js/forge/testing/shell';
-import { createLiveLenses, createLiveSource, LiveLensesContext, resolveComparison, topmostIn } from '@weasel-js/forge/testing/loupe';
+import { createLiveLenses, createLiveSource, LiveLensesContext, resolveComparison, stackIn } from '@weasel-js/forge/testing/loupe';
 
 // Where a copy lands, what a hit test inside a lens finds, and where a popover is placed are layout, scrolling and
 // hit-testing: a real browser's.
@@ -97,7 +97,7 @@ it('shows the patch under the reticle in a story scrolled inside its host', asyn
   const at = center(document.querySelector('.lk-lens-interior .lk-lens-cell')!);
   // The readouts' own probe, which stands the copy up for one look. Outside `waitFor`, which would re-run on the
   // probe's own mutations.
-  expect(topmostIn(document.querySelector('.fg-lens-copy')!, at)).toBe(copyMarker);
+  expect(stackIn(document.querySelector('.fg-lens-copy')!, at)[0]).toBe(copyMarker);
   expect(layer.hasAttribute('data-probe')).toBe(false);
 });
 

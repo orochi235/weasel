@@ -26,16 +26,16 @@ export interface ChainLink {
 export const INLINE = 'style attribute';
 
 /**
- * The topmost element under a client point inside `within`, `within` itself included. Inside a lens the layer takes
+ * The elements under a client point inside `within`, topmost first, `within` itself included. Inside a lens the layer takes
  * no pointer, so the hit test runs under labkit's `interior` probe, which stands the lens's interior up for it.
  */
-export function topmostIn(within: Element, client: LoupePoint): Element | undefined {
+export function stackIn(within: Element, client: LoupePoint): readonly Element[] {
   return probeUnderLens(within, 'interior', () => {
     // Hit testing skips `pointer-events: none`, which still paints: loupe.css stands every element inside up meanwhile.
     const held = within.hasAttribute(PROBE_ATTR);
     within.setAttribute(PROBE_ATTR, '');
     try {
-      return (within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []).find((el) => within.contains(el));
+      return (within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []).filter((el) => within.contains(el));
     } finally {
       if (!held) within.removeAttribute(PROBE_ATTR);
     }
@@ -82,14 +82,34 @@ function textUnder(el: Element, client: LoupePoint): boolean {
   });
 }
 
+/** Elements that draw content of their own, whatever their background. */
+const DRAWS = new Set(['img', 'canvas', 'video', 'iframe', 'object', 'embed']);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Whether `el` draws something of its own over its whole box, text aside. A border or an outline does not count. */
+function fills(el: Element): boolean {
+  if (DRAWS.has(el.localName) || el.namespaceURI === SVG_NS) return true;
+  const { backgroundColor, backgroundImage } = getComputedStyle(el);
+  if (backgroundImage !== '' && backgroundImage !== 'none') return true;
+  return backgroundColor.trim() !== '' && tryParseColor(backgroundColor)?.[3] !== 0;
+}
+
+/** Whether an `opacity: 0` on `el` or an ancestor up to `within` hides it. */
+function faded(el: Element, within: Element): boolean {
+  for (let at: Element | null = el; at; at = at === within ? null : at.parentElement) {
+    if (getComputedStyle(at).opacity === '0') return true;
+  }
+  return false;
+}
+
 /**
  * The color under a client point inside `within`: the text's `color` where text is drawn there, else the
- * `background-color` of the first opaque box from the topmost element up to `within`. Null over nothing, or where
- * no box up to `within` is opaque. The element is found by hit-testing rather than `caretPositionFromPoint`, which
+ * `background-color` of the first opaque box from the topmost element that paints there up to `within`: a box that
+ * paints nothing at the point hides nothing under it. Null over nothing, or where no box up to `within` is opaque. The element is found by hit-testing rather than `caretPositionFromPoint`, which
  * answers only for the topmost layer and so cannot see a story under a lens.
  */
 export function colorAt(client: LoupePoint, within: HTMLElement): ColorAt | null {
-  const el = topmostIn(within, client);
+  const el = stackIn(within, client).find((e) => !faded(e, within) && (textUnder(e, client) || fills(e)));
   if (!el) return null;
   if (textUnder(el, client)) return { element: el, property: 'color', value: getComputedStyle(el).color };
   const bg = backgroundOf(el, within);
