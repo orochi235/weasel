@@ -29,7 +29,8 @@ animated SVG writers are [§8.11](../08-motion/11-motion-from-files.md); the nod
 function readLottie(json: unknown, opts?: ReadLottieOptions): LottieImport
 ```
 
-`json` is a Lottie animation as an object, or its JSON text. Text that is not JSON throws, as `JSON.parse` does.
+`json` is a Lottie animation as an object, or its JSON text. Text that is not JSON throws, as `JSON.parse` does,
+and JSON that is not an object, such as `null`, throws a `TypeError`.
 Every field of the file is optional and checked where it is read. What the import cannot carry
 is said through `opts.onWarn`, once per distinct message, and the same strings are in `warnings`.
 

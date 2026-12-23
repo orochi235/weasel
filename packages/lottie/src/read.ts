@@ -98,6 +98,7 @@ function rangesOf({ markers }: RawAnimation, ip: number, ctx: ReadCtx): Clip['ra
  * Keys become clip keys at `frame / fr * 1000` ms, their tangents a bezier easing and a hold an end
  * step. Its markers become the clip's ranges. What it cannot carry — an expression, a mask or matte, an
  * image or text layer, a modifier such as a repeater, a field it does not know — is said through `opts.onWarn`, once each.
+ * Throws a `TypeError` for JSON that is not an object, such as `null`.
  */
 export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieImport {
   const warnings: string[] = [];
@@ -105,7 +106,11 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
     warnings.push(m);
     opts.onWarn?.(m);
   });
-  const raw = (typeof json === 'string' ? JSON.parse(json) : json) as RawAnimation;
+  const parsed: unknown = typeof json === 'string' ? JSON.parse(json) : json;
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new TypeError(`readLottie: a Lottie animation is a JSON object, not ${parsed === null ? 'null' : Array.isArray(parsed) ? 'an array' : `a ${typeof parsed}`}`);
+  }
+  const raw = parsed as RawAnimation;
   const fr = typeof raw.fr === 'number' && raw.fr > 0 ? raw.fr : 60;
   if (fr !== raw.fr) warn(`the animation gives no frame rate; it is read at ${fr} frames a second`);
   const [ip, op] = [raw.ip ?? 0, raw.op ?? 0];
