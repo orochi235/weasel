@@ -6537,3 +6537,7 @@ Calls the lanes made without a ruling:
 ## Diagram reorder release
 
 - 2026-12-22 (the fixer's call): Reorder previews check drop permission on each move. Release checks permission again against current state and uses the release point to decide whether it is inside the reorder region.
+
+## Diagram curved waypoint reversals
+
+- 2026-12-22 (the fixer's call): When successive axis-aligned waypoint legs reverse direction, each leg follows its own tangent at the reversal.

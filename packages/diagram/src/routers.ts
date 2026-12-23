@@ -132,7 +132,7 @@ export function bezierFor<P>(components: PointComponents<P>): Router<P> {
       const a = stops[i - 1]!;
       const b = stops[i]!;
       const outN = i === 1 ? componentsOf(components, req.from.normal) : through(stops, i - 1);
-      const inN = i === stops.length - 1 ? componentsOf(components, req.to.normal) : negated(through(stops, i));
+      const inN = i === stops.length - 1 ? componentsOf(components, req.to.normal) : negated(through(stops, i, true));
       const leg = portCurvePoints(a, b, outN, inN, BEZIER_SAMPLES, legReach(a, b, outN, inN));
       for (const p of leg) out.push(components.point(p));
     }
@@ -177,11 +177,19 @@ function legReach(
  * are a run the route was meant to hold, the way `layered` lays one through
  * each rank.
  */
-function through(stops: readonly (readonly number[])[], i: number): number[] | null {
+function through(stops: readonly (readonly number[])[], i: number, arriving = false): number[] | null {
   const last = stops.length - 1;
   const run = (a: number, b: number) => a >= 1 && b <= last - 1 && alongOneAxis(stops[a]!, stops[b]!);
-  const [from, to] = run(i, i + 1) ? [i, i + 1] : run(i - 1, i) ? [i - 1, i] : [i - 1, i + 1];
-  return direction(stops[from]!, stops[to]!);
+  if (run(i, i + 1)) {
+    const outgoing = direction(stops[i]!, stops[i + 1]!);
+    if (arriving && outgoing !== null && run(i - 1, i)) {
+      const incoming = direction(stops[i - 1]!, stops[i]!);
+      if (incoming !== null && dot(incoming, outgoing) < 0) return incoming;
+    }
+    return outgoing;
+  }
+  if (run(i - 1, i)) return direction(stops[i - 1]!, stops[i]!);
+  return direction(stops[i - 1]!, stops[i + 1]!);
 }
 
 /** Whether `a` and `b` differ in at most one component. */
