@@ -190,3 +190,30 @@ describe('inModalOver around slots', () => {
     expect(inModalOver(button, null)).toBe(false);
   });
 });
+
+describe('inModalOver for a canvas that is itself aria-hidden, beside the dialog', () => {
+  function besideCanvas() {
+    const { canvas, button, dialog } = page({});
+    const other = canvas.parentElement!;
+    canvas.setAttribute('aria-hidden', 'true');
+    dialog.before(canvas);
+    return { canvas, button, other };
+  }
+
+  it('is not modal while something else beside the dialog is still visible', () => {
+    const { canvas, button } = besideCanvas();
+    expect(inModalOver(button, canvas)).toBe(false);
+  });
+
+  it('is modal once everything beside the dialog is hidden', () => {
+    const { canvas, button, other } = besideCanvas();
+    other.setAttribute('aria-hidden', 'true');
+    expect(inModalOver(button, canvas)).toBe(true);
+  });
+
+  it('is modal when the canvas is inert', () => {
+    const { canvas, button } = besideCanvas();
+    canvas.setAttribute('inert', '');
+    expect(inModalOver(button, canvas)).toBe(true);
+  });
+});

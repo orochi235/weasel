@@ -31,15 +31,21 @@ function drawnParentOf(el: Element): Element | null {
   return parent;
 }
 
-/** True when `el` sits in an element hidden from interaction beside one holding `dialog`, as a modal hides the page around it. */
-function hiddenBy(dialog: Element, el: Element): boolean {
+/**
+ * True when `canvas` sits in an element hidden from interaction beside one holding `dialog`, as a modal hides the page
+ * around it. `aria-hidden` on the canvas itself may be its author's, for good, so it counts only with the rest of the page hidden too.
+ */
+function hiddenBy(dialog: Element, canvas: Element): boolean {
+  let ownAria = false;
   // Out through each shadow root to its host: a modal hides the host, not what its shadow root holds.
-  for (let a: Element | null = el; a; a = flatParentOf(a)) {
+  for (let a: Element | null = canvas; a; a = flatParentOf(a)) {
     if (!a.matches(HIDDEN)) continue;
     const parent = drawnParentOf(a);
-    if (parent !== null && containsComposed(parent, dialog)) return true;
+    if (parent === null || !containsComposed(parent, dialog)) continue;
+    if (a !== canvas || a.matches('[inert]')) return true;
+    ownAria = true;
   }
-  return false;
+  return ownAria && hiddenOutside(dialog);
 }
 
 /** What a slot lays out: what is assigned to it, else its fallback content. A slot forwarded to it is listed as itself. */

@@ -101,6 +101,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   dialog's: the canvas sits in an `inert` or `aria-hidden` element beside one holding the dialog, or, with no canvas,
   everything outside the dialog is hidden (scripts, styles, and `aria-live` regions aside). Any hidden ancestor of the
   canvas counting, as before, blocked keys from non-modal popovers.
+  Since 2026-12-23 (scour fix 1144), `aria-hidden="true"` on the canvas itself counts only when everything else outside
+  the dialog is hidden too, since an author may hide a canvas for good and describe it elsewhere. `inert` on the canvas
+  still counts alone.
 - 2026-11-27 (my call, scour fix 17): every window listener of a dispatcher (keydown with `keyboard: true` or `'first'`,
   keyup, blur, paste, and the hover cursor's modifier keys) is on the canvas's own window, so a canvas in an iframe or
   a popout no longer hears the window of the script that mounted it.
