@@ -157,6 +157,12 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     return requests;
   }
 
+  /** A renderer's image cache on a context whose `MAX_TEXTURE_SIZE` is `side`. */
+  function liveRenderer(side = 4096): GLImageCache {
+    const device = webglDevice(createGLRecorder().gl);
+    return new GLImageCache({ ...device, limits: { ...device.limits, maxTextureSize: side } } as typeof device);
+  }
+
   async function primeNatural(requests: Request[], w: number, h: number): Promise<ImageBitmap> {
     getImageBitmap(SVG, { width: w, height: h });
     const bmp = sized(w, h);
@@ -236,8 +242,8 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     const requests = manualLoader();
     await primeNatural(requests, 1000, 10);
     getImageBitmap(SVG, { width: 100_000, height: 1000 });
-    expect(requests[1].size).toEqual({ width: 4096, height: 41 });
-    requests[1].d.resolve(sized(4096, 41));
+    expect(requests[1].size).toEqual({ width: 4096, height: 40 });
+    requests[1].d.resolve(sized(4096, 40));
     await flush();
     getImageBitmap(SVG, { width: 200_000, height: 2000 });
     expect(requests).toHaveLength(2);
@@ -318,6 +324,70 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(getImageBitmap(SVG)).toMatchObject({ width: 64, height: 64 });
   });
 
+  it('never asks for more than the pixel ceiling, nor again for the size it holds', async () => {
+    const requests = manualLoader();
+    const renderer = liveRenderer(8192);
+    await primeNatural(requests, 4000, 3000);
+    getImageBitmap(SVG, { width: 8000, height: 6000 });
+    const { width, height } = requests[1].size!;
+    expect(width * height).toBeLessThanOrEqual(4096 * 4096);
+    requests[1].d.resolve(sized(width, height));
+    await imageLoadsSettled();
+    getImageBitmap(SVG, { width: 16_000, height: 12_000 });
+    renderer.dispose();
+    expect(requests).toHaveLength(2);
+  });
+
+  it('asks once for a size the loader answers smaller, and goes on from the size it got', async () => {
+    const requests = manualLoader();
+    await primeNatural(requests, 100, 50);
+    getImageBitmap(SVG, { width: 800, height: 400 });
+    requests[1].d.resolve(sized(200, 100));
+    await flush();
+    getImageBitmap(SVG, { width: 800, height: 400 });
+    getImageBitmap(SVG, { width: 100, height: 50 }); // half the raster held, not an eighth: kept
+    expect(requests).toHaveLength(2);
+
+    getImageBitmap(SVG, { width: 400, height: 200 });
+    expect(requests[2]?.size).toEqual({ width: 400, height: 200 });
+    requests[2].d.resolve(sized(200, 100));
+    await flush();
+    // Two sizes both answered short do not take turns asking.
+    getImageBitmap(SVG, { width: 800, height: 400 });
+    getImageBitmap(SVG, { width: 400, height: 200 });
+    expect(requests).toHaveLength(3);
+  });
+
+  it('asks again for a size that failed after retryImage, or once another raster lands', async () => {
+    const requests = manualLoader();
+    await primeNatural(requests, 100, 50);
+    const failAt400 = async () => {
+      const at = requests.length;
+      getImageBitmap(SVG, { width: 400, height: 200 });
+      expect(requests).toHaveLength(at + 1);
+      requests[at].d.reject(new Error('offline'));
+      await flush();
+    };
+    await failAt400();
+    let notified = 0;
+    subscribeImageReady(() => { notified++; });
+    retryImage(SVG);
+    expect(notified).toBe(1);
+    await failAt400();
+    getImageBitmap(SVG, { width: 200, height: 100 });
+    requests[3].d.resolve(sized(200, 100));
+    await flush();
+    await failAt400();
+  });
+
+  it('goes on rasterizing through the loader a source was loaded with', async () => {
+    const requests = manualLoader();
+    await primeNatural(requests, 100, 50);
+    __setImageLoaderForTests(() => Promise.reject(new Error('no window')));
+    getImageBitmap(SVG, { width: 200, height: 100 });
+    expect(requests[1]?.size).toEqual({ width: 200, height: 100 });
+  });
+
   it('keeps the old raster when a re-raster fails, and does not retry that bucket', async () => {
     const requests = manualLoader();
     const natural = await primeNatural(requests, 100, 50);
@@ -341,14 +411,6 @@ describe('imageCache — vector sources re-raster at their drawn size', () => {
     expect(requests[2]?.size).toEqual({ width: 400, height: 200 });
     requests[2].d.resolve(sized(400, 200));
     await imageLoadsSettled();
-  });
-
-  it('goes on rasterizing through the loader a source was loaded with', async () => {
-    const requests = manualLoader();
-    await primeNatural(requests, 100, 50);
-    __setImageLoaderForTests(() => Promise.reject(new Error('no window')));
-    getImageBitmap(SVG, { width: 200, height: 100 });
-    expect(requests[1]?.size).toEqual({ width: 200, height: 100 });
   });
 
   it('gives up the bucket of a re-raster whose loader throws rather than rejects', async () => {
@@ -386,14 +448,15 @@ describe('imageCache — default vector loader', () => {
   beforeEach(() => _resetImageCacheForTests());
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each([100, 6000])('decodes a %i-pixel SVG once and preserves its natural size', async (width) => {
+  /** Stub a window whose every SVG declares `width` by `height`, and record what it draws. */
+  function stubWindow(width: number, height: number) {
     let decodes = 0;
     const drawn: number[][] = [];
     class FakeImage {
       src = '';
       crossOrigin: string | null = null;
       naturalWidth = width;
-      naturalHeight = 50;
+      naturalHeight = height;
       decode() { decodes++; return Promise.resolve(); }
     }
     class FakeOffscreenCanvas {
@@ -408,7 +471,20 @@ describe('imageCache — default vector loader', () => {
     vi.stubGlobal('OffscreenCanvas', FakeOffscreenCanvas);
     vi.stubGlobal('createImageBitmap', (c: FakeOffscreenCanvas) =>
       Promise.resolve({ width: c.width, height: c.height, close() {} }));
+    return { drawn, decodes: () => decodes };
+  }
 
+  it('does not rasterize a capped SVG again at the size it holds', async () => {
+    const { drawn } = stubWindow(9000, 1001);
+    getImageBitmap('wide.svg');
+    await flush();
+    getImageBitmap('wide.svg', { width: 9000, height: 1001 });
+    await flush();
+    expect(drawn).toHaveLength(1);
+  });
+
+  it.each([100, 6000])('decodes a %i-pixel SVG once and preserves its natural size', async (width) => {
+    const { drawn, decodes } = stubWindow(width, 50);
     const SVG = 'data:image/svg+xml,%3Csvg%3E';
     getImageBitmap(SVG);
     await flush();
@@ -418,9 +494,9 @@ describe('imageCache — default vector loader', () => {
     expect(imageNaturalSize(SVG)).toEqual({ width, height: 50 });
     getImageBitmap(SVG, { width: width / 8, height: 50 / 8 });
     await flush();
-    const shrunk = { width: Math.round(width / 8), height: Math.round(50 / 8) };
+    const shrunk = { width: Math.floor(width / 8), height: Math.floor(50 / 8) };
     expect(getImageBitmap(SVG)).toMatchObject(shrunk);
-    expect(decodes).toBe(1);
+    expect(decodes()).toBe(1);
     expect(drawn).toEqual([[0, 0, rasterWidth, rasterHeight], [0, 0, shrunk.width, shrunk.height]]);
   });
 });

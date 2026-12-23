@@ -4,10 +4,7 @@
  * worker. A vector source needs an `<img>` to draw from, so only a window rasterizes one.
  */
 import type { ImageRasterSize } from './imageCache';
-import { maxImageTextureSide } from '../cache/GLImageCache';
-
-/** One vector raster may hold at most 64MB of RGBA. */
-export const MAX_VECTOR_RASTER_PIXELS = 4096 * 4096;
+import { firstVectorScale, vectorRasterSize } from './vectorRaster';
 
 /** Turns `src` into a bitmap. `size` is absent for the first load, which decodes at natural
  *  size; a vector source is asked again at each size it is drawn at. */
@@ -56,14 +53,6 @@ async function rasterizeVector(img: HTMLImageElement, { width, height }: ImageRa
   return createImageBitmap(canvas);
 }
 
-/** A vector's first raster: its declared size, scaled down to fit the texture side and
- *  {@link MAX_VECTOR_RASTER_PIXELS} as every later raster is. */
-export function firstVectorRasterSize(width: number, height: number): ImageRasterSize {
-  const side = maxImageTextureSide();
-  const scale = Math.min(1, side / width, side / height, Math.sqrt(MAX_VECTOR_RASTER_PIXELS / (width * height)));
-  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
-}
-
 /** `fetch` with CORS and no credentials, which is what `crossOrigin = 'anonymous'` asks of an `<img>`. */
 async function fetchRaster(src: string): Promise<ImageBitmap> {
   const response = await fetch(src, { mode: 'cors', credentials: 'same-origin' });
@@ -80,7 +69,7 @@ export const loadImageBitmap: ImageLoader = async (src, size) => {
   const hasImg = typeof Image !== 'undefined';
   if (isVectorImageSrc(src)) {
     const vector = await decodeVector(src);
-    return vector.rasterize(size ?? firstVectorRasterSize(vector.natural.width, vector.natural.height));
+    return vector.rasterize(size ?? vectorRasterSize(vector.natural, firstVectorScale(vector.natural)));
   }
   return hasImg ? createImageBitmap(await decodeImage(src)) : fetchRaster(src);
 };
