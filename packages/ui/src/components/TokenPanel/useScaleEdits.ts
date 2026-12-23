@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
+import { maxOf, minOf } from '@weasel-js/geom';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { Edit, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 import type { Thumb } from '../Slider';
+import type { AmountGrid } from './amountGrid';
 import {
   generatedAmounts,
   NUMBER_FORMAT,
@@ -35,15 +37,11 @@ export interface ScaleEditArgs extends ScaleDragCallbacks {
   panelTokens: readonly TokenEntry[];
   amounts: readonly number[];
   unit: string;
-  /** An amount rounded to the places the slider writes. */
-  round: (n: number) => number;
-  /** The least amount those places can move a step by. */
-  finest: number;
+  /** What the slider writes for the steps as they now stand, which an edit holds still while it runs. */
+  grid: AmountGrid;
   generator?: TokenScale;
   onChange: OnTokenChange;
   onScaleChange?: (group: string, scale: TokenScale) => void;
-  /** The track's ends as the steps now stand, which an edit holds still while it runs. */
-  range: readonly [number, number];
 }
 
 /** A scale as its slider edits it: each step's override, null where it has none, and the rule the rest follow. */
@@ -67,7 +65,7 @@ interface Gesture {
   start: ScaleState;
   told: ScaleState;
   byFactor: boolean;
-  range: readonly [number, number];
+  grid: AmountGrid;
 }
 
 const factorsOf = (scale: TokenScale | undefined): readonly number[] | null => (scale?.rule.kind === 'factors' ? scale.rule.factors : null);
@@ -111,7 +109,7 @@ function isGenerated(rule: TokenScale, tokens: readonly TokenEntry[], unit: stri
  * range that followed the thumbs would move the track under the pointer.
  */
 export function useScaleEdits(a: ScaleEditArgs) {
-  const { group, tokens, panelTokens, amounts, unit, round, finest, generator, onChange, onScaleChange } = a;
+  const { group, tokens, panelTokens, amounts, unit, grid, generator, onChange, onScaleChange } = a;
   const gesture = useRef<Gesture | null>(null);
   const value: ScaleState = { overrides: Object.fromEntries(panelTokens.map((t) => [t.name, t.overridden ? t.value : null])), rule: generator };
   const preview = (next: ScaleState): void => {
@@ -151,24 +149,23 @@ export function useScaleEdits(a: ScaleEditArgs) {
     return edit;
   });
 
+  // Held through an edit: its previews come back as steps that could be written more coarsely.
+  const running = held?.edit?.open ? held.grid : null;
   const drawn = tokens.map((token, i) => {
     const override = overrideOf(shown, token.name);
     if (override && override !== overrideOf(value, token.name)) return splitUnit(override)?.amount ?? amounts[i]!;
     const factor = factorAt(shown, token.name);
-    return factor === undefined || factor === factorAt(value, token.name) ? amounts[i]! : round(shown.rule!.base * factor);
+    return factor === undefined || factor === factorAt(value, token.name) ? amounts[i]! : (running ?? grid).round(shown.rule!.base * factor);
   });
   // A drag cannot take its thumb off the held range, so it grows only to keep a step the host moved on the track.
-  const span = amounts.map((n) => Math.log2(n));
-  const range = held?.edit?.open
-    ? [Math.min(held.range[0], ...span), Math.max(held.range[1], ...span)] as const
-    : a.range;
+  const [least, greatest] = running ? [minOf([running.ends[0], ...amounts]), maxOf([running.ends[1], ...amounts])] : grid.ends;
+  const range = [Math.log2(least), Math.log2(greatest)] as const;
 
-  /** The step as a thumb at `at` puts it, or null for an amount no token can hold. */
-  const placed = (was: Gesture, at: number): StepPart | null => {
+  /** The step as a thumb at `at` puts it. */
+  const placed = (was: Gesture, at: number): StepPart => {
     const start = stepPart(was.name).read(was.start)!;
-    const amount = round(2 ** at);
+    const amount = was.grid.round(2 ** at);
     if (at === was.thumb || amount === was.amount) return start;
-    if (amount <= 0) return null;
     // A factor reaches the dragged amount only from a positive base, and only when it does not round away to nothing.
     const factor = was.byFactor && generator && generator.base > 0 && start.factor !== undefined ? roundFit(amount / generator.base) : 0;
     return factor > 0 ? { ...start, factor } : { ...start, override: `${amount}${unit}` };
@@ -180,7 +177,7 @@ export function useScaleEdits(a: ScaleEditArgs) {
       if (i < 0) return null;
       gesture.current = {
         edit: null, name: tokens[i]!.name, amount: amounts[i]!, thumb: Math.log2(amounts[i]!), start: value, told: value,
-        byFactor: byFactors(), range: a.range,
+        byFactor: byFactors(), grid,
       };
     }
     const thumb = next.find((t) => t.id === gesture.current!.name);
@@ -195,10 +192,10 @@ export function useScaleEdits(a: ScaleEditArgs) {
     const factor = factorAt(value, thumb.id);
     const byFactor = base > 0 && factor !== undefined && byFactors();
     const written = (n: number) => (byFactor ? roundFit(n / base) : n);
-    const by = byFactor ? Math.max(finest, base * FACTOR_PLACE) : finest;
+    const by = byFactor ? Math.max(grid.finest, base * FACTOR_PLACE) : grid.finest;
     for (let k = 1; k <= 3; k++) {
-      const amount = round(now + steps * k * by);
-      if (amount <= 0 || Math.sign(amount - now) !== Math.sign(steps)) break;
+      const amount = grid.round(now + steps * k * by);
+      if (Math.sign(amount - now) !== Math.sign(steps)) break;
       if (written(amount) !== written(now)) return Math.log2(amount);
     }
     return thumb.value;

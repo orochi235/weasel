@@ -6923,3 +6923,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `TokenPanel`'s `onChange` and `onInput` take a list of `{ name, value }` changes, one call
   per edit, rather than a call per token. A second, optional callback for group resets was the alternative, and would have
   left the per-token path losing resets in a host that writes from its rendered state.
+- 2026-12-23 (the fixer's call): the ends of a `TokenPanel` scale's track round outward to amounts its slider writes, so
+  5px, 8px, and 12px run from 3px to 18px; a step finer than it writes is still the low end. Where fewer than two amounts
+  it writes fit on the track, the scale draws its fields alone. Raising the four-place cap was the alternative, and the
+  fields would not have shown it.

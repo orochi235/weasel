@@ -10,7 +10,7 @@ const px = (group: string, amounts: readonly number[], unit = 'px'): TokenEntry[
   amounts.map((n, i) => ({ name: `--${group}-${i}`, type: 'dimension', group, value: `${n}${unit}` }));
 
 const slider = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('slider', { name });
-const bound = (el: HTMLElement, side: 'min' | 'max') => Number(el.getAttribute(`aria-value${side}`));
+const bound = (el: HTMLElement, side: 'min' | 'max' | 'now') => Number(el.getAttribute(`aria-value${side}`));
 
 /** Lay the slider's rail 1000 px wide, and answer where on it an amount sits on a log track from `lo` to `hi`. */
 function rail(thumb: HTMLElement, lo: number, hi: number) {
@@ -44,7 +44,7 @@ type Overrides = Record<string, string | null>;
 const byName = (changes: readonly TokenChange[]): Overrides => Object.fromEntries(changes.map(({ name, value }) => [name, value]));
 const NONE: Overrides = { '--s-0': null, '--s-1': null, '--s-2': null, '--s-3': null };
 const scaleAt = (amount: number) => {
-  const { clientX, clientY } = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5)(amount);
+  const { clientX, clientY } = rail(slider('s', '--s-1'), 5, 48)(amount);
   return { clientX, clientY };
 };
 const readout = () => screen.getByRole('slider', { name: '--s-1' }).getAttribute('aria-valuetext');
@@ -101,9 +101,56 @@ describe('Scale slider', () => {
     expect(bound(slider('s', '--s-0'), 'min')).toBe(Math.log2(0.0001));
   });
 
+  it('writes and announces the ends of its track alike, and an end past the smallest step it can hold', () => {
+    const onChange = vi.fn();
+    renderWithIcons(<TokenPanel tokens={px('s', [5, 8, 12])} onChange={onChange} />);
+    expect(bound(slider('s', '--s-0'), 'min')).toBe(Math.log2(3));
+    fireEvent.keyDown(slider('s', '--s-0'), { key: 'Home' });
+    fireEvent.keyDown(slider('s', '--s-2'), { key: 'End' });
+    expect(onChange.mock.calls).toEqual([[[{ name: '--s-0', value: '3px' }]], [[{ name: '--s-2', value: '18px' }]]]);
+  });
+
+  it('never announces a value outside its range while a step is dragged past its end', () => {
+    renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 31.5])} onChange={() => {}} />);
+    const at = rail(slider('s', '--s-0'), 5.3, 47.3);
+    fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
+    fireEvent.pointerMove(document, at(1));
+    expect(slider('s', '--s-0')).toHaveAttribute('aria-valuetext', '5.3px');
+    expect(bound(slider('s', '--s-0'), 'now')).toBe(bound(slider('s', '--s-0'), 'min'));
+    fireEvent.pointerUp(document, at(1));
+  });
+
+  it('draws no track for steps all finer than it writes, and leaves their fields', () => {
+    renderWithIcons(<TokenPanel tokens={px('s', [0.00001, 0.000015, 0.00002], 'em')} onChange={() => {}} />);
+    expect(screen.queryAllByRole('slider')).toHaveLength(0);
+    expect(screen.getAllByRole('textbox')).toHaveLength(3);
+  });
+
+  it('keeps the places a drag began with as its previews come back rounder', () => {
+    renderWithIcons(<Live start={px('s', [8, 16.5, 32])} />);
+    const at = rail(slider('s', '--s-1'), 5.3, 48);
+    fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16.5), button: 0 });
+    fireEvent.pointerMove(document, at(16));
+    fireEvent.pointerMove(document, at(16.4));
+    expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '16.4px');
+    fireEvent.pointerUp(document, at(16.4));
+    expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '16.4px');
+  });
+
+  it('drags to every amount it writes, however large', () => {
+    renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 2000])} onChange={() => {}} />);
+    const at = rail(slider('s', '--s-2'), 5, 3000);
+    fireEvent.pointerDown(slider('s', '--s-2'), { ...at(2000), button: 0 });
+    for (let n = 2001; n <= 2010; n++) {
+      fireEvent.pointerMove(document, at(n));
+      expect(slider('s', '--s-2')).toHaveAttribute('aria-valuetext', `${n}px`);
+    }
+    fireEvent.pointerUp(document, at(2010));
+  });
+
   it('holds its track still while the largest step is dragged toward its end', () => {
     renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
-    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-2'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0 });
     fireEvent.pointerMove(document, at(45));
     expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(48));
@@ -112,26 +159,26 @@ describe('Scale slider', () => {
 
   it('lets go of its track when the window loses the drag', () => {
     const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={() => {}} />);
-    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-2'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0 });
     fireEvent.pointerMove(document, at(24));
     fireEvent.blur(window);
     rerender(<TokenPanel tokens={px('s', [1, 2, 4])} onChange={() => {}} />);
-    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(4 * 1.5));
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(6));
   });
 
   it('refits its track when a move with no button held ends the drag', () => {
     renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
-    const at = rail(slider('s', '--s-2'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-2'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-2'), { ...at(32), button: 0, buttons: 1 });
     fireEvent.pointerMove(document, at(24, { buttons: 1 }));
     fireEvent.pointerMove(document, at(24, { buttons: 0 }));
-    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(24 * 1.5));
+    expect(bound(slider('s', '--s-2'), 'max')).toBe(Math.log2(36));
   });
 
   it('keeps the first finger’s drag to put back when a second finger presses', () => {
     renderWithIcons(<Live start={px('s', [8, 16, 32])} />);
-    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-1'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0, pointerType: 'touch' });
     fireEvent.pointerMove(document, at(20, { pointerType: 'touch' }));
     expect(slider('s', '--s-1')).toHaveAttribute('aria-valuetext', '20px');
@@ -144,7 +191,7 @@ describe('Scale slider', () => {
   it('writes only the step it drags when the host changes another mid-drag', () => {
     const onChange = vi.fn();
     const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} />);
-    const at = rail(slider('s', '--s-0'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-0'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
     const [a, b, c] = px('s', [8, 16, 32]);
     rerender(<TokenPanel tokens={[a!, b!, { ...c!, value: '40px' }]} onChange={onChange} />);
@@ -156,7 +203,7 @@ describe('Scale slider', () => {
   it('writes only the step it drags when the host reorders the steps mid-drag', () => {
     const onChange = vi.fn();
     const { rerender } = renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} />);
-    const at = rail(slider('s', '--s-0'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-0'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-0'), { ...at(8), button: 0 });
     const [a, b, c] = px('s', [8, 16, 32]);
     rerender(<TokenPanel tokens={[{ ...b!, value: '18px' }, a!, c!]} onChange={onChange} />);
@@ -168,7 +215,7 @@ describe('Scale slider', () => {
   it('drops the override a drag wrote when it ends where it began', () => {
     const onChange = vi.fn();
     renderWithIcons(<Live start={px('s', [8, 16, 32])} onChange={onChange} />);
-    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-1'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
     fireEvent.pointerMove(document, at(20));
     fireEvent.pointerMove(document, at(16));
@@ -240,7 +287,7 @@ describe('Scale slider on a generated scale', () => {
       );
     }
     renderWithIcons(<Forge />);
-    const at = rail(slider('f', '--f-1'), 10 / 1.5, 18 * 1.5);
+    const at = rail(slider('f', '--f-1'), 6, 27);
     fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
     fireEvent.pointerMove(document, at(14));
     expect(screen.getAllByRole('button', { name: /^Reset --f-/ })).toHaveLength(3);
@@ -264,7 +311,7 @@ describe('Scale slider with onInput', () => {
   it('previews a drag and commits it once, at its release', () => {
     const [onInput, onChange] = [vi.fn(), vi.fn()];
     renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} onInput={onInput} />);
-    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-1'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
     fireEvent.pointerMove(document, at(18));
     fireEvent.pointerMove(document, at(20));
@@ -277,7 +324,7 @@ describe('Scale slider with onInput', () => {
   it('puts back an abandoned drag’s previews and commits nothing', () => {
     const [onInput, onChange, onCancel] = [vi.fn(), vi.fn(), vi.fn()];
     renderWithIcons(<TokenPanel tokens={px('s', [8, 16, 32])} onChange={onChange} onInput={onInput} onCancel={onCancel} />);
-    const at = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5);
+    const at = rail(slider('s', '--s-1'), 5, 48);
     fireEvent.pointerDown(slider('s', '--s-1'), { ...at(16), button: 0 });
     fireEvent.pointerMove(document, at(20));
     fireEvent.keyDown(slider('s', '--s-1'), { key: 'Escape' });
@@ -291,7 +338,7 @@ describe('Scale slider with onInput', () => {
     const [onScaleInput, onScaleChange, onChange] = [vi.fn(), vi.fn(), vi.fn()];
     const tokens = stock.tokens.map((name, i) => ({ name, type: 'dimension', group: 'f', value: `${10 * [1, 1.2, 1.8][i]!}px` }));
     renderWithIcons(<TokenPanel tokens={tokens} scales={{ f: stock }} onChange={onChange} onInput={() => {}} onScaleChange={onScaleChange} onScaleInput={onScaleInput} />);
-    const at = rail(slider('f', '--f-1'), 10 / 1.5, 18 * 1.5);
+    const at = rail(slider('f', '--f-1'), 6, 27);
     fireEvent.pointerDown(slider('f', '--f-1'), { ...at(12), button: 0 });
     fireEvent.pointerMove(document, at(14));
     expect(onScaleInput).toHaveBeenCalled();

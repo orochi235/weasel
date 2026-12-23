@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { AmountField } from './AmountField';
+import { amountGrid } from './amountGrid';
 import { resetTokens } from './items';
 import { Reset, shortName, stepLabels, tipOf } from './parts';
 import { ScaleSlider } from './ScaleSlider';
@@ -95,6 +96,8 @@ export function Scale({
   // CSS units are case-insensitive, so 4PX and 8px share one.
   const units = new Set(tokens.map((t) => (splitUnit(t.value)?.unit ?? '').toLowerCase()));
   const unit = units.size === 1 ? [...units][0]! : null;
+  const steps = tokens.map((t) => splitUnit(t.value)?.amount ?? 0);
+  const grid = steps.every((n) => n > 0) ? amountGrid(steps) : null;
   const overridden = resetTokens('scale', tokens, panelTokens, generator);
   // A step the panel leaves out, as a filter does, refits from what the rule gives it.
   const generated = generator ? generatedAmounts(generator) : [];
@@ -118,11 +121,13 @@ export function Scale({
             onScaleChange={(next) => onScaleChange(group, next)}
           />
         ) : null}
-        {unit !== null && tokens.every((t) => (splitUnit(t.value)?.amount ?? 0) > 0) ? (
+        {unit !== null && grid ? (
           <ScaleSlider
             group={group}
             tokens={tokens}
             panelTokens={panelTokens}
+            amounts={steps}
+            grid={grid}
             labels={labels}
             unit={unit}
             generator={generator}

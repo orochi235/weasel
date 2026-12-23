@@ -133,8 +133,8 @@ describe('TokenPanel', () => {
     const rail = md().parentElement!;
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
-    // The track is logarithmic, from 8 / 1.5 to 32 * 1.5.
-    const [lo, hi] = [Math.log2(8 / 1.5), Math.log2(32 * 1.5)];
+    // The track is logarithmic, from 5 to 48.
+    const [lo, hi] = [Math.log2(5), Math.log2(48)];
     const at = (amount: number) => ({ clientX: ((Math.log2(amount) - lo) / (hi - lo)) * 1000, clientY: 12, pointerId: 1 });
 
     fireEvent.pointerDown(md(), { ...at(16), button: 0 });
@@ -173,7 +173,7 @@ describe('TokenPanel', () => {
     const rail = slider('--s-md').parentElement!;
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
-    const [lo, hi] = [Math.log2(8 / 1.5), Math.log2(32 * 1.5)];
+    const [lo, hi] = [Math.log2(5), Math.log2(48)];
     const at = (amount: number) => ({ clientX: ((Math.log2(amount) - lo) / (hi - lo)) * 1000, clientY: 12, pointerId: 1 });
     const cancelDrag = (name: string, from: number, to: number) => {
       fireEvent.pointerDown(slider(name), { ...at(from), button: 0 });
@@ -338,9 +338,9 @@ describe('TokenPanel', () => {
       return [Number(all[0]!.getAttribute('aria-valuemin')), Number(all.at(-1)!.getAttribute('aria-valuemax'))];
     };
     rerender(<TokenPanel tokens={steps([1, 2, 8])} onChange={() => {}} />);
-    expect(ends()).toEqual([Math.log2(1 / 1.5), Math.log2(8 * 1.5)]);
+    expect(ends()).toEqual([Math.log2(0.6), Math.log2(12)]);
     rerender(<TokenPanel tokens={steps([400, 800, 1600])} onChange={() => {}} />);
-    expect(ends()).toEqual([Math.log2(400 / 1.5), Math.log2(1600 * 1.5)]);
+    expect(ends()).toEqual([Math.log2(266), Math.log2(2400)]);
   });
 
   it('holds the track still under a drag while the steps it writes come back', () => {
@@ -363,14 +363,14 @@ describe('TokenPanel', () => {
     const rail = slider('--s-lg').parentElement!;
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, left: 0, top: 0, width: 1000, height: 24, right: 1000, bottom: 24, toJSON: () => ({}) }) as DOMRect;
-    const [lo, hi] = [Math.log2(8 / 1.5), Math.log2(32 * 1.5)];
+    const [lo, hi] = [Math.log2(5), Math.log2(48)];
     const at = (amount: number) => ({ clientX: ((Math.log2(amount) - lo) / (hi - lo)) * 1000, clientY: 12, pointerId: 1 });
 
     fireEvent.pointerDown(slider('--s-lg'), { ...at(32), button: 0 });
     fireEvent.pointerMove(document, at(24));
     expect(slider('--s-lg')).toHaveAttribute('aria-valuemax', String(hi));
     fireEvent.pointerUp(document, at(24));
-    expect(slider('--s-lg')).toHaveAttribute('aria-valuemax', String(Math.log2(24 * 1.5)));
+    expect(slider('--s-lg')).toHaveAttribute('aria-valuemax', String(Math.log2(36)));
   });
 
   it('draws a group named in scales as a scale, with its base and rule, however few steps it has', () => {

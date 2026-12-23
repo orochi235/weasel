@@ -1,13 +1,9 @@
-import { decimalPlaces } from '@weasel-js/quantity';
-import { maxOf, minOf } from '@weasel-js/geom';
 import { Slider } from '../Slider';
+import type { AmountGrid } from './amountGrid';
 import own from './Scale.module.css';
-import { type OnTokenChange, splitUnit, type TokenEntry, type TokenScale } from './tokenTypes';
+import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
 import type { ScaleDragCallbacks } from './useScaleEdits';
 import { type StepThumb, useScaleEdits } from './useScaleEdits';
-
-/** Room past the outermost steps, as a factor, so an end thumb can still be dragged outward. */
-const MARGIN = 1.5;
 
 /** A plain thumb: the token's name labels it for a screen reader, and its readout shows the step. */
 const BARE = { render: () => null };
@@ -20,6 +16,8 @@ export function ScaleSlider({
   group,
   tokens,
   panelTokens,
+  amounts,
+  grid,
   labels,
   unit,
   generator,
@@ -31,6 +29,9 @@ export function ScaleSlider({
   tokens: readonly TokenEntry[];
   /** The group's tokens across the panel, which a rule's edit regenerates with these. */
   panelTokens: readonly TokenEntry[];
+  /** Each token's amount, all positive, and the amounts the slider writes for them. */
+  amounts: readonly number[];
+  grid: AmountGrid;
   labels: readonly string[];
   unit: string;
   generator?: TokenScale;
@@ -38,17 +39,8 @@ export function ScaleSlider({
   onScaleChange?: (group: string, scale: TokenScale) => void;
   drag?: ScaleDragCallbacks;
 }) {
-  const amounts = tokens.map((t) => splitUnit(t.value)?.amount ?? 0);
-  // Fine enough to move the smallest step by a third of itself or less, however round the amounts are now.
-  const places = Math.min(4, Math.max(0, maxOf(amounts, decimalPlaces), Math.ceil(Math.log10(3 / minOf(amounts)))));
-  const round = (n: number) => Number(n.toFixed(places));
-  // A key press moves a step by this much: a log track's own step is smaller than the scale can write.
-  const finest = 10 ** -places;
-  // The track starts no lower than the least amount the slider can write, unless a step already sits below it.
-  const lowest = minOf(amounts);
-  const fit = [Math.log2(Math.min(lowest, Math.max(finest, lowest / MARGIN))), Math.log2(maxOf(amounts) * MARGIN)] as const;
   const { amounts: drawn, range: [min, max], ...edits } = useScaleEdits({
-    group, tokens, panelTokens, amounts, unit, round, finest, generator, onChange, onScaleChange, range: fit, ...drag,
+    group, tokens, panelTokens, amounts, unit, grid, generator, onChange, onScaleChange, ...drag,
   });
 
   const thumbs: StepThumb[] = tokens.map((t, i) => ({
@@ -66,7 +58,6 @@ export function ScaleSlider({
         thumbs={thumbs}
         min={min}
         max={max}
-        step={0.001}
         keyStep={edits.keyStep}
         thumbShape="dot" trackHeight="var(--wzl-slider-track-h)" thumbSize="var(--wzl-slider-thumb-size)"
         readoutPlacement="below-thumb"
