@@ -99,8 +99,10 @@ describe('panelCommands', () => {
     const cmds = panelCommands(ctx, b, [e], null);
     const shadow = cmds[0]!;
     const panel = cmds[1]!;
-    expect(shadow.kind).toBe('group');
-    expect(JSON.stringify(shadow)).toContain('rgba(0, 0, 0, 0.6)');
+    // The token's rgba(0, 0, 0, 0.6): opaque black layers, with its alpha on the stack they make.
+    expect(shadow).toMatchObject({ kind: 'group', isolate: true, alpha: 0.6 });
+    const colors = [...JSON.stringify(shadow).matchAll(/"color":"([^"]*)"/g)].map((c) => c[1]);
+    expect(new Set(colors)).toEqual(new Set(['#000000']));
     expect(panel.kind === 'path' && panel.path.kind).toBe('polygon');
     if (panel.kind !== 'path' || panel.path.kind !== 'polygon') return;
     // The first point is the top-left corner's arc leaving the left edge, one radius down.
