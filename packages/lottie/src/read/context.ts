@@ -13,12 +13,14 @@ export interface ReadCtx {
   readonly shapes: Record<string, AnimatedShape>;
   /** Each group whose transform a track moves, by id. */
   readonly transforms: Record<string, AnimatedTransform>;
+  /** Each group faded out at rest because its first frame has no size, by id. */
+  readonly concealed: Set<string>;
   /** Every id given out so far. */
   readonly taken: Set<string>;
 }
 
 export function createReadCtx(fr: number, warn: Warn): ReadCtx {
-  return { fr, warn, unread: new Warnings(), shapes: {}, transforms: {}, taken: new Set() };
+  return { fr, warn, unread: new Warnings(), shapes: {}, transforms: {}, concealed: new Set(), taken: new Set() };
 }
 
 /** `frames` at `fr` frames a second, in ms. */

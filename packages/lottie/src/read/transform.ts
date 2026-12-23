@@ -115,13 +115,14 @@ export interface Chain {
  * `t` as nested groups under `above`, the matrix of everything outside them. Each moving part is a
  * group with an id from `owner`, recorded in `ctx.transforms`, with its track pushed to `tracks`.
  * A moving part is laid down at its first value, or where that cannot be inverted (a scale from 0),
- * at the type's neutral value, which the track moves away from on its first frame. A still part that
+ * at the type's neutral value, faded out: the track moves away from it on the clip's first frame, where
+ * a constant `<id>.opacity` track of 1 fades it back in. A still part that
  * cannot be inverted collapses the chain, whose content the caller leaves out. `faces` is a layer's
  * auto-orient (`ao`).
  */
 export function chainOf(t: RawTransform | undefined, owner: string, above: Affine, ctx: ReadCtx, tracks: ClipTrack[], what: string, faces = false): Chain {
   if (t) checkKeys(TRANSFORM_KEYS, t, what, ctx);
-  const groups: { id?: string; transform: Affine }[] = [];
+  const groups: { id?: string; transform: Affine; opacity?: number }[] = [];
   let ctm = above;
   let still: Affine | null = null;
   let collapsed = false;
@@ -148,8 +149,13 @@ export function chainOf(t: RawTransform | undefined, owner: string, above: Affin
     // A faced position opens turned the way it sets out.
     const opens = track?.face ? sampleTrack({ kind: 'sampled', keys: track.keys, pace: track.pace, face: track.face } as SampledTrack<number[]>, track.keys[0].t) : undefined;
     let own = MATRIX[part.type](opens ?? part.prop.rest);
-    if (!invertible(own)) own = MATRIX[part.type](NEUTRAL[part.type]);
-    groups.push({ id, transform: own });
+    const shows = invertible(own);
+    if (!shows) {
+      own = MATRIX[part.type](NEUTRAL[part.type]);
+      ctx.concealed.add(id);
+      tracks.push({ kind: 'sampled', target: `${id}.opacity`, keys: [{ t: 0, value: 1 }] });
+    }
+    groups.push({ id, transform: own, ...(shows ? {} : { opacity: 0 }) });
     moves++;
     if (part.type === 'scale' || part.type === 'skewX') scales++;
     setOwn(ctx.transforms, id, { above: ctm, own, ...(part.type === 'motion' ? { moved: true } : {}) });

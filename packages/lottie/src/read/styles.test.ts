@@ -85,3 +85,32 @@ describe('a paint fading in', () => {
     expect(alphas(500, { ...RED, o, c: keyed([1, 0, 0, 1], [0, 0, 1, 1]) })[0]).toBeCloseTo(0.5, 6);
   });
 });
+
+describe('a layer scaled up from nothing', () => {
+  const pop = { s: keyed([0, 0], [100, 100]) };
+  const alphas = (json: object, ms: number | null) => {
+    const played = playLottie(json);
+    if (ms !== null) played.at(ms);
+    const out = played.drafts.filter((d) => d.kind === 'mark').map((d) => {
+      const n = played.scene.get(d.id as never)!;
+      const { fill, stroke } = (ms === null ? n : nodeAsShown(played.scene.overrides, n)).data as Shown;
+      return Math.round(((stroke ?? fill)!.paint.opacity ?? 1) * 1000) / 1000;
+    });
+    played.dispose();
+    return out;
+  };
+
+  it('shows nothing at rest, and what the layer holds once it plays', () => {
+    const json = anim([RECT, INK, RED], pop);
+    expect(alphas(json, null)).toEqual([0, 0]);
+    expect(alphas(json, 0)).toEqual([1, 1]);
+    expect(alphas(json, 500)).toEqual([1, 1]);
+    expect(readLottie(json).warnings).toEqual([]);
+  });
+
+  it('keeps the layer\'s own fade, and a moving group inside it', () => {
+    const turning = group('turns', { r: keyed([0], [90]) }, RECT, RED);
+    const json = anim([turning], { ...pop, o: keyed([0], [100]) });
+    expect([null, 500, 1000].map((ms) => alphas(json, ms))).toEqual([[0], [0.5], [1]]);
+  });
+});
