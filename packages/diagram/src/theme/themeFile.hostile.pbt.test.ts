@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { junk, prototypePolluted } from '@weasel-js/registry/testing/hostile.fixture';
 import { parseDiagramTheme } from './themeFile';
+import { DIAGRAM_THEMES } from './themes';
 import { readEffectDoc } from '../effect/docShape';
 import { runs } from '../pbt.fixture';
 
@@ -21,6 +22,17 @@ describe('diagram JSON readers as fuzz targets', () => {
     await fc.assert(fc.property(text, (t) => {
       const got = parseDiagramTheme(t);
       expect('theme' in got || ('errors' in got && got.errors.length > 0)).toBe(true);
+      expect(prototypePolluted()).toBe(false);
+    }), { numRuns: RUNS });
+  }, TIMEOUT);
+
+  it('parseDiagramTheme answers a theme or errors for any marker', async () => {
+    const field = fc.oneof(junk, fc.constantFrom('auto', 'line', 'none', 'M0 0L1 1'), fc.record({ px: junk }));
+    const drawing = fc.oneof(junk, fc.record({ d: field, fillRule: field, fill: field, outline: fc.oneof(junk, fc.record({ width: field, paint: field })), inset: field, orient: field }, { requiredKeys: [] }));
+    const marker = fc.record({ key: fc.constant('arrow'), size: field, drawing }, { requiredKeys: ['key'] });
+    await fc.assert(fc.property(marker, (markerEnd) => {
+      const got = parseDiagramTheme(JSON.stringify({ ...DIAGRAM_THEMES.paper!, edge: { stroke: '#000000', markerEnd } }) ?? '');
+      expect('theme' in got || got.errors.every((e) => e.startsWith('edge.markerEnd: '))).toBe(true);
       expect(prototypePolluted()).toBe(false);
     }), { numRuns: RUNS });
   }, TIMEOUT);

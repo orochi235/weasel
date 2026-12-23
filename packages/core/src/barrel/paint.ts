@@ -33,6 +33,7 @@ export {
   lerpPaint,
   lerpStroke,
   luminanceContrast,
+  isPaint,
   parseHexBytes,
   relativeLuminance,
   resolveFill,

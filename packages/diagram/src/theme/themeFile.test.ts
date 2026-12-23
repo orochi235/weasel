@@ -72,4 +72,23 @@ describe('theme files', () => {
   it('takes a marker given as null or as a key with a size', () => {
     expect(errorsOf(edited((raw) => { Object.assign(raw.edge, { markerStart: null, markerEnd: { key: 'arrow', size: 4 } }); }))).toEqual([]);
   });
+
+  it.each([
+    { size: 'large' }, { size: -1 }, { size: null }, { size: { px: 'x' } }, { drawing: null }, { drawing: {} }, { drawing: { d: 'nonsense' } },
+    { drawing: { d: 'M0 0L1 1', fillRule: 'odd' } }, { drawing: { d: 'M0 0L1 1', fill: 'red' } },
+    { drawing: { d: 'M0 0L1 1', fill: { color: 'not-a-color' } } }, { drawing: { d: 'M0 0L1 1', outline: { paint: 'line' } } },
+    { drawing: { d: 'M0 0L1 1', outline: { width: 1, paint: 3 } } }, { drawing: { d: 'M0 0L1 1', inset: 'x' } },
+    { drawing: { d: 'M0 0L1 1', orient: 'up' } },
+  ])('refuses a marker holding %j', (fields) => {
+    const errors = errorsOf(edited((raw) => { raw.edge.markerEnd = { key: 'arrow', ...fields }; }));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^edge\.markerEnd: .* is not a marker$/);
+  });
+
+  it('takes a marker with a screen size and a whole drawing', () => {
+    const drawing = {
+      d: 'M0 0L-3 1L-3 -1Z', fillRule: 'evenodd', fill: { color: '#ff0000' }, outline: { width: 1, paint: 'none' }, inset: 2, orient: 0.5,
+    };
+    expect(errorsOf(edited((raw) => { raw.edge.markerEnd = { key: 'mine', size: { px: 6 }, drawing }; }))).toEqual([]);
+  });
 });
