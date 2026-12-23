@@ -1053,6 +1053,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-05 (my call, scour fix 220): `fitCubicWithTangents` throws a `RangeError` for no samples, which left its
   control points undefined, and for a `passes` that is not a whole number of at least 0, where `Infinity` refined
   forever.
+- 2026-12-23 (my call, scour fix 1153): `resamplePath` never emits a piece that misses its `tolerance`. A piece that
+  misses is split at the original anchor inside it where the path turns, nearest its middle, else in half, until it
+  holds or is no longer than the tolerance, where its chord holds it; there is no cap on how many splits that takes.
 - 2026-12-05 (my call, scour fix 220): `segmentLength(coords, dim, a, b)` is signed, as an integral is: `b` before `a`
   gives minus the length from `b` to `a`, on a curve as a line already did, where a curve read 0.
 - Ruled 2026-11-20 (my call, audit round 49): `joinPaths` gives the joined path the `openFill` its parts holding

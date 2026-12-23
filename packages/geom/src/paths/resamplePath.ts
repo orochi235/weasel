@@ -28,13 +28,13 @@ export interface ResamplePathOptions {
    *  kept either way. */
   keepCorners?: boolean;
   /** How far the result may stray from the original, in path units. A piece
-   *  that cannot follow the original this closely is halved, so the result can
-   *  hold more anchors than `count` asks for. Default 0.5. */
+   *  that cannot follow the original this closely is split, at an original
+   *  anchor where the path turns if one lies inside it and else in half, so
+   *  the result can hold more anchors than `count` asks for. Default 0.5. */
   tolerance?: number;
 }
 
 const FIT_SAMPLES = 16;
-const MAX_HALVINGS = 6;
 const MAX_ANCHORS = 10_000;
 
 /** A run between two fixed anchors, as the arc-length measure over it. */
@@ -201,7 +201,7 @@ function appendSpan(
   const pieces: FittedPiece[] = [];
   const { run } = span;
   for (let j = 0; j < span.pieces; j++) {
-    fitPiece(run, (run.length * j) / span.pieces, (run.length * (j + 1)) / span.pieces, tol, 0, pieces);
+    fitPiece(run, (run.length * j) / span.pieces, (run.length * (j + 1)) / span.pieces, tol, pieces);
   }
   pieces.forEach((piece, i) => {
     const prev = out[out.length - 1];
@@ -215,13 +215,10 @@ function appendSpan(
   });
 }
 
-/** Fit the stretch `[s0, s1]` of `run`, halving it while one cubic strays
+/** Fit the stretch `[s0, s1]` of `run`, splitting it while one cubic strays
  *  past `tol`. It is checked at evenly spaced points and at every original
  *  anchor inside it, so a short feature between two even points still counts. */
-function fitPiece(
-  run: ArcRun, s0: number, s1: number, tol: number, depth: number,
-  out: FittedPiece[],
-): void {
+function fitPiece(run: ArcRun, s0: number, s1: number, tol: number, out: FittedPiece[]): void {
   const at = [...Array.from({ length: FIT_SAMPLES + 1 }, (_, i) => i / FIT_SAMPLES), ...jointsIn(run, s0, s1)]
     .sort((a, b) => a - b);
   const samples = at.map((u) => run.pointAt(lerp(s0, s1, u)));
@@ -236,16 +233,37 @@ function fitPiece(
     return;
   }
   const { cp1, cp2 } = fitCubicWithTangents(samples, tStart, { x: -into.x, y: -into.y }, { params: at, passes: 3 });
-  if (depth < MAX_HALVINGS && !withinInOrder(
+  if (withinInOrder(
     samples, (p) => nearestOnCubic(p.x, p.y, a.x, a.y, cp1.x, cp1.y, cp2.x, cp2.y, e.x, e.y),
     (t) => cubicPointAt(a, cp1, cp2, e, t), tol,
   )) {
-    const mid = (s0 + s1) / 2;
-    fitPiece(run, s0, mid, tol, depth + 1, out);
-    fitPiece(run, mid, s1, tol, depth + 1, out);
+    out.push({ c1: cp1, c2: cp2, end: e, station: s1 });
     return;
   }
-  out.push({ c1: cp1, c2: cp2, end: e, station: s1 });
+  // No longer than the tolerance, the chord alone holds the piece, a cusp inside a cubic included.
+  const cut = s1 - s0 > tol ? splitAt(run, s0, s1) : null;
+  if (cut === null) {
+    out.push({ end: e, station: s1 });
+    return;
+  }
+  fitPiece(run, s0, cut, tol, out);
+  fitPiece(run, cut, s1, tol, out);
+}
+
+/** Where a piece that misses is split: at the original anchor inside it where
+ *  the path turns nearest its middle, which halving never lands on and where
+ *  a split is exact, else at its middle. Null when neither lies inside it. */
+function splitAt(run: ArcRun, s0: number, s1: number): number | null {
+  const mid = (s0 + s1) / 2;
+  let cut = mid;
+  const { joints } = run;
+  for (let i = firstAbove(joints, s0); i < joints.length && joints[i] < s1; i++) {
+    const j = joints[i];
+    const before = run.headingAt(j, true), after = run.headingAt(j);
+    const turns = before.x * after.x + before.y * after.y < 1 - 1e-9;
+    if (turns && (cut === mid || Math.abs(j - mid) < Math.abs(cut - mid))) cut = j;
+  }
+  return cut > s0 && cut < s1 ? cut : null;
 }
 
 /** Where `run`'s original anchors fall strictly inside `[s0, s1]`, as fractions of it. */

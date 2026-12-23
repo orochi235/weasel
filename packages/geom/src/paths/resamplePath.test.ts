@@ -184,3 +184,10 @@ it("blends an anchor put on a closing curve toward the curve's own end, not the 
   expect(made.length).toBeGreaterThan(0);
   for (const o of made) expect(o!.b).toBe(6);
 });
+
+it('splits a piece that misses at the corner inside it, however far the corner sits from where halving cuts', () => {
+  const src = pathFromD('M0 0 L10000 0 L10000 7000');
+  const out = resamplePath(src, { count: 2, keepCorners: false, tolerance: 0.01 });
+  expect(pathToAnchors(out).anchors[0].map(({ x, y }) => ({ x, y })))
+    .toEqual([{ x: 0, y: 0 }, { x: 10000, y: 0 }, { x: 10000, y: 7000 }]);
+});
