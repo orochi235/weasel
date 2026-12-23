@@ -33,7 +33,7 @@ export interface Conflict {
  * predicate target prints as one token), so `findScopedConflicts` dedupes on the bindings.
  */
 export function findConflictsKeyed(entries: readonly Contribution<unknown>[], opts: TieOptions): Keyed[] {
-  const { rules, actionRules, modes, reorderable, heldOn, together } = opts;
+  const { rules, actionRules, modes, reorderable, heldOn, together, reaches } = opts;
   const rows: RegistryEntry[] = [];
   const rowRules = new Map<RegistryEntry, Rule>();
   // A binding's id is the same in every pass `findScopedConflicts` makes over its owner.
@@ -43,6 +43,7 @@ export function findConflictsKeyed(entries: readonly Contribution<unknown>[], op
   for (const owner of entries) {
     const held = heldOn?.get(owner);
     buildRouteRegistry([held ? heldAs(owner, held) : owner]).forEach((row, i) => {
+      if (reaches && !reaches(owner, row)) return;
       rows.push(row);
       rowOwners.set(row, owner);
       if (held) rowHeld.set(row, held);
@@ -149,6 +150,8 @@ export interface TieOptions {
   /** Entries held on a modifier key, by the key: their bindings take it as the dispatcher reads them while held
    *  (`withHeldModifier`), and only a press with it down reaches them. */
   heldOn?: ReadonlyMap<Contribution<unknown>, HeldModifier>;
+  /** Whether any input can reach `row` of `owner` in this pass; absent, every row is reachable. */
+  reaches?: (owner: Contribution<unknown>, row: RegistryEntry) => boolean;
   /** Whether two entries of the pass can be live for one input; absent, any two can. */
   together?: (a: Contribution<unknown>, b: Contribution<unknown>) => boolean;
   /** Entries the dispatcher walks in no fixed order among themselves (held tools, newest hold first), so a

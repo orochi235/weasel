@@ -9,6 +9,7 @@ import { ALWAYS, type Rule } from '../../../eligibility';
 import { rulesCanHoldTogether } from './conflictKeys';
 import { bindingKeyOf, bindingRuleFor, findConflictsKeyed, type Conflict, type Keyed } from './conflictTies';
 import type { RegistryEntry } from './registry';
+import type { GestureSpec } from '@weasel-js/gestures';
 import { shadowsOf } from './shadows';
 import { routeArgShown } from './registry';
 import { heldModifierFor } from '../../../contributions/heldModifier';
@@ -87,6 +88,25 @@ function claimsMeet(a: Contribution<unknown>, b: Contribution<unknown>): boolean
   const cb = claimOnly(b);
   if (!ca || !cb) return true;
   return [a.id, ...(ca === true ? [] : ca)].some((owner) => ownsAffordance(b.id, cb, owner));
+}
+
+/** Gesture kinds whose input never carries an affordance hit (`affordanceOwnerOf`), so never reaches an entry live
+ *  only through `claimed`. */
+const HITS_NO_AFFORDANCE: ReadonlySet<GestureSpec['kind']> = new Set(['key', 'keyHeld', 'multiTouch', 'multiTouchTap', 'drop', 'paste']);
+
+/** The trigger an entry is held on: `eligibility.offhand`, or for a tool handed to `useTools` without going through
+ *  `defineTool`, its authored `def.hotkey`. */
+function offhandOf(e: Contribution<unknown>): HotkeyTrigger | undefined {
+  return e.eligibility?.offhand ?? (e as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey;
+}
+
+/** Whether some input reaches `row` of `owner`, read in a pass as a tool (`asTool`: live too as the active or a held
+ *  tool) or as an ambient entry. Live only through `claimed`, it takes only input that hit its own affordances. */
+function reachable(owner: Contribution<unknown>, row: RegistryEntry, asTool: boolean): boolean {
+  const el = owner.eligibility;
+  if (!el?.claimed || el.always) return true;
+  if (asTool && (el.focus === true || offhandOf(owner) !== undefined)) return true;
+  return !HITS_NO_AFFORDANCE.has(row.spec.kind);
 }
 
 function eligibleRule(action: Action): Rule | undefined {
@@ -189,22 +209,24 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
 
   // Self-collisions: every entry, actions included. The group passes below
   // need more than one member, so a lone action is checked by nothing else.
+  const tools = new Set(registry);
   for (const tool of [...registry, ...ambient, ...keymaps, ...gatedActions, ...hotkeyActions, ...gatedHotkey]) {
-    add(findConflictsKeyed([tool], { rules, actionRules, modes }));
+    add(findConflictsKeyed([tool], { rules, actionRules, modes, reaches: (o, row) => reachable(o, row, tools.has(o)) }));
   }
   // Ambient tools and ambient actions are all live together. A binding firing a gated action, an action's own or an
   // entry's, ties only with another such binding (`actionRules`).
   const ambientTier = [...ambient, ...gatedActions];
-  if (ambientTier.length > 1) add(findConflictsKeyed(ambientTier, { rules, actionRules, modes, together: claimsMeet }));
+  if (ambientTier.length > 1) {
+    add(findConflictsKeyed(ambientTier, { rules, actionRules, modes, together: claimsMeet, reaches: (o, row) => reachable(o, row, false) }));
+  }
   // Hotkey-capable tools can stack on each other. An entry declares the
   // trigger as `eligibility.offhand`; a tool handed to `useTools` without
   // going through `defineTool` carries it only on its authored `def`.
-  const held = registry.filter((t) => t.eligibility?.offhand !== undefined
-    || (t as { def?: { hotkey?: unknown } }).def?.hotkey !== undefined);
+  const held = registry.filter((t) => offhandOf(t) !== undefined);
   const hotkey = [...held, ...hotkeyActions, ...gatedHotkey];
   // Held tools are walked newest hold first, so neither of two comes first for certain; hotkey actions follow them.
   const heldOn = new Map(held.flatMap((t) => {
-    const key = heldModifierFor(t.id, t.eligibility?.offhand ?? (t as { def?: { hotkey?: HotkeyTrigger } }).def?.hotkey, overrides);
+    const key = heldModifierFor(t.id, offhandOf(t), overrides);
     return key ? [[t, key] as const] : [];
   }));
   if (hotkey.length > 1) add(findConflictsKeyed(hotkey, { rules, actionRules, modes, reorderable: new Set(held), heldOn }));
@@ -219,7 +241,8 @@ export function findScopedConflicts(scopes: ToolScopes): Conflict[] {
       if (!rulesCanHoldTogether(ruleOf(action), ruleOf(lower), modes)) continue;
       const apart = (a: RegistryEntry, b: RegistryEntry): boolean => !rulesCanHoldTogether(
         bindingRuleFor(ruleOf(action), actionRules.get(a.actionId)), bindingRuleFor(ruleOf(lower), actionRules.get(b.actionId)), modes);
-      shadows.push(...shadowsOf(action, lower, (i, j, a, b) => tied(bindingKeyOf(action, i), bindingKeyOf(lower, j)) || apart(a, b)));
+      const unreached = (b: RegistryEntry): boolean => !reachable(lower, b, tools.has(lower));
+      shadows.push(...shadowsOf(action, lower, (i, j, a, b) => unreached(b) || tied(bindingKeyOf(action, i), bindingKeyOf(lower, j)) || apart(a, b)));
     }
   }
 

@@ -68,4 +68,18 @@ describe('findScopedConflicts — claimed entries', () => {
     const always = entry('c', { always: true }, [bind({ kind: 'drag' }, 'c.drag')]);
     expect(owners(findScopedConflicts({ registry: [], ambient: [layer('a', true), always] }))).toEqual(['a,c']);
   });
+
+  it('leaves out its key bindings, which input hitting no affordance never reaches', () => {
+    const enter = { kind: 'key', key: 'Enter' };
+    const claimOnly = entry('a', { claimed: true }, [bind(enter, 'a.go')]);
+    const always = entry('c', { always: true }, [bind(enter, 'c.go')]);
+    const action = { id: 'h', label: 'h', scope: 'hotkey', defaultBinding: enter, invoker: { timing: 'immediate', run: () => {} } } as never;
+    expect(owners(findScopedConflicts({ registry: [], ambient: [claimOnly, always], actions: [action] }))).toEqual(['h,c shadows']);
+  });
+
+  it('keeps them for an entry live as the active tool too', () => {
+    const enter = { kind: 'key', key: 'Enter' };
+    const tool = entry('a', { claimed: true, focus: true }, [bind(enter, 'a.go'), bind(enter, 'a.other')]);
+    expect(owners(findScopedConflicts({ registry: [tool] }))).toEqual(['a,a']);
+  });
 });
