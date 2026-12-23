@@ -131,6 +131,27 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(behind.point.y).toBeCloseTo(move.press.y, 9);
   });
 
+  it('never picks a landing past the far plane, though a target anchored past it may hold one before it', () => {
+    const vp = viewport(createCamera({ distance: 10, pitch: 0.3, target: { x: 0, y: 0, z: 0 }, far: 14 }));
+    const { world } = worldOf([], vp);
+    const run = (locus: { at: number[]; dirs: number[][] }, at: Vec3) => {
+      const source: SnapSource<Vec3> = {
+        id: 'probe', roles: ['pointer'], reachPx: Infinity,
+        *collect(q) {
+          for (const p of q.probes) {
+            yield { probe: p.id, locus: { at: { x: locus.at[0]!, y: locus.at[1]!, z: locus.at[2]! }, dirs: locus.dirs.map(([x, y, z]) => ({ x: x!, y: y!, z: z! })) } };
+          }
+        },
+      };
+      const press = projectPoint(at, vp)!;
+      return createSnap3dDep(world, { sources: [source] }).begin({ gesture: 'point', press }).at(press, FREE);
+    };
+    const probe = { x: 0, y: 0, z: -3 };
+    expect(run({ at: [0, 0, -3.5], dirs: [] }, probe).held).toBe(true);
+    expect(run({ at: [0, 0, -5], dirs: [] }, probe).held).toBe(false);
+    expect(run({ at: [0.2, 0, -60], dirs: [[0, 0, 1]] }, probe).held).toBe(true);
+  });
+
   /** A source offering the subject's center one target. */
   const centerTo = (target: Vec3, id = 'probe', reachPx?: number): SnapSource<Vec3> => ({
     id, roles: ['geometry'], ...(reachPx === undefined ? {} : { reachPx }),

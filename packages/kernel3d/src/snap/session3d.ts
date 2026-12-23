@@ -4,7 +4,7 @@ import {
   add, cross, dot, len, normalize, scale, sub, type Vec3,
 } from '@weasel-js/geom/3d';
 import { cameraBasis, unitUpFor } from '../camera';
-import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
+import { castOntoPlane, projectDrawnThrough, projectPoint, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { projectAabbToScreen } from '../screen';
 import { lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn } from '@weasel-js/core';
@@ -104,7 +104,8 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
           delta0: tuple(delta0),
           candidates: kept,
           toScreen: (w) => {
-            const s = projectThrough(vec3Of(w), lens.viewProjection, lens.rect);
+            // A landing the camera does not draw is no landing, whichever source offered it.
+            const s = projectDrawnThrough(vec3Of(w), lens.viewProjection, lens.rect);
             return s ? [s.x, s.y] : [NaN, NaN];
           },
         }), vec3Of);
