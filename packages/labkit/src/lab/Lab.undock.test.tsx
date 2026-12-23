@@ -1,13 +1,18 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { TrialContribution } from '../chrome/types';
 import type { Instrument } from '../instrument/types';
+import { LabStoreContext } from '../state/context';
+import { CatchRecords, createCatch, flushCaught } from '../state/records.fixture';
+import type { LabStore } from '../state/store';
 import { Lab } from './Lab';
 import { LabContext, type LabContextValue } from './LabContext';
+import { panelNodeId } from './workspaceStore';
 
 const bare: Instrument = {
   name: 'Bare',
@@ -61,9 +66,7 @@ describe('undocking a sidebar section', () => {
     const { container } = await renderLab();
     await userEvent.click(screen.getByRole('button', { name: 'Undock Notes' }));
 
-    expect(container.querySelector('.lk-trial__sidebar')).not.toContainElement(
-      screen.queryByTestId('notes-body'),
-    );
+    expect(container.querySelector('.lk-trial__sidebar')).toBeNull();
     const panel = container.querySelector('.lk-panel-tile');
     expect(panel).toContainElement(screen.getByTestId('notes-body'));
   });
@@ -166,7 +169,7 @@ describe('undocking a sidebar section', () => {
     await userEvent.click(screen.getByRole('button', { name: 'tally 0' }));
     await userEvent.click(screen.getByRole('button', { name: 'Undock Tally' }));
     expect(container.querySelector('.lk-trial__sidebar')).toBeNull();
-    expect(container.querySelector('.lk-trial [role="separator"]')).toBeNull();
+    expect(container.querySelector('.lk-trial__body [role="separator"]')).toBeNull();
     expect(container.querySelector('.lk-panel-tile')).toContainElement(
       screen.getByRole('button', { name: 'tally 1' }),
     );
@@ -198,6 +201,84 @@ describe('undocking a sidebar section', () => {
       wrapper: withIcons,
     });
     expect(screen.queryByRole('button', { name: 'Undock Pinned' })).toBeNull();
+  });
+
+  describe('while its section is not shown', () => {
+    const panels = (root: HTMLElement) => root.querySelectorAll('.lk-panel-tile').length;
+
+    async function undocked(chrome: TrialContribution[], instrument = bare) {
+      let store: LabStore | null = null;
+      const lab = (
+        props: { hide?: string[]; suppress?: string[]; instruments?: Instrument[] } = {},
+      ) => (
+        <Lab title="T" instruments={[instrument]} chrome={chrome} {...props}>
+          <LabStoreContext.Consumer>
+            {(value) => {
+              store = value?.store ?? null;
+              return null;
+            }}
+          </LabStoreContext.Consumer>
+        </Lab>
+      );
+      const view = await renderSettled(lab(), { wrapper: withIcons });
+      await userEvent.click(screen.getByRole('button', { name: 'Undock Notes' }));
+      expect(panels(view.container)).toBe(1);
+      const show = (props?: Parameters<typeof lab>[0]) =>
+        act(async () => view.rerender(lab(props)));
+      return { ...view, show, store: () => store as unknown as LabStore };
+    }
+
+    it('takes the panel away when the section is hidden, and brings it back as it was', async () => {
+      const { container, show, store } = await undocked([notes]);
+      const [key] = Object.keys(store().getState().undockedPanels);
+      const node = panelNodeId(key as string);
+      const extents = { [node]: { span: { cols: 2, rows: 1 } } };
+      await act(async () => store().getState().setLayout(extents));
+      await show({ hide: ['notes'] });
+      expect(panels(container)).toBe(0);
+      expect(store().getState().layout).toEqual(extents);
+      await show();
+      expect(container.querySelector('.lk-panel-tile')).toContainElement(
+        screen.getByTestId('notes-body'),
+      );
+      expect(screen.getByRole('button', { name: 'Dock Notes' })).toBeInTheDocument();
+      expect(store().getState().layout).toEqual(extents);
+    });
+
+    it('takes the panel away when the section is suppressed', async () => {
+      const { container, show } = await undocked([notes]);
+      await show({ suppress: ['notes'] });
+      expect(panels(container)).toBe(0);
+    });
+
+    it('takes the panel away when a replaced instrument no longer has the section', async () => {
+      const { container, show } = await undocked([], { ...bare, chrome: [notes] });
+      await show({ instruments: [bare] });
+      expect(panels(container)).toBe(0);
+      await show({ instruments: [{ ...bare, chrome: [notes] }] });
+      expect(panels(container)).toBe(1);
+    });
+
+    it('opens a saved lab with no panel for it, and with one once it is shown', async () => {
+      const storage = createMemoryAdapter();
+      const records = createCatch();
+      const lab = (hide: string[]) => (
+        <Lab instruments={[bare]} chrome={[notes]} hide={hide} storageKey="u" storage={storage}>
+          <CatchRecords into={records} />
+        </Lab>
+      );
+      const first = await renderSettled(lab([]), { wrapper: withIcons });
+      await userEvent.click(await screen.findByRole('button', { name: 'Undock Notes' }));
+      await flushCaught(records);
+      first.unmount();
+
+      const { container, rerender } = await renderSettled(lab(['notes']), { wrapper: withIcons });
+      await screen.findByRole('region', { name: 'Trial Bare' });
+      expect(panels(container)).toBe(0);
+      await act(async () => rerender(lab([])));
+      expect(panels(container)).toBe(1);
+      expect(screen.getByRole('button', { name: 'Dock Notes' })).toBeInTheDocument();
+    });
   });
 
   describe('when its trial leaves', () => {

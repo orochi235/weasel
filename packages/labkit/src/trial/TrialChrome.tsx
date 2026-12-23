@@ -2,7 +2,7 @@ import { DevtoolsLabel } from '@weasel-js/core';
 import { type ReactNode, useContext } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
 import { drawsDom } from '../chrome/builtins';
-import { isDocked } from '../chrome/regions/docked';
+import { canUndock, isDocked } from '../chrome/regions/docked';
 import { PaletteRegion } from '../chrome/regions/PaletteRegion';
 import { SidebarRegion } from '../chrome/regions/SidebarRegion';
 import { StatusRegion } from '../chrome/regions/StatusRegion';
@@ -23,6 +23,7 @@ import type { Instrument } from '../instrument/types';
 import type { JobHandle } from '../job/types';
 import { useLabCommands } from '../lab/LabContext';
 import { type ChordTarget, LAB_CHORDS, type LabChord, useLabChords } from '../lab/labChords';
+import { usePublishPanels } from '../lab/panelHost';
 import { usePresentedTrial } from '../lab/presentation';
 import { JobProgress } from '../primitives/JobProgress';
 import type { TrialGuidesChrome } from '../rulers/types';
@@ -134,6 +135,27 @@ function trialChords(
   };
 }
 
+/** A trial's sidebar sections: `docked`, or null with none left in the sidebar; `undocked`, those torn out into the
+ *  workspace, which the trial goes on rendering in one place; and `kept`, the bodies both move around. */
+function useTrialSidebar(
+  shown: readonly TrialContribution[],
+  ctx: TrialChromeContext,
+): { docked: ReactNode; undocked: ReactNode; kept: ReactNode } {
+  const { trialId, undockedPanels } = ctx;
+  const { slotted: sections, kept } = useSectionBodies(shown, undockedPanels);
+  usePublishPanels(
+    trialId,
+    sections.filter(canUndock).map((c) => c.id),
+  );
+  const out = sections.filter((c) => !isDocked(c, undockedPanels));
+  return {
+    docked:
+      out.length < sections.length ? <SidebarRegion contributions={sections} ctx={ctx} /> : null,
+    undocked: <UndockedSections trialId={trialId} sections={out} onDock={ctx.dockPanel} />,
+    kept,
+  };
+}
+
 /** The frame around a running instrument. Builds one chrome context, assembles
  *  the contributions the instrument, the runtime and the lab declare, and hands
  *  each region its slice. Its Undo, Redo and snapshot chords are the lab's
@@ -205,10 +227,7 @@ export function TrialChrome({
 
   const inRegion = (region: TrialRegion): TrialContribution[] =>
     shown.filter((c) => c.region === region);
-  const { slotted: sections, kept } = useSectionBodies(inRegion('sidebar'), ctx.undockedPanels);
-  const docked = sections.some((c) => isDocked(c, ctx.undockedPanels)) ? (
-    <SidebarRegion contributions={sections} ctx={ctx} />
-  ) : null;
+  const { docked, undocked, kept } = useTrialSidebar(inRegion('sidebar'), ctx);
 
   useLabChords(trialId, trialChords(presented, offered, ctx));
 
@@ -247,7 +266,7 @@ export function TrialChrome({
             <Titled title={title}>{children}</Titled>
           </TrialTheme>
           <ViewportRegion contributions={inRegion('viewport')} ctx={ctx} />
-          <Undocked sections={sections} ctx={ctx} />
+          {undocked}
         </TrialBody>
         {kept}
       </div>
@@ -271,17 +290,6 @@ function TrialStatus({
       {job ? <JobProgress job={job} /> : null}
       <StatusRegion className="lk-trial__readouts" contributions={contributions} ctx={ctx} />
     </div>
-  );
-}
-
-/** The sidebar sections torn out into the workspace, which the trial goes on rendering wherever the rest are. */
-function Undocked({ sections, ctx }: { sections: TrialContribution[]; ctx: TrialChromeContext }) {
-  return (
-    <UndockedSections
-      trialId={ctx.trialId}
-      sections={sections.filter((c) => !isDocked(c, ctx.undockedPanels))}
-      onDock={ctx.dockPanel}
-    />
   );
 }
 

@@ -49,7 +49,7 @@ import { LabCommandsContext, LabContext } from './LabContext';
 import { LabAmbientContext, LabEntriesContext } from './labAmbient';
 import { LabChordsContext } from './labChords';
 import { LabContextMenusContext } from './labContextMenus';
-import { PanelHostContext } from './panelHost';
+import { PanelHostContext, ShownPanelsContext } from './panelHost';
 import { PresentationContext } from './presentation';
 
 type Absent = readonly [Context<never>, unknown];
@@ -72,6 +72,7 @@ const ABSENT: readonly Absent[] = [
   absent(LabContextMenusContext, null),
   absent(PresentationContext, null),
   absent(PanelHostContext, null),
+  absent(ShownPanelsContext, null),
   absent(SurfaceContext, null),
   absent(SurfaceCanvasContext, { over: null, under: null }),
   absent(LightboxContext, null),

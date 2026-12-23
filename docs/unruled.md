@@ -7217,3 +7217,6 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `TrialChrome` takes its config writers as one `writes` object, `{ setConfig,
   draftConfig? }`, a breaking type change. Honoring a lone `draftConfig` was the alternative, and would have sent drafts
   to one writer and the settled value to another, splitting the undo step (`labkit.trial.chrome` D4).
+- 2026-12-23 (the fixer's call): a sidebar section torn out into the workspace and then hidden, suppressed, or gone from
+  its instrument keeps its stored undock record and its tile's extent, so showing it again brings its panel back where
+  it was. Docking it as it hides was the alternative, and would have lost that place (`labkit.trial.chrome` D3).
