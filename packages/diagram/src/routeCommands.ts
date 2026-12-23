@@ -2,12 +2,12 @@
  * The route edits that are not drags: a double-click on a route handle, and
  * the Reset route command.
  */
-import { ActionDisabledReason, defineAction, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/core';
+import { ActionDisabledReason, defineAction, hitAffordanceRegions, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { createEdgeEnds } from './edgeEndLayer';
 import { diagramEdgeOf } from './edgeTrait';
 import { commitRouteToScene, type RouteEdit, type RouteEditOptions } from './waypointAction';
-import { WAYPOINT_HIT_PX, routeStateOf, waypointScratchOf, type EdgeRouteState } from './waypointLayer';
+import { createWaypointAffordance, routeStateOf, waypointScratchOf, type EdgeRouteState, type WaypointScratch } from './waypointLayer';
 import { avoid } from './edge';
 import { offersPorts } from './portAffordance';
 import { removeSegment, removeWaypoint, unpinSegment, type RouteHandle } from './waypoints';
@@ -35,7 +35,7 @@ function removalOf(route: EdgeRouteState, handle: RouteHandle): Vec2[] | null {
  *  would remove nothing it declines, so the double-click reaches whatever is
  *  under the handle, an edge's label editing among them. */
 export function createRemoveWaypointAction<TPose>(opts: RouteEditOptions<TPose>): Action {
-  const { commit = commitRouteToScene, hitRadiusPx = WAYPOINT_HIT_PX } = opts;
+  const { commit = commitRouteToScene } = opts;
   const endsOf = createEdgeEnds(opts.participants, opts);
   /** The route of `edgeId`, where its handles are offered: not where the edge
    *  is hidden, locked or on a layer the view does not paint, as the layer
@@ -45,21 +45,25 @@ export function createRemoveWaypointAction<TPose>(opts: RouteEditOptions<TPose>)
     if (ends === null || !offersPorts(ends.edge, deps?.view) || deps?.scene?.isLocked(edgeId as never) === true) return null;
     return routeStateOf(ends as never);
   };
-  /** The removal a double-click at `at` makes, read off the handles as the layer places them. */
+  const editFor = (deps: ActionDeps | undefined, pressed: WaypointScratch | null): RouteEdit | null => {
+    if (pressed === null) return null;
+    const route = routeOf(pressed.edgeId, deps);
+    const waypoints = route === null ? null : removalOf(route, pressed.handle);
+    return waypoints === null ? null : { edgeId: pressed.edgeId, waypoints };
+  };
   const removalAt = (deps: ActionDeps | undefined, at: Vec2): RouteEdit | null => {
-    // The handle is a square `hitRadiusPx` across on screen, along each axis.
-    const scale = deps?.view?.get().scale;
-    const rx = hitRadiusPx / Math.abs(scale?.x || 1);
-    const ry = hitRadiusPx / Math.abs(scale?.y || 1);
-    for (const edgeId of opts.selected()) {
-      const route = routeOf(edgeId, deps);
-      for (const handle of route?.handles ?? []) {
-        if (Math.abs(handle.at.x - at.x) > rx || Math.abs(handle.at.y - at.y) > ry) continue;
-        const waypoints = removalOf(route!, handle);
-        if (waypoints !== null) return { edgeId, waypoints };
-      }
-    }
-    return null;
+    const selected = () => opts.selected().filter((id) => deps?.scene?.isLocked(id as never) !== true);
+    const affordance = createWaypointAffordance(opts.participants, selected, { ...opts, sizePx: 0 });
+    const view = deps?.view?.get() ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const hit = hitAffordanceRegions([affordance], at.x, at.y, {
+      selection: [],
+      multiActive: false,
+      boundsOf: () => null,
+      unionBounds: null,
+      modifiers: NO_MODIFIERS,
+      layerIsPainted: (id) => deps?.view?.layerIsPainted?.(id) !== false,
+    }, view);
+    return editFor(deps, waypointScratchOf({ payload: hit?.binding.initialScratch }));
   };
   return defineAction({
     id: REMOVE_WAYPOINT_ACTION_ID,
@@ -71,10 +75,9 @@ export function createRemoveWaypointAction<TPose>(opts: RouteEditOptions<TPose>)
       run(deps, params) {
         const world = params?.world;
         if (!world) return;
-        const pressed = waypointScratchOf(params.affordance);
-        const route = pressed === null ? null : routeOf(pressed.edgeId, deps);
-        const waypoints = pressed === null || route === null ? null : removalOf(route, pressed.handle);
-        const edit = pressed !== null && waypoints !== null ? { edgeId: pressed.edgeId, waypoints } : removalAt(deps, world);
+        const edit = params.affordance == null
+          ? removalAt(deps, world)
+          : editFor(deps, waypointScratchOf(params.affordance));
         if (edit !== null) commit(edit, { world, modifiers: NO_MODIFIERS, deps } as InvocationCtx);
       },
     },

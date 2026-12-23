@@ -294,6 +294,30 @@ describe('createRemoveWaypointAction', () => {
     expect(enabledAt('ab', 230, 100, [{ x: 200, y: 100 }])).not.toBe(true);
   });
 
+  it('only removes the winning handle when selected routes overlap', () => {
+    const at = { x: 200, y: 20 };
+    const vertex = { kind: 'vertex', index: 0, at } as const;
+    const insert = { kind: 'insert', leg: 0, at } as const;
+    const selected = ['ab', 'over'];
+    const commit = vi.fn();
+    const action = createRemoveWaypointAction<Rect>({
+      participants: () => [...participants([at])(), edge('over', 'B', { router: 'straight' })],
+      selected: () => selected,
+      commit,
+    });
+    const deps = {} as never;
+    const invoker = action.invoker as ImmediateInvoker;
+    expect(action.enabled!(deps, at)).not.toBe(true);
+    invoker.run(deps, { world: at, affordance: press('over', insert) });
+    invoker.run(deps, { world: at });
+    expect(commit).not.toHaveBeenCalled();
+
+    selected.reverse();
+    expect(action.enabled!(deps, at)).toBe(true);
+    invoker.run(deps, { world: at, affordance: press('ab', vertex) });
+    expect(commit).toHaveBeenCalledExactlyOnceWith({ edgeId: 'ab', waypoints: [] }, expect.anything());
+  });
+
   it('hits a waypoint within its handle on screen along each axis, under non-uniform zoom', () => {
     const view = { get: () => ({ x: 0, y: 0, scale: { x: 4, y: 1 } }) };
     const enabledAt = (x: number, y: number) =>
