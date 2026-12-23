@@ -65,6 +65,12 @@ describe('transformPath', () => {
     expect(transformPath(rectPath(2 ** 54, 0, 4, 1), [-1, 0, 0, 1, 0, 0])).toEqual({ kind: 'rect', x: -(2 ** 54) - 4, y: 0, width: 4, height: 1 });
   });
 
+  it('moves a far-out rect as far as a shear too small to slant it does', () => {
+    const out = transformPath(rectPath(0, 1e8, 10, 10), [1, 5e-10, -5e-10, 1, 0, 0]);
+    expect(out.kind).toBe('rect');
+    expect(boundsOfPath(out).x).toBeCloseTo(-0.05, 9);
+  });
+
   it('maps a promoted rect\'s corners before rounding them to the path\'s float32 coords', () => {
     const out = transformPath(rectPath(8192.0001, 0, 1, 1), [1, 0, 1, 1, -8192, 0]) as PolygonPath;
     expect(out.origin).toBeUndefined();

@@ -1,7 +1,7 @@
 import type { Affine } from '../affine';
 import { transformCoords } from '../affine';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
-import type { Path, PolygonPath } from '../path';
+import type { Path, PolygonPath, RectPath } from '../path';
 import { resolveCorners } from './corners';
 import { hasCorners, scaleCorners } from './cornerSpec';
 import { coordsFrom, originFor } from './pathOrigin';
@@ -30,8 +30,9 @@ export function transformPath(path: Path, m: Affine, opts: TransformPathOptions 
     if (xShift <= AXIS_ALIGNED_EPSILON * Math.abs(a * path.width) && yShift <= AXIS_ALIGNED_EPSILON * Math.abs(d * path.height)) {
       // Pure scale + translate — corners remain axis-aligned. The extent scales
       // on its own, so a far-out rect keeps a size its edges' difference would round away.
-      const x0 = a * path.x + e;
-      const y0 = d * path.y + f;
+      // A shear too small to slant an edge can still move a rect lying far from 0.
+      const x0 = a * path.x + c * path.y + e;
+      const y0 = b * path.x + d * path.y + f;
       const w = a * path.width;
       const h = d * path.height;
       return {
@@ -42,22 +43,27 @@ export function transformPath(path: Path, m: Affine, opts: TransformPathOptions 
         height: Math.abs(h),
       };
     }
-    // Rotation / shear — promote to polygon with the four rect corners, mapped
-    // in doubles and measured from an origin only once they land.
-    const x0 = a * path.x + c * path.y + e, y0 = b * path.x + d * path.y + f;
-    const ux = a * path.width, uy = b * path.width;
-    const vx = c * path.height, vy = d * path.height;
-    const mapped = [x0, y0, x0 + ux, y0 + uy, x0 + ux + vx, y0 + uy + vy, x0 + vx, y0 + vy];
-    const picked = opts.autoOrigin !== false ? originFor(mapped) : undefined;
-    return {
-      kind: 'polygon',
-      commands: Uint8Array.of(PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z),
-      coords: coordsFrom(picked, mapped),
-      fillRule: 'nonzero',
-      ...(picked ? { origin: picked } : {}),
-    };
+    return mapRectCorners(path, m, opts);
   }
   return transformPolygon(path, m, opts);
+}
+
+/** `rect`'s four corners under `m` as a closed polygon starting at its (x, y) corner: mapped in doubles, and
+ *  measured from an origin only once they land. */
+export function mapRectCorners(rect: RectPath, m: Affine, opts: Pick<TransformPathOptions, 'autoOrigin'> = {}): PolygonPath {
+  const [a, b, c, d, e, f] = m;
+  const x0 = a * rect.x + c * rect.y + e, y0 = b * rect.x + d * rect.y + f;
+  const ux = a * rect.width, uy = b * rect.width;
+  const vx = c * rect.height, vy = d * rect.height;
+  const mapped = [x0, y0, x0 + ux, y0 + uy, x0 + ux + vx, y0 + uy + vy, x0 + vx, y0 + vy];
+  const picked = opts.autoOrigin !== false ? originFor(mapped) : undefined;
+  return {
+    kind: 'polygon',
+    commands: Uint8Array.of(PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z),
+    coords: coordsFrom(picked, mapped),
+    fillRule: 'nonzero',
+    ...(picked ? { origin: picked } : {}),
+  };
 }
 
 /** Whether a drawing command comes before the first `M` of `commands`. */
