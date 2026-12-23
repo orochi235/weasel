@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { Tooltip } from '../Tooltip';
-import { TOOLTIP_DELAY_MS } from '../Tooltip/Tooltip';
 import { useReasonTeller } from './Disabled';
+import { openHoldTooltip, watchTouch, type HoldTooltip } from './holdTooltip';
 
 /** What {@link useHoldReason} gives a control held for a reason. */
 export interface HoldReasonParts {
@@ -28,19 +28,24 @@ export function useHoldReason(held: string | undefined): HoldReasonParts {
   const target = useRef<Element | null>(null);
   const [open, setOpen] = useState(false);
   const opener = useRef(setOpen);
-  const bound = useRef<{ el: Element | null; reason: string | undefined; stop: () => void } | null>(null);
+  const tooltip = useRef<HoldTooltip | null>(null);
 
-  // The control can be replaced while the reason stays, so which element it is gets checked on every commit.
+  // An unheld control has no element here to ask for its document; one in a popout is watched from its first hold.
+  useEffect(() => watchTouch(document), []);
+  // Every commit: the control can be replaced while the reason stays, and a commit can remove what had focus.
   useEffect(() => {
     const el = (reason && note.current?.previousElementSibling) || null;
-    if (bound.current?.el === el && bound.current.reason === reason) return;
-    bound.current?.stop();
+    if (tooltip.current?.el === el) {
+      tooltip.current?.sync();
+      return;
+    }
+    tooltip.current?.stop();
     target.current = el;
-    bound.current = { el, reason, stop: el ? follow(el, opener.current) : () => {} };
+    tooltip.current = el && openHoldTooltip(el, opener.current);
   });
   useEffect(() => () => {
-    bound.current?.stop();
-    bound.current = null;
+    tooltip.current?.stop();
+    tooltip.current = null;
   }, []);
 
   return {
@@ -50,7 +55,7 @@ export function useHoldReason(held: string | undefined): HoldReasonParts {
       <>
         {node}
         {reason && <span ref={note} id={id} hidden>{reason}</span>}
-        {reason && <Tooltip triggerRef={target as RefObject<Element>} open={open} onOpenChange={setOpen}>{reason}</Tooltip>}
+        {reason && <Tooltip triggerRef={target as RefObject<Element>} open={open} onOpenChange={(next) => tooltip.current?.bubble(next)}>{reason}</Tooltip>}
       </>
     ),
   };
@@ -60,64 +65,4 @@ export function useHoldReason(held: string | undefined): HoldReasonParts {
 export function describedBy(...ids: (string | undefined)[]): string | undefined {
   const joined = [...new Set(ids.flatMap((list) => list?.split(/\s+/) ?? []).filter(Boolean))].join(' ');
   return joined || undefined;
-}
-
-/**
- * Opens the tooltip while `el` is pointed at (after the tooltip delay) or focused, each holding it open whatever the
- * other does, from the moment it is called: a control already focused or pointed at shows it at once. Returns the
- * release.
- */
-function follow(el: Element, setOpen: (open: boolean) => void): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let pointed = false;
-  let shownByPointer = matchesHover(el);
-  let focused = el.contains(el.ownerDocument.activeElement);
-  const update = () => setOpen(focused || shownByPointer);
-  const outside = (e: Event) => !el.contains((e as PointerEvent | FocusEvent).relatedTarget as Node | null);
-  const over = () => {
-    if (pointed || shownByPointer) return;
-    pointed = true;
-    timer = setTimeout(() => {
-      shownByPointer = true;
-      update();
-    }, TOOLTIP_DELAY_MS);
-  };
-  const out = (e: Event) => {
-    if (!outside(e)) return;
-    clearTimeout(timer);
-    pointed = false;
-    shownByPointer = false;
-    update();
-  };
-  const focusIn = () => {
-    focused = true;
-    update();
-  };
-  const focusOut = (e: Event) => {
-    if (!outside(e)) return;
-    focused = false;
-    update();
-  };
-  if (focused || shownByPointer) update();
-  el.addEventListener('pointerover', over);
-  el.addEventListener('pointerout', out);
-  el.addEventListener('focusin', focusIn);
-  el.addEventListener('focusout', focusOut);
-  return () => {
-    clearTimeout(timer);
-    el.removeEventListener('pointerover', over);
-    el.removeEventListener('pointerout', out);
-    el.removeEventListener('focusin', focusIn);
-    el.removeEventListener('focusout', focusOut);
-    setOpen(false);
-  };
-}
-
-/** Whether the pointer is over `el`; false where the document cannot say. */
-function matchesHover(el: Element): boolean {
-  try {
-    return el.matches(':hover');
-  } catch {
-    return false;
-  }
 }
