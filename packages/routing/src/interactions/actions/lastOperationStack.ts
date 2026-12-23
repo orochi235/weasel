@@ -12,7 +12,7 @@ export function editStackOf(history: History): EditStack {
 }
 
 /** What a {@link watchEntry} saw: the id of the entry pushed meanwhile when exactly one was, later pushes having
- *  coalesced into it, and `clean` unless the history changed any other way. */
+ *  coalesced into it, and `clean` unless the history changed any other way or did not keep that entry. */
 export interface Watched { entry: number | null; clean: boolean }
 
 /** Watch `stack` from now until `stop`. Seals first, so the entry stands alone rather than coalescing into the
@@ -29,6 +29,8 @@ export function watchEntry(stack: EditStack, owns: () => boolean = () => true): 
   return {
     stop: () => {
       off();
+      // A push past the history's limit is evicted as it lands, or as a later one does: nothing is left to undo.
+      if (entry !== null && stack.entries().undo.at(-1)?.id !== entry) clean = false;
       return clean ? { entry, clean } : { entry: null, clean };
     },
   };

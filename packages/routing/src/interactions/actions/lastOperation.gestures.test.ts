@@ -1,6 +1,6 @@
 /** Gestures kept as the last operation, driven through a dispatcher and adjusted, over a real history. */
 import { describe, expect, it } from 'vitest';
-import { createHistory, type Op } from '@weasel-js/history';
+import { createHistory, type CreateHistoryOptions, type Op } from '@weasel-js/history';
 import { pref } from '@weasel-js/prefs-schema';
 import { createDispatcher } from '../dispatcher/dispatcher';
 import type { InputEvent } from '../dispatcher/matcher';
@@ -15,9 +15,9 @@ const NO_MODS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false
 const PARAMS = pref.group('Grow', { by: pref.number('By', 1, { min: 0, max: 10, step: 1 }) });
 const byOf = (p: Record<string, unknown> | undefined): number => (typeof p?.by === 'number' ? p.by : 1);
 
-function setup() {
+function setup(options: CreateHistoryOptions = {}) {
   const doc = { width: 0 };
-  const history = createHistory(doc);
+  const history = createHistory(doc, options);
   const deps = createDepRegistry();
   deps.register('history' as DepName, () => history as never);
   const node = new ActionsNode(null, true, () => deps);
@@ -47,6 +47,18 @@ const hold = (send: (event: object) => void): void => {
   send({ kind: 'keyHeld', phase: 'down', key: 'k' });
   send({ kind: 'keyHeld', phase: 'up', key: 'k' });
 };
+
+describe('keeping an operation under a history limit', () => {
+  it.each([[0, false], [1, true]])('with a limit of %i, holds a command and a gesture only when the entry is still there', (historyLimit, held) => {
+    const { node, registry, grow, send } = setup({ historyLimit });
+    registry.register(heldGrow(grow));
+    hold(send);
+    expect(node.lastOperation.get() !== null).toBe(held);
+    registry.register({ id: 'grow.now', label: 'Grow now', params: PARAMS, invoker: { timing: 'immediate', run: () => { grow(1); } } });
+    registry.trigger('grow.now');
+    expect(node.lastOperation.get()?.id === 'grow.now').toBe(held);
+  });
+});
 
 describe('adjusting a gesture', () => {
   it('asks a held key again with no point, as its press was', () => {
