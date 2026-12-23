@@ -136,9 +136,11 @@ function trimOfText(text: string): Trim | undefined {
   return { start: from, end: to, ...(pace ? { pace } : {}) };
 }
 
-/** `stroke` as the kit's `Stroke`: its geometry, and its paint where it has one, which a marker's callback may read. */
+/** `stroke` as the kit's `Stroke`: its geometry, and its paint where it has one, at the stroke's own opacity where it
+ *  states one, which a marker's callback may read. */
 export function kitStroke(stroke: SvgStroke): Stroke {
-  const paint = corePaint(stroke.paint);
+  const own = corePaint(stroke.paint);
+  const paint = own && stroke.opacity !== undefined ? { ...own, opacity: stroke.opacity } : own;
   return {
     ...(paint ? { paint } : {}),
     width: stroke.width,

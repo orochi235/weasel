@@ -53,7 +53,7 @@ describe('an outlined stroke through a round trip', () => {
     }
   });
 
-  it('hands a marker\'s callback the stroke\'s paint', () => {
+  it('hands a marker\'s callback the stroke\'s paint at the stroke\'s own opacity', () => {
     const tick = pathFromD('M0 0 L-2 1 L-2 -1 Z') as PolygonPath;
     const seen: (Paint | undefined)[] = [];
     const dispose = registerMarker({
@@ -64,11 +64,11 @@ describe('an outlined stroke through a round trip', () => {
       },
     });
     try {
-      strokeOutlineXml(LINE, { paint: { kind: 'solid', color: '#ff0000' }, width: 2, vertexWidths: [2, 4, 2], markerEnd: 'app-paint-probe' }, [], null, () => []);
+      strokeOutlineXml(LINE, { paint: { kind: 'solid', color: '#ff0000', opacity: 1 }, opacity: 0.4, width: 2, vertexWidths: [2, 4, 2], markerEnd: 'app-paint-probe' }, [], null, () => []);
     } finally {
       dispose();
     }
     expect(seen.length).toBeGreaterThan(0);
-    expect(seen.every((p) => p !== undefined && p.kind === 'solid' && p.color === '#ff0000')).toBe(true);
+    expect(seen.every((p) => p !== undefined && p.kind === 'solid' && p.color === '#ff0000' && p.opacity === 0.4)).toBe(true);
   });
 });
